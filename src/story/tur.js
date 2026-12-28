@@ -19,19 +19,19 @@ const TRACK = [[-206, 1085.5], [-166, 1088], [-104, 1096], [-48, 1101], [2, 1104
 // Every number that decides how hard it is, for Low, Normal and High. The times are the same each time it is flown.
 const NUM = {
   fields: {
-    life: [30, 22, 19], // seconds from the first shot until Bram's pickup blows up
+    life: [28, 22, 19.5], // seconds from the first shot until Bram's pickup blows up
     gap: [46, 11], // metres between the two cars, at the first shot and at the end
     hand: 0.72, // saved later than this part of its life: his hand is hurt
     drones: [5, 4, 4],
   },
   // Every time here is in seconds from the start of the part
   barn: {
-    house: [66, 54, 47], // the first truck is at the house
+    house: [66, 62, 53], // the first truck is at the house
     between: 32, // metres from the first truck to the second
     drones: [5, 4, 4],
   },
   hill: {
-    top: [46, 37, 33], // the truck is at Colver
+    top: [54, 43, 36], // the truck is at Colver
     weave: [1.5, 2.8, 3.4], // metres to each side, always in the same rhythm
     start: 85, // metres behind it
     fire: [1.8, 2.2, 2.6], // the men at the back fire for so long, then duck to load, always in the same rhythm
@@ -282,7 +282,7 @@ export const TUR = {
   hit: 0.62,
   grain: 0.75,
   empty: 'll.empty',
-  was: { tunet: 'jordet' },
+  was: { tunet: 'jordet', bakken: 'hill' },
   fails: {
     jeep: { text: "You failed to protect Bram's truck.", hint: 'Hit the jeep before it gets close to him.', say: 'll.again.jeep' },
     own: { text: "You hit Bram's truck.", hint: 'His has the blue roof. Come in on the jeep from the side.', say: 'll.again.own' },
@@ -430,11 +430,11 @@ export const TUR = {
         S.say('ll.turning', { now: 1 });
         S.goal('');
         yield [S.said, 3];
-        return l.v.alive ? 'bakken' : 'kvern';
+        return l.v.alive ? 'hill' : 'kvern';
       },
     },
     {
-      id: 'bakken',
+      id: 'hill',
       name: 'the hill',
       cp: true,
       drones: 3,

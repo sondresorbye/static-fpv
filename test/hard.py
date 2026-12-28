@@ -40,7 +40,7 @@ window.PIL={
    // the way out of the yard goes north, between the barn and the house
    if(!pi.straight&&!route([[196,1016,5,8]],{id:'out',tight:1}))return;
    return fire(t)}
-  if(b==='bakken'){const v=S.l[1].v;if(!v.alive)return drift();return fire(v,{run:18})}
+  if(b==='hill'){const v=S.l[1].v;if(!v.alive)return drift();return fire(v,{run:18})}
   if(b==='kvern'){const T=K.v.tank;if(T.alive&&T.driver&&pi.know===0)return fire(T);
    const open=K.net.some(n=>n.open);const e=pi.err;
    if(pi.know){if(!route([[90,880,5,14],[215,800,5,14],[200,705,6,14],[140,688,7,12]],{id:'e',tight:1}))return;return bot([102.4+e[0],G.world.height(104,742)+1.8+e[1]*.3,740+e[2]],{v:HAND.v,agl:6,dive:32})}
@@ -57,7 +57,7 @@ PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).m
   if(U.stock.arty&&!pi.straight){window.k3=(window.k3||0)+1;const ok=pi.know?s>0:1;G.input.keys.Digit3=ok&&k3%90>10&&k3%90<60;if(ok&&k3%90===11)G.input.edge.Digit3=1}else G.input.keys.Digit3=false;
   const o=l.slice().sort((x,y)=>(S.sq.line(x.x)-x.z)-(S.sq.line(y.x)-y.z));return l.length?fire(near(l),{agl:7,dive:36}):idle()}
  if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();
-  if(pi.know||S.caged&&!pi.straight){const e=pi.sd2===G.sent?pi.sx:(pi.sd2=G.sent,pi.sx=q[0]>v.x?1:-1);if(!route([[v.x+e*52,v.z+26,4,12,24],[v.x+e*46,v.z-22,4,12,24],[v.x+e*14,v.z-34,4,9,16],[v.x+e*2,v.z-27,5,8,9]],{id:'l',tight:1}))return}return fire(v,{agl:pi.know?4:5,dive:pi.know?18:32})}
+  if(pi.know||S.caged&&!pi.straight){const e=pi.sd2===G.sent?pi.sx:(pi.sd2=G.sent,pi.sx=q[0]>v.x?1:-1);if(!route([[v.x+e*50,v.z+26,4,12,24],[v.x+e*44,v.z-20,4,12,24],[v.x+e*14,v.z-34,4,9,16],[v.x+e*2,v.z-27,5,8,9]],{id:'l',tight:1}))return;const y=v.yaw;return fire({x:v.x-Math.sin(y)*2.8,z:v.z-Math.cos(y)*2.8,y:v.y,d:v.d,v:v.v,yaw:y,driver:v.driver},{agl:4,dive:18})}return fire(v,{agl:pi.know?4:5,dive:pi.know?18:32})}
  return idle()};
 window.mayD=()=>{ // outside the barn, on the far side of the door line: the guns have it
   const S=G.story;if(!S||S.gate||S.beat.id!=='veien'||G.q.dead||S.thru===G.sent||S.failed)return;const B=G.world.ruins['Farm'],q=G.q.p,x=q[0]-B.x,z=q[2]-B.z,u=x*Math.cos(B.yaw)-z*Math.sin(B.yaw),v=x*Math.sin(B.yaw)+z*Math.cos(B.yaw);
@@ -76,7 +76,7 @@ window.play=(m,who,lv,seed,beat,o={})=>{ // {ok, why, t, sent}
    if(G.state!=='fly'||S.over||(beat?B.indexOf(S.beat.id)>i0:/^(brannen|tallet|opprop)$/.test(S.beat.id)))return {ok:1,beat:S.beat.id,t:+(n/60).toFixed(1),sent:G.sent-sent0,m:JSON.stringify(S.m)}}
   return {ok:0,why:'time',beat:S.beat.id,t:lim/60,sent:G.sent-sent0}};0
 """
-PARTS={'tur':['jordet','veien','bakken','kvern'],'daggry':['lytteposten','royken','krateret','stille','lettingen','siste']}
+PARTS={'tur':['jordet','veien','hill','kvern'],'daggry':['lytteposten','royken','krateret','stille','lettingen','siste']}
 if __name__=='__main__':
     a=sys.argv[1:];opt=dict(x.split('=') for x in a if '=' in x);n=int(opt.get('n',12));lvs=[float(x) for x in opt.get('lv','1').split(',')]
     with sync_playwright() as p:
