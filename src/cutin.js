@@ -22,7 +22,7 @@ export class CutIn {
           fragmentShader: `precision highp float; varying vec2 u; varying float vE; uniform sampler2D t; uniform float sat,time,a;
 float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){ vec3 c=max(texture2D(t,u).rgb,0.)*vE; c=mix(vec3(dot(c,vec3(.25,.65,.1))),c,sat*.75); c=c*c/(c+.007)*1.02; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c=pow(clamp(c,0.,1.),vec3(1./2.2));
-c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*180.*3.1416); vec2 e=min(u,1.-u)*vec2(288.,180.); if(min(e.x,e.y)<1.5) c=vec3(.95,.92,.86)*.75; gl_FragColor=vec4(c*a,1.); }`,
+c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*180.*3.1416); vec2 e=min(u,1.-u)*vec2(288.,180.); if(min(e.x,e.y)<1.5) c=vec3(.90,.89,.93)*.75; gl_FragColor=vec4(c*a,1.); }`,
         }),
       ),
     );
@@ -90,7 +90,7 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
     if (this.t < 0) return;
     this.t += dt;
     if (!this.on) return this.stop();
-    if (full || this.G.world.murk < 100) return; // the small picture is only grey in fog
+    if (full || this.G.world.murk < 100 || this.G.bomb.eyeOn) return; // only grey in fog, and the grenade camera has the same place
     const G = this.G,
       r = G.r,
       sh = r.shadowMap.autoUpdate;

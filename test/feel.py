@@ -94,7 +94,7 @@ BOXES="""window.TB=[];{const o=CanvasRenderingContext2D.prototype.strokeText;Can
 window.boxes=()=>{TB.length=0;G.osd.k=0;G.ops.hud.was='';draw0.call(G,.06);ui.ht=0;ui.tick(.3);const b=TB.slice();
  for(const e of document.querySelectorAll('#h-top,#map,#log p,#h-obs')){const r=e.getBoundingClientRect();if(!r.width)continue;let x0=r.left,x1=r.right;b.push({l:'dom',s:e.id||e.textContent,x0,x1,y0:r.top+2,y1:r.bottom-2})}
  const c=G.ops.cut;if(c.on&&!G.obsOn){const r=c.rect(innerWidth,innerHeight);b.push({l:'inset',s:'inset',x0:r.x,x1:r.x+r.w,y0:r.y,y1:r.y+r.h})}
- const bad=[];b.forEach((p,i)=>b.slice(i+1).forEach(q=>{if(p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1&&!(p.l==='ops'&&q.l==='inset'&&p.s==='OBSERVER DRONE')&&!(p.l==='osd'&&q.l==='osd'))bad.push(p.l+':'+p.s+' x '+q.l+':'+q.s)}));
+ const bad=[];b.forEach((p,i)=>b.slice(i+1).forEach(q=>{if(p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1&&!(p.l==='ops'&&q.l==='inset'&&(p.s==='OBSERVER DRONE'||p.s==='DROP CAM'))&&!(p.l==='osd'&&q.l==='osd'))bad.push(p.l+':'+p.s+' x '+q.l+':'+q.s)}));
  for(const p of b)if(p.x0<0||p.x1>innerWidth||p.y0<0||p.y1>innerHeight)bad.push('utenfor '+p.s);return bad};0"""
 LM=['storm','forest','ruins','convoy']
 def layout(p):
@@ -188,7 +188,7 @@ def cost(p):
     b.close()
 def again(p):
     # the ordinary game loop, keyboard only: start, fly, lose one, next one, report, Enter
-    b,g=page(p,900,560,test=False);g.click('#missions summary');g.click("[data-id=forest]");g.click('#b-start');g.wait_for_timeout(3000)
+    b,g=page(p,900,560,test=False);g.click('#m-ms');g.click('#missions summary');g.click("[data-id=forest]");g.click('#b-start');g.wait_for_timeout(3000)
     g.evaluate("G.ops.launch.t=9;const m=G.units.man(G.q.p[0],G.q.p[2]-9,{goal:[20,430]});G.all.push(m);G.q.p[1]=m.y+1;G.loadLive=true;G.q.p[2]=m.z+1;G.lose('crash');0");g.wait_for_function("G.sent>=2",timeout=200000)
     r=g.evaluate("[G.state,G.sent,!!G.lost,G.q.armed,G.ops.launch.hold,G.ops.st.hit]");ok('vanlig løkke',r[1]>=2 and r[5]==1,r)
     g.evaluate("G.end(false,'Prøve.');0");g.wait_for_selector('#debrief:not([hidden])');n=g.evaluate("document.activeElement.id");g.keyboard.press('Enter');g.wait_for_timeout(1500)
