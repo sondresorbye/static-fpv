@@ -23,16 +23,16 @@ export const F = {
 // Every number that decides how hard it is, for Low, Normal and High. Times are seconds from the start of the part.
 export const NUM = {
   fall: [5, 4, 3], // so many of the squad gone in one part, and it is lost
-  hurt: [0.0022, 0.0028, 0.004], // the danger for each of ours, for each of theirs that is close
+  hurt: [0.0022, 0.0034, 0.0045], // the danger for each of ours, for each of theirs that is close
   bleed: [55, 42, 34],
-  post: { walk: [0.8, 0.88, 1], over: 6, still: [5, 4, 3], late: [78, 68, 52], rush: [0.65, 0.65, 0.9], drones: [9, 8, 7] }, // how fast they come, and seconds beside him before it is over
-  smoke: { inside: [7, 7, 5], line2: [7, 7, 5] }, // so many in the trench and it is lost
+  post: { walk: [0.9, 0.95, 1.3], over: 3.4, still: [5, 4, 2.4], late: [78, 68, 52], rush: [1.3, 1.65, 2.4], drones: [7, 5, 5] }, // how fast they come, and seconds beside him before it is over
+  smoke: { inside: [6, 5, 4], line2: [6, 5, 4] }, // so many in the trench and it is lost
   lights: { men: [50, 42, 36], push: [84, 72, 62], gun: [30, 36, 46], drones: [6, 4, 4] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
-  crater: { time: [122, 110, 80], men: [3, 4, 5], drones: [8, 6, 5] }, // until the two in the crater are gone
+  crater: { time: [92, 78, 60], men: [3, 4, 5], drones: [7, 5, 5] }, // until the two in the crater are gone
   // need: the share of them he must measure in one run. How far to the side, how high and how slow still counts. clock: s. guns, men: how far they reach a drone. Short, because they stand in a row:
   // whoever fires along it hits his own
   run: { need: [0.5, 0.7, 0.85], wide: [10, 8, 7], high: [8, 6, 5.5], slow: [11, 14, 16], clock: [85, 64, 54], creep: [0.4, 0.5, 0.6], guns: [34, 50, 64], men: [24, 34, 44], duck: [22, 16, 13], drones: [6, 4, 4] },
-  last: { speed: [1.7, 1.8, 2.2], gun: [42, 48, 62], drones: [8, 6, 5] }, // gun: metres it reaches a drone,
+  last: { speed: [2.5, 3, 3.5], gun: [48, 62, 85], drones: [6, 5, 4] }, // gun: metres it reaches a drone,
 };
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0);
 export const num = (S, a) => a[lv(S)],

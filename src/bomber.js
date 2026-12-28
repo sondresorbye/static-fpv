@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { store } from './input.js';
 import { Geo, matte, clamp } from './util.js';
 import { cuts } from './world.js';
 import { TYPES } from './units.js';
@@ -210,8 +211,11 @@ export class Bomber {
     this.vS = [0, 0, 0];
     this.hit = null;
     this.cool = 0;
-    if (this.on && !this.told) {
+    // only the first times he flies one
+    const seen = store.get('bomb.told') || 0;
+    if (this.on && !this.told && seen < 2) {
       this.told = true;
+      store.set('bomb.told', seen + 1);
       const c = this.G.input.cal,
         r = this.G.input.hasRadio && c && c.drop;
       this.G.log(r ? 'The switch drops one grenade at a time. Q shows the camera that looks down.' : 'E or the left mouse button drops one grenade. Q shows the camera that looks down.');

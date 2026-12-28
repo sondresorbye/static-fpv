@@ -54,7 +54,7 @@ window.thread=(pts,o={})=>{const S=G.story,h=S.h,q=G.q,key=G.sent+S.beat.id+S.ph
  const look=o.look?h.w(...o.look):w,wa=Math.atan2(look[0]-l[0],-(look[2]-l[2]));let y=Math.atan2(Math.sin(wa-hd),Math.cos(wa-hd));if(Math.hypot(look[0]-l[0],look[2]-l[2])<.6)y=0;
  const vf=q.v[0]*F[0]+q.v[2]*F[1],vs=q.v[0]*R[0]+q.v[2]*R[1],df=(ux*F[0]+uz*F[1])*v,ds=(ux*R[0]+uz*R[1])*v;
  const tl=q.rotate(0,1,0,[])[1],vy=cl(uy*v,-5,5);vi=cl(vi+(vy-q.v[1])*.0012,-.2,.25);
- P.axes=[cl((ds-vs)*.13,-.7,.7),cl((df-vf)*.12+df*.012,-.8,.8),(!q.armed&&!q.dead&&!G.link.failsafe?0:cl(q.hover/Math.max(.5,tl)+(vy-q.v[1])*.07+vi,0,1))*2-1,cl(y*1.5,-.9,.9),0,0,0,0]};
+ P.axes=[cl((ds-vs)*.13,-.7,.7),cl((df-vf)*.12+df*(.012+(q.drag-1||0)*.0155),-.8,.8+(q.drag-1||0)*.32),(!q.armed&&!q.dead&&!G.link.failsafe?0:cl(q.hover/Math.max(.5,tl)+(vy-q.v[1])*.07+vi,0,1))*2-1,cl(y*1.5,-.9,.9),0,0,0,0]};
 // a place in the world, in the frame of the house
 window.inh=(m)=>{const h=G.story.h,x=m.x-h.x,z=m.z-h.z;return [x*h.c-z*h.s,m.y-h.y,x*h.s+z*h.c]};
 fly.blokk=(S)=>{const h=S.h,q=G.q,L=inh({x:q.p[0],y:q.p[1],z:q.p[2]}),A=S.foes.filter(a=>a.alive&&!a.yard),E=A.map(a=>a.m),ph=S.ph,v=SK.v>21?8:SK.v>18?6.5:5.5;

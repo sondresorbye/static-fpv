@@ -1,12 +1,11 @@
 # The voices
 
-Everything that is said over the radio is in `src/lines.js`: 645 lines, 16 speakers, 21,932 characters. Each line can be recorded once and shipped as a sound file. 638 of them were recorded on 28 December 2026 and are in the game. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
+Everything that is said over the radio is in `src/lines.js`: 931 lines, 16 speakers, 33,652 characters. Each line can be recorded once and shipped as a sound file. 638 lines were recorded on 28 December 2026. 631 of them are in the game. The other seven (`fr.act.storm.*`, `fr.act.own.*`, `fr.act.foe`) belong to the old version of The Front Line: the files stay here, and build.mjs leaves them out of the page. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
 
 This file has the cast and the direction first, then how the files work, then the tool that makes them. The story behind the people is in `docs/campaign.md`.
 
-**The owner has approved the cast, Dylan as East included.** On 28 December 2026 he had the lines recorded that were the same in `main` and in the branches in progress. Lines that are new in those branches are not recorded yet: ask him first. Seven lines in `main` were left out:
+**The owner has approved the cast, Dylan as East included.** On 28 December 2026 he had the lines recorded that were the same in `main` and in the branches in progress. Lines that are new in those branches are not recorded yet: ask him first. Six lines in `main` were left out:
 - `clear.*`, six lines, are only said in The Ruins, which may be deleted.
-- `fr.act.peak` is taken out in the new version of The Front Line (`play/stakes`).
 
 ## For every voice
 - This is radio traffic between people who know each other. Nobody performs. The more serious it gets, the less they put into it.
@@ -22,21 +21,21 @@ This file has the cast and the direction first, then how the files work, then th
 
 | Speaker | On the screen outside the story | Who | Age | Lines | Characters |
 |---|---|---|---|---|---|
-| Odell | Observer | Observer, once a surveyor, woman | 52 | 269 | 6,975 |
-| Tully | Squad leader | Squad leader, man | 24 | 72 | 1,971 |
-| Bram | Workshop | Mechanic, man | 58 | 44 | 1,616 |
-| Hollis | Command | Command, woman | 47 | 93 | 4,041 |
-| Joss | Listening post | Listener, man | 19 | 23 | 405 |
+| Odell | Observer | Observer, once a surveyor, woman | 52 | 402 | 12,843 |
+| Tully | Squad leader | Squad leader, man | 24 | 133 | 4,084 |
+| Bram | Workshop | Mechanic, man | 58 | 63 | 2,471 |
+| Hollis | Command | Command, woman | 47 | 126 | 5,509 |
+| Joss | Listening post | Listener, man | 19 | 28 | 630 |
 | Sabine | Medic | Medic, woman | (about 30) | 23 | 879 |
-| Duggan | Machine gun | Machine gunner, man | (40s) | 2 | 14 |
-| Kemp | Rifleman | The oldest in the squad, man | (60 or so) | 1 | 5 |
-| Rafferty | Rifleman | Rifleman, man | (20s) | 2 | 24 |
-| Pike | Rifleman | Rifleman, man | (30s) | 3 | 55 |
+| Duggan | Machine gun | Machine gunner, man | (40s) | 4 | 61 |
+| Kemp | Rifleman | The oldest in the squad, man | (60 or so) | 2 | 49 |
+| Rafferty | Rifleman | Rifleman, man | (20s) | 3 | 67 |
+| Pike | Rifleman | Rifleman, man | (30s) | 4 | 70 |
 | Linden | Marksman | Marksman, man | (30s) | 3 | 47 |
 | Vance | Radio operator | Radio operator, man | (20s) | 3 | 73 |
-| West | Squad number | Squad in the west of the front, man | (30s) | 35 | 1,908 |
+| West | Squad number | Squad in the west of the front, man | (30s) | 50 | 2,431 |
 | Center | Squad number | Squad in the center, man | (30s) | 35 | 1,912 |
-| East | Squad number | Squad in the east, man | (30s) | 35 | 1,884 |
+| East | Squad number | Squad in the east, man | (30s) | 50 | 2,403 |
 | Carrier | Carrier | Drives our armored carrier, man | (40s) | 2 | 123 |
 
 ### Odell

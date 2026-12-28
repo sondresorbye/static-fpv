@@ -85,6 +85,13 @@
     targets: (G) => known(G, 20, 190, 75, 'They come from here'),
     // the one closest to our trench, from what the search drone knows
     focus: (G, seen) => ({ men: [seen.reduce((a, b) => (b.z > a.z ? b : a))], label: 'In front' }),
+    voice: { by: 'hollis' },
+    stake(G) {
+      const a = G.all.filter((m) => m.alive && !m.gone),
+        d = a.length ? Math.max(0, Math.min(...a.map((m) => ownZ(m.x) - m.z))) : 0,
+        k = a.filter((m) => ownZ(m.x) - m.z < 90).length;
+      return { name: 'The trench', hold: 1 - (G.gone + Math.min(2.5, k * 0.35)) / 8, near: a.length ? a.length + ' men, ' + Math.round(d / 10) * 10 + ' m' : '', left: null, at: [20, 434] };
+    },
     check(G) {
       if (G.gone >= 8) return 'Eight soldiers reached the trench.';
       if (G.ownLost >= 4) return 'You hit too many of our own.';
