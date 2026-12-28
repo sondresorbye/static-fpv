@@ -29,6 +29,7 @@ const DEF = {
   tiltseven: 22,
   danger: 1,
   nav: 1,
+  noise: 1,
   rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
 };
 const set = Object.assign({}, DEF, store.get('set') || {});
@@ -742,6 +743,7 @@ class Game {
       if (L.why === 'reset') mode = Math.min(mode, 1);
     }
     u.mode.value = mode;
+    u.an.value = set.noise;
     u.q.value = mode === 2 ? 1 : sig;
     u.osdA.value = osdOn;
     u.dark.value = L && !this.obsOn && L.boom && L.t < 0.06 ? 0.9 : 0;
