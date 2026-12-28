@@ -89,6 +89,19 @@ const calm = (q, s, rc) => {
   }
   return [Math.sqrt(a / n) / DEG, m / DEG];
 };
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
+  pitch = (q) => -Math.asin(clamp(q.rotate(0, 0, -1, [])[1], -1, 1)) / DEG;
+// biggest change of pitch while the throttle follows thr(t), after the pilot has put the nose down to the given angle
+function slam(q, h, thr, sec, nose) {
+  for (let i = 0; i < 1.2 * 4000; i++) q.step(dt, { ...N, t: h, p: nose ? clamp((nose - pitch(q)) * 0.03, -1, 1) : 0 }, env);
+  const p0 = pitch(q);
+  let m = 0;
+  for (let i = 0; i < sec * 4000; i++) {
+    q.step(dt, { ...N, t: thr(i * dt) }, env);
+    m = Math.max(m, Math.abs(pitch(q) - p0));
+  }
+  return m;
+}
 const quick = process.argv.includes('quick'),
   T0 = Date.now();
 for (const id of Object.keys(FRAMES)) {
@@ -98,7 +111,7 @@ for (const id of Object.keys(FRAMES)) {
     for (const prop of O('prop'))
       for (const batt of O('batt'))
         for (const cam of O('cam')) for (const link of O('link')) for (const load of FRAMES[id].payload ? O('load') : ['std']) all.push({ motor, prop, batt, cam, link, load });
-  const w = { back: [-9], over: [-9], ring: [-9], ringY: [-9], hover: [-9], full: [-9], turns: [-9], low: [-99] };
+  const w = { back: [-9], over: [-9], ring: [-9], ringY: [-9], hover: [-9], full: [-9], tip: [-9], dive: [-9], turns: [-9], low: [-99] };
   let n = 0;
   all.forEach((s, i) => {
     if (quick && i % 23) return;
@@ -120,7 +133,16 @@ for (const id of Object.keys(FRAMES)) {
       }
     let q = mk(id, f);
     top('hover', calm(q, 0.9, { ...N, t: h })[0]);
+    q = mk(id, f);
+    calm(q, 0.8, { ...N, t: 1 }); // let the rotors reach full speed first, as punch.mjs does
     top('full', calm(q, 0.9, { ...N, t: 1 })[0]);
+    if (s.cam === 'std' && s.link === 'std') {
+      // the two hard cases from punch.mjs: full throttle for a second and back, and a dive with the throttle chopped
+      q = mk(id, f);
+      top('tip', slam(q, h, (t) => (t < 1 ? 1 : h), 2.2, 0));
+      q = mk(id, f);
+      top('dive', slam(q, h, (t) => ((t / 0.4) & 1 ? 0.8 : 0), 2.4, 70));
+    }
   });
   const p = (k) => w[k][0].toFixed(2) + ' (' + w[k][1] + ')';
   console.log('\n' + id + ': ' + n + ' bygg, ' + ((Date.now() - T0) / 1000).toFixed(0) + ' s');
@@ -132,7 +154,9 @@ for (const id of Object.keys(FRAMES)) {
   ok('yaw faller til ro, grader/s, høyst 1,6 ganger standard (' + y0.toFixed(0) + ')', w.ringY[0] <= y0 * 1.6 + 4, p('ringY'));
   ok('svinger ikke, fortegnsskifter', w.turns[0] <= 2, p('turns'));
   ok('ro i hover, grader/s rms', w.hover[0] <= 1.2, p('hover'));
-  ok('ro på full gass, grader/s rms', w.full[0] <= 1.2, p('full'));
+  ok('ro på full gass, grader/s rms', w.full[0] <= 0.8, p('full'));
+  ok('tipper ved full gass og tilbake, grader', w.tip[0] <= 1, p('tip'));
+  ok('utslag i stup med gasskutt, grader', w.dive[0] <= 6, p('dive'));
 }
 // ---- every choice costs something ----
 console.log('');
