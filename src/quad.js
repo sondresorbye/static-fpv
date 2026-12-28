@@ -136,9 +136,9 @@ export class Quad {
   constructor(frame = 'five') {
     this.setFrame(frame);
   }
-  setFrame(id) {
+  setFrame(id, f = FRAMES[id]) {
     this.id = id;
-    this.f = FRAMES[id];
+    this.f = f; // a build from the workshop has its own copy, see parts.js
     this.rates = DEFAULT_RATES[id];
     this.reset(0, 0, 0, 0);
   }
@@ -320,7 +320,7 @@ export class Quad {
     this.motorLoad += (load / 4 / f.ilim - this.motorLoad) * dt * 30;
 
     // ---- battery ----
-    pack = Math.max(0, pack) + 1.3;
+    pack = Math.max(0, pack) + (f.aux || 1.3);
     this.amps += (pack - this.amps) * dt * 20;
     this.sagI += (pack - this.sagI) * dt * 1.2; // slow polarisation part
     this.used += (pack * dt) / 3600;

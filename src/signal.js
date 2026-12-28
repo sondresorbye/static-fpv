@@ -3,6 +3,8 @@ import { clamp } from './util.js';
 export class Link {
   constructor(world) {
     this.w = world;
+    this.db = 0; // stronger or weaker radio, and how much jammers hurt, set by the build of the drone
+    this.jamK = 1;
     this.reset();
   }
   reset() {
@@ -35,11 +37,11 @@ export class Link {
           q = 24 - 22 * Math.log10(e / 25) - (k.m > 0 ? 5 + Math.min(18, k.m * 2.4) : 0);
         if (q > j) j = q;
       }
-      this.jam = j;
+      this.jam = j * this.jamK;
     }
-    const mv = 66 - this.loss - this.jam * 1.15 + this.fade,
-      mc = 78 - this.loss - this.jam + this.fade * 0.6;
-    this.rssi = Math.round(-38 - this.loss * 0.95);
+    const mv = 66 + this.db - this.loss - this.jam * 1.15 + this.fade,
+      mc = 78 + this.db - this.loss - this.jam + this.fade * 0.6;
+    this.rssi = Math.round(-38 + this.db - this.loss * 0.95);
     this.v += (clamp(mv / 17, 0, 1) - this.v) * Math.min(1, dt * 14);
     this.c += (clamp(mc / 12, 0, 1) - this.c) * Math.min(1, dt * 10);
     this.fs = this.c < 0.06 ? this.fs + dt : 0;
