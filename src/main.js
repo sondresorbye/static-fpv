@@ -9,6 +9,7 @@ import { Sound } from './audio.js';
 import { Post, Osd } from './post.js';
 import { MISSIONS } from './missions.js';
 import { Nav, briefMap } from './nav.js';
+import { Uav } from './uav.js';
 import { clamp, lerp, rng, Geo, matte } from './util.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
@@ -86,6 +87,7 @@ class Game {
       }
     });
     this.nav = new Nav(this, $('#nav'), $('#map'));
+    this.uav = new Uav(this);
     this.view = { diag: 1.2, curve: 1 };
     this.rig();
     this.input.onlost = () => {
@@ -189,6 +191,7 @@ class Game {
     this.base = m.base;
     this.log(m.pick ? 'Klar for start.' : 'Følg pilen til målet.');
     this.spawn();
+    this.uav.start();
     ui.show(null);
     this.state = 'fly';
     $('#hud').hidden = false;
@@ -320,6 +323,7 @@ class Game {
     this.state = 'menu';
     this.snd.quiet();
     this.units.clear();
+    this.uav.stop();
     $('#hud').hidden = true;
     ui.show('menu');
   }
@@ -553,6 +557,7 @@ class Game {
     const cp = this.cam.position;
     for (const s of this.units.shots.splice(0)) this.snd.shot(Math.hypot(s[0] - cp.x, s[1] - cp.y, s[2] - cp.z));
     if (this.m.tick && this.state === 'fly') this.m.tick(this, dt);
+    this.uav.update(dt);
     if (this.m.ceiling && !q.dead) this.ceiling(dt);
     if (this.m.scan && !q.dead) this.scan(dt);
     if (this.m.pick) this.gates(dt);

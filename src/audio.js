@@ -133,6 +133,27 @@ export class Sound {
     this.burst(0, 1, 4200, 0.35, 1.3);
     this.burst(0, 1, 900, 0.5, 1);
   }
+  // the search drone's sweep: a soft, short double drop, well below the motors
+  sweep() {
+    if (!this.on) return;
+    const X = this.x;
+    for (const [d, f, v] of [
+      [0, 1320, 0.045],
+      [0.09, 990, 0.026],
+    ]) {
+      const o = X.createOscillator(),
+        g = X.createGain(),
+        t = X.currentTime + d;
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * 0.8, t + 0.12);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(v, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.16);
+      o.connect(g).connect(this.m);
+      o.start(t);
+      o.stop(t + 0.18);
+    }
+  }
   beep(f = 900, d = 0.09, v = 0.12, n = 1) {
     if (!this.on) return;
     const X = this.x;

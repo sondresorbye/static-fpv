@@ -1,5 +1,6 @@
 import { clamp } from './util.js';
 import { WOODS, S, HALF, roadX } from './world.js';
+import { FADE } from './uav.js';
 import * as T from 'three';
 const RED = '#ff5a3c',
   BLUE = '#5aa2ff',
@@ -40,6 +41,7 @@ export class Nav {
     this.iq = (this.iq || new T.Quaternion()).copy(G.cam.quaternion).invert();
     g.lineJoin = 'round';
     g.textAlign = 'center';
+    this.pings(g, W, H, targets);
     for (const t of targets) {
       const p = this.proj(t.x, t.y, t.z),
         col = t.own ? BLUE : RED,
@@ -48,14 +50,16 @@ export class Nav {
         y = p.y * H;
       const mx = 70,
         my = 60,
-        off = x < mx || x > W - mx || y < my || y > H - my;
+        side = (a, b) => a > W - 240 && ((b > H - 335 && b < H - 90) || (b > 95 && b < 285)), // the map and the mission box
+        off = x < mx || x > W - mx || y < my || y > H - my || side(x, y);
       if (off && !big) continue;
       if (off) {
         const dx = x - W / 2,
           dy = y - H / 2,
-          k = Math.min((W / 2 - mx) / Math.abs(dx || 1e-6), (H / 2 - my) / Math.abs(dy || 1e-6));
+          k = Math.min((W / 2 - mx) / Math.abs(dx || 1e-6), (H / 2 - (dy > 0 ? 105 : my)) / Math.abs(dy || 1e-6));
         x = W / 2 + dx * k;
         y = H / 2 + dy * k;
+        if (side(x, y)) x = W - 262;
         const a = Math.atan2(dy, dx);
         g.save();
         g.translate(x, y);
@@ -73,7 +77,7 @@ export class Nav {
         g.fill();
         g.restore();
       } else {
-        const s = big ? 12 : 6;
+        const s = big ? 12 + 9 * Math.max(0, 1 - (t.t ?? 1) / 0.35) : 6; // a small jump when it gets news
         g.beginPath();
         if (big) {
           g.moveTo(x, y - s);
@@ -100,9 +104,13 @@ export class Nav {
       }
       if (big) {
         const s = (t.label ? t.label + '  ' : '') + Math.round(p.d) + ' m',
-          ty = clamp(y + 32, 20, H - 12),
-          tx = clamp(x, 110, W - 110);
+          warn = Math.abs(x - W / 2) < H * 0.3; // the warnings in the OSD are in this column
+        let ty = off ? (y > H - 130 ? y - 26 : y + 32) : y < 90 ? y + 32 : y - 24; // above the mark, so the man under it stays in view
+        if (warn && ty > H * 0.66 && ty < H * 0.82) ty = Math.max(H * 0.82, y + 32);
+        if (warn && ty < H * 0.19) ty = H * 0.19;
         g.font = '600 15px "Avenir Next","Helvetica Neue",Arial,sans-serif';
+        const tw = g.measureText(s).width / 2,
+          tx = clamp(x, tw + 14, W - tw - (side(W, ty) || side(W, y) ? 246 : 14));
         g.lineWidth = 4;
         g.strokeStyle = 'rgba(0,0,0,.8)';
         g.strokeText(s, tx, ty);
@@ -112,8 +120,63 @@ export class Nav {
     }
     this.k -= dt;
     if (this.k > 0) return;
-    this.k = 0.06;
+    this.k = G.uav.r < 0 ? 0.06 : 0.015;
     this.map(targets);
+  }
+  // Where the OSD, the map, the mission box and the messages are. A hint never covers those.
+  busy(x, y, W, H) {
+    const u = H / 500,
+      v = y / u,
+      e = Math.min(x, W - x) / u;
+    return (
+      (x > W - 250 && ((y > H - 345 && y < H - 80) || (y > 85 && y < 295))) || // map and mission box
+      (e < 145 && (v < 84 || v > 405 || (v > 230 && v < 268))) || // the numbers at both sides
+      (Math.abs(x - W / 2) / u < 45 && v < 90) || // home arrow
+      (Math.abs(x - W / 2) / u < 105 && v > 330 && v < 396) || // warnings
+      (Math.abs(x - W / 2) < 300 && y > H - 100) // messages
+    );
+  }
+  // Pings that are not already an objective, with how visible each still is (0 to 1).
+  fresh(targets) {
+    const s = new Set(targets.map((t) => t.u));
+    return this.G.uav.pings.filter((e) => !s.has(e.m)).map((e) => ({ ...e, a: Math.min(1, ((FADE - e.t) / (FADE - 0.7)) ** 1.3) }));
+  }
+  // In the goggles: corner brackets around the place where the sweep found someone. They stay put and fade.
+  pings(g, W, H, targets) {
+    const used = [];
+    for (const e of this.fresh(targets).sort((a, b) => a.t - b.t)) {
+      if (e.m.trench) continue; // the lines are known, and marks along all of them only hide the view
+      const h = e.v ? 2.6 : 1.8,
+        p = this.proj(e.x, e.y + h / 2, e.z),
+        x = p.x * W,
+        y = p.y * H;
+      if (p.d > 320 || x < 20 || x > W - 20 || y < 20 || y > H - 20) continue;
+      if (this.busy(x, y, W, H)) continue;
+      const q = this.proj(e.x, e.y + h, e.z),
+        s = clamp(Math.hypot(q.x * W - x, q.y * H - y) * 1.5, 8, 34) * (1 + 1.1 * Math.max(0, 1 - e.t / 0.3)),
+        c = s * 0.5;
+      if (used.some((u) => Math.hypot(u[0] - x, u[1] - y) < (u[2] + s) * 0.75)) continue; // one mark for a tight group
+      used.push([x, y, s]);
+      g.globalAlpha = e.a;
+      g.beginPath();
+      for (const [i, j] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        g.moveTo(x + i * (s - c), y + j * s);
+        g.lineTo(x + i * s, y + j * s);
+        g.lineTo(x + i * s, y + j * (s - c));
+      }
+      g.lineWidth = 5;
+      g.strokeStyle = 'rgba(0,0,0,.65)';
+      g.stroke();
+      g.lineWidth = 2.4;
+      g.strokeStyle = RED;
+      g.stroke();
+    }
+    g.globalAlpha = 1;
   }
   map(targets) {
     const G = this.G,
@@ -164,6 +227,55 @@ export class Nav {
     const b = P(G.base.x, G.base.z);
     g.fillStyle = BLUE;
     g.fillRect(b[0] - 5, b[1] - 5, 10, 10);
+    // the search drone's sweep: a front that runs out from it, with a fading wake
+    const u = G.uav,
+      up = P(u.model.position.x, u.model.position.z);
+    if (u.r > 0) {
+      const o = P(u.ox, u.oz),
+        r = u.r * k,
+        w = 95,
+        gr = g.createRadialGradient(o[0], o[1], Math.max(0, r - w), o[0], o[1], r);
+      gr.addColorStop(0, 'rgba(90,162,255,0)');
+      gr.addColorStop(1, 'rgba(90,162,255,.5)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(o[0], o[1], r, 0, 7);
+      g.fill();
+      g.lineWidth = 4;
+      g.strokeStyle = BONE;
+      g.stroke();
+    }
+    for (const e of this.fresh(targets)) {
+      const p = P(e.x, e.z),
+        s = e.v ? 9 : e.m.trench ? 5 : 7;
+      if (Math.hypot(p[0] - h, p[1] - h) > h - 8) continue;
+      g.globalAlpha = e.a;
+      g.beginPath();
+      g.arc(p[0], p[1], s, 0, 7);
+      g.lineWidth = 3;
+      g.strokeStyle = 'rgba(0,0,0,.6)';
+      g.stroke();
+      g.fillStyle = RED;
+      g.fill();
+      if (e.t < 0.5) {
+        g.globalAlpha = 1 - e.t * 2;
+        g.beginPath();
+        g.arc(p[0], p[1], s + e.t * 34, 0, 7);
+        g.strokeStyle = RED;
+        g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+    g.save(); // the search drone itself
+    g.translate(up[0], up[1]);
+    g.rotate(u.a + Math.PI - a);
+    g.fillStyle = 'rgba(0,0,0,.6)';
+    g.fillRect(-15, -5, 30, 8);
+    g.fillStyle = BLUE;
+    g.fillRect(-13, -3, 26, 4);
+    g.fillRect(-2, -8, 4, 20);
+    g.fillRect(-6, 9, 12, 3);
+    g.restore();
     for (const t of targets) {
       const p = P(t.x, t.z),
         dx = p[0] - h,

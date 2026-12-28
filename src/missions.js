@@ -22,7 +22,9 @@ function garrison(U, W, R, o = {}) {
   }
 }
 const front = (x) => ({ x, z: 478, yaw: 0 }),
-  at = (v, label, main) => ({ x: v.x, y: v.y + 3, z: v.z, label, main }),
+  at = (v, label, main) => ({ x: v.x, y: v.y + 3, z: v.z, label, main, u: v }),
+  // the soldiers' marker: the last place the search drone reported, or the area to go to before that
+  known = (G, x, z, r, label) => [G.uav.main || { x, y: G.world.base(x, z) + 3, z, r, label, main: true }],
   clock = (s) => Math.max(0, (s / 60) | 0) + ':' + String(Math.max(0, (s % 60) | 0)).padStart(2, '0');
 const ownZ = (x) => 430 + 26 * Math.sin(x * 0.006),
   FX = 585,
@@ -37,7 +39,7 @@ export const MISSIONS = {
     base: front(20),
     calm: { x: 20, z: 280, r: 210 },
     brief:
-      'Fienden (røde hjelmer) løper over ingenmannsland mot vår skyttergrav (blå hjelmer). Fly rett frem, finn en gruppe og treff midt i den. Dronen går av når du er tett på. Slipper åtte gjennom, er graven tapt. Ikke treff våre egne.',
+      'Fienden (røde hjelmer) løper over ingenmannsland mot vår skyttergrav (blå hjelmer). Fly rett frem, finn en gruppe og treff midt i den. Dronen går av når du er tett på. Søkedronen melder hvor de er hvert fjerde sekund, så regn med at de har løpt videre. Slipper åtte gjennom, er graven tapt. Ikke treff våre egne.',
     map: { view: [-360, -110, 760], marks: [{ x: 20, z: 190, r: 75, label: 'De løper herfra' }] },
     setup(G) {
       const { units: U, world: W, R } = G,
@@ -80,10 +82,10 @@ export const MISSIONS = {
         G.log('En av dem kom gjennom. ' + n + ' av 8.');
       }
     },
-    targets(G) {
-      const e = G.all.filter((m) => m.alive && !m.gone).sort((a, b) => b.z - a.z);
-      return e.map((m, i) => at(m, i ? '' : 'Fremst', !i));
-    },
+    uav: { x: 20, z: 330, r: 110 },
+    targets: (G) => known(G, 20, 190, 75, 'De løper herfra'),
+    // the one closest to our trench, from what the search drone knows
+    focus: (G, seen) => ({ men: [seen.reduce((a, b) => (b.z > a.z ? b : a))], label: 'Fremst' }),
     check(G) {
       if (G.gone >= 8) return 'Åtte soldater kom gjennom til skyttergraven.';
       if (G.ownLost >= 4) return 'Du traff for mange av våre egne.';
@@ -102,7 +104,7 @@ export const MISSIONS = {
     range: 55,
     hit: 0.5,
     brief:
-      'Fienden har gått inn i skogen foran deg, i seks små grupper. Finn dem og ta minst 8 av 14 før tiden går ut. Hold deg under tretoppene: over 14 meter ser luftvernet deg og begynner å skyte.',
+      'Fienden har gått inn i skogen foran deg, i seks små grupper. Finn dem og ta minst 8 av 14 før tiden går ut. Søkedronen sirkler bak linjen vår og viser hvor de sist ble sett. Hold deg under tretoppene: over 14 meter ser luftvernet deg og begynner å skyte.',
     map: { view: [190, -130, 790], marks: [{ x: FW.x, z: FW.z, r: 215, label: 'Søk i skogen' }] },
     setup(G) {
       const { units: U, world: W, R } = G;
@@ -129,30 +131,14 @@ export const MISSIONS = {
         ['Tid igjen', () => clock(G.m.limit - G.t)],
       ];
     },
-    targets(G) {
-      const o = [],
-        p = G.q.p;
-      let b = null,
-        bd = 1e9;
-      for (const g of G.gr) {
-        const l = g.m.filter((m) => m.alive);
-        if (!l.length) continue;
-        const d = Math.hypot(g.x - p[0], g.z - p[2]);
-        if (d < bd) {
-          bd = d;
-          b = g;
-        }
-        if (d < 70) for (const m of l) o.push(at(m, ''));
-      }
-      if (b) {
-        const l = b.m.filter((m) => m.alive),
-          n = l.length,
-          near = bd < 70,
-          x = near ? l.reduce((s, m) => s + m.x, 0) / n : b.x,
-          z = near ? l.reduce((s, m) => s + m.z, 0) / n : b.z;
-        o.push({ x, y: G.world.base(x, z) + 3, z, label: near ? 'Her er de' : 'Søk her', main: true, r: 18 });
-      }
-      return o;
+    uav: { x: FX, z: 590, r: 100, h: 150 }, // behind our own line, out of reach of the air defence
+    targets: (G) => known(G, FW.x, FW.z, 215, 'Søk i skogen'),
+    // the group closest to the pilot, from what the search drone knows
+    focus(G, seen) {
+      const p = G.q.p,
+        d = (e) => Math.hypot(e.x - p[0], e.z - p[2]),
+        n = seen.reduce((a, b) => (d(b) < d(a) ? b : a));
+      return { men: seen.filter((e) => e.m.g === n.m.g), label: 'Sist sett her', r: 18 };
     },
     check(G) {
       return G.all.filter((m) => !m.alive).length >= G.need ? 'win' : G.t > G.m.limit ? 'Tiden gikk ut.' : null;
@@ -168,7 +154,7 @@ export const MISSIONS = {
       ],
     },
     targets(G) {
-      const o = G.units.vehicles.filter((v) => v.alive).map((v) => at(v, '')),
+      const o = [],
         l = G.lap;
       if (l && l.i >= 0) {
         const g = G.world.gates[l.i];
@@ -261,7 +247,8 @@ export const MISSIONS = {
       return G.trucks
         .filter((t) => t.alive)
         .sort((a, b) => b.z - a.z)
-        .map((t, i) => at(t, 'Fremste bil', !i));
+        .slice(0, 1)
+        .map((t) => at(t, 'Fremste bil', true));
     },
     brief:
       'Fire forsyningsbiler og en panservogn kjører sørover på hovedveien. Stopp minst tre av bilene før de når skyttergraven. Tyngre kjøretøy tåler mest forfra og minst bakfra og ovenfra.',
