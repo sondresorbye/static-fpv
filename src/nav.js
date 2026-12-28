@@ -2,6 +2,7 @@ import { clamp } from './util.js';
 import { WOODS, S, HALF, roadX } from './world.js';
 import { FADE } from './uav.js';
 import { C, FONT } from './brand.js';
+import { jamBrief } from './jam.js';
 import * as T from 'three';
 const RED = C.foe,
   BLUE = C.own,
@@ -290,6 +291,7 @@ export class Nav {
         g.stroke();
         g.fill();
       }
+    G.jams.map(g, P, k, -a);
     const b = P(G.base.x, G.base.z);
     g.fillStyle = BLUE;
     g.fillRect(b[0] - 5, b[1] - 5, 10, 10);
@@ -428,6 +430,7 @@ export function briefMap(c, W, b) {
     g.fillStyle = col;
     g.fillText(s, x, y);
   };
+  jamBrief(g, W, b.jams, X, Z, k);
   if (!b.start) return;
   const s = [X(b.start.x), Z(b.start.z)];
   for (const t of b.marks) {

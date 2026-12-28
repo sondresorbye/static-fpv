@@ -26,6 +26,7 @@ import { TITLE } from './title.js';
 import { CARDS } from './cards.js';
 import { Campaign } from './campaign.js';
 import { keepAwake } from './awake.js';
+import * as jamT from './jam.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   TEST = location.hash.includes('test');
@@ -117,6 +118,7 @@ class Game {
     this.units = new Units(this.scene, this.world, this.fx);
     this.world.veg.bake(r);
     this.link = new Link(this.world);
+    this.jams = new jamT.Jams(this); // what is seen, heard and known of jammers, see jam.js
     this.post = new Post(r, q);
     this.osd = new Osd();
     this.post.u.osd.value = this.osd.t;
@@ -511,6 +513,7 @@ class Game {
     this.controls(dt);
     const jam = this.units.vehicles.filter((v) => v.type === 'jammer');
     if (!q.dead) this.link.update(dt, q.p, this.base, jam);
+    this.jams.update(dt);
     this.home = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z);
     if (q.speed > 1) this.flown += dt;
     // physics at 4 kHz
@@ -764,6 +767,7 @@ class Game {
     this.threats.jolt(c, dt);
   }
   draw(dt) {
+    this.jams.look(dt);
     if (this.pages.on) return this.pages.draw(dt);
     const p = this.post,
       u = p.u,
@@ -1411,7 +1415,7 @@ window.boot = () => {
     throw e;
   }
   window.ui = ui;
-  if (TEST) window.MISSIONS = MISSIONS;
+  if (TEST) Object.assign(window, { MISSIONS, jamT });
   ui.bind();
   $('#load').remove();
   ui.show('menu');
