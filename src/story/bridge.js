@@ -54,7 +54,7 @@ class Column {
     v.d = { ...v.d, hp: o.first ? 45 : v.d.hp, range: REACH[type] || v.d.range };
     v.hp = v.d.hp;
     // the deck is between them and what goes off under it
-    v.damage = (n, p) => (p && p[1] < v.y - 1 ? false : Object.getPrototypeOf(v).damage.call(v, n, p));
+    v.damage = (n, p) => (p && p[1] < v.y - 1 ? false : Object.getPrototypeOf(v).damage.call(v, this.p && this.p.c === c && type === 'tank' && S.beat.id === 'banks' ? Math.min(n, v.hp - 1, 8) : n, p));
     c.d = S.stage.drive(v, LANE, { floor: (x, z) => B.floor(x, z), want: () => this.want(c), acc: 1.5, dec: 3.5, bounce: 0.6, loose: true });
     c.d.at = s;
     v.y = c.d.px = c.d.pz = undefined;
@@ -251,6 +251,10 @@ class Column {
     const p = (this.p ||= { c, w, t: 0 });
     p.t += dt;
     c.v.rev = 1;
+    if (c.smoke > S.t && R() < dt * 16) {
+      const e = engine(c.v);
+      S.G.fx.emit(...e, rr(-0.5, 0.5), rr(1.5, 3), rr(-0.5, 0.5), 0.5, rr(1.6, 3), rr(1.5, 3), [0.06, 0.06, 0.06], [0.16, 0.16, 0.16], 0.7, { g: -0.4, drag: 1, wind: 0.8 });
+    }
     if (g > 0.25) return void (c.nudge = tank ? 1.5 : 0.8);
     // a hit in front of him, or on him: he stops for a while
     if ((c.stun = (c.stun || 0) - dt) > 0 || p.t < (tank ? 1.6 : 3.4)) return void ((c.nudge = 0.0001), (c.v.rev = 0));
@@ -436,13 +440,16 @@ class Column {
         k = c.lit > 0 ? Math.min(1, c.lit) : 1,
         t = v.type === 'tank' || v.type === 'ifv',
         f = v.d.size[2] / 2,
-        h = t ? 1.3 : v.type === 'uaz' ? 0.95 : 1.2;
+        h = t ? 1.3 : v.type === 'uaz' ? 0.95 : 1.2,
+        n = clamp(d / 60, 0.3, 1),
+        m = clamp(d / 40, 0.45, 1);
       for (const s of [-1, 1]) {
+        // small up close: you see the lamp, not a ball of light
         V.set(s * 0.82, h, f + 0.1).applyQuaternion(v.o.quaternion).add(v.o.position);
-        G.add(V.x, V.y, V.z, 0.95, [4.6 * k, 3.9 * k, 2.6 * k], 0.35);
+        G.add(V.x, V.y, V.z, 0.95 * n, [4.6 * k * m, 3.9 * k * m, 2.6 * k * m], 0.35);
         if (d < 130) {
           V.set(s * 0.95, h - 0.1, -f - 0.1).applyQuaternion(v.o.quaternion).add(v.o.position);
-          G.add(V.x, V.y, V.z, 0.42, [2.4 * k, 0.16 * k, 0.08 * k], 0.5);
+          G.add(V.x, V.y, V.z, 0.42 * n, [2.4 * k, 0.16 * k, 0.08 * k], 0.5);
         }
       }
       this.beams.add(v.o, h, f, k);
@@ -560,7 +567,7 @@ const FAILS = {
   over: ['Too many vehicles crossed the bridge.', 'Hold the one in front back with the small drones.'],
   early: ['You stopped them before they were on the bridge.', 'Wait under the arches until most of them are on it.'],
   out: ['Too many vehicles backed off the bridge.', 'Everything behind the one you hit gets away.'],
-  road: ['They opened the road before Bram was ready.', 'Every hit on the one that pushes buys you time.'],
+  road: ['They opened the road before Bram was ready.', 'Its front is armour. Hit the engine, at the back.'],
   big: ['You used up the heavy drones.', 'It has to hit within four meters of the ring.'],
   drones: ['You ran out of drones.', 'Come in low over the water. They cannot shoot down through the deck.'],
 };
@@ -568,6 +575,7 @@ const FAILS = {
 function fail(S, id) {
   if (S.lostIt) return;
   S.lostIt = id;
+  S.mute = true; // nobody talks about the drone while the picture dies
   const c = S.col.l.filter((q) => q.over && !q.gone && !q.park && q.v.alive).sort((a, b) => a.d.at - b.d.at)[0],
     B = S.B,
     d = c && c.d;
@@ -632,8 +640,9 @@ function gap(S, n, line, from) {
 }
 
 // ---- small things the beats share ----
-const away = (S) => `${S.m.over} got away, ${S.cap} at most`;
-const goal = (S, text, more) => (S.G.obj = text ? [[text, () => (more ? more() + '. ' : '') + away(S)]] : []);
+const away = (S) => `Got away ${S.m.over} of ${S.cap}`;
+// two short lines: what to do now, text or a function that gives it, and the count
+const goal = (S, text) => (S.G.obj = text ? [[{ toString: typeof text === 'function' ? text : () => text }, () => away(S)]] : []);
 const hurt = (S) => !!S.mem.d.facts.krok, // Bram's hand
   level = (S, a, b, c) => (S.G.set.danger > 1 ? c : S.G.set.danger < 1 ? a : b);
 // what one part may cost. What is lost is never given back, but a part never begins with nothing to lose either
@@ -723,12 +732,27 @@ function sortie(G) {
   } else S.small--;
 }
 // what a drone did to the bridge
+// the engine deck of a tank, in the world
+const engine = (v) => [v.x - Math.sin(v.yaw) * v.d.size[2] * 0.36, v.y + 1.5, v.z - Math.cos(v.yaw) * v.d.size[2] * 0.36],
+  at0 = (v) => ({ x: v.x, y: v.y + 3, z: v.z });
 function struck(S, L) {
   const G = S.G,
     big = S.flying === 'big';
   // a bang close to the one that pushes: he waits a little before he goes on
   const p = S.col.p;
-  if (L.boom && p && Math.hypot(L.p[0] - p.c.v.x, L.p[1] - p.c.v.y - 1, L.p[2] - p.c.v.z) < 6.5) p.c.stun = level(S, 6.5, 7.5, 7);
+  if (L.boom && p && Math.hypot(L.p[0] - p.c.v.x, L.p[1] - p.c.v.y - 1, L.p[2] - p.c.v.z) < 6.5) {
+    const v = p.c.v,
+      e = engine(v),
+      hold = S.beat.id === 'banks' && p.c.type === 'tank',
+      back = Math.hypot(L.p[0] - e[0], L.p[1] - e[1], L.p[2] - e[2]) < 3 || (L.p[2] < v.z - 2 && L.p[1] > v.y - 1);
+    if (hold) S.note(`tank ${back ? 'engine' : 'armour'}`);
+    // the front is armour: it only shakes. The engine is at the back, and he has to get it going again
+    p.c.stun = Math.max(p.c.stun || 0, !hold ? level(S, 6.5, 7.5, 7) : back ? level(S, 16, 11.5, 13) : level(S, 4, 2.6, 2.2));
+    if (hold && !S.still) {
+      if (back) (p.c.smoke = S.t + p.c.stun), S.say('br.stalled', { old: 4 });
+      else (S.knows = true), S.say('br.armour', { old: 4 });
+    }
+  }
   if (!heavyPart(S)) return;
   if (big) {
     S.m.big = Math.max(0, S.m.big - 1);
@@ -759,12 +783,17 @@ function struck(S, L) {
   S.m.order.push(r.n);
   if (S.B.broken < 3) {
     S.B.break(r.n);
+    if (S.B.broken === 2) S.still = true; // both are down: the last big one cannot be missed any more
     S.col.halt = 6.5;
     S.col.v = S.v0 * [1, 0.8, 0.65][S.B.broken];
     S.col.panic();
     S.storm.strike(0.8, null, 420);
     S.say(S.B.broken === 1 ? 'br.moved' : 'br.arch', { now: 1 });
-  } else S.done = true;
+  } else {
+    S.done = S.mute = true; // not a word until it lies in the river
+    G.msgs.length = 0;
+    G.showMsgs();
+  }
 }
 // when the next big one is on the rail
 function* bench(S) {
@@ -783,11 +812,7 @@ function* bench(S) {
     yield 0.2;
   }
 }
-const bigline = (S) => {
-  const k = away(S);
-  if (S.flying === 'big' && !S.G.lost) return k;
-  return S.ready ? `Next drone is a big one, ${S.m.big} left. ${k}` : S.m.big ? `Big one in ${Math.max(1, Math.ceil(S.readyAt - S.t))} s, ${S.m.big} left. ${k}` : k;
-};
+const bigline = (S, text) => (S.flying === 'big' && !S.G.lost ? text : S.ready ? 'Next drone is a big one' : S.m.big ? `Big drone in ${Math.max(1, Math.ceil(S.readyAt - S.t))} s` : text);
 // Those who are left of the trucks and could still get over keep coming, as long as there is a bridge
 function* more(S) {
   let n = 0;
@@ -845,6 +870,8 @@ export const BRIDGE = {
     const G = S.G;
     S.storm.update(dt);
     S.col.step(dt);
+    // rain in their eyes. The big ones cannot weave, and they are given a chance
+    G.threats.plan.hit = S.flying === 'big' ? level(S, 0.13, 0.13, 0.07) : level(S, 0.45, 0.55, 0.28);
     if (S.window) S.sky.glow.add(...S.window, 1.5, [2.2, 1.5, 0.7], 0.25);
     // the river takes a drone that touches it
     if (!G.q.dead && G.q.p[1] < WATER + 0.12 && Math.abs(G.q.p[2] - 108) < 85 && G.world.height(G.q.p[0], G.q.p[2]) < WATER) {
@@ -890,11 +917,11 @@ export const BRIDGE = {
         const c = S.col,
           n = S.m.n;
         S.cap = LIMIT;
-        c.v = level(S, 4.1, 4.1, 4.3);
+        c.v = level(S, 4, 4.1, 4.1);
         S.snd.music('tense');
         S.place('The Viaduct', 'Day 13, 16:20');
         S.mark(() => c.front && !c.stopped && { u: c.front.v, label: 'First', up: 3.4 });
-        goal(S, 'Stop the first one when the rest are on the bridge', () => `${c.on} of ${n} on the bridge`);
+        goal(S, () => (c.on < n - 1 ? `Wait. ${c.on} of ${n} on the bridge` : 'Stop the first one'));
         S.say('br.there', { gap: 0.1 });
         yield 1.1;
         // the first thing you see of it
@@ -938,10 +965,10 @@ export const BRIDGE = {
       *run(S) {
         const c = S.col;
         allow(S);
-        c.vb = level(S, 1.9, 2.3, 2.7);
+        c.vb = level(S, 1.4, 2.3, 2.5);
         S.G.left = Math.max(S.G.left, 4);
         S.snd.music('pulse');
-        goal(S, 'Close the way back', () => (c.tail ? `Last one ${Math.max(0, Math.round((c.tail.v.z - Z0 + 14) / 5) * 5)} m from the end` : ''));
+        goal(S, 'Stop the last one');
         S.mark(() => c.tail && !c.shut && { u: c.tail.v, label: 'Last', up: 3.8 });
         S.say('br.back', { old: 7 });
         yield [() => c.shut || (c.tail && c.tail.v.v < 0.4), 4];
@@ -983,19 +1010,29 @@ export const BRIDGE = {
         team(S, 12);
         const w0 = () => c.p && c.p.w,
           left = () => Math.max(0, 3.05 - (w0() ? w0().e : c.wrecks[0] ? c.wrecks[0].e : 0));
-        goal(S, 'Keep the wreck on the bridge', () => `Bram ready in ${Math.max(0, Math.ceil(until - S.t))} s. Wreck ${left().toFixed(1)} m from the edge`);
+        goal(S, () => `Hold the wreck for ${Math.max(0, Math.ceil(until - S.t))} s`);
         S.mark(
-          () => c.front && { u: c.front.v, label: c.front.type === 'tank' ? 'Tank' : 'Pushing', up: 3.2 },
+          // where the engine is shows once you have learned it the hard way
+          () => {
+            const f = c.front && c.front.v;
+            if (!f) return false;
+            if (c.front.type !== 'tank') return { u: f, label: 'Pushing', up: 3.2 };
+            const e = engine(f);
+            return S.knows ? { x: e[0], y: e[1] + 0.8, z: e[2], label: 'Engine', u: f } : { u: f, label: 'Tank', up: 3.2 };
+          },
+          () => (w0() || c.wrecks[0]) && { ...at0((w0() || c.wrecks[0]).v), label: `Wreck, ${left().toFixed(1)} m left`, side: true },
           () => S.nest.alive && { u: S.nest, label: 'Machine gun', side: true },
           () => crewed(S) && { u: S.crew[0], label: 'Missile', side: true },
         );
+        c.space = 7; // room behind the tank for one who dares to fly in there
+        S.knows = S.tries > 0;
         S.say('br.saving');
         yield 7;
         // it takes its time: 3 meters in about twenty seconds when nobody stops it
         S.m.push = 1;
-        S.hard = level(S, 0.17, 0.128, 0.132);
+        S.hard = level(S, 0.115, 0.128, 0.13);
         S.say('br.doing', { old: 6 });
-        S.say('br.stopit', { old: 9 });
+        S.say('br.engine', { old: 9 });
         const w = () => S.log.some((l) => l[2] === 'over the edge' && l[0] > S.cpT);
         S.go(
           (function* () {
@@ -1063,7 +1100,7 @@ export const BRIDGE = {
         S.m.big = 3;
         S.small = hurt(S) ? 4 : 6;
         G.left = S.small + S.m.big;
-        c.v = S.v0 = level(S, 2.3, 2.7, 3);
+        c.v = S.v0 = level(S, 2.3, 2.7, 2.75);
         // the two at the back stop out on the steel. They do not dare to go on, and they cannot go back
         if (c.living.length > 3) c.living.slice(-2).forEach((q, k) => (q.stay = Math.max(k ? 111 : 136, q.v.z)));
         c.gap = 19;
@@ -1074,7 +1111,7 @@ export const BRIDGE = {
         team(S, 16);
         S.snd.music('pulse');
         S.mark(...S.B.ring.slice(0, 2).map((r) => () => r.hp > 0 && { x: r.at[0], y: r.at[1], z: r.at[2], label: 'Ring ' + (r.n + 1), side: r.n === 1 && S.B.ring[0].hp > 0 }));
-        G.obj = [['Break both piers at the rings', () => bigline(S)]];
+        goal(S, () => bigline(S, 'Break both piers at the rings'));
         S.readyAt = S.t + 5;
         S.say('br.itself', { gap: 0.2 });
         S.say('br.three', { old: 9 });
@@ -1120,7 +1157,7 @@ export const BRIDGE = {
         S.m.big = hurt(S) ? 1 : 2;
         S.small = 4;
         G.left = S.small + S.m.big;
-        c.v = S.v0 = level(S, 1.7, 2.1, 2.5);
+        c.v = S.v0 = level(S, 1.7, 2.1, 2.3);
         c.gap = 19;
         c.space = 17;
         Object.assign(S.storm.o, WIND.ring);
@@ -1129,7 +1166,7 @@ export const BRIDGE = {
         S.snd.music('rise');
         const r = S.B.ring[2];
         S.mark(() => r.hp > 0 && { x: r.at[0], y: r.at[1], z: r.at[2], label: 'Last ring' });
-        G.obj = [['Break the stump from the far side', () => bigline(S)]];
+        goal(S, () => bigline(S, 'Break the last ring'));
         S.readyAt = S.t + 3;
         S.say('br.far', { old: 8 });
         // the arch that still stands. The other one lies in the river
@@ -1161,7 +1198,7 @@ gap(S, open(S, 3, 6), 'br.gap', [[X - 34, 252], [X + 30, 246], [X - 34, 18]]);
           G = S.G;
         S.wait = true;
         S.still = true;
-        S.cease = S.hush = true;
+        S.cease = S.hush = S.mute = true;
         S.marks = [];
         goal(S, '');
         S.q.length = 0;
@@ -1176,7 +1213,8 @@ gap(S, open(S, 3, 6), 'br.gap', [[X - 34, 252], [X + 30, 246], [X - 34, 18]]);
         for (const q of late) (q.over = true), (q.d.want = () => 6);
         const y = B.top,
           m = Z(5);
-        S.shot({ len: 12.5, min: 4, fov: 0.64, shake: 0.0, from: (t) => [X + 66 - t * 1.2, WATER + 3.2 + t * 0.4, m + 37 - t * 1.1], to: (t) => [X, y - 4 - clamp(t - 2, 0, 4) * 1.1, m + 6] });
+        // from above the road and from where the wind comes, so that the spray blows away from us and stays below and behind them
+        S.shot({ len: 14.5, min: 6, fov: 0.62, from: (t) => [X + 40 - t * 0.5, y + 5.5 - t * 0.25, m + 33 - t * 0.7], to: (t) => [X, y - 3 - clamp(t - 2.5, 0, 5) * 1.5, m + 1] });
         B.break(B.ring.findIndex((r) => r.o.visible));
         yield 0.2;
         G.ops.radio.clear();
@@ -1194,7 +1232,7 @@ gap(S, open(S, 3, 6), 'br.gap', [[X - 34, 252], [X + 30, 246], [X - 34, 18]]);
         S.note('collapse');
         yield 2.5;
         S.storm.strike(1.1, [X - 250, m - 40], 900);
-        yield [() => !S.view, 10];
+        yield [() => !S.view, 12];
         // one is left on the edge
         if (S.hung) {
           const e = S.hung;
@@ -1313,7 +1351,7 @@ function* hang(S) {
   const c = S.col,
     B = S.B,
     e = Z(3) + 3.6;
-  yield 3.2;
+  yield 5.6;
   let q = c.living.filter((q) => q.v.z < e + 1 && !q.fell).sort((a, b) => b.v.z - a.v.z)[0];
   if (!q || q.v.z < Z(1)) {
     q = c.add('truck', c.s(Z(2) + 4), { empty: true });

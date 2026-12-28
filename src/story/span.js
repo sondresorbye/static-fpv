@@ -460,15 +460,16 @@ export class Bridge {
     this.down = 0.001;
     this.on = on;
     this.plan = [
-      [0, () => (this.groan(1.6), this.S.snd.creak(X, this.top, Z(5), 2), this.S.snd.snap(X, this.top, Z(5)), this.fall(5, 8.5), (this.tower.visible = false), this.st.drop(this.towerC), this.beams())],
+      [0, () => (this.groan(1.6), this.S.snd.creak(X, this.top, Z(5), 2), this.S.snd.snap(X, this.top, Z(5)), this.fall(5, 1.1), (this.tower.visible = false), this.st.drop(this.towerC), this.beams())],
       [0.75, () => this.S.snd.snap(X, this.top, Z(4) + 9)],
-      [1.7, () => this.shatter(5)],
-      [2.3, () => (this.shatter(4), this.groan(2))],
-      [2.8, () => (this.crumble(6), this.fall(6, 9.8))],
-      [3.7, () => (this.crumble(4), this.fall(4, 9.8), this.groan(2.2))],
-      [4.2, () => this.shatter(6)],
-      [5.0, () => this.shatter(3)],
-      [6.2, () => this.groan(1.4)],
+      [2.5, () => (this.S.snd.snap(X, this.top, Z(6)), this.groan(2), (this.g[5] = 5.5))],
+      [4.0, () => this.shatter(5)],
+      [4.6, () => (this.shatter(4), this.groan(2))],
+      [4.9, () => (this.crumble(6), this.fall(6, 9.8))],
+      [5.8, () => (this.crumble(4), this.fall(4, 9.8), this.groan(2.2))],
+      [6.3, () => this.shatter(6)],
+      [7.1, () => this.shatter(3)],
+      [8.3, () => this.groan(1.4)],
     ];
   }
   fall(i, g) {
@@ -566,7 +567,7 @@ export class Bridge {
         this.off[i] = Math.max(-24, this.off[i] + this.vel[i] * dt);
         m = true;
       }
-      if (!this.torn && this.down > 4.95) this.tornEnds();
+      if (!this.torn && this.down > 7.05) this.tornEnds();
     } else
       for (let i = 0; i <= N; i++) {
         // it gives way, and a little too much, and settles

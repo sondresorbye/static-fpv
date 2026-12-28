@@ -39,27 +39,34 @@ fly.daggry=(S)=>{if(SK.none)return bot([G.q.p[0],0,440],{hold:200,agl:14,dive:0}
  const h=V.filter(v=>v.v>0||v.type==='ifv'||v.type==='tank'),l=h.length?h:E;return l.length?hit(near(l),o):idle()};
 // The Bridge. SK.kind: A does what the radio and the markers say, two seconds late, and flies straight at it. B knows the mission. S: straight at the first one at once.
 // w: a list of [x, height, z, speed] on the way, then u: a thing to hit
-window.leg=(id,w,o,o3)=>{const k=id+G.sent;if(window.lk!==k){window.lk=k;window.lw=w.slice()}const q=G.q.p,n=lw[0];if(!n)return false;if(Math.hypot(n[0]-q[0],n[2]-q[2])<(o||9)){lw.shift();if(!lw.length)return false}const m=lw[0];if(o3)return bot([m[0],m[1],m[2]],{dive:999,v:m[3]}),true;bot([m[0],0,m[2]],{v:m[3]||20,agl:m[1]-Math.max(...[0,15,30].map(s=>G.world.height(q[0]+(m[0]-q[0])/(Math.hypot(m[0]-q[0],m[2]-q[2])||1)*s,q[2]+(m[2]-q[2])/(Math.hypot(m[0]-q[0],m[2]-q[2])||1)*s))),dive:0});return true};
+window.leg=(id,w,o,o3)=>{const k=id+G.sent;if(window.lk!==k){window.lk=k;window.lw=w.slice()}const q=G.q.p,n=lw[0];if(!n)return false;if(Math.hypot(n[0]-q[0],n[2]-q[2])<(o||9)){lw.shift();if(!lw.length)return false}const m=lw[0];if(o3)return bot([m[0],m[1],m[2]],{dive:999,v:m[3]}),true;BT([m[0],m[1],m[2]],{v:m[3]||20,hold:.5,dive:999});return true};
 // flies to a point in the air, in a straight line
 window.to3=(p,v)=>bot(p,{dive:999,v});
+// weaves while a gun has the drone: to one side and the other, A later and more slowly than B. S never does
+window.BT=(p,o)=>{const K=SK.kind,q=G.q.p;if(K==='S'||!K)return bot(p,o);const aim=G.threats.marks.some(m=>m.t>0&&m.kind!=='near');window.wv=aim?(window.wv||0)+1/60:Math.max(0,(window.wv||0)-1/20);const dx=p[0]-q[0],dz=p[2]-q[2],d=Math.hypot(dx,dz);if(wv<(K==='A'?.3:.12)||d<(K==='A'?15:12)||G.story.flying==='big')return bot(p,o);const T=K==='A'?1.15:.85,s=Math.floor(S0().t/T)%2?1:-1,k=(K==='A'?.7:.95)*s*Math.max(d,16);return bot([p[0]-dz/d*k,p[1]===undefined?0:p[1],p[2]+dx/d*k],{...o,...(o&&o.dive>900?{}:{dive:0})})};
+window.S0=()=>G.story;
 fly.bro=(S)=>{const b=S.beat.id,q=G.q.p,c=S.col,X=-560,K=SK.kind||'B',t=G.flown/18,n=S.m.n,N=G.sent+(window.sd||0)*5.3,up=(u)=>{const a=at(u,{});a[1]=u.y+1.3;return a};
- if(SK.none)return bot([q[0],0,q[2]-30],{hold:200,agl:14,dive:0});
- const idle=(x,z,h)=>bot([x,0,z],{hold:9,agl:h,dive:0,v:12});
+ if(SK.none)return BT([q[0],0,q[2]-30],{hold:200,agl:14,dive:0});
+ // B waits under the edge of the deck, where nobody sees him, A out over the river
+ const idle=(x,z)=>BT([K==='B'?X+11:Math.max(X+26,x),-14,z],{hold:5,dive:999,v:14});
  // late to see it
- if(K==='A'&&(window.ra!==G.sent?(window.ra=G.sent,window.rt=S.t+1.5+(G.sent*37%10)/10):1)&&S.t<rt)return bot([q[0]-30,0,q[2]],{v:14,agl:12,dive:0});
+ if(K==='A'&&(window.ra!==G.sent?(window.ra=G.sent,window.rt=S.t+1.5+(G.sent*37%10)/10):1)&&S.t<rt)return BT([q[0]-30,-11,q[2]],{v:14,hold:1,dive:999});
  const over=(u,h)=>{const d=D2(u,q);
   // missed it, and he is down beside it: out and up, and in again
-  if(window.sw!==G.sent){window.sw=G.sent;window.sc=0;window.su=0}if(d<26&&S.t>su&&++sc>200){sc=0;su=S.t+3}if(S.t<su)return bot([X+45,0,u.z+10],{v:18,agl:26,dive:0});
-  if(K==='B'){const a=up(u);if(d>30)return bot([a[0],0,a[2]],{v:22,agl:-14-Math.max(...[0,15,30].map(s=>G.world.height(q[0]-s,q[2]))),dive:0});if(d>10)return bot([a[0],q[1]<-4.4?a[1]+(d-6)*.55:a[1],a[2]],{dive:999});return bot([a[0],a[1]-.4,a[2]+SK.miss*Math.sin(N*2.3)],{dive:999})}
-  const e=SK.miss*Math.sin(N*2.3),a=up(u);return bot([a[0]+e*.5,a[1]-.3,a[2]+e],{v:SK.v,agl:h||24,dive:34})};
+  if(window.sw!==G.sent){window.sw=G.sent;window.sc=0;window.su=0}if(d<14&&S.t>su&&++sc>200){sc=0;su=S.t+3}if(S.t<su)return BT([X+28,-10,u.z+6],{v:18,hold:1,dive:999});
+  if(K==='S')return bot(up(u),{dive:999});
+  // low over the river, then up over the rail and down on it
+  const e=SK.miss*Math.sin(N*2.3),a=up(u),lo=Math.max(K==='B'?-15:-11,Math.max(q[2],a[2])>178?-6:-99,Math.min(q[2],a[2])<60?-9:-99),far=Math.abs(q[2]-a[2])>9;
+  if(d>(K==='B'?27:33)||(far&&d>14))return BT([far?X+(K==='B'?20:28):a[0],lo,a[2]],{v:SK.v,hold:1,dive:999});
+  return d>9?BT([a[0],a[1]+2.6,a[2]+e],{v:19,hold:1,dive:999}):bot([a[0]+e*.4,a[1]-.5,a[2]+e],{dive:999})};
  if(b==='first'){const f=c.front;if(!f||c.stopped)return idle(X+60,120,9);if(K==='S')return over(f.v);const ok=K==='B'?c.on>=n-1:c.on>=n-2||S.log.some(l=>l[0]>S.cpT&&/Now\. The one/.test(l[2]));if(!ok)return K==='B'?idle(X+30,Math.min(210,f.v.z+45),9):idle(X+70,130,20);return over(f.v)}
  if(b==='last'){const f=c.tail;if(!f||c.shut)return idle(X+60,120,9);let u=f;if(K==='B'){const l=c.living.slice(-2);if(l.length>1&&f.v.z<Z0b+10)u=l[0]}return over(u.v)}
- if(b==='banks'){if(S.still||!c.front)return idle(X+60,120,9);if(K==='B'&&S.nest&&S.nest.alive&&c.front.v.z>205&&!(c.p&&c.p.w.e>1.2))return hit(S.nest,{v:SK.v,agl:7,dive:30});if(K==='A'&&S.nest&&S.nest.alive&&D2(S.nest,q)<D2(c.front.v,q))return hit(S.nest,{v:SK.v,agl:10,dive:34});return over(c.front.v)}
- if(b==='marks'||b==='ring'){const f=c.front;if(S.flying!=='big'){if(f&&f.v.z>(K==='B'?225:185))return over(f.v);if(K==='B'&&f&&S.t<S.readyAt-8)return idle(X+45,170,9);if(K==='B')return over(f?f.v:{x:X,y:-5,z:100});const r=S.B.ring.find(r=>r.hp>0);return bot(r.at,{v:SK.v,agl:12,dive:60})}
+ if(b==='banks'){if(S.still||!c.front)return idle(X+60,120,9);if(K==='A'&&!S.knows&&S.nest&&S.nest.alive&&D2(S.nest,q)<D2(c.front.v,q))return over(S.nest);const f=c.front.v,tk=c.front.type==='tank'&&K!=='S'&&(K==='B'||S.knows)&&!S.still;if(!tk)return over(f);if(c.front.stun>(K==='B'?5:3))return idle(X+42,f.z-10,9);return over(Object.assign(Object.create(f),{z:f.z-f.d.size[2]*.4}))}
+ if(b==='marks'||b==='ring'){const f=c.front;if(S.flying!=='big'){if(f&&f.v.z>(K==='B'?225:185))return over(f.v);if(K==='B'&&f&&S.t<S.readyAt-8)return idle(X+45,170,9);if(K==='B')return over(f?f.v:{x:X,y:-5,z:100});const r=S.B.ring.find(r=>r.hp>0);return BT(r.at,{v:15,hold:1,dive:999})}
   const r=S.B.ring.find(r=>r.hp>0),e=SK.miss*.9,aim=[r.at[0]+e*Math.sin(N*2.3),r.at[1]+e*.5*Math.cos(N*3.1),r.at[2]+e*Math.sin(N*1.7)];
-  if(r.n<2){const z=r.n?137:124;if(leg('r'+r.n,K==='A'?[[X+40,-13,z,18]]:[[X+48,-14,z+(r.n?-4:4),17],[X+24,-14,z,12]],8))return;return bot([aim[0],aim[1],aim[2]],{dive:999})}
+  if(r.n<2){const z=r.n?137:124;if(leg('r'+r.n,K==='A'?[[X+40,-13,z,18]]:[[X+48,-14,z+(r.n?-4:4),17],[X+24,-14,z,12]],8))return;return BT([aim[0],aim[1],aim[2]],{dive:999})}
   // through the arch that still stands, round on the far side, and back in
-  const zg=S.B.span[3].arch.visible?88.7:171.6,m=(zg+130)/2;if(leg('r2',K==='A'?[[X+34,-14,zg,16],[X-14,-14,zg,14],[X-34,-15,m,10],[X-35,-16,128,8]]:[[X+36,-14.5,zg,17],[X-10,-14.5,zg,14],[X-30,-15,m,10],[X-34,-16,129,7]],7,1))return;return bot(aim,{dive:999})}
+  const zg=S.B.span[3].arch.visible?88.7:171.6,m=(zg+130)/2;if(leg('r2',K==='A'?[[X+34,-14,zg,16],[X-14,-14,zg,14],[X-34,-15,m,10],[X-35,-16,128,8]]:[[X+36,-14.5,zg,17],[X-10,-14.5,zg,14],[X-30,-15,m,10],[X-34,-16,129,7]],7,1))return;return BT(aim,{dive:999})}
  return idle(X+60,118,16)};
 window.Z0b=-8;
 window.go1=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S)}else P.axes=[0,0,-.2,0,0,0,0,0];step()};

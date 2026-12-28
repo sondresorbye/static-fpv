@@ -71,6 +71,7 @@ export class Story {
       b = (this.beat = this.def.beats[i]);
     this.i = i;
     this.threads = this.threads.filter((t) => t.keep);
+    this.mute = false; // true: nothing at all about the drone, not even on the screen
     this.note('beat ' + b.id);
     this.cpT = this.t;
     if (b.cp && !again) {
@@ -179,6 +180,7 @@ export class Story {
   // The operation layer talks too ("Miss. Three meters left."). Here it waits its turn. Returns whether it may speak.
   cast(rank) {
     if (rank > 2) return true;
+    if (this.mute) return false;
     if (this.hush || this.talk > 0.4 || this.q.length || this.t - this.chat < 4.5) return false;
     this.chat = this.t;
     this.note('radio');

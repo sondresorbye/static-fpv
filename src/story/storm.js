@@ -220,7 +220,7 @@ void main(){ vec2 p=w.xz; vec3 V=normalize(cameraPosition-w); float D=length(cam
     this.k += (o.rain * dry * (fly ? 1 : 0.5) - this.k) * Math.min(1, dt * 0.8);
     const l = G.post.u.rain.value;
     l.x = this.k;
-    l.y += ((fly && !G.q.dead && !S.view ? Math.min(1, Math.hypot(...G.q.v) / 22) : 0) - l.y) * Math.min(1, dt * 1.5);
+    l.y += ((fly ? Math.min(1, Math.hypot(...G.q.v) / 22) : 0) - l.y) * Math.min(1, dt * 1.5);
     const s = this.wu;
     s.time.value = this.time;
     s.sky.value.copy(W.scene.fog.color);
