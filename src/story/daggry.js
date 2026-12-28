@@ -22,13 +22,13 @@ const F = {
 // Every number that decides how hard it is, for Low, Normal and High. Times are seconds from the start of the part.
 const NUM = {
   fall: [5, 4, 3], // so many of the squad gone in one part, and it is lost
-  hurt: [0.0022, 0.0034, 0.0045], // the danger for each of ours, for each of theirs that is close
+  hurt: [0.0022, 0.0028, 0.004], // the danger for each of ours, for each of theirs that is close
   bleed: [55, 42, 34],
-  post: { walk: [0.8, 0.88, 1], over: 4.4, still: [5, 4, 3], late: [62, 56, 46], rush: [1.1, 1.25, 1.5], drones: [8, 7, 6] }, // how fast they come, and seconds beside him before it is over
-  smoke: { inside: [6, 5, 4], line2: [6, 5, 4], men: [2, 3, 4], drones: [14, 12, 12] }, // so many in the trench and it is lost
-  crater: { time: [102, 90, 66], men: [3, 4, 5], drones: [8, 6, 5] }, // until the two in the crater are gone
-  line: { speed: [0.7, 0.8, 0.95], wide: [90, 68, 56], point: 15, hp: [0.4, 0.5, 0.8], guns: [40, 50, 75], drones: [15, 13, 13] }, // m/s. Metres to each side that the salvo takes. How far the men on foot reach a drone
-  last: { speed: [2, 2.2, 2.6], gun: [46, 58, 72], drones: [7, 6, 5] }, // gun: metres it reaches a drone,
+  post: { walk: [0.8, 0.88, 1], over: 6, still: [5, 4, 3], late: [78, 68, 52], rush: [0.65, 0.65, 0.9], drones: [9, 8, 7] }, // how fast they come, and seconds beside him before it is over
+  smoke: { inside: [7, 7, 5], line2: [7, 7, 5], men: [2, 3, 4], drones: [17, 13, 12] }, // so many in the trench and it is lost
+  crater: { time: [122, 110, 80], men: [3, 4, 5], drones: [8, 6, 5] }, // until the two in the crater are gone
+  line: { speed: [0.7, 0.8, 0.95], wide: [90, 68, 56], point: 15, hp: [0.4, 0.5, 0.8], guns: [40, 50, 75], drones: [15, 11, 12] }, // m/s. Metres to each side that the salvo takes. How far the men on foot reach a drone
+  last: { speed: [1.7, 1.8, 2.2], gun: [42, 48, 62], drones: [8, 6, 5] }, // gun: metres it reaches a drone,
 };
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
   num = (S, a) => a[lv(S)];
@@ -478,7 +478,7 @@ function* hold(S) {
   while (true) {
     yield 0.4;
     if (S.cease) continue;
-    if (over(S) < num(S, S.m.line === 2 ? NUM.smoke.line2 : NUM.smoke.inside) && S.sq.fit.length > 2) continue;
+    if (over(S) < num(S, S.m.line === 2 ? NUM.smoke.line2 : NUM.smoke.inside) && (S.sq.fit.length > 2 || S.beat.id === 'siste')) continue; // in the last part there is only the tank left to lose to
     if (S.m.line === 2) return void S.fail('trench', trench(S));
     S.say('db.few', { now: 1 });
     S.note('fall back');
@@ -960,6 +960,8 @@ export const DAGGRY = {
           s = S.stage,
           X = 22;
         S.fell = 0;
+        // whoever was still bleeding has been seen to, so that nobody dies of the part before
+        for (const q of S.sq.men) if (q.state === 'hurt') (q.state = 'patched'), (q.a.idle = () => (q.a.m.pose = q.a.m.s = 'hurt'));
         G.left = num(S, NUM.last.drones);
         S.launch = () => north(rr(8, 36), 496 + lead(S), 18, 6);
         S.marks = [];
@@ -1103,7 +1105,7 @@ function cage(S, v) {
     const L = p ? (p[0] - v.x) * Math.sin(v.yaw) + (p[2] - v.z) * Math.cos(v.yaw) : -9,
       back = L < -v.d.size[2] * 0.3;
     if (!back && n > 20) (S.caged = true), S.aside('db.cage', 9);
-    return hurt.call(v, back ? n * 1.2 : n * 0.36, p);
+    return hurt.call(v, back ? n * 1.35 : n * 0.36, p);
   };
 }
 // Joss tells you what he sees, as long as he can
@@ -1292,7 +1294,8 @@ function* salvo(S) {
   }
   S.goal('');
   S.marks = [];
-  for (const a of alive(S)) if (!a.inside) a.stop().wait(rr(1, 4), 'prone').go(a.m.x, a.m.z - 90, 5).gone(), (a.idle = null);
+  // all of them turn back, also those who got into the trench: nobody is left behind the next checkpoint to lose it for him
+  for (const a of alive(S)) (a.inside = false), (a.m.trench = undefined), a.stop().wait(rr(0.5, 2.5), 'prone').go(a.m.x, a.m.z - 90, 5).gone(), (a.idle = null);
   yield 2;
   S.say('db.nothing');
   yield S.said;

@@ -320,6 +320,8 @@ export class Ops {
   get next() {
     const G = this.G,
       L = G.lost;
+    // a story that is lost or out of drones decides for itself: tv.out may still be true from the loss before
+    if (G.story && G.story.gap(L) > 1e8) return 1e9;
     if (G.left > 0 || G.story) return this.tv.out ? 0 : 1e9;
     if (!this.fast) return G.m.quick ? (L.boom ? 2.7 : 1.6) : L.boom ? 5.2 : 2.6;
     return this.support.busy ? 1e9 : 2.4;
