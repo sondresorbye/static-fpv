@@ -1,7 +1,8 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { clamp, lerp, smooth, rng, noise, fbm, Geo, matte } from './util.js';
+import { clamp, lerp, smooth, rng, noise, fbm, Geo, matte, sharedNoise } from './util.js';
 import { groundDetail, groundShader, farShader, cloudU, cloudScene, SkyBake, SKY_LOW } from './look.js';
+import { Veg, hash2 } from './veg.js';
 import { RUIN_FLATS, ruinClear, paintRuins, buildRuins } from './ruins.js';
 export const S = 2400,
   HALF = S / 2;
@@ -96,7 +97,17 @@ export class World {
     this.uni = { uTime: { value: 0 }, uWind: { value: new T.Vector2(1, 0) }, uCam: { value: new T.Vector3() } };
     this.trenches = [];
     this.features();
+    // veg.js needs the corners of the fields: they are the first random numbers ground() draws
+    const R0 = this.R,
+      drawn = [];
+    this.R = () => {
+      const v = R0();
+      if (drawn.length < 128) drawn.push(v);
+      return v;
+    };
     this.ground();
+    this.R = R0;
+    this.drawn = drawn;
     this.terrain();
     this.plants();
     this.buildings();
@@ -208,14 +219,14 @@ export class World {
     // colour, and how coarse the rows are: 0 none, 0.4 drilled corn, 0.8 row crop
     const cols = sm
       ? [
-          ['#4f6230', 0.4],
+          ['#4e5c33', 0.4],
           ['#8f745c', 0.45],
-          ['#5b6b38', 0.4],
+          ['#59653b', 0.4],
           ['#9b8757', 0.4],
-          ['#485a2d', 0.8],
+          ['#475430', 0.8],
           ['#836a54', 0.45],
           ['#606739', 0],
-          ['#54652f', 0.4],
+          ['#535f34', 0.4],
         ]
       : [
           ['#7d6f45', 0],
@@ -418,6 +429,21 @@ export class World {
     paintRuins(g, roadX);
     g.restore();
     // alpha = how much grass grows here
+    const cover = g.getImageData(0, 0, N, N).data;
+    // forest floor: dark brown litter, painted after the plant cover is read so that ferns still grow there
+    const wc = document.createElement('canvas');
+    wc.width = wc.height = 256;
+    const wg = wc.getContext('2d'),
+      wi = wg.createImageData(256, 256),
+      fl = sm ? [58, 47, 34] : [66, 48, 31];
+    for (let j = 0; j < 256; j++)
+      for (let i = 0; i < 256; i++) {
+        const o = (j * 256 + i) * 4;
+        for (let e = 0; e < 3; e++) wi.data[o + e] = fl[e];
+        wi.data[o + 3] = 200 * smooth(0.12, 0.6, woodAt(((i + 0.5) / 256) * S - HALF, ((j + 0.5) / 256) * S - HALF));
+      }
+    wg.putImageData(wi, 0, 0);
+    g.drawImage(wc, 0, 0, N, N);
     const im = g.getImageData(0, 0, N, N),
       d = im.data,
       md = mg.getImageData(0, 0, N, N).data;
@@ -426,7 +452,9 @@ export class World {
       const r = d[i * 4],
         G = d[i * 4 + 1],
         b = d[i * 4 + 2],
-        e = clamp((G - b) * 5 - Math.max(0, r - G) * 3.2 - 25, 0, 255);
+        c0 = cover[i * 4],
+        c1 = cover[i * 4 + 1],
+        e = clamp((c1 - cover[i * 4 + 2]) * 5.8 - Math.max(0, c0 - c1) * 3.2 - 25, 0, 255);
       const mud = md[i * 4 + 2];
       lush[i * 4] = e * clamp(1.25 - mud / 130, 0, 1);
       lush[i * 4 + 1] = md[i * 4];
@@ -651,146 +679,11 @@ export class World {
     this.scene.add(grp);
   }
 
-  // ---- trees ----
-  treeTex(kind) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 512;
-    const g = c.getContext('2d'),
-      R = rng(kind * 91 + 3);
-    g.lineCap = 'round';
-    if (kind === 3) {
-      // pine
-      g.fillStyle = '#3a2c20';
-      g.fillRect(250, 120, 12, 392);
-      for (let y = 60; y < 455; y += 7) {
-        const w = Math.pow((y - 40) / 415, 0.8) * 165 * (0.75 + R() * 0.45);
-        for (let i = 0; i < 26; i++) {
-          const x = 256 + (R() - 0.5) * 2 * w,
-            s = R(),
-            u = this.summer ? 1.25 : 1;
-          g.strokeStyle = `rgb(${(26 + s * 34) * u},${(38 + s * 38) * u * (u > 1 ? 1.15 : 1)},${(22 + s * 20) * u})`;
-          g.lineWidth = 3 + R() * 5;
-          g.beginPath();
-          g.moveTo(x, y + Math.abs(x - 256) * 0.25);
-          g.lineTo(x + (x - 256) * 0.12, y + 8 + Math.abs(x - 256) * 0.3 + R() * 10);
-          g.stroke();
-        }
-      }
-    } else if (kind === 4) {
-      // shattered trunk
-      g.fillStyle = '#3b3128';
-      g.beginPath();
-      g.moveTo(240, 512);
-      g.lineTo(246, 250);
-      g.lineTo(250, 215);
-      g.lineTo(256, 262);
-      g.lineTo(263, 190);
-      g.lineTo(268, 258);
-      g.lineTo(274, 512);
-      g.fill();
-      g.strokeStyle = '#3b3128';
-      for (let i = 0; i < 5; i++) {
-        g.lineWidth = 5 - i * 0.6;
-        const y = 290 + i * 34,
-          s = i % 2 ? 1 : -1;
-        g.beginPath();
-        g.moveTo(256, y);
-        g.lineTo(256 + s * (34 + R() * 50), y - 28 - R() * 30);
-        g.stroke();
-      }
-      g.fillStyle = '#a98c62';
-      g.beginPath();
-      g.moveTo(248, 238);
-      g.lineTo(251, 216);
-      g.lineTo(256, 262);
-      g.lineTo(263, 192);
-      g.lineTo(267, 256);
-      g.lineTo(258, 285);
-      g.fill();
-    } else {
-      const shrub = kind === 2;
-      const br = (x, y, a, l, w, d) => {
-        const x2 = x + Math.cos(a) * l,
-          y2 = y + Math.sin(a) * l,
-          s = 0.8 + R() * 0.4;
-        g.strokeStyle = `rgb(${(66 + d * 7) * s},${(56 + d * 6) * s},${(44 + d * 3) * s})`;
-        g.lineWidth = w;
-        g.beginPath();
-        g.moveTo(x, y);
-        g.quadraticCurveTo((x + x2) / 2 + (R() - 0.5) * l * 0.2, (y + y2) / 2, x2, y2);
-        g.stroke();
-        if (d < (shrub ? 5 : 7)) {
-          const n = d < 2 ? 3 : 2 + (R() > 0.55 ? 1 : 0);
-          for (let i = 0; i < n; i++)
-            br(
-              x2,
-              y2,
-              a + (n > 1 ? (i / (n - 1) - 0.5) * (d < 1 ? 0.95 : 1.05) : 0) + (R() - 0.5) * 0.5 + (-1.57 - a) * 0.22,
-              l * (0.7 + R() * 0.17),
-              Math.max(1.5, w * 0.64),
-              d + 1,
-            );
-        }
-        if (this.summer) {
-          // full foliage: clusters along the outer branches, darker underneath and inside
-          if (d >= (shrub ? 3 : 5))
-            for (let i = 0; i < (shrub ? 7 : 6); i++) {
-              const lx = x2 + (R() - 0.5) * 46,
-                ly = y2 + (R() - 0.5) * 42,
-                lit = clamp(1.12 - (ly - 60) / 620 + (R() - 0.5) * 0.5, 0.45, 1.35),
-                c0 = shrub ? [104, 132, 86] : kind === 1 ? [96, 134, 66] : [70, 112, 56];
-              g.fillStyle = `rgb(${c0[0] * lit},${c0[1] * lit},${c0[2] * lit})`;
-              g.beginPath();
-              g.ellipse(lx, ly, 2.4 + R() * 4.4, 1.8 + R() * 2.8, R() * 3, 0, 7);
-              g.fill();
-            }
-        } else if (d >= (shrub ? 5 : 7) && R() < (kind === 1 ? 0.42 : shrub ? 0.7 : 0.03)) {
-          g.fillStyle =
-            kind === 1 ? `rgb(${112 + R() * 40},${88 + R() * 30},${50 + R() * 18})` : `rgb(${84 + R() * 34},${76 + R() * 24},${38 + R() * 16})`;
-          for (let i = 0; i < 4; i++) {
-            g.beginPath();
-            g.arc(x2 + (R() - 0.5) * 20, y2 + (R() - 0.5) * 20, 1.4 + R() * 2.2, 0, 7);
-            g.fill();
-          }
-        }
-      };
-      if (shrub) for (let i = 0; i < 7; i++) br(256 + (i - 3) * 16, 512, -1.57 + (i - 3) * 0.2 + (R() - 0.5) * 0.2, 118, 6, 1);
-      else br(256, 516, -1.57 + (R() - 0.5) * 0.08, 118, 17, 0);
-    }
-    if (this.summer && kind < 3) {
-      // fills the crown into a full, uneven shape
-      const sh = kind === 2,
-        c0 = sh ? [98, 128, 80] : kind === 1 ? [92, 130, 64] : [66, 108, 54],
-        lobes = Array.from({ length: sh ? 9 : 15 }, () => {
-          const a = R() * 6.28,
-            q = Math.sqrt(R());
-          return sh
-            ? [256 + Math.cos(a) * q * 170, 370 + Math.sin(a) * q * 90, 46 + R() * 46]
-            : [256 + Math.cos(a) * q * 150, 190 + Math.sin(a) * q * 128, 42 + R() * 42];
-        });
-      for (let i = 0; i < 5200; i++) {
-        const o = lobes[(R() * lobes.length) | 0],
-          a = R() * 6.28,
-          q = Math.sqrt(R()) * o[2],
-          x = o[0] + Math.cos(a) * q,
-          y = o[1] + Math.sin(a) * q * 0.85;
-        if (y > 508 || y < 6 || x < 6 || x > 506) continue;
-        const lit = clamp(1.0 - ((y - o[1]) / o[2]) * 0.42 - (y - (sh ? 370 : 190)) / 520 + (R() - 0.5) * 0.4, 0.38, 1.45);
-        g.fillStyle = `rgb(${c0[0] * lit},${c0[1] * lit},${c0[2] * lit})`;
-        g.beginPath();
-        g.ellipse(x, y, 2.6 + R() * 4.2, 1.8 + R() * 2.8, R() * 3, 0, 7);
-        g.fill();
-      }
-    }
-    const t = new T.CanvasTexture(c);
-    t.colorSpace = T.SRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
-  }
+  // ---- trees: where they stand. What they look like is in veg.js ----
   plants() {
     const R = this.R,
-      L = [[], [], [], [], []],
-      put = (k, x, z, s) => {
+      veg = (this.veg = new Veg(this)),
+      put = (k, x, z, s, belt = -1) => {
         if (Math.abs(x) > HALF - 5 || Math.abs(z) > HALF - 5 || Math.abs(x - roadX(z)) < 7 || Math.abs(z - crossZ(x)) < 6) return;
         for (const f of FLAT) if (!f.clear && Math.hypot(x - f.x, z - f.z) < f.r * (f.r > 200 ? 0.05 : 0.8)) return;
         for (const t of this.feat.get(x, z) || []) if (t.trench && k !== 4) return;
@@ -798,26 +691,18 @@ export class World {
         s = [8 + R() * 5.5, 7 + R() * 4, 1.4 + R() * 1.8, 10 + R() * 8, 5 + R() * 4.5][k];
         const an = R() * 6.28;
         if (ruinClear(x, z)) return; // after the random numbers, so the rest of the map keeps its trees and houses
-        L[k].push([x, y, z, s, an]);
-        if (k !== 2)
-          this.trunks.add(
-            {
-              x,
-              z,
-              y,
-              r: s * (k === 3 ? 0.016 : 0.022) + 0.03,
-              h: k === 4 ? s * 0.55 : k === 3 ? s * 0.9 : s * 0.42,
-              cr: k === 4 ? 0 : k === 3 ? s * 0.2 : s * 0.3,
-              cy: y + s * (k === 3 ? 0.55 : 0.62),
-              k,
-            },
-            x,
-            z,
-            s * 0.34 + 1,
-          );
+        this.treeCount++;
+        const wood = woodAt(x, z) > 0.3 || Math.hypot(x - WOODS[1].x, z - WOODS[1].z) < WOODS[1].r ? WOODS.reduce((b, w, i) => (Math.hypot(x - w.x, z - w.z) / w.r < Math.hypot(x - WOODS[b].x, z - WOODS[b].z) / WOODS[b].r ? i : b), 0) : -1;
+        // the big wood is flown at head height: low growth stays under 0.9 m
+        if (k === 2 && wood === 1) s = 0.45 + 0.4 * hash2(x, z, 4);
+        const v = veg.species(k, x, z, s, belt, wood, war(x, z)),
+          t = veg.add(v, x, y, z, s, an, wood);
+        if (k !== 2) this.trunks.add({ x, z, y, ...t, k }, x, z, Math.max(t.cr, t.r) + 1 + s * 0.05);
       };
+    this.treeCount = 0;
+    veg.setFields(this.drawn, { S, sites: FLAT, woodAt, roadX, crossZ, ruinClear });
     const war = (x, z) => clamp(1.2 - Math.abs(z - 190) / 260, 0, 1) * (Math.abs(x) < 700 ? 1 : 0.2);
-    for (const [a, b] of this.belts) {
+    this.belts.forEach(([a, b], bi) => {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       for (let d = 0; d < l; d += 2.6) {
         const t = d / l,
@@ -826,9 +711,9 @@ export class World {
         if (R() < 0.14) continue;
         const w = war(x, z),
           u = R();
-        put(u < w * 0.55 ? 4 : R() < 0.3 ? 2 : R() < 0.3 ? 1 : 0, x, z, 0);
+        put(u < w * 0.55 ? 4 : R() < 0.3 ? 2 : R() < 0.3 ? 1 : 0, x, z, 0, bi);
       }
-    }
+    });
     const n = Math.round(9000 * this.q.trees);
     for (let i = 0; i < n; i++) {
       const w = WOODS[(R() * WOODS.length) | 0],
@@ -858,71 +743,8 @@ export class World {
       put(R() < 0.3 ? 2 : R() < 0.5 ? 1 : 0, Math.cos(a) * d, -350 + Math.sin(a) * d, 0);
     }
     for (let i = 0; i < 500; i++) put(R() < 0.7 ? 2 : 4, (R() - 0.5) * 1300, 190 + (R() - 0.5) * 560, 0);
-    this.treeMats = [];
-    const g = new T.BufferGeometry(),
-      P = [],
-      N = [],
-      U = [],
-      I = [];
-    for (let i = 0; i < 3; i++) {
-      const a = (i * Math.PI) / 3,
-        c = Math.cos(a) * 0.5,
-        s = Math.sin(a) * 0.5,
-        o = i * 4;
-      P.push(-c, 0, -s, c, 0, s, c, 1, s, -c, 1, -s);
-      N.push(-c, 0.5, -s, c, 0.5, s, c, 1.2, s, -c, 1.2, -s);
-      U.push(0, 0, 1, 0, 1, 1, 0, 1);
-      I.push(o, o + 1, o + 2, o, o + 2, o + 3);
-    }
-    g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-    g.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
-    g.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
-    g.setIndex(I);
-    // split into cells so that trees outside the view are skipped
-    const M = new T.Matrix4(),
-      Q = new T.Quaternion(),
-      V = new T.Vector3(),
-      Z = new T.Vector3(),
-      up = new T.Vector3(0, 1, 0);
-    this.treeCount = 0;
-    L.forEach((list, k) => {
-      if (!list.length) return;
-      const mat = new T.MeshLambertMaterial({ map: this.treeTex(k), alphaTest: 0.24, side: T.DoubleSide, alphaToCoverage: this.q.msaa > 0 });
-      mat.onBeforeCompile = (s) => {
-        s.uniforms.uTime = this.uni.uTime;
-        s.vertexShader = s.vertexShader
-          .replace('#include <common>', '#include <common>\nuniform float uTime;')
-          .replace(
-            '#include <begin_vertex>',
-            '#include <begin_vertex>\n#ifdef USE_INSTANCING\n float ph=instanceMatrix[3].x*.13+instanceMatrix[3].z*.17; transformed.x+=sin(uTime*1.3+ph)*.012*position.y*position.y; transformed.z+=cos(uTime*1.7+ph)*.009*position.y*position.y;\n#endif',
-          );
-        s.fragmentShader = s.fragmentShader.replace(
-          '#include <normal_fragment_begin>',
-          'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;',
-        );
-      };
-      const cells = new Map();
-      for (const t of list) {
-        const c = Math.floor((t[0] + HALF) / 300) + '_' + Math.floor((t[2] + HALF) / 300);
-        (cells.get(c) || cells.set(c, []).get(c)).push(t);
-      }
-      for (const a of cells.values()) {
-        const m = new T.InstancedMesh(g, mat, a.length);
-        a.forEach((t, i) => {
-          M.compose(
-            V.set(t[0], t[1] - 0.15, t[2]),
-            Q.setFromAxisAngle(up, t[4]),
-            Z.set(t[3] * (k === 3 ? 0.62 : k === 2 ? 1.3 : 0.95), t[3], t[3] * (k === 3 ? 0.62 : k === 2 ? 1.3 : 0.95)),
-          );
-          m.setMatrixAt(i, M);
-        });
-        m.castShadow = k !== 2;
-        m.receiveShadow = false;
-        m.computeBoundingSphere();
-        this.scene.add(m);
-        this.treeCount += a.length;
-      }
-    });
+    veg.extras(this.terrainGroup.children.at(-1).geometry, WOODS);
+    veg.build(this.scene);
   }
 
   // ---- buildings ----
@@ -1281,7 +1103,7 @@ export class World {
           top: [0.085, 0.17, 0.36],
           hor: [0.66, 0.46, 0.29],
           air: [0.44, 0.36, 0.28],
-          sun: [1, 0.66, 0.36],
+          sun: [1, 0.71, 0.44],
           sky: [0.78, 0.84, 1],
           i: 5.4,
           h: 0.85,
@@ -1362,15 +1184,9 @@ export class World {
     const a = 0.7;
     this.wind = [Math.cos(a) * W.wind, 0, Math.sin(a) * W.wind];
     this.turb = W.turb;
-    if (this.grassU) {
-      this.grassU.fogC.value.copy(this.scene.fog.color);
-      this.grassU.fogD.value = Math.sqrt(W.fog / 40); // the grass counts distance squared, this matches the haze at 40 m
-      this.grassU.sunC.value.copy(this.sun.color).multiplyScalar(W.i);
-      this.grassU.ambC.value.copy(this.hemi.color).multiplyScalar(W.h);
-    }
   }
+  // height map for everything that follows the ground in a shader. The plants themselves are in veg.js.
   grass() {
-    if (!this.q.grass) return;
     const N = 1024,
       H = new Uint16Array(N * N);
     for (let j = 0; j < N; j++)
@@ -1378,61 +1194,8 @@ export class World {
     const ht = new T.DataTexture(H, N, N, T.RedFormat, T.HalfFloatType);
     ht.magFilter = ht.minFilter = T.LinearFilter;
     ht.needsUpdate = true;
-    const g = new T.InstancedBufferGeometry(),
-      P = [],
-      I = [];
-    for (let b = 0; b < 4; b++) {
-      const a = b * 1.7,
-        x = Math.cos(a) * 0.12,
-        z = Math.sin(a) * 0.12,
-        w = 0.028,
-        dx = Math.cos(a + 1) * w,
-        dz = Math.sin(a + 1) * w,
-        o = b * 3;
-      P.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x * 2.6, 0.75 + (b % 2) * 0.25, z * 2.6);
-      I.push(o, o + 1, o + 2);
-    }
-    g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-    g.setIndex(I);
-    const n = this.q.grass,
-      off = new Float32Array(n * 4),
-      R = rng(9);
-    for (let i = 0; i < n; i++) {
-      off[i * 4] = R();
-      off[i * 4 + 1] = R();
-      off[i * 4 + 2] = R();
-      off[i * 4 + 3] = R();
-    }
-    g.setAttribute('off', new T.InstancedBufferAttribute(off, 4));
-    g.instanceCount = n;
-    const u = (this.grassU = {
-      ht: { value: ht },
-      lt: { value: this.ltex },
-      gt: { value: this.gtex },
-      uTime: this.uni.uTime,
-      uCam: this.uni.uCam,
-      fogC: { value: new T.Color() },
-      fogD: { value: 0 },
-      sunC: { value: new T.Color() },
-      ambC: { value: new T.Color() },
-      rad: { value: 46 },
-      dry: { value: this.summer ? new T.Vector3(0.24, 0.42, 0.13) : new T.Vector3(0.27, 0.225, 0.12) },
-    });
-    const m = new T.ShaderMaterial({
-      side: T.DoubleSide,
-      uniforms: u,
-      vertexShader:
-        `attribute vec4 off; uniform sampler2D ht,lt,gt; uniform float uTime,rad; uniform vec3 uCam; varying vec3 vc; varying float vd; void main(){ vec2 w=off.xy*rad*2.; w=mod(w-uCam.xz,rad*2.)-rad; float dist=length(w); w+=uCam.xz; vec2 uv=(w+${HALF}.)/${S}.; float l=texture2D(lt,uv).r; float s=step(off.z*.9+.06,l)*(1.-smoothstep(rad*.7,rad,dist)); s*=.18+.5*off.w; if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) s=0.; float a=off.z*40.; mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a)); vec3 p=position; p.xz=r*p.xz; p*=s*1.35; float b=position.y*position.y*s; p.x+=(sin(uTime*2.2+w.x*.35+w.y*.2)*.16+.1)*b; p.z+=cos(uTime*1.9+w.y*.3)*.12*b; vec3 q=vec3(w.x,texture2D(ht,uv).r-.05,w.y)+p; vec3 c=texture2D(gt,vec2(uv.x,1.-uv.y)).rgb; c=mix(c,dry,off.w*.55); vc=c*(ambC_()+sunC_())*(.42+.75*position.y); vd=dist; gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`
-          .replace('ambC_()', 'ambC*.5')
-          .replace('sunC_()', 'sunC*.22')
-          .replace('uniform vec3 uCam;', 'uniform vec3 uCam,ambC,sunC,dry;'),
-      fragmentShader:
-        'varying vec3 vc; varying float vd; uniform vec3 fogC; uniform float fogD; void main(){ gl_FragColor=vec4(mix(fogC,vc,exp(-fogD*fogD*vd*vd)),1.); }',
-    });
-    const o = new T.Mesh(g, m);
-    o.frustumCulled = false;
-    this.scene.add(o);
-    this.grassMesh = o;
+    this.htex = ht;
+    this.veg.grass(ht);
     this.weather('gray');
   }
   update(dt, cam) {
@@ -1467,10 +1230,11 @@ export class World {
     let c = null;
     for (let i = 0; i < a.length; i++) {
       const t = a[i],
-        d = Math.hypot(p[0] - t.x, p[2] - t.z);
+        e = p[1] - t.y,
+        d = Math.hypot(p[0] - t.x - t.lx * e, p[2] - t.z - t.lz * e); // trees lean a little
       if (d < t.r + r && p[1] < t.y + t.h) return { t, trunk: true, d };
       if (t.cr && d < t.cr) {
-        const e = (p[1] - t.cy) / (t.cr * 1.1);
+        const e = (p[1] - t.cy) / t.ch;
         if ((d * d) / (t.cr * t.cr) + e * e < 1) c = { t, trunk: false };
       }
     }

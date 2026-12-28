@@ -17,7 +17,7 @@ const $ = (s) => document.querySelector(s),
 const QUAL = {
   low: { msaa: 0, shadow: 1024, trees: 0.55, grass: 7000, particles: 1300, height: 720, lod: 0.6 },
   med: { msaa: 2, shadow: 2048, trees: 1, grass: 20000, particles: 2200, height: 900, lod: 1 },
-  high: { msaa: 4, shadow: 2048, trees: 1.35, grass: 42000, particles: 3000, height: 1300, lod: 1.5 },
+  high: { msaa: 4, shadow: 2048, trees: 1.35, grass: 42000, particles: 3000, height: 1300, lod: 1.3 },
 };
 const DEF = {
   quality: 'med',
@@ -83,6 +83,7 @@ class Game {
     this.fx = new FX(this.scene, q, this.world);
     this.units = new Units(this.scene, this.world, this.fx);
     this.units.onhit = () => this.droneHit();
+    this.world.veg.bake(r);
     this.link = new Link(this.world);
     this.post = new Post(r, q);
     this.osd = new Osd();
