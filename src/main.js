@@ -10,6 +10,10 @@ import { Post, Osd } from './post.js';
 import { MISSIONS } from './missions.js';
 import { Nav, briefMap } from './nav.js';
 import { Uav } from './uav.js';
+import { Bus } from './bus.js';
+import { Ops, combat, supply } from './ops.js';
+import { NEAR, nearDefault } from './launch.js';
+import { settle, report, bestKey } from './report.js';
 import { clamp, lerp, rng, Geo, matte } from './util.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
@@ -31,6 +35,9 @@ const DEF = {
   danger: 1,
   nav: 1,
   noise: 1,
+  tempo: 'high', // high: next drone already flying, forward start, support. real: from the ground, longer wait, no support
+  voice: 'on',
+  launch: {}, // start point per mission, near or base
   season: 'summer',
   thrMid: 12, // percent, gentle around hover without taking anything from full throttle
   thrExpo: 25,
@@ -59,6 +66,7 @@ class Game {
   constructor() {
     this.set = set;
     this.input = new Input();
+    this.bus = new Bus();
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
     this.state = 'menu';
@@ -106,6 +114,7 @@ class Game {
     this.uav = new Uav(this);
     this.view = { diag: 1.2, curve: 1 };
     this.rig();
+    this.ops = new Ops(this);
     this.input.onlost = () => {
       if (this.state === 'fly') {
         this.pause();
@@ -195,7 +204,7 @@ class Game {
     this.lap = null;
     this.marks = [];
     this.used = 0;
-    this.left = m.drones;
+    this.left = supply(id, m, set.tempo);
     this.score = 0;
     this.men = 0;
     this.hits = 0;
@@ -205,6 +214,9 @@ class Game {
     this.frame = m.frame || frame || 'five';
     m.setup(this);
     this.base = m.base;
+    this.lost = null;
+    this.ops.reset();
+    this.bus.emit('start', { mission: id });
     this.log(m.pick ? 'Klar for start.' : 'Følg pilen til målet.');
     this.spawn();
     this.uav.start();
@@ -223,7 +235,10 @@ class Game {
     this.q.reset(b.x, this.world.height(b.x, b.z) + 0.04, b.z, b.yaw);
     this.left--;
     this.sent++;
+    if (this.ops.fast) this.ops.launch.spawn(this.sent === 1);
+    else this.ops.launch.ground();
     this.link.reset();
+    if (this.lost) this.link.v = 0.15; // the new picture tunes in
     this.lost = null;
     this.scanT = 0;
     this.scanV = null;
@@ -241,6 +256,7 @@ class Game {
     this.rcOld = null;
     this.q.hover = { five: 0.16, strike: 0.18, seven: 0.26 }[this.frame];
     this.q.vi = 0;
+    this.bus.emit('spawn', { frame: this.frame });
   }
   log(s) {
     this.msgs.push({ s, t: 7 });
@@ -248,9 +264,12 @@ class Game {
     this.snd.beep(620, 0.05, 0.05, 2);
     ui.msgs(this.msgs);
   }
+  showMsgs() {
+    ui.msgs(this.msgs);
+  }
   droneHit() {
     const q = this.q;
-    if (q.dead || this.state !== 'fly' || this.t - this.hitT < 0.8) return;
+    if (q.dead || this.state !== 'fly' || this.t - this.hitT < 0.8 || this.ops.launch.guard > 0) return;
     this.hitT = this.t;
     this.snd.crash();
     this.vidHit = 1;
@@ -269,53 +288,24 @@ class Game {
   // The drone is gone. boom: the payload went off.
   lose(why, direct) {
     const q = this.q;
-    if (q.dead) return;
+    if (q.dead || this.ops.launch.saves(why, direct)) return;
     q.dead = true;
     q.armed = false;
     const p = q.p.slice(),
       sp = q.speed || 1,
       dir = q.v.map((v) => v / sp);
-    this.lost = { why, t: 0, p, boom: false };
-    const live = q.f.payload && this.loadLive && why !== 'link' && why !== 'reset';
-    if (live) {
+    this.lost = { why, t: 0, p, dir, boom: false };
+    let hit = false,
+      r = {};
+    if (q.f.payload && this.loadLive && why !== 'link' && why !== 'reset') {
       this.lost.boom = true;
-      const r = this.units.blast(p, dir, direct, q.f.payload);
-      this.men += r.men;
-      this.score += r.men * 50;
-      if (r.kills.length || r.hurt || r.men) this.hits++;
-      if (r.men) this.log('Observatør: ' + (r.men === 1 ? 'én soldat' : r.men + ' soldater') + ' tatt.');
-      if (r.own) {
-        this.ownLost += r.own;
-        this.score -= r.own * 100;
-        this.log('Du traff våre egne!');
-      }
-      for (const k of r.kills) {
-        this.score += k.d.pts;
-        this.log('Observatør: ' + k.d.name + ' er ødelagt' + (r.zone ? ', truffet ' + r.zone : '') + '.');
-      }
-      if (r.hurt && !r.kills.length) this.log('Observatør: treff ' + r.zone + ', men ' + r.hurt.d.name.toLowerCase() + ' holder ut.');
-      if (!r.kills.length && !r.hurt && !r.men && !r.own) this.log('Observatør: bom.');
-      let ox = this.base.x - p[0],
-        oz = this.base.z - p[2];
-      const l = Math.hypot(ox, oz) || 1;
-      ox /= l;
-      oz /= l;
-      const c = V(p[0] + ox * 48 + oz * 22, 0, p[2] + oz * 48 - ox * 22);
-      c.y = Math.max(this.world.height(c.x, c.z) + 13, p[1] + 21);
-      this.obs = c;
-    } else {
-      this.snd.crash();
-      this.log(
-        {
-          crash: 'Dronen krasjet.',
-          tree: 'Dronen traff et tre.',
-          shot: 'Dronen er skutt ned.',
-          link: 'Kontakten med dronen er tapt.',
-          reset: 'Ny drone.',
-          batt: 'Tomt batteri.',
-        }[why] || 'Dronen er tapt.',
-      );
-    }
+      r = this.units.blast(p, dir, direct, q.f.payload);
+      this.bus.emit('boom', { p, frame: this.frame });
+      hit = this.ops.tally(r, p, direct || r.who.some((m) => Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < 1.8) ? 'direct' : 'blast');
+      if (hit || r.hurt) this.hits++;
+    } else this.snd.crash();
+    this.bus.emit('lost', { why, hit, hurt: !!r.hurt && !hit, zone: r.zone, own: r.own || 0 });
+    this.obs = this.lost.at;
   }
   end(win, why) {
     if (this.result) return;
@@ -323,15 +313,14 @@ class Game {
     this.state = 'end';
     this.snd.quiet();
     this.snd.beep(win ? 880 : 300, 0.12, 0.12, win ? 3 : 1);
-    const s = win ? Math.round(this.score + Math.max(0, 600 - this.t) + Math.max(0, this.left) * 80) : this.score,
-      b = store.get('best.' + this.mid);
-    if (win && (!b || s > b)) store.set('best.' + this.mid, s);
-    this.final = s;
-    setTimeout(() => ui.debrief(), TEST ? 0 : 1600);
+    this.final = settle(this, win);
+    this.bus.emit('end', { win });
+    setTimeout(() => ui.debrief(), TEST ? 0 : this.ops.fast ? 700 : 1600);
   }
   pause() {
     if (this.state !== 'fly') return;
     this.state = 'pause';
+    this.ops.radio.clear();
     this.snd.quiet();
     $('#hud').hidden = true;
     ui.show('pause');
@@ -348,6 +337,7 @@ class Game {
     this.snd.quiet();
     this.units.clear();
     this.uav.stop();
+    this.ops.stop();
     $('#hud').hidden = true;
     ui.show('menu');
   }
@@ -432,6 +422,7 @@ class Game {
       } else this.lost.t = 99;
     }
     this._rs = c.reset;
+    if (this.ops.fast) this.ops.support.input(c);
     if (!q.dead) {
       const low = mode === 'assist' ? thr < 0.6 : thr < 0.06;
       this.wantArm = c.arm === null ? true : c.arm;
@@ -461,6 +452,7 @@ class Game {
       const t = mode === 'assist' ? thr : throttleCurve(set.thrMid / 100, set.thrExpo / 100, thr);
       this.rc = { r: c.r, p: c.p, y: c.y, t, mode };
     }
+    this.ops.launch.control(c, thr, mode, dt);
   }
   fly(dt) {
     const q = this.q,
@@ -477,7 +469,7 @@ class Game {
     this.home = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z);
     if (q.speed > 1) this.flown += dt;
     // physics at 4 kHz
-    if (!q.dead) {
+    if (!q.dead && !this.ops.launch.hold) {
       const n = Math.max(1, Math.round(dt * 4000)),
         h = dt / n,
         agl = q.p[1] - w.height(q.p[0], q.p[2]),
@@ -582,7 +574,7 @@ class Game {
     }
     this.vidHit = Math.max(0, this.vidHit - dt * 2.5);
     this.aim();
-    this.units.update(dt, { active: !q.dead && q.armed, p: q.p, v: q.v });
+    this.units.update(dt, { active: !q.dead && q.armed && !this.ops.launch.hold, p: q.p, v: q.v });
     const cp = this.cam.position;
     for (const s of this.units.shots.splice(0)) this.snd.shot(Math.hypot(s[0] - cp.x, s[1] - cp.y, s[2] - cp.z));
     this.crackT = (this.crackT || 0) - dt;
@@ -593,20 +585,23 @@ class Game {
     this.units.near = 0;
     if (this.m.tick && this.state === 'fly') this.m.tick(this, dt);
     this.uav.update(dt);
+    this.ops.update(dt, dt);
     if (this.m.ceiling && !q.dead) this.ceiling(dt);
     if (this.m.scan && !q.dead) this.scan(dt);
     if (this.m.pick) this.gates();
     this.camera(dt);
     this.snd.drone(q, this.link, !q.dead && !this.obsOn);
     if (this.state !== 'fly') return;
-    const r = this.m.check && this.m.check(this);
-    if (r && (!this.lost || this.lost.t > (this.lost.boom ? (this.m.quick ? 2 : 3.2) : 1))) {
+    const r = this.m.check && this.m.check(this),
+      L = this.lost;
+    this.ops.final = !!r;
+    if (r && (!L || L.t > this.ops.last)) {
       this.end(r === 'win', r === 'win' ? '' : r);
       return;
     }
-    if (this.lost) {
-      this.lost.t += dt;
-      if (this.lost.t > (this.m.quick ? (this.lost.boom ? 2.7 : 1.6) : this.lost.boom ? 5.2 : 2.6)) {
+    if (L) {
+      L.t += dt;
+      if (L.t > this.ops.next && !(r && this.ops.fast)) {
         if (this.left > 0) {
           this.spawn();
         } else this.end(false, 'Du er tom for droner.');
@@ -721,13 +716,10 @@ class Game {
     M.quaternion.copy(Q);
     M.visible = this.chase || (L && L.boom ? false : false);
     this.nose.visible = false;
-    if (L && L.boom && L.t > (this.m.quick ? 0.3 : 0.55)) {
+    if (L && L.boom && this.ops.watch(L)) {
       this.obsOn = true;
-      c.position.copy(this.obs);
-      c.position.x += Math.sin(this.t * 0.7) * 0.25;
-      c.position.y += Math.sin(this.t * 1.1) * 0.15;
-      const s = Math.max(0, 0.25 - L.t * 0.05) * 0.4;
-      c.lookAt(L.p[0] + Math.sin(this.t * 9) * s, L.p[1] + 2 + Math.cos(this.t * 11) * s, L.p[2]);
+      this.ops.cut.at = this.obs;
+      this.ops.cut.aim(c, L.p, L.t);
       return;
     }
     if (this.chase) {
@@ -780,7 +772,7 @@ class Game {
       curve = 1;
     if (this.chase || this.obsOn) {
       mode = 2;
-      diag = this.obsOn ? 0.33 : 0.8;
+      diag = this.obsOn ? 0.44 : 0.8;
       curve = 0;
       osdOn = 0;
     }
@@ -796,7 +788,7 @@ class Game {
     u.an.value = set.noise;
     u.q.value = mode === 2 ? 1 : sig;
     u.osdA.value = osdOn;
-    u.dark.value = L && !this.obsOn && L.boom && L.t < 0.06 ? 0.9 : 0;
+    u.dark.value = L && !this.obsOn && L.boom && L.t < 0.06 ? 0.9 : L && !this.obsOn && this.ops.fast ? 0.4 : 0; // it happens often, so the noise is dimmed
     if (osdOn) {
       const f = V(0, 0, -1).applyQuaternion(this.cam.quaternion),
         dx = this.base.x - q.p[0],
@@ -806,6 +798,7 @@ class Game {
         W = [];
       const cell = q.vbat / q.f.cells;
       if (L) W.push([L.why === 'reset' ? 'NY DRONE' : 'INTET SIGNAL', 0]);
+      else if (this.ops.launch.hold) W.push([this.ops.launch.hold === 'arm' ? 'SLÅ PÅ ARM-BRYTEREN' : 'GI GASS FOR Å STARTE', 1]);
       else {
         if (this.link.failsafe) W.push(['FAILSAFE', 1]);
         else if (!q.armed)
@@ -848,8 +841,9 @@ class Game {
     this.view = { diag, curve };
     this.cam.updateMatrixWorld();
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
-    $('#map').hidden = !nav;
+    $('#map').hidden = !(nav || (this.ops.fast && L && set.nav && !this.obsOn)); // stays put through a quick change of drone
     this.nav.draw(dt, nav ? this.m.targets(this) : null);
+    this.ops.draw(dt);
   }
   loop(now) {
     requestAnimationFrame((t) => this.loop(t));
@@ -931,7 +925,7 @@ const ui = {
     const L = $('#missions');
     L.innerHTML = '';
     for (const [id, m] of Object.entries(MISSIONS)) {
-      const b = store.get('best.' + id),
+      const b = store.get(bestKey(G, id, set.tempo !== 'real' && combat(id, m))),
         e = document.createElement('button');
       e.className = 'row';
       e.dataset.id = id;
@@ -947,22 +941,33 @@ const ui = {
     $('#b-name').textContent = m.name;
     $('#b-text').textContent = m.brief;
     $('#b-pick').hidden = !m.pick;
-    $('#b-info').textContent = m.pick ? '' : `Drone: ${FRAMES[m.frame].name}. Antall: ${m.drones === Infinity ? 'ubegrenset' : m.drones}.${m.tilt ? ` Kameravinkelen er høyst ${m.tilt}° her, så du ser fremover innendørs.` : ''}`;
+    $('#b-info').textContent = m.pick
+      ? ''
+      : `Drone: ${FRAMES[m.frame].name}. Antall: ${m.drones === Infinity ? 'ubegrenset' : supply(id, m, set.tempo)}.${m.tilt ? ` Kameravinkelen er høyst ${m.tilt}° her, så du ser fremover innendørs.` : ''}`;
     const k = G.input.hasRadio;
     $('#b-ctl').innerHTML = k
       ? G.input.cal && G.input.cal.done
-        ? 'Radioen er kalibrert og klar. Gass ned for å arme.'
+        ? 'Radioen er kalibrert og klar. ' +
+          (set.tempo !== 'real' && combat(id, m) ? 'Den første dronen venter i lufta til du gir gass.' : 'Gass ned for å arme.')
         : 'Radioen er funnet og bruker standardoppsettet. Ta gjerne kalibreringen først.'
       : 'Ingen radio funnet, så tastaturet styrer: <kbd>W</kbd> <kbd>S</kbd> høyde, <kbd>A</kbd> <kbd>D</kbd> sving, piltastene for fart og sideveis.';
+    $('#b-launch').hidden = set.tempo === 'real' || !NEAR[id];
+    this.launch();
     $('#b-map').hidden = !m.map;
     if (m.map) briefMap($('#b-map'), G.world, { ...m.map, start: m.base });
     this.show('brief');
+  },
+  // where the drones start: close to the front, or at the base
+  launch() {
+    const s = (set.launch || {})[this.mid] || (nearDefault(this.mid) ? 'near' : 'base');
+    $$('#b-launch button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.l === s));
   },
   msgs(l) {
     $('#log').innerHTML = '';
     for (const m of l) {
       const p = document.createElement('p');
       p.textContent = m.s;
+      if (m.who) p.prepend(Object.assign(document.createElement('b'), { textContent: m.who }));
       $('#log').append(p);
     }
   },
@@ -980,24 +985,15 @@ const ui = {
       $('#r-id').textContent = on ? I.id : '';
       $('#r-help').hidden = !!on;
       $('#r-live').hidden = !on;
-      $('#r-cal').disabled = !on;
+      $('#r-cal').disabled = $('#r-sup').disabled = !on;
     }
   },
   debrief() {
-    const r = G.result;
-    $('#d-name').textContent = r.win ? 'Oppdrag fullført' : 'Oppdraget mislyktes';
-    $('#d-why').textContent = r.why || '';
-    const t = G.t | 0,
-      rows = [
-        ['Tid', ((t / 60) | 0) + ':' + String(t % 60).padStart(2, '0')],
-        ['Droner brukt', G.sent],
-      ];
-    if (FRAMES[G.frame].payload) rows.push(['Treff', G.hits]);
-    if (G.men) rows.push(['Soldater tatt', G.men]);
-    rows.push(['Poeng', G.final]);
-    $('#d-rows').innerHTML = rows.map((a) => `<div><span>${a[0]}</span><b>${a[1]}</b></div>`).join('');
+    report(G);
     $('#hud').hidden = true;
     this.show('debrief');
+    $('#d-again').focus();
+    this.dsw = null;
   },
   tick(dt) {
     const I = G.input;
@@ -1034,7 +1030,7 @@ const ui = {
               ? 'Stikkene skjelver litt. Kalibrer dem på selve radioen hvis de er i ro nå.'
               : 'Du beveger stikkene.';
         const s = (k) => (cal[k] ? (I.sw(cal[k]) ? 'på' : 'av') : 'ikke valgt');
-        $('#r-sw').textContent = `Arm: ${s('arm')}. Last: ${s('load')}. Ny drone: ${s('reset')}. Knapper inne: ${
+        $('#r-sw').textContent = `Arm: ${s('arm')}. Last: ${s('load')}. Ny drone: ${s('reset')}. Støtte: ${s('reward')}. Knapper inne: ${
           I.buttons
             .map((b, i) => (b ? i + 1 : 0))
             .filter(Boolean)
@@ -1070,6 +1066,13 @@ const ui = {
       [...el.children].forEach((e, i) => {
         e.firstChild.style.height = ((I.axes[i] ?? 0) + 1) * 50 + '%';
       });
+    }
+    if (this.cur === 'debrief' && I.hasRadio) {
+      // the switch for a new drone or for support starts again, so the hands can stay on the radio
+      const c = I.read(dt),
+        on = !!(c.reset || c.reward);
+      if (on && this.dsw === false) $('#d-again').click();
+      this.dsw = on;
     }
     this.ht = (this.ht || 0) - dt;
     if (this.ht < 0 && !$('#hud').hidden) {
@@ -1151,6 +1154,14 @@ const ui = {
         }),
     );
     on('#b-start', () => G.start(this.mid, this.frame));
+    $$('#b-launch button').forEach(
+      (b) =>
+        (b.onclick = () => {
+          set.launch = { ...set.launch, [this.mid]: b.dataset.l };
+          saveSet();
+          this.launch();
+        }),
+    );
     $$('#b-pick button').forEach(
       (b) =>
         (b.onclick = () => {
@@ -1168,6 +1179,11 @@ const ui = {
       this.show('wizard');
       this.ws = -1;
       this.wz = new Wizard(G.input);
+    });
+    on('#r-sup', () => {
+      this.show('wizard');
+      this.ws = -1;
+      this.wz = new Wizard(G.input, 6 + Wizard.KEYS.indexOf('reward'));
     });
     on('#w-skip', () => this.wz && this.wz.next());
     on('#w-stop', () => this.show('radio'));
@@ -1202,6 +1218,10 @@ const ui = {
     on('#fs', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {})));
     addEventListener('keydown', (e) => {
       if (e.code === 'Escape' && G.state === 'pause' && !e.repeat && this.cur === 'pause') setTimeout(() => G.resume(), 0);
+      if (/^(Numpad)?Enter$/.test(e.code) && this.cur === 'debrief' && !e.repeat) {
+        e.preventDefault();
+        $('#d-again').click();
+      }
       if (e.code === 'KeyF' && e.target.tagName !== 'INPUT') $('#fs').click();
     });
   },

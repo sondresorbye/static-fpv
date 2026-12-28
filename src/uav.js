@@ -11,9 +11,7 @@ export class Uav {
     this.G = G;
     const g = new Geo().at(0, 0, 0),
       c = '#3d4448';
-    g.box(0, 0, 0, 0.5, 0.45, 2.6, c)
-      .box(0, 0.24, -0.1, 6.4, 0.09, 0.62, c)
-      .box(0, -0.3, -0.7, 0.36, 0.3, 0.36, '#16181a');
+    g.box(0, 0, 0, 0.5, 0.45, 2.6, c).box(0, 0.24, -0.1, 6.4, 0.09, 0.62, c).box(0, -0.3, -0.7, 0.36, 0.3, 0.36, '#16181a');
     for (const s of [-1, 1]) g.box(s * 0.8, 0.2, 1.3, 0.09, 0.09, 2.6, c).box(s * 0.62, 0.55, 2.5, 0.08, 0.8, 0.4, c);
     g.box(0, 0.92, 2.5, 1.3, 0.07, 0.42, c);
     this.model = new T.Mesh(g.build(), matte({ local: true }));
@@ -31,6 +29,7 @@ export class Uav {
     this.seen = new Map(); // last known place of everyone
     this.main = null; // the soldiers' objective marker, for missions with focus()
     this.r = -1; // radius of the running sweep, -1 between sweeps
+    this.live = 0; // seconds left of live positions, called in as support
   }
   start() {
     this.stop();
@@ -79,6 +78,17 @@ export class Uav {
       z = f.men.reduce((s, e) => s + e.z, 0) / n;
     this.main = { x, y: this.G.world.base(x, z) + 3, z, label: f.label, r: f.r, main: true, men: f.men.map((e) => e.m), t: 0 };
   }
+  // Stays on the area: everyone is shown where he is right now, no sweeps.
+  watch(dt) {
+    this.live = Math.max(0, this.live - dt);
+    this.r = -1;
+    this.next = 0; // an ordinary sweep follows at once
+    this.pings = this.targets().map((m) => ({ m, x: m.x, y: m.y, z: m.z, t: 0.7, v: !!m.type }));
+    for (const e of this.pings) this.seen.set(e.m, e);
+    const f = this.G.m.focus && this.focus(this.pings);
+    if (f) this.mark(f);
+    if (this.main) this.main.t = 1;
+  }
   update(dt) {
     const G = this.G,
       p = this.model.position,
@@ -87,6 +97,7 @@ export class Uav {
     for (const e of this.pings) e.t += dt;
     this.pings = this.pings.filter((e) => e.t < FADE && e.m.alive && !e.m.gone);
     if (this.main) this.main.t += dt;
+    if (this.live > 0) return this.watch(dt);
     this.next -= dt;
     if (this.next < 0) {
       this.next += this.every;

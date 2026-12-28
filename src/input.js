@@ -233,6 +233,7 @@ export class Input {
         arm: this.sw(c.arm),
         load: this.sw(c.load),
         reset: this.sw(c.reset),
+        reward: this.sw(c.reward),
       };
     }
     const K = this.keys,
@@ -248,7 +249,7 @@ export class Input {
     k.t = clamp(k.t + tw * dt * 0.8, 0, 1);
     to('v', 0.5 + tw * 0.4, 3);
     if (!(k.v >= 0)) k.v = 0.5;
-    return { r: k.r, p: k.p, y: k.y, t: k.t, tFull: k.v, arm: null, load: null, reset: null, keys: true };
+    return { r: k.r, p: k.p, y: k.y, t: k.t, tFull: k.v, arm: null, load: null, reset: null, reward: null, keys: true };
   }
   hitKey(c) {
     const v = this.edge[c];
@@ -258,10 +259,11 @@ export class Input {
 }
 
 // Calibration: learns range, channel and direction by watching what moves.
+// from: start at this step and keep the rest of the calibration, to add a switch later.
 export class Wizard {
-  constructor(inp) {
+  constructor(inp, from = 0) {
     this.in = inp;
-    this.step = 0;
+    this.step = this.from = from;
     this.t = 0;
     this.lo = [];
     this.hi = [];
@@ -271,7 +273,11 @@ export class Wizard {
     this.hold = 0;
     this.wait = false;
     this.done = false;
+    if (from)
+      for (const [k, c] of Object.entries(inp.cal || {}))
+        if (c && c.i !== undefined && Wizard.KEYS[from - 6] !== k) this.used.add(c.k === 'b' ? 'b' + c.i : c.i);
   }
+  static KEYS = ['arm', 'load', 'reset', 'reward']; // the optional switches, from step 6
   static STEPS = [
     ['Beveg stikkene i store sirkler', 'Ta begge helt ut i alle hjørner, et par runder.'],
     ['Slipp stikkene, gass helt ned', 'Hold dem i ro et øyeblikk.'],
@@ -282,6 +288,7 @@ export class Wizard {
     ['Vipp bryteren du vil arme med', 'Fra av til på. Valgfritt: hopper du over, armer dronen seg når gassen er nede.'],
     ['Vipp bryteren som sikrer lasten', 'Fra sikret til skarp. Valgfritt: hopper du over, blir lasten skarp 40 meter fra basen.'],
     ['Vipp eller trykk for ny drone', 'Valgfritt. R på tastaturet virker alltid.'],
+    ['Bryter for støtte', 'Valgfritt. Kaller inn overvåking, dronesverm og artilleri når de er klare. 1, 2 og 3 på tastaturet virker alltid.'],
   ];
   get text() {
     return Wizard.STEPS[this.step] || ['Ferdig', ''];
@@ -294,7 +301,7 @@ export class Wizard {
     this.t = 0;
     this.hold = 0;
     this.snap = null;
-    if (this.step >= Wizard.STEPS.length) this.finish();
+    if (this.from || this.step >= Wizard.STEPS.length) this.finish();
   }
   update(dt) {
     if (this.done) return;
@@ -354,7 +361,7 @@ export class Wizard {
       this.snap = { a: a.slice(), b: b.slice() };
     }
     this.progress = 0;
-    const key = ['arm', 'load', 'reset'][this.step - 6];
+    const key = Wizard.KEYS[this.step - 6];
     a.forEach((v, i) => {
       if (!this.used.has(i) && Math.abs(v - this.snap.a[i]) > 0.6) {
         this.f = { k: 'a', i, on: v, off: this.snap.a[i] };
@@ -377,7 +384,20 @@ export class Wizard {
   finish() {
     this.done = true;
     const r = this.res;
-    this.in.cal = { name: 'Kalibrert', ...r, arm: r.arm || null, load: r.load || null, reset: r.reset || null, pad: false, done: true };
+    if (this.from) {
+      Object.assign(this.in.cal, r);
+      return this.in.save();
+    }
+    this.in.cal = {
+      name: 'Kalibrert',
+      ...r,
+      arm: r.arm || null,
+      load: r.load || null,
+      reset: r.reset || null,
+      reward: r.reward || null,
+      pad: false,
+      done: true,
+    };
     this.in.save();
   }
 }
