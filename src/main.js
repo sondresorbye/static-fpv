@@ -22,6 +22,7 @@ import { Pages } from './service.js';
 import { droneModel, droneMaterial, paintMaterial, noseMesh, leanNose } from './drone3d.js';
 import { X0 } from './parts.js';
 import { Campaign } from './campaign.js';
+import { keepAwake } from './awake.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   TEST = location.hash.includes('test');
@@ -1299,6 +1300,7 @@ window.boot = () => {
   ui.bind();
   $('#load').remove();
   ui.show('menu');
+  keepAwake(() => G.state === 'fly' || !!ui.wz, G.input); // flying or calibrating
   if (!TEST) requestAnimationFrame((t) => G.loop(t));
   window.ready = 1;
 };
