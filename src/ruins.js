@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clamp, lerp, rng, noise, sharedNoise } from './util.js';
+import { boxHit } from './world.js';
 // Bombed-out places you can fly into: a town, a factory, farms, a petrol station, a viaduct and water towers.
 // Everything is built from thin plates ("panels") with openings and blast damage cut out of them. The same cut gives
 // the picture, the jagged edges and the colliders, so what looks open is open.
@@ -167,6 +168,7 @@ class Frame {
     this.sh = new Buf(); // walls and floors
     this.dt = new Buf(); // furniture, rebar, small rubble: only drawn nearby
     this.D = []; // blast damage
+    this.things = []; // furniture you can fly through, but nobody stands in
     this.paths = []; // flying lines that must stay clear
     this.far = 75;
   }
@@ -222,6 +224,8 @@ class Frame {
       H = h / 2,
       D = d / 2,
       off = X * 0.7 + Z * 0.3;
+    const e = H + Math.abs(s2) * D + Math.abs(s3) * W; // higher when it leans
+    if (!o.shell && !o.solid) this.things.push({ x: X, z: Z, y0: Y - e, y1: Y + e, hx: W, hz: D, c: c1, s: s1 });
     for (let f = o.nb ? 1 : 0; f < 6; f++) {
       const F = FACES[o.nb && f === 1 ? 0 : f];
       const nx = m[0] * F[0] + m[1] * F[1] + m[2] * F[2],
@@ -2857,9 +2861,47 @@ export function buildRuins(W) {
       path: p.map((v) => b.w(...v)),
     };
   });
+  W.ruinThings = out.flatMap((b) => b.things.filter((c) => W.ruinHides.some((h) => Math.hypot(h.x - c.x, h.z - c.z) < 8 && Math.abs(h.y - c.y0) < 3)));
+  for (const b of out) b.things = null;
   course(W);
   W.ruinMat = mat;
   W.ruinMs = Math.round(performance.now() - t0);
+}
+// Where a man can stand on a floor inside: at x, z if it is free, or else at the nearest free place, at least 1.1 m from those who are
+// there already. No chance in it, so the rest of the map does not change. men: everybody so far. room: how far he may walk from his
+// place (units.js). Two in one room get less, so that they do not walk into each other. The one who was there first is changed too.
+export function standing(W, men, x, z, floor, room = 0) {
+  const O = [0, 0, 0],
+    // he stops 0.7 m before the point he goes to, and that is at most room away along both axes
+    reach = (r) => Math.max(0, r * 1.42 - 0.7),
+    near = men.filter((m) => m.floor === floor && Math.hypot(m.hx - x, m.hz - z) < 6),
+    free = (a, b) => ![0.45, 1, 1.6].some((h) => W.collide([a, floor + h, b], O, 0.3)) && !W.ruinThings.some((c) => c.y1 > floor + 0.12 && c.y0 < floor + 1.7 && boxHit(c, [a, clamp(floor + 1, c.y0, c.y1), b], O, 0.28)),
+    solid = (a, b) => Math.abs(floor - W.height(a, b)) < 0.15 || W.collide([a, floor, b], O, 0.12) > 0,
+    fits = (a, b) => free(a, b) && [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([i, j]) => solid(a + i, b + j)) && W.sees(x, floor + 1.2, z, a, floor + 1.2, b),
+    gap = (a, b) => near.reduce((d, m) => Math.min(d, Math.hypot(m.hx - a, m.hz - b)), 9);
+  // The one who has to move does not see more of the way in than he would have, and does not lie behind anything low, seen from the
+  // middle of the room, or the mission gets harder.
+  const H = W.ruinHides.find((h) => h.y === floor && Math.hypot(h.x - x, h.z - z) < 6),
+    e = H?.path[0],
+    open = (a, b) => !H || (Math.hypot(a - H.x, b - H.z) < 1.8 && [0.8, 1.2].every((h) => W.sees(H.x, floor + h, H.z, a, floor + 0.3, b))),
+    eye = (a, b) => (e ? [0, 4, 8, 12, 16, 20, 25, 30].reduce((n, h) => n + W.sees(a, floor + 1.5, b, e[0], e[1] + h, e[2]), 0) : 0),
+    most = eye(x, z);
+  let p = null;
+  for (const [want, hid] of near.length ? [[1.3, 1], [1.1, 1], [1.3], [1.1]] : [[0]])
+    for (let r = 0; r < 3 && !p; r += 0.15)
+      for (let k = 0; k < (r ? 16 : 1) && !p; k++) {
+        const a = x + Math.cos(k * 0.3927) * r,
+          b = z + Math.sin(k * 0.3927) * r;
+        if (gap(a, b) >= want && fits(a, b) && (!hid || (open(a, b) && eye(a, b) <= most))) p = { x: a, z: b };
+      }
+  p = p || { x, z };
+  const far = (r) => [0, 1, 2, 3, 4, 5, 6, 7].every((k) => free(p.x + Math.cos(k * 0.7854) * reach(r), p.z + Math.sin(k * 0.7854) * reach(r)));
+  while (room > 0.49 && !far(room)) room = Math.max(0.49, room - 0.1);
+  if (near.length) {
+    room = Math.min(room, ((gap(p.x, p.z) - 1.3) / 2 + 0.69) / 1.42);
+    for (const m of near) m.room = Math.min(m.room, room);
+  }
+  return { ...p, room };
 }
 // ground colours: streets, yards and ash under the buildings. g is in metres here.
 export function paintRuins(g, road) {

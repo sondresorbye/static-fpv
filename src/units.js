@@ -2,6 +2,7 @@ import * as T from 'three';
 import { clamp, lerp, rng, Geo, matte } from './util.js';
 import { boxHit } from './world.js';
 import { Soldiers } from './soldier.js';
+import { standing } from './ruins.js';
 const R = rng(99),
   rr = (a, b) => a + R() * (b - a);
 // Invented vehicles. Forward is +z. Every number here is a game number.
@@ -381,6 +382,12 @@ export class Units {
   }
   // o.goal: runs towards a point. o.roam: runs around its home. o.own: our side.
   man(x, z, o = {}) {
+    if (o.floor !== undefined) {
+      const p = standing(this.world, this.men, x, z, o.floor, o.room);
+      x = p.x;
+      z = p.z;
+      o = { ...o, room: p.room };
+    }
     const m = {
       x,
       z,
