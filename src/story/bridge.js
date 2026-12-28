@@ -700,7 +700,7 @@ function struck(S, L) {
     big = S.flying === 'big';
   // a bang close to the one that pushes: he waits a little before he goes on
   const p = S.col.p;
-  if (L.boom && p && Math.hypot(L.p[0] - p.c.v.x, L.p[1] - p.c.v.y - 1, L.p[2] - p.c.v.z) < 6.5) p.c.stun = level(S, 9, 7.5, 6);
+  if (L.boom && p && Math.hypot(L.p[0] - p.c.v.x, L.p[1] - p.c.v.y - 1, L.p[2] - p.c.v.z) < 6.5) p.c.stun = level(S, 8, 7.5, 6.8);
   if (!heavyPart(S)) return;
   if (big) {
     S.m.big = Math.max(0, S.m.big - 1);
@@ -829,7 +829,7 @@ export const BRIDGE = {
     if (S.still || S.done || S.failed) return;
     const L = G.lost;
     if (S.m.over > S.cap) fail(S, S.beat.id === 'first' && S.early ? 'early' : S.beat.id === 'last' ? 'out' : 'over');
-    else if (heavyPart(S) && S.m.big <= 0 && S.flying !== 'big' && L) fail(S, 'big');
+    else if (heavyPart(S) && S.m.big <= 0 && (S.flying !== 'big' || (L && L.t > 1.2))) fail(S, 'big');
     else if (G.left <= 0 && L && L.t > 0.9 && !S.wait && !S.next) fail(S, 'drones');
   },
   // For the line on the screen that says how it is going
@@ -860,7 +860,7 @@ export const BRIDGE = {
         const c = S.col,
           n = S.m.n;
         S.cap = LIMIT;
-        c.v = level(S, 3.6, 4.1, 4.6);
+        c.v = level(S, 3.7, 4.1, 4.4);
         S.snd.music('tense');
         S.place('The Viaduct', 'Day 13, 16:20');
         S.mark(() => c.front && !c.stopped && { u: c.front.v, label: 'First', up: 3.4 });
@@ -901,9 +901,7 @@ export const BRIDGE = {
     {
       // CUT OFF. They all go backwards at once. What is behind the one you hit gets away, what is in front of it stays.
       id: 'last',
-      name: 'the way back',
-      cp: true,
-      drones: 5,
+      name: 'the way back', // no checkpoint between the two: closing both ends is one job
       set(S) {
         S.launch = { ...EAST };
       },
@@ -911,6 +909,7 @@ export const BRIDGE = {
         const c = S.col;
         allow(S);
         c.vb = level(S, 1.9, 2.3, 2.7);
+        S.G.left = Math.max(S.G.left, 4);
         S.snd.music('pulse');
         goal(S, 'Close the way back', () => (c.tail ? `Last one ${Math.max(0, Math.round((c.tail.v.z - Z0 + 14) / 5) * 5)} m from the end` : ''));
         S.mark(() => c.tail && !c.shut && { u: c.tail.v, label: 'Last', up: 3.8 });
@@ -945,7 +944,7 @@ export const BRIDGE = {
       *run(S) {
         const c = S.col,
           G = S.G,
-          until = S.t + level(S, 40, 46, 50);
+          until = S.t + level(S, 45, 46, 49);
         allow(S);
         S.sky.to(SKY.worse, 14);
         S.snd.music('tense');
@@ -961,10 +960,10 @@ export const BRIDGE = {
           () => crewed(S) && { u: S.crew[0], label: 'Missile', side: true },
         );
         S.say('br.saving');
-        yield 4;
+        yield 7;
         // it takes its time: 3 meters in about twenty seconds when nobody stops it
         S.m.push = 1;
-        S.hard = level(S, 0.105, 0.128, 0.15);
+        S.hard = level(S, 0.132, 0.128, 0.138);
         S.say('br.doing', { old: 6 });
         S.say('br.stopit', { old: 9 });
         const w = () => S.log.some((l) => l[2] === 'over the edge' && l[0] > S.cpT);

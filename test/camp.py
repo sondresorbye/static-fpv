@@ -47,7 +47,10 @@ fly.bro=(S)=>{const b=S.beat.id,q=G.q.p,c=S.col,X=-560,K=SK.kind||'B',t=G.flown/
  const idle=(x,z,h)=>bot([x,0,z],{hold:9,agl:h,dive:0,v:12});
  // late to see it
  if(K==='A'&&(window.ra!==G.sent?(window.ra=G.sent,window.rt=S.t+1.5+(G.sent*37%10)/10):1)&&S.t<rt)return bot([q[0]-30,0,q[2]],{v:14,agl:12,dive:0});
- const over=(u,h)=>{const d=D2(u,q);if(K==='B'){const a=up(u);if(d>30)return bot([a[0],0,a[2]],{v:22,agl:-14-Math.max(...[0,15,30].map(s=>G.world.height(q[0]-s,q[2]))),dive:0});if(d>10)return bot([a[0],q[1]<-4.4?a[1]+(d-6)*.55:a[1],a[2]],{dive:999});return bot([a[0],a[1]-.4,a[2]+SK.miss*Math.sin(N*2.3)],{dive:999})}
+ const over=(u,h)=>{const d=D2(u,q);
+  // missed it, and he is down beside it: out and up, and in again
+  if(window.sw!==G.sent){window.sw=G.sent;window.sc=0;window.su=0}if(d<26&&S.t>su&&++sc>200){sc=0;su=S.t+3}if(S.t<su)return bot([X+45,0,u.z+10],{v:18,agl:26,dive:0});
+  if(K==='B'){const a=up(u);if(d>30)return bot([a[0],0,a[2]],{v:22,agl:-14-Math.max(...[0,15,30].map(s=>G.world.height(q[0]-s,q[2]))),dive:0});if(d>10)return bot([a[0],q[1]<-4.4?a[1]+(d-6)*.55:a[1],a[2]],{dive:999});return bot([a[0],a[1]-.4,a[2]+SK.miss*Math.sin(N*2.3)],{dive:999})}
   const e=SK.miss*Math.sin(N*2.3),a=up(u);return bot([a[0]+e*.5,a[1]-.3,a[2]+e],{v:SK.v,agl:h||24,dive:34})};
  if(b==='first'){const f=c.front;if(!f||c.stopped)return idle(X+60,120,9);if(K==='S')return over(f.v);const ok=K==='B'?c.on>=n-1:c.on>=n-2||S.log.some(l=>l[0]>S.cpT&&/Now\. The one/.test(l[2]));if(!ok)return K==='B'?idle(X+30,Math.min(210,f.v.z+45),9):idle(X+70,130,20);return over(f.v)}
  if(b==='last'){const f=c.tail;if(!f||c.shut)return idle(X+60,120,9);let u=f;if(K==='B'){const l=c.living.slice(-2);if(l.length>1&&f.v.z<Z0b+10)u=l[0]}return over(u.v)}
