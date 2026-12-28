@@ -365,13 +365,16 @@ export class Bomber {
   burst(p, dir, direct, k, o) {
     const G = this.G,
       O = G.ops,
-      r = G.units.blast(p, dir, direct, k, o);
-    if (O.tally(r, p, 'drop', { trench: o.trench })) G.hits++;
+      hp = O.tv.open(),
+      r = G.units.blast(p, dir, direct, k, o),
+      hit = O.tally(r, p, 'drop', { trench: o.trench }),
+      V = O.tv.drop(r, p, dir, direct, hp);
+    if (hit) G.hits++;
     else if (r.hurt) {
       G.hits++;
       O.mark = { t: 0 };
-      O.radio.say(O.radio.pick('hurt.' + r.zone));
-    } else if (!r.own && !o.chain) O.radio.say(O.missed({ p, dir }), { low: true });
+      O.radio.say(O.hurt(r.hurt, r.zone));
+    } else if (!r.own && !o.chain) O.radio.say(O.missed(V.aim), { low: true });
   }
 
   // ---- one step ----

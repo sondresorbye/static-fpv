@@ -141,11 +141,13 @@ function explain(status, body) {
         ? [voice ? 'voice' : 'quota', 'this needs a paid plan, or more credits']
         : status === 403 || status === 404
           ? [voice ? 'voice' : 'request', status === 403 ? 'not allowed for this key or plan' : 'no such voice or address']
-          : status === 429
-            ? ['busy', 'too many requests at once']
-            : status >= 500
-              ? ['busy', 'the service has a problem']
-              : ['request', 'the request is not valid'];
+          : status === 409 && /already_running/.test(all)
+            ? ['busy', 'the service is still getting this voice ready'] // the first time a library voice is used, and two requests at once
+            : status === 429
+              ? ['busy', 'too many requests at once']
+              : status >= 500
+                ? ['busy', 'the service has a problem']
+                : ['request', 'the request is not valid'];
   // a gateway that gave up does not know whether the voice was made
   return new Refused(kind, `HTTP ${status}, ${say}: ${msg}${code && !msg.includes(code) ? ` (${code})` : ''}`, status === 408 || status === 502 || status === 504 || status >= 520);
 }
@@ -428,17 +430,23 @@ async function listed() {
   }
   return all;
 }
-// ok: yes, no, or maybe: it exists in the library, but only a paid request proves that this account may use it
+// The voice library. A voice there works on a paid plan without being added to the account, but /v1/voices/<id> says 404 for it.
+// The search takes an id as well as words
+const shared = async (id) => (await call('/v1/shared-voices?page_size=100&search=' + encodeURIComponent(id))).data.voices?.find((v) => v.voice_id === id);
 async function usable(id, tier, mine) {
   const v = mine.get(id);
   if (v) return v.available_for_tiers?.length && !v.available_for_tiers.includes(tier) ? { ok: 'no', say: `on the account, but not for the plan "${tier}"` } : { ok: 'yes', say: 'on the account' };
-  try {
-    await call('/v1/voices/' + encodeURIComponent(id));
-    return tier === 'free' ? { ok: 'no', say: 'only in the library, not for the free plan' } : { ok: 'maybe', say: 'in the library, not on the account' };
-  } catch (e) {
-    if (['key', 'network', 'busy'].includes(e.kind)) throw e;
-    return { ok: 'no', say: 'NOT FOUND' };
-  }
+  let s = await shared(id);
+  if (!s)
+    try {
+      await call('/v1/voices/' + encodeURIComponent(id));
+      s = {};
+    } catch (e) {
+      if (['key', 'network', 'busy'].includes(e.kind)) throw e;
+      return { ok: 'no', say: 'NOT FOUND, not in the library either' };
+    }
+  if (tier === 'free') return { ok: 'no', say: 'only in the library, not for the free plan' };
+  return { ok: 'yes', lib: true, say: 'in the library, works on a paid plan' + (s.rate > 1 ? `. COSTS ${s.rate} TIMES AS MUCH` : '') };
 }
 const ends = (s) => cast.ends?.[s] && `The voices in the set "${s}" are reported to stop working after ${cast.ends[s]}. No more lines can be made with them then.`;
 async function check() {
@@ -446,13 +454,14 @@ async function check() {
     mine = await listed(),
     sets = [...new Set([set, ...Object.keys(Object.values(cast.speakers)[0]).filter((k) => Object.values(cast.speakers)[0][k]?.id)])],
     n = {};
-  console.log(tier === 'free' ? FREE : `Commercial licence: the API does not say, and what is written about it is contradictory. Settle it for the plan "${tier}" before anything is released.`);
+  console.log(tier === 'free' ? FREE : 'Commercial licence: the API does not say. Their price page lists it from Starter up, but not for services marked as beta. See voice/README.md.');
   console.log(`\n${mine.size} voices on the account.\n\n${'speaker'.padEnd(10)}${sets.map((s) => s.padEnd(52)).join('')}`.trimEnd());
   for (const [who, w] of Object.entries(cast.speakers)) {
     const row = [];
     for (const s of sets) {
       const u = w[s]?.id ? await usable(w[s].id, tier, mine) : { ok: 'no', say: 'no voice chosen' };
-      (n[s] ||= { yes: 0, maybe: 0, no: 0 })[u.ok]++;
+      (n[s] ||= { yes: 0, no: 0, lib: 0 })[u.ok]++;
+      if (u.lib) n[s].lib++;
       row.push(`${w[s]?.name || '-'}: ${u.say}`.padEnd(52));
     }
     console.log((who.padEnd(10) + row.join('')).trimEnd());
@@ -460,7 +469,7 @@ async function check() {
   const total = Object.keys(cast.speakers).length;
   console.log('');
   for (const s of sets) {
-    console.log(`Set "${s}": ${n[s].yes === total ? `all ${total} voices are on the account, ready to use` : `${n[s].yes} of ${total} on the account${n[s].maybe ? `, ${n[s].maybe} in the library and not proven` : ''}, ${n[s].no} cannot be used`}.${s === cast.set ? ' (chosen in cast.json)' : ` (use it with --set ${s})`}`);
+    console.log(`Set "${s}": ${n[s].no ? `${n[s].yes} of ${total} voices can be used, ${n[s].no} cannot` : `all ${total} voices are ready to use`}${n[s].lib ? `, ${n[s].lib} of them from the library` : ''}.${s === cast.set ? ' (chosen in cast.json)' : ` (use it with --set ${s})`}`);
     if (ends(s)) console.log('  ' + ends(s));
   }
   store(work('log', 'voices.json'), [...mine.values()].map((v) => ({ id: v.voice_id, name: v.name, category: v.category, labels: v.labels, description: v.description })));

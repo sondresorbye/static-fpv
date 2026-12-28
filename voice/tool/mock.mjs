@@ -36,7 +36,7 @@ const cast = JSON.parse(fs.readFileSync(new URL('./cast.json', import.meta.url),
 // next: what to do with the coming voice requests, one for each. A function (req, res, text) that answers, or an object that changes
 // the usual answer: {audio, alignment, gap, stop, level, cost}. late: the number of used characters on the account does not move
 export async function mock(port = 0) {
-  const M = { tier: 'free', used: 0, late: false, limit: 10000, seen: [], made: [], next: [], always: null, library: new Set(), mine: new Set(Object.values(cast.speakers).map((s) => s.default.id)), tiers: {} };
+  const M = { tier: 'free', used: 0, late: false, limit: 10000, seen: [], made: [], next: [], always: null, library: new Set(), shared: new Map(), mine: new Set(Object.values(cast.speakers).map((s) => s.default.id)), tiers: {} };
   const server = http.createServer(async (req, res) => {
     let body = '';
     for await (const c of req) body += c;
@@ -52,6 +52,8 @@ export async function mock(port = 0) {
         size = M.page || 100;
       return send({ voices: all.slice(n, n + size), has_more: n + size < all.length, total_count: all.length, next_page_token: n + size < all.length ? String(n + size) : null });
     }
+    // the library. The voices there are not known by /v1/voices/<id>
+    if (u.pathname === '/v1/shared-voices') return send({ voices: [...M.shared].filter(([id, v]) => (id + v.name).includes(u.searchParams.get('search'))).map(([voice_id, v]) => ({ voice_id, rate: 1, ...v })), has_more: false });
     if (u.pathname.startsWith('/v1/voices/')) return M.library.has(u.pathname.slice(11)) ? send({ voice_id: u.pathname.slice(11) }) : fail(404, 'voice_not_found', 'A voice with that id was not found.');
     const v = /^\/v1\/text-to-speech\/(\w+)\/with-timestamps$/.exec(u.pathname);
     if (!v || req.method !== 'POST') return fail(404, 'not_found', 'Not found');
