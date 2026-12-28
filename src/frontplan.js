@@ -1178,7 +1178,7 @@ export const FRONT = {
       G.front.fresh = c;
     }
     const f = G.front,
-      e = p.effort;
+      e = (p.effort + 1) % 3; // the lane a in the script
     f.reel = new Reel(G);
     f.shown = c ? c.part : 0; // he has seen that one
     if (!c) f.reel.show(LINE.start(G, LANES[e].x, nodeZ(e, Math.min(0, f.F.f[e])), nodeZ(e, Math.min(3, f.F.f[e] + 1))));

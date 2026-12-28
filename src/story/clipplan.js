@@ -281,29 +281,45 @@ export const CROSSING = (w) => ({
 });
 
 // ---- The Front Line ----
-// l: the lane it is about. Its trenches, and what is between them
 export const LINE = {
+  // x: the middle of the lane where the first gun is. own, foe: our end of it and theirs
   start: (G, x, own, foe) => ({
     len: 6,
     title: 'The front',
     look: 'day',
     keys: [
-      [0, up(G, x + 46, own + 66, 34), up(G, x, (own + foe) / 2 + 10, 0), 0.52],
-      [6, up(G, x + 30, own + 52, 30), up(G, x, (own + foe) / 2 - 6, 0), 0.48],
+      [0, up(G, x + 40, own + 78, 48), up(G, x, own * 0.45 + foe * 0.55, 0), 0.46],
+      [6, up(G, x + 26, own + 64, 44), up(G, x, own * 0.45 + foe * 0.55, 0), 0.43],
     ],
-    tags: [{ at: up(G, x - 12, own, 1), text: 'Our trench', t: 0.7, col: 'own', to: [-50, 50] }],
-    area: { at: [x, 0, foe], r: 17, t: 1.8, text: 'They come from here', to: [40, -70] },
+    cues: [
+      [0.3, () => {
+        // what the part begins with, said here. The battle, and with it his radio, stands still
+        const q = G.front.queue.shift();
+        G.msgs.length = G.later.length = 0;
+        G.showMsgs();
+        if (q) G.ops.radio.say(q.ids, { rank: q.rank, wait: 0.1, who: q.who });
+      }],
+    ],
+    tags: [{ at: up(G, x, own, 1), text: 'Our trench', t: 0.7, col: 'own', to: [-60, -44] }],
+    area: { at: [x, 0, foe], r: 24, t: 1.8, text: 'Their machine gun, somewhere here', to: [0, -80] },
   }),
   // what a part is about, the first time it is asked for. m: a mark of the request
   part: (G, m) => {
-    const p = [m.x, G.world.height(m.x, m.z) + 1, m.z],
-      u = m.u && m.u.o ? m.u : null;
+    const u = m.u && m.u.o ? m.u : null,
+      p = () => (u ? [u.x, u.y + 1, u.z] : [m.x, G.world.height(m.x, m.z) + 1, m.z]),
+      a = G.ops.cut.stand(p(), G.base).toArray(),
+      r = u ? 6 : Math.min(12, m.r || 9), // half of what the picture has to hold, m
+      fov = (k) => Math.min(1, 2 * Math.atan((r * k) / Math.hypot(...p().map((v, i) => v - a[i]))));
     return {
-      ...(u ? { h: pin(u), live: 1, keys: [[0, [15, 11, 20], [0, 1, 1], 0.42], [3.6, [18, 9, 14], [0, 1, 1], 0.36]] } : { circle: { at: p, r: 34, up: 17, from: 20, to: 44, fov: 0.42 } }),
       corner: 1,
       len: 3.6,
       look: 'day',
-      ...(u ? { spots: [{ u, r: 4, up: 1.5, t: 0.3, col: 'goal' }] } : { area: { at: p, r: Math.min(16, m.r || 9), t: 0.3 } }),
+      live: 1,
+      keys: () => [
+        [0, a, p(), fov(1.25)],
+        [3.6, [a[0], a[1] - 1.5, a[2]], p(), fov(1.1)],
+      ],
+      ...(u ? { spots: [{ u, r: 4, up: 1.5, t: 0.3, col: 'goal' }] } : { area: { at: p(), r, t: 0.3 } }),
     };
   },
 };

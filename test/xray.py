@@ -36,7 +36,7 @@ def clips(p,pr=PARTS[1:],ts=(1.4,3)):
     b.close();sheet(l,'clips')
 # every clip of another mission, some pictures of each: xray.py mission tur
 GO="""window.hov=()=>{P.axes=[0,0,G.q.dead?-1:Math.min(1,G.q.hover/Math.max(.6,G.q.rotate(0,1,0,[])[1]))*2-1,0,0,0,0,0]};
-window.one=()=>{hov();G.input.poll();G.fly(1/60)};
+window.one=()=>{if(window.park&&!G.q.dead){G.q.p=park.slice();G.q.v=[0,0,-1]}hov();G.input.poll();G.fly(1/60)};
 window.cur=()=>G.reel&&(G.reel.film||G.reel.side);
 window.till2=(f,n)=>{while(n-->0&&!f())one();return !!f()};0"""
 def mission(p,m,ts=(1,2.4,-1)):
@@ -45,7 +45,7 @@ def mission(p,m,ts=(1,2.4,-1)):
     if m=='bro':ts=(1.5,3.25,-1)
     todo=['start',2,3,4,5,6] if m=='front' else g.evaluate("Object.keys(G.story.def.clips)")
     for n,x in enumerate(todo):
-        if m=='front' and n: g.evaluate("([n,k])=>{const d=G.front;G.q.dead||G.lose('reset');d.part=n;d.k=k;d.done=d.act+1;d.req.length=0;d.reel.end()}",[x,[0,0,94,194,298,406,508][x]+.1])
+        if m=='front' and n: g.evaluate("([n,k])=>{const d=G.front;G.q.dead||G.lose('reset');G.threats.update=()=>{};G.front.req.length=0;d.part=n;d.k=k;d.done=d.act+1;window.park=[20,G.world.height(20,470)+6,470];d.req.length=0;d.reel.end()}",[x,[0,0,94,194,298,406,508][x]+.1])
         elif n: g.evaluate("(x)=>{const S=G.story,b=S.def.beats.find(b=>b.id===x);if(b.cp)G.camp.skip();else{S.col&&(S.col.l.forEach((c,i)=>{c.d.at+=90;c.v.y=undefined;c.d.move(0)}));S.begin(x);S.m.over=-50}}",x)
         r=g.evaluate("till2(cur,60*60)")
         if not r:print('NOT SHOWN',x,g.evaluate("[G.t,G.story&&G.story.beat.id]"));continue

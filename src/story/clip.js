@@ -23,7 +23,7 @@
 //            'goal' for what the mission is about. ink: another colour for the words
 //   area     { at, r, t, text, to } somewhere in here: a ring on the ground
 //   hide     [vehicle, man or { o: mesh }] what must not be given away is left out of the picture, until a cue calls clip.bare()
-//   live     1: the frame h moves, so the camera follows it (see pin)
+//   live     1: what it looks at moves: the frame h (see pin), or keys, which may be a function then
 //   cues     [[seconds, (S) => ...]] what happens on the way
 //   look     'day', 'grey' or 'heat' (people are white, the rest is grey)
 //   see      (G) => something that changes the scene for as long as it lasts: set(k) from 0 to 1 and back, and end(). To see through a
@@ -245,7 +245,7 @@ export class Clip {
         const b = (from + ((to - from) * i) / n) * D + h.yaw;
         this.keys.push([(this.len * i) / n, [a[0] + Math.sin(b) * r, a[1] + up, a[2] + Math.cos(b) * r], a, fov || 0.4]);
       }
-    } else this.keys = o.keys.map(([t, p, l, v]) => [t, h.w(...p), h.w(...l), v]);
+    } else this.keys = (typeof o.keys === 'function' ? o.keys() : o.keys).map(([t, p, l, v]) => [t, h.w(...p), h.w(...l), v]);
   }
   // one step. dt: seconds in the world outside
   update(dt) {
@@ -342,6 +342,8 @@ export class Clip {
   // the same for the small picture
   lens(c) {
     this.shoot(c);
+    // it is taken a few times a second, and what follows a vehicle is drawn where the vehicle is in it
+    this.seen = new Map((this.o.spots || []).filter((m) => m.u).map((m) => [m, [m.u.x, m.u.y + (m.up ?? 1.2), m.u.z]]));
     c.fov = (2 * Math.atan(Math.tan(this.fov) / Math.hypot(1, c.aspect)) * 180) / Math.PI;
     c.updateProjectionMatrix();
   }
@@ -429,10 +431,10 @@ export class Clip {
       }
       fill(I, l, HUE.goal, 0.16 * k * end);
       I.line(l, HUE.goal, 2.4, k * end, [9, 6], -t * 8);
-      if (m.text) tags.push({ t: (m.t || 0.4) + 0.2, col: 'goal', to: [40, -60], ...m, at: m.at });
+      if (m.text) tags.push({ t: (m.t || 0.4) + 0.2, col: 'goal', to: [40, -60], ...m, at: m.at, px: null });
     }
     for (const m of list) {
-      const at = m.u ? [m.u.x, m.u.y + (m.up ?? 1.2), m.u.z] : h.w(...m.at),
+      const at = (o.corner && this.seen && this.seen.get(m)) || (m.u ? [m.u.x, m.u.y + (m.up ?? 1.2), m.u.z] : h.w(...m.at)),
         q = I.px(at),
         k = step(m.t, m.t + 0.35, t) * end;
       if (k < 0.01 || q[2] < 0.1) continue;
@@ -566,10 +568,10 @@ export class Clip {
 }
 
 // ---- who shows them ----
-// Something is after him just now: a missile, a hunter, or a round on its way. No second picture then
+// Something is after him just now: a missile or a hunter. No second picture then
 export const hunted = (G) => {
   const A = G.threats.air;
-  return !!(A.m || A.lock || A.h || G.threats.live.length);
+  return !!(A.m || A.lock || A.h);
 };
 // The same for a mission that is not a story: The Front Line. Only what a clip needs of one
 export class Reel {
