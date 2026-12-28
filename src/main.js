@@ -83,6 +83,7 @@ class Game {
     this.fx = new FX(this.scene, q, this.world);
     this.units = new Units(this.scene, this.world, this.fx);
     this.units.onhit = () => this.droneHit();
+    this.world.veg.bake(r);
     this.link = new Link(this.world);
     this.post = new Post(r, q);
     this.osd = new Osd();
