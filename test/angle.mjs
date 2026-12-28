@@ -1,5 +1,4 @@
-import { Quad, DEG } from '../src/quad.js';
-const HOVER = { five: 0.16, strike: 0.18, seven: 0.26, bomber: 0.23 }; // same values as spawn() in main.js
+import { Quad, HOVER, DEG } from '../src/quad.js';
 const dt = 1 / 4000,
   env = { wind: [0, 0, 0], turb: 0, ground: null, groundY: -999 };
 const pit = (q) => {

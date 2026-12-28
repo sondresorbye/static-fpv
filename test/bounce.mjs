@@ -36,9 +36,9 @@ export function trial(id, ax, amp, hold, ramp, thr) {
 if (process.argv[1].endsWith('bounce.mjs')) {
   for (const [id, thr] of [
     ['five', 0.2],
-    ['strike', 0.22],
+    ['strike', 0.23],
     ['seven', 0.3],
-    ['bomber', 0.23],
+    ['bomber', 0.26],
   ])
     for (const ax of ['p', 'r', 'y'])
       for (const [amp, hold, ramp] of [

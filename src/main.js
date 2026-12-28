@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { Quad, FRAMES, DEFAULT_RATES, rateCurve, throttleCurve, DEG } from './quad.js';
+import { Quad, FRAMES, HOVER, DEFAULT_RATES, rateCurve, throttleCurve, DEG } from './quad.js';
 import { Input, Wizard, presetFor, store, isRadio } from './input.js';
 import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
@@ -50,12 +50,18 @@ const DEF = {
   music: 55,
   launch: {}, // start point per mission, near or base
   season: 'summer',
-  thrMid: 12, // percent, gentle around hover without taking anything from full throttle
-  thrExpo: 25,
+  thrMid: 25, // percent, about where it hovers. No expo: a straight line, as on a real drone out of the box
+  thrExpo: 0,
+  drag: 1, // air resistance, 1 is tuned to typical figures for real drones (test/feel_phys.mjs)
   rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
 };
 const set = Object.assign({}, DEF, store.get('set') || {});
 if (set.look !== 4) Object.assign(set, { look: 4, weather: 'summer', season: 'summer' }); // the summer look replaced the grey one
+if (set.feel !== 2) {
+  // the old throttle curve was the default for a while. A curve he chose himself stays.
+  if (set.thrMid === 12 && set.thrExpo === 25) Object.assign(set, { thrMid: DEF.thrMid, thrExpo: DEF.thrExpo });
+  set.feel = 2;
+}
 const saveSet = () => store.set('set', set);
 const RK = ['r', 'p', 'y', 't']; // sticks glide between frames
 const cfg = (f) => (f === 'strike' ? 'five' : f), // both 5" drones share rates and camera angle
@@ -258,7 +264,8 @@ class Game {
     if (this.fit.id !== this.frame) this.equip(); // a mission that changes drone on the way
     this.q.setFrame(this.frame, this.fit.f, this.fit.hover);
     this.q.rates = set.rates[rate(this.frame)];
-    this.q.hover = { five: 0.16, strike: 0.18, seven: 0.26, bomber: 0.23 }[this.frame] * this.fit.hover;
+    this.q.hover = HOVER[this.frame] * this.fit.hover;
+    this.q.drag = set.drag;
     this.q.vi = 0;
     this.q.reset(b.x, this.world.height(b.x, b.z) + 0.04, b.z, b.yaw);
     this.bomb.spawn(); // full rack before the launch works out how much lift it needs
@@ -388,8 +395,9 @@ class Game {
         saveSet();
       }
     }
-    if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt);
-    else if (this.state === 'menu') this.idle(dt);
+    if (this.state === 'menu') this.idle(dt);
+    // A slow picture must not make time slow, that feels like the moon: long frames are flown in several steps.
+    for (let i = 0, n = Math.ceil(dt / 0.034); i < n; i++) if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt / n);
     ui.tick(dt);
     if (this.state !== 'pause') {
       this.artillery(dt);
@@ -855,7 +863,7 @@ class Game {
     requestAnimationFrame((t) => this.loop(t));
     const raw = now - (this.last || now);
     this.last = now;
-    const dt = clamp(raw / 1000, 0.0005, 0.05);
+    const dt = clamp(raw / 1000, 0.0005, 0.1); // real time down to 10 pictures a second
     this.frameStep(dt);
     // keep the frame rate by trading resolution
     if (raw < 200) {
@@ -1145,6 +1153,7 @@ const ui = {
         set[k] = e.type === 'range' || e.dataset.num ? +e.value : e.value;
         sh();
         saveSet();
+        if (k === 'drag') G.q.drag = set.drag;
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
         if (k === 'vol' || k === 'music') G.camp.snd.level();

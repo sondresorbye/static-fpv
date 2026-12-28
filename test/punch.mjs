@@ -146,7 +146,7 @@ export function measure(id) {
   o.mixed = (2 * 0.85 * q.f.capacity) / q.used;
   return o;
 }
-if (process.argv[1].endsWith('punch.mjs')) {
+if (process.argv[1]?.endsWith('punch.mjs')) {
   const ids = Object.keys(FRAMES),
     now = Object.fromEntries(ids.map((id) => [id, measure(id)]));
   if (process.argv[2] === 'json') console.log(JSON.stringify(now, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)));

@@ -19,7 +19,7 @@ export const PARTS = {
       lift: {
         name: 'Heavy lift',
         d: 'More power at full throttle, but heavier and slower to respond.',
-        k: { R: 0.7, Jr: 1.4, kv: 1.0, ilim: 1.15 },
+        k: { R: 0.7, Jr: 1.35, kv: 1.05, ilim: 1.15 },
         dm: 0.044,
         tip: 1,
       },

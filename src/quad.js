@@ -4,29 +4,30 @@ export const RHO = 1.225,
   G = 9.81,
   TAU = Math.PI * 2,
   DEG = Math.PI / 180;
+export const VD = 24; // m/s where rotor drag has grown to twice its value at walking pace
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export const FRAMES = {
   five: {
     name: '5" freestyle',
-    mass: 0.68,
+    mass: 0.72,
     arm: 0.0795,
     inertia: [0.0034, 0.0056, 0.0029],
-    kv: 1950,
-    R: 0.112,
+    kv: 1700,
+    R: 0.1,
     propD: 0.127,
     kT: 1.8e-6,
     kQ: 2.45e-8,
     J0: 1.1,
     Jr: 6.6e-6,
-    cda: [0.0115, 0.019, 0.0105],
+    cda: [0.0172, 0.0162, 0.0158],
     cells: 6,
     capacity: 1.85,
     cellR: 0.0021,
     ilim: 85,
-    kH: 2.4e-5,
-    pid: { r: [92, 24, 52, 120], p: [77, 26, 56, 155], y: [110, 28, 0, 190] },
-    idle: 0.055,
+    kH: 2.65e-5,
+    pid: { r: [79, 21, 38, 103], p: [66, 22, 41, 132], y: [107, 27, 0, 184] },
+    idle: 0.05,
     tilt: 28,
     radius: 0.13,
     level: 6,
@@ -34,24 +35,24 @@ export const FRAMES = {
   },
   strike: {
     name: '5" with light payload',
-    mass: 0.86,
+    mass: 0.95,
     arm: 0.0795,
-    inertia: [0.004, 0.0062, 0.0035],
-    kv: 1950,
-    R: 0.1,
+    inertia: [0.0042, 0.0065, 0.0037],
+    kv: 1700,
+    R: 0.092,
     propD: 0.127,
     kT: 1.95e-6,
     kQ: 2.67e-8,
     J0: 1.1,
     Jr: 6.9e-6,
-    cda: [0.0135, 0.021, 0.012],
+    cda: [0.023, 0.0178, 0.0204],
     cells: 6,
     capacity: 2.2,
     cellR: 0.0018,
     ilim: 90,
-    kH: 2.4e-5,
-    pid: { r: [118, 25, 66, 150], p: [100, 27, 71, 195], y: [128, 31, 0, 215] },
-    idle: 0.055,
+    kH: 2.65e-5,
+    pid: { r: [108, 23, 52, 137], p: [91, 24, 55, 177], y: [129, 31, 0, 216] },
+    idle: 0.05,
     tilt: 28,
     radius: 0.13,
     level: 6,
@@ -59,24 +60,24 @@ export const FRAMES = {
   },
   seven: {
     name: '7" with payload',
-    mass: 2.0,
+    mass: 2.1,
     arm: 0.112,
-    inertia: [0.015, 0.0215, 0.0123],
-    kv: 1350,
-    R: 0.08,
+    inertia: [0.0155, 0.0222, 0.0127],
+    kv: 1200,
+    R: 0.07,
     propD: 0.178,
     kT: 5.4e-6,
     kQ: 7.75e-8,
     J0: 1.02,
     Jr: 2.4e-5,
-    cda: [0.024, 0.036, 0.021],
+    cda: [0.0385, 0.0306, 0.0336],
     cells: 6,
     capacity: 4.4,
     cellR: 0.002,
     ilim: 95,
-    kH: 5.5e-5,
-    pid: { r: [150, 21, 135, 165], p: [175, 18, 175, 165], y: [185, 36, 0, 185] },
-    idle: 0.055,
+    kH: 6.05e-5,
+    pid: { r: [128, 18, 99, 141], p: [150, 15, 129, 141], y: [178, 35, 0, 178] },
+    idle: 0.05,
     tilt: 22,
     radius: 0.18,
     level: 4.5,
@@ -87,30 +88,33 @@ export const FRAMES = {
     name: 'Grenade drone, 7"',
     mass: 1.06,
     load: { n: 4, mass: 0.095, inertia: [0.0004, 0.0009, 0.0007] },
-    hover: [0.186, 0.231],
+    hover: [0.215, 0.263],
     arm: 0.112,
     inertia: [0.0078, 0.0122, 0.0068],
-    kv: 1350,
-    R: 0.085,
+    kv: 1200,
+    R: 0.075,
     propD: 0.178,
     kT: 4.55e-6,
     kQ: 6.5e-8,
     J0: 1.05,
     Jr: 2.1e-5,
-    cda: [0.019, 0.03, 0.017],
+    cda: [0.0304, 0.0255, 0.0272],
     cells: 6,
     capacity: 3.4,
     cellR: 0.002,
     ilim: 90,
-    kH: 4.6e-5,
-    pid: { r: [115, 21, 95, 125], p: [120, 20, 110, 130], y: [150, 32, 0, 170] },
-    idle: 0.055,
+    kH: 5.05e-5,
+    pid: { r: [99, 18, 70, 107], p: [103, 17, 81, 112], y: [143, 31, 0, 162] },
+    idle: 0.05,
     tilt: 12,
     radius: 0.17,
     level: 5.5,
     payload: 0,
   },
 };
+
+// Throttle that holds each frame still, for the assisted mode and the launch. The grenade drone works its own out in carry().
+export const HOVER = { five: 0.2, strike: 0.228, seven: 0.303, bomber: 0.263 };
 
 export const DEFAULT_RATES = {
   five: { type: 'actual', roll: [70, 670, 0], pitch: [70, 670, 0], yaw: [70, 670, 0] },
@@ -269,10 +273,13 @@ export class Quad {
       by = r01 * ax + r11 * ay + r21 * az,
       bz = r02 * ax + r12 * ay + r22 * az;
     const sp = Math.sqrt(bx * bx + by * by + bz * bz),
-      hd = -0.5 * RHO * sp;
-    let fx = hd * f.cda[0] * bx,
-      fy = hd * f.cda[1] * by,
-      fz = hd * f.cda[2] * bz;
+      hd = -0.5 * RHO * (this.drag ?? 1), // drag: the player's own setting, 1 is tuned to typical real figures
+      hl = hd * Math.sqrt(bx * bx + bz * bz);
+    // Along the discs and through them are two separate flows (the cross flow principle). Along: the edge of the
+    // frame. Through: the plate and the arms. Adding them as one speed made a level drone glide on.
+    let fx = hl * f.cda[0] * bx,
+      fy = hd * f.cda[1] * Math.abs(by) * by,
+      fz = hl * f.cda[2] * bz;
     let tx = 0,
       ty = 0,
       tz = 0;
@@ -339,9 +346,11 @@ export class Quad {
       tz += px * T;
       ty += -SPIN[i] * Qm;
       H += SPIN[i] * f.Jr * o;
-      const kh = f.kH * o;
+      // In-plane rotor drag: the disc throws the air it meets sideways down with it, more and more of it with speed.
+      // It follows the rpm, so it stops a level drone and lets go when the throttle is cut.
+      const kh = f.kH * o * (1 + vlat / VD) * (this.drag ?? 1);
       fx -= kh * vlx;
-      fz -= kh * vlz; // in-plane rotor drag
+      fz -= kh * vlz;
       tx += kh * vlz * -0.012;
       tz += kh * vlx * 0.012; // blade flapping tips the disc back
       if (this.eff[i] < 0.98) {
