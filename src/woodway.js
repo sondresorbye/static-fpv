@@ -36,10 +36,17 @@ export function near(l, x, z) {
   }
   return [b, s];
 }
+// The last 30 m towards each of the three gaps on the footpath: who steers straight at what he sees must not hit a trunk on the way.
+const SIGHT = [
+  [[-619.5, 624.4], [-592.9, 604.8]],
+  [[-594, 539], [-628.9, 522.3]],
+  [[-607.4, 423.2], [-628.1, 401.9]],
+];
 // Nothing grows here. room: how much wider than the way itself.
 export function wayClear(x, z, room = 0) {
   if (x < X0 || x > X1 || z < Z0 || z > Z1) return false;
   for (const k in WAYS) if (near(WAYS[k].line, x, z)[0] < WAYS[k].w + room) return true;
+  for (const l of SIGHT) if (near(l, x, z)[0] < 1.9 + room) return true;
   return near(BROOK, x, z)[0] < 2.2 + room;
 }
 // How much the brook has taken off the ground here

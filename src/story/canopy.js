@@ -109,7 +109,7 @@ class Rider extends Driver {
     const k = q.dead ? 0.8 : d < 26 ? 1.05 : lerp(1, 0.76, clamp((d - 26) / 60, 0, 1));
     w *= k * level(S);
     if (this.brake > 0) w *= 0.4;
-    if (this.wade()) return 2.4;
+    if (this.wade()) return 3;
     // no bridge any more: he sees it, and slows down for the bank
     if (this.floor && !S.span.up && this.at < SPAN.s - 5) w = Math.min(w, 2.4 + Math.sqrt(9 * (SPAN.s - 5 - this.at)));
     return Math.max(5, w);
@@ -503,7 +503,7 @@ function guns(S) {
       const [x, z] = k.at,
         yaw = Math.atan2(k.to[0] - x, k.to[1] - z),
         v = S.U.vehicle('nest', x, z, yaw);
-      v.d = { ...v.d, range: 88, arc: 0.8 };
+      v.d = { ...v.d, range: 96, arc: 0.8 };
       v.crew = S.U.man(x - Math.sin(yaw) * 0.55, z - Math.cos(yaw) * 0.55, { nest: v });
       v.crew.yaw = yaw;
       l.push(v);
@@ -1104,13 +1104,13 @@ export const CANOPY = {
       id: 'hunter',
       name: 'the hunter',
       cp: true,
-      drones: 3,
+      drones: 2,
       set(S) {
         S.sky.now = { ...S.sky.now, ...F.hunted };
       },
       *run(S) {
         S.wait = false;
-        stock(S, 3);
+        stock(S, 2);
         const G = S.G,
           A = G.threats.air,
           W = G.world,
@@ -1192,13 +1192,13 @@ S.shook = 0;
       id: 'bridge',
       name: 'the brook',
       cp: true,
-      drones: 4,
+      drones: 3,
       set(S) {
         guns(S);
       },
       *run(S) {
         S.wait = false;
-        stock(S, 4);
+        stock(S, 3);
         const G = S.G;
         if (!S.guns.length) guns(S);
         S.sky.to(F.wood, 5);
