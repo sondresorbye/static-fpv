@@ -8,7 +8,7 @@ cut=lambda f,a,b='"""':open(f).read().split(a,1)[1].split(b,1)[0]
 # weaves on the way in, and flies a little nearer the ground in the forest
 BOT=ns['BOT'].replace('[0,15,30,50,75]','(o.near?[0,6,12,18]:[0,15,30,50,75])').replace("P.axes=[rol,","P.axes=[cl(rol+(window.WV&&d>(o.free||45)?.75*(Math.floor(G.t/.6)%2?1:-1):0),-1,1),")
 NB='window.nb='+cut('new.py','window.nb=').replace('v:17,','v:17,near:1,')
-MORE=cut('dodge_missions.py','MORE="""').replace('hold:75,agl:42','hold:34,agl:42')
+MORE=cut('dodge_missions.py','MORE="""').replace('hold:75,','hold:75,free:115,')
 BOMB=cut('bomber.py','PILOT="""')+';0'
 FRONT=cut('front.py','PILOT="""')
 FOLLOW=cut('ruins_play.py','FOLLOW="""').replace('const cl=(v,a,b)=>v<a?a:v>b?b:v;','')
@@ -30,6 +30,12 @@ window.brain=()=>{const m=G.mid;S_.far=false;
  if(m==='course'){if(!TT){const s=G.q.p;TT=track([[...s],[s[0],s[1]+2,s[2],3],...COURSE_LINE.map(q=>[...q,7])])}return follow(TT)}
  if(m==='free')return bot([150,G.world.height(150,500)+14,500],{hold:40,agl:14});
  PILOT[m]()};
+// marks on the way in, with the nose down, flies on past and comes round again
+PILOT.recon=()=>{const p=G.q.p,L=G.marks.filter(m=>!m.marked).sort((a,b)=>Math.hypot(a.x-p[0],a.z-p[2])-Math.hypot(b.x-p[0],b.z-p[2])),m=L[0];if(G.lost)S.by=0;
+ if(!m)return bot([G.base.x,G.world.height(G.base.x,G.base.z)+9,G.base.z],{hold:30,dive:40,v:26,agl:18});
+ const d=Math.hypot(m.x-p[0],m.z-p[2]),v=Math.hypot(G.q.v[0],G.q.v[2])||1;if(d<38&&!S.by){S.by=1;S.dir=[G.q.v[0]/v,G.q.v[2]/v]}if(S.by&&d>150)S.by=0;
+ if(S.by)return bot([p[0]+S.dir[0]*90,0,p[2]+S.dir[1]*90],{v:28,agl:18,dive:.1,free:1});
+ bot([m.x,m.y,m.z],{v:27,agl:15,dive:.1,free:160})};
 aims.near=()=>{const p=G.q.p,m=G.units.enemies().filter(m=>m.floor===undefined).sort((a,b)=>Math.hypot(a.x-p[0],a.z-p[2])-Math.hypot(b.x-p[0],b.z-p[2]))[0];return m&&{id:1,x:m.x,z:m.z,r:2.6,wait:.6}};
 window.whole=(m,kind,tempo,max)=>{const err=[],c0=G.career.r.missions,x0=G.career.r.xp;G.set.tempo=tempo;window.TT=null;window.job=null;window.S={};window.HD=null;window.vi=0;
  G.input.keys={};localStorage.setItem('frontlinje.alt',JSON.stringify(kind));ui.brief(m);if(ui.cur!=='brief')err.push('ingen oppdragsside');if(document.querySelector('#brief').scrollHeight>document.querySelector('#brief').clientHeight+1)err.push('oppdragssiden er for høy '+document.querySelector('#brief').scrollHeight);

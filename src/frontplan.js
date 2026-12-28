@@ -910,7 +910,8 @@ return `${s.strike} kamikazedroner på 5" og ${s.seven} på 7"${FRAMES.bomber ? 
     p.used = true;
     G.wx = p.weather;
     G.world.weather(p.weather);
-    const lv = LEVELS[level()];
+    const L = LEVELS[level()],
+      lv = G.set.tempo === 'real' ? L : { ...L, adv: L.adv - 0.14 }; // with the next drone always in the air the pilot gets more done
     G.front = new Director(G, p, lv);
     G.front.dress = this.dress = this.dress || new Dressing(G.scene, G.world);
     this.dress.show(G.front.F.f);

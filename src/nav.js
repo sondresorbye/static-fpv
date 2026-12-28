@@ -107,7 +107,7 @@ export class Nav {
         const s = (t.label ? t.label + '  ' : '') + Math.round(p.d) + ' m',
           warn = Math.abs(x - W / 2) < H * 0.3; // the warnings in the OSD are in this column
         let ty = off ? (y > H - 130 ? y - 26 : y + 32) : y < 90 ? y + 32 : y - 24; // above the mark, so the man under it stays in view
-        if (warn && ty > H * 0.66 && ty < H * 0.82) ty = Math.max(H * 0.82, y + 32);
+        if (warn && ty > H * Math.min(0.66, 0.755 - 0.048 * (G.warnN || 0)) && ty < H * 0.82) ty = Math.max(H * 0.82, y + 32);
         if (warn && ty < H * 0.19) ty = H * 0.19;
         if (Math.abs(x - W / 2) < 300 && ty > H - 88) ty = H - 92; // the radio messages
         g.font = '600 15px "Avenir Next","Helvetica Neue",Arial,sans-serif';
@@ -142,7 +142,7 @@ export class Nav {
       (x > W - 250 && ((y > H - 345 && y < H - 80) || (y > 85 && y < 295))) || // map and mission box
       (e < 145 && (v < 84 || v > 405 || (v > 230 && v < 268))) || // the numbers at both sides
       (Math.abs(x - W / 2) / u < 45 && v < 90) || // home arrow
-      (Math.abs(x - W / 2) / u < 105 && v > 330 && v < 396) || // warnings
+      (Math.abs(x - W / 2) / u < 105 && v > Math.min(330, 386 - 24 * (this.G.warnN || 0)) && v < 396) || // warnings
       (Math.abs(x - W / 2) < 300 && y > H - 100) // messages
     );
   }

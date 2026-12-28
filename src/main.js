@@ -670,7 +670,7 @@ class Game {
         this.scanV = best;
         this.scanT = 0;
       }
-      this.scanT += dt / 1.6;
+      this.scanT += dt / 1.3;
       if (this.scanT >= 1) {
         best.marked = true;
         this.score += 150;
@@ -856,7 +856,7 @@ class Game {
         home: this.home,
         homeA: b - a,
         thr: this.thr || 0,
-        warn: W,
+        warn: ((this.warnN = W.length), W), // the markers keep clear of them
         scan: this.scanT || 0,
         hz: horizon(this.cam, diag),
         extra: L ? null : (o) => this.threats.osd(o),

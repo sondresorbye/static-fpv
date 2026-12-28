@@ -42,6 +42,8 @@ const inTown = (x, z) => ({
 // start on the road east of the ruined town, facing it
 const TOWN = RUINS.town,
   ruinBase = (d) => ({ x: TOWN.x + d * Math.cos(TOWN.yaw), z: TOWN.z - d * Math.sin(TOWN.yaw), yaw: Math.PI / 2 + TOWN.yaw });
+// the grenade drone needs longer in the forest
+const time = (G) => G.m.limit + (G.frame === 'bomber' ? 80 : 0);
 export const MISSIONS = {
   front: FRONT,
   storm: {
@@ -51,6 +53,7 @@ export const MISSIONS = {
     bombers: 6, // machine guns and missiles take some of them
     frame: 'strike',
     drones: 16,
+    fast: 18,
     quick: true,
     base: front(20),
     calm: { x: 20, z: 280, r: 210 },
@@ -65,7 +68,8 @@ export const MISSIONS = {
       G.sq = 0;
       G.next = 0.5;
       G.all = [];
-      G.tot = 28;
+      G.waves = G.set.tempo === 'real' ? 7 : 8; // with the next drone always in the air there are more of them, and closer together
+      G.tot = G.waves * 4;
       G.gone = 0;
       G.obj = [
         ['Stoppet', () => G.all.filter((m) => !m.alive).length + ' av ' + G.tot],
@@ -75,12 +79,13 @@ export const MISSIONS = {
     tick(G, dt) {
       G.next -= dt;
       const left = G.all.filter((m) => m.alive && !m.gone).length;
-      const gap = G.frame === 'bomber' ? 38 : 17; // the grenade drone has to go home in between
-      if (G.sq < 7 && (G.next < 0 || (left === 0 && G.next < gap - 4))) {
+      const real = G.set.tempo === 'real',
+        gap = G.frame === 'bomber' ? (real ? 40 : 32) : real ? 22 : 14; // the grenade drone has to go home in between
+      if (G.sq < G.waves && (G.next < 0 || (left === 0 && G.next < gap - 4))) {
         G.next = gap;
         const R = G.R,
           x = 20 + (R() - 0.5) * 170,
-          z = (gap > 17 ? 140 : 165) + R() * 30;
+          z = (G.frame === 'bomber' ? 140 : 165) + R() * 30;
         let lead;
         const gx = (R() - 0.5) * 20;
         for (let i = 0; i < 4; i++) {
@@ -106,7 +111,7 @@ export const MISSIONS = {
     check(G) {
       if (G.gone >= 8) return 'Åtte soldater kom gjennom til skyttergraven.';
       if (G.ownLost >= 4) return 'Du traff for mange av våre egne.';
-      return G.sq >= 7 && G.all.every((m) => !m.alive || m.gone) ? 'win' : null;
+      return G.sq >= G.waves && G.all.every((m) => !m.alive || m.gone) ? 'win' : null;
     },
   },
   supply,
@@ -115,16 +120,17 @@ export const MISSIONS = {
     sub: 'Fly fort og lavt mellom trærne. Høyt oppe blir du skutt ned.',
     bomber: true,
     frame: 'strike',
-    drones: 18,
+    drones: 24,
+    fast: 15, // at high tempo
     quick: true,
     base: { x: FX, z: 462, yaw: 0 },
     ceiling: 18,
     bombers: 6,
-    limit: 330,
+    limit: 360,
     range: 55,
     hit: 0.8,
     brief:
-      'Fienden har gått inn i skogen foran deg, i seks små grupper. Finn dem og ta minst 8 av 14 før tiden går ut. Søkedronen sirkler bak linjen vår og viser hvor de sist ble sett. Hold deg under tretoppene: over 18 meter ser luftvernet deg. Da får du et kort varsel før det begynner å skyte.',
+      'Fienden har gått inn i skogen foran deg, i seks små grupper. Finn dem og slå ut nok av dem før tiden går ut. Søkedronen sirkler bak linjen vår og viser hvor de sist ble sett. Hold deg under tretoppene: over 18 meter ser luftvernet deg. Da får du et kort varsel før det begynner å skyte.',
     map: { view: [190, -130, 790], marks: [{ x: FW.x, z: FW.z, r: 215, label: 'Søk i skogen' }] },
     setup(G) {
       const { units: U, world: W, R } = G;
@@ -145,10 +151,10 @@ export const MISSIONS = {
         G.gr.push(g);
         k++;
       }
-      G.need = Math.min(8, G.all.length);
+      G.need = Math.min(G.frame === 'bomber' ? 5 : G.set.tempo === 'real' ? 7 : 11, G.all.length);
       G.obj = [
         ['Tatt', () => G.all.filter((m) => !m.alive).length + ' av ' + G.need],
-        ['Tid igjen', () => clock(G.m.limit - G.t)],
+        ['Tid igjen', () => clock(time(G) - G.t)],
       ];
     },
     uav: { x: FX, z: 590, r: 100, h: 150 }, // behind our own line, out of reach of the air defence
@@ -161,7 +167,7 @@ export const MISSIONS = {
       return { men: seen.filter((e) => e.m.g === n.m.g), label: 'Sist sett her', r: 18 };
     },
     check(G) {
-      return G.all.filter((m) => !m.alive).length >= G.need ? 'win' : G.t > G.m.limit ? 'Tiden gikk ut.' : null;
+      return G.all.filter((m) => !m.alive).length >= G.need ? 'win' : G.t > time(G) ? 'Tiden gikk ut.' : null;
     },
   },
   ruins: {
@@ -378,11 +384,11 @@ export const MISSIONS = {
     name: 'Konvoien',
     sub: 'Angrep, 7". Stopp forsyningene før de når fronten.',
     bomber: true,
-    bombers: 5,
+    bombers: 4,
     pad: { x: 62, z: 150 }, // resupply point for the grenade drone
     calm: { x: 62, z: 150, r: 80 },
     frame: 'seven',
-    drones: 7,
+    drones: 5,
     base: front(40),
     map: { view: [-980, -1130, 2000], marks: [{ x: roadX(-900), z: -900, r: 60, label: 'Konvoien kommer her' }] },
     targets(G) {

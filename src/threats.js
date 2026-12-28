@@ -108,8 +108,9 @@ const PLAN = {
       [...town(-20, -66), Math.PI + RUINS.town.yaw, { range: 80, steep: 0.4 }],
     ],
   },
-  recon: { hit: 0.4, nests: FRONT }, // you have to hold still to mark a target
+  recon: { hit: 0.7, nests: FRONT }, // you have to hold still to mark a target
   convoy: {
+    hit: 1.3,
     nests: [...FRONT, [roadX(-430) - 26, -430, 0.3]],
     missile: { first: 9, by: 'ifv' },
   },
@@ -184,6 +185,7 @@ export class Threats {
     this.err = 0;
     this.hist.length = 0;
     this.quiet = this.t + 1.2;
+    this.calm = false;
     this.aimed = new Set(); // guns that hold a token
     this.nextAim = 0;
     this.nearT = 0;
@@ -339,7 +341,7 @@ export class Threats {
     if (!s) {
       g.t -= dt;
       if (g.t > 0 || g.seen < L.react / this.ease) return 0;
-      const a = !L.never && this.aimed.size < Math.max(1, Math.round(L.tok * this.ease)) && this.t > this.nextAim && this.err < L.lose;
+      const a = !L.never && !this.calm && this.aimed.size < Math.max(1, Math.round(L.tok * this.ease)) && this.t > this.nextAim && this.err < L.lose;
       if (a) {
         this.aimed.add(g);
         this.nextAim = this.t + L.rest / this.ease + 0.4;
@@ -366,10 +368,10 @@ export class Threats {
     s.t += dt;
     if (s.aim && !s.lost) {
       // err is measured against the course the drone had, so a hard break shows here after about a third of a second
-      if ((s.t > 0.2 && this.err > L.lose * (0.6 + 0.4 * this.ease)) || (!see && (s.blind = (s.blind || 0) + dt) > 0.12)) {
+      if (this.calm || (s.t > 0.2 && this.err > L.lose * (0.6 + 0.4 * this.ease)) || (!see && (s.blind = (s.blind || 0) + dt) > 0.12)) {
         s.lost = { p: [...this.past(0.3).p], v: [...this.past(0.3).v], t: this.t - 0.3 };
         s.n = Math.min(s.n, Math.ceil(rr(0.35, 0.7) / W.gap));
-        s.jink = see;
+        s.jink = see && !this.calm;
       } else s.k = Math.min(1, s.k + (dt / s.walk) * clamp(1.3 - this.err / L.lose, 0.2, 1));
     }
     let n = 0;
@@ -797,6 +799,7 @@ export class Threats {
     this.right[0] = e[0];
     this.right[1] = e[1];
     this.right[2] = e[2];
+    this.calm = !!G.m.scan && G.scanT > 0.05; // nobody can hold still under fire: while the ring runs they only fire in your direction
     this.fx.begin();
     if (this.active) this.watch();
     for (const g of this.aimed) if (this.t - g.last > 0.35) this.aimed.delete(g); // he turned away or fell
