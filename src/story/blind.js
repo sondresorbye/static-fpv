@@ -16,7 +16,7 @@ const NUM = {
   drones: [4, 3, 3],
   full: 0.55, // what is in the battery: they charge from the van
   eye: { time: [80, 62, 52], sees: [165, 215, 250], sun: [24, 18, 14], belly: [42, 35, 30], sure: [1.2, 0.8, 0.6], dodge: [0.75, 1, 1.15] },
-  wing: { time: [95, 74, 62], hears: [58, 75, 90], ahead: [0.9, 1.6, 2], feels: [1, 1.45, 1.6], sure: [1, 0.6, 0.4], back: [120, 140, 150] },
+  wing: { time: [95, 74, 62], hears: [50, 75, 90], flee: [25, 31, 31], ahead: [0.9, 1.6, 2], feels: [1, 1.45, 1.6], sure: [1, 0.6, 0.4], back: [120, 140, 150] },
 };
 const HOME = 440, // their side: an observer drone that gets this far north is gone
   NORTH = 170, // and the plane, which is faster, needs a little more
@@ -24,6 +24,9 @@ const HOME = 440, // their side: an observer drone that gets this far north is g
   FARM = [197, 1037];
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 || !S.G.set.danger ? 1 : 0),
   num = (S, a) => a[lv(S)],
+  // Assist levels the drone for you, and with the keys it flies 50 km/h and climbs 6 m/s. So the aircraft are slower and notice you later
+  // then, by the same measure as the guns (threats.ease). 0 is a pilot in acro, 1 is assist
+  soft = (S) => clamp((1 - (S.G.threats.ease ?? 1)) / 0.38, 0, 1),
   DEG = Math.PI / 180,
   mix = (a, b, t) => a + (b - a) * t,
   wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -80,7 +83,7 @@ class Hunt {
     a.update(dt);
     if (a.alive && !S.failed) {
       if (this.live) this.touch();
-      if (this.on) this.k += dt * this.pace / this.T;
+      if (this.on) this.k += (dt * this.pace) / (this.T * (1 + 0.35 * soft(S)));
       if (this.k >= 1) found(S, this);
       if (S.t > (S.quiet || 0)) S.feed.aim(a.eye, this.look, this.fov);
     }
@@ -196,7 +199,7 @@ class Eye extends Hunt {
       d = this.d || 1,
       s = G.world.sunDir,
       agl = p[1] - G.world.height(p[0], p[2]);
-    if (d > num(S, N.sees) * (agl < LOW ? 0.55 : 1)) return 'far';
+    if (d > num(S, N.sees) * (1 - 0.3 * soft(S)) * (agl < LOW ? 0.55 : 1)) return 'far';
     if ((x * s.x + y * s.y + z * s.z) / d > Math.cos(num(S, N.sun) * DEG)) return 'sun';
     if (-y / d > Math.cos(num(S, N.belly) * DEG)) return 'under';
     if (Math.abs(wrap(Math.atan2(x, z) - this.a.yaw)) > 80 * DEG) return 'behind';
@@ -230,7 +233,7 @@ class Eye extends Hunt {
       if (back && s < 4) this.to('watch');
       this.why = this.live ? this.blind() : 'far';
       this.sure = this.live && !this.why ? this.sure + dt : Math.max(0, this.sure - dt * 0.7);
-      if (this.sure > num(S, N.sure)) {
+      if (this.sure > num(S, N.sure) * (1 + soft(S))) {
         this.to('run');
         S.say(this.ran ? 'bt.runs.2' : 'bt.runs.1', { now: 1 });
         this.ran = (this.ran || 0) + 1;
@@ -248,7 +251,7 @@ class Eye extends Hunt {
       in_ = -((q.v[0] - a.v[0]) * x + (q.v[1] - a.v[1]) * y + (q.v[2] - a.v[2]) * z) / d,
       go = d / Math.max(1, in_),
       h = Math.hypot(x, z) || 1;
-    o.v = [clamp((60 - p[0]) * 0.05, -4, 4), clamp(-y * 0.2, -3.5, 3), -21];
+    o.v = [clamp((60 - p[0]) * 0.05, -4, 4), clamp(-y * 0.2, -3.5, 3), mix(-21, -11, soft(S))];
     if (this.live && go < 1.15 && in_ > 3 && this.cool < 0) {
       this.side = -this.side;
       this.cool = 1.7;
@@ -256,7 +259,7 @@ class Eye extends Hunt {
       S.note('dodge');
     }
     if (this.dodge > 0) {
-      const w = 17 * num(S, N.dodge) * this.side;
+      const w = 17 * num(S, N.dodge) * (1 - 0.5 * soft(S)) * this.side;
       o.v = [(-z / h) * w, y > 0 ? -4.5 : 6, (x / h) * w - 4];
     }
     o.yaw = Math.atan2(x, z);
@@ -316,10 +319,10 @@ class Wing extends Hunt {
     this.fov = mix(32, 5, clamp((this.k - 0.35) / 0.6, 0, 1));
     if (this.s !== 'turn') {
       o.yaw = this.round(p);
-      o.v = 19;
+      o.v = mix(19, 15.5, soft(S));
       o.bank = 0.62;
       this.pace = 1;
-      this.sure = this.live && this.d < num(S, N.hears) + Math.max(0, this.closing) * num(S, N.ahead) && this.st > 1.5 ? this.sure + dt : Math.max(0, this.sure - dt);
+      this.sure = this.live && this.d < (num(S, N.hears) + Math.max(0, this.closing) * num(S, N.ahead)) * (1 - 0.45 * soft(S)) && this.st > 1.5 ? this.sure + dt : Math.max(0, this.sure - dt);
       if (this.sure > num(S, N.sure)) {
         this.to('turn');
         this.n++;
@@ -335,13 +338,13 @@ class Wing extends Hunt {
     this.pace = 0.5;
     const e = wrap(Math.PI + clamp((40 - p[0]) * -0.004, -0.5, 0.5) - a.fm.yaw);
     o.yaw = Math.abs(e) > 2.2 ? a.fm.yaw + this.way * 1.4 : a.fm.yaw + e;
-    o.v = 31;
+    o.v = mix(num(S, N.flee), 15.5, soft(S));
     o.bank = 9;
     // height is speed: it puts the nose down and lets go of forty meters
-    o.climb = clamp((y - 42 - p[1]) * 0.02, this.st < 1.2 ? 0 : -0.13, 0.12);
+    o.climb = clamp((y - 42 * (1 - soft(S)) - p[1]) * 0.02, this.st < 1.2 ? 0 : -0.13, 0.12);
     // you are right behind it: it throws itself over to one side, then to the other
     this.jink = (this.jink || 0) - dt;
-    if (this.live && this.st > 2 && this.jink < -0.35 && this.closing > 1.5 && this.d / this.closing < num(S, N.feels)) {
+    if (this.live && this.st > 2 && this.jink < -0.35 && soft(S) < 0.5 && this.closing > 1.5 && this.d / this.closing < num(S, N.feels)) {
       this.jink = 1.25;
       this.way = -this.way;
       S.note('jink');
@@ -349,7 +352,7 @@ class Wing extends Hunt {
     if (this.jink > 0) o.yaw = a.fm.yaw + this.way * 1.4;
     a.fly(dt, o);
     if (p[2] < NORTH) return S.fail('away', { at: p.slice(), cam: { on: () => [p[0] + 7, p[1] + 5, p[2] + 34], offset: [0, 0, 0], look: () => p, fov: 0.32 }, bang: null, hit: 1.7 });
-    if (this.st > 3 && (this.d > num(S, N.back) || !this.live)) this.to('lap');
+    if (this.st > 3 && (this.d > num(S, N.back) * (1 - 0.55 * soft(S)) || !this.live)) this.to('lap');
   }
 }
 
@@ -536,7 +539,7 @@ function* talk(S, H) {
     S.say('bt.blind', { old: 6 });
     yield S.said;
     yield 2;
-    if (H.s === 'watch') S.say('bt.camera', { old: 3 });
+    if (H.s === 'watch' && S.G.mode !== 'assist') S.say('bt.camera', { old: 3 });
   }
   yield () => H.k > 0.66;
   S.snd.music('tense');

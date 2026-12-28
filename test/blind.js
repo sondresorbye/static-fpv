@@ -1,4 +1,4 @@
-// Scripted pilots for Blind Them, for blind.py. Acro, stick values only, through the simulated radio. They see late and aim a little wrong.
+// Scripted pilots for Blind Them, for blind.py. Acro with stick values through the simulated radio, or the keyboard in assist (PI.keys). They see late and aim a little wrong.
 //   PI.way: 'straight' flies at the thing by the shortest way. 'know' uses what the mission teaches: the sun, and the inside of the turn
 //   PI.late: s before he sees what it does. PI.off: m he aims wrong. PI.v: the speed he dares
 (() => {
@@ -41,7 +41,35 @@
     t = Math.min(t, 5);
     return [0, 1, 2].map((i) => p[i] + w[i] * t + n[i]);
   };
+  // the keyboard in assist: he turns the nose to where he is going, holds the arrow, and holds W or S for height. A key is down or up
+  let hand = 0;
+  const press = (p, v, soft) => {
+    if (++hand % 6) return; // ten decisions a second
+    const q = G.q,
+      K = G.input.keys,
+      d = [0, 1, 2].map((i) => p[i] - q.p[i]),
+      l = Math.hypot(d[0], d[2]) || 1,
+      s = soft ? Math.min(v, 2 + l * 0.6) : v,
+      f = q.rotate(0, 0, -1, []),
+      h = Math.hypot(f[0], f[2]) || 1,
+      fx = f[0] / h,
+      fz = f[2] / h,
+      ex = (d[0] / l) * s - q.v[0],
+      ez = (d[2] / l) * s - q.v[2],
+      on = ex * fx + ez * fz,
+      ri = -ex * fz + ez * fx,
+      e = Math.atan2(-d[0] * fz + d[2] * fx, d[0] * fx + d[2] * fz);
+    K.ArrowUp = +(on > 0.6);
+    K.ArrowDown = +(on < -3);
+    K.ArrowRight = +(ri > 1.5);
+    K.ArrowLeft = +(ri < -1.5);
+    K.KeyD = +(e > 0.12);
+    K.KeyA = +(e < -0.12);
+    K.KeyW = +(d[1] - q.v[1] * 0.4 > 0.5);
+    K.KeyS = +(d[1] - q.v[1] * 0.4 < -0.5);
+  };
   const go = (p, v, look, soft) => {
+    if (PI.keys) return press(p, v, soft);
     const q = G.q.p,
       d = [0, 1, 2].map((i) => p[i] - q[i]),
       l = Math.hypot(...d) || 1,
@@ -55,12 +83,25 @@
       H = S.hunt,
       a = H && H.a,
       q = G.q.p;
-    if (G.q.dead || G.ops.launch.hold || !a || !a.alive) return air([0, 0, 0], [q[0], 0, q[2] - 50]);
+    if (G.q.dead || G.ops.launch.hold || !a || !a.alive) return PI.keys ? (G.input.keys = {}) : air([0, 0, 0], [q[0], 0, q[2] - 50]);
     if (sent !== G.sent + S.beat.id) (sent = G.sent + S.beat.id), (st = 0), (hist = []), (I = [0, 0, 0]);
     for (let i = 0; i < 3; i++) n[i] += -n[i] * 0.02 + (Math.random() - 0.5) * PI.off * 0.35;
     const L = lead(a, PI.v),
       s = G.world.sunDir;
     if (PI.way === 'none') return go([150, 40, 1040], 10, a.p, 1);
+    if (PI.keys && PI.way === 'know' && S.beat.id === 'eye' && st < 1 && H.s !== 'run') {
+      // low along the trees until he is right under it, then straight up
+      if (Math.hypot(a.p[0] - q[0], a.p[2] - q[2]) < 12) st = 1;
+      return go([a.p[0], G.world.height(q[0], q[2]) + 10, a.p[2]], PI.v);
+    }
+    if (PI.keys && PI.way === 'know' && S.beat.id === 'wing' && H.s !== 'turn') {
+      // waits in the middle of the lap, where it does not hear him, and goes when it comes by on the south side: it turns north, to him
+      const [x, z] = H.lap();
+      if (st < 1 && a.p[2] > z + 15 && a.v[0] < 0 && a.p[0] > q[0] + 10 && H.d < PI.near) st = 1;
+      if (st === 1 && a.p[0] < q[0] - 45) st = 0; // it is past him: back to the middle
+      if (st < 1) return go([x, a.p[1], z - 4], PI.v, a.p, 1);
+      return go([a.p[0] + a.v[0] * 1.6, a.p[1], a.p[2] - PI.side], PI.v, a.p, 1); // beside it on the inside and a little ahead, until it turns into him
+    }
     if (PI.way === 'know' && S.beat.id === 'eye' && st < 1 && H.s !== 'run') {
       // up into the sun first, then down on it
       const D = 235,
@@ -79,23 +120,31 @@
   // the whole mission or one part, without drawing. Gives what happened
   window.sim = (o, sec) => {
     Object.assign(window.PI, o);
-    G.set.mode = 'acro';
+    // no two pilots are the same, and none flies the same twice
+    PI.v *= 0.93 + 0.14 * Math.random();
+    PI.late *= 0.75 + 0.5 * Math.random();
+    PI.side = (o.side || 38) * (0.85 + 0.3 * Math.random());
+    G.set.mode = PI.keys ? 'assist' : 'acro';
+    G.input.forceKeys = !!PI.keys;
+    G.input.keys = {};
     sent = -1;
     if (o.beat) G.camp.from = { id: 'blind', beat: o.beat, m: {}, left: 0 }, (G.camp.mem.d.at = null);
     G.start('blind');
     const S = G.story;
-    let i = 0;
+    let i = 0,
+      top = 0;
     for (; i < sec * 60; i++) {
       G.input.poll();
       pilot();
       G.fly(1 / 60);
+      if (G.flown > 5 && !G.q.dead) top = Math.max(top, Math.hypot(G.q.v[0], G.q.v[2]));
       G.world.time += 1 / 60;
       G.fx.update(1 / 60, G.cam.position);
       if (S.failed || S.over || (o.beat && S.beat.id !== o.beat)) break;
     }
-    return { win: !S.failed && i < sec * 60, why: Object.keys(S.fails).join(), t: Math.round(S.t), sent: G.sent, log: S.log.map((l) => l[0].toFixed(1) + ' ' + l[2]).filter((l) => !/: |blast|radio/.test(l)) };
+    return { win: !S.failed && i < sec * 60, why: Object.keys(S.fails).join(), t: Math.round(S.t), sent: G.sent, top: Math.round(top * 3.6), log: S.log.map((l) => l[0].toFixed(1) + ' ' + l[2]).filter((l) => !/: |blast|radio/.test(l)) };
   };
-  window.PI = { way: 'straight', late: 0.22, off: 0.8, v: 27 };
+  window.PI = { near: 85, side: 38, way: 'straight', late: 0.22, off: 0.8, v: 27 };
   P.on = true;
   P.axes = [0, 0, -1, 0, 0, 0, 0, 0];
   G.input.poll();

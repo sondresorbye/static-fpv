@@ -750,8 +750,9 @@ class Game {
   // Slow missions indoors use a flatter camera, or the picture is mostly ceiling.
   tilt() {
     const s = set['tilt' + cfg(this.frame)],
-      cap = this.m.tilt ?? 90;
-    if (this.m.up > s) return this.lean ?? this.m.up; // a drone that hunts in the air has its camera turned up, or it only sees the ground at speed
+      cap = this.m.tilt ?? 90,
+      up = this.mode === 'assist' ? 0 : this.m.up; // assist does not lean far, and there his own angle is right
+    if (up > s) return this.lean ?? up; // a drone that hunts in the air has its camera turned up, or it only sees the ground at speed
     return cap < s ? Math.min(this.lean ?? cap, cap) : s;
   }
   // Tilts the camera in flight: the arrows when the sticks are on a radio, Page Up and Page Down always. A degree for each press,
