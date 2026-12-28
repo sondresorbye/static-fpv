@@ -563,6 +563,12 @@ export class Gaps {
       [mx, y1 + z + 28],
       [x1 + w + 8, y0],
       [x0 - w - 8, y0],
+      // a crowded edge: step towards the middle of the picture until there is room
+      ...[50, 80, 110, 140, 180].flatMap((e) => [
+        [mx, my + Math.sign(H / 2 - my) * e],
+        [mx + Math.sign(W / 2 - mx) * (w + e), my],
+        [mx + Math.sign(W / 2 - mx) * (w + e), my + Math.sign(H / 2 - my) * e],
+      ]),
     ]) {
       const a = x - w,
         b = x + w,
