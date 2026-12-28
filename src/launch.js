@@ -38,7 +38,7 @@ export class Launch {
       const l = G.all.filter((m) => m.alive && !m.gone);
       if (l.length) return by(l);
     }
-    const t = G.m.targets ? G.m.targets(G).filter((t) => !t.own) : [];
+    const t = G.m.targets ? G.m.targets(G).filter((t) => !t.own && !t.map) : [];
     return t.find((t) => t.main) || t[0] || { x: G.base.x - Math.sin(G.base.yaw) * 300, z: G.base.z - Math.cos(G.base.yaw) * 300 };
   }
   // Is the way ahead open? Returns the start height and a cost, or null.

@@ -266,6 +266,8 @@ add('odell', 'Under the Canopy. She sees the wood from above, and the riders onl
   ['uc.back', 'He looks over his shoulder before he turns. Wait for it.', 'she has seen the pattern, passes it on'],
   ['uc.off', "He's off the road! In between the trunks.", 'surprised, quick'],
   ['uc.on', "Back on the road, farther up. He goes around. You don't have to.", 'works it out while she says it'],
+  ['uc.high', 'They see you above the trees. Get down.', 'sharp and quick, over the noise of guns', { ctx: 'The pilot has climbed over the crowns, and soldiers in the glades open fire. The first time only.' }],
+  ['uc.crowns', "They're in the glades, and they only see what's above the crowns. Stay under.", 'level, exact, no reproach', { ctx: 'The soldiers in the glades have shot a drone down above the trees. The first time only.' }],
   ['uc.edge1', 'Two hundred meters to the edge.', 'reads off a number, a little faster than usual'],
   ['uc.edge2', "Two hundred meters left. It's getting lighter.", 'tight'],
   ['uc.edge3', 'Two hundred meters. This is the last of the wood.', 'tight, almost sharp'],

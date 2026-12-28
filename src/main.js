@@ -943,6 +943,7 @@ class Game {
         if (this.link.jam > 6) W.push(['JAMMING', 1]);
         else if (this.link.c < 0.45) W.push(['WEAK SIGNAL', 1]);
         this.threats.warn(W);
+        if (this.story && this.story.warn) this.story.warn(W);
         if (this.m.ceiling) {
           if (this.high > 0.05) W.push([this.high > 2.5 ? 'AIR DEFENSE, GET DOWN' : 'TOO HIGH, GET DOWN', 1]);
           W.push(['ALTITUDE ' + Math.max(0, this.agl || 0).toFixed(0) + ' / ' + this.m.ceiling + ' m', 0]);
@@ -1345,8 +1346,8 @@ const ui = {
     this.ht = (this.ht || 0) - dt;
     if (this.ht < 0 && !$('#hud').hidden) {
       this.ht = 0.2;
-      $('#h-name').textContent = G.m.name;
-      $('#h-left').textContent = G.left === Infinity ? '' : 'Drones left: ' + Math.max(0, G.left);
+      $('#h-name').textContent = G.m.bare ? '' : G.m.name;
+      $('#h-left').textContent = G.left === Infinity || G.m.bare ? '' : 'Drones left: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
       $('#h-obs').hidden = !G.obsOn;
       const c = G.front && G.m.choice && G.front.show && G.state === 'fly' && G.front.keys;

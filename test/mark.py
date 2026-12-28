@@ -16,7 +16,7 @@ RUN="""(()=>{for(let i=0;i<60*%d&&G.state==='fly';i++){go1();const S=G.story;if(
                   if(i%%30===0){const a=audit(G);for(const k in a[0])q.K[k]=1;for(const o of a[1])if(!q.out.includes(o))q.out.push(o)}}return G.state})()"""
 if __name__=='__main__':
     with sync_playwright() as p:
-        b,g=page(p,960,540,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(HANG);g.evaluate('window.COL='+json.dumps(COL)+';0');g.evaluate(SPY);g.evaluate("G.snd.start=()=>{};0")
+        b,g=page(p,960,540,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(open('pilots.js').read());g.evaluate(HARD);g.evaluate(HANG);g.evaluate('window.COL='+json.dumps(COL)+';0');g.evaluate(SPY);g.evaluate("G.snd.start=()=>{};0")
         # ---- one kind at a time ----
         g.evaluate("G.start('front');G.world.weather('summer');o_quiet=true;hang([20,14,500],[20,0,455]);hold(.2);window.TT=G.m.targets;0")
         r=g.evaluate("""()=>{const c=COL,h=G.world.height(20,470),o={},p=(e)=>({x:14,y:h+2,z:465,...e});
