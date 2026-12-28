@@ -1,5 +1,6 @@
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
 import fs from 'fs';
+import { logo, favicon } from './src/brand.js';
 import { TITLE, SLUG } from './src/title.js';
 import { LINES } from './src/lines.js';
 import { seconds } from './voice/length.mjs';
@@ -13,6 +14,7 @@ const r = await build({
   legalComments: 'none',
 });
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const css = (await transform(fs.readFileSync('src/brand.css', 'utf8'), { loader: 'css', minify: true, target: 'chrome110' })).code;
 // the recorded lines, from voice/ or from another folder: VOICE=/tmp/clips node build.mjs
 const dir = process.env.VOICE || 'voice',
   files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(mp3|ogg|wav)$/.test(f)).sort() : [];
@@ -36,6 +38,9 @@ fs.writeFileSync(
   fs
     .readFileSync('src/index.html', 'utf8')
     .replaceAll('{{TITLE}}', TITLE)
+    .replace('{{ICON}}', favicon)
+    .replace('{{LOGO}}', () => logo({ title: TITLE }))
+    .replace('/*CSS*/', () => css)
     .replace('<!--VOICE-->', () => clips.join('\n'))
     .replace('/*BUNDLE*/', () => js),
 );

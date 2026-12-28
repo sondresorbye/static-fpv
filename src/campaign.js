@@ -8,6 +8,7 @@
 import * as T from 'three';
 import { clamp } from './util.js';
 import { store } from './input.js';
+import { headline, setHead } from './brand.js';
 import { TONE, Memory } from './story/crew.js';
 import { LINES, SPEAKERS, textOf } from './lines.js';
 import { Stage } from './story/stage.js';
@@ -355,6 +356,7 @@ export const story = (def) => ({
   drones: 9,
   ops: true,
   story: true,
+  first: def.beats[0].drones,
   own: true,
   range: def.range || 120,
   hit: def.hit,
@@ -405,23 +407,14 @@ export const STORIES = { tur: story(TUR), daggry: story(DAGGRY) };
 
 // the six, in order. id: the mission. soon: not made yet.
 export const LIST = [
-  { id: 'tur', name: 'Last Light', line: 'A pickup coming home over the fields, and somebody behind it.' },
-  { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.' },
+  { id: 'tur', name: 'Last Light', line: 'A pickup coming home over the fields, and somebody behind it.', sky: 'Low sun', cap: 'Day 11, evening', intro: 'Evening, day eleven. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.' },
+  { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.', sky: 'Fog', cap: 'Day 12, before sunrise', intro: 'Day twelve, half an hour before sunrise. Fog lies thick over the line, and the listening post has stopped answering.' },
   { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', soon: 1 },
   { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', soon: 1 },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', soon: 1 },
-  { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.' },
+  { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
 ];
-const OLD = ['forest', 'ruins', 'convoy'],
-  CSS = `
-#menu>p{display:none}#camp{display:grid;gap:.9rem;max-width:52rem}#camp .now{display:grid;grid-template-columns:1fr auto;gap:.2rem 2rem;align-items:center;padding:.2rem 0 .5rem}#camp .now b{font:700 3.1rem/1 var(--head)}#camp .now span{grid-column:1;color:#cfcab9;max-width:36rem;line-height:1.42;padding-top:.3rem}#camp .now .go{grid-column:2;grid-row:1/3;font-size:1.35rem;padding:.9rem 2.4rem}
-#camp ol{list-style:none;margin:0;padding:0}#camp li{margin:0}#camp li button{display:grid;grid-template-columns:2.2rem 13rem 1fr auto;gap:.8rem;align-items:baseline;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:.58rem .2rem}#camp li:last-child button{border-bottom:1px solid var(--line)}
-#camp li i{font:400 .88rem var(--mono);color:var(--dim)}#camp li b{font:700 1.45rem/1.1 var(--head)}#camp li span{color:var(--dim);font-size:.95rem}#camp li em{font:400 .84rem var(--mono);color:var(--dim)}#camp li.next em,#camp li.next i{color:var(--sig)}#camp li button:not(:disabled):hover b{color:var(--sig)}#camp li button:disabled{opacity:1}#camp li.lock b{color:#a19d8c}#camp li.soon b{color:#a19d8c}
-#camp details{font-size:.95rem}#camp summary{cursor:pointer;color:var(--dim);padding:.2rem 0}#camp details[open] summary{color:var(--bone)}#c-open{border:0;padding:0;font-size:.88rem;color:var(--dim);text-decoration:underline;text-underline-offset:.2rem}#camp h3{font:700 1.15rem var(--head);margin:.2rem 0 -.6rem}#camp .foot{display:flex;justify-content:space-between;align-items:baseline;gap:2rem}
-#h-place{position:absolute;left:3.2rem;bottom:7.4rem;font:600 .98rem/1.5 var(--mono);letter-spacing:.02em;opacity:0;transition:opacity .5s}#h-place.on{opacity:1}#h-place b{display:block;font:700 2rem/1.1 var(--head);letter-spacing:0}
-#h-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:6.2rem;background:rgba(18,19,14,.62);padding:.35rem .8rem;white-space:nowrap}#hud.story #h-top{padding:.45rem .8rem}#hud.story #h-name{display:none}#hud.cut #h-top,#hud.cut #ops,#hud.cut #h-obs,#hud.cut #map{display:none}#hud.story #h-obj li{font-weight:600}#hud.story #h-obj li span{font-weight:600;color:#fff}#hud.story #log{bottom:1.4rem;max-width:44rem}
-#debrief.story .sheet,#debrief.story .best,#debrief.story #d-again kbd{display:none}#debrief.story #d-top li{border-color:var(--line);font-size:1rem}#debrief.story #d-top li.bad{border-color:var(--sig)}
-@media(max-height:940px){#camp li button{padding:.4rem .2rem}#camp{gap:.6rem}#camp .now b{font-size:2.5rem}#camp .now{padding-bottom:.1rem}}@media(max-height:760px){#camp .now span{font-size:.92rem;line-height:1.35}#c-free span{display:none}}@media(max-width:860px){#camp li button{grid-template-columns:1.6rem 1fr auto}#camp li span{display:none}}`;
+const OLD = ['forest', 'ruins', 'convoy'];
 const clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');
 
 export class Campaign {
@@ -437,7 +430,6 @@ export class Campaign {
       q();
       this.snd.hush();
     };
-    document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
     $('#hud').insertAdjacentHTML('beforeend', '<div id="h-place"></div><div id="h-hint" hidden></div>');
     const R = $('#p-restart');
     R.insertAdjacentHTML('beforebegin', '<button id="p-cp" hidden>From last checkpoint</button><button id="p-skip" hidden>Skip this part</button>');
@@ -486,7 +478,7 @@ export class Campaign {
     const e = $('#h-place');
     clearTimeout(this.pt);
     if (!a) return e.classList.remove('on');
-    e.innerHTML = `<b>${a}</b>${b}`;
+    e.innerHTML = `<b>${headline(a)}</b>${b}`;
     e.classList.add('on');
     this.pt = setTimeout(() => e.classList.remove('on'), 4600);
   }
@@ -544,11 +536,12 @@ export class Campaign {
       begun = Object.keys(D.done).length || at;
     const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? 'Done ' + clock(D.done[m.id].t) : m === n ? (at ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
-    box.innerHTML = `<div id="camp"><div class="now"><b>${n.name}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-go">${begun ? 'Continue' : 'Start'}</button></div>
+    box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
 <ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol>
 <h3>Practice</h3><div class="cols" id="c-free"></div>
 <div class="foot"><details><summary>Older missions</summary><div class="cols" id="c-old"></div></details>${old ? '<button id="c-open">Unlock all</button>' : ''}</div></div>`;
-    $('#c-go').onclick = () => this.play(n.id, !!at);
+    $('#c-now').onclick = () => this.play(n.id, !!at);
+    this.title(n, at, begun);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
     for (const id of ['free', 'course']) $('#c-free').append(card(id));
     for (const id of OLD) $('#c-old').append(card(id));
@@ -558,7 +551,36 @@ export class Campaign {
         this.mem.save();
         this.menu(box, card);
       };
-    $('#c-go').focus({ preventScroll: true });
+  }
+  // The first page: one line about where the story is, and the way on. A mission that is not begun starts from its card.
+  title(n, at, begun) {
+    const G = this.G,
+      up = (s) => s[0].toUpperCase() + s.slice(1),
+      fresh = G.career.all().some((k) => G.career.unseen(k));
+    $('#m-title').innerHTML = `<p>${n.intro}</p><ul class="mn">${[
+      `<button class="on" id="c-go">${begun ? 'Continue' : 'Start'}: ${n.name}${at ? `<i>${up(STORIES_NAMES[at.id][at.beat])}</i>` : ''}</button>`,
+      `<button id="m-ms">Missions<i>${LIST.filter((m) => this.mem.d.done[m.id]).length} of ${LIST.length}</i></button>`,
+      '<button data-id="free">Free flight</button>',
+      `<button id="m-sh"${fresh ? ' class="dot" title="New parts"' : ''}>Workshop</button>`,
+      `<button id="m-sv">Service record<i>Level ${G.career.level}</i></button>`,
+      '<button id="m-set">Settings</button>',
+    ]
+      .map((b) => `<li>${b}</li>`)
+      .join('')}</ul>`;
+    const on = (s, f) => ($('#m-title ' + s).onclick = f),
+      ui = window.ui;
+    on('#c-go', () => (at ? this.play(at.id, true) : ui.brief(n.id)));
+    on('#m-ms', () => ui.turn('missions'));
+    on('[data-id]', () => ui.brief('free'));
+    on('#m-sh', () => G.pages.open());
+    on('#m-sv', () => ui.show('service'));
+    on('#m-set', () => ui.go('settings'));
+  }
+  // for the mission card. Null when it is not one of the stories
+  facts(id) {
+    const m = LIST.find((l) => l.id === id),
+      d = this.mem.d.done[id];
+    return STORIES[id] ? { sky: m.sky, cap: m.cap, drones: STORIES[id].first, best: d ? clock(d.t) : '' } : null;
   }
   // the page before a mission
   brief(id) {
@@ -587,7 +609,7 @@ export class Campaign {
       r = S.def.report ? S.def.report(S) : null;
     this.after = n.id;
     b.innerHTML = `Next: ${n.name} <kbd>Enter</kbd>`;
-    $('#d-name').textContent = S.def.name;
+    setHead($('#d-name'), S.def.name);
     if (r) {
       $('#d-why').textContent = r.text;
       $('#d-top').hidden = !r.top;

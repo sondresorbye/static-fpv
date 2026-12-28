@@ -3,6 +3,7 @@ import { Geo, matte, clamp } from './util.js';
 import { cuts } from './world.js';
 import { TYPES } from './units.js';
 import { MISSIONS } from './missions.js';
+import { C } from './brand.js';
 // The grenade drone: four small grenades, let go one by one, and home again for more. Everything about it that is not
 // flight dynamics lives here: the rack, the fall, the aiming help, the downward camera, and the resupply point.
 // All numbers are game numbers.
@@ -469,6 +470,15 @@ export class Bomber {
         ]
       : [];
   }
+  // the picture from the camera that looks down is on, or has its place kept
+  get eyeOn() {
+    const G = this.G;
+    return this.on && this.down && G.state === 'fly' && !G.q.dead && !G.obsOn && !G.chase;
+  }
+  eyeRect(H) {
+    const h = Math.round(0.256 * H);
+    return { x: Math.round(0.088 * H), y: Math.round(0.544 * H), w: Math.round((h * 4) / 3), h };
+  }
   // after the main picture and the markers
   draw(dt) {
     const G = this.G;
@@ -481,13 +491,12 @@ export class Bomber {
       G.nav.iq = (G.nav.iq || new T.Quaternion()).copy(G.cam.quaternion).invert();
       const s = G.nav.proj(...h.p),
         x = s.x * W,
-        y = s.y * H,
-        u = H / 500;
+        y = s.y * H;
       // only when it is inside the picture and clear of the numbers and the downward picture
-      if (x > 20 && x < W - 20 && y > 20 && y < H - 14 && !G.nav.busy(x, y, W, H) && !(this.down && x < 215 * u && y > 262 * u))
+      if (x > 20 && x < W - 20 && y > 20 && y < H - 14 && !G.nav.busy(x, y, W, H))
         for (const [w, c] of [
-          [4, 'rgba(0,0,0,.6)'],
-          [1.8, '#f1ecdd'],
+          [4.4, 'rgba(0,0,0,.75)'],
+          [2, C.osd],
         ]) {
           g.lineWidth = w;
           g.strokeStyle = c;
@@ -532,7 +541,7 @@ float y(vec2 v){ vec3 c=max(texture2D(t,v).rgb,0.)*vE; c=c*c/(c+.007)*1.02; c=(c
 void main(){ float fr=floor(time*30.), b=1.-q, ln=floor(u.y*200.); vec2 v=u+vec2((h(vec2(ln,fr))-.5)*(.002*an+b*b*.05),0.);
  float a=y(v), w=(y(v+vec2(.006,0.))+y(v-vec2(.006,0.))+y(v+vec2(0.,.008))+y(v-vec2(0.,.008)))*.25; a+=(a-w)*.9; a=clamp((a-.5)*1.35+.5,0.,1.);
  a+=(h(floor(u*vec2(240.,200.))+fr*vec2(17.,31.))-.5)*(.09*an+b*.5); a*=1.-.08*(.5-.5*sin(u.y*200.*6.2832)); vec2 e=u*2.-1.; a*=1.-.22*dot(e,e)*.5;
- gl_FragColor=vec4(vec3(.97,1.,.93)*clamp(a,0.,1.),1.); }`,
+ vec2 o=min(u,1.-u)*vec2(240.,180.); vec3 c=vec3(.97,.97,1.)*clamp(a,0.,1.); if(min(o.x,o.y)<1.3) c=vec3(.90,.89,.93)*.75; gl_FragColor=vec4(c,1.); }`,
         }),
       ),
     );
@@ -544,7 +553,6 @@ void main(){ float fr=floor(time*30.), b=1.-q, ln=floor(u.y*200.); vec2 v=u+vec2
       q = G.q,
       W = innerWidth,
       H = innerHeight,
-      u = H / 500,
       soon = B.live.find((l) => l.T - l.t < 0.45 && l.t > 0.3);
     // shows the hit itself while it happens, otherwise the place the next one lands
     if (!B.see && soon) soon.at ||= B.fall(soon.p, soon.v).p;
@@ -575,10 +583,7 @@ void main(){ float fr=floor(time*30.), b=1.-q, ln=floor(u.y*200.); vec2 v=u+vec2
       this.vp = new T.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
       this.at = at;
     }
-    const x = Math.round(44 * u),
-      h = Math.round(128 * u),
-      w = Math.round((h * 4) / 3),
-      y = Math.round(272 * u);
+    const { x, y, w, h } = B.eyeRect(H);
     r.setViewport(x, H - y - h, w, h);
     r.setScissor(x, H - y - h, w, h);
     r.setScissorTest(true);
@@ -586,11 +591,8 @@ void main(){ float fr=floor(time*30.), b=1.-q, ln=floor(u.y*200.); vec2 v=u+vec2
     r.setScissorTest(false);
     r.setViewport(0, 0, W, H);
     g.clearRect(x, y, w, h); // no markers from the other picture in here
-    // frame, the reach of the bang laid on the ground, and a fine cross
+    // the reach of the bang laid on the ground, and a fine cross
     g.save();
-    g.lineWidth = 2;
-    g.strokeStyle = 'rgba(0,0,0,.75)';
-    g.strokeRect(x - 1, y - 1, w + 2, h + 2);
     g.beginPath();
     g.rect(x, y, w, h);
     g.clip();
@@ -617,8 +619,8 @@ void main(){ float fr=floor(time*30.), b=1.-q, ln=floor(u.y*200.); vec2 v=u+vec2
         g.lineTo(x + w / 2 + i * 12, y + h / 2 + j * 12);
       }
       for (const [l, c] of [
-        [3.6, 'rgba(0,0,0,.5)'],
-        [1.5, soon ? 'rgba(241,236,221,.4)' : '#f1ecdd'],
+        [3.8, 'rgba(0,0,0,.6)'],
+        [1.6, soon ? 'rgba(255,255,255,.4)' : C.osd],
       ]) {
         g.lineWidth = l;
         g.strokeStyle = c;

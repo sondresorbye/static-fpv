@@ -1,4 +1,4 @@
-/* The look "Static". Replaces the <style> in index.html and the two CSS strings in campaign.js and service.js.
+/* The look "Static", the only style sheet. build.mjs puts it in the page.
    How it is meant to be used, screen by screen: docs/static.md. Section names below are the same as there. */
 
 /* ---- 1. tokens ---- */
@@ -121,13 +121,17 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #load .logo { width: min(34rem, 80vw); }
 
 /* 4a. title and missions */
-#ui[data-at="menu"] { background: linear-gradient(90deg, rgba(22, 20, 29, 0.94) 0, rgba(22, 20, 29, 0.9) 56rem, rgba(22, 20, 29, 0.1) 76rem, transparent); }
+#ui[data-at="menu"] { background: linear-gradient(90deg, rgba(22, 20, 29, 0.95) 0, rgba(22, 20, 29, 0.93) 60rem, rgba(22, 20, 29, 0.1) 78rem, transparent); }
 #menu { width: min(62rem, 100%); }
 #menu > h1 { width: min(27rem, 100%); }
-#menu > p { display: none; }
 #ui:has(#menu[data-page="title"]:not([hidden])) { background: linear-gradient(180deg, rgba(22, 20, 29, 0.55), transparent 32%), linear-gradient(90deg, rgba(22, 20, 29, 0.88), rgba(22, 20, 29, 0.62) 42%, transparent 66%); }
 #menu[data-page="title"] { width: 100%; padding: 7vh 5vw; justify-content: space-between; }
 #menu[data-page="title"] > h1 { width: min(62vw, 60rem); margin-top: 6vh; }
+#menu[data-page="title"] > .list, #menu[data-page="missions"] > :is(.front, .read) { display: none; }
+#menu .list { display: grid; gap: 0.9rem; max-width: 56rem; }
+#m-top { justify-content: space-between; }
+#m-car button { display: none; } /* they are on the title page */
+.mn .dot { display: block; } /* the dot stands right after the word */
 #menu .front { width: min(47vw, 40rem); display: grid; gap: 0.9rem; }
 #menu .front p { max-width: 44ch; padding: 0 0.7rem; color: var(--snow); }
 #menu .read { position: absolute; right: 4vw; text-align: right; }
@@ -152,7 +156,7 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #camp summary { cursor: pointer; color: var(--dim); padding: 0.2rem 0; }
 #camp details[open] summary, #camp summary:hover { color: var(--snow); }
 #camp .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; }
-#c-open { background: none; padding: 0; font-size: 0.88rem; color: var(--dim); text-decoration: underline; text-underline-offset: 0.2em; }
+#c-open { white-space: nowrap; background: none; padding: 0; font-size: 0.88rem; color: var(--dim); text-decoration: underline; text-underline-offset: 0.2em; }
 #c-open:hover { color: var(--snow); }
 .lv { display: flex; align-items: center; gap: 0.7rem; }
 .lv b { font-size: 1.05rem; }
@@ -161,14 +165,24 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 .dot:after { content: ""; display: inline-block; width: 0.45rem; height: 0.45rem; background: var(--sky); margin-left: 0.5rem; vertical-align: 0.1rem; }
 .dot:hover:after { background: var(--tube); }
 
-/* 4b. mission card */
+/* 4b. mission card. The picture is never cropped. Alone it goes from edge to edge at the top. With a map the two stand beside the text. */
 #b-map, #d-map { width: 100%; max-width: 27rem; display: block; }
-#b-map.sm, #d-map { max-width: 24rem; }
+#d-map { max-width: 24rem; }
+#b-see { display: grid; gap: 0.8rem; flex: none; }
+#b-see:not(:has(:not([hidden]))) { display: none; }
+#b-pic { position: relative; margin: 0; }
+#b-img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+#b-cap { position: absolute; left: clamp(1.2rem, 3vw, 3rem); bottom: 0.7rem; text-transform: uppercase; }
+#brief:not(.map) { padding-top: 0; }
+#brief:not(.map) #b-see { margin: 0 calc(-1 * clamp(1.2rem, 3vw, 3rem)) 0.4rem; }
+#brief:not(.map):has(#b-pic[hidden]) { padding-top: 1.6rem; }
+#b-facts:empty { display: none; }
 #b-level button { padding: 0.35rem 0.95rem; }
 
 /* 4c. radio and calibration */
 ol { padding-left: 1.3rem; color: var(--soft); }
 ol li { margin: 0.3rem 0; }
+#settings .hd { justify-content: space-between; }
 #r-ch { display: grid; gap: 0.25rem; }
 #r-ch div { display: grid; grid-template-columns: 1.4rem 1fr 3.6rem; gap: 0.6rem; align-items: center; font: 700 0.86rem var(--mono); }
 #r-ch em, #w-bar, #w-ch em { background: var(--panel); display: block; }
@@ -281,21 +295,11 @@ ol li { margin: 0.3rem 0; }
 
 /* ---- 8. sizes ---- */
 @media (min-width: 1000px) {
-  #ui:is([data-at="brief"], [data-at="debrief"]) { background: linear-gradient(90deg, rgba(22, 20, 29, 0.95) 0, rgba(22, 20, 29, 0.9) 58rem, rgba(22, 20, 29, 0.1) 80rem, transparent); }
-  :is(#brief, #debrief):not([hidden]) { width: min(68rem, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 25rem; column-gap: 2.4rem; align-content: start; }
-  :is(#brief, #debrief) > * { grid-column: 1; }
-  :is(#brief, #debrief) > h2 { grid-column: 1/3; }
-  #brief > #b-map { grid-column: 2; grid-row: 2 / span 14; align-self: start; max-width: none; }
-  #debrief > #d-map { grid-column: 2; grid-row: 3 / span 4; align-self: start; max-width: none; }
-  #debrief > #d-top { grid-column: 2; grid-row: 7; align-self: start; }
-  #debrief > #d-car { grid-column: 2; align-self: start; }
-  #debrief:has(#d-map:not([hidden])) > #d-car { grid-row: 8 / span 6; }
-  /* no map: what happened comes first, then the career */
-  #debrief:not(:has(#d-map:not([hidden]))) > #d-top { grid-row: 3 / span 4; }
-  #debrief:not(:has(#d-map:not([hidden]))) > #d-car { grid-row: 8 / span 6; }
-  #debrief:not(:has(#d-map:not([hidden]), #d-top:not([hidden]))) > #d-car { grid-row: 3 / span 6; border-top: 0; padding-top: 0; }
-  #debrief > #d-rows { grid-row: 4 / span 7; }
-  #debrief > .bar { grid-row: 15; }
+  #ui:is([data-at="brief"]:has(#brief.map), [data-at="debrief"]) { background: linear-gradient(90deg, rgba(22, 20, 29, 0.95) 0, rgba(22, 20, 29, 0.9) 58rem, rgba(22, 20, 29, 0.1) 80rem, transparent); }
+  #brief.map { width: min(74rem, 100%); padding-right: 34rem; position: relative; }
+  #brief.map #b-see { position: absolute; top: 1.6rem; right: 1.4rem; width: 30rem; }
+  #brief.map #b-map { max-width: none; }
+  #debrief:not([hidden]) { display: grid; align-content: start; } /* its two columns are made in report.js */
   .sheet { margin-top: 0.6rem; }
   .sheet td { padding: 0.2rem 0; }
 }
@@ -303,29 +307,30 @@ ol li { margin: 0.3rem 0; }
   .panel { gap: 0.75rem; padding-top: 1.6rem; padding-bottom: 1.2rem; }
   .row { padding: 0.32rem 0.7rem; }
   #menu > h1 { width: 20rem; }
+  #menu .list { gap: 0.6rem; }
   #camp { gap: 0.6rem; }
   #camp .now { padding: 0.2rem 0; }
   #camp .now b { font-size: 2rem; }
   #camp li button { padding: 0.36rem 0.7rem; }
-  #b-map { max-width: 23rem; }
   #debrief { gap: 0.55rem; }
   #d-rows div { padding: 0.24rem 0; }
   #settings .f { gap: 0.8rem; }
+}
+@media (max-height: 880px) {
+  #camp:has(details[open]) #c-free .row span { display: none; } /* room for the older ones */
+  #camp:has(details[open]) { gap: 0.45rem; }
+  #camp:has(details[open]) li button { padding-block: 0.25rem; }
 }
 @media (max-height: 760px) {
   html, body { font-size: 14px; }
   h2 { font-size: 1.8rem; }
   #menu > h1 { width: 17rem; }
   #camp .now b { font-size: 1.7rem; }
-  #c-free .row span { display: none; }
   #shop { gap: 0.3rem; padding-top: 1rem; padding-bottom: 0.6rem; }
   .sl { padding: 0.3rem 0 0.26rem; }
   .sl p { line-height: 1.22; }
   #service { gap: 0.55rem; padding-top: 1.1rem; padding-bottom: 0.8rem; }
   .sv dt, .sv dd, .sv ol li { padding: 0.12rem 0; }
-}
-@media (min-width: 1000px) and (max-height: 760px) {
-  #debrief > #d-map { max-width: 20.5rem; }
 }
 @media (max-width: 1000px) {
   .sv { grid-template-columns: 1fr; }

@@ -1,15 +1,15 @@
 import { LANES, nodeZ, place, bend } from './frontpos.js';
+import { C, FONT } from './brand.js';
 // What "The Front Line" draws on the maps: the live line, the positions, and the map on the result page.
-const RED = '#ff5a3c',
-  BLUE = '#5aa2ff',
-  BONE = '#f1ecdd',
-  FONT = '"Avenir Next","Helvetica Neue",Arial,sans-serif';
+const RED = C.foe,
+  BLUE = C.own,
+  EDGE = 'rgba(10,9,14,.85)';
 const text = (g, s, x, y, col, size = 19, align = 'center') => {
-  g.font = `600 ${size}px ${FONT}`;
+  g.font = `700 ${size}px ${FONT.body}`;
   g.textAlign = align;
   g.lineJoin = 'round';
   g.lineWidth = 5;
-  g.strokeStyle = 'rgba(0,0,0,.8)';
+  g.strokeStyle = EDGE;
   g.strokeText(s, x, y);
   g.fillStyle = col;
   g.fillText(s, x, y);
@@ -36,7 +36,7 @@ const dot = (g, x, y, own, r = 8) => {
   g.fillStyle = own ? BLUE : RED;
   g.fill();
   g.lineWidth = 2.5;
-  g.strokeStyle = BONE;
+  g.strokeStyle = C.snow;
   g.stroke();
 };
 // the lines before the battle, from the plan
@@ -46,7 +46,7 @@ const names = (g, X, Z, f) => {
     const x = X(LANES[l].x),
       y = Z(LANES[l].z1);
     dot(g, x, y, f[l] >= 1);
-    text(g, LANES[l].name, x, y + (l === 1 ? 40 : -20), '#fff', 27);
+    text(g, LANES[l].name, x, y + (l === 1 ? 40 : -20), C.snow, 24);
   }
 };
 export const frontMap = {
@@ -80,9 +80,9 @@ export const frontMap = {
     g.stroke();
     g.fillStyle = RED;
     g.fill();
-    text(g, 'Main attack expected', Math.min(x, 610), y0 - 46, '#fff', 27);
-    text(g, 'Enemy line', X(p.effort ? -275 : 370), Z(p.effort ? -72 : -58), RED, 27);
-    text(g, 'Our line', X(-315), Z(385), BLUE, 27);
+    text(g, 'Main attack expected', Math.min(x, 610), y0 - 46, C.snow, 24);
+    text(g, 'Enemy line', X(p.effort ? -275 : 370), Z(p.effort ? -72 : -58), RED, 24);
+    text(g, 'Our line', X(-315), Z(385), BLUE, 24);
   },
   result(g, X, Z, k, F) {
     const S = F.start,
@@ -104,25 +104,25 @@ export const frontMap = {
       g.fill();
     }
     line(g, E.enemy, X, Z, RED);
-    line(g, S.own, X, Z, BONE, 3, [9, 8]);
+    line(g, S.own, X, Z, C.snow, 3, [9, 8]);
     line(g, E.own, X, Z, BLUE);
     for (let l = 0; l < 3; l++)
       for (let d = 0; d < 4; d++) {
         if (d !== 1 && F.f[l] !== d && F.f0[l] !== d) continue;
         dot(g, X(LANES[l].x), Z(nodeZ(l, d)), d <= F.f[l], d === 1 ? 8 : 6);
       }
-    for (let l = 0; l < 3; l++) text(g, place(l, 1).name, X(LANES[l].x), Z(LANES[l].z1) + (l === 1 ? 40 : -20), '#fff', 27);
+    for (let l = 0; l < 3; l++) text(g, place(l, 1).name, X(LANES[l].x), Z(LANES[l].z1) + (l === 1 ? 40 : -20), C.snow, 24);
     // key
     const y = 24;
-    g.fillStyle = 'rgba(18,19,14,.72)';
+    g.fillStyle = 'rgba(22,20,29,.85)';
     g.fillRect(0, 0, 760, 48);
     [
-      [18, BONE, 'Our line at the start', [9, 8]],
+      [18, C.snow, 'Our line at the start', [9, 8]],
       [330, BLUE, 'Our line now'],
       [555, RED, 'Enemy now'],
     ].forEach(([x, c, s, dash]) => {
       line(g, [[x, y], [x + 40, y]], (v) => v, (v) => v, c, 4, dash);
-      text(g, s, x + 50, y + 9, '#fff', 25, 'left');
+      text(g, s, x + 50, y + 7, C.snow, 20, 'left');
     });
   },
 };

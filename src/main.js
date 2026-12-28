@@ -21,6 +21,9 @@ import { Career } from './career.js';
 import { Pages } from './service.js';
 import { droneModel, droneMaterial, paintMaterial, noseMesh, leanNose } from './drone3d.js';
 import { X0 } from './parts.js';
+import { C, setHead, dress, liveLogo } from './brand.js';
+import { TITLE } from './title.js';
+import { CARDS } from './cards.js';
 import { Campaign } from './campaign.js';
 import { keepAwake } from './awake.js';
 const $ = (s) => document.querySelector(s),
@@ -75,6 +78,12 @@ const horizon = (cam, diag) => {
     l = Math.hypot(e[1], e[5]) || 1;
   return { off: Math.asin(clamp(f, -1, 1)) / diag, roll: Math.atan2(e[1], e[5]), l };
 };
+// Behind the menus: the farm from Last Light a little before sunset. Where the camera is and what it looks at, heights over the ground.
+const DUSK = { top: [0.05, 0.1, 0.25], hor: [0.8, 0.4, 0.18], air: [0.42, 0.26, 0.17], sun: [1, 0.56, 0.27], sky: [0.66, 0.76, 1], i: 5.6, h: .85, fog: 0.00095, cov: 0, cum: 0.3, wisp: 1, cl: [0.3, 0.24], az: 3.35, el: 0.1, wind: 1.6, turb: 0.2, exp: 0.85, sat: 1.12 },
+  LOOK = [
+    [198, 1.5, 984],
+    [170, 9, 1062],
+  ];
 const V = (x, y, z) => new T.Vector3(x, y, z),
   UP = V(0, 1, 0);
 
@@ -90,7 +99,6 @@ class Game {
     this.q = new Quad('five');
     this.R = rng((Math.random() * 1e9) | 0);
     this.t = 0;
-    this.menuT = 0;
     this.msgs = [];
     this.fpsA = 16;
     this.obj = [];
@@ -112,7 +120,7 @@ class Game {
     this.post = new Post(r, q);
     this.osd = new Osd();
     this.post.u.osd.value = this.osd.t;
-    this.world.weather(set.weather);
+    this.dusk();
     this.fx.listeners.push((x, y, z, k) => {
       const c = this.cam.position,
         d = Math.hypot(x - c.x, y - c.y, z - c.z);
@@ -259,6 +267,11 @@ class Game {
     if (this.wx) this.world.weather(set.weather);
     this.wx = this.front = null;
   }
+  // The light behind the menus. The next mission puts the player's own weather back, see leave().
+  dusk() {
+    this.wx = 'menu';
+    if (this.world.w !== DUSK) this.world.weather(DUSK);
+  }
   spawn() {
     if (this.m.sortie) this.m.sortie(this); // the mission says which drone is next
     const b = this.base;
@@ -363,13 +376,17 @@ class Game {
     this.career.close(false);
     this.state = 'menu';
     this.snd.quiet();
-    this.leave();
+    if (this.m && this.m.close) this.m.close(this);
+    this.front = null;
+    this.dusk();
     this.units.clear();
     this.bomb.clear();
     this.uav.stop();
     this.threats.stop();
     this.ops.stop();
     $('#hud').hidden = true;
+    this.idle();
+    ui.page = 'title';
     ui.show('menu');
   }
 
@@ -396,11 +413,12 @@ class Game {
         saveSet();
       }
     }
-    if (this.state === 'menu') this.idle(dt);
+    if (this.state === 'menu') this.idle();
     // A slow picture must not make time slow, that feels like the moon: long frames are flown in several steps.
     for (let i = 0, n = Math.ceil(dt / 0.034); i < n; i++) if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt / n);
     ui.tick(dt);
     if (this.state !== 'pause') {
+      if (this.state === 'menu' && CALM) dt = 0; // a still picture
       this.artillery(dt);
       this.world.update(dt, this.cam.position);
       this.fx.update(dt, this.cam.position);
@@ -425,20 +443,12 @@ class Game {
       }
     }
   }
-  idle(dt) {
-    this.menuT += dt;
-    const a = Math.sin(this.menuT * 0.05) * 0.5,
-      x = -30 + Math.sin(a) * 90,
-      z = -40 + Math.cos(a) * 62;
-    this.cam.position.set(x, this.world.height(x, z) + 9 + Math.cos(this.menuT * 0.07) * 2, z);
-    this.cam.lookAt(-64, this.world.height(-20, -110) + 5, -130);
-    this.units.update(dt, { active: false, p: [0, 0, 0], v: [0, 0, 0] });
-    if (!this.units.vehicles.length) {
-      this.units.vehicle('tank', -14, -74, 0.5);
-      this.units.vehicle('truck', 22, -150, 2);
-      this.units.vehicle('ifv', -44, -112, -0.4);
-      for (let i = 0; i < 12; i++) this.units.man(-10 + (this.R() - 0.5) * 70, -90 + (this.R() - 0.5) * 60);
-    }
+  // the view behind the menus: standing still by the farm
+  idle() {
+    const c = this.cam;
+    c.position.set(...LOOK[0]);
+    c.position.y += this.world.height(LOOK[0][0], LOOK[0][2]);
+    c.lookAt(LOOK[1][0], this.world.height(LOOK[1][0], LOOK[1][2]) + LOOK[1][1], LOOK[1][2]);
   }
   controls(dt) {
     const I = this.input,
@@ -760,7 +770,7 @@ class Game {
       q = this.q,
       fly = (this.state === 'fly' || this.state === 'pause' || this.state === 'end') && this.m,
       L = this.lost;
-    u.time.value = (u.time.value + dt) % 1000;
+    if (fly || !CALM) u.time.value = (u.time.value + dt) % 1000;
     const X = (this.fit && this.fit.x) || X0;
     u.expo.value = this.world.exposure * (1 + X.gain * (1 - (this.world.sh ?? 1)));
     u.sat.value = this.world.sat;
@@ -769,19 +779,24 @@ class Game {
     u.hit.value = this.vidHit || 0;
     p.size(innerWidth, innerHeight);
     if (!fly) {
-      u.mode.value = 2;
+      // the camera at the farm, with a good signal and nothing that jumps: only the logo may slip
+      if (u.burst) u.burst.value = 0;
+      u.mode.value = 0;
+      u.an.value = 0.5;
       u.q.value = 1;
       u.osdA.value = 0;
       u.dark.value = 0;
-      p.render(this.scene, this.cam, 0.62, 0);
+      p.render(this.scene, this.cam, 0.55, 0);
       this.nav.draw(dt, null);
       return;
     }
+    if (u.burst) u.burst.value = 1;
     let mode = set.video,
       sig = this.link.v * (1 - 0.5 * this.threats.vid), // a damaged transmitter
       osdOn = 1,
       diag = (clamp(set.fov + X.fov, 90, 160) / 2) * DEG,
       curve = 1;
+    if (ui.cur) osdOn = 0; // behind a page only the picture, without the camera's text
     if (this.chase || this.obsOn) {
       mode = 2;
       diag = this.obsOn ? (this.story ? this.story.diag : 0.44) : 0.8;
@@ -857,17 +872,20 @@ class Game {
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
     $('#map').hidden = !(nav || (this.ops.fast && L && set.nav && !this.obsOn)); // stays put through a quick change of drone
     this.nav.draw(dt, nav ? this.bomb.targets(this.m.targets(this)) : null);
-    this.ops.draw(dt);
+    if (!ui.cur) this.ops.draw(dt);
     this.bomb.draw(dt);
   }
   loop(now) {
     requestAnimationFrame((t) => this.loop(t));
+    // Behind the menus thirty pictures a second is plenty, like the camera itself, and the machine stays cool. Not where the sticks move.
+    const slow = this.state === 'menu' && /^(menu|brief|settings|keys)$/.test(ui.cur);
+    if (slow && now - this.last < (CALM ? 480 : 30)) return;
     const raw = now - (this.last || now);
     this.last = now;
     const dt = clamp(raw / 1000, 0.0005, 0.1); // real time down to 10 pictures a second
     this.frameStep(dt);
     // keep the frame rate by trading resolution
-    if (raw < 200) {
+    if (raw < 200 && !slow) {
       this.fpsA += (raw - this.fpsA) * 0.03;
       this.adT = (this.adT || 0) + raw;
       if (this.adT > 1200) {
@@ -906,7 +924,7 @@ const drawSticks = (cv, c, raw) => {
     [c.y, c.tFull * 2 - 1, W / 2 - s - 14, 'YAW', 'THROTTLE'],
     [c.r, c.p, W / 2 + 14, 'ROLL', 'PITCH'],
   ].forEach(([x, y, ox, a]) => {
-    g.strokeStyle = 'rgba(230,225,211,.35)';
+    g.strokeStyle = C.panel;
     g.lineWidth = 2;
     g.strokeRect(ox, 12, s, s);
     g.beginPath();
@@ -914,9 +932,9 @@ const drawSticks = (cv, c, raw) => {
     g.lineTo(ox + s / 2, 12 + s);
     g.moveTo(ox, 12 + s / 2);
     g.lineTo(ox + s, 12 + s / 2);
-    g.strokeStyle = 'rgba(230,225,211,.13)';
+    g.strokeStyle = C.panel;
     g.stroke();
-    g.fillStyle = '#e2562b';
+    g.fillStyle = C.snow;
     g.beginPath();
     g.arc(ox + s / 2 + (x * s) / 2, 12 + s / 2 - (y * s) / 2, 9, 0, 7);
     g.fill();
@@ -925,7 +943,8 @@ const drawSticks = (cv, c, raw) => {
 const ui = {
   cur: 'menu',
   frame: 'five',
-  stack: [],
+  page: 'title', // which of the two menu pages: title or missions
+  from: {}, // where Back leads from each page
   show(n) {
     const was = this.cur;
     this.cur = n;
@@ -954,17 +973,70 @@ const ui = {
       return e;
     });
     this.radio();
+    this.turn(this.page);
   },
-  brief(id) {
+  // title or missions
+  turn(page) {
+    this.page = page;
+    $('#menu').dataset.page = page;
+    if (G) G.dusk();
+    $(page === 'title' ? '#m-title .on' : '#c-now').focus({ preventScroll: true });
+  },
+  go(n) {
+    this.from[n] = this.cur;
+    this.show(n);
+  },
+  // one page back. The same button is on every page, and Esc does the same.
+  back() {
+    const c = this.cur;
+    if (c === 'menu') return this.page === 'missions' && this.turn('title');
+    if (c === 'wizard') return this.show('radio');
+    const to = this.from[c] || (G.state === 'pause' ? 'pause' : 'menu');
+    if (to === 'brief') return this.brief(this.mid, this.from.brief);
+    this.show(to);
+  },
+  // Arrow keys: to the nearest thing to press in that direction, on every page but those that have their own (service.js).
+  arrow(e) {
+    const p = $('.panel:not([hidden])'),
+      a = document.activeElement,
+      d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.code];
+    if (!p || !d || /^(service|shop)$/.test(p.id) || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && (d[0] || a.type !== 'range')) return; // these use the arrows themselves
+    const l = [...p.querySelectorAll('button:not(:disabled),summary,select,input')].filter((q) => q.offsetParent),
+      mid = (q) => {
+        const r = q.getBoundingClientRect();
+        return [r.left, (r.top + r.bottom) / 2, r.right];
+      };
+    if (!l.length) return;
+    e.preventDefault();
+    if (!l.includes(a)) return (p.querySelector('.go:not([hidden]),.on') || l[0]).focus();
+    const m = mid(a);
+    let best = null;
+    for (const q of l) {
+      if (q === a) continue;
+      const r = mid(q),
+        gap = Math.max(0, r[0] - m[2], m[0] - r[2]), // sideways, nothing when one is over the other
+        dy = r[1] - m[1],
+        on = d[1] ? dy * d[1] : (r[0] - m[0]) * d[0];
+      if (on < 4 || (d[0] && Math.abs(dy) > 60)) continue;
+      const c = d[1] ? on + gap * 2 + Math.abs(r[0] - m[0]) * 0.02 : on + Math.abs(dy) * 4;
+      if (!best || c < best.c) best = { q, c };
+    }
+    if (best) best.q.focus();
+  },
+  brief(id, from) {
+    this.from.brief = from || (this.cur === 'brief' ? this.from.brief : 'menu');
     this.mid = id;
     const m = MISSIONS[id];
-    $('#b-name').textContent = m.name;
+    setHead($('#b-name'), m.name);
     $('#b-text').textContent = m.brief;
     $('#b-pick').hidden = !m.pick;
     this.alt(m);
+    this.facts(id, m);
     $('#b-info').textContent = m.info || m.pick || m.bomber
       ? m.info || ''
-      : `Drone: ${FRAMES[m.frame].name}. You have ${m.drones === Infinity ? 'as many as you like' : supply(id, m, set.tempo)}.${m.tilt ? ` The camera angle is at most ${m.tilt}° here, so that you can see ahead indoors.` : ''}`;
+      : m.tilt ? `The camera angle is at most ${m.tilt}° here, so that you can see ahead indoors.` : '';
+    $('#b-info').hidden = !$('#b-info').textContent.trim();
     this.levels(m);
     const k = G.input.hasRadio;
     $('#b-ctl').innerHTML = k
@@ -977,8 +1049,29 @@ const ui = {
     this.launch();
     $('#b-map').hidden = !m.map;
     if (m.map) briefMap($('#b-map'), G.world, { ...m.map, start: m.base });
+    // the picture on top. Without one the map is the picture, and with both the map stands beside the text
+    const pic = CARDS[id];
+    $('#b-pic').hidden = !pic;
+    if (pic) $('#b-img').src = pic;
+    $('#brief').classList.toggle('map', !!m.map);
     G.camp.brief(id);
     this.show('brief');
+    $('#b-cp:not([hidden])') ? $('#b-cp').focus({ preventScroll: true }) : $('#b-start').focus({ preventScroll: true });
+  },
+  // what is known before a mission. Nothing here is made up: a line without an answer is left out
+  facts(id, m) {
+    const S = G.camp.facts(id),
+      plan = m.map && m.map.plan,
+      sky = S ? S.sky : $(`[data-set=weather] [value="${plan ? plan.weather : set.weather}"]`)?.textContent,
+      best = store.get(bestKey(G, id, set.tempo !== 'real' && combat(id, m))),
+      n = S ? S.drones : m.levels ? 0 : supply(id, m, set.tempo),
+      f = [];
+    if (n) f.push(['Drones', n === Infinity ? 'Unlimited' : n]);
+    if (!m.pick && !m.bomber && !m.levels) f.push(['Type', FRAMES[m.frame].name]);
+    if (sky) f.push(['Weather', sky]);
+    if (S ? S.best : best) f.push(S ? ['Best time', S.best] : ['Best score', best]);
+    $('#b-facts').innerHTML = f.map((a) => `<div><span>${a[0]}</span><b>${a[1]}</b></div>`).join('');
+    $('#b-cap').textContent = S ? S.cap : '';
   },
   // missions that can be flown with either drone
   alt(m) {
@@ -1034,11 +1127,14 @@ const ui = {
           (I.cal && I.cal.done ? ', calibrated' : ', standard setup')
         : 'No radio found';
     });
+    $('#m-st').innerHTML = on ? (I.std ? 'GAMEPAD' : 'RADIO') + ' CONNECTED<br>' + (I.cal && I.cal.done ? 'CALIBRATED' : 'STANDARD SETUP') : 'NO RADIO FOUND<br>KEYBOARD CONTROL';
     if ($('#r-id')) {
       $('#r-id').textContent = on ? I.id : '';
       $('#r-help').hidden = !!on;
       $('#r-live').hidden = !on;
       $('#r-cal').disabled = $('#r-sup').disabled = !on;
+      $('#r-cal').classList.toggle('go', !!on); // the one light button is what to do now
+      $('#r-hid').classList.toggle('go', !on);
     }
   },
   debrief() {
@@ -1203,6 +1299,22 @@ const ui = {
     }
   },
   bind() {
+    dress();
+    // while the logo slips, so do the readings beside it. The picture behind stays steady
+    this.logo = liveLogo($('#m-logo'), {
+      title: TITLE,
+      slip: (b) => {
+        $('#m-mhz').textContent = b ? 5843 + Math.round((Math.random() - 0.5) * 60 * b) : 5843;
+        $('#m-lq').textContent = Math.round(98 - 71 * b);
+      },
+    });
+    $('#m-st').onclick = () => this.go('radio');
+    $('#m-back').onclick = () => this.back();
+    // one light row at a time: the pointer takes the focus with it
+    $('#m-title').onpointermove = (e) => {
+      const b = e.target.closest('button');
+      if (b && b !== document.activeElement) b.focus({ preventScroll: true });
+    };
     const on = (s, f) => {
       $(s).onclick = f;
     };
@@ -1210,8 +1322,7 @@ const ui = {
       (b) =>
         (b.onclick = () => {
           const d = b.dataset.go;
-          if (d === 'back') return this.show(G.state === 'pause' ? 'pause' : 'menu');
-          this.show(d);
+          d === 'back' ? this.back() : this.go(d);
         }),
     );
     on('#b-start', () => G.start(this.mid, MISSIONS[this.mid].pick ? this.frame : this.kind));
@@ -1278,12 +1389,16 @@ const ui = {
     on('#s-reload', () => location.reload());
     on('#fs', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {})));
     addEventListener('keydown', (e) => {
-      if (e.code === 'Escape' && G.state === 'pause' && !e.repeat && this.cur === 'pause') setTimeout(() => G.resume(), 0);
+      if (e.code === 'Escape' && !e.repeat) {
+        if (this.cur === 'pause') setTimeout(() => G.resume(), 0);
+        else if (/^(menu|brief|radio|wizard|settings|keys)$/.test(this.cur)) this.back();
+      }
+      if (this.cur && e.code.startsWith('Arrow')) this.arrow(e);
       if (/^(Numpad)?Enter$/.test(e.code) && this.cur === 'debrief' && !e.repeat) {
         e.preventDefault();
         this.next().click();
       }
-      if (e.code === 'KeyF' && e.target.tagName !== 'INPUT') $('#fs').click();
+      if (e.code === 'KeyF' && !e.repeat && e.target.tagName !== 'INPUT') $('#fs').click();
     });
   },
 };
@@ -1292,7 +1407,7 @@ window.boot = () => {
   try {
     G = window.G = new Game();
   } catch (e) {
-    $('#load').innerHTML = '<p>Could not start the 3D view. Open the file in Chrome and try again.</p><small>' + e.message + '</small>';
+    $('#load p').outerHTML = '<p>Could not start the 3D view. Open the file in Chrome and try again.</p><small>' + e.message + '</small>';
     throw e;
   }
   window.ui = ui;
@@ -1301,6 +1416,8 @@ window.boot = () => {
   $('#load').remove();
   ui.show('menu');
   keepAwake(() => G.state === 'fly' || !!ui.wz, G.input); // flying or calibrating
+  G.idle();
+  G.world.update(0, G.cam.position); // the sun, for the first picture
   if (!TEST) requestAnimationFrame((t) => G.loop(t));
   window.ready = 1;
 };

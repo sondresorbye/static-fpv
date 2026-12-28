@@ -1,11 +1,16 @@
 import { store } from './input.js';
 import { BONUS } from './ops.js';
 import { briefMap } from './nav.js';
+import { setHead, signalCurve } from './brand.js';
+import { SPEAKERS, LINES, pool, textOf, spot } from './lines.js';
+import { LANES } from './frontpos.js';
 // The mission report. The only place with points, statistics and a personal best.
 // The two tempos score differently, so they keep a best each. Missions without support share the old one.
 export const bestKey = (G, id, fast) => (fast ? 'rapport.' : 'best.') + id;
 const $ = (s) => document.querySelector(s),
   clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');
+// How each drone ended goes to the link, which draws the curve in the report. What happens after the mission is over does not count.
+export const watch = (G) => G.bus.on('lost', (e) => G.result || G.link.cut({ ...e, boom: G.lost.boom }, G.t));
 // Works out the final score. Called once, when the mission ends.
 export function settle(G, win) {
   const S = G.ops.st,
@@ -17,8 +22,8 @@ export function settle(G, win) {
   if (S.man[0]) rows.push(['Soldiers', S.man[0], S.man[1]]);
   if (S.veh[0]) rows.push(['Vehicles', S.veh[0], S.veh[1]]);
   const B = Object.keys(S.bonus);
-  // a long battle gives many kinds: they become one line, so the report stays on one page
-  if (G.m.own && B.length) rows.push(['Outstanding hits', B.reduce((s, b) => s + S.bonus[b][0], 0), B.reduce((s, b) => s + S.bonus[b][1], 0)]);
+  // many kinds become one line, so the report stays on one page
+  if (B.length && (G.m.own || B.length > 3)) rows.push(['Outstanding hits', B.reduce((s, b) => s + S.bonus[b][0], 0), B.reduce((s, b) => s + S.bonus[b][1], 0)]);
   else for (const b in BONUS) if (S.bonus[b]) rows.push([BONUS[b][0], S.bonus[b][0], S.bonus[b][1]]);
   if (S.near[0]) rows.push(['Rounds that passed close', S.near[0], S.near[1]]);
   if (S.dodge[0]) rows.push(['Threats evaded', S.dodge[0], S.dodge[1]]);
@@ -29,8 +34,68 @@ export function settle(G, win) {
   if (left) rows.push(['Drones left over', G.left, left]);
   const s = Math.round(G.score) + time + left;
   if (win && (!old || s > old)) store.set(k, s);
-  G.sheet = { rows, old, best: win ? Math.max(old || 0, s) : old, record: win && s > (old || 0), score: s };
+  G.sheet = { rows, old, best: win ? Math.max(old || 0, s) : old, record: win && s > (old || 0), score: s, sig: G.link.flight() };
   return s;
+}
+// One line from somebody who was there: ids in lines.js. Either it was said in the mission, or its numbers are the mission's own.
+function quote(G) {
+  const S = G.story,
+    win = G.result.win,
+    men = G.ops.st.man[0],
+    veh = G.ops.st.veh[0];
+  if (S) {
+    if (!win) return null;
+    const own = { tur: S.m.wrecks === undefined ? null : ['ll.wrecks.n' + S.m.wrecks, 'll.counted'], daggry: 'db.rest' };
+    return own[G.mid] || null;
+  }
+  if (G.ownLost) return 'own.2';
+  if (G.front) {
+    const f = G.front.F.f,
+      g = G.front.F.gained(),
+      by = [0, 1, 2].sort((a, b) => f[b] - f[a]),
+      top = by[0],
+      low = by[2];
+    if (win && g > 45 && f[top] > 0) return 'fr.took.b.' + spot(top, f[top]);
+    if (!win || g < -45) return f[low] < 0 ? 'fr.lost.t.' + LANES[low].id : f[low] < G.front.F.f0[low] ? 'fr.lost.b.' + spot(low, f[low] + 1) : null;
+    return f[top] < 0 ? null : 'fr.as.ok.a.' + LANES[top].id;
+  }
+  if (G.mid === 'convoy') return win ? 'fr.tr.ok.a' : G.left > 0 ? 'fr.tr.no' : 'any.empty';
+  const h = win && G.mid === 'ruins' && G.hides.filter((h) => h.done).pop();
+  if (h) return 'clear.' + h.name.toLowerCase().replace(' ', '');
+  if (!win && G.left <= 0) return 'any.empty';
+  if (men) return men > 8 ? 'down.all' : men > 1 ? 'down.n' + men : pool('down.one')[0];
+  return veh > 0 && veh < 4 ? 'veh.n' + veh : null;
+}
+const BY = { hill: 'Lost behind terrain', wood: 'Lost behind trees', jam: 'Lost to jamming', far: 'Lost out of range' },
+  ENDS = { shot: 'Shot down', crash: 'Crashed', tree: 'Flew into a tree', batt: 'Out of battery', reset: 'Given up' };
+// what happened to the last drone, in one sentence
+function fate(e) {
+  if (!e) return 'It was still flying at the end.';
+  const at = ' at ' + clock(e.t);
+  if (e.why === 'link') return BY[e.by] + at + '.';
+  if (e.own) return 'It hit our own people' + at + '.';
+  if (e.hit) return 'Delivered on target' + at + '.';
+  if (e.hurt) return 'It hit a vehicle' + at + ', but did not stop it.';
+  if (e.boom && e.why === 'crash') return 'It went off' + at + ' and hit nobody.';
+  return ENDS[e.why] + at + '.';
+}
+// Two columns: what happened on the left, the numbers and the buttons on the right. Made once, from what index.html has.
+function columns() {
+  const D = $('#debrief');
+  if ($('#d-sig')) return;
+  const col = (l) => {
+      const e = document.createElement('div');
+      e.style.cssText = 'display:grid;gap:.8rem;align-content:start;min-width:0;grid-column:' + (l ? 1 : 2);
+      return e;
+    },
+    a = col(true),
+    b = col(false),
+    add = (t, id) => Object.assign(document.createElement(t), { id }),
+    bar = D.querySelector('.bar');
+  D.style.cssText = 'width:min(92rem,100%);grid-template-columns:minmax(0,36rem) minmax(0,38rem);column-gap:2.6rem;background:linear-gradient(90deg,rgba(22,20,29,.9) 80rem,transparent 92rem)';
+  a.append(D.querySelector('.kick'), $('#d-name'), add('p', 'd-say'), $('#d-why'), add('div', 'd-sig'), $('#d-map'), $('#d-top'));
+  b.append($('#d-rows'), bar);
+  D.append(a, b);
 }
 export function report(G) {
   const r = G.result,
@@ -46,14 +111,26 @@ export function report(G) {
     f.push(['Hits in a row', S.best], ['Longest hit', S.far ? Math.round(S.far) + ' m' : 'none']);
   }
   if (G.bomb.on) f.push(['Hits', G.hits], ...G.bomb.rows(), ['Hits in a row', S.best]);
-  $('#d-name').textContent = r.win ? 'Mission complete' : 'Mission failed';
-  $('#d-why').textContent = r.why ? G.m.name + '. ' + r.why : G.m.name;
+  columns();
+  $('#debrief .kick').textContent = r.win ? 'Mission complete' : 'Mission failed';
+  setHead($('#d-name'), G.m.name);
+  $('#d-why').textContent = r.why || '';
+  $('#d-why').hidden = !r.why && !G.story; // campaign.js writes it for a story
+  let say = quote(G);
+  if (say && ![].concat(say).every((i) => LINES[i])) say = null; // a number nobody has a line for
+  const p = say && SPEAKERS[LINES[[].concat(say)[0]].by];
+  $('#d-say').hidden = !say;
+  if (say) $('#d-say').innerHTML = `<b style="color:var(--sky)">${G.story ? p.name : p.role}</b> ${textOf(say)}`;
+  $('#d-sig').hidden = R.sig.v.length < 10;
+  if (R.sig.v.length >= 10) $('#d-sig').innerHTML = signalCurve(R.sig.v, { lost: R.sig.lost, title: 'Signal on your last drone' }) + `<p style="margin-top:.4rem">Signal on your last drone. ${fate(R.sig.end)}</p>`;
   // a mission can write its own page, with a map
   const x = G.m.result && G.m.result(G);
   $('#d-map').hidden = $('#d-top').hidden = !x;
   if (x) {
-    $('#d-name').textContent = x.name;
+    setHead($('#d-name'), x.name);
     $('#d-why').textContent = x.why;
+    $('#d-why').hidden = !x.why;
+    if (R.sig.v.length >= 10) $('#d-sig svg').style.height = '5rem'; // room for the map
     $('#d-top').innerHTML = x.top.map((a) => `<li class="${a[2] ? 'up' : ''}"><i>${a[0]}</i> ${a[1]}</li>`).join('');
     briefMap($('#d-map'), G.world, x.map);
     f.push(...x.rows);

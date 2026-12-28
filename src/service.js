@@ -5,30 +5,12 @@ import { Career, RANKS, STEPS, AT, GOALS, itemName } from './career.js';
 import { Stage } from './drone3d.js';
 import { store } from './input.js';
 import { SLUG } from './title.js';
+import { headline, setHead } from './brand.js';
+import { watch } from './report.js';
 const $ = (s, e = document) => e.querySelector(s),
   $$ = (s, e = document) => [...e.querySelectorAll(s)],
   esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
   dec = (v, n = 1) => v.toFixed(n);
-const CSS = `
-#ui[data-at=service]{background:linear-gradient(90deg,rgba(18,19,14,.96) 0,rgba(18,19,14,.93) 66rem,rgba(18,19,14,.55) 84rem)}
-#ui[data-at=shop]{background:linear-gradient(90deg,rgba(18,19,14,.97) 0,rgba(18,19,14,.94) 35rem,rgba(18,19,14,0) 43rem);pointer-events:none}#ui[data-at=shop] .panel{pointer-events:auto}
-.lv{display:flex;align-items:center;gap:.7rem;font-size:.95rem}.lv b{font:700 1.3rem/1 var(--head)}.lv em{display:block;width:9rem;height:.3rem;background:#2b2d24}.lv i{display:block;height:100%;background:var(--bone)}
-.dot:after{content:"";display:inline-block;width:.42rem;height:.42rem;border-radius:50%;background:var(--sig);margin-left:.45rem;vertical-align:.12rem}
-#service{width:min(74rem,100%);gap:.8rem}#service h3{margin:0 0 .35rem;font:700 1.15rem var(--head)}.sv{display:grid;grid-template-columns:1fr 1.32fr 1.1fr;gap:1rem 2.2rem;align-items:start}
-.sv dl{margin:0;display:grid;grid-template-columns:1fr auto;font-size:.93rem}.sv dt,.sv dd{margin:0;padding:.2rem 0;border-top:1px solid var(--line)}.sv dt{color:#cfcab9}.sv dd{font:600 .9rem/1.65 var(--mono);text-align:right}
-.sv ol{list-style:none;padding:0;font-size:.93rem;column-gap:1.4rem}.sv ol li{margin:0;padding:.2rem 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1.6rem 1fr auto;gap:.3rem}.sv ol li span{font:400 .82rem/1.75 var(--mono);color:var(--dim)}.sv ol li em{font-style:normal;color:var(--dim);text-align:right}.sv ol li.on{color:var(--bone)}.sv ol li.off{color:#8d8a7b}.sv ol li.now{box-shadow:inset 2px 0 0 var(--sig);padding-left:.5rem;margin-left:-.5rem}
-.gl li{grid-template-columns:1fr auto!important}.gl small{grid-column:1/3;color:var(--dim);font-size:.85rem;line-height:1.2}
-#s-move{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}#s-txt{width:100%;height:6.2rem;background:#1e2018;color:inherit;border:1px solid var(--line);font:400 .74rem/1.35 var(--mono);padding:.5rem;resize:none}#s-msg{max-width:none}
-#shop{width:37rem;gap:.55rem;padding-top:1.2rem;padding-bottom:1rem;padding-right:1rem}#shop h2{font-size:2.1rem}.tabs{display:flex;gap:1.2rem;border-bottom:1px solid var(--line)}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;padding:.3rem 0 .4rem;font-weight:600;color:var(--dim)}.tabs button[aria-pressed=true]{border-color:var(--sig);color:var(--bone)}
-.sl{display:grid;grid-template-columns:7.6rem 1fr;gap:.15rem .7rem;padding:.6rem 0 .5rem;border-bottom:1px solid var(--line)}.sl>b{font-weight:600;font-size:.95rem;align-self:center}.op{display:flex;gap:.35rem;flex-wrap:wrap}.op button{padding:.2rem .62rem;font-size:.92rem;line-height:1.4}.op button[aria-pressed=true]{background:var(--bone);color:var(--ink);border-color:var(--bone)}.op button.no{color:#858171;border-style:dashed}.op button.no small{font:400 .74rem var(--mono);margin-left:.4rem}
-.sl p{grid-column:2;font-size:.85rem;line-height:1.3;color:#b8b3a1;max-width:none;min-height:1.1rem;white-space:nowrap}
-.sw{gap:.32rem}.sw button{width:1.78rem;height:1.5rem;padding:0;position:relative;overflow:hidden}.sw button i{position:absolute;inset:2px;display:block}.sw button[aria-pressed=true]{background:none;border-color:var(--bone);box-shadow:0 0 0 1px var(--bone)}.sw button.no{opacity:.34}
-.sl.c{border:0;padding:.2rem 0}.sl.c p{min-height:1.15rem}
-#sh-n{position:absolute;right:1.4rem;bottom:1.3rem;width:min(45rem,calc(100vw - 39.5rem));background:rgba(18,19,14,.72);padding:.8rem 1.1rem .75rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem 1.3rem;pointer-events:none}
-#sh-n div{font-size:.84rem;color:#cfcab9;line-height:1.25}#sh-n b{display:block;font:700 1.32rem/1.15 var(--head);color:var(--bone)}#sh-n b small{font:600 .8rem var(--mono);color:var(--dim);margin-left:.35rem}#sh-n em{display:block;position:relative;height:.3rem;background:#33352b;margin-top:.25rem}#sh-n em i{display:block;height:100%;background:var(--bone)}#sh-n em u{position:absolute;top:-.16rem;bottom:-.16rem;width:2px;background:var(--sig)}
-#d-car{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:.7rem 0;max-width:34rem;display:grid;gap:.55rem}
-@media(max-height:740px){#shop{gap:.35rem;padding-top:.8rem;padding-bottom:.6rem}.sl{padding:.3rem 0 .26rem}.sl p{line-height:1.22}#shop h2{font-size:1.8rem}.sv dt,.sv dd,.sv ol li{padding:.11rem 0}#service{gap:.55rem;padding-top:1rem;padding-bottom:.8rem}}
-@media(max-width:1000px){.sv{grid-template-columns:1fr}#sh-n{display:none}}`;
 const HTML = `
 <section class="panel" id="service" hidden></section>
 <section class="panel" id="shop" hidden><h2>Workshop</h2><div class="tabs" id="sh-t"></div><div id="sh-o"></div><div class="bar" id="sh-b"><button class="go" id="sh-fly">Try it in free flight</button><button id="sh-std">Back to standard</button><button id="sh-back">Done</button></div><div id="sh-n" aria-live="polite"></div></section>`;
@@ -41,8 +23,11 @@ export class Pages {
     this.G = G;
     this.ui = ui;
     this.c = G.career;
-    document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
     $('#ui').insertAdjacentHTML('beforeend', HTML);
+    setHead($('#shop h2'), 'Workshop');
+    watch(G);
+    this.size();
+    addEventListener('resize', () => this.size());
     this.id = 'strike';
     this.from = 'menu';
     $('#sh-fly').onclick = () => {
@@ -77,6 +62,9 @@ export class Pages {
       },
       { passive: true },
     );
+  }
+  size() {
+    this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize); // the page is smaller on low screens
   }
   get on() {
     return this.ui.cur === 'shop' && !!this.stage;
@@ -116,15 +104,17 @@ export class Pages {
   status() {
     const c = this.c,
       l = c.level;
-    return `<div class="lv"><b>${RANKS[l - 1]}</b><span style="color:var(--dim)">Level ${l}</span><em title="Experience toward the next level"><i style="width:${(c.part * 100).toFixed(0)}%"></i></em></div>`;
+    return `<div class="lv"><b>${RANKS[l - 1]}</b><span class="kick">Level ${l}</span><em title="Experience toward the next level"><i style="width:${(c.part * 100).toFixed(0)}%"></i></em></div>`;
   }
+  // The level goes on the missions page. The buttons for these two pages belong to the title page, which campaign.js makes.
   menu() {
-    const el = $('#m-car');
-    if (!el) return;
-    const n = this.c.all().some((k) => this.c.unseen(k));
-    el.innerHTML = `${this.status()}<button id="m-sv">Service record</button><button id="m-sh" class="${n ? 'dot' : ''}"${n ? ' title="New parts"' : ''}>Workshop</button>`;
-    $('#m-sv').onclick = () => this.ui.show('service');
-    $('#m-sh').onclick = () => this.open();
+    const el = $('#m-car'),
+      b = $('#m-sh'),
+      n = this.c.all().some((k) => this.c.unseen(k));
+    if (el) el.innerHTML = this.status();
+    if (!b) return;
+    b.classList.toggle('dot', n);
+    b.title = n ? 'New parts' : '';
   }
   open(item, id, again) {
     if (id) this.id = id;
@@ -186,7 +176,7 @@ export class Pages {
       list = [];
     for (let i = lo; i < lo + 6 && i <= 20; i++) list.push(i);
     E.innerHTML =
-      `<div class="bar" style="justify-content:space-between"><h2>Service record</h2><div class="bar" id="s-end" style="gap:.6rem 1rem">${this.status()}<button id="sv-shop">Workshop</button><button id="sv-back">Back</button></div></div>` +
+      `<div class="bar" style="justify-content:space-between"><h2>${headline('Service record')}</h2><div class="bar" id="s-end" style="gap:.6rem 1rem">${this.status()}<button id="sv-shop">Workshop</button><button id="sv-back">Back</button></div></div>` +
       `<div class="sv"><div><h3>Total</h3>${dl([
         ['Missions completed', `${r.won} of ${r.missions}`],
         ['Time in the air', t < 3600 ? `${(t / 60) | 0} min` : `${(t / 3600) | 0} h ${((t % 3600) / 60) | 0} min`],
@@ -395,9 +385,9 @@ export class Pages {
   }
   draw(dt) {
     const W = innerWidth,
-      rem = 16,
+      rem = this.rem,
       n = $('#sh-n').offsetHeight;
-    this.stage.draw(dt, this.G.post, W > 1000 ? (36 * rem) / W : 0.4, (n + 20) / innerHeight);
+    this.stage.draw(dt, this.G.post, W > 1000 ? (38 * rem) / W : 0.4, (n + 20) / innerHeight);
   }
 }
 const cap = (s) => s[0].toUpperCase() + s.slice(1),

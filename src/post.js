@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { sharedNoise } from './util.js';
+import { C, FONT } from './brand.js';
 export class Post {
   constructor(renderer, q) {
     this.r = renderer;
@@ -20,6 +21,7 @@ export class Post {
       hit: { value: 0 },
       osdA: { value: 1 },
       dark: { value: 0 },
+      burst: { value: 1 }, // 0: the picture never slips (the title page)
       an: { value: 1 },
       sat: { value: 0.76 },
       ae: { value: null }, // r = measured light, g = how much of the sun is in view
@@ -36,7 +38,7 @@ export class Post {
       vertexShader:
         'varying vec2 u; varying vec2 vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vec4 a=texture2D(ae,vec2(.5)); vE=vec2(expo*clamp(exp((-1.75-a.r)*.5),.62,3.2),a.g); gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `
-precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,an,sat; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
+precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
 float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
 float vn(float x,float s){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(vec2(i,s)),h(vec2(i+1.,s)),f); }
 vec2 lens(vec2 v){ vec2 p=v*2.-1.; if(th<.05) return v; p*=dim; float r=length(p); float s= r<1e-4 ? 1. : tan(min(r*th,1.5))/tan(th)/r; return p*s/dim*.5+.5; }
@@ -51,9 +53,10 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
  if(sun.z>0.){ vec2 sp=(lens(u)-sun.xy)*dim*2.; float sr=length(sp); veil=vec3(1.,.95,.86)*sun.z*vE.y*(.006+.022/(1.+sr*sr*6.)+.35*exp(-sr*7.)+.06*exp(-abs(sp.x)*30.)*exp(-abs(sp.y)*2.2))*(1.+2.*dirt); }
  if(mode==0){
   // cheap analog camera and transmitter: an = how worn the picture is even with a perfect signal
-  float gl=step(.93,h(vec2(floor(time*1.7),3.)))*step(.55,h(vec2(floor(time*22.),8.))); b=clamp(b+an*(.05+.13*gl),0.,1.);
-  float ln=floor(v.y*262.), odd=mod(ln+fr,2.); float tear=step(.985-b*b*.45,h(vec2(ln*.13+fr,fr)))*(h(vec2(fr,ln))-.5);
-  float wob=(vn(v.y*9.+time*3.,fr*.1)-.5)*(b*b*.05+.0012*an)+(vn(v.y*120.,fr)-.5)*(.0008+.0013*an+b*b*.03)+(odd-.5)*.0005*an+tear*b*b*.35+gl*an*step(.86,vn(v.y*14.,fr))*.018;
+  // and the slip: a zone where the lines lose their hold and slide out, like the letters of the logo. Only on a link that really is weak: none over half of it
+  float weak=smoothstep(.45,.8,b)*burst, gl=weak*step(.8-.35*weak,h(vec2(floor(time*1.7),3.)))*step(.45,h(vec2(floor(time*22.),8.))); b=clamp(b+an*(.04+.1*gl),0.,1.);
+  float ln=floor(v.y*262.), odd=mod(ln+fr,2.); float tear=step(1.-b*b*.46,h(vec2(ln*.13+fr,fr)))*(h(vec2(fr,ln))-.5);
+  float wob=(vn(v.y*9.+time*3.,fr*.1)-.5)*(b*b*.05+.0012*an)+(vn(v.y*120.,fr)-.5)*(.0008+.0013*an+b*b*.03)+(odd-.5)*.0005*an+tear*b*b*.35+0.; float z0=.25+.5*h(vec2(floor(time*1.7),5.)), zu=(z0-v.y)/.16; if(gl>0.&&zu>0.&&zu<1.) wob-=gl*(.075*pow(1.-zu,2.2)+(h(vec2(ln,fr))-.5)*.02);
   float roll=q<.16?fract(time*.35)*smoothstep(.16,.05,q):0.; v=vec2(v.x+wob+hit*(h(vec2(ln,fr*3.))-.5)*.12,fract(v.y+roll));
   v.y=mix(v.y,(floor(v.y*262.)+.5)/262.,min(1.,an*.7)); float px=mix(1./700.,1./400.,clamp(an*.55,0.,1.)), py=.0014*an; vec2 e=(u*2.-1.)*dim; float r2=dot(e,e); px*=1.+an*1.3*r2*r2; py*=1.+an*1.8*r2*r2; // cheap lens: soft towards the edge
   vec3 a0=smp(v),a1=smp(v+vec2(-px,py)-mv),a2=smp(v+vec2(px,-py)+mv),a3=smp(v+vec2(px*3.,0.)+mv*.5),a4=smp(v-vec2(px*3.,0.)-mv*.5),a5=smp(v-vec2(px*7.,0.)),a6=smp(v+vec2(0.,.012)),a7=smp(v-vec2(0.,.012));
@@ -68,7 +71,7 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   c+=grain*an*(.07+.08*dk)+(h(vec2(ln,fr+5.))-.5)*.014*an;
   float st=h(vec2(floor(u.x*70.+h(vec2(ln,fr))*70.),ln+fr*7.)); c=mix(c,vec3(n),clamp((.02*an+b*b*.95)*.62,0.,.9)); c+=smoothstep(1.-b*b*.12-.0011*an,1.,st)*(b*.8+.16*an);
   c*=1.-(.03+.03*an)*(.5-.5*sin(u.y*262.*6.2832));
-  vec4 o=texture2D(osd,vec2(u.x+wob*.6,fract(u.y+roll))); c=mix(c,o.rgb*(.94+grain*.14*an),o.a*osdA); // the overlay goes through the same transmitter
+  vec4 o=texture2D(osd,vec2(u.x+wob*.3,fract(u.y+roll))); c=mix(c,o.rgb*(.94+grain*.14*an),o.a*osdA); // the overlay goes through the same transmitter
  } else if(mode==1){
   float bs=40.; vec2 g=floor(u*vec2(bs*dim.x/dim.y,bs)); float k=h(g+floor(time*9.)*3.1), bad=step(k,smoothstep(.55,.02,q)*.95); vec2 w=v; if(bad>0.){ float m=mix(120.,26.,b); vec2 mm=vec2(m*dim.x/dim.y,m); w=(floor(v*mm)+.5)/mm+(h(g+7.)-.5)*.05*b; } vec2 e=1.3/res;
   vec3 c0=smp(w), l=(smp(w+vec2(e.x,0.)+mv)+smp(w-vec2(e.x,0.)-mv)+smp(w+vec2(0.,e.y))+smp(w-vec2(0.,e.y)))*.25; float yl=(Y*l).x, y0=(Y*c0).x; float yy=mix(y0,yl,.45); // compression: fine low contrast detail is lost, colour is coarse
@@ -162,6 +165,8 @@ const P = new T.Vector3(),
   F = new T.Vector3(),
   Q = new T.Quaternion(),
   I = new T.Quaternion();
+const STATE = /^(PAYLOAD|GRENADES \d$|ALTITUDE)/;
+const EDGE = 'rgba(0,0,0,.88)';
 // On screen display drawn like a flight controller overlay.
 export class Osd {
   constructor() {
@@ -174,6 +179,9 @@ export class Osd {
     this.t.generateMipmaps = false;
     this.t.minFilter = T.LinearFilter;
     this.k = 0;
+    this.box = []; // every text on it now: x0, x1, y0, y1 in heights of the picture. The markers keep clear of them (opshud.js)
+    this.g.font = `700 100px ${FONT.osd}`;
+    this.cw = this.g.measureText('0').width / 100; // all letters are equally wide
   }
   aspect(a) {
     const w = Math.round(500 * a);
@@ -184,14 +192,30 @@ export class Osd {
   }
   text(s, x, y, a = 'left', z = 19) {
     const g = this.g;
-    g.font = `700 ${z}px "SF Mono",Menlo,Consolas,monospace`;
+    this.keep(s, x, y, a, z);
+    g.font = `700 ${z}px ${FONT.osd}`;
     g.textAlign = a;
     g.lineJoin = 'round';
-    g.lineWidth = 4;
-    g.strokeStyle = 'rgba(0,0,0,.85)';
+    g.lineWidth = z > 16 ? 4.2 : 3.6;
+    g.strokeStyle = EDGE;
     g.strokeText(s, x, y);
-    g.fillStyle = '#fff';
+    g.fillStyle = C.osd;
     g.fillText(s, x, y);
+  }
+  keep(s, x, y, a, z) {
+    const w = String(s).length * z * this.cw,
+      l = a === 'left' ? x : a === 'right' ? x - w : x - w / 2;
+    this.box.push([(l - 2) / 500, (l + w + 2) / 500, (y - z * 0.8) / 500, (y + z * 0.24) / 500]);
+  }
+  // a shape in white with the same black edge as the letters
+  shape(w = 3) {
+    const g = this.g;
+    g.lineJoin = 'round';
+    g.lineWidth = w;
+    g.strokeStyle = EDGE;
+    g.stroke();
+    g.fillStyle = C.osd;
+    g.fill();
   }
   draw(dt, o) {
     this.k -= dt;
@@ -201,6 +225,7 @@ export class Osd {
       W = this.c.width,
       H = 500;
     g.clearRect(0, 0, W, H);
+    this.box.length = 0;
     if (!o) {
       this.t.needsUpdate = true;
       return;
@@ -216,7 +241,8 @@ export class Osd {
     this.text(Math.round(q.speed * 3.6) + ' km/h', L, H / 2 + 6);
     this.text(o.alt.toFixed(0) + ' m', Rr, H / 2 + 6, 'right');
     const cell = q.vbat / q.f.cells;
-    if (cell > 3.45 || bl) this.text(q.vbat.toFixed(1) + 'V  ' + cell.toFixed(2), L, H - 62);
+    const volt = q.vbat.toFixed(1) + 'V  ' + cell.toFixed(2);
+    cell > 3.45 || bl ? this.text(volt, L, H - 62) : this.keep(volt, L, H - 62, 'left', 19);
     this.text(q.amps.toFixed(0).padStart(3) + 'A  ' + (q.used * 1000).toFixed(0) + ' mAh', L, H - 40, 'left', 15);
     this.text(Math.round(o.thr * 100) + '%', Rr, H - 40, 'right');
     this.text(Math.round(o.home) + ' m', W / 2, 46, 'center', 16);
@@ -229,11 +255,7 @@ export class Osd {
     g.lineTo(0, 4);
     g.lineTo(-7, 8);
     g.closePath();
-    g.lineWidth = 3;
-    g.strokeStyle = '#000';
-    g.stroke();
-    g.fillStyle = '#fff';
-    g.fill();
+    this.shape();
     g.restore();
     // nine points follow the horizon
     g.save();
@@ -245,41 +267,38 @@ export class Osd {
     const hy = o.hz.off * Math.hypot(W, H) * 0.5;
     for (let i = -4; i <= 4; i++) {
       g.beginPath();
-      g.arc(i * 19, hy, 2.6, 0, 7);
-      g.lineWidth = 3;
-      g.strokeStyle = 'rgba(20,24,16,.85)';
-      g.stroke();
-      g.fillStyle = '#e9e4cf';
-      g.fill();
+      g.arc(i * 21, hy, 2.9, 0, 7);
+      this.shape();
     }
     g.restore();
-    // aiming cross: four short strokes and a dot
+    // the sight: four strokes, open in the middle where the target is
+    g.lineCap = 'round';
     for (const [w, s] of [
-      [5.5, 'rgba(255,255,255,.55)'],
-      [3.4, '#10180c'],
+      [6, EDGE],
+      [2.6, C.osd],
     ]) {
       g.lineWidth = w;
       g.strokeStyle = s;
-      g.lineCap = 'round';
       g.beginPath();
       for (const x of [-1, 1])
         for (const y of [-1, 1]) {
-          g.moveTo(W / 2 + x * 6, H / 2 + y * 4.5);
-          g.lineTo(W / 2 + x * 13, H / 2 + y * 9.5);
+          g.moveTo(W / 2 + x * 9, H / 2 + y * 5.5);
+          g.lineTo(W / 2 + x * 22, H / 2 + y * 13);
         }
-      g.moveTo(W / 2, H / 2);
-      g.lineTo(W / 2 + 0.1, H / 2);
       g.stroke();
     }
     g.lineCap = 'butt';
     if (o.extra) o.extra(this);
+    // Warnings, one under the other. What is only a state shares a line when there are many, so that they never reach the sight.
+    // A blinking one keeps its place while it is dark.
+    let l = o.warn;
+    if (l.length > 4) {
+      const n = l.filter((w) => STATE.test(w[0]));
+      l = [...(n.length ? [[n.map((w) => w[0]).join('  '), 0]] : n), ...l.filter((w) => !n.includes(w))].slice(-5);
+    }
     let y = H - 118;
-    for (const w of o.warn) {
-      if (w[1] && !bl) {
-        y -= 24;
-        continue;
-      }
-      this.text(w[0], W / 2, y, 'center', 20);
+    for (const w of l) {
+      w[1] && !bl ? this.keep(w[0], W / 2, y, 'center', 20) : this.text(w[0], W / 2, y, 'center', 20);
       y -= 24;
     }
     this.t.needsUpdate = true;

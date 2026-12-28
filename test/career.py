@@ -56,6 +56,12 @@ with sync_playwright() as p:
         pk={'convoy':"(m,v)=>v.find(x=>x.type==='truck')",'jammer':"(m,v)=>v.find(x=>x.type==='jammer')||v.find(x=>x.type==='tank')",'ruins':"m=>m.find(x=>x.floor!==undefined)"}.get(m,"m=>m[(Math.random()*m.length)|0]")
         g.evaluate(f"play('{m}',{{miss:{3 if i%3==0 else 2},pick:{pk}}})");n=g.evaluate("G.career.news");got.append(len(n['got']));print('   ',i+1,m,'vunnet' if g.evaluate("G.result.win") else 'tapt','+%d'%n['xp'],'nivå',n['level'],', '.join(n['got']))
     ok('noe nytt etter nesten hvert oppdrag den første timen',got[0]>0 and sum(x>0 for x in got[:10])>=8,got)
+    # ---- the report says what happened to the last drone, and the curve belongs to that flight ----
+    for n,js,want,lost in [('skutt ned',"G.lose('shot')",'Shot down at',0),('traff bakken',"G.loadLive=false;G.lose('crash')",'Crashed at',0),('tre',"G.lose('tree')",'Flew into a tree at',0),('levert',"const m=G.units.men.find(m=>m.alive&&!m.own);G.q.p=[m.x,m.y+1,m.z];G.loadLive=true;G.lose('crash')",'Delivered on target at',0),('traff ingen',"G.q.p=[500,G.world.height(500,500)+1,500];G.loadLive=true;G.lose('crash')",'hit nobody',0),
+      ('mistet signalet',"G.link.db=-90;for(let i=0;i<120;i++)G.link.update(1/60,G.q.p,G.base,[]);G.t+=2;G.lose('crash')",'Lost ',1),('lever fortsatt',"0",'still flying',0)]:
+        r=g.evaluate("js=>{G.start('storm');G.set.danger=0;const p=G.q.p.slice();p[1]+=25;for(let i=0;i<360;i++){G.q.p=p.slice();G.q.v=[0,0,-1];step()}(0,eval)('(()=>{'+js+'})()');const t=G.t;G.end(false,'Prøve.');ui.debrief();const s=document.querySelector('#d-sig');const o=[s.hidden?'':s.innerText.trim(),s.querySelectorAll('path').length,t];G.toMenu();return o}",js)
+        ok('rapporten sier: '+n,want in r[0] and r[1]==2+lost,r)
+    r=g.evaluate("(()=>{const L=G.link,b={x:0,z:478};L.reset();for(let i=0;i<60*900;i++)L.update(1/60,[0,60,300],b,[]);const f=L.flight();L.reset();return [f.v.length,L.trace.every,L.flight().v.length,Math.min(...f.v)>.3]})()");ok('et langt fly får plass i samme minne, og neste drone begynner på nytt',80<=r[0]<=160 and r[1]==.25 and r[2]==0 and r[3],r)
     # ---- reload, and a new version of the file with another name in another folder ----
     g.evaluate("G.career.choose('strike','paint','olive');G.career.choose('strike','batt','light');0");lv=g.evaluate("G.career.level");x=g.evaluate("G.career.r.xp")
     g.reload();g.wait_for_function('window.ready');ok('overlever omlasting',g.evaluate("G.career.r.xp")==x and g.evaluate("G.career.build('strike').paint+G.career.build('strike').batt")=='olivelight')
@@ -82,7 +88,7 @@ with sync_playwright() as p:
     # ---- keyboard ----
     g.evaluate("G.career.wipe();ui.show('menu')");g.focus('#m-sh');g.keyboard.press('Enter');ok('Enter åpner verkstedet',g.evaluate("ui.cur")=='shop')
     g.keyboard.press('ArrowDown');a=g.evaluate("document.activeElement.dataset.i");g.keyboard.press('ArrowRight');c=g.evaluate("document.activeElement.dataset.i");g.keyboard.press('ArrowDown');e=g.evaluate("document.activeElement.dataset.i");ok('piltaster flytter mellom valg og rader',a and c and a!=c and e and e.split('.')[0]!=c.split('.')[0],[a,c,e])
-    o=g.evaluate("getComputedStyle(document.activeElement).outlineWidth+' '+getComputedStyle(document.activeElement).outlineStyle");ok('synlig fokus','2px' in o and 'none' not in o,o)
+    o=g.evaluate("getComputedStyle(document.activeElement).outlineWidth+' '+getComputedStyle(document.activeElement).outlineStyle");ok('synlig fokus','3px' in o and 'none' not in o,o)
     g.keyboard.press('ArrowRight');g.keyboard.press('Enter');ok('låst del kan ikke monteres, men forklares',g.evaluate("G.career.build(G.pages.id).prop")=='std' and 'level' in g.evaluate("document.activeElement.closest('.sl').querySelector('p').textContent"),g.evaluate("document.activeElement.closest('.sl').querySelector('p').textContent"))
     g.evaluate("G.career.r.xp=20000;G.pages.shop();0");g.evaluate("document.querySelector('[data-i=\"motor.quick\"]').focus()");g.keyboard.press('Enter');ok('Enter monterer',g.evaluate("G.career.build(G.pages.id).motor==='quick'&&document.activeElement.dataset.i==='motor.quick'"))
     g.keyboard.press('Escape');ok('Esc går tilbake',g.evaluate("ui.cur")=='menu')
