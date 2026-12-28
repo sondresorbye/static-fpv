@@ -2,7 +2,7 @@
 
 This is the script and the direction. The code is in `src/campaign.js` (the framework) and `src/story/` (the missions). Everything that is said over the radio is in `src/lines.js`. How to make a new mission: the comment at the top of `src/campaign.js` explains the building blocks, and `src/story/tur.js` is a complete example.
 
-Missions 1 and 2 are described here the way they play in the game. Missions 3 to 5 are not made yet: what is written about them is the plan. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
+Missions 1, 2 and 3 are described here the way they play in the game. What is written about the others is the plan. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
 
 ## What the player should be left with
 You are the pilot, call sign **Magpie**. You never meet the people you help, you hear them and see them from above. The squad is nine. The squad leader has promised that all nine will get home. After every mission you know how many they are.
@@ -41,7 +41,7 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **6. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 5.)
 
-What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, and which position the squad held at daybreak. The number of vehicles in mission 2 is worked out from mission 1.
+What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, how many of the messengers were stopped, and whether the map of Tarn got home. The number of vehicles in mission 2 is worked out from mission 1.
 
 ---
 
@@ -116,3 +116,37 @@ If you do not point in time, Odell does it for you.
 If it goes badly: Joss is taken, and from then on Odell has to listen in his place, and she is worse at telling where the sounds are. If too many get in, the squad pulls back to the second position, and the assault is met from there. If they hold it, they go back and take the trench in the morning. If that one falls too, you are back at the checkpoint. The same happens if the last tank gets all the way through.
 
 Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and whoever is standing where the pressure is greatest. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
+
+## 3. Under the Canopy
+
+Midday, day 12. The sun is almost straight up and comes down through the crowns in spots. Four to five minutes. The wood is the one in the south-west, on our side. Its three ways and the brook are in `src/woodway.js`, the mission is `src/story/canopy.js`, id `kroner`.
+
+### First draft, and what was wrong with it
+Three motorcycles ride through a wood. Catch one, catch the next, catch the last. A hunter drone in between. A map at the end.
+
+Criticism, as a picky player:
+- *It is the same motorcycle three times.* **New:** each rider has one idea. The first rides for his life on the open forest road. The second has switched off his engine and sits still, and I have to find him before he starts, and then he goes where I do not want to go: a footpath between the trunks and over a brook. The third does not run from me, he runs to his friends, and their guns are what I have to get around.
+- *I fly straight at him and hit him.* **New:** he hears me. When I come close he looks over his shoulder, and then he swerves or brakes so hard that I shoot past. The look comes first, every time. Learn it, and you hit him in the moment after.
+- *I do not know how long I have.* **New:** the wood ends. There is a mark on the edge, meters and seconds on the screen, and it gets lighter between the trunks the closer we are.
+- *What happens if he gets away? He is gone, and that is all.* **New:** what he carried arrives. The first has drawn where our guns are: then more of them wait for me at the brook. The second has seen how I fly: then the hunter comes back during the last chase. The third has the map. One can get home. Two, and the mission is lost.
+- *I am always the one who hunts.* **New:** in the middle something comes down through the crowns after me. It is faster than I am and turns badly. I have to fly the way they ride: low, close to the trunks, hard bends.
+- *The map is something they talk about.* **New:** the bag flies off in the crash. The observer goes down to it and I read it myself: streets, crosses, and a ring around one block.
+- *What would I tell a friend?* That I got rid of the thing behind me by flying like the ones I was hunting.
+
+### Beat by beat
+| Time | Beat | You see | You hear | You do | Feeling |
+|---|---|---|---|---|---|
+| 0:00 | **The forest road** (checkpoint) | 60 km/h under the crowns, two meters above a pale road. A motorcycle in its own dust, sixty meters ahead, leaning into the bend | Odell: there, on the forest road. Tully: are those motorcycles? Odell: three. They've been behind us since before the fog | Chase | Already under way |
+| 0:08 | | The rider turns his head. Brake light. He swerves | Hollis: do they shoot? Odell: no. They draw. Hollis: then none of them gets out of that wood | Read him | A person, not a target |
+| 0:30 | | Lighter between the trunks. The edge | Odell: two hundred meters to the edge | Now | Pressure |
+| 0:45 | **The one who sits still** (checkpoint) | A quiet wood. Spots of sun. Somewhere a motorcycle against a tree | No engine. Birds. Joss: a hot engine ticks. I can hear it | Fly slowly, look | Holds its breath |
+| 1:05 | | He kicks it to life and is gone between the trunks | Odell: there he goes. On the footpath | A chase through dense trunks | Speed |
+| 1:25 | | The brook. He takes off from the bank | Odell: there's a brook. He'll have to jump it | Take him in the air, or after | The jump |
+| 2:00 | **The hunter** (checkpoint) | A red light above the crowns, and then it comes down | Odell: something's up over the crowns, and it isn't ours. Bram: it's faster than you, and it turns like a barn. Go where the motorcycles go | Shake it off between the trunks. Then the next one | **You are the one who is hunted** |
+| 2:40 | **The brook** (checkpoint) | The third rider, the fastest, down an old logging track. A bridge of planks, sandbags, a machine gun | Odell: he's got friends where the track crosses the brook. Don't follow him through there | Around, or low along the brook, and meet him on the other side | Your own way |
+| 3:10 | | He is past them. The last two hundred meters | Odell: now he's alone | The last chance | **The peak** |
+| 3:35 | **The map** | The bag on the ground. A map has come out of it. The observer goes closer and closer | Hollis: what is it? Odell: a map. It isn't of us. It's Tarn, every street. Somebody's put a ring around one of the blocks. Tully: which one? Odell: number nine. Tully: that's where we're sleeping tonight | Read it yourself | **It lands.** Onwards |
+
+If it goes badly: a lost drone costs meters. The next one comes in behind him, further back each time, and he does not wait. One who reaches the edge is gone. If the first gets away, there is a second machine gun behind the brook. If the second gets away, or the hunter is not shaken off, a hunter is in the air during the last chase. If the third gets away with one half of the map, the other half lies by the last one who fell, and the others know when the squad gets there. When two have got away, the mission is lost, and you can go on from the last checkpoint.
+
+What is passed on: how many of the three were stopped (`facts.canopy`, 3 or 2), and whether the map got home so that they are waiting in Tarn (`facts.tarn`, 1 if it did). Joss listens in this mission if he got in at daybreak. If not, Odell has to do it, and what she says about where the engine ticks is less exact.

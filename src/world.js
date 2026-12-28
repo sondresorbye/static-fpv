@@ -4,6 +4,7 @@ import { clamp, lerp, smooth, rng, noise, fbm, Geo, matte, sharedNoise } from '.
 import { groundDetail, groundShader, farShader, cloudU, cloudScene, SkyBake, SKY_LOW } from './look.js';
 import { Veg, hash2 } from './veg.js';
 import { POSTS } from './frontpos.js';
+import { WAYS, BROOK, brookAt, wayClear } from './woodway.js';
 import { RUIN_FLATS, ruinClear, paintRuins, buildRuins } from './ruins.js';
 export const S = 2400,
   HALF = S / 2;
@@ -55,7 +56,7 @@ const base = (x, z) => {
     const d = Math.sqrt(dx * dx + dz * dz);
     if (d < m) h = lerp(h, f.h + (fbm(x * 0.03, z * 0.03, 2) - 0.37) * 0.9, 1 - smooth(f.r * 0.75, f.r * 1.7, d));
   }
-  return h;
+  return h - brookAt(x, z);
 };
 
 const CELL = 16,
@@ -459,6 +460,15 @@ export class World {
       }
     wg.putImageData(wi, 0, 0);
     g.drawImage(wc, 0, 0, N, N);
+    // the ways through the wood, painted on top of the litter, see woodway.js
+    for (const [w, b] of [[WAYS.road, 1], [WAYS.ride, 0.8], [WAYS.path, 0.5]]) {
+      st(w.line, w.w * 1.5, `rgba(112,94,68,${0.5 * b})`);
+      st(w.line, w.w * 0.75, `rgba(150,128,96,${0.75 * b})`);
+      churn(w.line, w.w * 0.8, 0.3 * b);
+    }
+    st(BROOK, 6, 'rgba(48,42,30,.7)');
+    st(BROOK, 2.6, 'rgba(28,30,24,.8)');
+    churn(BROOK, 4, 0.5);
     const im = g.getImageData(0, 0, N, N),
       d = im.data,
       md = mg.getImageData(0, 0, N, N).data;
@@ -631,7 +641,8 @@ export class World {
           mark(p[0] + e, p[1] + e);
           mark(p[0] - e, p[1] + e);
         }
-    const dens = {};
+    const dens = {},
+      wet = new Set(BROOK.flatMap((p) => [-3, 3].flatMap((e) => [-3, 3].map((f) => Math.floor((p[0] + e + HALF) / w) + '_' + Math.floor((p[1] + f + HALF) / w)))));
     for (const c of this.craters) {
       const k = Math.floor((c.x + HALF) / w) + '_' + Math.floor((c.z + HALF) / w);
       dens[k] = (dens[k] || 0) + c.r;
@@ -658,7 +669,7 @@ export class World {
             const k = i + '_' + j,
               x = -HALF + i * w,
               z = -HALF + j * w,
-              n = busy.has(k) ? 88 : dens[k] > 7 ? 48 : dens[k] ? 34 : 18,
+              n = busy.has(k) ? 88 : wet.has(k) ? 56 : dens[k] > 7 ? 48 : dens[k] ? 34 : 18,
               simple = chunk(x, z, 18);
             all.push(simple);
             if (n === 18) {
@@ -707,14 +718,14 @@ export class World {
   plants() {
     const R = this.R,
       veg = (this.veg = new Veg(this)),
-      put = (k, x, z, s, belt = -1) => {
+      put = (k, x, z, s, belt = -1, R = this.R) => {
         if (Math.abs(x) > HALF - 5 || Math.abs(z) > HALF - 5 || Math.abs(x - roadX(z)) < 7 || Math.abs(z - crossZ(x)) < 6) return;
         for (const f of FLAT) if (!f.clear && Math.hypot(x - f.x, z - f.z) < f.r * (f.r > 200 ? 0.05 : 0.8)) return;
         for (const t of this.feat.get(x, z) || []) if (t.trench && k !== 4) return;
         const y = this.height(x, z);
         s = [8 + R() * 5.5, 7 + R() * 4, 1.4 + R() * 1.8, 10 + R() * 8, 5 + R() * 4.5][k];
         const an = R() * 6.28;
-        if (ruinClear(x, z) || this.post(x, z, k === 2 ? 2.5 : 4) || Math.hypot(x - GATEWAY.x, z - GATEWAY.z) < GATEWAY.r) return; // after the random numbers, so the rest of the map keeps its trees and houses
+        if (ruinClear(x, z) || this.post(x, z, k === 2 ? 2.5 : 4) || Math.hypot(x - GATEWAY.x, z - GATEWAY.z) < GATEWAY.r || wayClear(x, z, k === 2 ? 0.8 : 0)) return; // after the random numbers, so the rest of the map keeps its trees and houses
         this.treeCount++;
         const wood = woodAt(x, z) > 0.3 || Math.hypot(x - WOODS[1].x, z - WOODS[1].z) < WOODS[1].r ? WOODS.reduce((b, w, i) => (Math.hypot(x - w.x, z - w.z) / w.r < Math.hypot(x - WOODS[b].x, z - WOODS[b].z) / WOODS[b].r ? i : b), 0) : -1;
         // the big wood is flown at head height: low growth stays under 0.9 m
@@ -724,7 +735,7 @@ export class World {
         if (k !== 2) this.trunks.add({ x, z, y, ...t, k }, x, z, Math.max(t.cr, t.r) + 1 + s * 0.05);
       };
     this.treeCount = 0;
-    veg.setFields(this.drawn, { S, sites: FLAT, woodAt, roadX, crossZ, ruinClear });
+    veg.setFields(this.drawn, { S, sites: FLAT, woodAt, roadX, crossZ, ruinClear, wayClear });
     const war = (x, z) => clamp(1.2 - Math.abs(z - 190) / 260, 0, 1) * (Math.abs(x) < 700 ? 1 : 0.2);
     this.belts.forEach(([a, b], bi) => {
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -767,6 +778,24 @@ export class World {
       put(R() < 0.3 ? 2 : R() < 0.5 ? 1 : 0, Math.cos(a) * d, -350 + Math.sin(a) * d, 0);
     }
     for (let i = 0; i < 500; i++) put(R() < 0.7 ? 2 : 4, (R() - 0.5) * 1300, 190 + (R() - 0.5) * 560, 0);
+    // closer trunks along the ways through the south-western wood, with random numbers of their own
+    {
+      const Q = rng(9090);
+      for (const [w, n] of [[WAYS.path, 3.4], [WAYS.ride, 5.5], [WAYS.road, 7]])
+        for (let i = 2; i < w.line.length - 2; i++) {
+          const [ax, az] = w.line[i - 1],
+            [bx, bz] = w.line[i + 1],
+            l = Math.hypot(bx - ax, bz - az);
+          for (const e of [-1, 1]) {
+            const d = e * (w.w + 0.5 + Q() * Q() * 13),
+              x = w.line[i][0] + ((bz - az) / l) * d + (Q() - 0.5) * 3,
+              z = w.line[i][1] - ((bx - ax) / l) * d + (Q() - 0.5) * 3,
+              u = Q();
+            if (Q() * n > 3 || Q() > woodAt(x, z)) continue;
+            put(u < 0.12 ? 2 : u < 0.35 ? 1 : 0, x, z, 0, -1, Q);
+          }
+        }
+    }
     veg.extras(this.terrainGroup.children.at(-1).geometry, WOODS);
     veg.build(this.scene);
   }

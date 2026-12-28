@@ -1644,7 +1644,8 @@ Object.assign(Veg.prototype, {
           yaw = R() * TAU,
           u = R();
         if (noise(x * 0.05, z * 0.05) < 0.33 || !this.free(x, z)) continue;
-        this.add(u < 0.24 ? of('low') : u < 0.26 ? 24 : 21 + (((u - 0.3) * 4.28) | 0), x, w.height(x, z), z, u < 0.24 ? s * 0.5 : s, yaw);
+        const v = u < 0.24 ? of('low') : u < 0.26 ? 24 : 21 + (((u - 0.3) * 4.28) | 0);
+        if (!E.wayClear(x, z, 0.8)) this.add(v, x, w.height(x, z), z, u < 0.24 ? s * 0.5 : s, yaw);
       }
     }
     WOODS.forEach((o, wi) => {
@@ -1657,21 +1658,29 @@ Object.assign(Veg.prototype, {
           u = R(),
           s = R();
         if (R() > E.woodAt(x, z) || !this.free(x, z)) continue;
-        const y = w.height(x, z);
+        const y = w.height(x, z),
+          off = E.wayClear(x, z, u < 0.3 ? 0.6 : 4); // after the random numbers, like the trees
         if (u < 0.3) {
-          const t = this.add(of('stump'), x, y, z, 0.7 + s * 0.5, yaw);
+          const v = of('stump');
+          if (off) continue;
+          const t = this.add(v, x, y, z, 0.7 + s * 0.5, yaw);
           w.trunks.add({ x, z, y, ...t, k: 5 }, x, z, 1);
         } else if (u < 0.55) {
           // a fallen tree, collides along its whole length
           const k = 0.8 + s * 0.35,
-            t = this.add(of('log'), x, y, z, k, yaw),
+            lv = of('log');
+          if (off) continue;
+          const t = this.add(lv, x, y, z, k, yaw),
             v = this.models[this.items[this.items.length - 1].v];
           for (let e = -3.2; e <= 3.2; e += 0.55) {
             const px = x + Math.cos(yaw) * e * k,
               pz = z - Math.sin(yaw) * e * k;
             w.trunks.add({ x: px, z: pz, y: w.height(px, pz), r: 0.2 * k, h: 0.42 * k, lx: 0, lz: 0, cr: 0, cy: 0, ch: 0, k: 5 }, px, pz, 0.6);
           }
-        } else this.add(of('brush'), x, y, z, 0.8 + s * 0.5, yaw);
+        } else {
+          const v = of('brush');
+          if (!off) this.add(v, x, y, z, 0.8 + s * 0.5, yaw);
+        }
       }
     });
     const P = farGeo.attributes.position,
