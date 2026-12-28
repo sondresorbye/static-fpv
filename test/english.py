@@ -20,6 +20,10 @@ ALLOW=[
  (('Kalibrert',),('src/input.js',),'cal.name, saved with the calibration and shown nowhere'),
 ]
 
+# Data in quotes that is not text, and is taken out before the check:
+IMAGE=re.compile(r'data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+') # pictures and sounds written as addresses (src/cards.js)
+def kerning(f,t): return f=='src/brand.js' and len(t)>900 and not re.search(r'\s',t) # KERN, made by brand/tool: one letter for each pair of letters
+
 # ---- what is Norwegian ----
 # Words that are not English words too. Most of them stood in the Norwegian version of this game.
 WORDS=set('''
@@ -143,7 +147,7 @@ def sources():
     out={}
     for f in sorted(glob.glob(ROOT+'/src/**/*.js',recursive=True)):
         n=os.path.relpath(f,ROOT)
-        try: out[n]=literals(open(f,encoding='utf8').read())
+        try: out[n]=[(k,IMAGE.sub('data:',t)) for k,t in literals(open(f,encoding='utf8').read()) if not kerning(n,t)]
         except ValueError as e: out[n]=[];ok(n,False,'cannot be read, '+str(e))
     p=Page();p.feed(open(ROOT+'/src/index.html',encoding='utf8').read());out['src/index.html']=p.out;PAGE.append(p)
     return out
@@ -152,6 +156,10 @@ CATALOGUE='''import {LINES,SPEAKERS} from './src/lines.js';const o=[];for(const 
 for(const [k,s] of Object.entries(SPEAKERS))o.push(['speaker '+k,s.name],['speaker '+k,s.role]);console.log(JSON.stringify([o,Object.keys(LINES)]))'''
 def catalogue(): return json.loads(subprocess.run(['node','--input-type=module','-e',CATALOGUE],cwd=ROOT,capture_output=True,text=True,check=True).stdout)
 
+def ignored(files):
+    """the files that git leaves out, such as the log of the voice tool"""
+    try: return set(subprocess.run(['git','check-ignore','--stdin'],cwd=ROOT,input='\n'.join(files),capture_output=True,text=True).stdout.splitlines())
+    except FileNotFoundError: return set() # no git: everything is read
 def static(SRC):
     from fnmatch import fnmatch
     print('-- static');used=set();n=0;bad0=BAD[0]
@@ -171,8 +179,9 @@ def static(SRC):
         for p,w in faults(t): ok('src/lines.js, line '+i,False,f'[{w}] {show(t,p)}')
     ok('the spoken lines, text and say',BAD[0]==bad0,f'{len(C)} texts')
     bad0=BAD[0];n=0
-    for f in sorted({*(f for d in ('src','test','voice','docs') for f in glob.glob(f'{ROOT}/{d}/**/*',recursive=True)),*glob.glob(ROOT+'/*.md'),*glob.glob(ROOT+'/*.mjs')}):
-        if os.path.isdir(f) or '__pycache__' in f: continue
+    FILES=sorted({*(f for d in ('src','test','voice','docs') for f in glob.glob(f'{ROOT}/{d}/**/*',recursive=True)),*glob.glob(ROOT+'/*.md'),*glob.glob(ROOT+'/*.mjs')});SKIP=ignored(FILES)
+    for f in FILES:
+        if os.path.isdir(f) or f in SKIP or '__pycache__' in f: continue
         try: t=open(f,encoding='utf8').read()
         except UnicodeDecodeError: continue # a sound file
         n+=1;r=os.path.relpath(f,ROOT)
