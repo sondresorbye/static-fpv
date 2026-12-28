@@ -1261,6 +1261,8 @@ vec3 board(vec3 V,out vec3 q){ float az=(atan(V.z,V.x)+iP.w)/6.2831853*8.; az=mo
       this.uW.value.set(0.35 + v * 0.22, w.wind[0] / v, w.wind[2] / v);
     }
     this.near2(p);
+    // small extra pictures (the observer, the camera that looks down) do without grass and weeds
+    for (const o of [this.tuft, this.weeds, this.litter, this.crop]) if (o) this.mute ? (o.visible = false) : o === this.tuft ? (o.visible = true) : o === this.weeds && (o.visible = o.geometry.instanceCount > 0);
     this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     for (const l of L) l[0].length = l[1].length = 0;
     const i0 = Math.floor((p.x - R1) / SLOT),

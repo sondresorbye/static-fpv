@@ -101,6 +101,7 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
       this.aim(this.cam, this.p, this.t);
       this.cam.updateMatrixWorld();
       r.shadowMap.autoUpdate = false;
+      G.world.veg.mute = true;
       const S = G.units.soldiers,
         l = S.lod,
         n = G.nose.visible;
@@ -113,6 +114,7 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
       S.lod = l;
       G.nose.visible = n;
       r.shadowMap.autoUpdate = sh;
+      G.world.veg.mute = false;
     }
     const q = this.rect(innerWidth, innerHeight);
     this.u.expo.value = G.world.exposure;

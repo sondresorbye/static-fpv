@@ -34,7 +34,7 @@ fly.daggry=(S)=>{const b=S.beat.id,q=G.q.p,E=S.foes.filter(a=>a.alive&&!a.m.yiel
  const idle=()=>bot([24+10*Math.sin(S.t*.2),0,q[2]-60],{hold:Math.abs(q[2]-458)<4?99:q[2]<458?99:0,agl:7,dive:0,v:8});
  if(b==='lytteposten'){const L=S.sq.q.lo.a.m,l=E.filter(m=>D2(m,L)>6.6);return l.length?hit(near(l),o):idle()}
  if(b==='stille'||b==='opprop')return idle();
- if(b==='krateret'&&S.nest.alive){if(window.wk!==G.sent){window.wk=G.sent;window.way=SK.direct?[]:[[-60,430],[-112,372]]}const w=way[0];if(w){if(Math.hypot(w[0]-q[0],w[1]-q[2])<15)way.shift();return bot([w[0],0,w[1]],{v:19,agl:6,dive:0})}return hit(S.nest,o)}
+ if(b==='krateret'&&S.nest&&S.nest.alive){if(window.wk!==G.sent){window.wk=G.sent;window.way=SK.direct?[]:[[-60,430],[-112,372]]}const w=way[0];if(w){if(Math.hypot(w[0]-q[0],w[1]-q[2])<15)way.shift();return bot([w[0],0,w[1]],{v:19,agl:6,dive:0})}return hit(S.nest,o)}
  if(b==='lettingen'){const l=V.filter(v=>/tank|ifv/.test(v.type));const U=G.ops.support;if(U.stock.arty&&!SK.over){window.k3=(window.k3||0)+1;G.input.keys.Digit3=k3%90>10&&k3%90<60;if(k3%90===11)G.input.edge.Digit3=1}else G.input.keys.Digit3=false;return S.cease?idle():l.length?hit(near(l),{...o,dive:40}):idle()}
  const h=V.filter(v=>v.v>0||v.type==='ifv'||v.type==='tank'),l=h.length?h:E;return l.length?hit(near(l),o):idle()};
 window.go1=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S)}else P.axes=[0,0,-.2,0,0,0,0,0];step()};

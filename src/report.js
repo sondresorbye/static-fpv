@@ -16,7 +16,10 @@ export function settle(G, win) {
     rows = [];
   if (S.man[0]) rows.push(['Soldater', S.man[0], S.man[1]]);
   if (S.veh[0]) rows.push(['Kjøretøy', S.veh[0], S.veh[1]]);
-  for (const b in BONUS) if (S.bonus[b]) rows.push([BONUS[b][0], S.bonus[b][0], S.bonus[b][1]]);
+  const B = Object.keys(S.bonus);
+  // a long battle gives many kinds: they become one line, so the report stays on one page
+  if (G.m.own && B.length) rows.push(['Særlig gode treff', B.reduce((s, b) => s + S.bonus[b][0], 0), B.reduce((s, b) => s + S.bonus[b][1], 0)]);
+  else for (const b in BONUS) if (S.bonus[b]) rows.push([BONUS[b][0], S.bonus[b][0], S.bonus[b][1]]);
   if (S.near[0]) rows.push(['Prosjektiler tett forbi', S.near[0], S.near[1]]);
   if (S.dodge[0]) rows.push(['Unnamanøvrer', S.dodge[0], S.dodge[1]]);
   if (S.own) rows.push(['Egne truffet', S.own, -100 * S.own]);

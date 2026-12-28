@@ -23,7 +23,7 @@ export const BONUS = {
 };
 export const combat = (id, m) => m.ops ?? COMBAT.includes(id);
 // The quick missions use more drones at high tempo, since the next one is always on its way.
-export const supply = (id, m, tempo) => (tempo !== 'real' && m.quick && combat(id, m) ? Math.ceil(m.drones * 1.4) : m.drones);
+export const supply = (id, m, tempo) => (tempo !== 'real' && m.quick && combat(id, m) ? m.fast ?? Math.ceil(m.drones * 1.25) : m.drones);
 const NEARMISS = { bullet: 5, missile: 40, hunter: 25 },
   DODGE = { bullet: 10, missile: 100, hunter: 75 };
 export class Ops {
@@ -42,7 +42,7 @@ export class Ops {
     });
     b.on('lost', (e) => this.gone(e));
     b.on('nearmiss', (e) => {
-      const n = NEARMISS[e.kind] || 0;
+      const n = this.st.near[1] < 500 ? NEARMISS[e.kind] || 0 : 0; // flying where they shoot is not a way to earn points
       this.st.near[0]++;
       this.st.near[1] += n;
       G.score += n;

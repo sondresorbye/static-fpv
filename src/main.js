@@ -831,7 +831,7 @@ class Game {
         home: this.home,
         homeA: b - a,
         thr: this.thr || 0,
-        warn: W,
+        warn: ((this.warnN = W.length), W), // the markers keep clear of them
         hz: horizon(this.cam, diag),
         extra: L ? null : (o) => this.threats.osd(o),
       });
@@ -1032,7 +1032,7 @@ const ui = {
     G.pages.report();
     G.camp.report();
     this.show('debrief');
-    this.next().focus();
+    this.next().focus({ preventScroll: true });
     this.dsw = null;
   },
   tick(dt) {

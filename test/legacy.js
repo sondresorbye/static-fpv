@@ -30,6 +30,7 @@
     bombers: 6, // machine guns and missiles take some of them
     frame: 'strike',
     drones: 16,
+    fast: 18,
     quick: true,
     base: front(20),
     calm: { x: 20, z: 280, r: 210 },
@@ -44,7 +45,8 @@
       G.sq = 0;
       G.next = 0.5;
       G.all = [];
-      G.tot = 28;
+      G.waves = G.set.tempo === 'real' ? 7 : 8; // with the next drone always in the air there are more of them, and closer together
+      G.tot = G.waves * 4;
       G.gone = 0;
       G.obj = [
         ['Stoppet', () => G.all.filter((m) => !m.alive).length + ' av ' + G.tot],
@@ -54,12 +56,13 @@
     tick(G, dt) {
       G.next -= dt;
       const left = G.all.filter((m) => m.alive && !m.gone).length;
-      const gap = G.frame === 'bomber' ? 38 : 17; // the grenade drone has to go home in between
-      if (G.sq < 7 && (G.next < 0 || (left === 0 && G.next < gap - 4))) {
+      const real = G.set.tempo === 'real',
+        gap = G.frame === 'bomber' ? (real ? 40 : 32) : real ? 22 : 14; // the grenade drone has to go home in between
+      if (G.sq < G.waves && (G.next < 0 || (left === 0 && G.next < gap - 4))) {
         G.next = gap;
         const R = G.R,
           x = 20 + (R() - 0.5) * 170,
-          z = (gap > 17 ? 140 : 165) + R() * 30;
+          z = (G.frame === 'bomber' ? 140 : 165) + R() * 30;
         let lead;
         const gx = (R() - 0.5) * 20;
         for (let i = 0; i < 4; i++) {
@@ -85,7 +88,7 @@
     check(G) {
       if (G.gone >= 8) return 'Åtte soldater kom gjennom til skyttergraven.';
       if (G.ownLost >= 4) return 'Du traff for mange av våre egne.';
-      return G.sq >= 7 && G.all.every((m) => !m.alive || m.gone) ? 'win' : null;
+      return G.sq >= G.waves && G.all.every((m) => !m.alive || m.gone) ? 'win' : null;
     },
   };
 })();
