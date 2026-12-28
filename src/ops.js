@@ -244,12 +244,17 @@ export class Ops {
     } else if (V.hit === 'own') {
       play(G.snd, 'own', 0, 0.03);
       if (!e.own) R.say(R.pick('own')); // otherwise it is said already, in tally()
-    } else if (V.hit === 'lost') R.say([R.pick(V.why), ...(this.fast && G.left > 0 && e.why !== 'reset' ? [R.pick('next')] : [])], { wait: 0.12 });
+    } else if (V.hit === 'lost') R.say([V.why === 'link' ? this.link() : R.pick(V.why), ...(this.fast && G.left > 0 && e.why !== 'reset' ? [R.pick('next')] : [])], { wait: 0.12 });
     else if (!e.hit) {
       // something that is no soldier and no vehicle, like a fuel tank
       play(G.snd, 'vehicle', 0, 0.03);
       R.say(R.pick('hit'));
     }
+  }
+  // The link is gone. Range is only blamed when it was the range, as in the picture.
+  link() {
+    const l = pool('link').filter((id) => (this.G.link.goneBy || 'far') === 'far' || !/range/i.test(LINES[id].text));
+    return l[(Math.random() * l.length) | 0];
   }
   // Damaged and not destroyed. No line about moving when it stands still.
   hurt(u, zone) {

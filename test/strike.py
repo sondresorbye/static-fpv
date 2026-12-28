@@ -177,6 +177,7 @@ def flash(p):
         b.close()
 def sound(p):
     b,g=page(p,480,300,init=MOCK)
+    r=g.evaluate("['jam','hill','wood','far'].map(k=>{const L=G.link;L.goneBy=k;const s=new Set();for(let i=0;i<60;i++)s.add(G.ops.link());return [k,[...s].sort().join()]})");ok('the radio blames the range only when it was the range',all(('link.3' in v)==(k=='far') and 'link.1' in v for k,v in r),r)
     r=g.evaluate("""(async()=>{const S=await window.HS(),o={};for(const k of ['man','vehicle','hurt','miss','own','lost']){const X=new OfflineAudioContext(1,44100*.7,44100);S[k](X,X.destination,.01,3);const d=(await X.startRendering()).getChannelData(0);let pk=0,e=0,hi=0;for(let i=1;i<d.length;i++){pk=Math.max(pk,Math.abs(d[i]));e+=d[i]*d[i];hi+=(d[i]-d[i-1])**2}o[k]=[+pk.toFixed(2),+Math.sqrt(e/d.length).toFixed(3),+(hi/e).toFixed(3)]}return o})()""")
     ok('own sounds: peak, rms, brightness',all(.1<v[0]<1.6 for v in r.values()),r);b.close()
 PARTS={'ends':ends,'skip':skip,'grenade':grenade,'real':real,'story':story,'angle':angle,'save':save,'flash':flash,'sound':sound,'look':look}
