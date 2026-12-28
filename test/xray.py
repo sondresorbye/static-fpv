@@ -87,7 +87,7 @@ def film(p,sec=11.5,name='intro'):
     import base64,subprocess,shutil
     D=OUT+name+'/';shutil.rmtree(D,ignore_errors=True);os.makedirs(D)
     b,g=page(p,960,540,init=MOCK+AUDIO);g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(NEXT);g.evaluate(skill('blokk','good')+";window.step=()=>{};window.pilot=go1;0")
-    g.evaluate("const st=G.snd.start;G.snd.start=()=>{};G.start('blokk');delete G.snd.start;G.snd.start();0")
+    g.evaluate("const st=G.snd.start;G.snd.start=()=>{};G.start('blokk');delete G.snd.start;G.set.mode='acro';G.snd.start();0")
     n=round(sec*30)
     for i in range(n):g.evaluate("next()");g.screenshot(path=f'{D}{i:04}.png')
     open(D+'s.pcm','wb').write(base64.b64decode(g.evaluate("wav()")));print(n,'pictures',g.evaluate("[G.t,G.q.dead,G.lost&&G.lost.why,G.q.p]"));b.close()
