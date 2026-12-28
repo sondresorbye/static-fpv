@@ -25,7 +25,8 @@ table{border-collapse:collapse;width:100%;font-size:.93rem}th{text-align:left;fo
 @media(max-width:860px){.cols{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){#toast{transition:none}}@media(max-height:940px){.panel{gap:.7rem;padding-top:1.4rem;padding-bottom:1.2rem}h1{font-size:2.9rem}.row{padding:.36rem .2rem}.row b{font-size:1.35rem}.row span{font-size:.9rem;line-height:1.35}#b-map{max-width:23rem}}
 @media(min-width:1000px){#ui[data-at=brief],#ui[data-at=debrief]{background:linear-gradient(90deg,rgba(18,19,14,.95) 0,rgba(18,19,14,.9) 54rem,rgba(18,19,14,.1) 76rem,transparent)}
 #brief:not([hidden]),#debrief:not([hidden]){width:min(64rem,100%);display:grid;grid-template-columns:minmax(0,1fr) 25rem;column-gap:2.2rem;align-content:start}#brief>*,#debrief>*{grid-column:1}
-#brief>#b-map{grid-column:2;grid-row:2/span 14;align-self:start;max-width:none}#debrief>#d-map{grid-column:2;grid-row:2/span 5;align-self:start;max-width:none}#debrief>#d-top{grid-column:2;grid-row:7/span 6;align-self:start}}
+#brief>#b-map{grid-column:2;grid-row:2/span 14;align-self:start;max-width:none}#debrief>#d-map{grid-column:2;grid-row:2/span 5;align-self:start;max-width:none}#debrief>#d-top{grid-column:2;grid-row:7;align-self:start}#debrief>#d-car{grid-column:2;align-self:start}#debrief:has(#d-map:not([hidden]))>#d-car{grid-row:8/span 6}#debrief:not(:has(#d-map:not([hidden])))>#d-car{grid-row:2/span 6;border-top:0}#debrief>#d-rows{grid-row:4/span 7}#debrief>.bar{grid-row:15}.sheet{margin-top:.6rem}.sheet td{padding:.2rem 0}}
+@media(min-width:1000px) and (max-height:745px){#debrief>#d-map{max-width:20.5rem}}
 </style></head><body>
 <canvas id="gl"></canvas>
 <canvas id="nav" style="position:fixed;inset:0;pointer-events:none"></canvas>

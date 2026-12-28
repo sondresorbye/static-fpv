@@ -1056,7 +1056,7 @@ const ui = {
     $('#hud').hidden = true;
     G.pages.report();
     this.show('debrief');
-    $('#d-again').focus();
+    $('#d-again').focus({ preventScroll: true });
     this.dsw = null;
   },
   tick(dt) {

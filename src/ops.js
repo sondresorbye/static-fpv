@@ -42,7 +42,7 @@ export class Ops {
     });
     b.on('lost', (e) => this.gone(e));
     b.on('nearmiss', (e) => {
-      const n = NEARMISS[e.kind] || 0;
+      const n = this.st.near[1] < 500 ? NEARMISS[e.kind] || 0 : 0; // flying where they shoot is not a way to earn points
       this.st.near[0]++;
       this.st.near[1] += n;
       G.score += n;

@@ -603,7 +603,7 @@ void main(){ float fr=floor(time*30.), b=1.-q, ln=floor(u.y*200.); vec2 v=u+vec2
     const at = B.see ? B.see.p : soon ? soon.at : B.hit && B.hit.p;
     if (!at) return;
     this.k -= dt;
-    if (this.k <= 0) {
+    if (this.k <= 0 || !this.at) {
       this.k = 1 / 15;
       const d = Math.max(3, Math.hypot(at[0] - q.p[0], at[1] - q.p[1], at[2] - q.p[2])),
         f = q.rotate(0, 0, -1, []);
@@ -612,15 +612,17 @@ void main(){ float fr=floor(time*30.), b=1.-q, ln=floor(u.y*200.); vec2 v=u+vec2
       c.up.set(f[0], 0.001, f[2]).normalize();
       c.lookAt(...at);
       c.updateProjectionMatrix();
-      const hide = [G.world.veg.tuft, G.world.veg.weeds, B.model, B.nose, ...B.live.filter((l) => l.t < 0.4).map((l) => l.o)].filter((o) => o && o.visible),
+      const hide = [B.model, B.nose, ...B.live.filter((l) => l.t < 0.4).map((l) => l.o)].filter((o) => o && o.visible),
         sh = r.shadowMap.autoUpdate;
       hide.forEach((o) => (o.visible = false));
+      G.world.veg.mute = true;
       r.shadowMap.autoUpdate = false; // the shadows of the main picture will do
       r.setRenderTarget(this.rt);
       r.clear();
       r.render(G.scene, c);
       r.setRenderTarget(null);
       r.shadowMap.autoUpdate = sh;
+      G.world.veg.mute = false;
       hide.forEach((o) => (o.visible = true));
       this.vp = new T.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
       this.at = at;

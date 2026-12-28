@@ -50,7 +50,7 @@ window.whole=(m,kind,tempo,max)=>{const err=[],c0=G.career.r.missions,x0=G.caree
  for(let k=0;k+7<said.length;k++)if(said[k+7]-said[k]<4)spam++;
  if(left)err.push('missil eller jeger fulgte med '+left+' ganger');
  return {err,win:!!(G.result&&G.result.win),why:G.result?G.result.why:'',t:Math.round(G.t),sent:G.sent,men:G.men,hits:G.hits,tap:W,end:G.state,spam,said:said.length,st:G.threats.stat,dodge:G.ops.st.dodge[0],c0,x0,m:G.front?G.front.F.gained():null,q:G.front?[G.front.tally.ok,G.front.tally.no]:null}};
-window.after=(r)=>{const err=[];if(r.end==='end'){if(ui.cur!=='debrief')err.push('ingen rapport: '+ui.cur);const D=document.querySelector('#debrief');if(!/Poeng/.test(D.textContent))err.push('rapport uten poeng');if(document.querySelector('#d-car').hidden)err.push('tjenesten mangler i rapporten');document.querySelector('#d-menu').click()}else G.toMenu();
+window.after=(r)=>{const err=[];if(r.end==='end'){if(ui.cur!=='debrief')err.push('ingen rapport: '+ui.cur);const D=document.querySelector('#debrief');if(!/Poeng/.test(D.textContent))err.push('rapport uten poeng');if(D.scrollHeight>D.clientHeight+1)err.push('rapporten er for høy '+D.scrollHeight);if(document.querySelector('#d-car').hidden)err.push('tjenesten mangler i rapporten');document.querySelector('#d-menu').click()}else G.toMenu();
  if(G.state!=='menu'||ui.cur!=='menu')err.push('ikke i menyen');if(G.career.r.missions!==r.c0+1)err.push('telt '+(G.career.r.missions-r.c0)+' ganger');if(!(G.career.r.xp>r.x0))err.push('ingen erfaring');
  if(G.units.men.length||G.threats.live.length||G.threats.air.m||G.threats.air.h)err.push('noe er igjen etter oppdraget');return err};0
 """
