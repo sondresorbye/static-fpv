@@ -7,9 +7,9 @@ with sync_playwright() as p:
     b,g=page(p,1440,780)
     shot=lambda n,k=3:(g.evaluate(f"for(let i=0;i<{k};i++)G.draw(.3);0"),g.screenshot(path=f'/tmp/career/{n}.png'))
     if 'pages' in what:
-        for w,h in [(1440,780),(1280,720)]:
+        for w,h in [(1440,780),(1280,745)]:
             g.evaluate("localStorage.removeItem('frontlinje.service');G.career.r=(G.career.constructor.unpack,G.career.r);0");g.set_viewport_size({'width':w,'height':h});g.evaluate("G.resize()")
-            g.evaluate("G.career.wipe();const o=ui.missions;0");g.evaluate("window.extra=n=>{const L=[...document.querySelectorAll('.cols')][0];for(let i=0;i<n;i++)L.append(L.lastChild.cloneNode(true))};ui.show('menu');extra(3)");print(w,'11 oppdrag',g.evaluate("[document.querySelector('#menu').scrollHeight,innerHeight]"));shot(f'menu11_{w}',1);g.evaluate("ui.show('menu')");shot(f'menu_{w}',1);print(w,'meny',g.evaluate("[document.querySelector('#menu').scrollHeight,innerHeight]"))
+            g.evaluate("G.career.wipe();const o=ui.missions;0");g.evaluate("ui.show('menu')");shot(f'menu_{w}',1);print(w,'meny',g.evaluate("[document.querySelector('#menu').scrollHeight,innerHeight]"))
             g.evaluate("ui.show('service')");shot(f'service_new_{w}',1);print(w,'tjeneste ny',g.evaluate("[document.querySelector('#service').scrollHeight,innerHeight]"))
             g.evaluate("G.pages.id='strike';ui.show('shop');G.pages.stage.turn=0");shot(f'shop_new_{w}');print(w,'verksted ny',g.evaluate("[document.querySelector('#shop').scrollHeight,innerHeight]"))
             g.evaluate(MAX);g.evaluate("ui.show('service')");shot(f'service_{w}',1);g.evaluate("const o=ui.missions;ui.missions=()=>[...o(),['a',{name:'Frontlinjen'}],['b',{name:'Granat'}],['c',{name:'Tredje'}]];for(const [i] of ui.missions())localStorage.setItem('frontlinje.best.'+i,1234);Object.assign(G.career.r.kinds,{gun:2,crates:1});Object.assign(G.career.r,{requests:4,dodged:33});ui.show('service');ui.missions=o;0");print(w,'tjeneste, alt fylt',g.evaluate("[document.querySelector('#service').scrollHeight,innerHeight]"));shot(f'service_full_{w}',1);print(w,'tjeneste',g.evaluate("[document.querySelector('#service').scrollHeight,innerHeight]"))
