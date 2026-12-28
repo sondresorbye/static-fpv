@@ -24,7 +24,7 @@ import { X0 } from './parts.js';
 import { C, setHead, dress, liveLogo } from './brand.js';
 import { TITLE } from './title.js';
 import { CARDS } from './cards.js';
-import { Campaign } from './campaign.js';
+import { Campaign, tail } from './campaign.js';
 import { keepAwake } from './awake.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
@@ -419,9 +419,10 @@ class Game {
     ui.tick(dt);
     if (this.state !== 'pause') {
       if (this.state === 'menu' && CALM) dt = 0; // a still picture
-      this.artillery(dt);
-      this.world.update(dt, this.cam.position);
-      this.fx.update(dt, this.cam.position);
+      const k = dt * (this.story ? this.story.rate : 1);
+      this.artillery(k);
+      this.world.update(k, this.cam.position);
+      this.fx.update(k, this.cam.position);
     }
     this.draw(dt);
   }
@@ -500,6 +501,7 @@ class Game {
     this.ops.launch.control(c, thr, mode, dt);
   }
   fly(dt) {
+    if (this.story) dt *= this.story.rate; // slow only while a failure is shown, and then nobody flies
     const q = this.q,
       w = this.world;
     this.t += dt;
@@ -866,7 +868,11 @@ class Game {
         extra: L ? null : (o) => this.threats.osd(o),
       });
     }
-    p.render(this.scene, this.cam, diag, curve);
+    const F = this.story && this.story.failed;
+    if (F) diag = F.look(u);
+    if (!F || !F.full) p.render(this.scene, this.cam, diag, curve);
+    if (F) F.draw();
+    else if (this.story && this.story.shut < 1) tail(this, this.story.shut);
     this.view = { diag, curve };
     this.cam.updateMatrixWorld();
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
