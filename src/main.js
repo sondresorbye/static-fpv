@@ -757,7 +757,7 @@ class Game {
       this.lean = null;
       saveSet();
     } else this.lean = v;
-    this.camT = { t: 1.8, s: `CAM ${v}\u00b0` + (want > cap ? ', MOST ON THIS MISSION' : want > 60 ? ', MOST' : '') };
+    this.camT = { t: 1.8, s: `CAM ${v}\u00b0` + (want > cap ? ', MISSION MAX' : want > 60 ? ', MAX' : '') };
   }
   camera(dt) {
     const q = this.q,

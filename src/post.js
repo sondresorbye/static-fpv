@@ -327,12 +327,12 @@ export class Osd {
     }
     if (V.sub) this.text(V.sub, W / 2, y + (lost ? 26 : 34), 'center', 17);
   }
-  // the same for a grenade, small, under the sight
+  // the same for a grenade, small, over the sight: the warnings stand under it
   note(V) {
     const z = 17,
       w = V.title.length * z * this.cw,
       x = this.c.width / 2 - (w + 28) / 2,
-      y = 322;
+      y = 206;
     if (V.hit === 'kill') {
       const g = this.g;
       g.fillStyle = C.osd;

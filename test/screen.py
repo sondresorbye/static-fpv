@@ -45,9 +45,9 @@ if __name__=='__main__':
                 for m,k in SHOW:
                     fly='idle' if m in STORY else 'brain'
                     r=g.evaluate(f"""(()=>{{G.set.tempo='high';G.start('{m}','{k}');window.S={{}};window.job=null;window.TT=null;window.vi=0;for(let i=0;i<60*22&&!(i>60*14&&!G.lost&&G.agl>4);i++){{{fly}();step()}}
-                      G.camT={{t:9,s:'CAM 15\u00b0, MOST ON THIS MISSION'}};G.osd.k=0;const out=new Set();crowd();boxes();extra().forEach(s=>out.add('fly '+s));return [...out]}})()""")
+                      G.camT={{t:9,s:'CAM 15\u00b0, MISSION MAX'}};if(G.frame==='bomber')G.ops.tv.note={{V:{{hit:'miss',title:'MISS, 10 M SHORT'}},t:0}};G.osd.k=0;const out=new Set();crowd();boxes();extra().forEach(s=>out.add('fly '+s));return [...out]}})()""")
                     g.screenshot(path=f'{O}{m}{k}_{w}.png');say(m,k,'',r)
-                    say(m,k,'round',g.evaluate("(()=>{for(let i=0;i<60*20&&(G.lost||G.ops.launch.hold);i++){%s();step()}return round()})()"%fly))
+                    say(m,k,'round',g.evaluate("(()=>{for(let i=0;i<60*20&&(G.lost||G.ops.launch.hold);i++){%s();step()}G.ops.tv.note=null;return round()})()"%fly))
                     if (m!='storm' or k) and m not in ('course','free',*STORY):
                         r=g.evaluate("""(()=>{const out=new Set();if(!G.lost){G.ops.launch.t=99;G.ops.launch.hold='';G.loadLive=true;G.lose('crash')}for(let i=0;i<5;i++)step();if(!G.lost)return ['ikke tapt'];crowd();boxes();extra().forEach(s=>out.add('tapt '+s));return [...out]})()""")
                         g.screenshot(path=f'{O}{m}{k}_tapt_{w}.png');say(m,k,'tapt',r)

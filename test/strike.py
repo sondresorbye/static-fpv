@@ -122,10 +122,10 @@ def angle(p):
     g.evaluate("arena();G.set.tiltfive=30;look(X0,Z0,20,0,8);G.ops.launch.hold='';0")
     r=g.evaluate("(()=>{"+H+"const o=[G.tilt()];tap('ArrowUp');o.push(G.tilt(),G.camT.s);tap('ArrowDown');tap('ArrowDown');o.push(G.tilt());key('ArrowUp',1);n(60);key('ArrowUp',0);const a=G.tilt();n(30);o.push(a,G.tilt());tap('PageUp');o.push(G.tilt());o.push(JSON.parse(localStorage['frontlinje.set']).tiltfive,G.set.tiltseven);n(140);o.push(G.camT);return o})()")
     ok('radio, arrows',r[0]==30 and r[1]==31 and r[2]=='CAM 31°' and r[3]==29 and 36<=r[4]<=42 and r[5]==r[4] and r[6]==r[5]+1 and r[7]==r[6] and r[8]==30 and r[9] is None,r)
-    r=g.evaluate("(()=>{"+H+"G.set.tiltfive=59;tap('PageUp');tap('PageUp');const a=[G.tilt(),G.camT.s];G.set.tiltfive=1;tap('PageDown');tap('PageDown');a.push(G.tilt(),G.camT.s);G.set.tiltfive=30;return a})()");ok('the ends',r==[60,'CAM 60°, MOST',0,'CAM 0°'],r)
+    r=g.evaluate("(()=>{"+H+"G.set.tiltfive=59;tap('PageUp');tap('PageUp');const a=[G.tilt(),G.camT.s];G.set.tiltfive=1;tap('PageDown');tap('PageDown');a.push(G.tilt(),G.camT.s);G.set.tiltfive=30;return a})()");ok('the ends',r==[60,'CAM 60°, MAX',0,'CAM 0°'],r)
     # a mission with a limit under his own angle: it stops, says why, and the saved angle stays as it was
-    r=g.evaluate("(()=>{"+H+"G.m.tilt=15;const o=[G.tilt()];tap('ArrowUp');o.push(G.tilt(),G.camT.s);tap('ArrowDown');o.push(G.tilt(),G.set.tiltfive);G.m.tilt=undefined;o.push(G.tilt());return o})()");ok('a mission with a limit',r==[15,15,'CAM 15°, MOST ON THIS MISSION',14,30,30],r)
-    r=g.evaluate("(()=>{"+H+"G.set.tiltfive=14;G.m.tilt=15;tap('ArrowUp');tap('ArrowUp');const o=[G.tilt(),G.set.tiltfive,G.camT.s];G.m.tilt=undefined;G.set.tiltfive=30;return o})()");ok('from below up to the limit',r==[15,15,'CAM 15°, MOST ON THIS MISSION'],r)
+    r=g.evaluate("(()=>{"+H+"G.m.tilt=15;const o=[G.tilt()];tap('ArrowUp');o.push(G.tilt(),G.camT.s);tap('ArrowDown');o.push(G.tilt(),G.set.tiltfive);G.m.tilt=undefined;o.push(G.tilt());return o})()");ok('a mission with a limit',r==[15,15,'CAM 15°, MISSION MAX',14,30,30],r)
+    r=g.evaluate("(()=>{"+H+"G.set.tiltfive=14;G.m.tilt=15;tap('ArrowUp');tap('ArrowUp');const o=[G.tilt(),G.set.tiltfive,G.camT.s];G.m.tilt=undefined;G.set.tiltfive=30;return o})()");ok('from below up to the limit',r==[15,15,'CAM 15°, MISSION MAX'],r)
     g.evaluate("arena({frame:'bomber'});look(X0,Z0,20,0,0);0");r=g.evaluate("(()=>{"+H+"const a=G.tilt();tap('ArrowUp');return [a,G.tilt(),G.set.tiltbomber,G.set.tiltfive]})()");ok('the grenade drone has its own',r==[12,13,13,30],r)
     # without a radio the arrows are pitch
     g.evaluate("P.on=false;G.input.onlost=null;G.input.poll();arena();look(X0,Z0,20,0,8);0")
