@@ -18,9 +18,16 @@
 //   frames   [{ x, y, z, w, h, side, t, col }] more openings
 //   tags     [{ at, text, t, col, to: [pixels across, down] }] to: the text stands there, with a line to the place. col: a name in HUE
 //   say      line ids, if the part itself says nothing that fits
+//   spots    [{ at | u, r, t, col, text, ink, to }] square brackets round something r metres big. u: a vehicle, followed. col: whose it is,
+//            'goal' for what the mission is about. ink: another colour for the words
+//   area     { at, r, t, text, to } somewhere in here: a ring on the ground
+//   hide     [vehicle or man] what must not be given away is left out of the picture
+//   live     1: the frame h moves, so the camera follows it (see pin)
+//   cues     [[seconds, (S) => ...]] what happens on the way
 //   look     'day', 'grey' or 'heat' (people are white, the rest is grey)
 //   see      (G) => something that changes the scene for as long as it lasts: set(k) from 0 to 1 and back, and end(). To see through a
-//     building: (G) => new Glass(G, h, ...), see xray.js. Full screen only
+//     building: (G) => new Glass(G, h, ...), see xray.js. Full screen only. step(dt, t) and look(u) if it has them: a flash of lightning
+// An entry that is a function may answer false: not yet, ask again in the next step.
 //   fades    [in from, in to, out from, out to] seconds for that
 // Skipped with Enter or a button on the radio, or a flick on a stick. Before the flight any key will do.
 import * as T from 'three';
@@ -47,6 +54,13 @@ export const step = (a, b, t) => ((t = clamp((t - a) / (b - a || 1e-6), 0, 1)), 
   mix = (a, b, k) => a + (b - a) * k,
   dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
+// the frame of a vehicle: x to its left, y up, z the way it drives
+export const pin = (v) => ({
+  w: (x, y, z) => [v.x + Math.cos(v.yaw) * x + Math.sin(v.yaw) * z, v.y + y, v.z - Math.sin(v.yaw) * x + Math.cos(v.yaw) * z],
+  get yaw() {
+    return v.yaw;
+  },
+});
 const WORLD = { w: (x, y, z) => [x, y, z], yaw: 0 };
 // ---- drawing on the picture ----
 export class Ink {
@@ -208,10 +222,17 @@ export class Clip {
           m.pose = m.s = m.pose && m.pose !== 'idle' ? m.pose : alive && m.own && m.ph > 0.5 ? 'kneel' : 'aim';
         }
     }
+    this.hid = (o.hide || []).filter(Boolean).map((e) => (e.o ? ((e.o.visible = false), e) : e));
+    this.todo = (o.cues || []).slice();
     const pts = (o.way || []).map((p) => h.w(...p));
     if (o.you) pts.unshift([q[0], q[1], q[2]]);
     this.way = pts.length > 1 ? trail(pts) : null;
     this.later = o.then && trail(o.then.map((p) => h.w(...p)));
+    this.aim();
+  }
+  // where the camera is to be
+  aim() {
+    const { o, h } = this;
     if (o.circle) {
       const { at, r, up, from, to, fov } = o.circle,
         a = h.w(...at),
@@ -236,15 +257,16 @@ export class Clip {
     }
     this.t += dt;
     const t = this.t;
+    while (this.todo[0] && t >= this.todo[0][0]) this.todo.shift()[1](this.S);
     if (o.corner) {
       if (G.ops.cut.film !== this) return this.end(); // something was hit, and that is shown instead
     } else {
-      G.units.soldiers.update(G.units.men, dt, { active: false });
+      G.units.soldiers.update(this.hid.length ? G.units.men.filter((m) => !this.hid.includes(m)) : G.units.men, dt, { active: false });
       const [a, b, c, d] = o.fades || [0.1, 0.6, this.len - 0.5, this.len - 0.05];
       this.k = step(a, b, t) * (1 - step(c, d, t));
-      if (this.glass) this.glass.set(this.k);
+      if (this.glass) this.glass.set(this.k), this.glass.step && this.glass.step(dt, t);
       if (o.look === 'heat') G.units.soldiers.plan(1, '#ffffff', '#ffffff', 3);
-      else if (this.glass) G.units.soldiers.plan(this.k, HUE.foe, HUE.own, 0.75);
+      else if (this.glass && this.glass.gone) G.units.soldiers.plan(this.k, HUE.foe, HUE.own, 0.75);
     }
     if (t > MIN && this.pressed()) (this.skipped = true), this.over();
     else if (t >= this.len) this.over();
@@ -283,6 +305,7 @@ export class Clip {
   shoot(c) {
     if (!this.on) this.open();
     if (this.lead !== undefined) return false;
+    if (this.o.live) this.aim();
     const K = this.keys,
       t = Math.min(this.t, this.len);
     let i = 0;
@@ -319,10 +342,15 @@ export class Clip {
     c.fov = (2 * Math.atan(Math.tan(this.fov) / Math.hypot(1, c.aspect)) * 180) / Math.PI;
     c.updateProjectionMatrix();
   }
+  // half the height of the view, as an angle
+  up_() {
+    return this.o.corner ? (this.G.ops.cut.cam.fov * Math.PI) / 360 : Math.atan(Math.tan(this.fov) / Math.hypot(1, innerWidth / innerHeight));
+  }
   // the camera's own picture, before it is shown. u: post.js
   look(u) {
     if (this.lead !== undefined) return;
-    u.sat.value *= this.glass ? 0.75 : { grey: 0.15, heat: 0 }[this.o.look] ?? 0.6; // on a plan the two sides need their colours
+    if (this.glass && this.glass.look) this.glass.look(u);
+    u.sat.value *= this.glass && this.glass.gone ? 0.75 : { grey: 0.15, heat: 0 }[this.o.look] ?? 0.6; // on a plan the two sides need their colours
   }
   draw() {
     if (!this.on) return;
@@ -339,7 +367,7 @@ export class Clip {
       I.g.clip();
       I.u *= 0.72;
     } else I = new Ink(G);
-    const end = this.glass ? 1 - step((o.fades || [0, 0, this.len - 0.5])[2] - 0.1, (o.fades || [0, 0, this.len - 0.5])[2] + 0.5, t) : 1,
+    const end = this.glass && this.glass.gone ? 1 - step((o.fades || [0, 0, this.len - 0.5])[2] - 0.1, (o.fades || [0, 0, this.len - 0.5])[2] + 0.5, t) : 1,
       part = (l, a, b) => {
         const m = l[l.length - 1][3] * step(a, b, t);
         return l.filter((p) => p[3] <= m);
@@ -382,10 +410,50 @@ export class Clip {
       }
     }
     for (const m of o.frames || []) I.line(ring(h, m, 0.1), HUE[m.col] || HUE.text, 1.8, step(m.t, m.t + 0.35, t) * end);
-    for (const m of o.tags || []) {
+    const tags = (o.tags || []).slice(),
+      list = (o.spots || []).slice();
+    if (o.area) {
+      const m = o.area,
+        k = step(m.t || 0.4, (m.t || 0.4) + 0.5, t),
+        [x, , z] = h.w(...m.at),
+        r = m.r * (1.25 - 0.25 * k),
+        l = [];
+      for (let i = 0; i <= 48; i++) {
+        const a = (i / 48) * Math.PI * 2,
+          px = x + Math.cos(a) * r,
+          pz = z + Math.sin(a) * r;
+        l.push([px, Math.max(G.world.height(px, pz), m.y ?? -1e9) + 0.5, pz]);
+      }
+      fill(I, l, HUE.goal, 0.16 * k * end);
+      I.line(l, HUE.goal, 2.4, k * end, [9, 6], -t * 8);
+      if (m.text) tags.push({ t: (m.t || 0.4) + 0.2, col: 'goal', to: [40, -60], ...m, at: m.at });
+    }
+    for (const m of list) {
+      const at = m.u ? [m.u.x, m.u.y + (m.up ?? 1.2), m.u.z] : h.w(...m.at),
+        q = I.px(at),
+        k = step(m.t, m.t + 0.35, t) * end;
+      if (k < 0.01 || q[2] < 0.1) continue;
+      // so many pixels is a metre there
+      const s = Math.max(9 * I.u, ((o.corner ? I.r.h : I.H) / 2 / Math.tan(this.up_())) * ((m.r || 3) / Math.max(1, q[3] * q[2]))) * (1.6 - 0.6 * k),
+        g = I.g,
+        c = s * 0.45;
+      g.save();
+      g.lineJoin = 'round';
+      for (const [w, l] of [[4.6, EDGE], [2.4, HUE[m.col] || HUE.text]]) {
+        g.globalAlpha = k * (l === EDGE ? 0.7 : 1);
+        g.lineWidth = w * I.u;
+        g.strokeStyle = l;
+        g.beginPath();
+        for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) g.moveTo(q[0] + a * (s - c), q[1] + b * s), g.lineTo(q[0] + a * s, q[1] + b * s), g.lineTo(q[0] + a * s, q[1] + b * (s - c));
+        g.stroke();
+      }
+      g.restore();
+      if (m.text) tags.push({ px: [q[0] + Math.sign((m.to || [0])[0]) * s, q[1] + Math.sign((m.to || [0, -1])[1]) * s, q[2]], text: m.text, t: m.t + 0.15, col: m.ink || m.col, to: m.to || [0, -14] });
+    }
+    for (const m of tags) {
       const al = step(m.t, m.t + 0.35, t) * end * (m.dim || 1);
       if (al < 0.01) continue;
-      const q = I.px(h.w(...m.at)),
+      const q = m.px || I.px(h.w(...m.at)),
         col = HUE[m.col] || HUE.text;
       if (q[2] < 0.1) continue;
       const [dx, dy] = (m.to || [0, 0]).map((v) => v * I.u),
@@ -458,6 +526,8 @@ export class Clip {
     const S = this.S;
     if (S.view === this) S.view = null;
     if (!this.o.corner) document.querySelector('#hud').classList.remove('cut'), (document.querySelector('#h-obs').hidden = true);
+    for (const e of this.hid || []) if (e.o) e.o.visible = true;
+    this.hid = [];
     if (this.glass) this.glass.end();
     this.glass = null;
     if (!this.o.corner) this.G.units.soldiers.plan(0);
@@ -477,5 +547,61 @@ export class Clip {
     this.clean();
     G.rcOld = null; // the sticks count from where they are now
     G.input.edge = {};
+  }
+}
+
+// ---- who shows them ----
+// Something is after him just now: a missile, a hunter that has come up, or a round on its way. No second picture then
+export const hunted = (G) => {
+  const A = G.threats.air;
+  return !!(A.m || A.lock || (A.h && A.h.s !== 'rise') || G.threats.live.length);
+};
+// The same for a mission that is not a story: The Front Line. Only what a clip needs of one
+export class Reel {
+  constructor(G) {
+    this.G = G;
+    this.t = 0;
+    this.stage = { actors: [] };
+    this.film = this.side = this.view = this.next = null;
+  }
+  // now, or a corner window as soon as nothing is after him, and not at all after some seconds
+  show(o) {
+    this.next = { o, t: 0 };
+  }
+  update(dt) {
+    const G = this.G,
+      n = this.next;
+    this.t += dt;
+    if (this.side) this.side.update(dt), this.side && hunted(G) && this.side.end();
+    if (!n || G.lost || G.q.dead || G.ops.tv.busy) return;
+    if ((n.t += dt) > 8) return void (this.next = null);
+    if (n.o.corner && (hunted(G) || G.ops.cut.on || G.ops.launch.hold)) return;
+    this.next = null;
+    const f = new Clip(this, n.o);
+    if (n.o.corner) (this.side = f), G.ops.cut.play(f);
+    else (this.film = this.view = f), document.querySelector('#hud').classList.add('cut');
+  }
+  play(dt) {
+    const G = this.G;
+    this.film.update(dt);
+    G.ops.radio.update(dt);
+    G.ops.tv.update(dt);
+    G.camera(dt);
+    G.snd.drone(G.q, G.link, !G.obsOn && !G.q.dead);
+  }
+  shoot(c) {
+    return !!this.film && !this.G.ops.tv.busy && this.film.shoot(c);
+  }
+  get diag() {
+    return this.film ? this.film.fov : 0.8;
+  }
+  draw() {
+    if (this.film) this.film.draw();
+    else if (this.side) this.side.draw();
+  }
+  end() {
+    if (this.film) this.film.end();
+    if (this.side) this.side.end();
+    this.next = null;
   }
 }

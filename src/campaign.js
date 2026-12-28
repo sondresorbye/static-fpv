@@ -20,7 +20,7 @@ import { BLOCK9 } from './story/block9.js';
 import { CANOPY } from './story/canopy.js';
 import { Failed, tail, chime } from './story/fail.js';
 import { Cue } from './story/xray.js';
-import { Clip } from './story/clip.js';
+import { Clip, hunted } from './story/clip.js';
 import { BRIDGE } from './story/bridge.js';
 const $ = (s, e = document) => e.querySelector(s);
 
@@ -82,7 +82,7 @@ export class Story {
     const i = Math.max(0, this.def.beats.findIndex((b) => b.id === id)),
       b = (this.beat = this.def.beats[i]);
     this.i = i;
-    this.cue = null;
+    this.cue = this.later = null;
     this.due = !again && this.def.clips && this.def.clips[b.id] ? b.id : null;
     this.pulse = null;
     this.threads = this.threads.filter((t) => t.keep);
@@ -294,6 +294,7 @@ export class Story {
       n = (this.fails[id] = (this.fails[id] || 0) + 1),
       p = G.q.p.slice();
     this.note('fail ' + id);
+    if (this.film) this.film.end();
     this.mute = true; // nobody talks about the drone while the picture dies
     this.threads = this.threads.filter((t) => t.keep);
     this.next = null;
@@ -364,6 +365,8 @@ export class Story {
   // ---- where to go, see story/clip.js and story/xray.js ----
   // A clip from the observer drone. o: an entry. Full screen it stands still, in the corner it goes on.
   show(o) {
+    if (o.corner && (hunted(this.G) || this.G.ops.cut.on || this.G.ops.launch.hold)) return void (this.later = { o, t: this.later && this.later.o === o ? this.later.t : this.t }); // when nothing is after him
+    this.later = null;
     const f = new Clip(this, o);
     if (o.say) this.say(o.say, { old: 6 });
     if (o.corner) {
@@ -380,6 +383,7 @@ export class Story {
     if (!this.due || this.film || this.failed || this.again || this.over || this.view || G.lost || G.q.dead || G.ops.tv.busy) return;
     const c = this.def.clips[this.due],
       o = typeof c === 'function' ? c(this) : c;
+    if (o === false) return; // not yet
     this.due = null;
     if (o) this.show(o);
   }
@@ -493,7 +497,8 @@ export class Story {
       }
       this.speak(dt);
       if (this.cue) this.cue.update(dt);
-      if (this.side) this.side.update(dt);
+      if (this.side) this.side.update(dt), this.side && hunted(G) && this.side.end();
+      if (this.later && !G.lost && !G.q.dead) this.t - this.later.t > 8 ? (this.later = null) : this.show(this.later.o);
     }
     this.lens = this.tilt === undefined ? undefined : (this.lens ?? this.tilt) + clamp(this.tilt - (this.lens ?? this.tilt), -7 * dt, 7 * dt);
     this.sky.update(dt);
@@ -684,6 +689,7 @@ export class Campaign {
     S.mem.d.at = { id: S.id, beat: n.id, m: S.cp.m };
     S.mem.save();
     S.rewind();
+    if (S.def.clips && S.def.clips[n.id]) S.due = n.id; // new to him, though he skipped the part before
     S.tries = 0;
   }
 

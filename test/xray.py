@@ -34,10 +34,32 @@ def clips(p,pr=PARTS[1:],ts=(1.4,3)):
     g.evaluate("(b)=>{G.camp.from={id:'blokk',beat:b,m:{lost:{},hurt:{},own:0,tank:0}};G.start('blokk');G.set.mode='acro';for(let i=0;i<40;i++){G.ops.launch.air=9;G.fly(1/60)}}","third")
     g.evaluate("G.story.show(G.story.def.corner(G.story));for(let i=0;i<8;i++)frame(1/15);0");f=OUT+'f/clip_corner.png';g.screenshot(path=f);l+=[f]
     b.close();sheet(l,'clips')
-def sheet(l,name):
+# every clip of another mission, some pictures of each: xray.py mission tur
+GO="""window.hov=()=>{P.axes=[0,0,G.q.dead?-1:Math.min(1,G.q.hover/Math.max(.6,G.q.rotate(0,1,0,[])[1]))*2-1,0,0,0,0,0]};
+window.one=()=>{hov();G.input.poll();G.fly(1/60)};
+window.cur=()=>G.reel&&(G.reel.film||G.reel.side);
+window.till2=(f,n)=>{while(n-->0&&!f())one();return !!f()};0"""
+def mission(p,m,ts=(1,2.4,-1)):
+    b,g=boot(p,960,540);g.evaluate(FRAME);g.evaluate(GO);l=[]
+    g.evaluate("(m)=>{G.camp.from=null;G.start(m);G.set.mode='acro'}",m)
+    todo=['start',2,3,4,5,6] if m=='front' else g.evaluate("Object.keys(G.story.def.clips)")
+    for n,x in enumerate(todo):
+        if m=='front' and n: g.evaluate("([n,k])=>{const d=G.front;G.q.dead||G.lose('reset');d.part=n;d.k=k;d.done=d.act+1;d.req.length=0;d.reel.end()}",[x,[0,0,94,194,298,406,508][x]+.1])
+        elif n: g.evaluate("(x)=>{const S=G.story,b=S.def.beats.find(b=>b.id===x);if(b.cp)G.camp.skip();else S.begin(x)}",x)
+        r=g.evaluate("till2(cur,60*60)")
+        if not r:print('NOT SHOWN',x,g.evaluate("[G.t,G.story&&G.story.beat.id]"));continue
+        L=g.evaluate("cur().len")
+        for t in ts:
+            t=L-.3 if t<0 else t
+            g.evaluate("(n)=>{const c=cur();if(!c)return;let k=0;while(cur()===c&&c.t<n-.1&&k++<900)one();hov();for(let i=0;i<3;i++)frame(1/30)}",t)
+            f=OUT+f'f/{m}_{x}_{t:.1f}.png';g.screenshot(path=f);l.append(f)
+        print(m,x,g.evaluate("cur()&&cur().t"),flush=True)
+        g.evaluate("(()=>{const c=cur();if(c)c.end()})()")
+    b.close();sheet(l,'clips_'+m,3)
+def sheet(l,name,c=2):
     import subprocess
     a=[];[a.extend(['-i',f]) for f in l]
-    subprocess.run(['ffmpeg','-loglevel','error','-y',*a,'-filter_complex',f"xstack=inputs={len(l)}:layout="+'|'.join(f'{i%2*960}_{i//2*540}' for i in range(len(l))),'-frames:v','1',OUT+name+'.png'],check=True)
+    subprocess.run(['ffmpeg','-loglevel','error','-y',*a,'-filter_complex',f"xstack=inputs={len(l)}:layout="+'|'.join(f'{i%c*960}_{i//c*540}' for i in range(len(l))),'-frames:v','1',OUT+name+'.png'],check=True)
 def rules(p):
     b,g=boot(p,960,540);g.evaluate(FRAME)
     # what is drawn, and a picture of the house from outside, with the men held still
@@ -100,3 +122,4 @@ if __name__=='__main__':
         if 'clips' in a:clips(p)
         if 'rules' in a:rules(p)
         if 'film' in a:film(p)
+        if 'mission' in a:[mission(p,m) for m in a[a.index('mission')+1:]]

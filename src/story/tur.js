@@ -1,5 +1,6 @@
 // 1. Last Light. Evening, three minutes. The script is in docs/campaign.md. What people say is in lines.js (ll.).
 // The internal names (tur, jordet, tunet, KVELD) are older than the English text. Saved games use them.
+import { EVENING } from './clipplan.js';
 import { roadX } from '../world.js';
 import { RUINS } from '../ruins.js';
 import { clamp, Geo } from '../util.js';
@@ -276,6 +277,7 @@ export const TUR = {
   id: 'tur',
   pulse: { veien: 'on', hill: 'on', kvern: 'on' }, // not in the fields: there is one jeep, and you are behind it
   name: 'Last Light',
+  clips: EVENING,
   line: 'A pickup coming home over the fields, and somebody behind it.',
   brief: 'Evening, day eleven. Last night eighteen vehicles drove straight through our line, and nobody knows where they went. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.',
   base: { x: 246, z: 1112, yaw: 0 }, // far enough from the yard that the load is live there

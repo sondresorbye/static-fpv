@@ -1,0 +1,285 @@
+// The observer's clips for Last Light, Under the Canopy, The Bridge and The Front Line. One entry for each part: what an entry can hold is
+// in clip.js. Block 9 has its own file (block9plan.js), because there one sees through the house.
+// They show the place, not the answer: neither where the second rider sits, the hunter, the way in from the north at Colver, nor what
+// happens to the wreck on the bridge.
+import { pin } from './clip.js';
+const line = (at, to, ...p) => Object.assign(p, { at, to });
+// a place a few metres up in the world
+const up = (G, x, z, h) => [x, G.world.height(x, z) + h, z];
+
+// ---- Last Light ----
+export const EVENING = {
+  jordet: (S) => {
+    const p = S.pick,
+      j = S.uaz,
+      m = [(p.x + j.x) / 2, 0, (p.z + j.z) / 2];
+    m[1] = S.G.world.height(m[0], m[2]) + 1;
+    return {
+      len: 6,
+      title: 'The fields by the farm',
+      look: 'day',
+      circle: { at: m, r: 82, up: 26, from: 150, to: 128, fov: 0.42 },
+      spots: [
+        { u: p, r: 3.4, t: 0.7, col: 'own', text: 'Bram', to: [-46, -44] },
+        { u: j, r: 3.4, t: 1.7, col: 'goal', ink: 'foe', text: 'The jeep', to: [46, -44] },
+      ],
+    };
+  },
+  veien: (S) => {
+    if (!S.l || !S.guns) return false;
+    const B = S.G.world.ruins['Farm'],
+      a = S.l[0].v;
+    return {
+      h: B,
+      len: 3.8,
+      title: 'The farm',
+      look: 'day',
+      keys: [
+        [0, [-58, 17, 30], [2, 2.5, 0], 0.4],
+        [3.8, [-50, 15, 32], [4, 2.5, 0], 0.38],
+      ],
+      way: line(0.8, 2, [-B.half - 26, 4, 0], [-B.half - 8, 2.4, 0], [-B.half, 1.9, 0], [B.half, 1.9, 0], [B.half + 12, 3, 0]),
+      open: { x: -B.half, y: 1.9, z: 0, w: 3.8, h: 3.7, side: 1, t: 0.5 },
+      tags: [{ at: [-B.half, 3.6, 0], text: 'Through the barn', t: 0.8, col: 'goal', to: [-40, -70] }],
+      spots: [{ u: a, r: 4, t: 1.4, col: 'goal', ink: 'foe', text: 'Two trucks', to: [40, -40] }],
+    };
+  },
+  hill: (S) =>
+    S.l && {
+      h: pin(S.l[1].v),
+      live: 1,
+      corner: 1,
+      len: 3.6,
+      look: 'day',
+      keys: [
+        [0, [12, 9, -20], [0, 1.4, 3], 0.36],
+        [3.6, [9, 8, -17], [0, 1.4, 3], 0.32],
+      ],
+      spots: [{ u: S.l[1].v, r: 3.6, t: 0.3, col: 'goal' }],
+    },
+  kvern: (S) => {
+    const G = S.G,
+      K = S.k,
+      n = [];
+    if (K.nest.alive) n.push({ u: K.nest, r: 3, t: 1.8, col: 'foe', text: 'Machine gun', to: [-40, 50] });
+    if (K.east.alive) n.push({ u: K.east, r: 3, t: 2.1, col: 'foe', text: 'Machine gun', to: [40, 50] });
+    return {
+      len: 4.2,
+      title: 'Colver, the gas station',
+      look: 'day',
+      keys: [
+        [0, up(G, 60, 846, 26), up(G, 88, 744, 3), 0.42],
+        [4.2, up(G, 74, 838, 27), up(G, 90, 744, 3), 0.39],
+      ],
+      spots: [{ at: up(G, 100, 742, 2.5), r: 8, t: 0.7, col: 'goal', text: 'The fuel tanks', to: [30, -60] }, ...n],
+    };
+  },
+};
+
+// ---- Under the Canopy ----
+// w: { onPath, GAPS, SPAN, NEST } from canopy.js
+export const WOOD = (w) => ({
+  road: (S) => {
+    const r = S.first,
+      at = (s, side, h) => {
+        const p = r.c.getPointAt(Math.min(0.999, (r.at + s) / r.len)),
+          a = r.dir(r.at + s);
+        return up(S.G, p.x + Math.cos(a) * side, p.z - Math.sin(a) * side, h);
+      };
+    return {
+      len: 5,
+      title: 'The forest road',
+      look: 'day',
+      keys: [
+        [0, at(-17, 1.2, 5.2), at(4, 0, 1), 0.5],
+        [5, at(-11, 0.8, 4.2), at(7, 0, 1), 0.46],
+      ],
+      spots: [{ u: r.v, r: 1.6, up: 0.9, t: 0.7, col: 'goal', ink: 'foe', text: 'The first of three', to: [44, -50] }],
+    };
+  },
+  still: (S) => {
+    const r = S.r;
+    if (!r || r.n !== 2) return false;
+    const x = r.v.x + 9,
+      z = r.v.z + 6,
+      a = w.onPath(r.at - 62),
+      b = w.onPath(r.at - 50);
+    return {
+      len: 3.6,
+      title: 'The footpath',
+      look: 'grey',
+      hide: [r.v, r.m],
+      keys: [
+        [0, up(S.G, a.x, a.z, 17), up(S.G, x, z, 1), 0.52],
+        [3.6, up(S.G, b.x, b.z, 16), up(S.G, x, z, 1), 0.5],
+      ],
+      area: { at: [x, 0, z], r: 22, t: 0.6, text: 'Somewhere here', to: [0, -90] },
+    };
+  },
+  hunter: (S) => {
+    const g = w.GAPS[0],
+      h = { yaw: g.yaw, w: (x, y, z) => [g.x + Math.cos(g.yaw) * x + Math.sin(g.yaw) * z, g.y + y, g.z - Math.sin(g.yaw) * x + Math.cos(g.yaw) * z] };
+    return {
+      h,
+      corner: 1,
+      len: 3.4,
+      look: 'day',
+      keys: [
+        [0, [2, 3.4, -15], [0, 1.4, 0], 0.4],
+        [3.4, [1, 2.6, -10], [0, 1.4, 0], 0.38],
+      ],
+      open: { x: 0, y: g.h / 2, z: 0, w: g.w, h: g.h, t: 0.3 },
+    };
+  },
+  bridge: (S) => {
+    if (!S.r || S.r.n !== 3) return false;
+    const G = S.G,
+      { SPAN: b, NEST: n } = w;
+    return {
+      len: 4,
+      title: 'The logging track',
+      look: 'day',
+      keys: [
+        [0, up(G, b.x - 20, b.z + 30, 15), up(G, b.x + 3, b.z - 6, 0.5), 0.52],
+        [4, up(G, b.x - 15, b.z + 27, 13), up(G, b.x + 4, b.z - 8, 0.5), 0.5],
+      ],
+      spots: [
+        { at: [b.x, S.top + 0.4, b.z], r: 4, t: 0.7, col: 'goal', text: 'He has to cross here', to: [-40, 56] },
+        { at: up(G, n[0], n[1], 0.8), r: 2, t: 1.6, col: 'foe', text: 'Machine gun', to: [40, -50] },
+      ],
+    };
+  },
+});
+
+// ---- The Bridge ----
+// It is dark, and then it is not: the lightning shows how many they are
+const night = (S) => (G) => {
+  const e = { k: 0, base: G.world.hemi.intensity };
+  return {
+    set() {},
+    step(dt, t) {
+      if (S.storm) S.storm.update(dt);
+      e.t = t;
+    },
+    look(u) {
+      const f = S.storm.flash;
+      u.expo.value *= S.lit ? 0.5 + 0.8 * Math.min(1, Math.max(f, Math.exp(-Math.max(0, e.t - S.lit) * 0.25))) : 0.3;
+    },
+    end() {},
+  };
+};
+export const CROSSING = (w) => ({
+  first: (S) => {
+    const { X, top } = w(S);
+    S.lit = 0;
+    S.told = false;
+    return {
+      len: 7,
+      title: 'The viaduct',
+      look: 'day',
+      see: night(S),
+      keys: [
+        [0, [X + 74, top + 17, 96], [X - 10, top - 4, -20], 0.5],
+        [7, [X + 66, top + 19, 84], [X - 26, top - 3, -46], 0.46],
+      ],
+      cues: [
+        [3.6, (S) => {
+          S.lit = 3.6;
+          S.told = true; // the part does not do it again
+          S.storm.strike(1.25, [X - 330, -60], 640);
+          S.say('br.all', { old: 5 });
+          S.say('br.wait', { old: 8 });
+        }],
+      ],
+      spots: S.col.front ? [{ u: S.col.front.v, r: 4.4, up: 1.6, t: 4.3, col: 'goal', ink: 'foe', text: 'The first one', to: [44, 50] }] : [],
+    };
+  },
+  last: (S) =>
+    !!S.col.tail && {
+      h: pin(S.col.tail.v),
+      live: 1,
+      corner: 1,
+      len: 3.6,
+      look: 'day',
+      keys: [
+        [0, [20, 9, -14], [0, 1.4, 1], 0.36],
+        [3.6, [17, 8, -13], [0, 1.4, 1], 0.33],
+      ],
+      spots: [{ u: S.col.tail.v, r: 4, up: 1.6, t: 0.3, col: 'goal' }],
+    },
+  // where it is, and not what is about to happen to it
+  banks: (S) => {
+    const { X, top } = w(S),
+      f = S.col.wrecks[0] || S.col.front,
+      z = f ? f.v.z : 180;
+    return {
+      len: 3.8,
+      title: 'The south end',
+      look: 'grey',
+      keys: [
+        [0, [X + 46, top + 15, z + 34], [X, top, z - 6], 0.42],
+        [3.8, [X + 42, top + 14, z + 26], [X, top, z - 6], 0.4],
+      ],
+      spots: [{ at: [X, top + 1.4, z], r: 5, t: 0.6, col: 'goal', text: 'The wreck. It has to stay', to: [40, -56] }],
+    };
+  },
+  marks: (S) => {
+    const { X, top, Z } = w(S),
+      r = S.B.ring;
+    return {
+      len: 4.2,
+      title: 'The piers',
+      look: 'grey',
+      keys: [
+        [0, [X + 58, top + 2, Z(5) + 18], [X, top - 8, Z(5)], 0.46],
+        [4.2, [X + 52, top - 1, Z(5) - 8], [X, top - 9, Z(5)], 0.46],
+      ],
+      spots: [0, 1].filter((i) => r[i].hp > 0).map((i) => ({ at: r[i].at, r: 2.4, t: 0.7 + i * 0.7, col: 'goal', text: 'Ring ' + (i + 1), to: [i ? 44 : -44, 56] })),
+    };
+  },
+  ring: (S) => {
+    const { X, top, Z, WATER, n } = w(S),
+      r = S.B.ring[2],
+      z = (Z(n) + Z(n + 1)) / 2;
+    return {
+      len: 4.4,
+      title: 'The far side',
+      look: 'grey',
+      keys: [
+        [0, [X - 54, top + 9, z + (r.at[2] - z) * 0.5 - 20], [X, top - 12, z + (r.at[2] - z) * 0.5], 0.52],
+        [4.4, [X - 50, top + 6, z + (r.at[2] - z) * 0.5 + 6], [X, top - 12, z + (r.at[2] - z) * 0.5], 0.5],
+      ],
+      way: line(1.3, 3, [X + 34, WATER + 8, z], [X + 4, WATER + 6.5, z], [X - 14, WATER + 7, z], [X - 26, WATER + 7.5, z + (r.at[2] - z) * 0.4], [X - 20, r.at[1], r.at[2]], [r.at[0] - 1, r.at[1], r.at[2]]),
+      open: { x: X, y: WATER + 6.5, z, w: 15, h: 9, side: 1, t: 1 },
+      spots: [{ at: r.at, r: 2.4, t: 0.5, col: 'goal', text: 'The last ring', to: [-40, -60] }],
+    };
+  },
+});
+
+// ---- The Front Line ----
+// l: the lane it is about. Its trenches, and what is between them
+export const LINE = {
+  start: (G, x, own, foe) => ({
+    len: 6,
+    title: 'The front',
+    look: 'day',
+    keys: [
+      [0, up(G, x + 46, own + 66, 34), up(G, x, (own + foe) / 2 + 10, 0), 0.52],
+      [6, up(G, x + 30, own + 52, 30), up(G, x, (own + foe) / 2 - 6, 0), 0.48],
+    ],
+    tags: [{ at: up(G, x - 12, own, 1), text: 'Our trench', t: 0.7, col: 'own', to: [-50, 50] }],
+    area: { at: [x, 0, foe], r: 17, t: 1.8, text: 'They come from here', to: [40, -70] },
+  }),
+  // what a part is about, the first time it is asked for. m: a mark of the request
+  part: (G, m) => {
+    const p = [m.x, G.world.height(m.x, m.z) + 1, m.z],
+      u = m.u && m.u.o ? m.u : null;
+    return {
+      ...(u ? { h: pin(u), live: 1, keys: [[0, [15, 11, 20], [0, 1, 1], 0.42], [3.6, [18, 9, 14], [0, 1, 1], 0.36]] } : { circle: { at: p, r: 34, up: 17, from: 20, to: 44, fov: 0.42 } }),
+      corner: 1,
+      len: 3.6,
+      look: 'day',
+      ...(u ? { spots: [{ u, r: 4, up: 1.5, t: 0.3, col: 'goal' }] } : { area: { at: p, r: Math.min(16, m.r || 9), t: 0.3 } }),
+    };
+  },
+};

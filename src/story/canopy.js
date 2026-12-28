@@ -1,6 +1,7 @@
 // 3. Under the Canopy. Midday in the woods, four to five minutes. The script is in docs/campaign.md. What people say is in lines.js
 // (uc.). The ways and the brook are part of the map, see woodway.js. The id is older than the English text, saved games use it.
 import * as T from 'three';
+import { WOOD } from './clipplan.js';
 import { clamp, lerp, rng, Geo } from '../util.js';
 import { TYPES } from '../units.js';
 import { WAYS, DASH, BROOK, near } from '../woodway.js';
@@ -1062,6 +1063,7 @@ export const CANOPY = {
   id: 'kroner',
   pulse: { road: 'weak', bridge: 'weak' }, // leaves in the way. Off while you look for the one who sits still, and while you are hunted
   gaps: GAPS,
+  clips: WOOD({ onPath, GAPS, SPAN, NEST: NESTS[0].at }),
   name: 'Under the Canopy',
   line: 'Three motorcycles in the woods, and something hunting you.',
   trees: [0.8, 0.85], // the most trees in view of any mission
