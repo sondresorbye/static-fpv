@@ -7,6 +7,7 @@ import { store } from './input.js';
 import { SLUG } from './title.js';
 import { headline, setHead } from './brand.js';
 import { watch } from './report.js';
+import { jamEdge } from './signal.js';
 const $ = (s, e = document) => e.querySelector(s),
   $$ = (s, e = document) => [...e.querySelectorAll(s)],
   esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
@@ -371,7 +372,7 @@ export class Pages {
       ['Weight', n.mass * 1000, b.mass * 1000, Math.round(n.mass * 100) * 10 + ' g', 0, 3000],
       ['Heard from', n.x.hear * 100, b.x.hear * 100, Math.round(n.x.hear * 130) + ' m', 0, 150],
       ['Signal', 20 + n.x.db, 20, (n.x.db > 0 ? '+' : '') + n.x.db + ' dB', 0, 32],
-      ['Noise from jammers', n.x.jam * 100, 100, Math.round(n.x.jam * 100) + '%', 0, 160],
+      ['Jammed from', jamEdge({}, n.x.jam), jamEdge({}), Math.round(jamEdge({}, n.x.jam)) + ' m', 0, 300],
     ];
     if (p) R.push(['Reach against soldiers', n.x.men * 10, 60, dec(n.x.men) + ' m', 0, 90], ['Against vehicles', n.x.hard * 100, 100, Math.round(n.x.hard * 100) + '%', 0, 160]);
     R.push(['Field of view', this.fov(n), this.fov(b), this.fov(n) + '°', 0, 170]);

@@ -348,7 +348,7 @@ export class Row {
     this.M.told('gap', { id: g.id, ok: false, n: 0, of: this.list.length, row: this });
     const S = this.G.story;
     if (typeof this.o.miss === 'function') this.o.miss(g, L);
-    else if (this.o.miss === 'checkpoint' && S) S.fail ? S.fail('gap', { text: L.note }) : S.retry('gap.missed.1');
+    else if (this.o.miss === 'checkpoint' && S) S.fail('gap', { text: L.note });
   }
   // Where the next drone starts, or null when the mission may decide.
   from() {

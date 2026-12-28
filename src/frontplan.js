@@ -6,6 +6,7 @@ import { LANES, nodeZ, place } from './frontpos.js';
 import { Front, NEST, MAXMEN } from './front.js';
 import { Dressing } from './fronttypes.js';
 import { frontMap } from './frontmap.js';
+import { jamSpot } from './jam.js';
 import { LINES, spot, LANEVOICE, textOf } from './lines.js';
 // "The Front Line": about ten minutes on a front that lives. front.js runs the battle, this file is the director: it keeps
 // something that matters going on, asks for help on the radio, and lets the answer (or the silence) have consequences.
@@ -57,6 +58,7 @@ const TEXT = {
   },
   trucks: { ask: [() => 'fr.tr.ask.a', () => 'fr.tr.ask.b'], ok: [() => 'fr.tr.ok.a', () => 'fr.tr.ok.b'], no: [() => 'fr.tr.no'] },
   wounded: { ask: [(q) => 'fr.wo.ask.a.' + q.l, (q) => 'fr.wo.ask.b.' + q.l], ok: [() => 'fr.wo.ok.a', () => 'fr.wo.ok.b'], no: [() => 'fr.wo.no'] },
+  jammer: { ask: [() => 'fr.jm.ask.a', () => 'fr.jm.ask.b'], ok: [() => 'fr.jm.ok'], no: [() => 'fr.jm.no'] },
   carrier: { ask: [() => 'fr.ca.ask.a', () => 'fr.ca.ask.b'], ok: [() => 'fr.ca.ok'], no: [() => 'fr.ca.no'] },
 };
 const isSquad = (ids) => LANEVOICE.includes(LINES[ids[0]].by);
@@ -64,9 +66,9 @@ const WHAT = { tank: 'Tank', ifv: 'Carrier', mortarpit: 'Mortar', gun: 'Field gu
 // how much runs at once, and the pause between requests
 const ACTS = [
   { id: 'build', to: 85, max: 1, gap: [7, 12], kinds: { mg: 3, assault: 2, wounded: 1 } },
-  { id: 'peak', to: 225, max: 2, gap: [12, 22], kinds: { mg: 3, assault: 3, armour: 3, mortar: 2, wounded: 1, carrier: 1 } },
+  { id: 'peak', to: 225, max: 2, gap: [12, 22], kinds: { mg: 3, assault: 3, armour: 3, mortar: 2, wounded: 1, carrier: 1, jammer: 3 } },
   { id: 'breath', to: 275, max: 1, gap: [7, 12], kinds: { wounded: 3, trucks: 4, mortar: 2, mg: 1 } },
-  { id: 'storm', to: 455, max: 3, gap: [9, 17], kinds: { mg: 3, assault: 4, armour: 4, mortar: 2, carrier: 3, trucks: 1, wounded: 1 } },
+  { id: 'storm', to: 455, max: 3, gap: [9, 17], kinds: { mg: 3, assault: 4, armour: 4, mortar: 2, carrier: 3, trucks: 1, wounded: 1, jammer: 2 } },
   { id: 'final', to: LENGTH, max: 3, gap: [8, 15], kinds: { mg: 3, assault: 3, armour: 3, wounded: 1 } },
 ];
 
@@ -235,6 +237,8 @@ export class Director {
           if (busy(k) || F.f[l] < 0 || l !== 1 + ((this.id % 3) - 1)) continue;
         } else if (k === 'trucks') {
           if (l || busy(k) || t > 470) continue;
+        } else if (k === 'jammer') {
+          if (l || t < 100 || t > 430 || F.guns.some((g) => g.kind === 'jammer' && g.v.alive)) continue;
         } else if (k === 'wounded') {
           if (busy(k) || F.f[l] < 1 || F.f[l] > 1 || !room) continue;
         } else if (k === 'carrier') {
@@ -528,6 +532,34 @@ export class Director {
       this.event(-2, 'Supply trucks got through to the enemy');
       this.soon = [this.t + 9, this.plan.effort, 3];
       for (const g of up()) g.home = this.t + 25;
+    };
+  }
+  // A jammer moves up behind their line. It covers their trench and what comes down the road until somebody takes it, or it is called back.
+  go_jammer(r) {
+    const F = this.F,
+      G = this.G,
+      foes = F.squads.filter((s) => !s.side && s.alive).map((s) => [s.cx, s.cz]).concat(F.guns.filter((g) => !g.side && g.v.alive).map((g) => [g.v.x, g.v.z])),
+      p = jamSpot(G.world, this.R, [-300, 300, -270, Math.max(...F.f) >= 2 ? -190 : -140], foes, 170, 110);
+    if (!p) return false;
+    const x = roadX(p.z - 90),
+      g = F.car('jammer', x, p.z - 90, 0, 0, { path: [[(x + p.x) / 2, p.z - 45], [p.x, p.z]], speed: 6, reach: 170 });
+    g.quiet = true; // no weapon of its own
+    r.g = g;
+    r.d = 2;
+    r.wait = 5;
+    r.T = 150;
+    r.marks = () => [this.mark(g.v.x, g.v.z, g.v.y, 'Jammer' + this.left(r), { u: g.v })];
+    r.run = () => (g.v.known ||= r.told);
+    r.test = () => (!g.v.alive ? true : r.t > r.T ? false : null);
+    r.ok = () => {
+      for (let l = 0; l < 3; l++) F.help(l, 0.12);
+      this.event(2, 'Their jammer was taken off the air');
+      this.chance(this.best());
+    };
+    r.no = () => {
+      for (let l = 0; l < 3; l++) F.help(l, -0.07);
+      this.event(-1, 'Their jammer covered them for minutes');
+      g.home = this.t + 60;
     };
   }
   go_wounded(r) {

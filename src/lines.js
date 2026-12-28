@@ -439,6 +439,7 @@ many('odell', 'The drone was shot down.', 'shot', 'level, a fact', ['Drone down.
 many('odell', 'The drone hit a tree.', 'tree', 'level, dry', ['It found a tree.', 'Tree.', "It's in the branches.", 'That was a tree.', 'Drone down. In the trees.']);
 many('odell', 'The drone crashed.', 'crash', 'level', ['Drone down.', "It's in the ground.", 'Crashed.', 'That one hit the ground.', 'We lost that one.']);
 many('odell', 'The radio link to the drone is gone.', 'link', 'level', ['Link lost.', "We've lost contact with it.", 'Out of range. Link lost.']);
+add('odell', 'The first time in a mission that the drone flies into the zone of a jammer.', [['jam.first', "You're being jammed. It's on your map. Go around, get behind something, or take it out.", 'quick, clear. This must be understood the first time']]);
 many('odell', 'The drone ran out of battery.', 'batt', 'level', ['Battery empty.', "That battery's dead.", 'Out of battery.']);
 many('hollis', 'The pilot gives up this drone and asks for a new one.', 'reset', 'short', ['Understood. New drone.', 'Copy. New drone.', 'Fine. Take another.']);
 many('odell', 'The next drone is already flying. Comes right after "Drone down."', 'next', 'level, moves on', ['Next one is in the air.', 'Next one is on its way in.', 'New drone in the air.', 'Next one is yours.', 'Another one coming up.']);
@@ -604,6 +605,8 @@ add('odell', 'The Front Line.', [
   ['fr.mo.ok.b.mortarpit', "The mortar's destroyed.", D.news],
   ['fr.mo.ok.b.gun', "The field gun's destroyed.", D.news],
   ['fr.tr.ask.a', "Three supply trucks out of the village. They're on the main road. Stop them.", D.news],
+  ['fr.jm.ask.b', "Tall mast behind their trench. That's a jammer. Go around it or get rid of it.", D.news],
+  ['fr.jm.ok', "The air's clear again. You'll have a picture all the way in.", 'level, pleased'],
   ['fr.tr.ok.b', 'No trucks got through. Good.', D.news],
   ['fr.tr.no', 'The trucks got through. Expect another attack soon.', D.news],
 ]);
@@ -611,6 +614,8 @@ add('hollis', 'The Front Line.', [
   ['fr.ar.ask.t.tank', 'Tank, with infantry behind it.', D.cmd, { ctx: 'The Front Line. Where it is going comes right after.' }],
   ['fr.ar.ask.t.ifv', 'Carrier, with infantry behind it.', D.cmd, { ctx: 'The Front Line. Where it is going comes right after.' }],
   ['fr.tr.ask.b', 'Men and ammunition coming south on the main road. Take the trucks.', D.cmd],
+  ['fr.jm.ask.a', "They've moved a jammer up behind their line. Everything near it flies blind. Take it out.", D.cmd],
+  ['fr.jm.no', "The jammer's still on the air. We work around it.", D.cmd],
   ['fr.tr.ok.a', "The trucks are stopped. They'll feel that.", D.cmd],
   ['fr.ca.ask.a', "Our carrier's moving up the road. There's an anti-tank team waiting for it. Get to them first.", D.cmd],
   ['fr.ca.no', "Our carrier's hit. The crew got out.", 'low, relief in the second sentence'],

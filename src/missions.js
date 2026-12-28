@@ -216,7 +216,8 @@ export const MISSIONS = {
   },
   free: {
     map: {
-      view: [-470, 180, 900],
+      view: [-590, 90, 1060],
+      jams: [{ x: -330, z: 330, label: 'Practice jammer' }],
       marks: [
         { x: 260, z: 760, r: 85, label: 'Gates' },
         { x: -230, z: 700, r: 30, label: 'Concrete frame' },
@@ -238,13 +239,14 @@ export const MISSIONS = {
     pick: true,
     base: { ...BASE, yaw: 0 },
     pad: { x: 20, z: 474 },
-    brief: 'No objective. Fly the gates east of the base, train in the concrete building northwest of it, or find the targets in no man\'s land. Press L to practice shaking off a missile.',
+    brief: 'No objective. Fly the gates east of the base, train in the concrete building northwest of it, or find the targets in no man\'s land. A jammer stands in the fields to the west, off your way: learn there how close you can go. Press L to practice shaking off a missile.',
     setup(G) {
       const { units: U, world: W } = G;
       U.vehicle('truck', -30, 610, 0.6, { tag: 'target' });
       U.vehicle('tank', 70, 300, 2.4, { tag: 'target' });
       U.vehicle('ifv', -120, 240, 1.1, { tag: 'target' });
       U.vehicle('uaz', 140, 560, 1.9, { tag: 'target' });
+      U.vehicle('jammer', -330, 330, 0.8).known = true;
       U.vehicle('crates', 40, 640, 0.3);
       garrison(U, W, G.R, { line: 8, village: 6 });
       G.obj = [
@@ -264,30 +266,32 @@ export const MISSIONS = {
     name: 'The Convoy',
     sub: 'Strike, 7". Stop the supplies before they reach the front.',
     bomber: true,
-    bombers: 4,
+    bombers: 5,
     pad: { x: 62, z: 150 }, // resupply point for the grenade drone
     calm: { x: 62, z: 150, r: 80 },
     frame: 'seven',
-    drones: 5,
+    drones: 6, // one of them for the jammer
     base: front(40),
-    map: { view: [-980, -1130, 2000], marks: [{ x: roadX(-900), z: -900, r: 60, label: 'The convoy comes here' }] },
+    map: { view: [-980, -1130, 2000], marks: [{ x: roadX(-900), z: -900, r: 60, label: 'The convoy comes here' }], jams: [{ x: roadX(-1000), z: -1000, reach: 130, label: 'Jammer, last in the column' }] },
     targets(G) {
       return G.trucks
         .filter((t) => t.alive)
         .sort((a, b) => b.z - a.z)
         .slice(0, 1)
-        .map((t) => at(t, 'Lead truck', true));
+        .map((t) => at(t, 'Lead truck', true))
+        .concat(G.jam && G.jam.alive ? at(G.jam, 'Jammer') : []);
     },
     brief:
-      'Four supply trucks and an armored carrier are driving south on the main road. Stop at least three of the trucks before they reach the trench. Heavy vehicles are toughest from the front and weakest from behind and from above. The carrier can fire a missile: break hard when it is close, or get behind something.',
+      'Four supply trucks and an armored carrier are driving south on the main road. Stop at least three of the trucks before they reach the trench. Heavy vehicles are toughest from the front and weakest from behind and from above. A jammer drives last and breaks up your picture near the rear trucks: take the lead trucks from the front, or take the jammer first. The carrier can fire a missile: break hard when it is close, or get behind something.',
     setup(G) {
       const { units: U, world: W } = G,
         path = [];
       for (let z = -1100; z <= -62; z += 14) path.push([roadX(z), z]);
       G.trucks = [];
-      ['ifv', 'truck', 'truck', 'truck', 'truck'].forEach((t, i) => {
+      ['ifv', 'truck', 'truck', 'truck', 'truck', 'jammer'].forEach((t, i) => {
         const z = -1020 - i * 19,
-          v = U.vehicle(t, roadX(z), z, 0.1, { path: path.filter((p) => p[1] > z + 6), speed: 4.0 });
+          v = U.vehicle(t, roadX(z), z, 0.1, { path: path.filter((p) => p[1] > z + 6), speed: 4.0, reach: 130 });
+        if (t === 'jammer') (G.jam = v).known = true; // drives last and shields the trucks in front of it
         if (t === 'truck') G.trucks.push(v);
       });
       garrison(U, W, G.R, { line: 13, village: 7 });
