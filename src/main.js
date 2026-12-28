@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { Quad, FRAMES, DEFAULT_RATES, rateCurve, DEG } from './quad.js';
+import { Quad, FRAMES, DEFAULT_RATES, rateCurve, throttleCurve, DEG } from './quad.js';
 import { Input, Wizard, presetFor, store, isRadio } from './input.js';
 import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
@@ -31,6 +31,8 @@ const DEF = {
   danger: 1,
   nav: 1,
   noise: 1,
+  thrMid: 12, // percent, gentle around hover without taking anything from full throttle
+  thrExpo: 25,
   rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
 };
 const set = Object.assign({}, DEF, store.get('set') || {});
@@ -40,6 +42,7 @@ const cfg = (f) => (f === 'strike' ? 'five' : f); // both 5" drones share rates 
 const AIM = { 0: 0, 0.5: 0.06, 1: 1, 2: 2.8 }; // the setting for enemy accuracy -> hit chance
 const FATAL = [0, 0.3, 0.6, 1], // the first hit only damages, the fourth always brings the drone down
   FATALHI = [0.25, 0.5, 0.8, 1]; // same, on the highest setting
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = (x, y, z) => new T.Vector3(x, y, z),
   UP = V(0, 1, 0);
 
@@ -227,7 +230,7 @@ class Game {
     this.beepT = 0;
     this.rc = { r: 0, p: 0, y: 0, t: 0, mode: 'acro' };
     this.rcOld = null;
-    this.q.hover = { five: 0.2, strike: 0.27, seven: 0.36 }[this.frame];
+    this.q.hover = { five: 0.16, strike: 0.18, seven: 0.26 }[this.frame];
     this.q.vi = 0;
   }
   log(s) {
@@ -445,7 +448,10 @@ class Game {
         this.fsT = 0;
       }
       this.fsT = (this.fsT || 0) + dt;
-    } else this.rc = { r: c.r, p: c.p, y: c.y, t: thr, mode };
+    } else {
+      const t = mode === 'assist' ? thr : throttleCurve(set.thrMid / 100, set.thrExpo / 100, thr);
+      this.rc = { r: c.r, p: c.p, y: c.y, t, mode };
+    }
   }
   fly(dt) {
     const q = this.q,
@@ -762,6 +768,10 @@ class Game {
       curve = 0;
       osdOn = 0;
     }
+    // a hard punch opens the view by a hair. Nothing happens under 5 g, so precision flying is untouched.
+    const pull = q.armed && !q.dead && !CALM ? clamp((q.acc - 5) / 6, 0, 1) : 0;
+    this.pull = (this.pull || 0) + (pull - (this.pull || 0)) * Math.min(1, dt * 7);
+    if (curve) diag *= 1 + 0.022 * this.pull;
     if (L && !this.obsOn) {
       sig = L.boom || L.why !== 'reset' ? 0 : sig;
       if (L.why === 'reset') mode = Math.min(mode, 1);

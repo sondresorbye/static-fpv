@@ -60,7 +60,7 @@ const score = (id, ax, g, hov) => {
   FRAMES[id].pid[key] = old;
   return { M, T: T || 0.45, u, res, s: Math.max(0, M - tg * 1.03) * 1.2 + Math.max(0, -u - 15) * 1.5 + res * 2 + (T || 0.45) * 1200 };
 };
-for (const [id, hov] of [['seven', 0.42]])
+for (const [id, hov] of [['seven', 0.3]])
   for (const ax of ['r', 'p', 'y']) {
     let b = null;
     for (const P of [50, 65, 80, 100, 125])

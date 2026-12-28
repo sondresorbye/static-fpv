@@ -14,8 +14,9 @@ const run = (id, ax, thr) =>
     })
     .join('  ');
 for (const [id, thr] of [
-  ['five', 0.24],
-  ['seven', 0.42],
+  ['five', 0.2],
+  ['strike', 0.22],
+  ['seven', 0.3],
 ])
   for (const ax of ['p', 'r']) {
     const k = FRAMES[id].pid,
