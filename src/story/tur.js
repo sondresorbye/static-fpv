@@ -26,7 +26,7 @@ const NUM = {
   },
   // Every time here is in seconds from the start of the part
   barn: {
-    house: [66, 62, 53], // the first truck is at the house
+    house: [74, 67, 55], // the first truck is at the house
     between: 32, // metres from the first truck to the second
     drones: [5, 4, 4],
   },

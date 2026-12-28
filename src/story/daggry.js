@@ -25,7 +25,7 @@ const NUM = {
   hurt: [0.0022, 0.0028, 0.004], // the danger for each of ours, for each of theirs that is close
   bleed: [55, 42, 34],
   post: { walk: [0.8, 0.88, 1], over: 6, still: [5, 4, 3], late: [78, 68, 52], rush: [0.65, 0.65, 0.9], drones: [9, 8, 7] }, // how fast they come, and seconds beside him before it is over
-  smoke: { inside: [7, 7, 5], line2: [7, 7, 5], men: [2, 3, 4], drones: [15, 10, 11] }, // so many in the trench and it is lost
+  smoke: { inside: [7, 7, 5], line2: [7, 7, 5], men: [2, 3, 4], drones: [17, 13, 12] }, // so many in the trench and it is lost
   crater: { time: [122, 110, 80], men: [3, 4, 5], drones: [8, 6, 5] }, // until the two in the crater are gone
   line: { speed: [0.7, 0.8, 0.95], wide: [90, 68, 56], point: 15, hp: [0.4, 0.5, 0.8], guns: [40, 50, 75], drones: [15, 11, 12] }, // m/s. Metres to each side that the salvo takes. How far the men on foot reach a drone
   last: { speed: [1.7, 1.8, 2.2], gun: [42, 48, 62], drones: [8, 6, 5] }, // gun: metres it reaches a drone,
