@@ -659,7 +659,8 @@ function fail(S, id, o = {}) {
   S.goal('');
   S.note('fail ' + id);
   const [text, hint] = WHY[id];
-  if (S.fail) return S.fail(id, { text, hint, ...o });
+  S.why = text;
+  if (S.fail) return S.fail(id, { text, hint, bang: null, ...o }); // the shared sequence, see story/fail.js
   S.snd.music('hush');
   S.go(
     (function* () {
@@ -680,7 +681,7 @@ const leaving = (S, r) => {
   const W = S.G.world,
     p = r.c.getPointAt(Math.min(0.995, (r.at + 27) / r.len)),
     on = { x: p.x, y: W.height(p.x, p.z), z: p.z };
-  return { at: on, cam: { on, offset: [0, 0.75, 0], look: () => [r.v.x, r.v.y + 1, r.v.z], until: () => Math.hypot(r.v.x - on.x, r.v.z - on.z) < 2.4 } };
+  return { at: on, hit: 24.6 / Math.max(6, r.sp), cut: 0.05, cam: { on, offset: [0, 0.75, 0], fov: 0.62, shake: 0.01, look: () => [r.v.x, r.v.y + 1, r.v.z], until: () => Math.hypot(r.v.x - on.x, r.v.z - on.z) < 2.4 } };
 };
 // the hunter flies into what lies across the path
 function* into(S, h, k) {
@@ -1128,14 +1129,14 @@ S.shook = 0;
         };
         S.mark(() => {
           const k = GAPS[S.shook];
-          return S.hunted && k ? { x: k.x, y: k.y + k.h / 2, z: k.z, label: 'Gap' } : null;
+          return S.hunted && k && !S.gaps ? { x: k.x, y: k.y + k.h / 2, z: k.z, label: 'Gap' } : null;
         });
         relay(S);
         yield () => G.flown > 0.8 && !G.q.dead;
         S.say('uc.up');
         S.live = S.hunted = true;
         G.obj = [['Go through the gaps. It cannot', () => S.shook + ' of 3']];
-        if (S.gaps) S.gaps(GAPS.map((k) => ({ id: k.id, x: k.x, y: k.y + k.h / 2, z: k.z, yaw: k.yaw, w: k.w, h: k.h, kind: 'tree' })), { deny: { from: [], half: 0 } });
+        if (S.gaps) S.gaps(GAPS.map((k) => ({ id: k.id, x: k.x, y: k.y + k.h / 2, z: k.z, yaw: k.yaw + Math.PI, w: k.w, h: k.h, name: 'Gap' })), { deny: false, keep: true, line: '' }); // marks them. The hunter does the rest
         let died = 0,
           told = 0;
         S.go(
@@ -1303,7 +1304,7 @@ S.shook = 0;
     D.facts.canopyDrones = S.G.sent;
   },
   report(S) {
-    if (S.failed) return { text: S.failed };
+    if (S.failed) return { text: S.why };
     return {
       text: 'All three were stopped. Nobody got home with what they had drawn.',
       top: [['The first had drawn our gun positions'], ['The second had seen how you fly'], ['The third had a map of Tarn in his bag']],
