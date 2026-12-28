@@ -6,7 +6,7 @@
 //            on      what it is fastened to: a vehicle, a soldier, a point, or a function. Without on: beside `at`, close and low
 //            offset  [right, up, forward] metres on it, turned the way it is turned
 //            look    [right, up, forward] from the camera, or what it looks at: a vehicle, a soldier, or a function that gives [x, y, z]
-//            fov     half the diagonal of the view, in radians. shake: metres
+//            fov     half the diagonal of the view, in radians. shake: metres. sat: how much colour is left, 0.75 if not given
 //          With `on` the camera is torn loose in the bang and dies in the middle of the movement. Without it, it stands outside and sees it.
 // o.hit    seconds from the cut to this camera until the bang (1.6 with a camera that dies, 0.5 from outside)
 // o.bang   function called at the bang: blows up what is lost. Left out: `at` blows up if it is a vehicle. null: nothing explodes
@@ -196,7 +196,7 @@ export class Failed {
     u.osdA.value = 0;
     u.dark.value = 0;
     // the colour drains out of it
-    u.sat.value *= on ? 0.75 : 1 - 0.85 * clamp((this.t - this.hit * 0.5) / 1.1, 0, 1);
+    u.sat.value *= on ? (this.cam.sat ?? 0.75) : 1 - 0.85 * clamp((this.t - this.hit * 0.5) / 1.1, 0, 1);
     return this.cam.fov || (on ? 0.72 : 0.46);
   }
 

@@ -959,6 +959,7 @@ class Game {
     if (!F || !F.full) p.render(this.scene, this.cam, diag, curve);
     if (F) F.draw();
     else if (this.story && this.story.shut < 1) tail(this, this.story.shut);
+    if (this.story && this.story.feed) this.story.feed.draw(dt); // what the enemy sees, see story/feed.js
     this.view = { diag, curve };
     this.cam.updateMatrixWorld();
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;

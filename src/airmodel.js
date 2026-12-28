@@ -81,7 +81,7 @@ export class WingModel {
 
 // An observer quadcopter. tilt: the most it leans, lag: how long it takes to lean over, top: m/s at full lean, up and down: m/s.
 export const ROTORS = {
-  eye: { mass: 2.3, tilt: 0.62, lag: 0.2, top: 17.5, up: 6.5, down: 4.5 },
+  eye: { mass: 2.3, tilt: 0.62, lag: 0.2, top: 20, up: 6.5, down: 4.5 },
 };
 export class RotorModel {
   constructor(id, x, y, z, yaw) {

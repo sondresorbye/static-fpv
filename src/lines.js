@@ -399,6 +399,33 @@ add('kemp', 'Block 9. The last one across the yard. He limps.', [['bl.last', "I'
 add('bram', 'Block 9.', [['bl.eat', 'Have any of you had anything to eat?', 'dry, kind. After everything']]);
 for (const m of ['joss', 'sabine', 'duggan', 'kemp', 'rafferty', 'pike', 'linden', 'vance']) add('tully', 'Block 9. One of his people is dead.', [['bl.gone.' + m, `${SPEAKERS[m].name} is gone.`, 'flat, has no time for it now']]);
 
+// ==== 5. BLIND THEM ====
+add('odell', 'Blind Them. Day, high sun. She stands in the farmyard and looks up. Enemy aircraft are looking for her.', [
+  ['bt.look', "Look up. North, over the trees. A dot that doesn't move.", 'low, calm. She has been watching it for a while'],
+  ['bt.blind', "It sees what's in front of it. Not what's under it. Not what's in the sun.", 'practical, unhurried. This is how it is done'],
+  ['bt.runs.1', "It's seen you. It's running.", 'quick, level'],
+  ['bt.runs.2', "It's seen you again.", 'quick, dry'],
+  ['bt.near.1', 'You touched the air around it.', 'dry, a held breath behind it'],
+  ['bt.near.2', 'Close. Go again.', 'quick, level'],
+  ['bt.lost.1', "It's still up there. Next one's yours.", 'level'],
+  ['bt.lost.2', 'Again. Higher this time.', 'level'],
+  ['bt.eye.down', "It's coming down. All of it.", 'quiet, satisfied'],
+  ['bt.wing.see', 'Wings. From the west. Small, and fast.', 'short, reads it off'],
+  ['bt.turns.1', "It's turning for home. Don't follow it. Cut the corner.", 'quick, an order'],
+  ['bt.turns.2', 'Same turn as last time. Be there first.', 'quick, dry'],
+  ['bt.wing.off', "It's lost a wing. It's done.", 'quiet, satisfied'],
+  ['bt.wing.down', "That's the plane. It's done.", 'quiet, satisfied'],
+  ['bt.closer', 'Every lap is closer to us.', 'level, does not like it'],
+  ['bt.again.found', "We've moved everything ten meters. They'll look again.", 'dry, out of breath'],
+  ['bt.again.away', "There's another one up already. Don't let it see you coming.", 'level'],
+]);
+add('bram', 'Blind Them. He sits by a screen in the farmyard, with batteries on the charger.', [
+  ['bt.picture', "That's their picture, bottom left. They don't even scramble it.", 'dry, a little offended by the poor work', { ctx: "The enemy camera's video is shown in the corner of the screen." }],
+  ['bt.road', "That's the road up to us.", 'low'],
+  ['bt.roof', "That's our roof. I can see our roof.", 'low, quicker than he usually talks'],
+  ['bt.hears', 'It hears your video. When you get close, it turns.', 'matter of fact, a mechanic explaining a machine'],
+]);
+
 // ==== DEFAULT FOR ALL STORIES ====
 add('bram', 'The pilot is out of drones and goes back to a checkpoint.', [['any.empty', "That's all of them. I'll fetch more.", 'unhurried']]);
 

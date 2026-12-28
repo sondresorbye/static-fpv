@@ -18,6 +18,7 @@ import { TUR } from './story/tur.js';
 import { DAGGRY } from './story/daggry.js';
 import { BLOCK9 } from './story/block9.js';
 import { CANOPY } from './story/canopy.js';
+import { BLIND } from './story/blind.js';
 import { Failed, tail, chime } from './story/fail.js';
 const $ = (s, e = document) => e.querySelector(s);
 
@@ -436,6 +437,7 @@ export const story = (def) => ({
   own: true,
   range: def.range || 120,
   hit: def.hit,
+  plan: def.plan, // who waits with a missile, see PLAN in threats.js
   glide: 3,
   grain: def.grain,
   get tilt() {
@@ -475,6 +477,7 @@ export const story = (def) => ({
   close(G) {
     if (!G.story) return;
     if (G.story.failed) G.story.failed.end();
+    if (def.close) def.close(G.story);
     G.story.stage.strike();
     G.story.sky.stop();
     G.story.snd.music('off');
@@ -493,14 +496,15 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), blind: story(BLIND) };
 
-// the six, in order. id: the mission. soon: not made yet.
+// all of them, in order. id: the mission. soon: not made yet.
 export const LIST = [
   { id: 'tur', name: 'Last Light', line: 'A pickup coming home over the fields, and somebody behind it.', sky: 'Low sun', cap: 'Day 11, evening', intro: 'Evening, day eleven. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.' },
   { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.', sky: 'Fog', cap: 'Day 12, before sunrise', intro: 'Day twelve, half an hour before sunrise. Fog lies thick over the line, and the listening post has stopped answering.' },
   { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', sky: 'High sun', cap: 'Day 12, midday', intro: 'Midday, day twelve. Three motorcycles have been behind us since before the fog. They have drawn everything they saw, and they are on their way home through the woods.' },
   { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', sky: 'Low sun', cap: 'Day 13, morning', intro: 'Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor.' },
+  { id: 'blind', name: 'Blind Them', line: 'They see everything we do. Take their eyes.', sky: 'High sun', cap: 'Day 13, early afternoon', intro: 'Early afternoon, day thirteen. Since this morning their guns have hit everything on the road with the first shell. Something up there is telling them where, and it is looking for the farm.' },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', soon: 1 },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
 ];
@@ -620,7 +624,7 @@ export class Campaign {
   get next() {
     const a = this.at;
     if (a) return LIST.find((m) => m.id === a.id);
-    return LIST.find((m, i) => !m.soon && !this.mem.d.done[m.id] && this.open(i)) || LIST[5];
+    return LIST.find((m, i) => !m.soon && !this.mem.d.done[m.id] && this.open(i)) || LIST[LIST.length - 1];
   }
   play(id, from) {
     this.from = from ? this.at : null;
@@ -734,7 +738,7 @@ export class Campaign {
     }
   }
 }
-const PARTS = { tur: TUR, daggry: DAGGRY, kroner: CANOPY, blokk: BLOCK9 },
-  STORIES_BEATS = { tur: TUR.beats.filter((b) => b.cp).map((b) => b.id), daggry: DAGGRY.beats.filter((b) => b.cp).map((b) => b.id), kroner: CANOPY.beats.filter((b) => b.cp).map((b) => b.id), blokk: BLOCK9.beats.filter((b) => b.cp).map((b) => b.id) },
-  STORIES_NAMES = Object.fromEntries([TUR, DAGGRY, CANOPY, BLOCK9].map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
+const PARTS = { tur: TUR, daggry: DAGGRY, kroner: CANOPY, blokk: BLOCK9, blind: BLIND },
+  STORIES_BEATS = { tur: TUR.beats.filter((b) => b.cp).map((b) => b.id), daggry: DAGGRY.beats.filter((b) => b.cp).map((b) => b.id), kroner: CANOPY.beats.filter((b) => b.cp).map((b) => b.id), blokk: BLOCK9.beats.filter((b) => b.cp).map((b) => b.id), blind: BLIND.beats.filter((b) => b.cp).map((b) => b.id) },
+  STORIES_NAMES = Object.fromEntries([TUR, DAGGRY, CANOPY, BLOCK9, BLIND].map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
 export { store, T };

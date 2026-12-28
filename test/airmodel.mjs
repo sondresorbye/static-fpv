@@ -63,7 +63,7 @@ let t2 = 0;
 while (Math.hypot(e.v[0], e.v[2]) < 10 && t2 < 9) e.step(D, [30, 0, 0], 0), (t2 += D);
 row('0 to 10 m/s', t2, 1.4, 3, 's');
 fly({ step: () => e.step(D, [30, 0, 0], 0) }, 8, {});
-row('top speed', e.v[0], 15, 18, 'm/s');
+row('top speed', e.v[0], 15, 22, 'm/s');
 t2 = 0;
 const x = e.p[0];
 while (Math.abs(e.v[0]) > 0.5 && t2 < 9) e.step(D, [0, 0, 0], 0), (t2 += D);
