@@ -42,7 +42,7 @@ class Column {
     this.falls = [];
     this.v = 3.9;
     this.halt = 0;
-    this.gap = 12;
+    this.gap = 8;
     this.beams = new Beams(S);
   }
   // s: metres along the lane
@@ -554,7 +554,9 @@ function fail(S, id) {
     look = [c.v.x, c.v.y + 1.5, c.v.z];
   } else if (id !== 'over') (from = [X + 58, WATER + 5, Z(5) + 46]), (look = [X, B.top, Z(5) + 14]);
   const [text, hint] = FAILS[id],
-    o = { at: look, cam: { on: null, offset: from, look }, text, hint };
+    eye = () => (id === 'over' && c ? [c.v.x, c.v.y + 1.4, c.v.z] : look),
+    // a camera somebody left standing there. The one that got over drives across it
+    o = { at: look, bang: null, cam: { on: { x: from[0], y: from[1], z: from[2] }, offset: [0, 0, 0], look: eye }, hit: id === 'over' && c ? clamp((dist(c.v, from) - c.len / 2) / 3.5, 1.2, 2.6) : 2.2, text, hint };
   S.note('failed ' + id);
   if (S.fail) return S.fail('br.' + id, o); // the campaign's own, when it is there
   const G = S.G;
@@ -568,7 +570,7 @@ function fail(S, id) {
   if (!G.q.dead) G.lose('link');
   let t = 0,
     shown = false;
-  S.shot({ len: 1e9, min: 1e9, fov: 0.55, from: () => from, to: () => (id === 'over' && c && !shown ? [c.v.x, c.v.y + 1.4, c.v.z] : look) });
+  S.shot({ len: 1e9, min: 1e9, fov: 0.55, from: () => from, to: eye });
   S.stage.moves.push((dt) => {
     t += dt;
     if (!shown && (t > 3.2 || (id === 'over' && c && dist(c.v, from) < c.len / 2 + 0.8))) {
@@ -591,6 +593,16 @@ function fail(S, id) {
   });
 }
 
+// ---- the arches as the only way ----
+// n: which arch. One that has come down is never used. src/gaps.js marks it and lets the guns take those who go around it.
+const open = (S, ...l) => l.find((i) => S.B.span[i].arch && S.B.span[i].arch.visible) ?? l[0];
+function gap(S, n, line, from) {
+  const p = { id: 'arch' + n, x: X, y: WATER + 6.5, z: (Z(n) + Z(n + 1)) / 2, yaw: Math.PI / 2, w: 17, h: 10, kind: 'arch' };
+  if (S.gaps) return S.gaps([p], { deny: { from, half: 130 }, line });
+  S.say(line, { old: 8 });
+  return null;
+}
+
 // ---- small things the beats share ----
 const away = (S) => `${S.m.over} got away, ${S.cap} at most`;
 const goal = (S, text, more) => (S.G.obj = text ? [[text, () => (more ? more() + '. ' : '') + away(S)]] : []);
@@ -607,6 +619,7 @@ function stock(S, id) {
   m.order ||= [];
   const late = id === 'marks' || id === 'ring';
   m.push = late ? 1 : 0;
+  m.big ??= 3;
   if (id === 'ring' && !m.order.length) (m.order = [0, 1]), (m.br = [0, 0, 100]);
   if (m.col || id === 'first' || id === 'house') return;
   const lead = 188;
@@ -633,9 +646,10 @@ function setup(S, id) {
     col.l.sort((a, b) => b.d.at - a.d.at);
     return;
   }
-  const l = (m.col || []).map(([t, at, dead, first, z]) => ({ t, at: z ? col.s(at) : at, dead, first })),
+  const late = id === 'marks' || id === 'ring',
+    l = (m.col || []).map(([t, at, dead, first, z]) => ({ t, at: z ? col.s(at) : at, dead, first })),
     f = l.filter((c) => !c.dead).sort((a, b) => b.at - a.at)[0],
-    far = f ? Math.max(0, f.at - col.s(178)) : 0; // never with the first one almost over
+    far = f ? Math.max(0, f.at - col.s(late ? 178 : 262)) : 0; // never with the first one almost over
   if (l.length && id !== 'house') for (const c of l) col.add(c.t, Math.max(4, c.at - far), { dead: c.dead, first: c.first, empty: id !== 'last' });
 }
 // the men on the bridge when the scene is set up again in the middle
@@ -950,7 +964,7 @@ export const BRIDGE = {
         yield 4;
         // it takes its time: 3 meters in about twenty seconds when nobody stops it
         S.m.push = 1;
-        S.hard = level(S, 0.12, 0.155, 0.18);
+        S.hard = level(S, 0.105, 0.128, 0.15);
         S.say('br.doing', { old: 6 });
         S.say('br.stopit', { old: 9 });
         const w = () => S.log.some((l) => l[2] === 'over the edge' && l[0] > S.cpT);
@@ -1084,6 +1098,8 @@ export const BRIDGE = {
         G.obj = [['Break the stump from the far side', () => bigline(S)]];
         S.readyAt = S.t + 3;
         S.say('br.far', { old: 8 });
+        // the arch that still stands. The other one lies in the river
+        gap(S, open(S, 3, 6), 'br.gap', () => [S.nest, ...(S.crew || []), ...c.living.map((q) => q.v)].filter((u) => u && u.alive));
         S.go(bench(S));
         S.go(more(S));
         S.go(

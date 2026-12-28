@@ -240,6 +240,7 @@ add('odell', 'The Bridge. Storm. She watches the old viaduct from a hill, and ha
   ['br.stopit', "It's pushing the wreck off the edge. Every hit makes it stop for a while.", 'fast, for her'],
   ['br.guns', 'Machine gun on the south bank. You can take it first, but that costs you a drone.', 'thinking aloud'],
   ['br.far', "The last ring's on the far side of the stump. Under the bridge, out over the river, and turn back in.", 'exact, she sees it in front of her'],
+  ['br.gap', "They cover everything above the bridge. The open arch is the only way through.", 'certain, a warning'],
   ['br.turn', 'Wait for the gust to pass, then turn.', 'low, helping'],
   ['br.notfirst', "That's a hit, but there's still one driving in front of it.", 'level, corrects without blame'],
   ['br.under', "Their guns can't reach down through the deck. Stay low until you're there.", 'practical, calm'],

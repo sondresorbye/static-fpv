@@ -42,18 +42,18 @@ fly.daggry=(S)=>{if(SK.none)return bot([G.q.p[0],0,440],{hold:200,agl:14,dive:0}
 window.leg=(id,w,o)=>{const k=id+G.sent;if(window.lk!==k){window.lk=k;window.lw=w.slice()}const q=G.q.p,n=lw[0];if(!n)return false;if(Math.hypot(n[0]-q[0],n[2]-q[2])<(o||9)){lw.shift();if(!lw.length)return false}const m=lw[0];bot([m[0],0,m[2]],{v:m[3]||20,agl:m[1]-Math.max(...[0,15,30].map(s=>G.world.height(q[0]+(m[0]-q[0])/(Math.hypot(m[0]-q[0],m[2]-q[2])||1)*s,q[2]+(m[2]-q[2])/(Math.hypot(m[0]-q[0],m[2]-q[2])||1)*s))),dive:0});return true};
 // flies to a point in the air, in a straight line
 window.to3=(p,v)=>bot(p,{dive:999,v});
-fly.bro=(S)=>{const b=S.beat.id,q=G.q.p,c=S.col,X=-560,K=SK.kind||'B',t=G.flown/18,n=S.m.n,up=(u)=>{const a=at(u,{});a[1]=u.y+1.3;return a};
+fly.bro=(S)=>{const b=S.beat.id,q=G.q.p,c=S.col,X=-560,K=SK.kind||'B',t=G.flown/18,n=S.m.n,N=G.sent+(window.sd||0)*5.3,up=(u)=>{const a=at(u,{});a[1]=u.y+1.3;return a};
  if(SK.none)return bot([q[0],0,q[2]-30],{hold:200,agl:14,dive:0});
  const idle=(x,z,h)=>bot([x,0,z],{hold:9,agl:h,dive:0,v:12});
  // late to see it
  if(K==='A'&&(window.ra!==G.sent?(window.ra=G.sent,window.rt=S.t+1.5+(G.sent*37%10)/10):1)&&S.t<rt)return bot([q[0]-30,0,q[2]],{v:14,agl:12,dive:0});
- const over=(u,h)=>{const d=D2(u,q);if(K==='B'){const a=up(u);if(d>30)return bot([a[0],0,a[2]],{v:22,agl:-14-Math.max(...[0,15,30].map(s=>G.world.height(q[0]-s,q[2]))),dive:0});if(d>10)return bot([a[0],q[1]<-4.4?a[1]+(d-6)*.55:a[1],a[2]],{dive:999});return bot([a[0],a[1]-.4,a[2]],{dive:999})}
-  const e=SK.miss*Math.sin(G.sent*2.3),a=up(u);return bot([a[0]+e*.5,a[1]-.3,a[2]+e],{v:SK.v,agl:h||24,dive:34})};
- if(b==='first'){const f=c.front;if(!f||c.stopped)return idle(X+60,120,9);if(K==='S')return over(f.v);const ok=K==='B'?c.on>=n-1:c.on>=n-2||S.log.some(l=>/Now\. The one/.test(l[2]));if(!ok)return K==='B'?idle(X+30,Math.min(210,f.v.z+45),9):idle(X+70,130,20);return over(f.v)}
+ const over=(u,h)=>{const d=D2(u,q);if(K==='B'){const a=up(u);if(d>30)return bot([a[0],0,a[2]],{v:22,agl:-14-Math.max(...[0,15,30].map(s=>G.world.height(q[0]-s,q[2]))),dive:0});if(d>10)return bot([a[0],q[1]<-4.4?a[1]+(d-6)*.55:a[1],a[2]],{dive:999});return bot([a[0],a[1]-.4,a[2]+SK.miss*Math.sin(N*2.3)],{dive:999})}
+  const e=SK.miss*Math.sin(N*2.3),a=up(u);return bot([a[0]+e*.5,a[1]-.3,a[2]+e],{v:SK.v,agl:h||24,dive:34})};
+ if(b==='first'){const f=c.front;if(!f||c.stopped)return idle(X+60,120,9);if(K==='S')return over(f.v);const ok=K==='B'?c.on>=n-1:c.on>=n-2||S.log.some(l=>l[0]>S.cpT&&/Now\. The one/.test(l[2]));if(!ok)return K==='B'?idle(X+30,Math.min(210,f.v.z+45),9):idle(X+70,130,20);return over(f.v)}
  if(b==='last'){const f=c.tail;if(!f||c.shut)return idle(X+60,120,9);let u=f;if(K==='B'){const l=c.living.slice(-2);if(l.length>1&&f.v.z<Z0b+10)u=l[0]}return over(u.v)}
- if(b==='banks'){if(S.still||!c.front)return idle(X+60,120,9);if(K==='A'&&S.nest.alive&&D2(S.nest,q)<D2(c.front.v,q))return hit(S.nest,{v:SK.v,agl:10,dive:34});return over(c.front.v)}
+ if(b==='banks'){if(S.still||!c.front)return idle(X+60,120,9);if(K==='B'&&S.nest&&S.nest.alive&&c.front.v.z>205&&!(c.p&&c.p.w.e>1.2))return hit(S.nest,{v:SK.v,agl:7,dive:30});if(K==='A'&&S.nest&&S.nest.alive&&D2(S.nest,q)<D2(c.front.v,q))return hit(S.nest,{v:SK.v,agl:10,dive:34});return over(c.front.v)}
  if(b==='marks'||b==='ring'){const f=c.front;if(S.flying!=='big'){if(f&&f.v.z>(K==='B'?225:185))return over(f.v);if(K==='B'&&f&&S.t<S.readyAt-8)return idle(X+45,170,9);if(K==='B')return over(f?f.v:{x:X,y:-5,z:100});const r=S.B.ring.find(r=>r.hp>0);return bot(r.at,{v:SK.v,agl:12,dive:60})}
-  const r=S.B.ring.find(r=>r.hp>0),e=K==='A'?SK.miss*.9:0,aim=[r.at[0]+e*Math.sin(G.sent*2.3),r.at[1]+e*.5*Math.cos(G.sent*3.1),r.at[2]+e*Math.sin(G.sent*1.7)];
+  const r=S.B.ring.find(r=>r.hp>0),e=SK.miss*.9,aim=[r.at[0]+e*Math.sin(N*2.3),r.at[1]+e*.5*Math.cos(N*3.1),r.at[2]+e*Math.sin(N*1.7)];
   if(r.n<2){const z=r.n?137:124;if(leg('r'+r.n,K==='A'?[[X+40,-13,z,18]]:[[X+48,-14,z+(r.n?-4:4),17],[X+24,-14,z,12]],8))return;return bot([aim[0],aim[1],aim[2]],{dive:999})}
   if(leg('r2',K==='A'?[[X+20,-14,115,17],[X-28,-14,112,15],[X-36,-14,122,9]]:[[X+30,-14.5,117,17],[X-6,-14.5,116,15],[X-30,-15,116,11],[X-34,-16,128,7]],7))return;return bot(aim,{dive:999})}
  return idle(X+60,118,16)};
@@ -67,7 +67,7 @@ window.info=()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G
 // beats with start and length, and the longest stretch without an event
 window.table=()=>{const S=window.lastS,L=S.log,o=[],B=[];for(const e of L)if(e[2].startsWith('beat '))B.push([e[0],e[2].slice(5),0,0]);B.forEach((b,i)=>{const e=i+1<B.length?B[i+1][0]:S.t;b[2]=e-b[0];let p=b[0],m=0,w=0;for(const x of L)if(x[0]>=b[0]&&x[0]<=e){if(x[0]-p>m){m=x[0]-p;w=p}p=x[0]}if(e-p>m){m=e-p;w=p}b[3]=m;b[4]=w});return B.map(b=>[b[1],+b[0].toFixed(1),+b[2].toFixed(1),+b[3].toFixed(1),+(b[4]||0).toFixed(1)])};
 0"""
-SKILL={'S':"SK={v:22,miss:0,slow:0,kind:'S'}",'A':"SK={v:20,miss:1.5,slow:0,kind:'A'}",'B':"SK={v:22,miss:0,slow:0,kind:'B'}",'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}",'none':"SK={v:17,miss:0,slow:0,none:1}"}
+SKILL={'S':"SK={v:22,miss:0,slow:0,kind:'S'}",'A':"SK={v:20,miss:1.5,slow:0,kind:'A'}",'B':"SK={v:22,miss:.7,slow:0,kind:'B'}",'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}",'none':"SK={v:17,miss:0,slow:0,none:1}"}
 def boot(p,w=1280,h=720):
     b,g=page(p,w,h,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);return b,g
 def snap(g,n): g.evaluate("G.draw(.06);G.draw(.06);ui.ht=0;ui.tick(.3)");g.screenshot(path=OUT+n+'.png');print('   bilde',n,g.evaluate("[+(G.story?G.story.t:0).toFixed(1),G.story&&G.story.beat.id].join(' ')+' '+info()"),flush=True)
