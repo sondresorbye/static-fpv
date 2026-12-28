@@ -79,7 +79,7 @@ export class Story {
   }
   // Set the scene for a beat from nothing: at the start of a mission and when it is flown again from a checkpoint.
   set(id) {
-    const b = this.def.beats.find((b) => b.id === id) || this.def.beats[0];
+    const b = (this.beat = this.def.beats.find((b) => b.id === id) || this.def.beats[0]);
     this.zero();
     this.stage.strike();
     this.stage.open();
@@ -398,14 +398,14 @@ export const LIST = [
 ];
 const OLD = ['forest', 'ruins', 'convoy'],
   CSS = `
-#menu>p{display:none}#camp{display:grid;gap:.9rem;max-width:52rem}#camp .now{display:grid;grid-template-columns:1fr auto;gap:.2rem 2rem;align-items:center;padding:.2rem 0 .5rem}#camp .now b{font:700 2.6rem/1 var(--head)}#camp .now span{grid-column:1;color:#cfcab9}#camp .now .go{grid-column:2;grid-row:1/3;font-size:1.35rem;padding:.9rem 2.4rem}
+#menu>p{display:none}#camp{display:grid;gap:.9rem;max-width:52rem}#camp .now{display:grid;grid-template-columns:1fr auto;gap:.2rem 2rem;align-items:center;padding:.2rem 0 .5rem}#camp .now b{font:700 3.1rem/1 var(--head)}#camp .now span{grid-column:1;color:#cfcab9;max-width:36rem;line-height:1.42;padding-top:.3rem}#camp .now .go{grid-column:2;grid-row:1/3;font-size:1.35rem;padding:.9rem 2.4rem}
 #camp ol{list-style:none;margin:0;padding:0}#camp li{margin:0}#camp li button{display:grid;grid-template-columns:2.2rem 13rem 1fr auto;gap:.8rem;align-items:baseline;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:.58rem .2rem}#camp li:last-child button{border-bottom:1px solid var(--line)}
 #camp li i{font:400 .88rem var(--mono);color:var(--dim)}#camp li b{font:700 1.45rem/1.1 var(--head)}#camp li span{color:var(--dim);font-size:.95rem}#camp li em{font:400 .84rem var(--mono);color:var(--dim)}#camp li.next em,#camp li.next i{color:var(--sig)}#camp li button:not(:disabled):hover b{color:var(--sig)}#camp li button:disabled{opacity:1}#camp li.lock b{color:#a19d8c}#camp li.soon b{color:#a19d8c}
 #camp details{font-size:.95rem}#camp summary{cursor:pointer;color:var(--dim);padding:.2rem 0}#camp details[open] summary{color:var(--bone)}#c-open{border:0;padding:0;font-size:.88rem;color:var(--dim);text-decoration:underline;text-underline-offset:.2rem}#camp h3{font:700 1.15rem var(--head);margin:.2rem 0 -.6rem}#camp .foot{display:flex;justify-content:space-between;align-items:baseline;gap:2rem}
 #h-place{position:absolute;left:3.2rem;bottom:7.4rem;font:600 .98rem/1.5 var(--mono);letter-spacing:.02em;opacity:0;transition:opacity .5s}#h-place.on{opacity:1}#h-place b{display:block;font:700 2rem/1.1 var(--head);letter-spacing:0}
 #h-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:6.2rem;background:rgba(18,19,14,.62);padding:.35rem .8rem;white-space:nowrap}#hud.story #h-top{padding:.45rem .8rem}#hud.story #h-name{display:none}#hud.cut #h-top,#hud.cut #ops,#hud.cut #h-obs,#hud.cut #map{display:none}#hud.story #h-obj li{font-weight:600}#hud.story #h-obj li span{font-weight:600;color:#fff}#hud.story #log{bottom:1.4rem;max-width:44rem}
-#debrief.story .sheet,#debrief.story .best{display:none}#debrief.story #d-top li{border-color:var(--line);font-size:1rem}#debrief.story #d-top li.bad{border-color:var(--sig)}
-@media(max-height:760px){#camp li button{padding:.36rem .2rem}#camp{gap:.6rem}#camp .now b{font-size:2.1rem}}@media(max-width:860px){#camp li button{grid-template-columns:1.6rem 1fr auto}#camp li span{display:none}}`;
+#debrief.story .sheet,#debrief.story .best,#debrief.story #d-again kbd{display:none}#debrief.story #d-top li{border-color:var(--line);font-size:1rem}#debrief.story #d-top li.bad{border-color:var(--sig)}
+@media(max-height:940px){#camp li button{padding:.4rem .2rem}#camp{gap:.6rem}#camp .now b{font-size:2.5rem}#camp .now{padding-bottom:.1rem}}@media(max-height:760px){#camp .now span{font-size:.92rem;line-height:1.35}#c-free span{display:none}}@media(max-width:860px){#camp li button{grid-template-columns:1.6rem 1fr auto}#camp li span{display:none}}`;
 const clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');
 
 export class Campaign {
@@ -528,7 +528,7 @@ export class Campaign {
       begun = Object.keys(D.done).length || at;
     const state = (m, i) => (m.soon ? 'Kommer' : D.done[m.id] ? 'Fullført ' + clock(D.done[m.id].t) : m === n ? (at ? 'Underveis' : 'Neste') : this.open(i) ? 'Åpen' : 'Låst');
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
-    box.innerHTML = `<div id="camp"><div class="now"><b>${n.name}</b><span>${at && n.id === at.id ? 'Fra ' + STORIES_NAMES[at.id][at.beat] + '.' : n.line}</span><button class="go" id="c-go">${begun ? 'Fortsett' : 'Start'}</button></div>
+    box.innerHTML = `<div id="camp"><div class="now"><b>${n.name}</b><span>${at && n.id === at.id ? 'Fra ' + STORIES_NAMES[at.id][at.beat] + '.' : n.id === 'front' ? 'Vi og fienden slåss om stillingene mellom skyttergravene, og alle tre roper om hjelp samtidig. Hold ut til avløsningen kommer.' : STORIES[n.id].brief}</span><button class="go" id="c-go">${begun ? 'Fortsett' : 'Start'}</button></div>
 <ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front ? 'Åpen' : state(m, i)}</em></button></li>`).join('')}</ol>
 <h3>Øvelse</h3><div class="cols" id="c-free"></div>
 <div class="foot"><details><summary>Eldre oppdrag</summary><div class="cols" id="c-old"></div></details>${old ? '<button id="c-open">Åpne alle</button>' : ''}</div></div>`;

@@ -7,6 +7,7 @@ const R = Math.random,
 const ENG = {
   truck: { f: [27, 62], v: 0.8, low: 900 },
   flatbed: { f: [27, 62], v: 0.8, low: 900 },
+  lorry: { f: [26, 60], v: 0.85, low: 900 },
   uaz: { f: [38, 96], v: 0.62, low: 1400 },
   pickup: { f: [40, 104], v: 0.62, low: 1500 },
   ifv: { f: [24, 50], v: 1, low: 700, track: 0.8 },
@@ -114,7 +115,7 @@ export class StorySound {
   level() {
     if (!this.X) return;
     const v = (this.G.set.music ?? 55) / 100;
-    this.mus.gain.setTargetAtTime(this.quiet ? 0 : v * v * 0.42 * this.s.vol, this.X.currentTime, 0.1);
+    this.mus.gain.setTargetAtTime(this.quiet ? 0 : v * v * 0.7 * this.s.vol, this.X.currentTime, 0.1);
   }
   // off low tense pulse rise hush dawn
   music(k) {
@@ -219,7 +220,7 @@ export class StorySound {
     s.b.frequency.setTargetAtTime(f / 2, t, 0.09);
     s.nf.frequency.setTargetAtTime(200 + f * 5, t, 0.1);
     s.lp.frequency.setTargetAtTime((E.low * (1 + r) * 1.4) / (1 + d / (110 - 60 * m)) + 70, t, 0.1);
-    s.g.gain.setTargetAtTime(((E.v * 0.5) / (1 + d / 20)) * (0.55 + 0.6 * clamp(r + rev, 0, 1)), t, 0.1);
+    s.g.gain.setTargetAtTime(((E.v * 0.62) / (1 + d / 42)) * (0.55 + 0.6 * clamp(r + rev, 0, 1)), t, 0.1);
     s.p.pan.setTargetAtTime(this.pan(v.x, v.y, v.z), t, 0.06);
     if (s.kg) {
       const k = clamp(sp / 6, 0, 1) * E.track * 0.5;
@@ -310,7 +311,7 @@ export class StorySound {
   shout(x, y, z, us, n = 2 + ((R() * 3) | 0), vol = 0.5) {
     if (!this.build()) return;
     const X = this.X,
-      P = this.place(x, y, z, 30);
+      P = this.place(x, y, z, 55);
     if (vol * P.k < 0.012) return;
     const V = [[760, 1250], [520, 1750], [460, 880], [350, 720], [620, 1450]],
       o = X.createOscillator(),
@@ -348,7 +349,7 @@ export class StorySound {
   bird() {
     if (!this.build()) return;
     const X = this.X,
-      k = this.birds * 0.05,
+      k = this.birds * 0.1,
       p = X.createStereoPanner(),
       f = X.createBiquadFilter();
     p.pan.value = rr(-0.9, 0.9);
@@ -381,8 +382,8 @@ export class StorySound {
     for (const [f, d] of [[rr(90, 130), 0.9], [rr(210, 300), 0.6], [rr(420, 700), 0.35]]) this.tone(x, y, z, f, f * rr(0.6, 1.5), d * rr(0.8, 1.4), 0.3 * k, 'sawtooth', rr(9, 23), 70);
   }
   clank(x, y, z, k = 1) {
-    for (const f of [310, 523, 881, 1390]) this.tone(x, y, z, f * rr(0.96, 1.04), f * 0.97, rr(0.12, 0.5), 0.16 * k, 'triangle', 0, 40);
-    this.noise(x, y, z, 1800, 900, 0.06, 0.6 * k, 'bandpass', 2, 40);
+    for (const f of [310, 523, 881, 1390]) this.tone(x, y, z, f * rr(0.96, 1.04), f * 0.97, rr(0.12, 0.5), 0.3 * k, 'triangle', 0, 70);
+    this.noise(x, y, z, 1800, 900, 0.06, 1 * k, 'bandpass', 2, 70);
   }
   // a wire that parts: a whip and a falling string
   snap(x, y, z) {
@@ -454,7 +455,7 @@ export class StorySound {
     }
     this.engines(vehicles);
     const t = this.X.currentTime;
-    this.wg.gain.setTargetAtTime(this.wind * 0.16 * (0.75 + 0.25 * Math.sin(t * 0.43) + 0.2 * Math.sin(t * 1.1)), t, 0.4);
+    this.wg.gain.setTargetAtTime(this.wind * 0.24 * (0.75 + 0.25 * Math.sin(t * 0.43) + 0.2 * Math.sin(t * 1.1)), t, 0.4);
     this.wf.frequency.setTargetAtTime(300 + 90 * Math.sin(t * 0.31), t, 0.5);
     if (this.birds > 0) {
       this.bt = (this.bt ?? 0.6) - dt;

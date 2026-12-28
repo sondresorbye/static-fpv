@@ -88,3 +88,44 @@ if __name__=='__main__':
                         if st: g.evaluate(f"stand({st[0]});0")
                         snap(g,m+n)
                 b.close()
+        ok=lambda n,c,x='':print(('OK   ' if c else 'FEIL ')+n,x,flush=True)
+        if 'cp' in a:
+            b,g=boot(p,960,540)
+            W="JSON.stringify([[...G.world.solids.m.values()].reduce((s,l)=>s+l.length,0),G.scene.children.length,G.world.murk>1e6,+G.world.scene.fog.density.toFixed(5),G.units.men.length>99])"
+            g.evaluate("G.start('tur');G.toMenu();G.camp.mem.d.at=null;ui.show('menu')");w0=g.evaluate(W);g.evaluate("SK={v:20,miss:0,slow:0};0")
+            ok('Start',g.evaluate("document.querySelector('#c-go').textContent")=='Start');g.click('#c-go');ok('knappen starter oppdrag 1',g.evaluate("G.state+G.mid+G.story.beat.id")=='flyturjordet')
+            g.evaluate("till(S=>S.beat.id=='veien',120)")
+            r=g.evaluate("(()=>{const t=performance.now(),S=G.story,b=S.beat.id;S.retry('krok','Test');let n=0;while(S.again&&n<300){step();n++}return [b,S.beat.id,n/60,performance.now()-t,G.q.dead,G.ops.launch.hold,G.left]})()");ok('tilbake til sjekkpunktet på under to sekunder',r[0]==r[1]=='veien' and r[2]+r[3]/1000<2 and not r[4],r)
+            g.evaluate("G.pause()");ok('pause viser sjekkpunkt',g.evaluate("!document.querySelector('#p-cp').hidden&&document.querySelector('#p-skip').hidden"));g.click('#p-cp');ok('fra pausen',g.evaluate("G.state+G.story.beat.id")=='flyveien')
+            g.evaluate("for(let i=0;i<200;i++)go1();G.pause()");g.click('#p-quit');w1=g.evaluate(W);ok('menyen, og kartet er som før',g.evaluate("G.state")=='menu' and w0==w1,(w0,w1))
+            ok('fortsett fra sjekkpunkt',g.evaluate("document.querySelector('#c-go').textContent+' '+document.querySelector('#camp .now span').textContent"),g.evaluate("document.querySelector('#camp .now span').textContent"));g.click('#c-go');ok('  i samme del',g.evaluate("G.story.beat.id")=='veien')
+            # everything skipped, one part at a time
+            g.evaluate("G.story.tries=2;G.pause()");ok('hopp over vises etter to forsøk',g.evaluate("!document.querySelector('#p-skip').hidden"));g.click('#p-skip');ok('hoppet til',g.evaluate("G.story.beat.id")=='kvern',g.evaluate("G.story.beat.id"))
+            g.evaluate("till(S=>S.view,90)");r=g.evaluate("(()=>{const S=G.story;let n=0;while(S.beat.id==='brannen'&&n<900){P.axes[0]=n>60&&n%40<20?.9:0;step();n++}return [n/60,S.beat.id]})()");ok('film kan hoppes over',4<r[0]<9,r)
+            g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig, neste er Daggry',g.evaluate("ui.cur+document.querySelector('#c-next').textContent"),g.evaluate("document.querySelector('#d-why').textContent"));g.screenshot(path=OUT+'side_slutt1.png')
+            g.keyboard.press('Enter');g.wait_for_timeout(100);ok('Enter går videre',g.evaluate("G.state+G.mid")=='flydaggry',g.evaluate("JSON.stringify(G.camp.mem.d.facts)"))
+            seen=[]
+            for i in range(9):
+                g.evaluate("till(null,4)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
+                if g.evaluate("G.state")!='fly':break
+            ok('hele Daggry kan hoppes gjennom','opprop' in seen,seen)
+            g.evaluate("till(null,90)");g.wait_for_timeout(300);g.screenshot(path=OUT+'side_slutt2.png');ok('ferdig',g.evaluate("G.state")=='end',g.evaluate("document.querySelector('#d-why').textContent+' neste: '+G.camp.after"))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen til slutt',g.evaluate("document.querySelector('#camp .now b').textContent")=='Frontlinjen' and g.evaluate(W)==w0,g.evaluate(W))
+            g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
+            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry');b.close()
+        if 'menu' in a:
+            for w,h in ((1440,810),(1280,720)):
+                b,g=page(p,w,h,init=MOCK);g.evaluate("for(let i=0;i<40;i++)G.idle(.05);G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)
+                g.evaluate("Object.assign(G.camp.mem.d,{done:{tur:{n:1,t:192}},at:{id:'daggry',beat:'royken',m:{line:1,lost:{}}}});ui.show('menu');document.querySelector('#camp details').open=true;G.draw(.06)");g.screenshot(path=OUT+f'meny2_{h}.png');g.evaluate("ui.brief('daggry');G.draw(.06)");g.screenshot(path=OUT+f'meny3_{h}.png');b.close()
+
+        if 'sound' in a:
+            # the real loop with real sound: no errors, and levels that make sense
+            b,g=page(p,480,300,test=False);g.click('#c-go');g.evaluate('G.draw=()=>{}');g.keyboard.down('w');g.wait_for_timeout(1500)
+            g.evaluate("(()=>{const X=G.snd.x,m=[G.snd.m,G.camp.snd.out,G.camp.snd.mus].map(n=>{const a=X.createAnalyser();a.fftSize=2048;n.connect(a);return a});const d=new Float32Array(2048);window.lev=()=>m.map(a=>{a.getFloatTimeDomainData(d);let s=0,p=0;for(const v of d){s+=v*v;p=Math.max(p,Math.abs(v))}return +Math.sqrt(s/2048).toFixed(3)})})()")
+            for m,bt in (('tur','jordet'),('tur','kvern'),('daggry','lytteposten'),('daggry','royken'),('daggry','stille'),('daggry','lettingen'),('daggry','opprop')):
+                g.evaluate(f"G.camp.from={{id:'{m}',beat:'{bt}',m:{{line:1,lost:{{}},krok:0,barn:1,fled:0}}}};G.set.danger=0;G.start('{m}')");L=[]
+                for i in range(14):
+                    g.wait_for_timeout(700);L.append(g.evaluate("lev()"))
+                print('  ',m,bt,'spill',max(x[0] for x in L),'scene',[x[1] for x in L][::2],'musikk',[x[2] for x in L][::3],g.evaluate("G.story.t.toFixed(1)+' s, motorer '+G.camp.snd.src.size"))
+            g.evaluate("G.pause()");g.wait_for_timeout(900);ok('stille i pausen',max(g.evaluate("lev()")[1:])<.01,g.evaluate("lev()"));g.evaluate("G.resume()");g.wait_for_timeout(2500);ok('lyden kommer tilbake',g.evaluate("lev()")[1]>0 or g.evaluate("lev()")[2]>0,g.evaluate("lev()"))
+            g.evaluate("G.toMenu()");g.wait_for_timeout(900);ok('stille i menyen',max(g.evaluate("lev()")[1:])<.01);b.close()

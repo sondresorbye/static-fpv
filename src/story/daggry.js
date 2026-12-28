@@ -1017,7 +1017,7 @@ export const DAGGRY = {
         ...l.map((id) => [CREW[id].name + ' svarte ikke', 1]),
         [S.m.lost.lo ? 'Lytteposten er tom' : 'Lo kom hjem fra lytteposten', S.m.lost.lo],
         ...(S.m.krater ? [['Siv fikk Berg inn fra krateret', 0]] : []),
-        [S.m.far ? `Den siste stridsvogna stanset ${S.m.far} meter foran dem` : 'Den siste stridsvogna kom helt frem', !S.m.far],
+        ...(S.m.far === undefined ? [] : [[S.m.far ? `Den siste stridsvogna stanset ${S.m.far} meter foran dem` : 'Den siste stridsvogna kom helt frem', !S.m.far]]),
       ],
     };
   },
