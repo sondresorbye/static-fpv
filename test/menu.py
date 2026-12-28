@@ -1,8 +1,8 @@
-# The pages around the game: python3 menu.py     pictures in /tmp/menu. Exit code 1 if something is wrong.
+# The pages around the game: python3 menu.py [version]     pictures in /tmp/menu. Exit code 1 if something is wrong.
 # Fits without scrolling, everything can be reached, arrows, Enter and Esc, contrast of the text against the real picture, what the
 # logo does and does not do, and the picture behind: how heavy it is, and that it stands still for people who want less motion.
 from lib import *
-import io,json
+import io,json,subprocess
 from PIL import Image
 OUT='/tmp/menu/';os.makedirs(OUT,exist_ok=True);bad=0
 def ok(n,c,x=''):
@@ -23,9 +23,20 @@ def contrast(g,name):
         k=(max(a,b)+.05)/(min(a,b)+.05)
         if k<4.5: low.append((t,round(k,2)))
     ok(f'contrast, {name}',not low and len(T)>3,low or f'{len(T)} texts')
+# everything on the title page that the version could lie on top of
+OVER="""(()=>{const v=document.querySelector('#m-ver'),a=v.getBoundingClientRect(),o=[];for(const e of document.querySelectorAll('#menu :is(button,p,canvas,span,.osd)')){const b=e.getBoundingClientRect();if(e!==v&&b.width&&b.left<a.right&&b.right>a.left&&b.top<a.bottom&&b.bottom>a.top)o.push(e.id||e.textContent)}return [o,a.width>0&&a.left>=0&&a.top>=0&&a.right<=innerWidth&&a.bottom<=innerHeight,v.tabIndex,getComputedStyle(v).userSelect,getComputedStyle(v).pointerEvents]})()"""
+def version(p):
+    want=subprocess.run(['node',ROOT+'/version.mjs'],capture_output=True,text=True).stdout.strip()
+    for w,h in ((1280,745),(960,600),(1920,1080)):
+        b,g=page(p,w,h);g.evaluate("for(let i=0;i<4;i++)G.draw(.06);0");g.wait_for_timeout(120);g.screenshot(path=f'{OUT}version_{h}.png')
+        t=g.evaluate("document.querySelector('#m-ver').innerText");ok('the version is the one of this source (if not: build again)',t==want!='',[t,want])
+        f=g.evaluate(FIT);ok(f'title fits in {w}x{h}',f[0],f);o=g.evaluate(OVER);ok(f'the version is on the page, on top of nothing and never in the way, {w}x{h}',o==[[],True,-1,'none','none'],o);contrast(g,f'title {w}x{h}')
+        g.evaluate("ui.turn('missions')");ok('and only on the title',not g.evaluate("document.querySelector('#m-ver').offsetWidth"));b.close()
 PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'missions_open':"document.querySelector('#camp details').open=true",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",'card_front':"ui.brief('front')",'card_forest':"ui.brief('forest')",'card_convoy':"ui.brief('convoy')",'card_ruins':"ui.brief('ruins')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"ui.show('pause')",'settings':"ui.show('settings')"}
 if __name__=='__main__':
     with sync_playwright() as p:
+        version(p)
+        if 'version' in sys.argv: print('\nfaults:',bad);sys.exit(bad>0)
         for w,h in ((1440,780),(1280,745),(1440,900)):
             b,g=page(p,w,h)
             for n,js in PAGES.items():
