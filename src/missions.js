@@ -39,7 +39,7 @@ export const MISSIONS = {
     base: front(20),
     calm: { x: 20, z: 280, r: 210 },
     brief:
-      'Fienden (røde hjelmer) løper over ingenmannsland mot vår skyttergrav (blå hjelmer). Fly rett frem, finn en gruppe og treff midt i den. Dronen går av når du er tett på. Søkedronen melder hvor de er hvert fjerde sekund, så regn med at de har løpt videre. Slipper åtte gjennom, er graven tapt. Ikke treff våre egne.',
+      'Fienden (røde bånd) løper over ingenmannsland mot vår skyttergrav (blå bånd). Fly rett frem, finn en gruppe og treff midt i den. Dronen går av når du er tett på. Søkedronen melder hvor de er hvert fjerde sekund, så regn med at de har løpt videre. Slipper åtte gjennom, er graven tapt. Ikke treff våre egne.',
     map: { view: [-360, -110, 760], marks: [{ x: 20, z: 190, r: 75, label: 'De løper herfra' }] },
     setup(G) {
       const { units: U, world: W, R } = G,
