@@ -58,6 +58,8 @@ window.thread=(pts,o={})=>{const S=G.story,h=S.h,q=G.q,key=G.sent+S.beat.id+S.ph
 window.inh=(m)=>{const h=G.story.h,x=m.x-h.x,z=m.z-h.z;return [x*h.c-z*h.s,m.y-h.y,x*h.s+z*h.c]};
 fly.blokk=(S)=>{const h=S.h,q=G.q,L=inh({x:q.p[0],y:q.p[1],z:q.p[2]}),A=S.foes.filter(a=>a.alive&&!a.yard),E=A.map(a=>a.m),ph=S.ph,v=SK.v>21?8:SK.v>18?6.5:5.5;
  const wait=()=>thread([[cl(L[0],-26,26),Math.max(L[1],9),L[2]>20?30:L[2]<-20?-34:L[2]]],{stay:1,key:'w'});
+ // straight: from where it starts, at full speed, straight at whoever is nearest. Walls or not
+ if(SK.straight){const T=(E.length?E:S.tank&&S.tank.alive?[S.tank]:[]).sort((a,b)=>Math.hypot(a.x-q.p[0],a.y-q.p[1],a.z-q.p[2])-Math.hypot(b.x-q.p[0],b.y-q.p[1],b.z-q.p[2]))[0],p=T?inh(T):[0,5,0];return thread([[p[0],p[1]+1.1,p[2]]],{v:20,fast:1,key:'s'})}
  // naive: does not know what is coming. Looks around first, longer the first time in a new part, and takes whoever is nearest
  if(window.pk!==ph+S.tries+S.id){pk=ph+S.tries+S.id;pn=G.sent}
  const k0=G.sent+ph+(E.length?1:0);if(window.rk!==k0){rk=k0;rt=S.t;rr0=(SK.react||0)*(.8+Math.random()*.5)+(SK.naive&&pn===G.sent?1.5+Math.random()*2.5:0);wob=Math.random()*6.28}
@@ -88,7 +90,7 @@ window.info=()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G
 // beats with start and length, and the longest stretch without an event
 window.table=()=>{const S=window.lastS,L=S.log,o=[],B=[];for(const e of L)if(e[2].startsWith('beat '))B.push([e[0],e[2].slice(5),0,0]);B.forEach((b,i)=>{const e=i+1<B.length?B[i+1][0]:S.t;b[2]=e-b[0];let p=b[0],m=0,w=0;for(const x of L)if(x[0]>=b[0]&&x[0]<=e){if(x[0]-p>m){m=x[0]-p;w=p}p=x[0]}if(e-p>m){m=e-p;w=p}b[3]=m;b[4]=w});return B.map(b=>[b[1],+b[0].toFixed(1),+b[2].toFixed(1),+b[3].toFixed(1),+(b[4]||0).toFixed(1)])};
 0"""
-SKILL={'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}",'A':"SK={v:20,miss:1.9,slow:0,react:1.9,naive:1}",'B':"SK={v:20,miss:1.9,slow:0,react:.8}",'none':"SK={v:17,miss:0,slow:0,none:1}"}
+SKILL={'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}",'A':"SK={v:20,miss:1.9,slow:0,react:1.9,naive:1}",'B':"SK={v:20,miss:1.9,slow:0,react:.8}",'none':"SK={v:17,miss:0,slow:0,none:1}",'straight':"SK={v:20,miss:0,slow:0,naive:1,straight:1}"}
 def boot(p,w=1280,h=720):
     b,g=page(p,w,h,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);return b,g
 def snap(g,n): g.evaluate("G.draw(.06);G.draw(.06);ui.ht=0;ui.tick(.3)");g.screenshot(path=OUT+n+'.png');print('   bilde',n,g.evaluate("[+(G.story?G.story.t:0).toFixed(1),G.story&&G.story.beat.id].join(' ')+' '+info()"),flush=True)

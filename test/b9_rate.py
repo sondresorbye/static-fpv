@@ -1,10 +1,10 @@
 # How hard is Block 9? python3 b9_rate.py [A] [B] [good] [n=20] [part ...]
 # Pilot A has good hands and does not know what is coming, B knows it. Parts: each one N times from its checkpoint, to the end of it or
-# to MISSION FAILED. whole: the mission from its start, over at the first failure. DANGER=0..2 is the level.
+# to MISSION FAILED. straight: at full speed straight at the nearest one. whole: the mission from its start, over at the first failure. DANGER=0..2 is the level.
 exec(open('b9.py').read())
 a=sys.argv[1:];N=int(([x[2:] for x in a if x[:2]=='n=']or['20'])[0]);sk=[x for x in a if x in SKILL]or['A','B'];P7=['fourth','stairs','third','gun','wall','open','cross'];pt=[x for x in a if x in P7+['whole']]or P7
 RUN="""(bt)=>{const whole=bt==='whole';if(!whole)G.camp.from={id:'blokk',beat:bt,m:{lost:{},hurt:{},own:0,tank:0}};G.camp.mem.d.at=null;G.start('blokk');const S=G.story,n0=S.def.beats.findIndex(b=>b.id===(whole?'cross':bt));window.pk=window.rk=window.tm=window.tk=null;
- let s=0,i=0,dead=0,mh=9;const D={};for(;i<60*(whole?900:150)&&G.state==='fly';i++){go1();if(S.ph&&S.contact)mh=Math.min(mh,S.hold+1-S.backs);if(G.lost&&!dead){s++;D[G.lost.why]=(D[G.lost.why]||0)+1}dead=!!G.lost;if(S.failing||S.again)break;if(S.i>n0)return {ok:1,t:i/60,s,D,mh,own:S.m.own,lost:Object.keys(S.m.lost).length}}
+ let s=0,i=0,dead=0,mh=9;const D={};for(;i<60*(whole?900:150)&&G.state==='fly';i++){go1();if(S.ph&&(S.contact||S.toll))mh=Math.min(mh,S.hold+1-S.backs);if(G.lost&&!dead){s++;D[G.lost.why]=(D[G.lost.why]||0)+1}dead=!!G.lost;if(S.failing||S.again)break;if(S.i>n0)return {ok:1,t:i/60,s,D,mh,own:S.m.own,lost:Object.keys(S.m.lost).length}}
  return {ok:0,t:i/60,s,D,mh,why:S.failing||(S.again?'?':'time'),ph:S.ph,own:S.m.own,lost:Object.keys(S.m.lost).length}}"""
 from collections import Counter
 with sync_playwright() as p:

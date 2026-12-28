@@ -218,6 +218,7 @@ class Squad {
 // S.hold is how much they have left before somebody is hit, 1 to 0. S.near is how many are on them now.
 function press(S, dt) {
   S.sq.watch();
+  if (S.toll) return S.toll(dt);
   const n = (S.near = S.over || S.again || !S.contact ? 0 : S.contact()),
     d = [0.42, 1, 1.18][S.G.set.danger] ?? 1,
     r = n > 0 ? -(RATE[S.ph] || 0.0125) * n * d : 0.02;
@@ -239,10 +240,54 @@ function press(S, dt) {
   if (S.ph !== 'cross') S.say('bl.back1', { old: 5 });
   S.onBack && S.onBack();
 }
+// On the rubble it is every man for himself. Each has his own luck, and it runs out while they shoot at him. Whoever is hit limps on, and
+// has less time than the others. A third of them may be hit before it is a failure, so no single number decides it.
+function toll(S, n, order) {
+  const l = order.filter((q) => q.a.alive),
+    most = Math.max(2, Math.round(l.length / 3));
+  let hit = 0;
+  // the men who shoot and where they stand are the same every time. Where the rounds go is not
+  for (const q of l) q.luck = q.full = clamp(-Math.log(1 - Math.random()), 0.3, 2.4);
+  let calm = 0;
+  S.hold = 1;
+  return (dt) => {
+    const k = S.over || S.again || S.failing ? 0 : n(),
+      d = [0.42, 1, 1.18][S.G.set.danger] ?? 1;
+    S.near = k;
+    let worst = 0;
+    calm -= dt;
+    for (const q of l) {
+      if (!q.a.alive || q.out === 2 || q.state === 'dead') continue;
+      // one who still waits lies flat behind the edge
+      q.luck -= RATE.open * k * d * dt * (q.out ? 1 : 0.05) * (calm > 0 ? 0.3 : 1);
+      if (q.luck > 0) {
+        worst = Math.max(worst, 1 - q.luck / q.full);
+        continue;
+      }
+      hit++;
+      calm = 1.6; // the others get down
+      q.luck = q.full = 1;
+      S.note('hit on the rubble ' + q.id);
+      if (q.id === 'eik' || q.guest) S.say('bl.close', { old: 3 }); // it went past them. It still counts
+      else if (q.state !== 'ok') S.sq.lose(q.id);
+      else {
+        q.state = 'patched';
+        S.m.hurt[q.id] = 1;
+        S.sq.limp(q);
+        S.say('db.hit.' + CREW[q.id].by, { now: 1 });
+      }
+      if (hit > most) return fail(S, 'open');
+      if (S.sq.men.filter((m) => !m.guest).length < S.need) return fail(S, 'many');
+    }
+    const to = 1 - (hit + worst) / (most + 1);
+    S.trend = clamp((S.trend || 0) + (clamp((to - S.hold) / dt * 8, -1, 0.5) - (S.trend || 0)) * Math.min(1, dt * 1.5), -1, 1);
+    if (S.hold > 0.3 && to <= 0.3) S.say('bl.close', { old: 3 });
+    S.hold = clamp(to, 0, 1);
+  };
+}
 // how fast each part goes wrong for every one of them who is on the squad, per second. AGAIN: what is left after somebody was hit
-const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, gun: 0.015, open: 0.0358, cross: 0.02 },
+const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, gun: 0.015, open: 0.055, cross: 0.02 },
   AGAIN = 0.45,
-  // the reason, straight to the pilot, and what may help if it goes the same way twice
   // the reason, straight to the pilot, and what may help if it goes the same way twice
   WHY = {
     door: ["You let them break down the squad's door.", 'Take the two at the cupboard first.'],
@@ -266,7 +311,7 @@ function fail(S, id) {
   if (S.failing || S.again || S.over) return;
   S.failing = id;
   S.note('fail ' + id);
-  S.contact = S.fight = null;
+  S.toll = S.contact = S.fight = null;
   S.wait = true;
   S.q.length = 0;
   const men = S.sq.men,
@@ -321,6 +366,7 @@ function* breather(S, sec) {
 function part(S, ph) {
   S.ph = ph;
   S.hold = 1;
+  S.toll = null;
   S.backs = 0;
 }
 // what comes on its own legs or tracks is slower on Low
@@ -544,6 +590,7 @@ export const BLOCK9 = {
     }
     S.foes = [];
     S.trail = [];
+    S.toll = null;
     S.hold = 1;
     S.trend = 0;
     S.near = 0;
@@ -566,7 +613,7 @@ export const BLOCK9 = {
     press(S, dt);
     // the last drone is gone. If the part is already won, there is one more to look with
     if (G.left <= 0 && G.lost && !S.failing) {
-      if (!S.contact) G.left = 1;
+      if (!S.contact && !S.toll) G.left = 1; // nothing is at stake just now
       else if (G.lost.t > 0.9) fail(S, 'empty');
     }
     torches(S);
@@ -987,6 +1034,9 @@ export const BLOCK9 = {
       set: (S) => S.sq.put('hall'),
       *run(S) {
         S.ph = 'wall';
+        // whoever is left of them deeper in the house has run for it. In the next part there are only those one can see
+        for (const e of S.foes) if (e.alive) e.m.gone = true;
+        S.foes = [];
         S.snd.music('hush');
         S.launch = () => from(S, 4, 54, 10, 3, 8, 11);
         const T = tank(S);
@@ -1057,7 +1107,8 @@ export const BLOCK9 = {
           bare = () => S.sq.men.filter((q) => q.out === 1);
         for (const a of all) (a.at = () => (bare()[0] ? bare()[0].a.m : squadNear(S)(a)())), (a.wide = 1.2);
         // those who hear the drone turn to it, and leave the squad alone for as long as it is there
-        S.contact = () => all.filter((a) => a.alive && !a.hears).length * (bare().length ? 0.75 : 0.25);
+        const l = S.sq.men.sort((a, b) => b.a.slow - a.a.slow || a.i - b.i);
+        S.toll = toll(S, () => all.filter((a) => a.alive && !a.hears).length, l);
         S.fight = (q) => (q.i % 2 ? null : (alive(S)[(q.i >> 1) % Math.max(1, alive(S).length)] || {}).m);
         S.go(
           (function* () {
@@ -1076,14 +1127,13 @@ export const BLOCK9 = {
         // one after the other down the rubble, those who limp last
         S.say('bl.climb');
         S.goal('Cover them down the rubble');
-        const l = S.sq.men.sort((a, b) => b.a.slow - a.a.slow || a.i - b.i);
         for (const q of l) {
           if (!q.a.alive) continue;
           down(S, q);
           yield 3.1;
         }
         yield [() => S.sq.men.every((q) => q.out === 2), 14];
-        S.contact = S.fight = null;
+        S.toll = S.contact = S.fight = null;
         S.marks = [];
         S.goal('');
         yield 1.6;
@@ -1313,7 +1363,7 @@ function down(S, q, now) {
   q.yaw = Math.PI / 3;
   a.idle = () => (a.m.pose = a.m.s = q.i % 3 ? 'kneel' : 'prone');
 }
-const CREEP = 1.02; // metres per second. This is the time they have
+const CREEP = 1.05; // metres per second. This is the time they have
 function* crossing(S) {
   const sq = S.sq,
     h = S.h,
