@@ -116,7 +116,6 @@ export class Nav {
       } else {
         const near = clamp(2.2 - Math.hypot(x - W / 2, y - H / 2) / (11 * u), 0, 1); // what he aims at: the mark stands round the sight, never in it
         if (kind === 'goal' || kind === 'gap') s = Math.max(clamp((body && m.d ? m.d.size[2] * 0.42 : 1.1) * (F / p.d), s, 34 * u), near * 29 * u);
-        s *= 1 + 0.5 * Math.max(0, 1 - (t.t ?? 1) / 0.25); // it draws together when there is news
         const stem = kind === 'place' ? (13 + 14 * near) * u : 0;
         g.save();
         this.free(g, W, H, u);

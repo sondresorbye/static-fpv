@@ -442,7 +442,7 @@ export class Units {
     this.vehicles.push(v);
     return v;
   }
-  // o.goal: runs towards a point. o.roam: runs around its home. o.own: our side.
+  // o.goal: runs towards a point. o.own: our side.
   man(x, z, o = {}) {
     if (o.floor !== undefined) {
       const p = standing(this.world, this.men, x, z, o.floor, o.room);
@@ -468,7 +468,6 @@ export class Units {
       burst: 0,
       own: o.own ? 1 : 0,
       goal: o.goal,
-      roam: o.roam,
       sp: rr(3.5, 4.3),
       dive: rr(4, 11),
       g: o.g,
@@ -480,7 +479,6 @@ export class Units {
     if (m.lead) {
       m.sp = m.lead.sp;
       m.dive = m.lead.dive + rr(-0.3, 0.3);
-      m.off = [x - m.lead.x, z - m.lead.z];
     }
     if (o.nest) m.nest = o.nest; // the gunner in a machine-gun nest
     this.men.push(m);
@@ -644,46 +642,6 @@ export class Units {
             if (m.t < 0) m.s = 'charge';
           }
           if (d > 60) m.spook = 0;
-        } else if (m.roam) {
-          // always on the move, but most of them stop and fire when they see it
-          m.mad = (m.mad || 0) - dt;
-          if (m.s !== 'aim' && m.mad < 0 && d < range && m.sees && m.brave > 0.25) {
-            m.s = 'aim';
-            m.t = rr(2.2, 4);
-            m.mad = m.t + rr(1, 2);
-          }
-          if (m.s === 'idle') {
-            if (m.t < 0 || (d < 45 && m.sees)) {
-              m.s = 'run';
-              const a = R() * 6.28,
-                q = rr(6, m.roam);
-              m.tx = m.hx + Math.cos(a) * q;
-              m.tz = m.hz + Math.sin(a) * q;
-              const L = m.lead;
-              if (L && L.alive) {
-                if (L.s !== 'run') {
-                  m.s = 'idle';
-                  m.t = 0.3;
-                } else {
-                  m.tx = L.tx + m.off[0];
-                  m.tz = L.tz + m.off[1];
-                }
-              }
-              if (m.s === 'run') m.t = rr(3, 8);
-            }
-          } else if (m.s === 'run') {
-            if (go(m.tx, m.tz, d < 50 && m.sees ? 5.4 : 3.2) || m.t < -4) {
-              const sh = d < range && m.sees && m.brave > 0.25;
-              m.s = sh ? 'aim' : 'idle';
-              m.t = sh ? rr(1.2, 3) : rr(0.2, 1.6);
-            }
-          } else {
-            if (m.sees && d < range) aim();
-            if (m.t < 0) {
-              m.s = 'idle';
-              m.t = 0;
-            }
-          }
         } else {
           if (d < range && m.sees) {
             // those who got down get up again and fire

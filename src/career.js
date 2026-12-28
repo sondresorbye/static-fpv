@@ -38,7 +38,8 @@ export const GOALS = [
   { id: 'inside', text: 'Hit five targets inside buildings', n: 5, get: (r) => r.inside, gives: 'paint.ruin' },
   { id: 'jam', text: 'Complete Daybreak', n: 1, get: (r) => Math.max(r.kinds.jammer || 0, r.per.daggry ? r.per.daggry.w : 0), gives: 'link.anti' },
   { id: 'home', text: 'Bring the drone home three times', n: 3, get: (r) => r.home, gives: 'batt.long' },
-  { id: 'forest', text: 'Complete The Forest', n: 1, get: (r) => (r.per.forest ? r.per.forest.w : 0), gives: 'paint.leaf' },
+  // it was The Forest that gave this one. That mission is gone, and those who flew it keep the paint
+  { id: 'canopy', text: 'Complete Under the Canopy', n: 1, get: (r) => Math.max(r.per.kroner ? r.per.kroner.w : 0, r.per.forest ? r.per.forest.w : 0), gives: 'paint.leaf' },
   { id: 'heavy', text: 'Destroy three armored vehicles', n: 3, get: (r) => (r.kinds.tank || 0) + (r.kinds.ifv || 0), gives: 'paint.rust' },
   { id: 'lap', text: 'Fly a full lap of Ruin Run', n: 1, get: (r) => r.laps, gives: 'paint.drill' },
   { id: 'far', text: 'Hit a target 800 meters from the start', n: 800, unit: ' m', get: (r) => Math.round(r.longest), gives: 'paint.haze' },

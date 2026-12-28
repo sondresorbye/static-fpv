@@ -244,7 +244,6 @@ class Game {
     this.units.range = m.range || 130;
     this.world.veg.borders(...(m.trees || []));
     this.ownLost = 0;
-    this.high = 0;
     this.jam = null;
     this.lap = null;
     this.marks = [];
@@ -310,7 +309,6 @@ class Game {
     this.loadLive = false;
     this.vidHit = 0;
     this.threats.fresh();
-    this.high = 0;
     this.flown = 0;
     this.chase = false;
     this.input.k.t = 0;
@@ -663,7 +661,6 @@ class Game {
     if (this.m.tick && this.state === 'fly') this.m.tick(this, dt);
     this.uav.update(dt);
     this.ops.update(dt, dt);
-    if (this.m.ceiling && !q.dead) this.ceiling(dt);
     this.threats.update(dt);
     if (this.m.pick && !this.m.race) this.gates();
     this.career.tick(dt);
@@ -690,33 +687,6 @@ class Game {
         else this.end(false, 'You are out of drones.');
       }
     }
-  }
-  // Above the treetops the air defence sees you: 2.5 s of warning, then tracers that creep closer, and after 5 s hits.
-  ceiling(dt) {
-    const q = this.q,
-      w = this.world,
-      x0 = q.p[0],
-      z0 = q.p[2],
-      agl = q.p[1] - Math.max(w.base(x0, z0), w.base(x0 + 25, z0), w.base(x0 - 25, z0), w.base(x0, z0 + 25), w.base(x0, z0 - 25));
-    this.agl = agl; // highest ground nearby, so a dip in the terrain is not punished
-    if (agl > this.m.ceiling && this.flown > 1) this.high += dt;
-    else this.high = Math.max(0, this.high - dt * 3);
-    this.aaT = (this.aaT || 0) - dt;
-    if (this.high > 0.05 && this.beepT < 0) {
-      this.snd.beep(1500, 0.05, 0.09);
-      this.beepT = this.high > 2.5 ? 0.16 : 0.4;
-    }
-    if (this.high > 2.5 && this.aaT < 0) {
-      this.aaT = 0.07;
-      const i = (Math.random() * 3) | 0,
-        x = [380, 600, 800][i],
-        z = [40, -90, 60][i],
-        h = this.high - 5; // they find the range: wide for 2.5 s, then the shells begin to go where you are
-      if (h < 0) this.threats.shell(x, w.height(x, z) + 6, z, 1.6 - h, 3.5 - h * 3.4);
-      else this.threats.shell(x, w.height(x, z) + 6, z, 0, Math.max(0.5, 2.3 - h * 0.45));
-      this.snd.shot(90);
-    }
-    if (set.danger && this.high > 12) this.lose('shot');
   }
   gates() {
     const G = this.m.gates ? this.m.gates(this) : this.world.gates,
@@ -936,10 +906,6 @@ class Game {
         else if (this.link.c < 0.45) W.push(['WEAK SIGNAL', 1]);
         this.threats.warn(W);
         if (this.story && this.story.warn) this.story.warn(W);
-        if (this.m.ceiling) {
-          if (this.high > 0.05) W.push([this.high > 2.5 ? 'AIR DEFENSE, GET DOWN' : 'TOO HIGH, GET DOWN', 1]);
-          W.push(['ALTITUDE ' + Math.max(0, this.agl || 0).toFixed(0) + ' / ' + this.m.ceiling + ' m', 0]);
-        }
       }
       const mm = this.t | 0;
       this.cam.updateMatrixWorld();

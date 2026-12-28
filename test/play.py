@@ -15,16 +15,16 @@ window.stat=()=>({state:G.state,res:G.result,t:Math.round(G.t),sent:G.sent,hits:
 def shot(g,n): g.evaluate("G.draw(.06);G.draw(.06);ui.tick(.3)");g.screenshot(path=f'/tmp/p_{n}.png')
 with sync_playwright() as p:
     T0=time.time();b,g=page(p,1280,800,init=MOCK);g.evaluate(BOT)
-    # convoy
-    g.evaluate("G.start('convoy');G.set.danger=.5;0")
-    g.evaluate("window.conv=()=>{const a=G.trucks.filter(t=>t.alive).sort((a,b)=>b.z-a.z)[0];if(a)bot([a.x+Math.sin(a.yaw)*a.v*(Math.hypot(a.x-G.q.p[0],a.z-G.q.p[2])/20),a.y+1.6,a.z+Math.cos(a.yaw)*a.v*(Math.hypot(a.x-G.q.p[0],a.z-G.q.p[2])/20)],{v:25,agl:16,dive:55})};0")
+    # a mission of the tests, against the soldiers that have got furthest
+    g.evaluate("G.start('storm');G.set.danger=.5;0")
+    g.evaluate("window.men=()=>G.all.filter(m=>m.alive&&!m.gone).sort((a,b)=>b.z-a.z);window.hunt=()=>{const a=men()[0],b=a||{x:20,y:G.world.height(20,230)+11,z:230};bot([b.x,b.y+1,b.z],a?{v:22,agl:12,dive:45}:{hold:60,agl:12})};0")
     did=False
     for i in range(80):
-        g.evaluate("go(120,()=>{if(!window.near&&!G.q.dead){const t=G.trucks.find(t=>t.alive);const d=Math.min(...G.trucks.filter(t=>t.alive).map(t=>Math.hypot(t.x-G.q.p[0],t.z-G.q.p[2])));if(d<30){window.near=1;G.draw(.06);}}conv()})") if False else g.evaluate("(()=>{for(let i=0;i<120&&G.state==='fly';i++){conv();step();const d=Math.min(999,...G.trucks.filter(t=>t.alive).map(t=>Math.hypot(t.x-G.q.p[0],t.z-G.q.p[2])));if(!window.sh1&&d<26&&!G.q.dead){window.sh1=1;return}if(window.sh1===1&&G.obsOn&&G.lost.t>1){window.sh1=2;return}}})()")
+        g.evaluate("(()=>{for(let i=0;i<120&&G.state==='fly';i++){hunt();step();const d=Math.min(999,...men().map(t=>Math.hypot(t.x-G.q.p[0],t.z-G.q.p[2])));if(!window.sh1&&d<26&&!G.q.dead){window.sh1=1;return}if(window.sh1===1&&G.obsOn&&G.lost.t>1){window.sh1=2;return}}})()")
         k=g.evaluate("window.sh1||0")
         if k==1 and did is False: shot(g,'dive');did=1
         if k==2 and did==1: shot(g,'obs');did=2
         s=g.evaluate("stat()")
-        if i%8==0 or s['state']!='fly':print(round(time.time()-T0),'konvoi',json.dumps(s),g.evaluate("G.obj.map(o=>o[1]()).join(' / ')"))
+        if i%8==0 or s['state']!='fly':print(round(time.time()-T0),'storm',json.dumps(s),g.evaluate("G.obj.map(o=>o[1]()).join(' / ')"))
         if s['state']!='fly':break
     g.wait_for_timeout(200);g.screenshot(path='/tmp/p_debrief.png');b.close()

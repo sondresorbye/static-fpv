@@ -1,6 +1,7 @@
 // Where the missions meet what they share: The Front Line lost and back at its checkpoint with the same MISSION FAILED as the stories,
 // one CHECKPOINT notice, Continue on the menu, and in every mission: silence and no new drone after it is lost. node seams.mjs (part of quick.mjs)
-import { boot, errors } from './sim/sim.mjs';
+import fs from 'fs';
+import { boot, errors, evaluate } from './sim/sim.mjs';
 await boot({ code: process.env.SIMPACK || undefined, seed: 1 });
 let bad = 0;
 const ok = (n, c, x = '') => {
@@ -101,7 +102,9 @@ ok('an old save of Last Light: the hill', G.mid === 'tur' && G.story && G.story.
 G.toMenu();
 G.camp.mem.d.at = null;
 // ---- the others ----
-for (const id of ['forest', 'ruins', 'convoy']) {
+// a mission that can be lost and has no checkpoint. None is left in the game, so this is the test mission
+await evaluate(fs.readFileSync(new URL('legacy.js', import.meta.url), 'utf8'));
+for (const id of ['storm']) {
   G.start(id);
   st(3);
   r = lose('You ran out of drones.');

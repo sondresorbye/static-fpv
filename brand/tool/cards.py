@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 TMP = '/tmp/s-cards/'
 OUT = ROOT + '/assets/cards/'
 SIZE = (1000, 563)
-MAX = 41000  # bytes for each picture: eleven of them are at most 610 kB as base64
+MAX = 41000  # bytes for each picture: eight of them are at most 610 kB as base64
 W, H = 1280, 720  # what the camera sees. the files are SIZE
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
@@ -109,19 +109,6 @@ CARDS = {
     'course': ("""begin('course'); run(1, [-400, 8, 880]);
         window.by = (i, d, s, h) => { const g = G.world.ruinCourse[i]; return [g.x - g.nx * d + g.nz * s, g.y + h, g.z - g.nz * d - g.nx * s, 'abs']; };""",
         "by(1,-6,-1.6,.2),by(1,9,3,1.2),{fov:118,roll:14}"),
-    # a patrol and its jeep between the trees, low sun
-    'forest': ("""begin('forest'); G.world.weather('gold'); G.wx = 1; run(3, [600, 3, 170]);""",
-        "[677,1.5,350],[673,2.4,358],{fov:112,roll:7,expo:.9}"),
-    # two of them on the third floor of a block that is torn open
-    'ruins': ("""begin('ruins'); G.world.weather('gray'); G.wx = 1; run(6, [-400, 8, 880]);
-        G.hides[0].m[0].x -= .55; G.hides[0].m[1].x += .5; /* the game puts them almost inside each other in this room */
-        window.out = (k, s) => { const h = G.hides[0], d = h.door, L = Math.hypot(d.x - h.x, d.z - h.z), a = (d.x - h.x) / L, b = (d.z - h.z) / L; return [d.x + a * k + b * s, d.y + .2, d.z + b * k - a * s, 'abs']; };
-        window.room = (s) => { const h = G.hides[0], d = h.door, L = Math.hypot(d.x - h.x, d.z - h.z); return [h.x + ((d.z - h.z) / L) * s, h.y + 1.3, h.z - ((d.x - h.x) / L) * s, 'abs']; };""",
-        "out(3.2,-2.6),room(1.7),{fov:104,roll:9,expo:.75}"),
-    # the first truck burns, the others drive on into the evening sun
-    'convoy': ("""begin('convoy'); G.world.weather('gold'); G.wx = 1; run(22, [0, 5, -950]); window.V = G.units.vehicles;
-        V[1].damage(1e3, [V[1].x, V[1].y, V[1].z]); G.fx.blast(V[1].x, V[1].y + 1, V[1].z, 1.5, { metal: 1 }); run(5, [0, 5, -950]);""",
-        "[V[3].x-6,3.2,V[3].z-13],[V[1].x-3,2.5,V[1].z],{fov:104,roll:-8,expo:.9}"),
 }
 
 
