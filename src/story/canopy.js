@@ -862,7 +862,7 @@ const LOW = DASH.cuts.flatMap((u, i) =>
     let a = 0,
       n = 1;
     for (; n < c.length - 2; n++) if ((a += Math.hypot(c[n][0] - c[n - 1][0], c[n][1] - c[n - 1][1])) >= u.from + m) break;
-    return { id: 'low' + i + j, at: a, x: c[n][0], z: c[n][1], yaw: Math.atan2(c[n + 1][0] - c[n - 1][0], c[n + 1][1] - c[n - 1][1]), w: 3, h: 2, thick: 1 };
+    return { id: 'low' + i + j, at: a, x: c[n][0], z: c[n][1], yaw: Math.atan2(c[n + 1][0] - c[n - 1][0], c[n + 1][1] - c[n - 1][1]), w: 3.2, h: 2.1, thick: 1 };
   }),
 );
 function fallen(S, list, seed) {
@@ -1142,7 +1142,7 @@ export const CANOPY = {
       cp: true,
       drones: 3,
       set(S) {
-        S.first = new Rider(S, 1, DASH, { at: 66, sp: 12, top: 15.7, swerve: 3.4, brakes: 0.7, rest: [0.1, 0.3], warn: 0.3, cuts: DASH.cuts });
+        S.first = new Rider(S, 1, DASH, { at: 66, sp: 12, top: 15.9, swerve: 3.4, brakes: 0.7, rest: [0.1, 0.3], warn: 0.3, cuts: DASH.cuts });
       },
       *run(S) {
         S.wait = false;
