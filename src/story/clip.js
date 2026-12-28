@@ -11,7 +11,8 @@
 //   corner   1: small, in the corner, and nothing stops
 //   keys     the camera: [[seconds, place, what it looks at, half the diagonal of the view], ...], or
 //   circle   { at, r, up, from, to, fov }: round a place, r metres away and up over it, from one bearing to another in degrees
-//   open     the target: { x, y, z, w, h, side } a frame of w by h metres. side: it lies along z. t: when, in seconds
+//   open     the target: { x, y, z, w, h, side } a frame of w by h metres. side: it lies along z. t: when, in seconds. each: a list of
+//            such places that are framed instead, when it is one of several
 //   way      the way in: points, drawn from way.at to way.to seconds. you: 1, it begins at the drone, which gets a name
 //   then     the same for what comes later, only hinted at
 //   frames   [{ x, y, z, w, h, side, t, col }] more openings
@@ -26,22 +27,21 @@ import * as T from 'three';
 import { clamp } from '../util.js';
 import { C, FONT } from '../brand.js';
 import { CALM } from '../strike.js';
-// The one table of colours for everything here: the mission, our own side, the enemy, the way through, and other words.
-// Read when it is drawn. As soon as brand.js has the shared pair (C.goal with C.own) that is used instead of the two written here.
+// The colours, by meaning: the ones from brand.js (MARKS), read when they are drawn. There is no second set here.
 export const HUE = {
   get goal() {
-    return C.goal || '#4db5ff';
+    return C.goal;
   },
   get own() {
-    return C.goal ? C.own : '#a9f0b0';
+    return C.own;
   },
   foe: C.foe,
-  gap: C.osd,
   text: C.osd,
 };
 const EDGE = 'rgba(10,9,14,.85)',
   OTHER = /^(Escape|Key[CFLMPTV]|Digit|Numpad\d|Page|Shift|Control|Alt|Meta|Tab|CapsLock|F\d)/, // these do something else, as in strike.js
   LEAD = 0.9,
+  LOW = 0.76, // of the height of the picture: no words further down
   MIN = 0.4; // nothing skips it before this, or the button that started the mission would
 export const step = (a, b, t) => ((t = clamp((t - a) / (b - a || 1e-6), 0, 1)), t * t * (3 - 2 * t)),
   mix = (a, b, k) => a + (b - a) * k,
@@ -356,9 +356,11 @@ export class Clip {
       const a = o.open.t ?? (o.way && o.way.at) ?? 0.4,
         k = step(a, a + 0.4, t);
       if (k > 0) {
-        const r = ring(h, o.open, 0.12 + (1 - k) * 2);
-        fill(I, r, HUE.goal, 0.26 * k);
-        I.line(r, HUE.goal, 2.4, k);
+        for (const e of o.open.each || [o.open]) {
+          const r = ring(h, e, 0.12 + (1 - k) * 2);
+          fill(I, r, HUE.goal, 0.26 * k);
+          I.line(r, HUE.goal, 2.4, k);
+        }
       }
     }
     if (this.way) {
@@ -388,7 +390,7 @@ export class Clip {
       if (q[2] < 0.1) continue;
       const [dx, dy] = (m.to || [0, 0]).map((v) => v * I.u),
         x = q[0] + dx,
-        y = q[1] + dy;
+        y = Math.min(q[1] + dy, I.H * LOW); // over the place where the radio is written
       if (m.to && Math.hypot(...m.to) > 6) {
         const g = I.g;
         g.save();

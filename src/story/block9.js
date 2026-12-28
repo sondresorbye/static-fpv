@@ -581,6 +581,7 @@ function boom(S, v, x, y, z, k) {
 // ---- the beats ----
 export const BLOCK9 = {
   id: 'blokk',
+  pulse: { fourth: 'on', stairs: 'on', gun: 'on', open: 'on', cross: 'on' }, // off on the third floor: to find the caretaker is the task
   name: 'Block 9',
   line: 'The squad is stuck on the fourth floor.',
   brief: "Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor. You go through the house ahead of them, floor by floor, and get them down.",
@@ -677,7 +678,7 @@ export const BLOCK9 = {
         foe(S, 1.6, 3, 5.6, 10); // and one at the window in the next room
         S.fight = (q) => (a.some((e) => e.alive) && (q.i === 0 || q.i === 3 || q.i === 8) ? a.find((e) => e.alive).m : null);
         S.contact = () => alive(S).filter((e) => e.close || a.includes(e)).length;
-        S.mark(mark(S, a, 'At their door'), spot(S, -15.2, 3 * FH + 1.6, 8.3, 'Ours', { side: 1, own: 1 }));
+        S.mark(spot(S, -13.4, 3 * FH + 1.3, 0.9, 'The squad\'s door'), spot(S, -15.2, 3 * FH + 1.6, 8.3, 'Ours', { side: 1, own: 1 }));
         // Two guns in the yard hold the whole front. The window beside the squad is the way in.
         for (const [x, z, y] of [[-27, 17, 150], [27, 19, 210]]) {
           const e = foe(S, x, 0, z, y, {});
@@ -687,7 +688,7 @@ export const BLOCK9 = {
           yardGun(S, e);
         }
         const w = at(S, -6.6, 3, 8);
-        S.gaps([{ id: 'window', x: w[0], y: w[1] + 1.71, z: w[2], yaw: h.yaw, w: 2, h: 1.82, kind: 'window' }], { deny: { from: S.foes.filter((e) => e.yard).map((e) => e.m), half: 26 }, line: 'bl.onlyway' });
+        S.gaps([{ id: 'window', x: w[0], y: w[1] + 1.71, z: w[2], yaw: h.yaw, w: 2, h: 1.82, kind: 'window', name: 'YOUR WAY IN' }], { deny: { from: S.foes.filter((e) => e.yard).map((e) => e.m), half: 26 }, line: 'bl.onlyway' });
         S.goal('Hold them off the door');
         // whoever has been Under the Canopy knows about the time on the map
         S.say('bl.blue');
@@ -723,7 +724,7 @@ export const BLOCK9 = {
           e.m.gone = true;
           fail(S, 'charge');
         });
-        S.mark(mark(S, [b[1]], 'Charge'), mark(S, a, 'At their door'), spot(S, -15.2, 3 * FH + 1.6, 8.3, 'Ours', { side: 1, own: 1 }));
+        S.mark(mark(S, [b[1]], 'Charge'), spot(S, -13.4, 3 * FH + 1.3, 0.9, 'The squad\'s door', { side: 1 }), spot(S, -15.2, 3 * FH + 1.6, 8.3, 'Ours', { side: 1, own: 1 }));
         S.goal('Stop the charge before it reaches the door');
         S.say('bl.charge', { now: 1 });
         let went = 0;
@@ -813,7 +814,7 @@ export const BLOCK9 = {
             S.mark(mark(S, l, 'On the stairs'));
           },
         });
-        S.mark(spot(S, 0, 2, -7, 'Cracked landing'), mark(S, l, 'On the stairs'));
+        S.mark(spot(S, 0, 2, -7, 'Cracked landing')); // who is on the stairs is for the pulse to show
         // they stop on the stairs and look out when they hear it
         S.go(
           (function* () {
@@ -1041,7 +1042,7 @@ export const BLOCK9 = {
         );
         yield* breather(S, 5);
         S.contact = () => (gun.out ? 0 : gun.on.gun && gun.on.alive ? 1.7 : 0.4) + (S.sq.men.some((q) => q.a.q.length) && !gun.out && gun.on.gun && gun.on.alive ? 3 : 0);
-        S.mark(() => (gun.out ? null : spot(S, 15.4, f * FH + 1.4, 0, 'Machine gun')));
+        S.mark(() => (gun.out ? null : spot(S, 15.4, f * FH + 1.4, 0, 'Machine gun', { kind: 'goal' })));
         S.goal('Silence the gun');
         S.say('bl.gun', { now: 1 });
         yield 1.4;
@@ -1132,10 +1133,8 @@ export const BLOCK9 = {
         sayEar(S, 'above', { now: 1 });
         S.say('bl.stairs');
         S.goal('Everybody can see everybody');
-        S.mark(mark(S, up, 'Above them'), () => {
-          const m = mark(S, dn, 'Below them')();
-          return m && { ...m, side: 1 };
-        });
+        const any = (l, m) => () => l.some((a) => a.alive) && m;
+        S.mark(any(up, spot(S, 3, 2 * FH + 1.6, 7, 'Above them')), any(dn, spot(S, 3, 1.6, 7, 'Below them', { side: 1 })));
         yield 1.2;
         // they collect themselves, and then they start on whoever is out on the rubble
         const all = [...up, ...dn],
@@ -1488,7 +1487,7 @@ function* crossing(S) {
       S.m.tank = 1;
       S.note('tank');
       S.say('bl.burns', { now: 1 });
-      S.mark(mark(S, f, 'On foot'), spot(S, LAMP[0], 3.6, LAMP[2], 'Cellar', { side: 1, own: 1 }));
+      S.mark(spot(S, LAMP[0], 3.6, LAMP[2], 'Cellar', { side: 1, own: 1 }));
       S.goal('Cover them the last stretch');
       load = 1e9;
     }

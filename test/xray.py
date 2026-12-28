@@ -81,7 +81,7 @@ def rules(p):
     b.close()
 # the look and the first seconds of the flight, with the game's own sound: made in an OfflineAudioContext that is stopped at every picture
 AUDIO="""window.LEN=16;const OA=window.OfflineAudioContext;window.AudioContext=window.webkitAudioContext=function(){const c=new OA(2,48000*LEN,48000);window.AC=c;c.realResume=c.resume.bind(c);c.resume=()=>Promise.resolve();return c};"""
-NEXT="""window.FR=0;window.next=async()=>{for(let i=0;i<2;i++){G.input.poll();if(G.story.film)P.axes=[0,0,-1,0,0,0,0,0];else pilot();G.fly(1/60)}G.world.update(1/30,G.cam.position);G.fx.update(1/30,G.cam.position);G.draw(1/30);ui.tick(1/30);FR++;const p=AC.suspend(FR/30);if(FR===1)window.DONE=AC.startRendering();else AC.realResume();await p};
+NEXT="""window.FR=0;window.next=async()=>{for(let i=0;i<2;i++){G.input.poll();if(G.story.film||G.t<1.3)P.axes=[0,0,-1,0,0,0,0,0];else pilot();G.fly(1/60)}G.world.update(1/30,G.cam.position);G.fx.update(1/30,G.cam.position);G.draw(1/30);ui.tick(1/30);FR++;const p=AC.suspend(FR/30);if(FR===1)window.DONE=AC.startRendering();else AC.realResume();await p};
 window.wav=async()=>{AC.realResume();const b=await DONE,n=Math.round(FR/30*48000),o=new Int16Array(n*2);for(const c of [0,1]){const d=b.getChannelData(c);for(let i=0;i<n;i++)o[i*2+c]=Math.max(-1,Math.min(1,d[i]))*32767}let s='';const u=new Uint8Array(o.buffer);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};0"""
 def film(p,sec=11.5,name='intro'):
     import base64,subprocess,shutil

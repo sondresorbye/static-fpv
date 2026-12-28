@@ -749,6 +749,7 @@ class Bld extends Frame {
     this.rf = [];
     this.soots = [];
     this.later = [];
+    (W.blds ||= []).push(this); // so that uav.js can tell which room somebody is in
   }
   room(f, x0, x1, z0, z1, o) {
     const r = { f, x0, x1, z0, z1, y: f * this.fh, x: (x0 + x1) / 2, z: (z0 + z1) / 2, ops: [], ...o };

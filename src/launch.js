@@ -124,6 +124,7 @@ export class Launch {
     q.reset(s.x, s.y, s.z, s.yaw);
     q.v = [fx * s.v, 0, fz * s.v];
     q.om = [om, om, om, om];
+    this.lean = drag(s.v) ? Math.atan(drag(s.v) / (f.mass * 9.81)) : 0;
     // lean into the wind so that it neither brakes nor jumps
     const a = -Math.atan(drag(s.v) / (f.mass * 9.81)),
       c = Math.cos(s.yaw / 2),
@@ -134,7 +135,7 @@ export class Launch {
     q.armed = true;
     this.t = 0;
     this.at = null; // where the sticks were at the hand-over
-    this.help = 1;
+    this.help = this.nod = 1;
     this.first = first;
     // The first drone waits for the pilot, the next ones only if the arm switch is off.
     this.hold = first && !G.m.glide ? 'gas' : '';
@@ -171,6 +172,11 @@ export class Launch {
       else return void ((this.hold = 'gas'), (this.first = true));
     }
     const k = Math.min(this.help, clamp(1.1 - this.t, 0, 0.5) / 0.5);
+    // In a mode that levels itself, letting go of the stick lifts the camera to the sky. So it keeps the lean it starts with until he
+    // has seen where he is going, or moves that stick.
+    if (Math.abs(c.p - A[2]) > 0.08) this.nod = 0;
+    const n = Math.min(this.nod, clamp(1.9 - this.t, 0, 0.6) / 0.6);
+    if (n && q.armed && mode !== 'acro') G.rc.p += n * ((this.lean * 57.3) / (mode === 'assist' ? 38 : 58));
     this.t += dt;
     if (!k || !q.armed) return;
     const rc = G.rc;

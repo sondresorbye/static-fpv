@@ -274,6 +274,7 @@ function* fire(S) {
 
 export const TUR = {
   id: 'tur',
+  pulse: { veien: 'on', bakken: 'on', kvern: 'on' }, // not in the fields: there is one jeep, and you are behind it
   name: 'Last Light',
   line: 'A pickup coming home over the fields, and somebody behind it.',
   brief: 'Evening, day eleven. Last night eighteen vehicles drove straight through our line, and nobody knows where they went. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.',

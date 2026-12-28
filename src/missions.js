@@ -114,7 +114,7 @@ export const MISSIONS = {
     range: 45,
     hit: 0.4,
     brief:
-      'The enemy is hiding in six buildings in the ruined town straight ahead. Clear at least five of the hiding places before time runs out. The marker shows building and floor, and when you are close a blue marker shows the way in. Walls and floors stop the blast, so you have to get into the right room.',
+      'The enemy is hiding in six buildings in the ruined town straight ahead. Clear at least five of the hiding places before time runs out. The marker shows building and floor, and when you are close a marker shows the way in. Walls and floors stop the blast, so you have to get into the right room.',
     map: {
       view: [-590, 750, 370],
       marks: ['Block 1', 'Block 2', 'Block 3', 'School', 'Shops', 'Theater'].map((n) => ({ ...hideMark(n), r: 7, label: n })),
@@ -168,7 +168,7 @@ export const MISSIONS = {
           // close by, but still outside: point at the way in instead
           out = bd < 95 && Math.hypot(e.x - p[0], e.y - p[1], e.z - p[2]) > 3 && bd > Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) - 1;
         o.push({ x: t.x, y: t.y + 1.2, z: t.z, label: text, main: !out });
-        if (out) o.push({ x: e.x, y: e.y, z: e.z, label: 'Way in: ' + text, main: true, own: true });
+        if (out) o.push({ x: e.x, y: e.y, z: e.z, label: 'Way in: ' + text, main: true });
       }
       return o;
     },
@@ -197,6 +197,7 @@ export const MISSIONS = {
       ],
     },
     gates: (G) => G.world.ruinCourse,
+    pulse: 'off', // nobody is there
     race: true, // gaps.js has the gates, the clock and the record
     setup(G) {
       const R = new Race(G),
@@ -211,7 +212,7 @@ export const MISSIONS = {
     // only for the map: the gate itself is marked by gaps.js
     targets(G) {
       const g = G.world.ruinCourse[Math.max(0, G.lap ? G.lap.i : 0)];
-      return [{ x: g.x, y: g.y, z: g.z, label: '', main: true, own: true, gap: true }];
+      return [{ x: g.x, y: g.y, z: g.z, label: '', main: true, gap: true }];
     },
   },
   free: {
@@ -229,7 +230,7 @@ export const MISSIONS = {
         l = G.lap;
       if (l && l.i >= 0) {
         const g = G.world.gates[l.i];
-        o.push({ x: g.x, y: g.y, z: g.z, label: 'Gate ' + (l.i + 1), main: true, own: true });
+        o.push({ x: g.x, y: g.y, z: g.z, label: 'Gate ' + (l.i + 1), main: true, kind: 'gap' });
       }
       return o;
     },
@@ -279,7 +280,7 @@ export const MISSIONS = {
         .sort((a, b) => b.z - a.z)
         .slice(0, 1)
         .map((t) => at(t, 'Lead truck', true))
-        .concat(G.jam && G.jam.alive ? at(G.jam, 'Jammer') : []);
+        .concat(G.jam && G.jam.alive ? { ...at(G.jam, 'Jammer'), kind: 'foe' } : []);
     },
     brief:
       'Four supply trucks and an armored carrier are driving south on the main road. Stop at least three of the trucks before they reach the trench. Heavy vehicles are toughest from the front and weakest from behind and from above. A jammer drives last and breaks up your picture near the rear trucks: take the lead trucks from the front, or take the jammer first. The carrier can fire a missile: break hard when it is close, or get behind something.',

@@ -54,7 +54,7 @@ export const WAY = {
   // straight down onto the lowest landing
   stairs: () => ({ id: 'well', x: 0, y: 3.43, z: -Z, w: 3.4, h: 1.85, name: 'Stairwell window' }),
   // which of the windows he has to find himself
-  third: () => ({ id: 'row', x: 0, y: 2 * FH + 1.71, z: Z, w: 40, h: 2.2, name: 'Third floor' }),
+  third: () => ({ id: 'row', x: 0, y: 2 * FH + 1.71, z: Z, w: 40, h: 2.2, name: 'Third floor, open windows', each: WINDOWS(2, true).map((x) => front(x, 2)) }),
   his: () => front(6.6, 2, { id: 'his', x: 8.7, w: 6.4, name: 'His room' }),
   gun: (p) => (p[0] > 26 ? { id: 'east', x: X, y: FH + 1.65, z: 0, w: 2.2, h: 2.1, side: 1, name: 'Behind the gun' } : front(15.24, 1, { name: 'Window beside the gun' })),
   open: () => ({ id: 'open', x: 3, y: 5.6, z: Z - 2, w: 20, h: 9.6, name: 'Open front' }),
@@ -140,7 +140,7 @@ export const CLIPS = {
       [3.6, [-20, 13.5, 43], [1, 8.8, 8], 0.43],
     ],
     open: { ...WAY.third(), t: 0.4 },
-    tags: [{ at: [-4, 2 * FH + 2.8, Z], text: 'Look in through these windows', t: 0.8, col: 'goal', to: [0, 96] }],
+    tags: [{ at: [WINDOWS(2, true)[1], 2 * FH + 0.8, Z], text: 'Look in through the open windows', t: 0.8, col: 'goal', to: [0, 74] }],
   }),
   gun: (S) => ({
     h: S.h,

@@ -177,9 +177,13 @@ export class Cue {
       name = `${(o.name || 'Your way in').toUpperCase()} ${Math.round(c[3])} m`;
     const out = c[2] < 0.1 || c[0] < 40 || c[0] > W - 40 || c[1] < 40 || c[1] > H - 40;
     if (!out || (c[2] > 0.1 && c[3] < Math.max(o.w, o.h))) {
-      fill(I, r, HUE.goal, 0.26 * al * beat);
-      const q = I.line(r, HUE.goal, 3, al * beat).filter((p) => p[2] > 0.06);
-      if (out || !q.length) return;
+      let q = [];
+      for (const e of o.each || [null]) {
+        const l = e ? ring(this.h, e, 0.1 + in_) : r;
+        fill(I, l, HUE.goal, 0.26 * al * beat);
+        q = q.concat(I.line(l, HUE.goal, 3, al * beat).filter((p) => p[2] > 0.06));
+      }
+      if (out || !q.length || this.said(m)) return;
       this.label(I, name, c[0], Math.min(...q.map((p) => p[1])) + 14, al);
       return;
     }
@@ -187,9 +191,14 @@ export class Cue {
       dy = c[1] - H / 2,
       e = N.edge(dx, dy, Math.min((W / 2 - 60) / Math.abs(dx || 1e-6), (H / 2 - 60) / Math.abs(dy || 1e-6)), W, H),
       l = Math.hypot(dx, dy) || 1;
+    if (this.said(m)) return;
     I.head([e[0] - dx / l, e[1] - dy / l], e, HUE.goal, 13 * u, al * beat);
     const s = c[2] < -0.2 ? name + ', BEHIND YOU' : name;
     this.label(I, s, e[0], e[1], al);
+  }
+  // It is one of the gaps he has to go through (gaps.js). That one is marked with its name already, so only the frame is drawn here
+  said(m) {
+    return this.S.G.gaps.rows.some((r) => r.list.some((g) => !g.ok && Math.hypot(g.x - m[0], g.y - m[1], g.z - m[2]) < 1.5));
   }
   // where no other text stands: the markers were written before this
   label(I, s, x, y, al) {

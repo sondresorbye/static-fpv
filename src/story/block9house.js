@@ -31,8 +31,8 @@ const WIN = {
   f: ['bb oo b- oo bb', 'oo bo oo oo ob', 'bb ob bb oo bo', 'bt oo bo oo bb', 'oo ob oo -o oo'],
   b: ['bo oo -- oo bb', 'bb oo -- bb oo', 'oo bb -- ob bb', 'bb ob -- oo ob', 'oo oo -- ob oo'],
 };
-// the middle of every window in the front of one floor
-export const WINDOWS = (f) => WIN.f[f].split(' ').flatMap((w, i) => [0, 1].filter((e) => w[e] !== '-').map((e) => mid(FX, i) + (e ? 2.1 : -2.1)));
+// the middle of every window in the front of one floor. open: only of those one can look and fly through
+export const WINDOWS = (f, open) => WIN.f[f].split(' ').flatMap((w, i) => [0, 1].filter((e) => (open ? w[e] === 'o' : w[e] !== '-')).map((e) => mid(FX, i) + (e ? 2.1 : -2.1)));
 // the ends of the corridor: [x-, x+]. o: open, b: boarded
 const END = ['ob', 'bo', 'ob', 'bo', 'oo'];
 const PAPER = ['#a9b08e', '#b9a184', '#8fa6a8', '#b98f7c', '#a8a29a', '#c0ae7c', '#93a08a', '#a58d97'],
