@@ -5,7 +5,7 @@
 //   another street behind him               he backs to the crossing and takes that one instead
 //   a street that is shut                   he stops, and backs out by himself when you turn round
 // He never turns round, never drives to a place you have not shown him, and never guesses at a crossing.
-import { STREETS, NODES, AT, ends, nearest, pointOn, Rig, BUS, STEP } from './townmap.js';
+import { STREETS, NODES, OURS, AT, ends, nearest, pointOn, Rig, BUS, STEP } from './townmap.js';
 export const ROOF = 11, // over this height above the street the drone is a scout, not a guide
   GAP = 10,
   SEE = 80, // he sees that far along a street
@@ -52,7 +52,7 @@ export class Follow {
     if (this.blind) return;
     let best = null,
       m = 1e9;
-    for (const s of Object.values(STREETS)) {
+    for (const s of OURS) {
       const [a, x] = nearest(s, d.u, d.v);
       if (a > s.w / 2 + 4) continue;
       const k = a - (this.lead && this.lead.s === s ? 2.5 : 0) - (this.rig.route.some((r) => r[0] === s) ? 0.5 : 0);

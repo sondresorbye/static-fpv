@@ -17,6 +17,7 @@ export const NODES = {
   j8: [-92, 24],
   gate: [-80, 98],
   hill: [-84, 226],
+  north: [48, -127],
 };
 // a, b: from and to. w: width in metres. p: the bends between. stop: metres from a where a bus can go no further, and why
 export const STREETS = {
@@ -36,6 +37,7 @@ export const STREETS = {
   hall: { a: 'j7', b: 'j8', w: 5, p: [[-52, 27], [-80, 32]], name: 'Market Hall' },
   south: { a: 'j8', b: 'gate', w: 8, p: [[-96, 52], [-84, 76]], name: 'Gate Road' },
   out: { a: 'gate', b: 'hill', w: 6.5, p: [[-90, 150]], name: 'Hill Road' },
+  north: { a: 'north', b: 'j1', w: 7, p: [[56, -100]], enemy: 1, name: 'North Road' }, // they come this way, the bus never does
 };
 export const SQUARE = { u0: -36, u1: 11, v0: -30, v1: 7 };
 export const BUS = { L: 10.4, W: 2.5, H: 3.05, base: 5.7, front: 2.5 }; // between the axles, and from the front axle to the bumper
@@ -49,7 +51,8 @@ for (const [id, s] of Object.entries(STREETS)) {
   for (let i = 1; i < s.pts.length; i++) s.at.push((s.len += Math.hypot(s.pts[i][0] - s.pts[i - 1][0], s.pts[i][1] - s.pts[i - 1][1])));
 }
 export const AT = {}; // the streets out of every place: [street, true when it is driven from a to b]
-for (const n in NODES) AT[n] = Object.values(STREETS).flatMap((s) => [...(s.a === n ? [[s, true]] : []), ...(s.b === n ? [[s, false]] : [])]);
+export const OURS = Object.values(STREETS).filter((s) => !s.enemy);
+for (const n in NODES) AT[n] = OURS.flatMap((s) => [...(s.a === n ? [[s, true]] : []), ...(s.b === n ? [[s, false]] : [])]);
 export const ends = ([s, f]) => (f ? [s.a, s.b] : [s.b, s.a]);
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 
@@ -191,8 +194,7 @@ export class Rig {
 }
 // every way through town a bus can take, with the turns: used to keep the houses clear of it, and by the test
 export function sweep(fn) {
-  const S = Object.values(STREETS);
-  for (const s of S)
+  for (const s of OURS)
     for (const f of [true, false]) {
       if (s.id === 'yard' && !f) continue;
       const to = ends([s, f])[1];

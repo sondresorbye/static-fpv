@@ -29,6 +29,7 @@ export const SPEAKERS = {
   center: { name: 'Center', role: 'Center' },
   east: { name: 'East', role: 'East' },
   driver: { name: 'Carrier', role: 'Carrier' },
+  marlow: { name: 'Marlow', role: 'Bus driver' },
 };
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
   TEN = { 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 60: 'sixty', 70: 'seventy', 80: 'eighty', 90: 'ninety' };
@@ -470,6 +471,33 @@ add('tully', 'The Bridge. The squad is in the trench a long way off.', [
   ['br.heard', 'We heard that from here. Was that you?', 'awe, tries to hide it'],
 ]);
 add('odell', 'The Bridge. Too many got over, and it starts again from the checkpoint.', [['br.toomany', "That's too many. There's nobody left to stop.", 'flat, empty']]);
+
+// ==== THE LAST BUS (story/lastbus.js) ====
+add('marlow', 'The Last Bus. He has driven this line for thirty years. The bus is full of wounded, and he can only see to the next corner.', [
+  ['lb.go', "I'm behind you. Stay low, so I can see you.", 'an old man, calm because he has decided to be'],
+  ['lb.fallen', "There's a house in the road. I have to back out.", 'dry, tired of this town'],
+  ['lb.low', "I don't fit under that. I never did.", 'dry'],
+  ['lb.lost', "I can't see you. I'll wait here.", 'level'],
+  ['lb.high', "You're over the roofs. I'll wait.", 'level'],
+  ['lb.hit', "They're hitting us. Get me out of this street.", 'tight, still polite'],
+  ['lb.square', "I'll stay behind the corner until you tell me.", 'low'],
+  ['lb.across', "All right. I'm coming across.", 'breathes out'],
+]);
+add('sabine', 'The Last Bus. She sits on the floor of the bus with the wounded.', [
+  ['lb.eleven', 'Eleven on board, and none of them can walk.', 'quick, hands busy'],
+  ['lb.lie', 'Everybody down on the floor. Down.', 'sharp, used to being obeyed'],
+]);
+add('odell', 'The Last Bus. She sees the town from the trench in the north.', [
+  ['lb.behind', 'Carrier on the north road. It comes in right behind you.', 'level, quick'],
+  ['lb.rear', "Its front is armor. Hit it from the side, or from behind.", 'practical'],
+  ['lb.another', "There's another one behind it.", 'flat'],
+  ['lb.school', 'One of theirs is parked in School Lane. Not that way.', 'quick'],
+  ['lb.tower', "Somebody's in the bell tower. He sees the whole square.", 'low'],
+  ['lb.bell', "He hears you coming, unless the bell is ringing. Go around the back and wait for it.", 'thinking, exact'],
+  ['lb.rings', "There's the bell. Now.", 'quick, low'],
+  ['lb.quiet', "It's stopped. Get away from him.", 'quick'],
+  ['lb.clear', "The tower's clear. Bring them over.", 'lets go of her breath'],
+]);
 
 // ==== DEFAULT FOR ALL STORIES ====
 add('bram', 'The pilot is out of drones and goes back to a checkpoint.', [['any.empty', "That's all of them. I'll fetch more.", 'unhurried']]);
