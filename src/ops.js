@@ -1,10 +1,11 @@
 import { Radio } from './radiotalk.js';
-import { pool } from './lines.js';
+import { pool, LINES } from './lines.js';
 import { Support } from './support.js';
 import { Launch } from './launch.js';
 import { CutIn } from './cutin.js';
 import { OpsHud } from './opshud.js';
 import { play } from './hitsound.js';
+import { Strike } from './strike.js';
 import { clamp } from './util.js';
 // The course of an operation: who was hit and how, what the observer says about it, what comes next, and the numbers for the report.
 const COMBAT = ['forest', 'ruins', 'convoy', 'front'],
@@ -34,6 +35,7 @@ export class Ops {
     this.launch = new Launch(G);
     this.support = new Support(G);
     this.cut = new CutIn(G);
+    this.tv = new Strike(G); // what the strike did, and the static until the next picture
     this.hud = new OpsHud(G);
     const b = G.bus;
     b.on('kill', (e) => this.kill(e));
@@ -85,16 +87,17 @@ export class Ops {
     this.mark = null;
     this.grudge = false;
     this.final = false;
-    this.full = false;
     this.v = 0;
     this.launch.last = null;
     this.launch.ground();
+    this.tv.reset();
     this.cut.stop();
     this.radio.clear();
     this.support.reset();
   }
   stop() {
     this.radio.clear();
+    this.tv.reset();
     this.cut.stop();
     this.support.reset();
   }
@@ -191,12 +194,11 @@ export class Ops {
       if (this.grudge) this.bonus('back');
     }
     this.grudge = false;
-    this.mark = { t: 0, big: true };
+    if (!G.lost) this.mark = { t: 0, big: true }; // the observer's picture says it better
     veh.length ? play(G.snd, 'vehicle', 0, 0.03) : n > 1 ? play(G.snd, 'multi', n, 0.03) : play(G.snd, 'man', 0, 0.03);
-    // several at once, or a vehicle: the picture cuts to the observer drone for a second
-    this.full = n > 2 || veh.length > 0;
     // what was hit, and what it took: "Tank's burning. Two down."
-    const l = veh[0] ? [R.pick('veh.' + LINEOF(veh[0].what))] : [R.pick(inside ? 'room' : men > 2 ? 'group' : 'hit')];
+    const cars = n - men,
+      l = veh[0] ? [cars > 1 ? 'veh.n' + Math.min(4, cars) : R.pick('veh.' + LINEOF(veh[0].what))] : [R.pick(inside ? 'room' : men > 2 ? 'group' : 'hit')];
     if (men) l.push(this.down(men));
     else if (Math.random() < 0.35) l.unshift(R.pick('hit'));
     if (!this.scold) R.say(l);
@@ -220,6 +222,7 @@ export class Ops {
     const G = this.G,
       s = this.st,
       L = G.lost,
+      V = this.tv.V,
       R = this.radio;
     s.lost++;
     if (e.hit) s.hit++;
@@ -227,19 +230,31 @@ export class Ops {
       s.row = 0;
       this.support.row = 0;
     }
-    this.full = false;
     this.launch.last = L.p;
     if (e.why === 'shot') this.grudge = true;
-    if (L.boom) {
-      L.at = this.cut.stand(L.p, G.base, this.roof(L.p));
-      if (this.fast) this.cut.start(L.at, L.p);
-      if (e.hurt) {
-        this.mark = { t: 0 };
-        play(G.snd, 'hurt', 0, 0.03);
-        R.say(R.pick('hurt.' + e.zone));
-      } else if (!e.hit && !e.own) R.say(this.missed(L));
-    } else
-      R.say([R.pick(e.why), ...(this.fast && G.left > 0 && e.why !== 'reset' ? [R.pick('next')] : [])], { wait: 0.12 });
+    // where the observer drone stands. Nobody looks for the place where a drone was lost
+    if (V.hit !== 'lost') L.at = this.cut.stand(V.look, G.base, this.roof(L.p));
+    // the words on the radio follow the same verdict as the words on the picture
+    if (V.hit === 'hurt') {
+      play(G.snd, 'hurt', 0, 0.03);
+      R.say(this.hurt(V.hurt, e.zone));
+    } else if (V.hit === 'miss') {
+      play(G.snd, 'miss', 0, 0.03);
+      R.say(this.missed(V.aim));
+    } else if (V.hit === 'own') {
+      play(G.snd, 'own', 0, 0.03);
+      if (!e.own) R.say(R.pick('own')); // otherwise it is said already, in tally()
+    } else if (V.hit === 'lost') R.say([R.pick(V.why), ...(this.fast && G.left > 0 && e.why !== 'reset' ? [R.pick('next')] : [])], { wait: 0.12 });
+    else if (!e.hit) {
+      // something that is no soldier and no vehicle, like a fuel tank
+      play(G.snd, 'vehicle', 0, 0.03);
+      R.say(R.pick('hit'));
+    }
+  }
+  // Damaged and not destroyed. No line about moving when it stands still.
+  hurt(u, zone) {
+    const l = pool('hurt.' + (zone || 'side')).filter((id) => u.v > 0.4 || !/moving|running/.test(LINES[id].text));
+    return l[(Math.random() * l.length) | 0];
   }
   // Something solid right above: inside a building.
   roof(p) {
@@ -251,51 +266,58 @@ export class Ops {
     }
     return false;
   }
-  // How far off, and to which side, seen the way the drone flew.
-  missed(L) {
-    const G = this.G,
-      p = L.p,
-      R = this.radio;
-    let b = null,
-      bd = 1e9;
+  // The nearest of theirs, how far off it was and to which side, seen the way the drone flew. null when nobody is about.
+  // gap: metres from the bang to the edge of him. n: the same, as it is written and said.
+  aim({ p, dir }) {
+    const G = this.G;
+    let b = null;
     for (const m of [...G.units.enemies(), ...G.units.vehicles.filter((v) => v.alive && !v.own)]) {
-      const d = Math.hypot(m.x - p[0], m.y - p[1], m.z - p[2]);
-      if (d < bd) {
-        bd = d;
-        b = m;
-      }
+      const dx = p[0] - m.x,
+        dz = p[2] - m.z,
+        q = m.box,
+        out = m.d && q ? Math.hypot(Math.max(0, Math.abs(dx * q.c - dz * q.s) - q.hx), Math.max(0, Math.abs(dx * q.s + dz * q.c) - q.hz)) : Math.hypot(dx, dz),
+        over = Math.max(0, p[1] - m.y - (m.d ? m.d.size[1] : 1.8), m.y - p[1]),
+        gap = Math.hypot(out, over);
+      if (!b || gap < b.gap) b = { m, gap, out, over, x: dx, z: dz };
     }
-    if (!b || bd > 28) return R.pick('far');
-    if (b.floor !== undefined && bd < 6.5) return R.pick('wall');
-    const l = Math.hypot(L.dir[0], L.dir[2]) || 1,
-      dx = L.dir[0] / l,
-      dz = L.dir[2] / l,
-      x = p[0] - b.x,
-      z = p[2] - b.z,
-      side = -x * dz + z * dx,
-      on = x * dx + z * dz,
-      far = Math.max(Math.abs(side), Math.abs(on)),
-      n = [2, 3, 5, 10, 20].reduce((b, m) => (Math.abs(m - far) < Math.abs(b - far) ? m : b), 1); // the distances that are recorded
-    return [R.pick('miss'), `off.${Math.abs(side) > Math.abs(on) ? (side > 0 ? 'right' : 'left') : on > 0 ? 'long' : 'short'}.m${n}`];
+    if (!b || b.gap > 60) return null;
+    const l = Math.hypot(dir[0], dir[2]) || 1,
+      dx = dir[0] / l,
+      dz = dir[2] / l,
+      side = -b.x * dz + b.z * dx,
+      on = b.x * dx + b.z * dz;
+    b.wall = b.m.floor !== undefined && b.gap < 6.5 && G.units.covered(b.m, p);
+    b.way = b.over > b.out && p[1] > b.m.y ? 'high' : Math.abs(side) > Math.abs(on) ? (side > 0 ? 'right' : 'left') : on > 0 ? 'long' : 'short';
+    b.n = b.gap < 7.5 ? Math.max(1, Math.round(b.gap)) : Math.round(b.gap / 5) * 5;
+    return b;
   }
-  // Seconds from the loss until the next drone, and until the mission may end.
+  // The same on the radio. The distance is only said where that very number is recorded, so that she never says another than the picture.
+  missed(b) {
+    const R = this.radio;
+    if (!b || b.gap > 28) return R.pick('far');
+    if (b.wall) return R.pick('wall');
+    const k = `off.${b.way}.m${b.n}`;
+    return LINES[k] ? [R.pick('miss'), k] : R.pick('miss');
+  }
+  // Seconds from the loss until the next drone at the earliest, apart from the time the picture takes (strike.js).
+  wait(L) {
+    const G = this.G;
+    if (G.story) return G.story.gap(L);
+    if (G.left <= 0) return 1e9;
+    if (!this.fast) return G.m.quick ? (L.boom ? 2.7 : 1.6) : L.boom ? 5.2 : 2.6;
+    return G.m.choice ? 1.3 + (G.front.held || 0) : 0; // time to choose the next drone
+  }
+  // After how many seconds the next drone starts, or the mission is over because there are no more.
   get next() {
     const G = this.G,
       L = G.lost;
-    if (G.story) return G.story.gap(L);
+    if (G.left > 0 || G.story) return this.tv.out ? 0 : 1e9;
     if (!this.fast) return G.m.quick ? (L.boom ? 2.7 : 1.6) : L.boom ? 5.2 : 2.6;
-    if (G.left <= 0) return this.support.busy ? 1e9 : 2.4;
-    if (G.m.choice) return 1.3 + (G.front.held || 0); // time to choose the next drone
-    return this.full ? (G.m.quick ? 0.92 : 1.6) : G.m.quick ? 0.5 : 0.8;
+    return this.support.busy ? 1e9 : 2.4;
   }
   get last() {
     const L = this.G.lost;
     return L.boom ? (this.fast ? 2 : this.G.m.quick ? 2 : 3.2) : 1;
-  }
-  // Does the observer's picture fill the screen now?
-  watch(L) {
-    if (!this.fast) return L.t > (this.G.m.quick ? 0.3 : 0.55);
-    return L.t > 0.09 && (this.full || this.final || this.G.left <= 0);
   }
   // Called once per game step. real is wall clock time, dt is game time.
   update(dt, real) {
@@ -303,6 +325,7 @@ export class Ops {
     this.scold = false;
     this.v = this.G.q.dead ? 0 : this.G.q.speed;
     this.radio.update(real);
+    this.tv.update(real);
     this.support.update(dt, real);
     for (const l of this.log) l.a += real;
   }

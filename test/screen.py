@@ -49,7 +49,7 @@ if __name__=='__main__':
                     g.screenshot(path=f'{O}{m}{k}_{w}.png');say(m,k,'',r)
                     say(m,k,'round',g.evaluate("(()=>{for(let i=0;i<60*20&&(G.lost||G.ops.launch.hold);i++){%s();step()}return round()})()"%fly))
                     if (m!='storm' or k) and m not in ('course','free',*STORY):
-                        r=g.evaluate("""(()=>{const out=new Set();if(!G.lost){G.ops.launch.t=99;G.ops.launch.hold='';G.loadLive=true;G.lose('crash')}for(let i=0;i<5;i++)step();if(!G.lost)return ['ikke tapt'];G.ops.full=false;crowd();boxes();extra().forEach(s=>out.add('tapt '+s));return [...out]})()""")
+                        r=g.evaluate("""(()=>{const out=new Set();if(!G.lost){G.ops.launch.t=99;G.ops.launch.hold='';G.loadLive=true;G.lose('crash')}for(let i=0;i<5;i++)step();if(!G.lost)return ['ikke tapt'];crowd();boxes();extra().forEach(s=>out.add('tapt '+s));return [...out]})()""")
                         g.screenshot(path=f'{O}{m}{k}_tapt_{w}.png');say(m,k,'tapt',r)
                 b.close()
             print('run',run+1,'feil:',bad-before,flush=True)
