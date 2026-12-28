@@ -5,28 +5,26 @@ from lib import *
 import json,os,sys
 ns={};exec(open('play.py').read().split('with sync_playwright')[0],ns)
 cut=lambda f,a,b='"""':open(f).read().split(a,1)[1].split(b,1)[0]
-# weaves on the way in, and flies a little nearer the ground in the forest
-BOT=ns['BOT'].replace('[0,15,30,50,75]','(o.near?[0,6,12,18]:[0,15,30,50,75])').replace("P.axes=[rol,","P.axes=[cl(rol+(window.WV&&d>(o.free||45)?.75*(Math.floor(G.t/.6)%2?1:-1):0),-1,1),")
-NB='window.nb='+cut('new.py','window.nb=').replace('v:17,','v:17,near:1,')
+# weaves on the way in
+BOT=ns['BOT'].replace("P.axes=[rol,","P.axes=[cl(rol+(window.WV&&d>(o.free||45)?.75*(Math.floor(G.t/.6)%2?1:-1):0),-1,1),")
+NB='window.nb='+cut('new.py','window.nb=')
 MORE=cut('dodge_missions.py','MORE="""').replace('hold:75,','hold:75,free:115,')
 BOMB=cut('bomber.py','PILOT="""')+';0'
 FRONT=cut('front.py','PILOT="""')
 FOLLOW=cut('ruins_play.py','FOLLOW="""').replace('const cl=(v,a,b)=>v<a?a:v>b?b:v;','')
-RUIN='window.route='+cut('ruins_play.py','window.route=','\n')
 LINE=open('ruins_routes.py').read().split("const T=w.ruins['Ruined Town']")[1].split('];')[0]
 ALL="""
 P_=(r,p,t,y)=>{window.P.axes=[r,p,t,y,0,0,0,0]};
 // what a decent player does: weaves, breaks away from a missile, dives away from the hunter, uses the support he has earned
 window.wits=()=>{const q=G.q,A=G.threats.air;if(q.dead||!window.WV)return;
  if(A.m&&A.m.guided&&A.m.d<46)P.axes[0]=1;else if(A.h&&A.h.s==='ram'&&A.h.d<16)P.axes[0]=Math.floor(G.t/1.1)%2?1:-1;
- else if(S_.far)P.axes[0]=cl(P.axes[0]+(G.mid==='forest'?.4:.7)*(Math.floor(G.t/.7)%2?1:-1),-1,1)};
+ else if(S_.far)P.axes[0]=cl(P.axes[0]+.7*(Math.floor(G.t/.7)%2?1:-1),-1,1)};
 window.S_={};
 window.help=()=>{if(!window.SUP||!G.ops.fast||G.q.dead||G.ops.launch.hold)return;const s=G.ops.support,K=G.input.keys;if(K.Digit3){if(s.aim&&s.aim.ok)K.Digit3=0;return}
  if((G.t*60|0)%90)return;for(const [k,c] of [['watch','Digit1'],['swarm','Digit2'],['arty','Digit3']])if(s.stock[k]&&!s.busy&&!(k==='watch'&&G.uav.live>0)){G.input.edge[c]=1;if(k==='arty')K.Digit3=1;return}};
 window.brain=()=>{const m=G.mid;S_.far=false;
- if(G.frame==='bomber'){window.S=window.S||{};pilot0(aims[m]||aims.near,m==='forest'?{v:13,agl:15}:m==='storm'?{v:11,agl:13}:{});S_.far=S.far;return}
+ if(G.frame==='bomber'){window.S=window.S||{};pilot0(aims[m]||aims.near,m==='storm'?{v:11,agl:13}:{});S_.far=S.far;return}
  if(m==='front')return pilot();
- if(m==='ruins'){if(G.lost){TT=null;return}if(!TT||TT.sent!==G.sent){TT=route();if(TT)TT.sent=G.sent}if(TT)follow(TT);return}
  if(m==='course'){if(!TT){const s=G.q.p;TT=track([[...s],[s[0],s[1]+2,s[2],3],...COURSE_LINE.map(q=>[...q,7])])}return follow(TT)}
  if(m==='free')return bot([150,G.world.height(150,500)+14,500],{hold:40,agl:14});
  PILOT[m]()};
@@ -48,15 +46,15 @@ window.after=(r)=>{const err=[];if(r.end==='end'){if(ui.cur!=='debrief')err.push
  if(G.state!=='menu'||ui.cur!=='menu')err.push('ikke i menyen');if(G.career.r.missions!==r.c0+1)err.push('telt '+(G.career.r.missions-r.c0)+' ganger');if(!(G.career.r.xp>r.x0))err.push('ingen erfaring');
  if(G.units.men.length||G.threats.live.length||G.threats.air.m||G.threats.air.h)err.push('noe er igjen etter oppdraget');return err};0
 """
-PARTS=('window.cl=(v,a,b)=>v<a?a:v>b?b:v;0',BOT,NB,MORE,BOMB,'window.pilot0=pilot;0',FRONT,FOLLOW,RUIN+';0',"(()=>{const w=G.world;const T=w.ruins['Ruined Town']"+LINE+"]})();0",ALL)
-BOTH=['storm','forest','convoy'];BOMBER=[]
+PARTS=('window.cl=(v,a,b)=>v<a?a:v>b?b:v;0',BOT,NB,MORE,BOMB,'window.pilot0=pilot;0',FRONT,FOLLOW,"(()=>{const w=G.world;const T=w.ruins['Ruined Town']"+LINE+"]})();0",ALL)
+BOTH=['storm'];BOMBER=[]
 def ready(p,w=1440,h=780,danger=1):
     b,g=page(p,w,h,init=ns['MOCK']);g.evaluate("window.ER=[];addEventListener('error',e=>ER.push(e.message));0")
     for s in PARTS:g.evaluate(s)
     g.evaluate(f"G.set.danger={danger};G.set.voice='off';window.WV={os.environ.get('WEAVE','1')};window.SUP={os.environ.get('SUPPORT','1')};0");return b,g
 if __name__=='__main__':
     A=sys.argv[1:]+['']*3;RUNS=int(os.environ.get('RUNS','1'));bad=0
-    M=[m for m in A[0].split(',') if m] or ['front','storm','forest','ruins','course','convoy','free']
+    M=[m for m in A[0].split(',') if m] or ['front','storm','course','free']
     KIND=[k for k in A[1].split(',') if k] or ['kamikaze','bomber'];TEMPO=[t for t in A[2].split(',') if t] or ['high','real']
     with sync_playwright() as p:
         b,g=ready(p,danger=float(os.environ.get('DANGER','1')))

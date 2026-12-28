@@ -9,7 +9,7 @@ def pic(g,n):g.evaluate("G.draw(.06);G.draw(.06);ui.tick(.3);0");g.screenshot(pa
 g_to="""window.live=()=>{if(G.lost){G.lost.t=9}nb();step()};window.at=(s)=>{const u=G.uav;let n=0;const age=()=>u.every-u.next;while(n++<900&&!(Math.abs(age()-s)<.011&&!G.lost))live();return +age().toFixed(2)};0"""
 with sync_playwright() as p:
     b,g=page(p,1280,800,init=MOCK);g.evaluate(BOT);g.evaluate(nb);g.evaluate(g_to)
-    only=sys.argv[1:] or ['storm','forest']
+    only=sys.argv[1:] or ['storm']
     for m in only:
         g.evaluate(f"G.toMenu();ui.brief('{m}');0");g.wait_for_timeout(200);g.screenshot(path=D+m+'_brief.png')
         g.evaluate(f"G.set.danger=0;G.start('{m}');0");early=g.evaluate("G.uav.pings.length+(G.uav.main?1:0)");pic(g,m+'_start')
@@ -25,7 +25,7 @@ with sync_playwright() as p:
         g.evaluate("G.set.nav=0;0");pic(g,m+'_off');g.evaluate("G.set.nav=1;0")
     # the other missions: the main vehicle steady, the rest by sweep
     if len(sys.argv)<2:
-        for m,p0 in [('convoy',[-10,-700]),('free',[20,420])]:
+        for m,p0 in [('front',[0,420]),('free',[20,420])]:
             g.evaluate(f"G.start('{m}');0");g.evaluate("p0=>{G.world.wind=[0,0,0];for(let i=0;i<150;i++){P.axes=[0,0,-.4,0,0,0,0,0];step();G.q.p=[p0[0],G.world.height(...p0)+30,p0[1]];G.q.v=[0,0,0];G.q.w=[0,0,0]}}",p0);pic(g,m)
             print(m,g.evaluate("JSON.stringify([G.state,G.lost&&G.lost.why,G.uav.pings.length,G.m.targets(G).map(t=>t.label)])"))
     b.close()

@@ -12,12 +12,12 @@ V={
  'field':"G.start('storm');"+at(-150,520,15,-.35,-.62),
  'recon':"G.start('free');"+at(-60,560,40,0,-.72),
  'trench':"G.start('storm');"+at(62,452,9,.75,-.75),
- 'village':"G.start('convoy');"+at(60,-230,14,.3,-.6),
- 'ruins':"G.start('ruins');"+at(-330,930,13,1.4,-.5),
- 'forest':"G.start('forest');"+at(560,455,7,.1,-.5),
+ 'village':"G.start('free');"+at(60,-230,14,.3,-.6),
+ 'ruins':"G.start('free');"+at(-330,930,13,1.4,-.5),
+ 'forest':"G.start('free');"+at(560,455,7,.1,-.5),
  'men':"G.start('storm');for(let i=0;i<900;i++){G.q.p=[20,G.world.height(20,478)+1,478];G.q.v=[0,0,0];G.link.v=1;G.fly(1/60)};const e=G.all.filter(m=>m.alive)[1];"+at('(e.x+1.5)','(e.z+9)',2.9,.12,-.66),
  'sun':"G.start('free');"+at(-60,560,22,'(-Math.PI/2-G.world.w.az)','-.35'),
- 'inside':"G.start('ruins');"+"{const b=G.world.ruins['School'],p=b.w(0,1.6,2);G.q.reset(p[0],p[1],p[2],b.yaw+1.2);G.q.q=[Math.cos((b.yaw+1.2)/2)*.96,-.27*Math.cos((b.yaw+1.2)/2),Math.sin((b.yaw+1.2)/2)*.96,.27*Math.sin((b.yaw+1.2)/2)]}",
+ 'inside':"G.start('free');"+"{const b=G.world.ruins['School'],p=b.w(0,1.6,2);G.q.reset(p[0],p[1],p[2],b.yaw+1.2);G.q.q=[Math.cos((b.yaw+1.2)/2)*.96,-.27*Math.cos((b.yaw+1.2)/2),Math.sin((b.yaw+1.2)/2)*.96,.27*Math.sin((b.yaw+1.2)/2)]}",
 }
 def main():
   with sync_playwright() as p:

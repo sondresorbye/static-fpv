@@ -29,7 +29,7 @@ window.round=()=>{const q=G.q,out=new Set(),R=G.post.render,Z=G.r.render,p=q.p.s
  G.post.render=R;G.r.render=Z;q.p=p;if(none)out.add('markers without a label: '+none+' of '+n);return [...out]};
 window.idle=()=>bot([G.q.p[0],G.world.height(G.q.p[0],G.q.p[2])+12,G.q.p[2]-20],{hold:99,agl:12});0"""
 STORY=['tur','daggry','kroner','blokk','bro']
-SHOW=[('front',''),('storm','bomber'),('storm',''),('forest','bomber'),('supply','bomber'),('convoy',''),('ruins',''),('course',''),('free',''),('tur',''),('daggry',''),('kroner',''),('blokk',''),('bro','')]
+SHOW=[('front',''),('storm','bomber'),('storm',''),('supply','bomber'),('course',''),('free',''),('tur',''),('daggry',''),('kroner',''),('blokk',''),('bro','')]
 
 if __name__=='__main__':
     bad=0

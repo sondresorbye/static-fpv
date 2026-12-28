@@ -32,7 +32,7 @@ def version(p):
         t=g.evaluate("document.querySelector('#m-ver').innerText");ok('the version is the one of this source (if not: build again)',t==want!='',[t,want])
         f=g.evaluate(FIT);ok(f'title fits in {w}x{h}',f[0],f);o=g.evaluate(OVER);ok(f'the version is on the page, on top of nothing and never in the way, {w}x{h}',o==[[],True,-1,'none','none'],o);contrast(g,f'title {w}x{h}')
         g.evaluate("ui.turn('missions')");ok('and only on the title',not g.evaluate("document.querySelector('#m-ver').offsetWidth"));b.close()
-PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'missions_open':"document.querySelector('#camp details').open=true",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",'card_front':"ui.brief('front')",'card_forest':"ui.brief('forest')",'card_convoy':"ui.brief('convoy')",'card_ruins':"ui.brief('ruins')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"ui.show('pause')",'settings':"ui.show('settings')"}
+PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",'card_front':"ui.brief('front')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"G.m=MISSIONS.free;ui.show('pause')",'settings':"ui.show('settings')"}
 if __name__=='__main__':
     with sync_playwright() as p:
         version(p)
@@ -55,7 +55,7 @@ if __name__=='__main__':
         key('ArrowDown');ok('down to the first mission',g.evaluate(AT)=='tur',g.evaluate(AT));key('Enter');ok('the card',g.evaluate("ui.cur+ui.mid")=='brieftur')
         ok('Start is in focus',g.evaluate(AT)=='b-start');g.click('#brief [data-go=radio]');key('Escape');ok('radio, and back to the card',g.evaluate("ui.cur+ui.mid")=='brieftur');key('Escape');ok('back to the missions',g.evaluate(WHERE)=='menu missions')
         for q in ('#menu .list [data-go=keys]','#menu .list [data-go=radio]'): g.click(q);n=g.evaluate("ui.cur");key('Escape');ok(f'{n} from the missions, and back',n in q and g.evaluate(WHERE)=='menu missions')
-        g.click('#missions summary');g.click('#missions [data-id=ruins]');ok('older missions',g.evaluate("ui.cur+ui.mid")=='briefruins');key('Escape');key('Escape');ok('Esc twice to the title',g.evaluate(WHERE)=='menu title');key('Escape');ok('and stays there',g.evaluate(WHERE)=='menu title')
+        g.click('#missions [data-id=course]');ok('a practice card',g.evaluate("ui.cur+ui.mid")=='briefcourse');key('Escape');key('Escape');ok('Esc twice to the title',g.evaluate(WHERE)=='menu title');key('Escape');ok('and stays there',g.evaluate(WHERE)=='menu title')
         for q,n in (('#m-sh','shop'),('#m-sv','service'),('#m-set','settings')): g.click(q);c=g.evaluate("ui.cur");key('Escape');ok(f'{n} from the title, and back',c==n and g.evaluate(WHERE)=='menu title',c)
         g.click('#m-set');g.click('#settings [data-go=keys]');key('Escape');ok('keys from the settings, and back',g.evaluate("ui.cur")=='settings');key('Escape');ok('and out',g.evaluate(WHERE)=='menu title')
         g.focus('#c-go');key('Enter');key('Enter');ok('Enter twice flies the next mission',g.evaluate("G.state+G.mid")=='flytur')
