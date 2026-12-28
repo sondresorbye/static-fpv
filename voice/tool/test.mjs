@@ -67,7 +67,7 @@ const COUNT = { 'down.n2': 'Two down.', 'down.n3': 'Three down.', 'down.n4': 'Fo
 // ---- options ----
 await fresh();
 let r = await run([]);
-ok('without --go nothing is sent', r.code === 0 && !M.seen.length && /931 lines/.test(r.out), r.out);
+ok('without --go nothing is sent', r.code === 0 && !M.seen.length && /933 lines/.test(r.out), r.out);
 for (const a of [['--go', '--max'], ['--go', '--max', 'abc'], ['--go', '--max=-1'], ['--go', '--max', '99999999'], ['--go', '--max', '1e4'], ['--go', '--max', '--post'], ['--go', '--onyl', 'Odell'], ['--go', '--only'], ['--go', '--only='], ['--Go'], ['--go=yes'], ['go'], ['--go', 'sample'], ['--go', '--only', 'Odel'], ['--go', '--only', 'Kemp,ll.pictur'], ['--go', '--takes', '9'], ['--go', '--at-once', '0'], ['--go', '--voice', 'Odell'], ['--go', '--voice', 'Odel=abcdefghijk'], ['--go', '--set', 'nope'], ['--go', '--go'], ['--go', '--post'], ['check', '--go'], ['sample', '--go', '--only', 'Odell'], ['--pick', 'll.picture=2'], ['--pick', 'll.picture']]) {
   r = await run(a);
   ok('stops: ' + a.join(' '), r.code === 1 && !M.seen.length && !/ at .*\.mjs:\d/.test(r.out), r.out);
@@ -140,13 +140,13 @@ ok('the account took more than we count: a warning', /THE ACCOUNT SAYS MORE: 400
 await fresh();
 const other = 'nPczCjzI2devNBz1zQrb';
 r = await run([...D, '--voice', 'Kemp=' + other]);
-ok('--voice is only for that speaker', /To make: 1 lines/.test(r.out), r.out);
+ok('--voice is only for that speaker', /To make: 2 lines/.test(r.out), r.out);
 r = await run([...D, '--go', '--voice', 'Kemp=' + other, '--takes', '3']);
-ok('--voice with --takes gives three files', r.code === 0 && files('auditions').length === 3 && posts() === 3, r.out + files('auditions'));
+ok('--voice with --takes gives three files a line', r.code === 0 && files('auditions').length === 6 && posts() === 6, r.out + files('auditions'));
 r = await run([...D, '--go', '--takes', '2', '--only', 'll.picture']);
-ok('--takes', files('takes').length === 2 && posts() === 5, r.out);
+ok('--takes', files('takes').length === 2 && posts() === 8, r.out);
 r = await run([...D, '--pick', 'll.picture=2']);
-ok('--pick alone cuts the clip, for free', r.code === 0 && files('out').join() === 'll.picture.mp3' && posts() === 5, r.out);
+ok('--pick alone cuts the clip, for free', r.code === 0 && files('out').join() === 'll.picture.mp3' && posts() === 8, r.out);
 
 // ---- the service says no ----
 const no = (code, status, message, head) => ({ res }) => (res.writeHead(code, { 'content-type': 'application/json', ...head }), res.end(JSON.stringify({ detail: { status, message } })));
