@@ -24,10 +24,10 @@ const NUM = {
   fall: [5, 4, 3], // so many of the squad gone in one part, and it is lost
   hurt: [0.0022, 0.0034, 0.0045], // the danger for each of ours, for each of theirs that is close
   bleed: [55, 42, 34],
-  post: { walk: [1.15, 1.35, 1.5], over: 2.2, drones: [7, 5, 5] }, // how fast they come, and seconds beside him before it is over
-  smoke: { inside: [6, 5, 4], line2: [6, 5, 4], men: [2, 4, 5], drones: [10, 8, 8] }, // so many in the trench and it is lost
+  post: { walk: [1.15, 1.35, 1.5], over: 2.2, rush: [1.5, 2.3, 2.8], drones: [7, 5, 5] }, // how fast they come, and seconds beside him before it is over
+  smoke: { inside: [6, 5, 4], line2: [6, 5, 4], men: [2, 4, 5], drones: [12, 10, 9] }, // so many in the trench and it is lost
   crater: { time: [80, 58, 48], men: [3, 5, 6], drones: [7, 5, 5] }, // until the two in the crater are gone
-  line: { speed: [1.5, 1.9, 2.1], wide: 34, point: 15, drones: [9, 7, 7] }, // m/s. Metres to each side that the salvo takes
+  line: { speed: [0.95, 1.2, 1.4], wide: 38, point: 15, drones: [9, 7, 7] }, // m/s. Metres to each side that the salvo takes
   last: { speed: [2.7, 3.3, 3.7], drones: [6, 4, 4] },
 };
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
@@ -734,6 +734,14 @@ export const DAGGRY = {
           berg = S.sq.q.berg,
           n = (S.nest = S.U.vehicle('nest', NEST[0], NEST[1], 0.8));
         n.d = { ...n.d, range: 66, arc: 0.95 };
+        // dug in towards the crater and the trench: what goes off in front of it hits earth and sandbags
+        const hurt = n.damage;
+        n.damage = (k, p) => {
+          const front = p && (p[0] - n.x) * Math.sin(n.yaw) + (p[2] - n.z) * Math.cos(n.yaw) > 0.2;
+          if (!front) return hurt.call(n, k, p);
+          if (k > 8) S.stage.dirt(p[0], p[2], 1.4), S.aside('db.bags2', 9);
+          return false;
+        };
         n.crew = S.U.man(NEST[0] - 0.4, NEST[1] - 0.4, { nest: n });
         const guard = [[-93, 342], [-80, 340], [-97, 353]].map(([x, z]) => {
           const a = s.man(x, z, { yaw: 0.8 });
@@ -955,6 +963,7 @@ export const DAGGRY = {
         smoke(S, -20, 62, 350, 16);
         const v = (S.last = S.U.vehicle('tank', X + 4, 322, 0));
         v.d = { ...v.d, range: 130 };
+        cage(S, v);
         const d = s.drive(v, [[X + 4, 322], [X + 2, 352], [X, 400], [X + 1, 428], [X + 6, 462], [X + 8, 489], [X + 8, 540]], { sp: 3, want: (d) => (d.at < 34 ? 1.6 : 1) * num(S, NUM.last.speed), acc: 1.6, bounce: 0.7, loose: true, dirt: [0.2, 0.15, 0.1] });
         yield 2.4;
         S.say('db.alive', { now: 1 });
@@ -1075,6 +1084,23 @@ export const DAGGRY = {
 };
 
 // ---- parts of the beats ----
+// The last tank carries a roof of scrap and a wall of it in front. The back is as it was
+function cage(S, v) {
+  const g = new Geo().at(0, 0, 0),
+    c = ['#6b4a35', '#55524a', '#7a5a40'];
+  for (let i = 0; i < 9; i++) g.box(-1.6 + i * 0.4, 3.25 + (i % 2) * 0.04, 0.3, 0.3, 0.05, 4.6, c[i % 3]);
+  for (let i = 0; i < 5; i++) g.box(0, 3.18, -1.9 + i * 1.1, 3.5, 0.08, 0.1, '#3a3a34');
+  for (const x of [-1.6, 1.6]) for (const z of [-1.8, 2.4]) g.box(x, 2.3, z, 0.1, 1.9, 0.1, '#3a3a34');
+  for (let i = 0; i < 7; i++) g.box(-1.5 + i * 0.5, 1.3, 3.75, 0.42, 1.1, 0.08, c[(i + 1) % 3]);
+  S.stage.mesh(g, [0, 0, 0], { to: v.o });
+  const hurt = v.damage;
+  v.damage = (n, p) => {
+    const L = p ? (p[0] - v.x) * Math.sin(v.yaw) + (p[2] - v.z) * Math.cos(v.yaw) : -9,
+      back = L < -v.d.size[2] * 0.3;
+    if (!back && n > 20) S.aside('db.cage', 9);
+    return hurt.call(v, back ? n * 1.2 : n * 0.36, p);
+  };
+}
 // Joss tells you what he sees, as long as he can
 function* whisper(S, L) {
   const G = S.G;
@@ -1106,7 +1132,7 @@ function foeFrom(S, a, L) {
   const go = L.alive; // they know now that somebody is here
   a.idle = (dt, dr) => {
     if (a.air(dt, dr, 55)) return;
-    if (go && dist(a.m, L) > 3) return void a.walk(L.x + 1.5, L.z - 1.6, 1.5, dt, 'sneak');
+    if (go && dist(a.m, L) > 3) return void a.walk(L.x + 1.5, L.z - 1.6, num(S, NUM.post.rush), dt, 'sneak');
     a.m.pose = a.m.s = 'kneel';
   };
 }

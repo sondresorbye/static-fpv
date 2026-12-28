@@ -114,6 +114,8 @@ add('bram', 'Last Light. The jeep behind him is shooting his pickup to pieces. H
 add('tully', 'Daybreak. It went wrong, and the pilot is back at the checkpoint.', [
   ['db.again.joss', "Once more. He's still out there. Please.", 'whispers. He has never said please on the radio', { ctx: 'The scouts found Joss, the youngest in his squad.' }],
   ['db.again.pit', "Once more. They're still in that hole.", 'tight, keeps it short', { ctx: 'The machine gun got the two in the crater.' }],
+  ['db.bags2', "That went into the sandbags. You have to get in behind it.", 'loud, over the machine gun', { ctx: 'The pilot hit the front of the machine-gun nest. It does nothing there.' }],
+  ['db.cage', "They've welded a scrapyard on it. The back's still bare.", 'quick, almost admires it', { ctx: 'The last tank has a cage over the roof and the front.' }],
   ['db.again.ours', 'Once more. And not so close to us.', 'level, he does not blame the pilot', { ctx: 'The pilot hit his own side.' }],
 ]);
 add('odell', 'Daybreak. The line of tanks. The battery has one salvo.', [

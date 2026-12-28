@@ -2021,7 +2021,7 @@ export class Soldiers {
     this.U.uFar.value = 1 / l0;
     let row = 0;
     for (const m of this.men) {
-      if (m.gone) continue;
+      if (m.gone || m.hide) continue; // hide: somebody draws him closer up, see story/closeup.js
       const A = m.A || this.init(m),
         x = m.x + A.ox,
         z = m.z + A.oz,

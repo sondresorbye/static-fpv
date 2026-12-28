@@ -7,7 +7,7 @@
 //            offset  [right, up, forward] metres on it, turned the way it is turned
 //            look    [right, up, forward] from the camera, or what it looks at: a vehicle, a soldier, or a function that gives [x, y, z]
 //            fov     half the diagonal of the view, in radians. shake: metres
-//          With `on` the camera dies in the bang. Without it, it stands outside and sees it.
+//          With `on` the camera is torn loose in the bang and dies in the middle of the movement. Without it, it stands outside and sees it.
 // o.hit    seconds from the cut to this camera until the bang (1.6 with a camera that dies, 0.5 from outside)
 // o.bang   function called at the bang: blows up what is lost. Left out: `at` blows up if it is a vehicle. null: nothing explodes
 // o.text, o.hint  the reason in one sentence, and what to do differently, shown from the second time. Else from def.fails[id]
@@ -16,7 +16,7 @@ import * as T from 'three';
 import { clamp } from '../util.js';
 import { C, letters } from '../brand.js';
 import { Vehicle } from '../units.js';
-const DIES = { hit: 1.6, cut: 0.1, slow: 1 }, // seconds: the bang, from the bang to the static, and the speed of time. Real time is stronger here
+const DIES = { hit: 1.6, cut: 0.46, slow: 1 }, // seconds: the bang, from the bang to the static, and the speed of time. Real time is stronger here
   OUT = { hit: 0.5, cut: 1.7, slow: 0.3 },
   WHY = 0.75, // from the static comes until the reason is there
   PICK = 1.35, // and until the way back in is there
@@ -28,7 +28,9 @@ const $ = (s) => document.querySelector(s),
   place = (p) => (Array.isArray(p) ? { x: p[0], y: p[1], z: p[2] } : p),
   V = new T.Vector3(),
   Q = new T.Quaternion(),
-  E = new T.Euler();
+  E = new T.Euler(),
+  rr = (a, b) => a + Math.random() * (b - a),
+  ease = (x) => 1 - (1 - x) * (1 - x);
 // keys the pilot has his fingers on when it happens. They only count when the choice stands on the screen
 const FLYING = /^(Key[ASWDEQ]|Arrow|Shift|Control|Alt|Meta|Tab|CapsLock|Digit|F\d|Key[CFLMPTV]|Escape)/;
 
@@ -67,6 +69,7 @@ export class Failed {
     G.snd.slow = this.rate < 1 ? this.rate : 0;
     if (this.t < this.hit) o.live && o.live(dt * this.rate, this.t);
     if (was(this.hit)) this.bang();
+    if (this.pose && this.t < this.cut) this.fire(this.t - this.hit, dt);
     if (was(this.cut)) {
       play(G.snd, 'cut');
       this.h = hiss(G.snd);
@@ -81,9 +84,29 @@ export class Failed {
     const o = this.o,
       v = val(o.at);
     play(this.G.snd, this.cam.on ? 'bang' : 'slow');
-    if (o.bang === null) return;
+    if (this.cam.on) this.pose = this.at0 || null; // from here on it is loose
+    if (o.bang === null) return (this.pose = null);
     if (o.bang) return o.bang();
-    if (v && v.damage && v.alive) blow(this.S, v);
+    // what the camera stands on goes with it. Nobody sees it from outside, so the bang is only what reaches the lens
+    if (v && v.damage && v.alive && !this.cam.on) blow(this.S, v);
+  }
+  // The blow comes from under and beside the camera: a flash, burning gas from one side, black smoke after it, splinters past the lens
+  fire(t, dt) {
+    // on one side of the lens however it turns, so that the fire is in the picture all the way
+    const { p, r, u, f } = this.now || this.pose,
+      F = this.G.fx,
+      put = (a, b, c) => [p.x + r.x * a + u.x * b + f.x * c, p.y + r.y * a + u.y * b + f.y * c, p.z + r.z * a + u.z * b + f.z * c],
+      dir = (a, b, c) => [r.x * a + u.x * b + f.x * c, r.y * a + u.y * b + f.y * c, r.z * a + u.z * b + f.z * c],
+      n = (k) => Math.floor(k * dt + Math.random());
+    if (!this.lit) {
+      this.lit = true;
+      F.emit(...put(-1.6, -1, 2.2), ...dir(6, 3, 0), 0.9, 2.4, 0.04, [9, 7, 4], [6, 2.5, 0.8], 0.9, { add: 1, fade: 0, wind: 0 });
+      for (let i = 0; i < 46; i++) F.emit(...put(rr(-2, 0.4), rr(-1.2, -0.3), rr(1, 3)), ...dir(rr(-2, 9), rr(1, 11), rr(-9, 3)), rr(0.02, 0.05), 0.02, rr(0.25, 0.7), [9, 5, 1.8], [4, 1, 0.2], 1, { add: 1, g: 9, drag: 0.4, fade: 0, wind: 0 });
+      for (let i = 0; i < 30; i++) F.emit(...put(rr(-1.6, 0.9), rr(-1, -0.4), rr(0.8, 2.6)), ...dir(rr(-3, 6), rr(2, 9), rr(-7, 1)), rr(0.03, 0.12), rr(0.03, 0.1), rr(0.5, 0.9), [0.03, 0.028, 0.02], [0.06, 0.05, 0.04], 1, { g: 9, drag: 0.3, fade: 0, wind: 0 });
+    }
+    // the gas rolls in from the left and up
+    if (t < 0.34) for (let i = n(480); i > 0; i--) F.emit(...put(rr(-3.4, -0.9), rr(-2, 0.7), rr(2, 4.2)), ...dir(rr(2, 9), rr(0, 6), rr(-1, 1)), rr(0.25, 0.5), rr(0.7, 1.3), rr(0.12, 0.3), [3.6, 1.3, 0.22], [0.8, 0.1, 0.01], 0.75, { add: 0.5, drag: 2.4, fade: 0, wind: 0 });
+    if (t > 0.05) for (let i = n(300); i > 0; i--) F.emit(...put(rr(-3.6, -1.3), rr(-2, 1.2), rr(1.8, 4.4)), ...dir(rr(3, 9), rr(1, 6), rr(-1, 1)), rr(0.5, 0.8), rr(1.6, 2.8), rr(0.5, 1), [0.014, 0.012, 0.01], [0.035, 0.03, 0.027], 0.9, { drag: 2, fade: 0, wind: 0 });
   }
 
   // ---- the camera ----
@@ -100,17 +123,18 @@ export class Failed {
       const p = on.o ? on.o.position : on,
         k = (o.shake ?? 0.03) * (0.6 + 0.6 * clamp(t / this.hit, 0, 1)) * (CALM ? 0.3 : 1),
         a = Math.sin(t * 61) * Math.sin(t * 23.7),
-        b = Math.sin(t * 47 + 1) * Math.sin(t * 17.3 + 2),
-        n = clamp((t - this.hit) / 0.1, 0, 1); // the blow throws it
-      c.position.set(p.x + V.x, p.y + V.y + b * k + n * 0.35, p.z + V.z);
+        b = Math.sin(t * 47 + 1) * Math.sin(t * 17.3 + 2);
+      if (this.pose) return this.loose(c, t - this.hit);
+      c.position.set(p.x + V.x, p.y + V.y + b * k, p.z + V.z);
       const l = typeof o.look === 'function' ? place(o.look()) : o.look && o.look.x !== undefined ? o.look : null;
       if (l) V.set(l.x, l.y + (l.o ? 1.2 : l.act ? 1.3 : 0), l.z);
       else V.set(-(o.look || [0, 0, -1])[0], (o.look || [0, 0, -1])[1], (o.look || [0, 0, -1])[2]).applyQuaternion(Q).multiplyScalar(20).add(c.position);
       const d = V.distanceTo(c.position) || 1;
       V.x += b * k * d * 0.35;
-      V.y += a * k * d * 0.5 + n * d * 0.25;
+      V.y += a * k * d * 0.5;
       c.lookAt(V);
-      c.rotateZ((a - b) * k * 0.4 + n * 0.3);
+      c.rotateZ((a - b) * k * 0.4);
+      this.at0 = basis(c);
       return;
     }
     // beside it, close and low
@@ -122,6 +146,24 @@ export class Failed {
     c.position.set(v.x + this.side[0], Math.max(y + 0.9, v.y + 0.5) + t * 0.12, v.z + this.side[1]);
     const k = (this.t > this.hit ? 0.35 * Math.exp(-(this.t - this.hit) * 2.4) : 0) * (CALM ? 0.2 : 1);
     c.lookAt(v.x + Math.sin(this.t * 41) * k, v.y + s * 0.24 + Math.cos(this.t * 53) * k, v.z);
+  }
+  // Torn off its mount: a jolt, then up and over to the right. Sky, the horizon on end, the fire again
+  loose(c, t) {
+    const { p, q, r, u, f } = this.pose,
+      T1 = this.cut - this.hit,
+      k = clamp(t / T1, 0, 1),
+      s = CALM ? 0.35 : 1,
+      j = Math.exp(-t * 16) * s,
+      up = ease(k) * 2.1 * s,
+      to = ease(k) * 1.5 * s,
+      bk = ease(k) * 1.1 * s;
+    c.position.set(p.x + r.x * to - f.x * bk + u.x * j * 0.12 * Math.sin(t * 160), p.y + up + j * 0.16 * Math.sin(t * 190), p.z + r.z * to - f.z * bk);
+    c.quaternion.copy(q);
+    // up to where the sky fills half of it, then down again on its side
+    c.rotateX((0.5 * Math.sin(k * 5.2) + j * 0.22 * Math.sin(t * 170)) * s);
+    c.rotateZ((-(0.25 * Math.min(1, t / 0.05) + 2.5 * k * k) + j * 0.2 * Math.sin(t * 140)) * s);
+    c.rotateY(0.35 * k * s);
+    this.now = basis(c);
   }
   // the first place around it with nothing in between
   stand(v, s, o) {
@@ -142,11 +184,15 @@ export class Failed {
   // half the diagonal of the view, and what kind of picture it is
   look(u) {
     const on = !!this.cam.on,
-      n = clamp((this.t - this.hit) / 0.1, 0, 1);
+      t = this.t - this.hit,
+      hot = on && this.pose && t >= 0,
+      n = clamp(t / (this.cut - this.hit), 0, 1);
     u.mode.value = on ? 0 : 2;
     u.an.value = on ? 0.6 : 0;
-    u.q.value = on ? 0.98 - 0.6 * n : 1;
-    u.hit.value = on ? n * 0.45 : 0;
+    u.q.value = hot ? 0.9 - 0.62 * n * n : on ? 0.98 : 1;
+    u.hit.value = hot ? 0.75 * Math.exp(-t * 20) + 0.5 * n * n * n : 0;
+    // it is blinded for a moment, and then too dark before it finds the light again
+    if (hot) u.expo.value *= 1 + 1.5 * Math.exp(-t * 38) - 0.3 * Math.exp(-(((t - 0.14) / 0.07) ** 2));
     u.osdA.value = 0;
     u.dark.value = 0;
     // the colour drains out of it
@@ -216,6 +262,10 @@ export class Failed {
     if (!window.ui.cur) document.body.classList.add('flying');
   }
 }
+const basis = (c) => {
+  const e = c.matrixWorld.compose(c.position, c.quaternion, c.scale).elements;
+  return { p: c.position.clone(), q: c.quaternion.clone(), r: { x: e[0], y: e[1], z: e[2] }, u: { x: e[4], y: e[5], z: e[6] }, f: { x: -e[8], y: -e[9], z: -e[10] } };
+};
 // what is left of the static when the new picture comes. Called after the picture is drawn
 export function tail(G, t) {
   if (t < LEFT) pass(G).render(9, 1 - t / LEFT, t, true);
@@ -347,10 +397,22 @@ const grain = (X, snd, out, t, dur, vol, type, f0, f1, speed = 1, up = 0.005) =>
     o.stop(t + dur + 0.02);
   };
 const SOUNDS = {
-  // on top of it: the microphone takes one tenth of a second and gives up
+  // on top of it: less than half a second, and the microphone gives up
   bang(X, snd, o, t) {
-    grain(X, snd, o, t, 0.34, 1.6, 'lowpass', 5200, 900, 1, 0.002);
-    low(X, o, t, 0.5, 1, 110, 34);
+    // the crack
+    grain(X, snd, o, t, 0.045, 2, 'highpass', 2600, 1500, 1.6, 0.0008);
+    grain(X, snd, o, t, 0.09, 1.3, 'bandpass', 3400, 900, 1, 0.001);
+    // then the pressure, and more of it than the membrane can take: clipped flat, with things knocking against the housing
+    const d = X.createWaveShaper(),
+      g = X.createGain(),
+      c = new Float32Array(257);
+    for (let i = 0; i < 257; i++) c[i] = Math.tanh(((i - 128) / 128) * 7);
+    d.curve = c;
+    g.gain.value = 0.5;
+    d.connect(g).connect(o);
+    grain(X, snd, d, t + 0.035, 0.43, 1.5, 'lowpass', 1500, 260, 0.8, 0.012);
+    low(X, d, t + 0.03, 0.44, 1, 96, 38);
+    for (const [a, f] of [[0.12, 900], [0.21, 1400], [0.3, 640]]) grain(X, snd, d, t + a, 0.05, 0.8, 'bandpass', f, f * 0.6, 1, 0.001);
   },
   // from outside, in slow motion: a long, dark push of air
   slow(X, snd, o, t) {

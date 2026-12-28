@@ -5,6 +5,7 @@ import { RUINS } from '../ruins.js';
 import { clamp, Geo } from '../util.js';
 import { word, Word } from './crew.js';
 import { rr, R } from './stage.js';
+import { JeepFront } from './closeup.js';
 import { poles, fuelTank, drums, shed, waterTower, bags, boxes, hose, hulk } from './sets.js';
 const KVELD = { top: [0.05, 0.1, 0.25], hor: [0.8, 0.4, 0.18], air: [0.42, 0.26, 0.17], sun: [1, 0.56, 0.27], sky: [0.66, 0.76, 1], i: 5.6, h: 0.72, fog: 0.00095, cov: 0, cum: 0.3, wisp: 1, cl: [0.3, 0.24], az: 3.72, el: 0.15, wind: 1.6, turb: 0.2, exp: 1.12, sat: 1.12 },
   LIGHT = { sun: KVELD.sun, i: KVELD.i, sky: KVELD.sky, h: KVELD.h, fog: KVELD.air, d: KVELD.fog, mist: 0, exp: KVELD.exp, murk: 1e9 },
@@ -315,6 +316,7 @@ export const TUR = {
         S.ud = s.drive(u, AFTER, { sp: 0, want: 0, acc: 9, flip: 1, bounce: 1.3 });
         const man = (S.gunner = s.man(-139, 1024, {}));
         man.ride(u, 0, 0.95, -0.7, 'idle');
+        S.close = new JeepFront(S, u, man);
         S.poles = poles(s, [[-128, 1083], [-88, 1087], [-47, 1090.5], [-8, 1092], [34, 1082], [70, 1068]]);
       },
       *run(S) {
@@ -697,20 +699,21 @@ function lost(S) {
     u = S.uaz,
     G = S.G;
   S.pace = 10.5;
+  S.pd.du = -1e9; // no dust between the camera and the jeep
   S.fail('jeep', {
     at: p,
     live() {
       // his headlights, and what the bed throws up
       const a = Math.sin(u.yaw),
         b = Math.cos(u.yaw);
-      for (const e of [-0.6, 0.6]) {
-        const l = [u.x + a * 2 + b * e, u.y + 1.05, u.z + b * 2 - a * e];
-        S.sky.glow.add(...l, 0.24, [6, 5, 3.4], 0.4);
-        S.sky.glow.add(...l, 0.95, [0.4, 0.32, 0.19], 0.3);
+      for (const e of [-0.68, 0.68]) {
+        const l = [u.x + a * 2.06 + b * e, u.y + 1.04, u.z + b * 2.06 - a * e];
+        S.sky.glow.add(...l, 0.2, [3.4, 2.9, 2.1], 0.4);
+        S.sky.glow.add(...l, 0.7, [0.16, 0.13, 0.08], 0.3);
       }
       if (R() < 0.25) G.fx.emit(p.x - Math.sin(p.yaw) * 2.4 + rr(-0.8, 0.8), p.y + 1.2, p.z - Math.cos(p.yaw) * 2.4 + rr(-0.8, 0.8), rr(-1, 1), rr(1, 3), rr(-1, 1), 0.05, 0.05, rr(0.3, 0.7), [0.2, 0.16, 0.1], [0.2, 0.16, 0.1], 1, { g: 9, wind: 0 });
     },
-    cam: { on: p, offset: [0.12, 2.25, -0.5], look: () => (S.uaz.alive ? [S.uaz.x, S.uaz.y + 0.7, S.uaz.z] : [p.x - Math.sin(p.yaw) * 12, p.y + 0.6, p.z - Math.cos(p.yaw) * 12]), shake: 0.06, fov: 0.62 },
+    cam: { on: p, offset: [0.12, 2.25, -0.5], look: () => (S.uaz.alive ? [S.uaz.x, S.uaz.y + 1.35, S.uaz.z] : [p.x - Math.sin(p.yaw) * 12, p.y + 0.6, p.z - Math.cos(p.yaw) * 12]), shake: 0.06, fov: 0.62 },
   });
 }
 // the man in the hatch fires at the pickup in front of him
@@ -729,9 +732,11 @@ function* shootAt(S) {
       g.on.yaw = Math.atan2(p.x - m.x, p.z - m.z) - S.uaz.yaw;
       m.tgt = { x: p.x, y: p.y, z: p.z };
       m.burst++;
-      const y = p.y + (lens ? 2.1 : 1.1);
-      s.shot(m.x, m.y + 1.5, m.z, p.x + rr(-w, w), y + rr(-w, w) * 0.6, p.z + rr(-w, w), 0);
-      s.flash(m.x + Math.sin(g.on.yaw + S.uaz.yaw), m.y + 1.5, m.z + Math.cos(g.on.yaw + S.uaz.yaw), lens ? 0.55 : 0.3);
+      const y = p.y + (lens ? 2.1 : 1.1),
+        c = S.close.g.visible ? S.close.fire() : null;
+      if (c) s.shot(...c, p.x + rr(-w, w), y + rr(-w, w) * 0.6, p.z + rr(-w, w), 0), s.flash(...c, 0.24);
+      else s.shot(m.x, m.y + 1.5, m.z, p.x + rr(-w, w), y + rr(-w, w) * 0.6, p.z + rr(-w, w), 0);
+      if (!c) s.flash(m.x + Math.sin(g.on.yaw + S.uaz.yaw), m.y + 1.5, m.z + Math.cos(g.on.yaw + S.uaz.yaw), lens ? 0.55 : 0.3);
       if (R() < (lens ? 0.5 : 0.12 + 0.3 * S.harm.k)) {
         const a = Math.sin(p.yaw),
           b = Math.cos(p.yaw),
