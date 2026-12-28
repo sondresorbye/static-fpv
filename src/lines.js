@@ -205,6 +205,8 @@ add('odell', 'Daybreak. She sees only gray from the search drone.', [
   ['db.waiting', "There are more behind them with engines running. They're waiting for something.", 'thinking aloud'],
   ['db.tracks.o', "Tracks. Further east. That one's heavier.", 'concentrated'],
   ['db.tracers', 'Follow the tracers back. And not from the front.', 'a teacher\'s calm'],
+  ['db.tracersin', 'Follow the tracers back, Magpie. Wait for the belt, then go.', "a teacher's calm, a little faster than she wants"],
+  ['db.holes', 'It shoots through the holes. So those are open.', 'dry, works it out', { ctx: 'The gun stands behind three walls. Everything around them is covered.' }],
   ['db.dugin', "It's dug in. You have to come at it from behind.", 'patient, says it once'],
   ['db.listen', 'Listen.', 'almost a whisper'],
   ['db.dontknow', "I don't know.", 'honest, and she does not like it', { ctx: 'Hollis asks what the sun will show when the fog lifts.' }],

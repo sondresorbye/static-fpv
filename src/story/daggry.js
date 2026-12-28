@@ -7,6 +7,7 @@ import { LINES } from '../lines.js';
 import { rr, R, pick, attack } from './stage.js';
 import { bags, boxes, hulk } from './sets.js';
 import { LIGHTS, LINE } from './dawn.js';
+import { GUNPART } from './gun.js';
 // the sky behind the fog: clear, the sun low in the north-east, behind those who come
 const DAWN = { top: [0.09, 0.17, 0.34], hor: [0.86, 0.6, 0.38], air: [0.6, 0.45, 0.33], sun: [1, 0.72, 0.44], sky: [0.76, 0.84, 1], i: 5, h: 1.1, fog: 0.0012, cov: 0, cum: 0, wisp: 1, cl: [0.25, 0.2], az: -0.6, el: 0.17, wind: 0.8, turb: 0.12, exp: 1.3, sat: 1.05 };
 export const F = {
@@ -14,6 +15,8 @@ export const F = {
   blue: { sun: [1, 0.8, 0.6], i: 0, sky: [0.62, 0.78, 1], h: 0.4, fog: [0.1, 0.13, 0.165], d: 0.035, mist: 1, exp: 1.25, murk: 62, wind: 0.8, turb: 0.1 },
   // smoke on top of the fog
   white: { sun: [0.62, 0.78, 1], i: 0.35, sky: [0.55, 0.74, 1.05], h: 0.42, fog: [0.105, 0.155, 0.235], d: 0.026, mist: 0.9, exp: 1.3, murk: 62 },
+  // smoke from the farm, and the fire in it
+  smoke: { sun: [1, 0.7, 0.45], i: 0.15, sky: [0.6, 0.62, 0.78], h: 0.36, fog: [0.105, 0.098, 0.105], d: 0.021, mist: 1, exp: 1.3, murk: 75, wind: 0.8, turb: 0.15 },
   grey: { sky: [0.78, 0.86, 1], h: 0.62, fog: [0.24, 0.255, 0.27], d: 0.034, exp: 1.25, murk: 64 },
   // the sun is up somewhere behind it
   glow: { sun: [1, 0.72, 0.44], i: 0.5, sky: [0.92, 0.88, 0.86], h: 0.75, fog: [0.5, 0.385, 0.275], d: 0.03, mist: 1, exp: 1.25, murk: 70, wind: 0.6 },
@@ -28,7 +31,8 @@ export const NUM = {
   post: { walk: [0.9, 0.95, 1.3], over: 3.4, still: [5, 4, 2.4], late: [78, 68, 52], rush: [1.3, 1.65, 2.4], drones: [7, 5, 5] }, // how fast they come, and seconds beside him before it is over
   smoke: { inside: [6, 5, 4], line2: [6, 5, 4] }, // so many in the trench and it is lost
   lights: { men: [50, 42, 36], push: [84, 72, 62], gun: [26, 32, 40], lit: [48, 74, 80], drones: [6, 4, 4] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
-  crater: { time: [92, 78, 60], men: [3, 4, 5], drones: [7, 5, 5] }, // until the two in the crater are gone
+  // time: until the two in the crater are gone, and late: the share of it Kemp has. hunter: s before the other drone is up, dwell: s in one room before it comes back
+  gun: { time: [92, 78, 64], late: 0.78, hunter: [7, 4, 3], dwell: [12, 8, 6], drones: [5, 3, 3] },
   // need: the share of them he must measure in one run. How far to the side, how high and how slow still counts. clock: s. guns, men: how far they reach a drone. Short, because they stand in a row:
   // whoever fires along it hits his own
   run: { need: [0.5, 0.7, 0.85], wide: [10, 8, 7], high: [8, 6, 5.5], slow: [11, 14, 16], clock: [85, 64, 54], creep: [0.4, 0.5, 0.6], guns: [34, 50, 64], men: [24, 34, 44], duck: [22, 16, 13], gunner: [30, 38, 46], drones: [6, 4, 4] },
@@ -40,7 +44,6 @@ export const num = (S, a) => a[lv(S)],
 const BACK = 491, // the second position
   LO = [-14, 362],
   PIT = [-43, 397], // where Sabine and Kemp are stuck
-  NEST = [-86, 349],
   // where they stand in the trench, and behind the sandbags
   POST = { rim: [-38, 2], tinde: [-27, 5], vik: [-8, 9], myr: [12, 14], eik: [24, 21], siv: [47, 26], ask: [58, 54], berg: [70, 60], lo: [2, 66] },
   dist = (a, b) => Math.hypot(a.x - (b.x ?? b[0]), a.z - (b.z ?? b[2] ?? b[1]));
@@ -391,7 +394,8 @@ const lamps = (S) => {
     }
   }
   for (const f of S.fires) {
-    const k = clamp(S.G.world.scene.fog.density / 0.03, 0.1, 1) * (0.85 + 0.15 * Math.sin(S.t * 13 + f.x) + 0.1 * Math.sin(S.t * 29)) * (f.k || 1);
+    const c = S.G.cam.position,
+      k = clamp((dist(f, { x: c.x, z: c.z }) - 2) / 26, 0.14, 1) * clamp(S.G.world.scene.fog.density / 0.03, 0.1, 1) * (0.85 + 0.15 * Math.sin(S.t * 13 + f.x) + 0.1 * Math.sin(S.t * 29)) * (f.k || 1);
     g.add(f.x, f.y + 1.2, f.z, 7, [0.8 * k, 0.33 * k, 0.09 * k], 0.27);
     g.add(f.x, f.y + 0.6, f.z, 1.6, [3.6 * k, 1.5 * k, 0.35 * k], 0.4);
   }
@@ -510,7 +514,7 @@ export const DAGGRY = {
     trench: { text: 'They took the trench.', hint: 'Hit the trucks before the men jump off.', say: 'db.again' },
     squad: { text: "Too many of Tully's squad fell.", hint: 'Take those who are closest to the trench first.', say: 'db.again' },
     ours: { text: 'Your own drones hit the squad.', hint: 'Keep away from the trench with a live drone.', say: 'db.again.ours' },
-    pit: { text: 'Sabine and Kemp never got out.', hint: 'The gun looks at the crater. Come around behind it.', say: 'db.again.pit' },
+    pit: { text: 'Sabine and Kemp never got out.', hint: 'Go through the holes while he changes belts.', say: 'db.again.pit' },
     lights: { text: 'The real one reached the trench.', hint: 'Five pairs of lights, two engines. Go close and look.', say: 'db.again.lights' },
     short: { text: 'The salvo had nothing to aim at.', hint: 'Low and close past each of them, all in one run.', say: 'db.again.run' },
     last: { text: 'The last tank broke through.', hint: 'The front is too thick. Hit it from behind.', say: 'db.behind' },
@@ -629,115 +633,7 @@ export const DAGGRY = {
       },
     },
     LIGHTS,
-    {
-      id: 'krateret',
-      name: 'the crater',
-      cp: true,
-      drones: 4,
-      set(S) {
-        S.sq.fill('siv', 'berg');
-        S.sky.now = { ...S.sky.now, ...F.grey };
-      },
-      *run(S) {
-        const G = S.G,
-          s = S.stage,
-          W = G.world;
-        S.fell = 0;
-        G.left = num(S, NUM.crater.drones);
-        const t0 = S.t;
-        S.go(hold(S), true);
-        S.launch = () => north(rr(-26, 16), 492 + lead(S), 16, 6);
-        S.sky.to(F.grey, 10);
-        S.goal('');
-        S.marks = [];
-        S.snd.music('pulse');
-        // two who went out for ammunition, and did not get back
-        for (const id of ['siv', 'berg']) {
-          const q = S.sq.q[id];
-          if (!q) continue;
-          if (q.a) q.a.m.gone = true;
-          q.a = null;
-          const a = S.sq.put(id, [PIT[0] + (id === 'siv' ? 1.4 : -0.6), PIT[1] + (id === 'siv' ? 0.6 : 0)]).a;
-          a.idle = () => (a.m.pose = a.m.s = id === 'siv' ? 'tend' : 'hurt');
-          a.m.yaw = id === 'siv' ? -1.8 : 2.6;
-        }
-        S.noHelp = true;
-        const siv = S.sq.q.siv,
-          berg = S.sq.q.berg,
-          n = (S.nest = S.U.vehicle('nest', NEST[0], NEST[1], 0.8));
-        n.d = { ...n.d, range: 66, arc: 0.95 };
-        // dug in towards the crater and the trench: what goes off in front of it hits earth and sandbags
-        const hurt = n.damage;
-        n.damage = (k, p) => {
-          const [vx, , vz] = G.q.v,
-            front = p && vx * Math.sin(n.yaw) + vz * Math.cos(n.yaw) < 0; // which way the drone came in
-          if (!front) return hurt.call(n, k, p);
-          if (k > 8) (S.sand = true), S.stage.dirt(p[0], p[2], 1.4), S.aside('db.bags2', 9);
-          return false;
-        };
-        n.crew = S.U.man(NEST[0] - 0.4, NEST[1] - 0.4, { nest: n });
-        n.crew.dug = 0.3; // behind the same bags
-        const guard = [[-93, 342], [-80, 340], [-97, 353]].map(([x, z]) => {
-          const a = s.man(x, z, { yaw: 0.8 });
-          a.idle = (dt, dr) => a.air(dt, dr, 48) || (a.fire({ x: PIT[0], y: W.height(...PIT) + 1.2, z: PIT[1] }, dt, 0, 3), (a.m.pose = a.m.s = 'kneel'));
-          return a;
-        });
-        S.foes.push(...guard);
-        S.go(stream(S, n), true);
-        yield S.said;
-        yield 0.3;
-        if (siv && berg) S.say('db.crater');
-        else S.say('db.pinned');
-        S.say('db.flashes');
-        S.goal('Silence the machine gun');
-        S.mark(ear(S, [n], 'Flashes', 15), () => siv && siv.a.alive && { u: siv.a.m, own: true, side: 1, up: 0.8 });
-        yield S.said;
-        S.say('db.tracers');
-        yield 5;
-        if (n.alive) flare(S, -92, 326, { life: 13 });
-        for (let i = 0; i < num(S, NUM.crater.men); i++) foe(S, rr(20, 70), rr(310, 322));
-        S.say('db.moreright', { old: 5 });
-        const talk = S.go(chat(S, ['db.here', 'db.belts', 'db.dugin', 'db.cold', 'db.noshot']));
-        // the same time every try. He bleeds, and the gun digs its way down to them
-        const T = num(S, NUM.crater.time);
-        yield () => !n.alive || S.t - t0 > T * 0.6;
-        if (n.alive) S.say('db.blood', { old: 6 });
-        yield () => !n.alive || S.t - t0 > T;
-        if (n.alive) {
-          const y = W.height(...PIT);
-          return void S.fail('pit', {
-            at: [PIT[0], y, PIT[1]],
-            hit: 1.9,
-            cam: { on: [PIT[0] + 1, y, PIT[1] + 2], offset: [0, 1.9, 0], look: () => [NEST[0], n.y + 1, NEST[1]], shake: 0.03, fov: 0.62 },
-            bang: () => (S.stage.flash(PIT[0], y + 1.8, PIT[1], 3), G.fx.blast(PIT[0] - 1, y + 0.3, PIT[1] - 2, 1)),
-          });
-        }
-        S.stop(talk);
-        yield 0.8;
-        if (siv && siv.a.alive) {
-          const a = S.sq.spot('siv'),
-            b = S.sq.spot('berg');
-          a[0] = -34;
-          b[0] = -36;
-          S.say(berg && berg.a.alive ? 'db.going' : 'db.alone');
-          for (const [q, p, v] of [[siv, a, 3.3], [berg, b, 3.1]]) {
-            if (!q || !q.a.alive) continue;
-            const t = S.m.line === 2 ? p : S.sq.seat(p[0]);
-            q.a.stop().wait(0.5).go(PIT[0] + 3, PIT[1] + 8, v).go(t[0], t[1], v).then(() => {
-              S.sq.guard(q);
-              if (q === berg) (q.state = 'patched'), (q.a.idle = () => (q.a.m.pose = q.a.m.s = 'hurt'));
-            });
-            q.state = 'ok';
-          }
-          yield [() => !siv.a.q.length, 16];
-          S.say(berg && berg.a.alive ? 'db.inside' : 'db.inalone');
-          S.m.krater = berg && berg.a.alive ? 1 : 0;
-        }
-        S.noHelp = false;
-        yield [() => alive(S).length < 3, 22];
-        return 'lettingen';
-      },
-    },
+    GUNPART,
     LINE,
     {
       id: 'siste',
@@ -989,31 +885,6 @@ export function* cannon(S, v) {
         yield rr(1.8, 3.6);
       }
     } else yield 1;
-  }
-}
-// the gun in the fog. It fires over the crater, and the fog lights up around it
-function* stream(S, n) {
-  const G = S.G,
-    x = NEST[0],
-    z = NEST[1],
-    y = n.y + 1.2,
-    P = { x: PIT[0], y: G.world.height(...PIT) + 1.1, z: PIT[1] };
-  S.stage.moves.push(() => {
-    if (S.muz > 0 && n.alive) S.sky.glow.add(x + 1, y + 0.1, z + 1, 9, [1.5 * S.muz, 0.9 * S.muz, 0.35 * S.muz], 0.2), S.sky.glow.add(x + 1, y, z + 1, 1.1, [7 * S.muz, 4.4 * S.muz, 1.6 * S.muz], 0.3);
-    S.muz = Math.max(0, (S.muz || 0) - 0.28);
-    return !n.alive;
-  });
-  while (n.alive) {
-    const busy = !G.q.dead && dist(n, G.q.p) < 60 && n.gun && n.gun.s; // it has you instead
-    for (let i = 0; i < 17 && n.alive; i++) {
-      if (!busy) {
-        S.stage.shot(x + 1, y, z + 1, P.x + rr(-2.6, 2.6), P.y + rr(-0.6, 1.4), P.z + rr(-2.6, 2.6) * 0.6, 0);
-        if (i % 3 === 0) S.stage.dirt(P.x + rr(-4, 3), P.z + rr(-4, -1), 0.7);
-      }
-      S.muz = 1;
-      yield 0.085;
-    }
-    yield rr(0.7, 1.3);
   }
 }
 // The names. Those who are gone do not answer, and nobody says anything about it.

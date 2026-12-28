@@ -59,7 +59,14 @@ PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).m
   if(tgt){if(tgt===D.v){const v=D.v,e=q[0]>v.x?1:-1;if(!route([[v.x+e*26,v.z+4,4,11,17]],{id:'dk',tight:1}))return}return fire(tgt,{agl:4,dive:24})}
   const l=up.filter(l=>!l.known).map(l=>l.u);if(l.length){const u=near(l);return steer(u.x+2,u.z+2,13,4.5)}
   return D.v.alive&&S.log.some(l=>l[2]==='found empty')?bot([D.v.x+3,0,D.v.z-2],{agl:5.5,dive:.01,v:14,hold:8}):idle()}
- if(b==='krateret'){const n=S.nest;if(n&&n.alive&&(pi.know||s>6)){if((pi.know||S.sand&&!pi.straight)&&!route([[-120,436,5,14],[-142,372,5,14],[-128,322,5,12]],{id:'n'}))return;return fire(n,{agl:5})}return E.length?fire(near(E),{agl:5}):idle()}
+ // the gun: B waits beside the hole for the belt, A goes as he comes, S straight at it
+ if(b==='krateret'){const n=S.nest,R=S.row;if(!n||!n.alive)return bot([q[0]+30,0,q[2]+20],{agl:9,dive:.01,hold:9});if(pi.straight)return fire(n,{agl:5});const g=R.next;if(!g)return fire(n,{agl:2,dive:12});
+  const d=-R.at(g,q)[2],i=R.passed,e=(pi.gn===(pi.gk=G.sent*9+i)?pi.ge:(pi.gn=pi.gk,pi.ge=gs()*(pi.know?.4:.8))),ph=(S.t-S.t0+3.4)%11.3,to=(7.4-ph+11.3)%11.3+.2;
+  // B comes late enough to be at the first hole when he runs dry, and goes all the way in one go
+if(pi.gs!==G.sent)pi.gs=G.sent,pi.go=0;if(d<42&&to<2.9)pi.go=1;
+  const v=!pi.know?13:i||pi.go?15.5:d<42?3:cl((d-40)/Math.max(.5,(to-2.9+11.3)%11.3),5,18),l=Math.max(-3,d-9),off=(!i&&pi.know&&d>22)?4:0;
+  const X=d<4?g.x+g.fx*9:g.x-g.fx*l+g.rx*(off+e),Z=d<4?g.z+g.fz*9:g.z-g.fz*l+g.rz*(off+e);
+  return thread(g,R.at(g,q),d,e,off,g.y+pi.err[1]*.12+(d>40?1.2:0),v)}
  // the line. S: straight down the middle. A: tries to pass close, late and wide. B: a smooth bend past all of them, and home over the trench when it is enough
  if(b==='lettingen'){const A=S.line;if(!A||!A.length||S.cease)return A&&A.length?bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99}):bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99});return along2(S,A,q)}
  if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();
@@ -69,6 +76,11 @@ window.steer=(X,Z,v,agl,look=0)=>{ // towards a point, with bank and yaw, the he
   const q=G.q.p,d=Math.hypot(X-q[0],Z-q[2])||1,g=40/d;bot([q[0]+(X-q[0])*g,0,q[2]+(Z-q[2])*g],{v,agl,dive:.01});
   const f=G.q.rotate(0,0,-1,[]),a=Math.atan2(X-q[0],-(Z-q[2]))-Math.atan2(f[0],-f[2]),A=Math.atan2(Math.sin(a),Math.cos(a)),V=Math.atan2(G.q.v[0],-G.q.v[2]),c=Math.atan2(X-q[0],-(Z-q[2]))-V,C=Math.atan2(Math.sin(c),Math.cos(c));
   P.axes[0]=cl(C*1.5,-.85,.85);P.axes[3]=cl(A*1.5,-.9,.9)};
+window.thread=(g,a,d,e,off,Y,v)=>{ // along the line through an opening: held sideways and in height, the way a person lines up for a gap
+  const q=G.q,s=q.v[0]*g.rx+q.v[2]*g.rz,f=q.v[0]*g.fx+q.v[2]*g.fz,u=q.v[1],n=q.rotate(0,0,-1,[]),h=Math.atan2(n[0],-n[2])-Math.atan2(g.fx,-g.fz),k=Math.max(.35,Math.cos(h)),
+   ws=cl((off+e-a[0])*1.1,-5,5),wy=cl((Y-q.p[1])*2,-5,5),tilt=Math.max(.5,q.rotate(0,1,0,[])[1]);
+  window.vi=cl((window.vi||0)+(wy-u)*.0006,-.2,.25);
+  P.axes=[cl((ws-s)*.12*k,-.6,.6),cl((v-f)*.09+.25+v*.012,-.5,.8),cl(q.hover/tilt+(wy-u)*.06+window.vi,0,1)*2-1,cl(-Math.atan2(Math.sin(h),Math.cos(h))*1.4,-.7,.7),0,0,0,0]};
 window.along2=(S,A,q)=>{const n=A.length,e=pi.err,B=pi.know,run=S.log.filter(l=>l[2].startsWith('run ')&&!/lost/.test(l[2])).length;
   if(pi.lr!==G.sent){pi.lr=G.sent;pi.dir=1;pi.runs=run}
   if(run>pi.runs){pi.runs=run;pi.dir*=-1;pi.turn=S.t;pi.home=S.marks&&S.targets().some(t=>t.label==='Home')}

@@ -65,7 +65,7 @@ const wrong = (S) => {
 const lo = (S, id) => id + (S.m.lost.lo ? '.o' : '.j'); // Odell has to listen if Joss is gone
 
 // A drone still in the air from the part before is in the wrong place: the next one takes over where this part begins
-function relay(S, far, stock) {
+export function relay(S, far, stock) {
   const G = S.G,
     l = S.launch();
   if (S.newAt === S.t || G.q.dead || G.lost || G.flown < 1 || hyp(G.q.p[0] - l.x, G.q.p[2] - l.z) < far) return;
