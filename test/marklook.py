@@ -29,5 +29,4 @@ if __name__=='__main__':
             g.evaluate("G.camp.mem.d.at=null;G.start('kroner');hold(0)") if False else None
             g.evaluate("G.camp.mem.d.at=null;G.start('kroner');{const r=G.story.r.v;hang([r.x,3,r.z+1],[r.x,3,r.z-30]);const f=()=>{const v=G.story.r.v,y=v.yaw;hang([v.x-Math.sin(y)*24,3.2,v.z-Math.cos(y)*24],[v.x,1.4,v.z])};for(let i=0;i<240;i++){f();hold(1/60)}window.follow=f};0");look(g,'wood1')
             g.evaluate("for(let i=0;i<300&&G.uav.r<0;i++){follow();hold(1/60)}for(let i=0;i<42;i++){follow();hold(1/60)};0");look(g,'wood2')
-            g.evaluate("G.nav.look='B';0");look(g,'woodB')
         b.close()

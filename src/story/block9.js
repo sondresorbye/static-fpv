@@ -301,7 +301,7 @@ const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, gun: 0.015, open: 0.03
     open: ['You left the squad alone on the rubble.', 'Those who hear you turn away from the squad.'],
     cross: ['The tank reached the squad.', 'Hit it from behind before it is round the shed.'],
     many: ['You lost too many of the squad.', 'Be quicker from the start of every part.'],
-    own: ['You killed Tully.', 'Ours have blue bands.'],
+    own: ['You killed Tully.', 'Ours have green bands.'],
     empty: ['You ran out of drones.', 'Wait until two of them stand close together.'],
   };
 // where that is seen from and what it looks at, in the house's own metres

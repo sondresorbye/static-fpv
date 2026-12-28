@@ -7,12 +7,13 @@ import { pulseU } from './look.js';
 // Inside a building the pulse only tells which room he is in. Whoever fires at the drone shows himself at once, see shot().
 // When it goes: G.m.pulse, or in a story Story.scan. 'on', 'weak' (seldom, and up to SLIP metres wrong) or 'off'.
 export const FADE = 4.3, // seconds a mark stays
-  RUN = 1.9; // seconds the ring takes out to REACH
+  RUN = 2.5; // seconds the ring takes out to REACH
 const REACH = 335, // the map shows this far around the pilot
   EVERY = 5,
   SLIP = 9,
-  // how far out the ring is, k from 0 to 1. Slow at first: near the drone it crosses most of the picture
-  far = (k) => REACH * k * (0.1 + 0.9 * k);
+  // How far out the ring is, k from 0 to 1. It grows by the same share all the time, because that is an even speed in the picture:
+  // from 8 to 80 metres, most of what a pilot sees of the ground, it takes 1.4 seconds.
+  far = (k) => 6 * (REACH / 6) ** k;
 const drop = (l, i) => {
   for (; i < l.length - 1; i++) l[i] = l[i + 1];
   l.length--;
@@ -175,6 +176,7 @@ export class Uav {
       pulseU.uPu.value.w = 0;
       return this.watch(dt);
     }
+    if (mode === 'off') this.r = -1; // a ring on its way does not go on into a part without it
     if (mode === 'off' || !up) this.next = Math.max(this.next - dt, 0.8); // the first one comes soon after
     else this.next -= dt;
     if (this.next < 0 && this.r < 0) {
@@ -210,7 +212,7 @@ export class Uav {
     const c = G.scene.fog ? G.scene.fog.color : null,
       l = c ? 0.12 + 0.42 * (c.r * 0.25 + c.g * 0.65 + c.b * 0.1) : 0.4; // about as much light as the day has
     pulseU.uPi.value.setRGB(l * 0.82, l * 0.98, l * 1.12);
-    pulseU.uPu.value.set(this.ox, this.oz, this.r, on ? (this.weak ? 0.6 : 1) * clamp((1 - this.k) * 4, 0, 1) : 0);
+    pulseU.uPu.value.set(this.ox, this.oz, this.r, on ? (this.weak ? 0.6 : 1) * clamp((1 - this.k) * 8, 0, 1) : 0);
     let n = 0;
     for (let i = 0; i < this.todo.length; i++) {
       const m = this.todo[i];

@@ -286,7 +286,7 @@ export const TUR = {
   was: { tunet: 'jordet' },
   fails: {
     jeep: { text: "You failed to protect Bram's truck.", hint: 'Hit the jeep before it gets close to him.', say: 'll.again.jeep' },
-    own: { text: "You hit Bram's truck.", hint: 'His has the blue roof. Come in on the jeep from the side.', say: 'll.again.own' },
+    own: { text: "You hit Bram's truck.", hint: 'His has the green roof. Come in on the jeep from the side.', say: 'll.again.own' },
     house: { text: 'The trucks reached the house.', hint: 'Go through the barn at once, and hit the first truck.', say: 'll.again.house' },
     warned: { text: 'The truck got back to Colver.', hint: 'Get beside it. The two in the back shoot straight behind.', say: 'll.again.warned' },
     tank: { text: 'The tank got away from Colver.', hint: 'One drone opens the net, the next one goes in.', say: 'll.again.tank' },

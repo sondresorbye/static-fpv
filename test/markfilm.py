@@ -31,16 +31,12 @@ if __name__=='__main__':
             g.evaluate("pic();pic();sound();0");n=round(sec*FPS)
             for i in range(n):
                 g.evaluate("next(pic)");g.screenshot(path=f'{D}{k}/{i:03}.png')
-                # the same picture with the other ways to mark, only the marks are drawn again
-                for x,c,l in [('b','blue','B'),('y','yellow','A')] if k=='wood' else []:
-                    g.evaluate(f"G.nav.colours('{c}');G.nav.look='{l}';G.nav.k=-1;G.nav.draw(0,G.bomb.targets(G.m.targets(G)));G.gaps.draw(0);G.ops.draw(0);0");g.screenshot(path=f'{D}{k}/{x}{i:03}.png')
-                if k=='wood': g.evaluate("G.nav.colours('blue');G.nav.look='A';G.nav.k=-1;0")
             open(D+k+'.pcm','wb').write(base64.b64decode(g.evaluate("wav()")))
             print(k,n,'pictures, lost:',g.evaluate("window.LOSS||'no'"),g.evaluate("[G.uav.pings.length,G.m.targets(G).map(t=>t.label).join()].join(' ')"),flush=True);b.close()
-    # together: the last one three times, with a small letter in the corner
+    # together. cap: a small text in the corner
     from PIL import Image,ImageDraw,ImageFont
     font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf',26);A=D+'all/';shutil.rmtree(A,ignore_errors=True);os.makedirs(A);n=0;pcm=b'';CUT={'wood':54} # after that he is under the picture
-    for k,pre,cap in [('front','',''),('block','',''),('wood','','A'),('wood','b','B'),('wood','y','A yellow')]:
+    for k,pre,cap in [('front','',''),('block','',''),('wood','','')]:
         for f in sorted(f for f in os.listdir(D+k) if len(f)==7+len(pre) and f.startswith(pre))[:CUT.get(k)]:
             im=Image.open(f'{D}{k}/{f}').convert('RGB')
             if cap: ImageDraw.Draw(im).text((50,96),cap,font=font,fill='white',stroke_width=3,stroke_fill=(10,9,14))
