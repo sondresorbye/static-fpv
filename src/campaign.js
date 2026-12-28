@@ -16,6 +16,7 @@ import { Sky } from './story/sky.js';
 import { StorySound } from './story/sound.js';
 import { TUR } from './story/tur.js';
 import { DAGGRY } from './story/daggry.js';
+import { BRIDGE } from './story/bridge.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -371,6 +372,8 @@ export const story = (def) => ({
   base: def.base,
   calm: { x: def.base.x, z: def.base.z, r: 9000 }, // the war in the background is directed too
   uav: {},
+  sortie: def.sortie, // the mission may choose the drone
+  stake: (G) => (G.story && def.stake ? def.stake(G.story) : null),
   setup(G) {
     const S = (G.story = new Story(G, def)),
       f = G.camp.take(def.id);
@@ -403,7 +406,7 @@ export const story = (def) => ({
     G.story = null;
   },
 });
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), bro: story(BRIDGE) };
 
 // the six, in order. id: the mission. soon: not made yet.
 export const LIST = [
@@ -411,7 +414,7 @@ export const LIST = [
   { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.', sky: 'Fog', cap: 'Day 12, before sunrise', intro: 'Day twelve, half an hour before sunrise. Fog lies thick over the line, and the listening post has stopped answering.' },
   { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', soon: 1 },
   { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', soon: 1 },
-  { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', soon: 1 },
+  { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
 ];
 const OLD = ['forest', 'ruins', 'convoy'];
@@ -504,7 +507,9 @@ export class Campaign {
   open(i) {
     const m = LIST[i];
     if (m.id === 'front' || this.mem.d.open || !i) return true;
-    return !!this.mem.d.done[LIST[i - 1].id];
+    // the one before it that is made
+    const b = LIST.slice(0, i).filter((l) => !l.soon).pop();
+    return !b || !!this.mem.d.done[b.id];
   }
   // the first one that is made, open and not finished. When all that exist are done: the front.
   get next() {
@@ -617,6 +622,7 @@ export class Campaign {
     }
   }
 }
-const STORIES_BEATS = { tur: TUR.beats.filter((b) => b.cp).map((b) => b.id), daggry: DAGGRY.beats.filter((b) => b.cp).map((b) => b.id) },
-  STORIES_NAMES = Object.fromEntries([TUR, DAGGRY].map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
+const DEFS = [TUR, DAGGRY, BRIDGE],
+  STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
+  STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
 export { store, T };

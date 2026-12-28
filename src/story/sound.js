@@ -32,6 +32,7 @@ export class StorySound {
     this.want = 'off';
     this.birds = 0;
     this.wind = 0;
+    this.rain = 0;
     this.muffle = 0; // 0 clear air, 1 thick fog
   }
   get on() {
@@ -66,6 +67,21 @@ export class StorySound {
     this.wg.gain.value = 0;
     this.wf = f;
     n.connect(f).connect(this.wg).connect(out);
+    // rain: the drops far away are a hiss, those on the frame are close and lower
+    const rh = X.createBiquadFilter(),
+      rl = X.createBiquadFilter();
+    rh.type = 'highpass';
+    rh.frequency.value = 2600;
+    rl.type = 'bandpass';
+    rl.frequency.value = 900;
+    rl.Q.value = 0.5;
+    this.rg = X.createGain();
+    this.rg.gain.value = 0;
+    const rq = X.createGain();
+    rq.gain.value = 0.5;
+    n.connect(rh).connect(this.rg);
+    n.connect(rl).connect(rq).connect(this.rg);
+    this.rg.connect(out);
     n.start();
     // the bed
     const M = (this.mus = X.createGain());
@@ -129,7 +145,7 @@ export class StorySound {
     this.mlp.frequency.setTargetAtTime(b.cut, t, c);
   }
   ambience(o) {
-    for (const k of ['birds', 'wind', 'muffle']) if (o[k] !== undefined) this[k] = o[k];
+    for (const k of ['birds', 'wind', 'muffle', 'rain']) if (o[k] !== undefined) this[k] = o[k];
   }
   // every vehicle on the stage that has an engine running
   engines(list) {
@@ -456,6 +472,7 @@ export class StorySound {
     this.engines(vehicles);
     const t = this.X.currentTime;
     this.wg.gain.setTargetAtTime(this.wind * 0.24 * (0.75 + 0.25 * Math.sin(t * 0.43) + 0.2 * Math.sin(t * 1.1)), t, 0.4);
+    this.rg.gain.setTargetAtTime(this.rain * 0.075, t, 0.25);
     this.wf.frequency.setTargetAtTime(300 + 90 * Math.sin(t * 0.31), t, 0.5);
     if (this.birds > 0) {
       this.bt = (this.bt ?? 0.6) - dt;
@@ -480,6 +497,8 @@ export class StorySound {
     const t = this.X.currentTime;
     for (const [v, s] of [...this.src]) this.silence(v, s);
     this.wg.gain.setTargetAtTime(0, t, 0.1);
+    this.rg.gain.setTargetAtTime(0, t, 0.1);
+    this.rain = 0;
     this.out.gain.setTargetAtTime(0, t, 0.1);
     this.level();
   }

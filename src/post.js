@@ -28,6 +28,7 @@ export class Post {
       sun: { value: new T.Vector3() }, // place in the picture, z = strength
       mv: { value: new T.Vector2() }, // camera turn during the shutter time
       uN: { value: sharedNoise() },
+      rain: { value: 0 }, // drops on the lens, 0 to 1. story/storm.js
     };
     this.s = new T.Scene();
     this.c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -38,16 +39,19 @@ export class Post {
       vertexShader:
         'varying vec2 u; varying vec2 vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vec4 a=texture2D(ae,vec2(.5)); vE=vec2(expo*clamp(exp((-1.75-a.r)*.5),.62,3.2),a.g); gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `
-precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
+precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat,rain; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
 float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
 float vn(float x,float s){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(vec2(i,s)),h(vec2(i+1.,s)),f); }
 vec2 lens(vec2 v){ vec2 p=v*2.-1.; if(th<.05) return v; p*=dim; float r=length(p); float s= r<1e-4 ? 1. : tan(min(r*th,1.5))/tan(th)/r; return p*s/dim*.5+.5; }
 vec3 veil; float smudge;
+// water on the glass: each drop bends the picture behind it, sits for a while and is blown away
+vec2 drop(vec2 p,float n,float s){ vec2 g=p*n, i=floor(g), f=fract(g)-.5; float k=h(i+s), t=fract(time*(.1+.22*k)+k*7.3), r=(.13+.24*h(i+s+5.))*smoothstep(0.,.05,t)*(1.-.6*t); f-=(vec2(h(i+s+3.),h(i+s+9.))-.5)*.5+vec2(0.,-.18*t*t); f.y*=.82; float d=length(f)/max(r,.001); return step(k,rain*.42)*step(d,1.)*f*smoothstep(1.,.55,d)*(1.-smoothstep(.75,1.,t)); }
 // small sensor: contrasty, highlights roll off and lose their colour, darks sink a little (more than this turns shade black)
 vec3 tone(vec3 c){ c=(c*smudge+veil)*vE.x; float l=dot(c,vec3(.25,.65,.1)); c=max(mix(vec3(l),c,sat*(1.-.35*smoothstep(.5,2.5,l))),0.); c=c*c/(c+.007)*1.02; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 vec3 smp(vec2 v){ return tone(max(texture2D(t,lens(v)).rgb,0.)); }
 const mat3 Y=mat3(.299,-.147,.615,.587,-.289,-.515,.114,.436,-.1), Z=mat3(1.,1.,1.,0.,-.395,2.032,1.14,-.581,0.);
 void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
+ if(rain>0.){ vec2 w=u*dim; v-=(drop(w,7.,0.)*.55+drop(w+.37,15.,40.)*.3+drop(w*vec2(1.,.9)+.7,29.,80.)*.16)/dim; }
  // dirt and grease on the glass, and stray light from the sun
  float d1=texture2D(uN,u*vec2(.9,.55)+.13).r, d2=texture2D(uN,u*vec2(2.7,1.3)+.4).g; float dirt=smoothstep(.5,.78,d1*.65+d2*.35); smudge=1.-.1*dirt; veil=vec3(0.);
  if(sun.z>0.){ vec2 sp=(lens(u)-sun.xy)*dim*2.; float sr=length(sp); veil=vec3(1.,.95,.86)*sun.z*vE.y*(.006+.022/(1.+sr*sr*6.)+.35*exp(-sr*7.)+.06*exp(-abs(sp.x)*30.)*exp(-abs(sp.y)*2.2))*(1.+2.*dirt); }
