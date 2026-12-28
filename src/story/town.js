@@ -36,7 +36,8 @@ float h21(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*437.58); }`,
   float low=1.-smoothstep(.2,1.9+n1*1.6,pq.y), off=smoothstep(.615,.635,w+low*.055);
   vec2 b=vec2(pq.x/.26,pq.y/.085); b.x+=.5*mod(floor(b.y),2.); vec2 f=fract(b); float fd=clamp(1.3-fwidth(b.y)*2.,0.,1.);
   vec3 bc=vec3(.25,.125,.08)*(.7+.6*h21(floor(b))); bc=mix(bc,vec3(.27,.245,.2),(1.-smoothstep(.0,.14,min(f.x*2.6,f.y)))*fd*.8);
-  float rim=smoothstep(.585,.618,w+low*.055)*(1.-off); C*=1.-.34*low*(.5+n2); C*=1.-.3*smoothstep(.5,.72,n4); C*=.82+.36*n2; C=mix(C,C*1.25+.03,rim*.6); C=mix(C,bc,off); }
+  float rim=smoothstep(.585,.618,w+low*.055)*(1.-off); C*=1.-.34*low*(.5+n2); C*=1.-.3*smoothstep(.5,.72,n4); C*=.82+.36*n2; C=mix(C,C*1.25+.03,rim*.6); C=mix(C,bc,off);
+  float so=smoothstep(.6,.78,n1*.75+n4*.35)*smoothstep(1.5,3.2,pq.y); C*=1.-.62*so; vec2 pk=floor(wq*2.6); float ph=h21(pk+3.), pd=length(fract(wq*2.6)-.3-.4*vec2(ph,fract(ph*7.3))); C=mix(C,C*(.3+.55*smoothstep(.03,.1,pd)),step(.94,ph)*step(.5,n1)*(1.-smoothstep(.08,.12,pd))*near); }
  else if(k==6.){ vec2 b=vec2(pq.x/.26,pq.y/.085); b.x+=.5*mod(floor(b.y),2.); vec2 f=fract(b); float fd=clamp(1.3-fwidth(b.y)*2.,0.,1.);
   C*=.72+.56*h21(floor(b)); C=mix(C,vec3(.3,.27,.22),(1.-smoothstep(.0,.14,min(f.x*2.6,f.y)))*fd*.75); C*=.75+.5*n1; }
  else if(k==16.){ vec2 b=vec2(pq.x/.8,pq.y/.4); b.x+=.5*mod(floor(b.y),2.); vec2 f=fract(b); float fd=clamp(1.4-fwidth(b.y)*2.,0.,1.);
@@ -44,14 +45,15 @@ float h21(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*437.58); }`,
  else if(k==10.){ // clay tiles in rows, no two of the same fire
   vec2 b=vec2(pq.x/.24,pq.y/.34); vec2 c=floor(b),f=fract(b); float fd=clamp(1.5-fwidth(b.y)*1.7,0.,1.);
   float r=h21(c); vec3 t=C*(.72+.55*r); t=mix(t,t*vec3(.72,.76,.8),step(.86,h21(c+7.)));
-  float round=sin(f.x*3.1416); t*=mix(1.,(.62+.5*round)*(.55+.5*smoothstep(.0,.2,f.y)),fd); C=mix(t,t*vec3(.62,.66,.5),smoothstep(.5,.7,w)*.75); C*=.8+.4*n1; }
+  float round=sin(f.x*3.1416); t*=mix(1.,(.62+.5*round)*(.55+.5*smoothstep(.0,.2,f.y)),fd); C=mix(t,t*vec3(.62,.66,.5),smoothstep(.5,.7,w)*.75); C*=.8+.4*n1;
+  float gone=smoothstep(.69,.7,texture2D(uN,wq*.09+.11).r*.8+n3*.2+(r-.5)*.1); C=mix(C,mix(vec3(.02,.017,.014),vec3(.13,.09,.06),step(.62,fract(pq.y/.68))),gone); }
  else if(k==9.){ float a=pq.x/.17; C*=.75+.4*h21(vec2(floor(a),3.)); C*=1.-.6*(1.-smoothstep(.03,.1,fract(a)))*clamp(1.4-fwidth(a)*2.,0.,1.); C*=.75+.5*n4; }
  else if(k==5.){ C*=.86+.2*sin(pq.x*34.)*clamp(1.6-fwidth(pq.x)*16.,0.,1.); C=mix(C,vec3(.16,.08,.05),smoothstep(.52,.68,w*.6+n4*.4)*.8); C*=.75+.5*n2; }
  else if(k==11.){ // pq.x: how much it is paved, pq.y: 0 asphalt, 1 cobbles
   vec2 g=vP.xz; vec2 a=vec2(g.x*.94+g.y*.34,g.y*.94-g.x*.34); float ro=floor(a.y/.13); vec2 b=vec2(a.x/.16+.5*mod(ro,2.)+.3*h21(vec2(ro,1.)),a.y/.13); vec2 f=abs(fract(b)-.5);
   float fd=clamp(1.5-fwidth(b.y)*1.6,0.,1.), gap=smoothstep(.33,.5,max(f.x,f.y)); float g0=texture2D(uN,g*.043+.37).r, g1=texture2D(uN,g*.21).r, g2=texture2D(uN,g*1.1).g;
-  vec3 cob=vec3(.205,.19,.17)*(.72+.55*h21(floor(b)))*(1.-.62*gap*fd)*(.75+.5*g1);
-  vec3 asp=vec3(.105,.102,.1)*(.7+.35*g0+.45*g2); float cr=smoothstep(.012,.0,abs(g1-.5))*near; asp*=1.-.5*cr; asp=mix(asp,vec3(.075,.074,.075),smoothstep(.56,.575,texture2D(uN,g*.028+.6).r));
+  vec3 cob=vec3(.2,.178,.15)*(.72+.55*h21(floor(b)))*(1.-.62*gap*fd)*(.75+.5*g1);
+  vec3 asp=vec3(.108,.1,.09)*(.7+.35*g0+.45*g2); float cr=smoothstep(.012,.0,abs(g1-.5))*near; asp*=1.-.5*cr; asp=mix(asp,vec3(.075,.074,.075),smoothstep(.56,.575,texture2D(uN,g*.028+.6).r));
   vec3 dirt=mix(vec3(.175,.14,.095),vec3(.085,.1,.042),smoothstep(.42,.6,g0*.5+g1*.5))*(.65+.7*g2);
   float p=smoothstep(.34,.66,pq.x+(g1-.5)*.55); C=mix(dirt,mix(asp,cob,smoothstep(.4,.6,pq.y+(g1-.5)*.3)),p)*C; C=mix(C,vec3(.17,.145,.11),smoothstep(.55,.75,g0*.6+g2*.4)*.4); }
  else if(k==14.){ vec4 t=texture2D(uSign,pq); C=t.rgb*(.72+.45*n2); C=mix(C,vec3(.17,.11,.07),smoothstep(.6,.72,w)*.7); }
@@ -77,7 +79,7 @@ const SIGNS = [
   ['BAKERY', '#7d2f24', '#eadfc2'], ['PHARMACY', '#1f5a3c', '#e8efe2'], ['ORLO & SONS', '#23384f', '#e6d9b0'], ['SHOES', '#4b2f22', '#f0e3c8'],
   ['MARKET HALL', '#d8ccae', '#4a2a20'], ['CAFE LINNET', '#5d1f2b', '#f1dfb8'], ['BOOKS', '#2d4a3e', '#f0e6cc'], ['RADIO REPAIR', '#c8a13a', '#2a2118'],
   ['TOWN BUS', '#1d3f63', '#f2eee2'], ['BUTCHER', '#f0e8da', '#8c2420'], ['HOTEL VESK', '#2b2b30', '#e2c67a'], ['FUEL', '#b5392a', '#f6f1e4'],
-  ['TAILOR', '#5a5140', '#f0e8d2'], ['SCHOOL', '#c9bfa6', '#30383c'], ['POST', '#b8862b', '#1d1a14'], ['OSTREY 1', '#e8e4d8', '#22262a'],
+  ['TAILOR', '#5a5140', '#f0e8d2'], ['SCHOOL', '#c9bfa6', '#30383c'], ['POST', '#b8862b', '#1d1a14'], ['HEIGHT 2.5 M', '#d8d2c0', '#7c2018'],
 ];
 function signs() {
   const c = document.createElement('canvas');
@@ -155,9 +157,9 @@ const FREE = 0,
   ROAD = 1,
   WAY = 2,
   HOUSE = 3;
-const WALLS = ['#b3a07c', '#a89a80', '#b8aa8e', '#a5856a', '#9c9a8c', '#b39272', '#8e9484', '#a98d7f', '#c0b498', '#8f8573', '#b59a63'],
-  ROOFS = ['#7f4631', '#74402f', '#8a5038', '#6a3e30', '#80503a', '#5c4038', '#4c4a49'],
-  WOODS = ['#3f5247', '#4a3a2b', '#5b6b6c', '#6a4632', '#37424a', '#59593f', '#6d2f28'],
+const WALLS = ['#9f9379', '#978d79', '#a59b85', '#93806c', '#8c8a80', '#9c8a72', '#838678', '#958479', '#aca28c', '#827a6c', '#a08f6c'],
+  ROOFS = ['#6b4434', '#633f32', '#734a38', '#5a3d33', '#6b4b3c', '#503d37', '#464443'],
+  WOODS = ['#3f4a42', '#4a3d31', '#5a6361', '#5b4535', '#3a4146', '#55533f', '#583430'],
   TRIM = ['#c4b99f', '#b5ab95', '#a89d88'];
 const TAU = Math.PI * 2;
 
@@ -719,7 +721,7 @@ export class Town {
     this.each(u, v, w, d, yaw, (a, b) => (this.put(a, b, HOUSE), true));
   }
   // bricks, plaster and beams on the ground. solid: height counts
-  heap(x, z, rx, rz, h, solid = 1, col = '#8f8371') {
+  heap(x, z, rx, rz, h, solid = 1, col = '#665c4e') {
     const n = 9,
       sd = this.rr(0, 99),
       y = (a, r) => (r >= 1 ? -0.25 : h * Math.pow(1 - r, 1.15) * (0.55 + 0.9 * noise(Math.cos(a) * r * 3 + sd, Math.sin(a) * r * 3 + sd))),
@@ -733,7 +735,7 @@ export class Town {
       const a = this.rr(0, TAU),
         r = Math.sqrt(this.R()) * 1.08,
         s = this.rr(0.12, 0.5);
-      this.box(x + Math.cos(a) * r * rx, Math.max(-0.05, y(a, Math.min(r, 0.98)) - 0.08), z - Math.sin(a) * r * rz, s, s * this.rr(0.3, 0.7), s * this.rr(0.5, 1), this.pick(['#9a8c78', '#7d4a38', '#a59a88', '#6d665c', '#8a5a45']), 0, { yaw: this.rr(0, 6), lean: this.rr(-0.3, 0.3) });
+      this.box(x + Math.cos(a) * r * rx, Math.max(-0.05, y(a, Math.min(r, 0.98)) - 0.08), z - Math.sin(a) * r * rz, s, s * this.rr(0.3, 0.7), s * this.rr(0.5, 1), this.pick(['#80745f', '#6d4232', '#8a806f', '#5d564c', '#754c3a']), 0, { yaw: this.rr(0, 6), lean: this.rr(-0.3, 0.3) });
     }
     if (solid) for (const [k, t] of [[0.75, 0.3], [0.5, 0.62], [0.25, 0.92]]) this.solid(x, -0.3, z, rx * 2 * k, h * t * 0.85 + 0.3, rz * 2 * k);
   }
@@ -991,8 +993,9 @@ export class Town {
     }
     this.roof(o + 0.6, D + 0.2, 6.8, 1.4, '#74402f', col, K.plaster, { plain: true });
     // the board that says how high, and the marks of those who did not read it
-    this.box(0, 2.62, -D / 2 - 0.1, 1.5, 0.42, 0.05, '#c8bfa8');
-    this.box(0, 2.55, -D / 2 - 0.13, 1.6, 0.06, 0.05, '#8c2a20');
+    this.f = { ...f, c: -f.c, s: -f.s, yaw: f.yaw + Math.PI };
+    this.board(0, 2.6, D / 2 + 0.14, 1.9, 0.47, 'HEIGHT 2.5 M');
+    this.f = f;
     this.at.arch = this.world(0, 1.4, 0);
     for (const g of [-1, 1]) {
       const c = o / 2 + 4.4,
@@ -1048,7 +1051,8 @@ export class Town {
           v = (a[1] + b[1]) / 2 * 0.5 + m[1] * 0.5 + nz * (off + back + dp / 2),
           yaw = Math.atan2(-nx, -nz);
         if (!this.fits(u, v, w - 0.1, dp - 0.1, yaw)) continue;
-        this.house(u, v, yaw, w, dp, n, { shop: this.R() < o.shop && w > 5.8, lit: o.lit && this.R() < 0.3, joined: [false, d - end < 0.5] });
+        if (this.R() < (o.ruin ?? 0.09)) this.ruin(u, v, yaw, w - 0.4, dp - 0.4, n, { gone: (this.R() * 4) | 0 });
+        else this.house(u, v, yaw, w, dp, n, { shop: this.R() < o.shop && w > 5.8, lit: o.lit && this.R() < 0.3, joined: [false, d - end < 0.5] });
         this.mark(u, v, w, dp, yaw);
         d += w + 0.15;
         end = d;
@@ -1209,8 +1213,33 @@ export class Town {
       k++;
     }
     this.nCars = k;
+    // heaps against the walls, where a shell has been
+    for (let i = 0, k = 0; i < 400 && k < 26; i++) {
+      const s = this.pick(Object.values(STREETS).filter((q) => !/out|yard|hall/.test(q.id))),
+        d = this.rr(4, s.len - 4),
+        g = this.R() < 0.5 ? 1 : -1,
+        p = this.along(s, d),
+        r = this.rr(0.9, 1.7),
+        o = s.square ? this.rr(5, 14) : s.w / 2 + 0.2,
+        u = p[0] + p[3] * g * o,
+        v = p[1] - p[2] * g * o;
+      if (!this.each(u, v, r * 1.7, r * 1.5, 0, (a, b) => this.busy[this.cell(a, b)] !== WAY)) continue;
+      this.frame(u, v, Math.atan2(p[2], p[3]));
+      this.heap(0, 0, r * 0.95, r * 1.7, r * 0.75, 0);
+      this.solid(0, -0.2, 0, r * 1.1, r * 0.55, r * 2);
+      k++;
+    }
+    // paper and glass in the road
+    for (let i = 0; i < 420; i++) {
+      const s = this.pick(Object.values(STREETS)),
+        p = this.along(s, this.rr(1, Math.min(s.len, 120) - 1)),
+        o = this.rr(-0.5, 0.5) * (s.square ? 24 : s.w),
+        z = this.rr(0.08, 0.26);
+      this.frame(p[0] + p[3] * o, p[1] - p[2] * o, this.rr(0, 6));
+      this.quad([-z, 0.035, z * 0.7], [z, 0.03, z * 0.7], [z, 0.05, -z * 0.7], [-z, 0.03, -z * 0.7], this.pick(['#a8a292', '#8b8676', '#5a4636', '#6b625a', '#3a3632']), 0);
+    }
     // small rubble at the walls
-    for (let i = 0; i < 260; i++) {
+    for (let i = 0; i < 900; i++) {
       const h = this.pick(this.houses),
         c = Math.cos(h.yaw),
         s = Math.sin(h.yaw),
@@ -1239,7 +1268,7 @@ export class Town {
   car(u, v, yaw, burnt) {
     this.frame(u, v, yaw);
     const c = burnt ? '#3a2a22' : this.pick(['#6d3029', '#4d5c60', '#8c8774', '#52604a']),
-      k = K.metal,
+      k = 0,
       dark = '#141312';
     this.box(0, 0.28, 0, 1.7, 0.5, 4.1, c, k, { under: true, top: 0.97 });
     this.box(0, 0.76, -0.25, 1.5, 0.52, 2.2, burnt ? dark : '#15181a', burnt ? 0 : K.glass, { top: 0.84, notop: true });

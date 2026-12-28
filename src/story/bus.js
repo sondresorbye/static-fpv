@@ -4,8 +4,8 @@ import { clamp, Geo } from '../util.js';
 import { TYPES } from '../units.js';
 import { Follow } from './follow.js';
 import { CX, CZ, BUS } from './townmap.js';
-const CREAM = '#c9bd9c',
-  BLUE = '#2f5673',
+const CREAM = '#a89d82',
+  BLUE = '#2b4556',
   DARK = '#15191c',
   L = BUS.L / 2;
 // half of the body seen from behind, from the floor up: across, up
@@ -86,7 +86,7 @@ TYPES.bus = {
     // wheels in dark arches
     for (const z of [L - BUS.front, L - BUS.front - BUS.base])
       for (const s of [-1, 1]) {
-        h.cyl(s * 1.16, 0.6, z, 0.62, 0.2, '#0d0e0e', 18, 'x').cyl(s * 1.14, 0.48, z, 0.48, 0.3, '#1b1a18', 18, 'x').cyl(s * 1.2, 0.48, z, 0.25, 0.22, '#7b7a72', 12, 'x').cyl(s * 1.22, 0.48, z, 0.1, 0.24, '#3b3a36', 8, 'x');
+        h.cyl(s * 1.16, 0.6, z, 0.62, -0.2, '#0d0e0e', 18, 'x').cyl(s * 1.14, 0.48, z, 0.48, -0.3, '#1b1a18', 18, 'x').cyl(s * 1.2, 0.48, z, 0.25, -0.22, '#7b7a72', 12, 'x').cyl(s * 1.22, 0.48, z, 0.1, -0.24, '#3b3a36', 8, 'x');
       }
     // mud along the bottom
     for (const s of [-1, 1]) h.box(s * 1.2, 0.46, 0, 0.12, 0.2, 9.8, '#4a4334');
@@ -204,9 +204,9 @@ export class Bus {
     // he flashes the headlamps when he cannot see you
     const call = st === 'lost' && this.lt % 1.6 < 0.5 && this.lt % 0.25 < 0.14;
     for (const x of [-0.88, 0.88]) {
-      G.add(...this.at(x, 0.98, L + 0.12), call ? 2.6 : 1.1, call ? [5, 4.4, 3] : [1.5, 1.25, 0.8], 0.4);
-      if (this.f.brake) G.add(...this.at(x, 0.98, -L - 0.1), 0.8, [2.4, 0.18, 0.08], 0.4);
-      if (st === 'back') G.add(...this.at(x * 0.7, 0.98, -L - 0.1), 0.7, [1.8, 1.7, 1.4], 0.4);
+      G.add(...this.at(x, 0.98, L + 0.12), call ? 1.5 : 0.5, call ? [4, 3.6, 2.6] : [0.7, 0.6, 0.4], 0.3);
+      if (this.f.brake) G.add(...this.at(x, 0.98, -L - 0.1), 0.42, [1.6, 0.1, 0.05], 0.3);
+      if (st === 'back') G.add(...this.at(x * 0.7, 0.98, -L - 0.1), 0.4, [1.1, 1.05, 0.9], 0.3);
     }
     if (st === 'back' && this.lt % 1 < dt) S.snd.tone(...this.at(0, 1, -L), 1180, 1180, 0.32, 0.05, 'square');
   }

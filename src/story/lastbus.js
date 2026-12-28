@@ -8,8 +8,8 @@ import { CX, CZ, STREETS, NODES, BUS, Rig, pointOn } from './townmap.js';
 import { ROOF } from './follow.js';
 import { Bus, inside } from './bus.js';
 // low sun in the west and north-west: it comes in along the roofs and over the square, and most streets are in the shade
-const DAY = { top: [0.07, 0.12, 0.21], hor: [0.62, 0.42, 0.25], air: [0.36, 0.28, 0.21], sun: [1, 0.62, 0.32], sky: [0.66, 0.76, 1], i: 3.6, h: 1.15, fog: 0.0016, cov: 0.32, cum: 0.35, wisp: 0.6, cl: [0.5, 0.5], az: 3.5, el: 0.19, wind: 2.5, turb: 0.3, exp: 1.35, sat: 0.92 };
-const EVENING = { sun: [1, 0.62, 0.32], i: 3.6, sky: [0.66, 0.76, 1], h: 1.15, fog: [0.36, 0.28, 0.21], d: 0.0017, mist: 0.08, exp: 1.35, murk: 1e9, wind: 2.5, turb: 0.3 };
+const DAY = { top: [0.07, 0.12, 0.21], hor: [0.62, 0.42, 0.25], air: [0.36, 0.28, 0.21], sun: [1, 0.62, 0.32], sky: [0.8, 0.82, 0.94], i: 3.6, h: 1.0, fog: 0.0016, cov: 0.32, cum: 0.35, wisp: 0.6, cl: [0.5, 0.5], az: 3.5, el: 0.19, wind: 2.5, turb: 0.3, exp: 1.35, sat: 0.84 };
+const EVENING = { sun: [1, 0.62, 0.32], i: 3.6, sky: [0.8, 0.82, 0.94], h: 1.0, fog: [0.36, 0.28, 0.21], d: 0.0017, mist: 0.08, exp: 1.35, murk: 1e9, wind: 2.5, turb: 0.3 };
 const level = (S, a, b, c) => ({ low: a, high: c })[S.G.set.danger] ?? b,
   dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
   world = (n) => ({ x: CX + n[0], z: CZ + n[1] });

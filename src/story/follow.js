@@ -5,7 +5,7 @@
 //   another street behind him               he backs to the crossing and takes that one instead
 //   a street that is shut                   he stops, and backs out by himself when you turn round
 // He never turns round, never drives to a place you have not shown him, and never guesses at a crossing.
-import { STREETS, NODES, OURS, AT, ends, nearest, pointOn, Rig, BUS, STEP } from './townmap.js';
+import { stopOn, STREETS, NODES, OURS, AT, ends, nearest, pointOn, Rig, BUS, STEP } from './townmap.js';
 export const ROOF = 11, // over this height above the street the drone is a scout, not a guide
   GAP = 10,
   SEE = 80, // he sees that far along a street
@@ -162,14 +162,17 @@ export class Follow {
   // how far he can go before something stops him
   wall() {
     const R = this.rig;
-    let e = R.tr.len;
+    if (this.at === R.tr) return this.end;
+    this.at = R.tr;
     this.hits = null;
+    // never further than where he still can turn into the next street
+    let e = R.tr.free[R.route.length - 1];
     R.route.forEach(([s, f], i) => {
-      if (!s.stop || !f) return;
-      const a = (i ? R.tr.end[i - 1] : 0) + s.stop;
-      if (a < e) (e = a), (this.hits = s);
+      if (!s.stop) return;
+      const a = stopOn(R.tr, R.route, i);
+      if (a < e || i === R.route.length - 1) (e = Math.min(e, a)), (this.hits = s);
     });
-    return e;
+    return (this.end = e);
   }
   update(dt, d) {
     this.look(dt, d);
@@ -180,7 +183,7 @@ export class Follow {
     const R = this.rig;
     let want = 0;
     const wall = this.wall();
-    if (this.hits && R.s > wall - 1 && !this.shut) (this.shut = this.hits), this.known.add(this.hits.id);
+    if (this.hits && R.s > wall - 1.2 && !this.shut) (this.shut = this.hits), this.known.add(this.hits.id);
     // a shut street and nobody in front of him: out of it again
     if (this.shut && !this.out && d) {
       const p = R.pose(),

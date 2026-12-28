@@ -19,14 +19,14 @@ export const NODES = {
   hill: [-84, 226],
   north: [48, -127],
 };
-// a, b: from and to. w: width in metres. p: the bends between. stop: metres from a where a bus can go no further, and why
+// a, b: from and to. w: width in metres. p: the bends between. stop, past: metres from a where a bus can go no further, coming from a and from b, and why
 export const STREETS = {
   yard: { a: 'depot', b: 'j1', w: 9, p: [[86, -86]], name: 'Depot Yard' },
-  mill: { a: 'j1', b: 'nw', w: 8.5, p: [[30, -84], [2, -78], [-10, -54]], stop: 74, why: 'fallen', name: 'Mill Street' },
+  mill: { a: 'j1', b: 'nw', w: 8.5, p: [[30, -84], [2, -78], [-10, -54]], stop: 74, past: 86, why: 'fallen', name: 'Mill Street' },
   kiln: { a: 'j1', b: 'j2', w: 7, p: [[68, -58]], name: 'Kiln Street' },
   tanner: { a: 'j2', b: 'j3', w: 6, p: [[46, -34]], name: "Tanner's Row" },
   tanner2: { a: 'j3', b: 'ne', w: 6, p: [[17, -36]], name: "Tanner's Row" },
-  arch: { a: 'j3', b: 'j4', w: 5.5, p: [[34, -20], [28, 2]], stop: 20, why: 'low', name: 'Arch Lane' },
+  arch: { a: 'j3', b: 'j4', w: 5.5, p: [[34, -20], [28, 2]], stop: 20, past: 25, why: 'low', name: 'Arch Lane' },
   school: { a: 'j2', b: 'j4', w: 7.5, p: [[74, -14], [62, 14]], name: 'School Lane' },
   school2: { a: 'j4', b: 'se', w: 7, p: [[20, 12]], name: 'School Lane' },
   sqn: { a: 'ne', b: 'nw', w: 8, p: [], square: 1, name: 'The Square' },
@@ -110,7 +110,7 @@ export function track(route) {
     const n = ix.indexOf(i);
     if (i === P.length - 1) {
       // room for the curve into whatever comes next
-      free[n] = len + Math.max(0, seg(i - 1) - Math.min(TURN, seg(i - 1) * 0.48));
+      free[n] = len + Math.max(0, Math.hypot(P[i][0] - last[0], P[i][1] - last[1]) - Math.min(TURN, seg(i - 1) * 0.48));
       put(...P[i]);
       end[n] = len;
       break;
@@ -134,6 +134,19 @@ export function track(route) {
     }
   }
   return { p: out, free, end, len: (out.length - 1) * STEP };
+}
+
+// metres along a track where the bumper is half a metre from what shuts street i of the route
+export function stopOn(tr, route, i) {
+  const [s, f] = route[i],
+    q = pointOn(s, f ? s.stop : s.past);
+  let best = 1e9,
+    at = 0;
+  for (let k = Math.round((i ? tr.end[i - 1] : 0) / STEP); k < tr.p.length && k * STEP <= tr.end[i]; k++) {
+    const d = Math.hypot(tr.p[k][0] - q[0], tr.p[k][1] - q[1]);
+    if (d < best) (best = d), (at = k * STEP);
+  }
+  return at - BUS.front - 0.5;
 }
 
 // The bus itself: the front axle runs on the track, the back axle is pulled after it. Every place it has been is remembered,
@@ -201,7 +214,7 @@ export function sweep(fn) {
       for (const n of AT[to]) {
         if (n[0] === s) continue;
         const r = new Rig([[s, f], n], BUS.base),
-          e = Math.min(r.tr.len, n[0].stop && n[1] ? r.tr.end[0] + n[0].stop : 1e9);
+          e = n[0].stop ? Math.min(r.tr.len, stopOn(r.tr, r.route, 1)) : r.tr.len;
         for (; r.s < e - 0.01; ) {
           r.move(0.5);
           const p = r.pose();
