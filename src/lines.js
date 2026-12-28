@@ -398,6 +398,78 @@ add('pike', 'Block 9.', [['bl.debt2', "It's forty now.", 'sour']]);
 add('kemp', 'Block 9. The last one across the yard. He limps.', [['bl.last', "I'm coming. I'm coming. Don't hold the door.", 'out of breath, grumbling']]);
 add('bram', 'Block 9.', [['bl.eat', 'Have any of you had anything to eat?', 'dry, kind. After everything']]);
 for (const m of ['joss', 'sabine', 'duggan', 'kemp', 'rafferty', 'pike', 'linden', 'vance']) add('tully', 'Block 9. One of his people is dead.', [['bl.gone.' + m, `${SPEAKERS[m].name} is gone.`, 'flat, has no time for it now']]);
+// ==== THE BRIDGE (story/bridge.js) ====
+add('odell', 'The Bridge. Storm. She watches the old viaduct from a hill, and has known it all her life. She does not say so.', [
+  ['br.there', "There's your bridge, Magpie.", 'level, rain on her hood', { ctx: 'The first line of the mission.' }],
+  ['br.all', "And there's all of them.", 'quieter. Lightning has just shown her the whole column'],
+  ['br.wait', "Not yet. If you stop the first one now, the rest just turn around. Let them come out on the bridge.", 'low, holding you back'],
+  ['br.now', "Nearly all of them are on it. Now. The one in front.", 'quick, still quiet'],
+  ['br.turned', 'Those behind are turning around.', 'level, a small cost'],
+  ['br.early', 'Too early. They never came out on it.', 'flat, no blame'],
+  ['br.road', "The road's open, and we have nothing ready.", 'flat, empty'],
+  ['br.rest', "The two at the back have stopped on the steel. They don't dare go on.", 'level, watching'],
+  ['br.engine', "It's pushing the wreck off the edge. The front is all armour. The engine's at the back, where the men are.", 'fast, for her'],
+  ['br.armour', 'That was the armour. It only shook. Go behind it.', 'short, urgent'],
+  ['br.stalled', 'Engine stopped. That gives us some seconds.', 'relieved, quick'],
+  ['br.guns', 'Machine gun on the south bank. You can take it first, but that costs you a drone.', 'thinking aloud'],
+  ['br.far', "The last ring's on the far side of the stump. Under the bridge, out over the river, and turn back in.", 'exact, she sees it in front of her'],
+  ['br.gap', "They cover everything above the bridge. The open arch is the only way through.", 'certain, a warning'],
+  ['br.turn', 'Wait for the gust to pass, then turn.', 'low, helping'],
+  ['br.notfirst', "That's a hit, but there's still one driving in front of it.", 'level, corrects without blame'],
+  ['br.under', "Their guns can't reach down through the deck. Stay low until you're there.", 'practical, calm'],
+  ['br.gust', 'Watch the rain. When it leans over, the wind is right behind it.', 'she has sat in this wind for a day'],
+  ['br.close', "The first one's almost over.", 'tighter than usual'],
+  ['br.stopped', "That's the first one. The whole row's standing still.", 'satisfied, only just'],
+  ['br.reverse', "The last one's worked it out. He's backing up.", 'quick'],
+  ['br.low', 'Under the deck and up on the other side. He only looks forward.', 'low, helping'],
+  ['br.out', 'He got out the way he came in.', 'flat'],
+  ['br.shut', "That's both ends. They're not going anywhere.", 'lets her breath go'],
+  ['br.behind', "It's stopped on the south bank. It can see you from there.", 'level, a warning'],
+  ['br.doing', "What's that tank doing?", 'puzzled, slow'],
+  ['br.no', 'No. No, no.', 'the first time we hear her lose hold of it. Quiet', { ctx: 'A tank pushes the wreck that blocks the bridge over the edge. It falls twenty meters into the river.' }],
+  ['br.moving', "They're moving again.", 'back at work, but it cost her something'],
+  ['br.three', "Three places. The two piers beside the steel first, then the stump in the middle. There's a white ring on each.", 'exact. She has known this for years'],
+  ['br.painted', 'I painted them myself. I used to measure this bridge.', 'as if it was nothing', { ctx: 'Before the war she was a surveyor.' }],
+  ['br.moved', "It moved. Everybody on it felt that. They've stopped.", 'hushed'],
+  ['br.arch', "There goes the arch. One more, and there's nothing holding the middle.", 'fast, for her'],
+  ['br.half', "That's half of it. Once more in the same place.", 'level'],
+  ['br.chip', 'Those small ones only scratch it.', 'level'],
+  ['br.calm', "It's calm under the arches. Get in there, and then turn.", 'helping, unhurried'],
+  ['br.hold', 'You can hold them back with the small ones while you wait.', 'thinking aloud'],
+  ['br.more', "There's more of them coming down from the field.", 'counts, does not like it'],
+  ['br.none', 'Nobody.', 'one word. She has checked it twice'],
+  ['br.yes', 'Yes.', 'too quick'],
+  ['br.light', "There's still a light on.", 'very quiet. She has not looked at it for a year', { ctx: 'Her own house, behind what is left of the bridge.' }],
+  ['br.foot', "They'll have to walk. All of them.", 'low. It is not good news'],
+  ...[1, 2, 3, 4, 5].flatMap((n) => [
+    ['br.over.n' + n, n === 1 ? "That's one over." : `That's ${word(n)} over.`, 'counts out loud. Each number costs more than the one before'],
+    ['br.away.n' + n, n === 1 ? "That's one that got away." : `That's ${word(n)} that got away.`, 'counts out loud'],
+  ]),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => ['br.total.n' + n, Word(n) + '.', 'one word. The number for tomorrow']),
+]);
+add('hollis', 'The Bridge.', [
+  ['br.back', 'Good. Now they can only go back. Close that too.', 'short, a door closing'],
+  ['br.itself', 'Odell. Can you take the bridge itself?', 'she already knows what she is asking for'],
+  ['br.howmany', 'Odell. How many got away?', 'low'],
+  ['br.tomorrow', "Then that's what we meet tomorrow.", 'tired, no drama'],
+]);
+add('bram', 'The Bridge. At the bench, with some big drones he has told nobody about.', [
+  ['br.saving', "I've been saving something. They're big and they're slow, and they don't like wind. I need forty seconds.", 'casual, a little proud'],
+  ['br.isready', "They're ready.", 'relieved, short'],
+  ['br.ready1', "First one's on the rail. It answers late, so think ahead.", 'unhurried, exact'],
+  ['br.ready2', "Next one's up. Mind the left motor.", 'dry'],
+  ['br.ready3', 'Another big one, ready when you are.', 'dry'],
+  ['br.wide', "That was wide. I don't have many of those.", 'no blame, he only says how it is'],
+  ['br.wide2', 'Not close enough. Slow down before you turn in.', 'patient'],
+  ['br.wasted', 'Lost it on the way in. Next one takes a little time.', 'exhales'],
+  ['br.lastbig', "That's the last one I have. Take your time.", 'quiet. He means it', { ctx: 'The last of the big drones. If it misses, the bridge stands.' }],
+  ['br.house', 'That house up there, Odell. The white one.', 'careful. He knows the answer', { ctx: 'The bridge is down, and the rain has eased.' }],
+  ['br.yours', "Isn't that yours?", 'gentle'],
+]);
+add('tully', 'The Bridge. The squad is in the trench a long way off.', [
+  ['br.heard', 'We heard that from here. Was that you?', 'awe, tries to hide it'],
+]);
+add('odell', 'The Bridge. Too many got over, and it starts again from the checkpoint.', [['br.toomany', "That's too many. There's nobody left to stop.", 'flat, empty']]);
 
 // ==== DEFAULT FOR ALL STORIES ====
 add('bram', 'The pilot is out of drones and goes back to a checkpoint.', [['any.empty', "That's all of them. I'll fetch more.", 'unhurried']]);
@@ -579,8 +651,6 @@ LANES.forEach((L, l) => {
   for (const d of [1, 2, 3]) add(me, side, [[`fr.lost.a.${me}.${spot(l, d)}`, `We've lost ${at(l, d).the}. Falling back to ${at(l, d - 1).the}.`, D.fast]]);
   add('hollis', 'The Front Line.', [
     [`fr.lost.t.${me}`, `They're in ${at(l, 0).the}. Throw them out.`, 'low, hard'],
-    [`fr.act.storm.${me}`, `Main attack, in the ${L.adj}. This is it. Everybody in place.`, 'low, clear. The worst part starts now'],
-    [`fr.act.own.${me}`, `All squads, we're going back at them in the ${L.adj}. Drones clear the way.`, 'a decision. The last two minutes'],
   ]);
 });
 // what is the same wherever it happens, and the places on their own: "Two squads in the open." "Heading for the roadblock."
@@ -609,6 +679,9 @@ add('odell', 'The Front Line.', [
   ['fr.mo.ok.b.gun', "The field gun's destroyed.", D.news],
   ['fr.tr.ask.a', "Three supply trucks out of the village. They're on the main road. Stop them.", D.news],
   ['fr.jm.ask.b', "Tall mast behind their trench. That's a jammer. Go around it or get rid of it.", D.news],
+  ['fr.jm.right', 'Guns on the left. Come in low from the right.', D.news, { ctx: 'The Front Line. Right after they have told him about the jammer.' }],
+  ['fr.jm.left', 'Guns on the right. Come in low from the left.', D.news, { ctx: 'The Front Line. Right after they have told him about the jammer.' }],
+  ['fr.jm.both', 'Guns in front of it. Come in low from either side.', D.news, { ctx: 'The Front Line. Right after they have told him about the jammer.' }],
   ['fr.jm.ok', "The air's clear again. You'll have a picture all the way in.", 'level, pleased'],
   ['fr.tr.ok.b', 'No trucks got through. Good.', D.news],
   ['fr.tr.no', 'The trucks got through. Expect another attack soon.', D.news],
@@ -623,9 +696,23 @@ add('hollis', 'The Front Line.', [
   ['fr.ca.ask.a', "Our carrier's moving up the road. There's an anti-tank team waiting for it. Get to them first.", D.cmd],
   ['fr.ca.no', "Our carrier's hit. The crew got out.", 'low, relief in the second sentence'],
   ['fr.act.build', "We hold what we have. There's movement on the other side, so stay sharp.", D.cmd],
-  ['fr.act.peak', 'Here they come. Help where it hurts most.', D.cmd],
+  ['fr.part.gun', 'That gun decides this one. Take it out, and our own squad can stop the rest.', D.cmd],
+  ['fr.part.two', 'Armored carrier, full of men. Stop it before they get out. The ones on foot can wait.', D.cmd],
+  ['fr.part.trucks', "They're gathering, and there are trucks behind them. Let the trucks through, and we'll have a tank to deal with.", D.cmd],
+  ['fr.part.carrier', 'Our carrier is bringing men for the center. Clear the road for it, and the center will hold by itself.', D.cmd],
+  ['fr.part.tanks', 'Two tanks, one on each side. Save the big drones for them.', D.cmd],
+  ['fr.part.last', 'This is their last push, all along the line. Hit them while they gather.', 'low, clear. The last minutes'],
+  ['fr.part.last.g', 'Their last push. The center can look after itself now, so watch the sides.', 'low, clear. The last minutes'],
+  ['fr.ga.ok', 'That broke them up. Nobody is coming from there.', D.news],
+  ['fr.ga.go', "They've spread out. Now it's one squad at a time.", D.cmd],
+  ['fr.ar.out', "They're out of the carrier.", 'short, fast'],
+  ['fr.ga.ask.west', "They're gathering in the west. One drone, before they spread out.", D.cmd],
+  ['fr.pr.ask.west', 'A few men in the west, feeling their way forward. They can wait.', D.news],
+  ['fr.ga.ask.center', "They're gathering in the center. One drone, before they spread out.", D.cmd],
+  ['fr.pr.ask.center', 'A few men in the center, feeling their way forward. They can wait.', D.news],
+  ['fr.ga.ask.east', "They're gathering in the east. One drone, before they spread out.", D.cmd],
+  ['fr.pr.ask.east', 'A few men in the east, feeling their way forward. They can wait.', D.news],
   ['fr.act.breath', "They're regrouping. Catch your breath.", 'low, almost kind'],
-  ['fr.act.foe', 'This is their last push. Hold the trench until the relief gets here.', 'low, clear. The last two minutes'],
 ]);
 add('sabine', 'The Front Line. The stretcher.', [
   ['fr.wo.ok.a', "He's in. Thanks for the cover.", 'relief, short'],
@@ -636,3 +723,42 @@ add('driver', 'The Front Line. Our armored carrier drives up the road.', [
   ['fr.ca.ask.b', "We're rolling. Somebody up ahead has a rocket with our name on it. Clear the road.", 'loud, engine noise, gallows humor'],
   ['fr.ca.ok', "Road's clear. We're coming up to support.", 'loud, engine noise'],
 ]);
+
+// ==== HOW IT IS GOING ====
+// Said when the state changes, see stake.js: press (worse), brk (about to fall), turn (a strike changed it), ease (safe again), win, lost.
+// The squad in the forest is the west voice, the one in the ruined town the east voice.
+const GO = {
+  press: 'over noise, clipped. It has just got worse',
+  brk: 'shouts over close fire, short of breath, few words. He thinks they may not make it',
+  turn: 'surprised, breathes out, hope in it',
+  ease: 'relief, tired, noise further off',
+  win: 'relief, exhausted, almost laughs',
+  lost: 'running, breaking up, gives the order he did not want to give',
+};
+const how = (by, where, o) => {
+  for (const [k, l] of Object.entries(o)) many(by, `${where} ${{ press: 'It is getting worse.', brk: 'They are about to be overrun.', turn: 'The pilot has just hit those who pressed them hardest.', ease: 'The attack has let up.', win: 'The enemy turns back.', lost: 'They have to give the place up.' }[k]}`, `st.${by}.${k}`, GO[k], l);
+};
+how('west', 'The Forest. A patrol is cut off among the trees.', {
+  press: ["They've found us. We need you here.", "They're closing in. We can hear them talking.", 'More of them now. Hurry up.'],
+  brk: ["They're right on top of us!", "Can't hold this. Now, please!", "We're almost out. Where are you?"],
+  turn: ["They're stopping. That bought us a minute.", "That broke them up. We're still here.", 'Heads are down over there. Keep going.'],
+  ease: ["It's quieter. We're still here.", "They've backed off. We can breathe."],
+  win: ["They're running. We're coming home.", "That's it. They're gone. We're walking out."],
+  lost: ["We're leaving. Everybody out, now!", "It's over here. Get out, get out!"],
+});
+how('east', 'The Ruins. A squad is pinned in the street outside the town.', {
+  press: ["They've got us pinned. Find that window.", "Can't lift our heads out here.", "It's coming from two sides now."],
+  brk: ["We can't stay here! Do something!", "We're losing people. Shut them up!", 'One more minute of this and we are done!'],
+  turn: ["That window's quiet. We can move.", "That's the one. That bought us a minute.", 'Good. Heads up, everybody. Move.'],
+  ease: ["It's let up. We're moving forward.", "Quieter now. Everybody's up."],
+  win: ["They're coming out. The town's ours.", "No more fire from in there. We're going in."],
+  lost: ["We're pulling back. Leave it, go!", "That's it. Back to the road, go!"],
+});
+how('hollis', 'Command, about the trench or the road.', {
+  press: ["They're gaining on us. Every drone counts now.", "We're giving ground. Slow them down."],
+  brk: ["We're about to lose this. Everything you have, now.", "It's close to breaking. Hit them now."],
+  turn: ["They've stopped. That bought us a minute.", "That slowed them down. Use the time."],
+  ease: ["That's better. We're holding.", "The line's steady again."],
+  win: ["They're turning back. We held.", "It's over. They're going home."],
+  lost: ["We've lost it. Everybody back.", 'They are through. Pull everybody back.'],
+});

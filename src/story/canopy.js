@@ -868,11 +868,11 @@ const LOW = DASH.cuts.flatMap((u, i) =>
 function fallen(S, list, seed) {
   const W = S.G.world,
     st = S.stage,
-    g = new Geo(),
     Q = rng(seed),
     bark = ['#5a4a39', '#4d3f31', '#66543f'];
   list.forEach((k, n) => {
-    const c = Math.cos(k.yaw),
+    const g = new Geo(), // one each: they stand far apart, and only the near ones are drawn
+      c = Math.cos(k.yaw),
       s = Math.sin(k.yaw),
       at = (a, f = 0) => [k.x + c * a + s * f, k.z - s * a + c * f],
       h = W.height(k.x, k.z),
@@ -943,8 +943,8 @@ function fallen(S, list, seed) {
         o = Math.sqrt(Q()) * 1.35;
       g.at(rx + Math.sin(k.yaw) * Math.cos(w) * o + (Q() - 0.5) * 0.3, h + 1.5 + Math.sin(w) * o, rz + Math.cos(k.yaw) * Math.cos(w) * o + (Q() - 0.5) * 0.3, Q() * 6, Q() * 3, Q() * 3).box(0, 0, 0, i % 3 ? 0.5 : 1.2, i % 3 ? 0.36 : 0.07, i % 3 ? 0.44 : 0.07, ['#6a5338', '#3d3125', '#4a3b2b'][i % 3], 0.6, 0.6);
     }
+    S.logs.push([st.mesh(g), k.x, k.z]);
   });
-  st.mesh(g);
 }
 // He is on his way to pass outside the opening. The hunter has seen it before he has: it comes down in front of him, and is there just
 // after the line. If he turns back in time and gets through, it is the hunter that meets the birch.
@@ -1064,6 +1064,7 @@ export const CANOPY = {
   gaps: GAPS,
   name: 'Under the Canopy',
   line: 'Three motorcycles in the woods, and something hunting you.',
+  trees: [0.8, 0.85], // the most trees in view of any mission
   brief: 'Day twelve, midday. Three motorcycles have been behind us since before the fog. They have drawn everything they saw, and now they are going home through the woods in the southwest. They do not shoot. They must not get out with what they know. Not one of them.',
   base: { x: -690, z: 800, yaw: 0 },
   range: 70,
@@ -1076,6 +1077,7 @@ export const CANOPY = {
     S.sky.start(NOON, F.wood);
     S.snd.ambience({ birds: 0.35, wind: 0.35, muffle: 0.25 });
     S.r = null;
+    S.logs = [];
     S.guns = [];
     S.fresh = true; // the part starts with a new drone anyway
     S.hunted = false;
@@ -1102,6 +1104,8 @@ export const CANOPY = {
     return null;
   },
   tick(S, dt) {
+    const eye = S.G.cam.position;
+    for (const [m, x, z] of S.logs) m.visible = Math.hypot(x - eye.x, z - eye.z) < 170; // further away the woods and the haze have them
     S.fresh = false;
     const L = S.G.lost;
     if (S.stock && !S.G.q.dead && !L) (S.G.left = S.stock - 1), (S.stock = 0); // one of them is in the air
