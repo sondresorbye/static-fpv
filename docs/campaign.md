@@ -2,7 +2,7 @@
 
 This is the script and the direction. The code is in `src/campaign.js` (the framework) and `src/story/` (the missions). Everything that is said over the radio is in `src/lines.js`. How to make a new mission: the comment at the top of `src/campaign.js` explains the building blocks, and `src/story/tur.js` is a complete example.
 
-Missions 1 and 2 are described here the way they play in the game. Missions 3 to 5 are not made yet: what is written about them is the plan. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
+Missions 1, 2 and 4 are described here the way they play in the game. What is written about the others is the plan. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
 
 ## What the player should be left with
 You are the pilot, call sign **Magpie**. You never meet the people you help, you hear them and see them from above. The squad is nine. The squad leader has promised that all nine will get home. After every mission you know how many they are.
@@ -116,3 +116,42 @@ If you do not point in time, Odell does it for you.
 If it goes badly: Joss is taken, and from then on Odell has to listen in his place, and she is worse at telling where the sounds are. If too many get in, the squad pulls back to the second position, and the assault is met from there. If they hold it, they go back and take the trench in the morning. If that one falls too, you are back at the checkpoint. The same happens if the last tank gets all the way through.
 
 Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and whoever is standing where the pressure is greatest. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
+
+## 4. Block 9
+
+Morning, day 13. Low sun from the north, broken cloud, wind. Six minutes. The squad went into Tarn in the night for the man with the map, and has been on the fourth floor of an apartment block since before dawn. The house is `src/story/block9house.js`, the mission `src/story/block9.js`. In the code the floors count from 0, so the fourth floor is 3.
+
+### First draft, and what was wrong with it
+Fly in, clear a room, clear the next, down the stairs, clear a room, out. A tank at the end.
+
+Criticism, as a picky player:
+- *It is the same room six times.* **New:** each floor has one idea. On the fourth I come in beside those who are breaking down our door. In the stairwell I dive down the middle while they climb around me. On the third everything is quiet and dark, and they listen for me. On the second there is a gun that owns the corridor, and I have to come from the end it is not looking at.
+- *Why do they need me? They have rifles.* **New:** they cannot go first through a door. I can. And I can do one thing they cannot: be heard. The people in the rooms turn towards the opening where they hear me. That is a danger for me and a chance for the squad. Once, I am asked to keep the drone and only make noise at a window, and the squad takes the door behind their backs.
+- *I do not know which window is which.* **New:** a blue blanket hangs in the window that is ours. Everything else is theirs. The holes I can use are open and light, those I cannot use are boarded up. Torches show where they are looking.
+- *I cannot see that they are losing.* **New:** the cupboard in front of the door breaks piece by piece. Somebody is hit, and has a name. Then they move back. Then they are gone. The report says how close the others are, all the time.
+- *The tank shoots the wall open and I watch a film.* **New:** the camera is mine. Odell asks me to look in the yard, so I hang in front of the house when it happens. Nothing moves for two seconds. A doll's house: the squad on the second floor with white faces, those who hunt them one floor up, those who wait for them one floor down, and everybody can see everybody.
+- *The tank is a big target.* **New:** steel cage on the turret, thick in front. It has to be taken from behind, and its people stand there. And what I learned on the third floor I use now: when it looks at me, they can run. I choose between holding its eyes and going for its back.
+- *Hollis tells me about the relief in a cutscene.* **New:** she says it in the darkest stairwell, in five short lines, and is interrupted by somebody breathing behind a wall.
+- *What would I tell a friend?* That the whole house fell open and they stood there looking at me.
+
+### Beat by beat
+| Time | Beat | You see | You hear | You do | Feeling |
+|---|---|---|---|---|---|
+| 0:00 | **The fourth floor** (checkpoint) | A gray block in low sun, five floors. Muzzle flashes behind the windows on the fourth. A blue blanket in one of them | Odell: the blue blanket is ours. Everything else is theirs. Tully: they're in the corridor. There's a cupboard in front of the door | In through the window beside theirs, out of the door behind it | Straight in |
+| 0:20 | | Three men with their backs to you, splinters flying from a door | Duggan: that was a good cupboard | Hit them | Close |
+| 0:40 | **The stairwell** (checkpoint) | Four of them on the way up, around an open shaft | Joss: boots on the stairs. Coming up | In through the window at the back, or straight down the middle | Dive |
+| 1:10 | **The third floor** (checkpoint) | Dark. Stripes of light. The squad with their backs to the wall | Tully: the relief was due yesterday. Hollis: they're two days behind. Tully: how long have you known? Hollis: since before Colver. Joss: quiet. There's somebody behind this wall | Wait, listen | It gets lonely |
+| 1:35 | | Torches in a room. They swing towards you when you come close | Joss: they've heard you. They're watching the window | Come in where they do not look | You are being listened to |
+| 2:05 | | The room across the corridor | Tully: keep that one. Hang outside their window and make some noise | Be seen, stay alive, for three seconds. The squad takes the door | We did that together |
+| 2:35 | **The gun** (checkpoint) | Tracers down the whole corridor, plaster in the air | Duggan: I'm not crossing that. Rafferty and Pike about a debt | Around the house, in through the east window behind it, or down through the shell hole | A way that is yours |
+| 3:15 | **The yard** (checkpoint) | The front room, the squad on the floor. In the yard something stands with its engine running | Joss: something heavy. Odell: tank. The turret's coming round. Tully: away from the wall | Look | Hair stands up |
+| 3:35 | | **The front falls.** The whole wall leans out and goes, four floors, dust over the yard, and then the light pours in on them | Bang. Then nothing, two seconds. Tully: the wall's gone. We can see you, Magpie | | **Turning point** |
+| 3:45 | **Open house** (checkpoint) | Three above them, four below, all in the open | Joss: they're above us. And below us. Tully: the stairs are gone. The only way out is the way the wall went | Take both before they take the squad | Doll's house |
+| 4:20 | **The crossing** (checkpoint) | Rubble, a burnt bus, a wall, a shed, a blue lamp over a cellar door thirty meters away. The tank comes on | Odell: nothing gets through that cage. The engine's at the back. Tully: when it looks at you, we run | Hold its eyes, or get behind it | **The peak** |
+| 5:30 | **The cellar** | Smoke, the open house, the sun | Tully counts. Hollis: I should have told you. Tully: yes. Odell: there's a column forming up. It's heading for the Viaduct | | It lands. Onwards |
+
+If it goes badly: when they have been in contact too long, one of them is hit. Sabine can save him if it calms down. The next time they move back a room, and the contact is worse. The third time you are at the checkpoint. In the yard the tank comes closer all the time, and shoots away the cover they lie behind. If you never get behind it, they can still make it across on your noise alone, and then the tank is still there tomorrow.
+
+Who lives: everybody who came out of the earlier missions is in the house. Kemp limps after the crater, and is the last one across. If Joss is gone, it is Tully who has to listen, and he hears less: he does not say how many they are.
+
+What is passed on: who was lost here, and whether the tank was stopped (`facts.tank`, 1 if it was).
