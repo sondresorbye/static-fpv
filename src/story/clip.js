@@ -10,6 +10,7 @@
 //   title    what the camera looks at, in its frame
 //   corner   1: small, in the corner, and nothing stops
 //   keys     the camera: [[seconds, place, what it looks at, half the diagonal of the view], ...], or
+//            ease: 1: it comes to rest at each of them, for a camera that turns from one thing to another
 //   circle   { at, r, up, from, to, fov }: round a place, r metres away and up over it, from one bearing to another in degrees
 //   open     the target: { x, y, z, w, h, side } a frame of w by h metres. side: it lies along z. t: when, in seconds. each: a list of
 //            such places that are framed instead, when it is one of several. in: another frame than h
@@ -21,7 +22,7 @@
 //   spots    [{ at | u, r, t, col, text, ink, to }] square brackets round something r metres big. u: a vehicle, followed. col: whose it is,
 //            'goal' for what the mission is about. ink: another colour for the words
 //   area     { at, r, t, text, to } somewhere in here: a ring on the ground
-//   hide     [vehicle or man] what must not be given away is left out of the picture
+//   hide     [vehicle, man or { o: mesh }] what must not be given away is left out of the picture, until a cue calls clip.bare()
 //   live     1: the frame h moves, so the camera follows it (see pin)
 //   cues     [[seconds, (S) => ...]] what happens on the way
 //   look     'day', 'grey' or 'heat' (people are white, the rest is grey)
@@ -222,7 +223,8 @@ export class Clip {
           m.pose = m.s = m.pose && m.pose !== 'idle' ? m.pose : alive && m.own && m.ph > 0.5 ? 'kneel' : 'aim';
         }
     }
-    this.hid = (o.hide || []).filter(Boolean).map((e) => (e.o ? ((e.o.visible = false), e) : e));
+    this.hid = (o.hide || []).filter(Boolean);
+    for (const e of this.hid) if (e.o) e.o.visible = false;
     this.todo = (o.cues || []).slice();
     const pts = (o.way || []).map((p) => h.w(...p));
     if (o.you) pts.unshift([q[0], q[1], q[2]]);
@@ -257,7 +259,7 @@ export class Clip {
     }
     this.t += dt;
     const t = this.t;
-    while (this.todo[0] && t >= this.todo[0][0]) this.todo.shift()[1](this.S);
+    while (this.todo[0] && t >= this.todo[0][0]) this.todo.shift()[1](this.S, this);
     if (o.corner) {
       if (G.ops.cut.film !== this) return this.end(); // something was hit, and that is shown instead
     } else {
@@ -316,12 +318,13 @@ export class Clip {
       s = clamp((t - a[0]) / d, 0, 1),
       p = K[i - 1],
       n = K[i + 2],
+      still = this.o.ease,
       // a smooth curve through the points
       cur = (f) => {
         const A = f(a),
           B = f(b),
-          m0 = p ? ((B - f(p)) / (b[0] - p[0])) * d : B - A,
-          m1 = n ? ((f(n) - A) / (n[0] - a[0])) * d : B - A,
+          m0 = still ? 0 : p ? ((B - f(p)) / (b[0] - p[0])) * d : B - A,
+          m1 = still ? 0 : n ? ((f(n) - A) / (n[0] - a[0])) * d : B - A,
           s2 = s * s,
           s3 = s2 * s;
         return (2 * s3 - 3 * s2 + 1) * A + (s3 - 2 * s2 + s) * m0 + (3 * s2 - 2 * s3) * B + (s3 - s2) * m1;
@@ -455,10 +458,10 @@ export class Clip {
       if (al < 0.01) continue;
       const q = m.px || I.px(h.w(...m.at)),
         col = HUE[m.col] || HUE.text;
-      if (q[2] < 0.1) continue;
+      if (q[2] < 0.1 || (!o.corner && (q[0] < -30 || q[0] > I.W + 30 || q[1] < -30 || q[1] > I.H + 30))) continue;
       const [dx, dy] = (m.to || [0, 0]).map((v) => v * I.u),
         x = q[0] + dx,
-        y = Math.min(q[1] + dy, I.H * LOW); // over the place where the radio is written
+        y = clamp(q[1] + dy, o.corner ? -1e4 : 66 * I.u, I.H * LOW); // over the place where the radio is written
       if (m.to && Math.hypot(...m.to) > 6) {
         const g = I.g;
         g.save();
@@ -529,13 +532,17 @@ export class Clip {
     }
     g.restore();
   }
+  // what was hidden is there again
+  bare() {
+    for (const e of this.hid || []) if (e.o) e.o.visible = true;
+    this.hid = [];
+  }
   // everything in the scene as it was
   clean() {
     const S = this.S;
     if (S.view === this) S.view = null;
     if (!this.o.corner) document.querySelector('#hud').classList.remove('cut'), (document.querySelector('#h-obs').hidden = true);
-    for (const e of this.hid || []) if (e.o) e.o.visible = true;
-    this.hid = [];
+    this.bare();
     if (this.glass) this.glass.end();
     this.glass = null;
     if (!this.o.corner) this.G.units.soldiers.plan(0);
@@ -559,10 +566,10 @@ export class Clip {
 }
 
 // ---- who shows them ----
-// Something is after him just now: a missile, a hunter that has come up, or a round on its way. No second picture then
+// Something is after him just now: a missile, a hunter, or a round on its way. No second picture then
 export const hunted = (G) => {
   const A = G.threats.air;
-  return !!(A.m || A.lock || (A.h && A.h.s !== 'rise') || G.threats.live.length);
+  return !!(A.m || A.lock || A.h || G.threats.live.length);
 };
 // The same for a mission that is not a story: The Front Line. Only what a clip needs of one
 export class Reel {

@@ -2,8 +2,11 @@
 // in clip.js. Block 9 has its own file (block9plan.js), because there one sees through the house.
 // They show the place, not the answer: neither where the second rider sits, the hunter, the way in from the north at Colver, nor what
 // happens to the wreck on the bridge.
+import * as T from 'three';
 import { pin } from './clip.js';
-const line = (at, to, ...p) => Object.assign(p, { at, to });
+const line = (at, to, ...p) => Object.assign(p, { at, to }),
+  // the same as a soft curve through the points
+  bend = (at, to, ...p) => line(at, to, ...new T.CatmullRomCurve3(p.map((q) => new T.Vector3(...q)), false, 'centripetal').getPoints(40).map((q) => [q.x, q.y, q.z]));
 // a place a few metres up in the world
 const up = (G, x, z, h) => [x, G.world.height(x, z) + h, z];
 
@@ -20,13 +23,13 @@ export const EVENING = {
       title: 'The fields by the farm',
       look: 'day',
       keys: [
-        [0, along(-40, 27), along(34, 1), 0.44],
-        [6, along(-30, 24), along(42, 1), 0.42],
+        [0, along(l + 74, 40), along(l * 0.78, 0), 0.47],
+        [6, along(l + 64, 37), along(l * 0.74, 0), 0.47],
       ],
       cues: [[0.2, (S) => ((S.told = true), S.say('ll.picture'), S.say('ll.pickup'))]], // the part does not say it again
       spots: [
-        { u: p, r: 3.4, t: 0.7, col: 'own', text: 'Bram', to: [-46, -44] },
-        { u: j, r: 3.4, t: 1.7, col: 'goal', ink: 'foe', text: 'The jeep', to: [46, -44] },
+        { u: p, r: 3.4, t: 0.7, col: 'own', text: 'Bram', to: [-46, -30] },
+        { u: j, r: 3.4, t: 1.7, col: 'goal', ink: 'foe', text: 'The jeep', to: [46, -30] },
       ],
     };
   },
@@ -43,12 +46,13 @@ export const EVENING = {
     return {
       len: 4.4,
       title: 'The farm',
+      ease: 1,
       look: 'day',
       keys: [
         [0, B.w(-58, 17, 30), B.w(2, 2.5, 0), 0.4],
         [2.3, B.w(-54, 17, 31), B.w(4, 2.5, 0), 0.38],
-        [3.2, eye, t, Math.min(0.3, 34 / l)],
-        [4.4, eye, t, Math.min(0.28, 30 / l)],
+        [3.2, eye, t, Math.min(0.3, 36 / l)],
+        [4.4, eye, t, Math.min(0.28, 33 / l)],
       ],
       way: line(0.7, 1.7, B.w(-B.half - 26, 4, 0), B.w(-B.half - 8, 2.4, 0), B.w(-B.half, 1.9, 0), B.w(B.half + 2, 1.9, 0)),
       open: { in: B, x: -B.half, y: 1.9, z: 0, w: 3.8, h: 3.7, side: 1, t: 0.4 },
@@ -103,9 +107,10 @@ export const WOOD = (w) => ({
       title: 'The forest road',
       look: 'day',
       keys: [
-        [0, at(-17, 1.2, 5.2), at(4, 0, 1), 0.5],
-        [5, at(-11, 0.8, 4.2), at(7, 0, 1), 0.46],
+        [0, at(-19, 1.2, 5.2), at(3, 0, 1), 0.5],
+        [5, at(-14, 0.8, 4.6), at(3, 0, 1), 0.46],
       ],
+      cues: [[0.2, (S) => ((S.told = true), S.say('uc.there'), S.say('uc.hear'), S.say('uc.three'))]],
       spots: [{ u: r.v, r: 1.6, up: 0.9, t: 0.7, col: 'goal', ink: 'foe', text: 'The first of three', to: [44, -50] }],
     };
   },
@@ -134,11 +139,11 @@ export const WOOD = (w) => ({
     return {
       h,
       corner: 1,
-      len: 3.4,
+      len: 2.6,
       look: 'day',
       keys: [
         [0, [2, 3.4, -15], [0, 1.4, 0], 0.4],
-        [3.4, [1, 2.6, -10], [0, 1.4, 0], 0.38],
+        [2.6, [1, 2.6, -10], [0, 1.4, 0], 0.38],
       ],
       open: { x: 0, y: g.h / 2, z: 0, w: g.w, h: g.h, t: 0.3 },
     };
@@ -146,14 +151,16 @@ export const WOOD = (w) => ({
   bridge: (S) => {
     if (!S.r || S.r.n !== 3) return false;
     const G = S.G,
-      { SPAN: b, NEST: n } = w;
+      { SPAN: b, NEST: n } = w,
+      // on the track, s metres past the bridge
+      at = (s, h) => up(G, b.x + Math.sin(b.yaw) * s, b.z + Math.cos(b.yaw) * s, h);
     return {
       len: 4,
       title: 'The logging track',
       look: 'day',
       keys: [
-        [0, up(G, b.x - 20, b.z + 30, 15), up(G, b.x + 3, b.z - 6, 0.5), 0.52],
-        [4, up(G, b.x - 15, b.z + 27, 13), up(G, b.x + 4, b.z - 8, 0.5), 0.5],
+        [0, at(-30, 3.4), at(4, 0.6), 0.5],
+        [4, at(-23, 3.2), at(4, 0.6), 0.5],
       ],
       spots: [
         { at: [b.x, S.top + 0.4, b.z], r: 4, t: 0.7, col: 'goal', text: 'He has to cross here', to: [-40, 56] },
@@ -186,24 +193,26 @@ export const CROSSING = (w) => ({
     S.lit = 0;
     S.told = false;
     return {
-      len: 7,
+      len: 6.4,
       title: 'The viaduct',
+      hide: [...S.col.l.map((c) => c.v), ...S.G.units.men.filter((m) => !m.own), { o: S.col.beams.m }], // they come out of the dark with the lightning
       look: 'day',
       see: night(S),
       keys: [
         [0, [X + 74, top + 17, 96], [X - 10, top - 4, -20], 0.5],
-        [7, [X + 66, top + 19, 84], [X - 26, top - 3, -46], 0.46],
+        [6.4, [X + 66, top + 19, 84], [X - 26, top - 3, -46], 0.46],
       ],
       cues: [
-        [3.6, (S) => {
-          S.lit = 3.6;
+        [3, (S, clip) => {
+          clip.bare();
+          S.lit = 3;
           S.told = true; // the part does not do it again
           S.storm.strike(1.25, [X - 330, -60], 640);
           S.say('br.all', { old: 5 });
           S.say('br.wait', { old: 8 });
         }],
       ],
-      spots: S.col.front ? [{ u: S.col.front.v, r: 4.4, up: 1.6, t: 4.3, col: 'goal', ink: 'foe', text: 'The first one', to: [44, 50] }] : [],
+      spots: S.col.front ? [{ u: S.col.front.v, r: 4.4, up: 1.6, t: 3.7, col: 'goal', ink: 'foe', text: 'The first one', to: [44, 50] }] : [],
     };
   },
   last: (S) =>
@@ -232,7 +241,7 @@ export const CROSSING = (w) => ({
         [0, [X + 46, top + 15, z + 34], [X, top, z - 6], 0.42],
         [3.8, [X + 42, top + 14, z + 26], [X, top, z - 6], 0.4],
       ],
-      spots: [{ at: [X, top + 1.4, z], r: 5, t: 0.6, col: 'goal', text: 'The wreck. It has to stay', to: [40, -56] }],
+      spots: [{ at: [X, top + 1.4, z], r: 5, t: 0.6, col: 'goal', text: 'The wreck blocks the road', to: [40, -56] }],
     };
   },
   marks: (S) => {
@@ -243,10 +252,13 @@ export const CROSSING = (w) => ({
       title: 'The piers',
       look: 'grey',
       keys: [
-        [0, [X + 58, top + 2, Z(5) + 18], [X, top - 8, Z(5)], 0.46],
-        [4.2, [X + 52, top - 1, Z(5) - 8], [X, top - 9, Z(5)], 0.46],
+        [0, [X + 34, top - 5, Z(5) + 16], r[0].at, 0.4],
+        [1.7, [X + 33, top - 5, Z(5) + 12], r[0].at, 0.36],
+        [2.6, [X + 33, top - 5, Z(5) - 12], r[1].at, 0.36],
+        [4.2, [X + 34, top - 5, Z(5) - 16], r[1].at, 0.36],
       ],
-      spots: [0, 1].filter((i) => r[i].hp > 0).map((i) => ({ at: r[i].at, r: 2.4, t: 0.7 + i * 0.7, col: 'goal', text: 'Ring ' + (i + 1), to: [i ? 44 : -44, 56] })),
+      ease: 1,
+      spots: [0, 1].filter((i) => r[i].hp > 0).map((i) => ({ at: r[i].at, r: 2.4, t: i ? 2.4 : 0.5, col: 'goal', text: 'Ring ' + (i + 1), to: [44, -56] })),
     };
   },
   ring: (S) => {
@@ -258,10 +270,10 @@ export const CROSSING = (w) => ({
       title: 'The far side',
       look: 'grey',
       keys: [
-        [0, [X - 54, top + 9, z + (r.at[2] - z) * 0.5 - 20], [X, top - 12, z + (r.at[2] - z) * 0.5], 0.52],
-        [4.4, [X - 50, top + 6, z + (r.at[2] - z) * 0.5 + 6], [X, top - 12, z + (r.at[2] - z) * 0.5], 0.5],
+        [0, [X - 74, top + 13, z + (r.at[2] - z) * 0.5 - 20], [X, top - 12, z + (r.at[2] - z) * 0.45], 0.56],
+        [4.4, [X - 68, top + 11, z + (r.at[2] - z) * 0.5 + 6], [X, top - 12, z + (r.at[2] - z) * 0.45], 0.56],
       ],
-      way: line(1.3, 3, [X + 34, WATER + 8, z], [X + 4, WATER + 6.5, z], [X - 14, WATER + 7, z], [X - 26, WATER + 7.5, z + (r.at[2] - z) * 0.4], [X - 20, r.at[1], r.at[2]], [r.at[0] - 1, r.at[1], r.at[2]]),
+      way: bend(1.3, 3, [X + 34, WATER + 8, z], [X + 4, WATER + 6.5, z], [X - 14, WATER + 7, z], [X - 26, WATER + 7.5, z + (r.at[2] - z) * 0.4], [X - 20, r.at[1], r.at[2]], [r.at[0] - 1, r.at[1], r.at[2]]),
       open: { x: X, y: WATER + 6.5, z, w: 15, h: 9, side: 1, t: 1 },
       spots: [{ at: r.at, r: 2.4, t: 0.5, col: 'goal', text: 'The last ring', to: [-40, -60] }],
     };

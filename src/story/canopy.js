@@ -1155,14 +1155,13 @@ export const CANOPY = {
         S.wait = false;
         stock(S, 3);
         const r = S.first;
+        S.told = false;
         S.snd.music('pulse');
         S.place('Under the Canopy', 'Day twelve, 12:20. The woods behind our own line.');
         S.go(
           (function* () {
             yield 0.4;
-            S.say('uc.there');
-            S.say('uc.hear');
-            S.say('uc.three');
+            if (!S.told) S.say('uc.there'), S.say('uc.hear'), S.say('uc.three'); // or the clip has it
             yield S.said;
             yield 1.5;
             S.say('uc.shoot', { old: 6 });
@@ -1325,7 +1324,7 @@ export const CANOPY = {
         };
         G.threats.air.pace = 20;
         while (S.shook < 3) {
-          yield () => (!G.q.dead && G.flown > 1.4) || S.shook > 2;
+          yield () => (!G.q.dead && G.flown > 1.4 && !S.side) || S.shook > 2; // not while he is shown the first gap
           if (S.shook > 2) break;
           // the first comes up beside you, so that you see it. The others from behind
           if (!A.h) start(...(told ? [44, S.shook % 2 ? 14 : -14] : [-34, 22]));
