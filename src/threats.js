@@ -6,6 +6,7 @@ import { TYPES } from './units.js';
 import { ThreatFX } from './threatfx.js';
 import { ThreatSound } from './threatsnd.js';
 import { Air } from './airthreats.js';
+import { LEVEL, WEAPON, EYES, HEAT, RANGE, HEARD, GRACE } from './danger.js';
 // Everything that is fired at the drone. Nothing here is decided by dice: a round hurts only if it goes through the drone.
 //
 // You dodge the aim, not the bullet. A gun needs a firing solution: where the drone will be if it keeps its course. The first
@@ -19,34 +20,7 @@ import { Air } from './airthreats.js';
 const R = Math.random,
   rr = (a, b) => a + R() * (b - a),
   gauss = () => (R() + R() + R() + R() - 2) * 1.73; // standard deviation 1
-// The setting "Fiendens treffsikkerhet".
-// react: s before the first round. walk: s for the stream to close in. lose: m the drone must be off its course for the gun to
-// lose it. find: s to find it again. tight: spread of a settled stream, m per m. tok: aimed streams at once. rest: s between them.
-// spot: s from the first man pointing until anybody fires. climb: s up high before the missile. hp: hits before the drone is lost. The m.. values are for the missile, the h.. values for the hunter drone.
-const LEVEL = {
-  0.5: { react: 0.75, walk: [1.2, 1.7], lose: 1, find: [2.4, 4], tight: 0.0065, tok: 2, rest: 0.6, hp: 5, spot: 1.1, climb: 5, mturn: 0.85, mslow: 0.6, mgap: 26, hturn: 0.8, hgap: 70 },
-  1: { react: 0.35, walk: [0.75, 1.05], lose: 1.4, find: [1.8, 3], tight: 0.0036, tok: 3, rest: 0, hp: 4, spot: 0.45, climb: 2.5, mturn: 1, mslow: 0.5, mgap: 18, hturn: 1, hgap: 48 },
-  2: { react: 0.25, walk: [0.6, 0.85], lose: 1.6, find: [1.4, 2.4], tight: 0.0032, tok: 4, rest: 0, hp: 3, spot: 0.4, climb: 1.5, mturn: 1.2, mslow: 0.42, mgap: 12, hturn: 1.15, hgap: 34 },
-};
-LEVEL[0] = { ...LEVEL[1], never: true };
-// hurt: how many hits one of its rounds counts as. v: m/s. gap: s between rounds. n: rounds in an aimed stream. pause: s after it. belt: the pause can be heard.
-const WEAPON = {
-  rifle: { v: 640, gap: 0.1, n: 24, pause: [0.9, 1.6], r: 0.022 },
-  mg: { v: 700, gap: 0.075, n: 36, pause: [1.8, 2.6], r: 0.026, belt: 1, walk: 1.2 },
-  cannon: { v: 740, gap: 0.12, n: 21, pause: [1.5, 2.3], r: 0.034, belt: 1, walk: 1.2, hurt: 1.5 },
-};
-// height over the ground, and how far they notice you from there
-// How hot each mission is, on top of the setting: 1 is what LEVEL says, lower is calmer. Goes before the mission's own hit.
-// front is multiplied with its own level (Calm, Normal, Hard).
-const HEAT = { tur: 1, daggry: 1, front: 1, forest: 1, ruins: 1, convoy: 0.5, free: 0.8 };
-// People who attack on foot in a story: how much further than the mission says they fire at the drone, how many more of them do, for how long.
-export const FOOT = { far: 1.2, nerve: 0.1, burst: [2.4, 4.2] };
-// How far the soldiers there see and hear, as a factor on the mission's own range.
-const RANGE = { forest: 1.4, ruins: 1.7, convoy: 0.7 };
-const HEARD = 95; // m, how far away the motors give the drone away when nobody can see it, in fog
-const EYES = [[2, 0.75], [4, 0.82], [8, 1], [15, 1.3], [30, 1.8], [60, 2.2]];
 const HIT = 0.17, // a round closer than this plus the drone's own radius goes through it
-  GRACE = 0.34, // s between hits that count
   LOOK = 0.4, // s ahead, for judging whether the drone keeps its course
   ORANGE = [3.4, 0.95, 0.16],
   MOTORS = ['rr', 'fr', 'rl', 'fl']; // rear right, front right ... the lines dmg.rr and so on

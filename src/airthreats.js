@@ -1,4 +1,5 @@
 import { clamp } from './util.js';
+import { CLIMB } from './danger.js';
 // The two things that come after you through the air: a missile, and a hunter drone. Never more than one of each.
 const R = Math.random,
   rr = (a, b) => a + R() * (b - a),
@@ -6,7 +7,6 @@ const R = Math.random,
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   len = (a) => Math.hypot(a[0], a[1], a[2]),
   FLAME = [9, 6.4, 3.4],
-  CLIMB = 34, // m over the ground: above this for a while, and a missile comes
   FUSE = 1.6; // m from the drone where the missile goes off
 export class Air {
   constructor(T) {

@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { clamp, lerp, rng, Geo, matte } from '../util.js';
 import { Vehicle } from '../units.js';
-import { FOOT } from '../threats.js';
+import { FOOT } from '../danger.js';
 export const R = rng(4711),
   rr = (a, b) => a + R() * (b - a),
   pick = (l) => l[(R() * l.length) | 0];
