@@ -794,6 +794,7 @@ class Game {
       osdOn = 1,
       diag = (clamp(set.fov + X.fov, 90, 160) / 2) * DEG,
       curve = 1;
+    if (ui.cur) osdOn = 0; // behind a page only the picture, without the camera's text
     if (this.chase || this.obsOn) {
       mode = 2;
       diag = this.obsOn ? (this.story ? this.story.diag : 0.44) : 0.8;
@@ -869,7 +870,7 @@ class Game {
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
     $('#map').hidden = !(nav || (this.ops.fast && L && set.nav && !this.obsOn)); // stays put through a quick change of drone
     this.nav.draw(dt, nav ? this.bomb.targets(this.m.targets(this)) : null);
-    this.ops.draw(dt);
+    if (!ui.cur) this.ops.draw(dt);
     this.bomb.draw(dt);
   }
   loop(now) {

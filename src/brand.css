@@ -1,4 +1,4 @@
-/* The look "Static". Replaces the <style> in index.html and the two CSS strings in campaign.js and service.js.
+/* The look "Static", the only style sheet. build.mjs puts it in the page.
    How it is meant to be used, screen by screen: docs/static.md. Section names below are the same as there. */
 
 /* ---- 1. tokens ---- */
@@ -121,7 +121,7 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #load .logo { width: min(34rem, 80vw); }
 
 /* 4a. title and missions */
-#ui[data-at="menu"] { background: linear-gradient(90deg, rgba(22, 20, 29, 0.94) 0, rgba(22, 20, 29, 0.9) 56rem, rgba(22, 20, 29, 0.1) 76rem, transparent); }
+#ui[data-at="menu"] { background: linear-gradient(90deg, rgba(22, 20, 29, 0.95) 0, rgba(22, 20, 29, 0.93) 60rem, rgba(22, 20, 29, 0.1) 78rem, transparent); }
 #menu { width: min(62rem, 100%); }
 #menu > h1 { width: min(27rem, 100%); }
 #ui:has(#menu[data-page="title"]:not([hidden])) { background: linear-gradient(180deg, rgba(22, 20, 29, 0.55), transparent 32%), linear-gradient(90deg, rgba(22, 20, 29, 0.88), rgba(22, 20, 29, 0.62) 42%, transparent 66%); }
@@ -292,22 +292,12 @@ ol li { margin: 0.3rem 0; }
 /* ---- 8. sizes ---- */
 @media (min-width: 1000px) {
   #ui:is([data-at="brief"]:has(#brief.map), [data-at="debrief"]) { background: linear-gradient(90deg, rgba(22, 20, 29, 0.95) 0, rgba(22, 20, 29, 0.9) 58rem, rgba(22, 20, 29, 0.1) 80rem, transparent); }
-  :is(#brief.map, #debrief):not([hidden]) { width: min(68rem, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 25rem; column-gap: 2.4rem; align-content: start; }
-  :is(#brief, #debrief) > * { grid-column: 1; }
-  #debrief > h2 { grid-column: 1/3; }
+  #brief.map:not([hidden]) { width: min(68rem, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 25rem; column-gap: 2.4rem; align-content: start; }
+  #debrief:not([hidden]) { display: grid; align-content: start; } /* its two columns are made in report.js */
+  #brief > * { grid-column: 1; }
   #brief:has(#b-pic:not([hidden])) > #b-map { grid-row: 1 / span 14; }
   #brief.map > #b-pic { grid-column: 1; margin-right: 0; }
   #brief > #b-map { grid-column: 2; grid-row: 2 / span 14; align-self: start; max-width: none; }
-  #debrief > #d-map { grid-column: 2; grid-row: 3 / span 4; align-self: start; max-width: none; }
-  #debrief > #d-top { grid-column: 2; grid-row: 7; align-self: start; }
-  #debrief > #d-car { grid-column: 2; align-self: start; }
-  #debrief:has(#d-map:not([hidden])) > #d-car { grid-row: 8 / span 6; }
-  /* no map: what happened comes first, then the career */
-  #debrief:not(:has(#d-map:not([hidden]))) > #d-top { grid-row: 3 / span 4; }
-  #debrief:not(:has(#d-map:not([hidden]))) > #d-car { grid-row: 8 / span 6; }
-  #debrief:not(:has(#d-map:not([hidden]), #d-top:not([hidden]))) > #d-car { grid-row: 3 / span 6; border-top: 0; padding-top: 0; }
-  #debrief > #d-rows { grid-row: 4 / span 7; }
-  #debrief > .bar { grid-row: 15; }
   .sheet { margin-top: 0.6rem; }
   .sheet td { padding: 0.2rem 0; }
 }
@@ -326,20 +316,21 @@ ol li { margin: 0.3rem 0; }
   #d-rows div { padding: 0.24rem 0; }
   #settings .f { gap: 0.8rem; }
 }
+@media (max-height: 880px) {
+  #camp:has(details[open]) #c-free .row span { display: none; } /* room for the older ones */
+  #camp:has(details[open]) { gap: 0.45rem; }
+  #camp:has(details[open]) li button { padding-block: 0.25rem; }
+}
 @media (max-height: 760px) {
   html, body { font-size: 14px; }
   h2 { font-size: 1.8rem; }
   #menu > h1 { width: 17rem; }
   #camp .now b { font-size: 1.7rem; }
-  #camp:has(details[open]) #c-free .row span { display: none; } /* room for the older ones */
   #shop { gap: 0.3rem; padding-top: 1rem; padding-bottom: 0.6rem; }
   .sl { padding: 0.3rem 0 0.26rem; }
   .sl p { line-height: 1.22; }
   #service { gap: 0.55rem; padding-top: 1.1rem; padding-bottom: 0.8rem; }
   .sv dt, .sv dd, .sv ol li { padding: 0.12rem 0; }
-}
-@media (min-width: 1000px) and (max-height: 760px) {
-  #debrief > #d-map { max-width: 20.5rem; }
 }
 @media (max-width: 1000px) {
   .sv { grid-template-columns: 1fr; }

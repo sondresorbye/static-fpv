@@ -51,6 +51,7 @@ if __name__=='__main__':
         g.evaluate("G.pause()");g.click('#pause [data-go=settings]');g.click('#settings [data-go=radio]');key('Escape');key('Escape');ok('from the pause and back to it',g.evaluate("ui.cur+G.state")=='pausepause')
         g.click('#p-quit');ok('quit leads to the title',g.evaluate(WHERE)=='menu title');ok('the player keeps his own weather',g.evaluate("G.set.weather")=='summer')
         g.evaluate("G.start('free','five')");ok('and flies in it',g.evaluate("G.world.weatherId")=='summer');g.evaluate("G.toMenu()")
+        g.evaluate("G.start('free','five');for(let k=0;k<30;k++){G.input.poll();G.fly(1/60)}G.draw(.06)");o=g.evaluate("G.post.u.osdA.value");g.evaluate("G.pause();G.draw(.06)");o=[o,g.evaluate("G.post.u.osdA.value")];g.evaluate("G.resume();G.end(true,'')");g.wait_for_function("ui.cur==='debrief'");g.evaluate("G.draw(.06)");o.append(g.evaluate("G.post.u.osdA.value"));ok('no camera text behind the pause and the report',o==[1,0,0],o);g.evaluate("G.toMenu()")
         # the logo: slips by itself, the readings go with it, the picture behind does not
         ok('one camera, one place',g.evaluate("(()=>{const a=G.cam.position.toArray()+'';for(let i=0;i<90;i++)G.frameStep(.033);return a===G.cam.position.toArray()+''})()"))
         u=g.evaluate("[G.post.u.mode.value,G.post.u.burst?G.post.u.burst.value:'missing']");ok('analog, and no bursts of noise',u[0]==0 and u[1]==0,u)
