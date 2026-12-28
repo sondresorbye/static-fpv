@@ -13,7 +13,7 @@ export const F = {
   // blue-grey before sunrise. d: 3 / metres you can see. murk: how far they see you
   blue: { sun: [1, 0.8, 0.6], i: 0, sky: [0.62, 0.78, 1], h: 0.4, fog: [0.1, 0.13, 0.165], d: 0.035, mist: 1, exp: 1.25, murk: 62, wind: 0.8, turb: 0.1 },
   // smoke on top of the fog
-  white: { sky: [0.74, 0.85, 1], h: 0.5, fog: [0.19, 0.215, 0.24], d: 0.039, mist: 1, exp: 1.25, murk: 56 },
+  white: { sun: [0.62, 0.78, 1], i: 0.35, sky: [0.55, 0.74, 1.05], h: 0.42, fog: [0.105, 0.155, 0.235], d: 0.026, mist: 0.9, exp: 1.3, murk: 62 },
   grey: { sky: [0.78, 0.86, 1], h: 0.62, fog: [0.24, 0.255, 0.27], d: 0.034, exp: 1.25, murk: 64 },
   // the sun is up somewhere behind it
   glow: { sun: [1, 0.72, 0.44], i: 0.5, sky: [0.92, 0.88, 0.86], h: 0.75, fog: [0.5, 0.385, 0.275], d: 0.03, mist: 1, exp: 1.25, murk: 70, wind: 0.6 },
@@ -27,11 +27,11 @@ export const NUM = {
   bleed: [55, 42, 34],
   post: { walk: [0.9, 0.95, 1.3], over: 3.4, still: [5, 4, 2.4], late: [78, 68, 52], rush: [1.3, 1.65, 2.4], drones: [7, 5, 5] }, // how fast they come, and seconds beside him before it is over
   smoke: { inside: [6, 5, 4], line2: [6, 5, 4] }, // so many in the trench and it is lost
-  lights: { men: [50, 42, 36], push: [84, 72, 62], gun: [30, 36, 46], drones: [6, 4, 4] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
+  lights: { men: [50, 42, 36], push: [84, 72, 62], gun: [26, 32, 40], lit: [48, 74, 80], drones: [6, 4, 4] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
   crater: { time: [92, 78, 60], men: [3, 4, 5], drones: [7, 5, 5] }, // until the two in the crater are gone
   // need: the share of them he must measure in one run. How far to the side, how high and how slow still counts. clock: s. guns, men: how far they reach a drone. Short, because they stand in a row:
   // whoever fires along it hits his own
-  run: { need: [0.5, 0.7, 0.85], wide: [10, 8, 7], high: [8, 6, 5.5], slow: [11, 14, 16], clock: [85, 64, 54], creep: [0.4, 0.5, 0.6], guns: [34, 50, 64], men: [24, 34, 44], duck: [22, 16, 13], drones: [6, 4, 4] },
+  run: { need: [0.5, 0.7, 0.85], wide: [10, 8, 7], high: [8, 6, 5.5], slow: [11, 14, 16], clock: [85, 64, 54], creep: [0.4, 0.5, 0.6], guns: [34, 50, 64], men: [24, 34, 44], duck: [22, 16, 13], gunner: [30, 38, 46], drones: [6, 4, 4] },
   last: { speed: [2.5, 3, 3.5], gun: [48, 62, 85], drones: [6, 5, 4] }, // gun: metres it reaches a drone,
 };
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0);
@@ -373,10 +373,20 @@ const lamps = (S) => {
       L = v.d.size[2] / 2 + 0.1,
       f = S.G.cam.position,
       // brighter when they point at you, and not so bright up close that the car behind them is gone
-      k = clamp(dist(v, { x: f.x, z: f.z }) / 34, 0.3, 1) * clamp(((f.x - v.x) * s + (f.z - v.z) * c) / (dist(v, { x: f.x, z: f.z }) || 1), 0.12, 1) * (v.warm || 1),
-      w = v.sway || 0; // lamps that hang swing back and forth
+      k = clamp(dist(v, { x: f.x, z: f.z }) / 34, 0.3, 1) * clamp(((f.x - v.x) * s + (f.z - v.z) * c) / (dist(v, { x: f.x, z: f.z }) || 1), 0.12, 1) * (v.warm || 1) * (v.flick ? 0.62 + 0.22 * Math.sin(S.t * 13 + v.x) + 0.2 * Math.sin(S.t * 31) * Math.sin(S.t * 5) : 1),
+      w = v.sway || 0, // lamps that hang swing back and forth
+      j = v.jolt ? 0.13 * Math.sin(S.t * 11 + v.x) + 0.1 * Math.sin(S.t * 17.3) : 0; // an engine and bad ground shake them
+    if (S.beat.id === 'royken') {
+      // the beam in the fog, and a wide pale light behind everything that stands in front of it
+      const a = v.yaw + w * 1.3,
+        near = clamp((dist(v, { x: f.x, z: f.z }) - 8) / 34, 0.18, 1), // close by it is the car you should see, not the lamp
+        q = (0.25 + 0.75 * clamp(k, 0, 1)) * near,
+        T = v.flick ? [1, 0.55, 0.2] : [1, 0.97, 0.86];
+      if (!v.flick) for (const [d, z, l] of [[4, 1.5, 0.3], [7.5, 2.4, 0.2], [12, 3.5, 0.12]]) g.add(v.x + Math.sin(a) * (L + d), v.y + 1.1 - d * 0.045 + j * d * 0.32, v.z + Math.cos(a) * (L + d), z, T.map((c) => c * l * q), 0.35);
+      g.add(v.x, v.y + 2, v.z, 11, T.map((c) => c * 0.17 * near), 0.22);
+    }
     for (const e of [-0.85, 0.85]) {
-      g.add(v.x + s * (L + w * 1.6) + c * (e + w * 0.8), v.y + 1.25 + Math.abs(w) * 0.2, v.z + c * (L + w * 1.6) - s * (e + w * 0.8), 0.55, [7 * k, 6.4 * k * (v.warm ? 0.8 : 1), 4.6 * k * (v.warm ? 0.45 : 1)], 0.3);
+      g.add(v.x + s * (L + w * 1.6) + c * (e + w * 0.8), v.y + 1.25 + j + Math.abs(w) * 0.2, v.z + c * (L + w * 1.6) - s * (e + w * 0.8), 0.55, [7 * k, 6.4 * k * (v.warm ? 0.8 : 1), 4.6 * k * (v.warm ? 0.45 : 1)], 0.3);
       g.add(v.x + s * (L + 2) + c * e, v.y + 1.1, v.z + c * (L + 2) - s * e, 4.5, [0.4 * k * fog, 0.37 * k * fog, 0.28 * k * fog], 0.34);
     }
   }

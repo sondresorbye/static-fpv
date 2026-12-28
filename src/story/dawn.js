@@ -8,19 +8,24 @@ const hyp = Math.hypot,
   flat = (a, b) => hyp(a.x - b[0], a.z - b[2]);
 
 // ---- 2. lights in the fog ----
-// Five pairs of lamps, and engines under two of them. The same places and the same times every try.
-const POLES = [
-    [-62, 318, 0.35],
-    [97, 331, -0.3],
+// Five pairs of lamps, and engines under two of them. Which ones changes with every try, always in the same order, and the times never change.
+const EAST = [[84, 192], [86, 236], [92, 266], [89, 294], [82, 320], [74, 352]],
+  WEST = [[-74, 192], [-68, 240], [-46, 270], [-42, 293], [-34, 322], [-30, 352]],
+  MID = [[24, 192], [27, 250], [27, 292], [26, 326], [22, 352]],
+  P = { w: [-62, 318, 0.35], e: [97, 331, -0.3], m: [30, 304, 0.1], n: [-36, 300, 0.2] },
+  // men: the way of the lorry with men in it. push: the way of the empty one, and the carrier behind it
+  DEAL = [
+    { men: EAST, push: WEST, poles: [P.w, P.e], car: P.m },
+    { men: WEST, push: EAST, poles: [P.m, P.e], car: P.w },
+    { men: MID, push: EAST, poles: [P.w, P.n], car: P.e },
+    { men: EAST, push: MID, poles: [P.n, P.e], car: P.w },
   ],
-  CAR = [30, 304, 0.1],
+  FLARES = [11, 27, 43, 59], // s. The same every try
   // what stands between them. The ways of the two that drive go through the openings
   WRECKS = [
     ['lorry', -60, 297, 0.6], ['uaz', -24, 285, 0.4], ['ifv', -14, 311, 1.9], ['tank', 10, 325, 2.4], ['lorry', 46, 321, 1.1], ['ifv', 2, 268, 0.2],
     ['lorry', 50, 270, 2.8], ['uaz', 68, 312, 0.9], ['tank', 77, 291, 0.5], ['lorry', 101, 299, 1.7], ['ifv', 116, 343, 2.2], ['lorry', -76, 340, 1.3],
   ],
-  MEN = [[84, 192], [86, 236], [92, 266], [89, 294], [82, 320], [74, 352]], // the lorry with men in it
-  PUSH = [[-74, 192], [-68, 240], [-46, 270], [-42, 293], [-34, 322], [-30, 352]], // the empty one, and the carrier behind it
   AHEAD = 11.2; // m from the carrier to the truck it pushes
 // two lamps on a cross of sticks, with a counterweight. They swing, and that is how you know them from far away
 function poles(S, x, z, yaw) {
@@ -42,15 +47,15 @@ function poles(S, x, z, yaw) {
   s.prop({ name: 'Lamps', x, y: y + 1.2, z, r: 4, need: 0.4, hit: () => ((L.alive = false), m.forEach((q) => (q.visible = false)), s.dust(x, z, 8, 0.7), wrong(S)) });
   s.solid(x, y, z, 2.2, 1.6, 0.25, yaw);
   S.lamps.push(L);
-  return { kind: 'poles', u: L, r: 27 };
+  return { kind: 'poles', u: L, r: 21 };
 }
 // a car that burned last week, with a lantern hung in each lamp hole
 function lanterns(S, x, z, yaw) {
   const v = hulk(S.stage, 'uaz', x, z, yaw, 0),
-    L = { x, z, y: v.y - 0.25, yaw, alive: true, d: { size: [1.9, 1.9, 3.8] }, warm: 0.62, lone: true };
+    L = { x, z, y: v.y - 0.25, yaw, alive: true, d: { size: [1.9, 1.9, 3.8] }, warm: 0.62, flick: 1, lone: true };
   S.stage.prop({ name: 'Burnt-out car', x, y: v.y + 1, z, r: 4.2, need: 0.4, hit: () => ((L.alive = false), wrong(S)) });
   S.lamps.push(L);
-  return { kind: 'car', u: L, r: 25 };
+  return { kind: 'car', u: L, r: 20 };
 }
 const wrong = (S) => {
   S.wasted = (S.wasted || 0) + 1;
@@ -116,22 +121,35 @@ export const LIGHTS = {
     relay(S, 60, num(S, Q.drones));
     S.marks = [];
     S.sky.to(F.white, 5);
-    S.snd.music('low');
+    // the ear has to do half of it: nothing else is loud
+    S.snd.music('hush');
+    S.snd.ambience({ muffle: 0.25, wind: 0.2, birds: 0 });
     S.goal('');
+    const deal = DEAL[S.tries % DEAL.length],
+      MEN = deal.men,
+      PUSH = deal.push;
+    S.lit = 0;
     WRECKS.forEach(([t, x, z, a], i) => hulk(s, t, x, z, a, i % 5 === 1 ? 0.35 : 0));
-    const L = [poles(S, ...POLES[0]), lanterns(S, ...CAR), poles(S, ...POLES[1])],
+    const L = [poles(S, ...deal.poles[0]), lanterns(S, ...deal.car), poles(S, ...deal.poles[1])],
       // somebody lies beside the lamps and waits for whoever comes to look
       n = S.U.vehicle('nest', 103, 319, 1.0);
-    n.d = { ...n.d, range: num(S, Q.gun) };
+    n.d = { ...n.d };
     n.crew = S.U.man(103 - Math.sin(1) * 0.5, 319 - Math.cos(1) * 0.5, { nest: n });
-    for (const [x, z] of [[-67, 322], [-58, 313]]) guard(S, x, z, 0.9);
+    const watch = [[-67, 326], [-52, 311], [44, 330]].map(([x, z]) => guard(S, x, z, 0.9, () => reach()));
+    // in the dark they see him late. Under a flare they all do, and then only something solid helps
+    const reach = () => num(S, S.lit > 0 ? Q.lit : Q.gun);
+    s.moves.push(() => {
+      n.d.range = reach();
+      if (S.real) S.real[1].v.d.range = reach();
+      for (const r of S.real || []) for (const a of r.men) if (a.on) a.on.reach = reach();
+      return S.beat.id !== 'royken';
+    });
     // ---- the two that are real
     const R = [];
     const ride = (v, k, high) => {
       const a = s.man(v.x, v.z, {});
       if (high) a.ride(v, k % 2 ? 0.7 : -0.7, 1.62, -0.4 - ((k / 2) | 0) * 1.1, k < 2 ? 'aim' : 'kneel');
       else a.ride(v, k % 2 ? 0.62 : -0.62, 1.24, -0.2 - ((k / 2) | 0) * 1.35, k > 3 ? 'aim' : 'sit', k > 3 ? 0 : k % 2 ? -1.57 : 1.57);
-      a.on.reach = num(S, Q.gun);
       S.foes.push(a);
       return a;
     };
@@ -148,7 +166,9 @@ export const LIGHTS = {
     for (let k = 0; k < 5; k++) b.men.push(ride(b.v, k, true));
     S.lamps.push(a.v);
     b.v.dark = true;
-    b.v.d = { ...b.v.d, range: num(S, Q.gun) };
+    b.v.d = { ...b.v.d };
+    a.v.loud = b.v.loud = 2.2;
+    a.v.jolt = 1; // its lamps jump with the ground. Those of the empty one only slide along
     // nobody at the wheel: it goes where the carrier behind it pushes it
     const e = S.U.vehicle('lorry', ...PUSH[0], 0),
       ed = s.drive(e, PUSH, { sp: 0, bounce: 1.3, loose: true, acc: 9, dec: 9 }),
@@ -159,8 +179,8 @@ export const LIGHTS = {
     s.mesh(g, [0, 0, 0], { to: e.o });
     e.off = true; // no engine to hear
     S.lamps.push(e);
-    S.lights = L.concat({ kind: 'men', u: a.v, r: 27, real: a }, { kind: 'empty', u: e, r: 27 });
-    const dark = { kind: 'dark', u: b.v, r: 21, real: b };
+    S.lights = L.concat({ kind: 'men', u: a.v, r: 25, real: a }, { kind: 'empty', u: e, r: 22 });
+    const dark = { kind: 'dark', u: b.v, r: 20, real: b };
     S.real = R;
 
     // ---- what he has seen so far
@@ -194,16 +214,15 @@ export const LIGHTS = {
     };
     S.stick = 0;
     S.mark(
-      // what is known to be real first, then the nearest that nobody has looked at
-      () => near(G, [...S.lights, dark].filter((l) => l.real && l.known && l.u.alive), (l) => ({ u: l.u, label: l.kind === 'men' ? 'Troops' : 'Carrier' })) || near(G, S.lights.filter((l) => !l.known && l.u.alive), (l) => ({ u: l.u, label: '?', up: 2.2 })),
-      ...[...S.lights, dark].map((l) => () => l.u.alive && (l.known ? l.real && { u: l.u, side: 1 } : l !== dark && { u: l.u, side: 1, up: 2.2, label: '' })),
-      () => dark.told && !dark.known && b.v.alive && { u: b.v, side: 1, label: 'Engine' },
+      // where to look, until he is there. Then nothing but what he has found out himself
+      () => near(G, [...S.lights, dark].filter((l) => l.real && l.known && l.u.alive), (l) => ({ u: l.u, label: l.kind === 'men' ? 'Troops' : 'Carrier' })) || (!G.q.dead && flat({ x: 20, z: 302 }, G.q.p) > 92 && { x: 20, y: s.h(20, 302) + 2, z: 302, r: 60, label: 'The lights' }),
+      ...[...S.lights, dark].map((l) => () => l.real && l.known && l.u.alive && { u: l.u, side: 1 }),
     );
     S.go(
       (function* () {
         while (true) {
           yield 0.12;
-          for (const l of [...S.lights, dark]) if (!l.known && l.u.alive && seen(l) && (l.n = (l.n || 0) + 1) > 1) know(l);
+          for (const l of [...S.lights, dark]) if (!l.known && l.u.alive && seen(l) && (l.n = (l.n || 0) + 1) > 4) know(l);
         }
       })(),
     );
@@ -226,7 +245,7 @@ export const LIGHTS = {
             if (!dark.known) S.say('db.stillruns', { old: 5 });
             const x = b.v.x,
               z = b.v.z;
-            b.d.route([[x + 6, z + 9], [x + 6, z + 20], ...PUSH.filter((p) => p[1] > z + 30), ...(z > 318 ? [[-24, z + 34]] : [])]);
+            b.d.route([[x + 6, z + 9], [x + 6, z + 20], ...PUSH.filter((p) => p[1] > z + 30), ...(z > 318 ? [[x + 8, z + 34]] : [])]);
             S.snd.creak(x, 2, z);
           }
         }
@@ -236,13 +255,23 @@ export const LIGHTS = {
     const left = (r) => (r.v.alive ? Math.max(0, r.d.len - r.d.at) : 1e9),
       next = () => R.slice().sort((p, q) => left(p) - left(q))[0];
     S.G.obj = [['Find the two that are real', () => (left(next()) < 1e8 ? Math.ceil(left(next()) / 5) * 5 + ' m from the wire' : '')]];
+    const t0 = S.t;
     yield 0.5;
     S.say(lo(S, 'db.five'));
     if (!S.tries) S.say('db.three');
     S.go(
       (function* () {
-        yield 17;
-        if (R.some((r) => r.v.alive)) flare(S, 24, 262, { life: 9 });
+        for (const at of FLARES) {
+          yield () => S.t - t0 > at;
+          if (!R.some((r) => r.v.alive)) return;
+          // heard first, then one and a half second to get down behind something
+          flare(S, 22, 296, { life: 6 });
+          S.say(at === FLARES[0] ? 'db.flare1' : 'db.flare2', { now: 1 });
+          yield 1.8;
+          S.lit = 1;
+          yield 4.6;
+          S.lit = 0;
+        }
       })(),
     );
     while (R.some((r) => r.v.alive)) {
@@ -251,7 +280,7 @@ export const LIGHTS = {
         d = left(r);
       if (d < 42 && !r.warned) {
         r.warned = true;
-        S.say(lo(S, r.v.x > 20 ? 'db.nearright' : 'db.nearleft'), { old: 4 });
+        S.say(lo(S, r.v.x > 50 ? 'db.nearright' : r.v.x < 0 ? 'db.nearleft' : 'db.nearmid'), { old: 4 });
       }
       if (d < 0.6) {
         const v = r.v,
@@ -281,7 +310,7 @@ const near = (G, l, f) => {
 // a man who lies still until a drone comes near
 function guard(S, x, z, yaw, reach = 46) {
   const a = S.stage.man(x, z, { yaw });
-  a.idle = (dt, dr) => a.air(dt, dr, reach) || (a.m.pose = a.m.s = 'kneel');
+  a.idle = (dt, dr) => a.air(dt, dr, typeof reach === 'function' ? reach() : reach) || (a.m.pose = a.m.s = 'kneel');
   S.foes.push(a);
   return a;
 }
@@ -377,15 +406,29 @@ export const LINE = {
     for (const a of S.foes.filter((a) => a.alive)) a.stop().go(a.m.x, a.m.z - 45, 5).gone(), (a.idle = null);
     if (first) yield* silence(S);
     // ---- the line
-    const A = (S.line = []);
+    const A = (S.line = []),
+      GUN = (S.gunAt = [Math.round(N * 0.36), Math.round(N * 0.7)]);
     for (let i = 0; i < N; i++) {
       const x = X0 + i * STEP,
-        v = S.U.vehicle(WHO[i], x, front(x) + BEND[i], 0);
+        v = S.U.vehicle(GUN.includes(i) ? 'lorry' : WHO[i], x, front(x) + BEND[i], 0);
       v.off = true;
       v.d = { ...v.d, range: num(S, Q.guns) * (v.type === 'tank' ? 1.15 : 1) };
       v.i = i;
       A.push(v);
     }
+    // Two who do not lie down. The first stands behind the cab and has everything in front of the lorry, the second has everything behind his.
+    // So he has to change side, between two of them, in the middle of the run
+    S.gunners = GUN.map((i, k) => {
+      const v = A[i],
+        a = s.man(v.x, v.z, {}),
+        air = a.air.bind(a),
+        side = k ? -1 : 1;
+      a.ride(v, 0.2, 1.95, k ? -2.4 : 0.6, 'aim', k ? Math.PI : 0);
+      a.on.reach = num(S, Q.gunner);
+      a.air = (dt, dr) => awake && (dr.p[2] - v.z) * side > 0.4 && air(dt, dr, num(S, Q.gunner));
+      S.foes.push(a);
+      return { i, side, v, a };
+    });
     const men = [];
     for (let i = 0; i < 20; i++) {
       const x = X0 + 11 + (i / 19) * STEP * (N - 1.2) + rr(-3, 3),
@@ -396,16 +439,13 @@ export const LINE = {
     }
     S.see = 190;
     if (first) {
-      S.sky.to(F.lift, 6);
-      yield 0.8;
-      overlook(S, A, 8.6, (t) => (t - 4.4) / 3.4);
-      yield 1.8;
-      S.snd.ambience({ birds: 0.25 });
-      S.snd.swell(4.4, 41);
-      yield 1.8;
+      S.sky.to(F.lift, 2.6);
+      yield 0.5;
+      overlook(S, A, 3.9, (t) => (t - 1.1) / 2.6);
+      S.snd.swell(1.4, 41);
+      yield 1.3;
       S.snd.ambience({ birds: 0 });
       S.note('the line');
-      yield 1;
     } else {
       S.sky.now = { ...S.sky.now, ...F.lift, d: 0.006 };
       S.sky.to(F.lift, 3);
@@ -417,15 +457,13 @@ export const LINE = {
     for (const v of A) {
       (v.off = false), (v.rev = 0.9);
       G.fx.emit(v.x, v.y + 1.8, v.z - 3, 0, 2, -1, 0.6, 3, 2.4, [0.05, 0.05, 0.05], [0.2, 0.19, 0.18], 0.6, { drag: 1 });
-      if (first) yield 0.16;
+      if (first) yield 0.12;
     }
     if (first) {
-      S.say('db.count.n' + S.need, { gap: 0.9 });
-      S.say('db.colver', { gap: 0.4 });
-      yield 2;
+      S.say('db.count.n' + S.need, { now: 1 });
+      yield () => !S.view;
       S.say('db.battery1');
       S.say('db.along');
-      yield [() => S.talk <= 0 && S.q.length < 2, 9];
     } else S.say('db.along2', { old: 3 });
     S.hush = false;
     S.cease = false;
@@ -451,6 +489,7 @@ export const LINE = {
       t0 = S.t,
       left = () => Math.max(0, T - (S.t - t0)),
       side = {}; // which side of each of them the drone was on a moment ago
+    let warned = -1;
     let run = null, // the one that is going on: {got, last, dir}
       best = new Set(),
       fire = false,
@@ -470,12 +509,13 @@ export const LINE = {
         S.runs++;
         if (n > best.size) best = run.got;
         run = null;
+        warned = -1;
         if (best.size === A.length) return void (fire = true);
         if (n >= need) S.say('db.enough', { now: 1 });
         else if (n > 1) S.say('db.notenough', { now: 1 });
       };
     G.obj = [
-      ['Measure the line in one run', () => `${has().size} of ${need}`],
+      ['Measure the line in one run', () => `${has().size} of ${N}<br>${has().size < need ? need + ' are enough to fire' : 'Enough. More is better'}`],
       ['The battery moves in', () => left().toFixed(0) + ' s'],
     ];
     S.mark(
@@ -502,6 +542,11 @@ export const LINE = {
         // nobody left to fly, and enough on paper
         if (G.left < 1 && best.size >= need) fire = true;
       } else {
+        // the two that do not lie down, said in time to change side
+        for (const g of S.gunners) {
+          const e = (g.v.x - p[0]) * (run ? run.dir : 1);
+          if (g.a.alive && run && warned !== g.i && e > 12 && e < 48) (warned = g.i), S.say(g.side > 0 ? 'db.gunfront' : 'db.gunback', { now: 1, stay: 0.9, gap: 0 });
+        }
         for (const v of A) {
           const e = p[0] - v.x,
             was = side[v.i];
@@ -560,16 +605,13 @@ function* silence(S) {
   S.snd.music('hush');
   S.sky.to(F.glow, 6);
   S.snd.ambience({ wind: 0.12, birds: 0 });
-  yield 1.6;
-  S.snd.ambience({ birds: 0.5 });
+  yield 0.8;
+  S.snd.ambience({ birds: 0.8 });
   S.note('bird');
   S.say('db.stop');
-  S.say('db.listen', { gap: 1.3 });
-  yield S.said;
-  S.snd.ambience({ birds: 1 });
-  S.say('db.birds.n' + clamp(S.sq.men.length, 1, 9), { gap: 0.8 });
-  yield S.said;
-  S.say('db.sun'); // and the answer comes by itself
+  S.say('db.listen', { gap: 0.5 });
+  yield [S.said, 4];
+  yield 0.3;
 }
 // The salvo walks down the line, from the end he began at, on those she has measured
 function* barrage(S, A, best) {
@@ -586,8 +628,8 @@ function* barrage(S, A, best) {
   yield 2.6;
   for (let i = 0; i < 5; i++) S.snd.tone(A[0].x + i * 60, 60, front(0) - 40, 1500 - i * 130, 380, 1.5, 0.5, 'sine', 0, 160);
   yield 0.7;
-  const roll = A.reduce((t, v) => t + (best.has(v.i) ? 0.35 : 0.12), 0);
-  overlook(S, A, 0.55 + roll + 2.2, (t) => (t - 0.55) / roll, { shake: 0.1 });
+  const roll = A.reduce((t, v) => t + (best.has(v.i) ? 0.22 : 0.08), 0);
+  overlook(S, A, 0.55 + roll + 1.1, (t) => (t - 0.55) / roll, { shake: 0.1 });
   yield 0.55;
   for (const v of A) {
     const hit = best.has(v.i),
@@ -602,10 +644,10 @@ function* barrage(S, A, best) {
       G.ops.tally(r, e, 'arty');
       S.stage.dust(x, z, 6, 1.6, [0.3, 0.25, 0.19]);
       if (on) S.stage.fireball(x, e[1] + 1, z, 1.2);
-      yield 0.11;
+      yield 0.06;
     }
   }
-  yield 1.6;
+  yield 1.3;
   S.sky.to({ d: 0.0065, murk: 150 }, 4);
   S.see = 120;
   // those she did not get shoot back

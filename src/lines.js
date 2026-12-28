@@ -248,10 +248,13 @@ for (const [w, by, how] of [['j', 'joss', 'whispers, back in the trench, listeni
     ['db.oneleft.' + w, 'One engine left.', how],
     ['db.noengine.' + w, 'No engines.', how + '. Lets the breath go'],
     ['db.nearright.' + w, 'One of them is close. On the right.', how + ', faster'],
+    ['db.nearmid.' + w, 'One of them is close. Straight in front.', how + ', faster'],
     ['db.nearleft.' + w, 'One of them is close. On the left.', how + ', faster'],
   ]);
 add('odell', 'Daybreak. She sees what the drone sees. Lights in the fog, and most of them are bait.', [
   ['db.three', 'Then three of them are nothing. Go in and look, Magpie.', 'works it out while she talks'],
+  ['db.flare1', 'Flare. Get down behind something, Magpie.', 'fast, sharp. In two seconds they can all see the drone'],
+  ['db.flare2', 'Flare. Down.', 'fast'],
   ['db.poles', 'Two lamps on a stick. Leave it.', 'dry'],
   ['db.poles2', 'Another stick.', 'dry, already looking at the next one'],
   ['db.lanterns', 'That car burned last week. Somebody hung lanterns in it.', 'a little impressed, against her will'],
@@ -266,6 +269,8 @@ add('odell', 'Daybreak. She sees what the drone sees. Lights in the fog, and mos
 add('odell', 'Daybreak. The fog has lifted. She measures the enemy line from the picture of a drone that flies along it, very low, under fire.', [
   ['db.along', "It's too long for one point. I have to measure it. Fly along it, Magpie. Low, close, end to end. I'll count.", 'a surveyor at work. The last three words are a promise'],
   ['db.along2', 'Same line. End to end. Go.', 'short'],
+  ['db.gunfront', 'Gunner. Pass behind that one.', 'clipped, breaks into her own counting', { ctx: 'A gunner stands on the next truck and covers everything in front of it.' }],
+  ['db.gunback', 'Gunner on the back. Pass in front.', 'clipped, breaks into her own counting'],
   ['db.high', 'Too high.', 'clipped, in the middle of counting'],
   ['db.wide', 'Too wide.', 'clipped, in the middle of counting'],
   ['db.slow', 'Too slow.', 'clipped, in the middle of counting'],
