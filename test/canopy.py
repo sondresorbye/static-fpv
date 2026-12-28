@@ -35,14 +35,13 @@ BIKE=r"""window.ride=(n,dt,mode)=>{ // the whole way with a drone on his tail, t
  delete G.lose;c.swerves=S.log.filter(x=>x[2]==='swerves').length;c.brakes=S.log.filter(x=>x[2]==='brakes').length;
  return {end:r?Math.round(r.at)+' of '+Math.round(r.len):'',t:+t.toFixed(0),c,m:Object.fromEntries(Object.entries(m).map(([k,v])=>[k,[+v[0].toFixed(2),v[1]]]))}};0"""
 # Loses drone after drone at different moments and looks at where the next one starts: [distance to the target, open way ahead]
-START=r"""window.starts=(beat)=>{const S=G.story,out=[];const q=G.q;let last=null,sp=-1;const seen=[];
- G.bus.on('spawn',()=>sp=G.sent);
+START=r"""window.starts=(beat)=>{const S=G.story;const q=G.q;let last=null;const seen=[];
  const T=()=>{const r=S.r||S.first;return beat==='hunter'?G.world.ways&&S.def.gaps[0]:r.v};
  for(let i=0;i<60*70&&G.state==='fly'&&!S.failed;i++){G.left=5;G.ops.launch.hold=0;
-  if(!q.dead&&G.flown>0&&sp===G.sent){sp=-1;const l=G.ops.launch.from,t=T(),r=S.r;seen.push({t:+S.t.toFixed(0),d:+Math.hypot(l.x-t.x,l.z-t.z).toFixed(0),at:r?+(r.at).toFixed(0):0,sit:r?!!r.sit:false,free:free(l),n:S.shook,row:S.row?S.row.passed:0,h:G.threats.air.h?1:0})}
-  if(!q.dead&&G.flown>0){q.p=[...(window.hang||(hang=[]),[G.ops.launch.from.x,G.ops.launch.from.y+.5,G.ops.launch.from.z])];q.v=[0,0,0];q.w=[0,0,0]}
+  if(!q.dead&&G.flown>.05&&last!==G.ops.launch.from){const l=last=G.ops.launch.from,t=T(),r=S.r;seen.push({t:+S.t.toFixed(0),d:+Math.hypot(l.x-t.x,l.z-t.z).toFixed(0),at:r?+(r.at).toFixed(0):0,sit:r?!!r.sit:false,free:free(l),n:S.shook,row:S.row?S.row.passed:0,h:G.threats.air.h?1:0})}
+  if(!q.dead&&last){q.p=[last.x,last.y+.5,last.z];q.v=[0,2,0];q.w=[0,0,0]}
   if(!q.dead&&G.flown>3.4){if(beat==='hunter'&&S.row&&seen.length%3){const n=seen.length%3;for(let k=0;k<n;k++){S.row.through(S.row.list[k],0);for(let j=0;j<20;j++)G.fly(1/60)}seen.push('through '+S.shook)}
-   G.lose('crash')}
+   G.lose('hit')}
   G.fly(1/60)}
  return seen};
 window.free=(l)=>{let n=0;for(let s=0;s<40;s+=.5){const p=[l.x-Math.sin(l.yaw)*s,0,l.z-Math.cos(l.yaw)*s];p[1]=G.world.height(p[0],p[2])+(l.y-G.world.height(l.x,l.z));if(G.world.collide(p,[0,0,0],.25))return s}return 40};0"""
@@ -81,6 +80,6 @@ if __name__=='__main__':
         if 'start' in a:
             for bt in ('road','still','hunter','bridge'):
                 g.evaluate(START);g.evaluate(FROM(bt));r=g.evaluate(f"starts('{bt}')");l=[x for x in r if type(x) is dict];first=l[0]['d']
-                near=[x for x in l if not (x['sit'] and bt=='bridge') and x['d']<first-6]
+                near=[x for x in l if not (x['sit'] and bt=='bridge') and x['d']<first*.87] # as the crow flies: the way bends
                 ok('starts '+bt,len(l)>2 and not near and all(x['row']==0 and (bt!='hunter' or not x['n']) for x in l) and all(x['free']>14 for x in l),f"first {first} m, then {[x['d'] for x in l[1:]]} | {r}")
         b.close()

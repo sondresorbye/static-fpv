@@ -862,25 +862,33 @@ function pounce(S) {
 }
 // ---- the chase ----
 const joss = (S) => S.mem.alive('lo', 'kroner');
-// The next drone comes in behind him, along the way he rides, where it is straight enough to get started.
+// The next drone comes in behind him, along the way he rides, where it is straight enough to get started. Never closer than the first
+// one of this part did: a lost drone must not be a short cut.
 function behind(S, r, gap) {
+  let D = 0;
   return () => {
-    const g = gap(S.lostNow || 0),
-      a = clamp(r.at - g, 3, r.len - 90);
-    let b = null,
+    const g = Math.max(D, gap(S.lostNow || 0)),
+      a = Math.min(r.at - g, r.len - 90),
+      dir = (s) => r.dir(Math.max(1, s));
+    let b = a,
       bc = 1e9;
-    for (let s = Math.max(3, a - 16); s <= a + 8; s += 4) {
+    for (let s = a; s >= a - 20; s -= 4) {
       let k = 0;
-      for (const e of [8, 16, 26]) k += Math.abs(wrap(r.dir(s + e) - r.dir(s)));
-      k += Math.abs(s - a) * 0.012;
+      for (const e of [8, 16, 26]) k += Math.abs(wrap(dir(s + e) - dir(s)));
+      k += (a - s) * 0.012;
       if (k < bc) (bc = k), (b = s);
     }
-    r.c.getPointAt(b / r.len, V);
-    const x = V.x,
-      z = V.z,
-      p = r.c.getPointAt(Math.min(1, (b + 16) / r.len), V),
-      yaw = Math.atan2(x - p.x, z - p.z);
-    return { x, z, yaw, v: 16, h: 2.3 };
+    D ||= r.at - b;
+    // the way goes on straight back from where it begins
+    const pt = (s) => {
+        const o = Math.min(0, s),
+          w = dir(0), // before the point: it uses V too
+          p = r.c.getPointAt(clamp(s / r.len, 0, 1), V);
+        return [p.x + Math.sin(w) * o, p.z + Math.cos(w) * o];
+      },
+      [x, z] = pt(b),
+      p = pt(b + 16);
+    return { x, z, yaw: Math.atan2(x - p[0], z - p[1]), v: 16, h: 2.3 };
   };
 }
 // The same place on the road, for a rider who is somewhere between the trunks beside it: what a drone on the road is measured by
@@ -1104,7 +1112,7 @@ function* chase(S, r, o) {
   S.r = r;
   S.live = true;
   S.lostNow = 0;
-  S.launch = o.launch || behind(S, r, (n) => (n ? 40 + 9 * Math.min(4, n) : o.first || 50));
+  S.launch = o.launch;
   S.G.obj = [['Stop him before the edge of the wood', () => (r.sit ? '' : Math.round(r.left) + ' m')]];
   const end = WAYS[o.way].line.at(-15);
   S.mark({ u: r.v, up: 2.2, label: 'Rider ' + r.n }, () => r.left < 330 && { x: end[0], y: G.world.height(...end) + 5, z: end[1], label: 'Edge of the wood', side: 1 });
@@ -1290,7 +1298,7 @@ export const CANOPY = {
           })(),
         );
         const p = onRoad(r);
-        yield* chase(S, r, { way: 'road', launch: behind(S, p, (n) => (n ? 44 : 50)) });
+        yield* chase(S, r, { way: 'road', launch: behind(S, p, () => 50) });
         S.marks = [];
         S.goal('');
         S.snd.music('low');
@@ -1321,7 +1329,7 @@ export const CANOPY = {
         S.live = true;
         r.m.back = 0.6;
         const slow = behind(S, r, () => 150);
-        S.launch = () => ({ ...slow(), v: 11 });
+        S.launch = () => ({ ...slow(), v: r.sit ? 11 : 16 });
         S.heard = 0;
         S.G.obj = [['Find him without being heard. Fly slowly', () => (S.heard > 0.99 ? '' : 'he hears you: ' + Math.round(S.heard * 100) + ' %')]];
         relay(S);
@@ -1362,7 +1370,7 @@ export const CANOPY = {
           S.snd.ambience({ birds: 0.2 });
           S.sky.to(F.wood, 6);
         }
-        yield* chase(S, r, { way: 'path', first: 34, mid: [FORD.s - 72, () => S.say('uc.brook', { old: 3 })] });
+        yield* chase(S, r, { way: 'path', launch: S.launch, mid: [FORD.s - 72, () => S.say('uc.brook', { old: 3 })] });
         S.marks = [];
         S.goal('');
         S.snd.music('low');
@@ -1392,10 +1400,11 @@ export const CANOPY = {
         S.sky.to(F.hunted, 4);
         S.goal('');
         S.shook = 0;
-        // a new drone starts on the path, with room to line up for the gap that is next
+        // Every drone starts here and has all three gaps before it. A gap is not a checkpoint
+        const RUN = GAPS[0].s - 62;
         S.launch = () => {
-          const l = onPath(GAPS[Math.min(2, S.shook)].s - (S.shook ? 88 : 112)),
-            m = onPath(GAPS[Math.min(2, S.shook)].s - (S.shook ? 70 : 94));
+          const l = onPath(RUN),
+            m = onPath(RUN + 18);
           return { x: l.x, z: l.z, yaw: Math.atan2(l.x - m.x, l.z - m.z), v: 14, h: 2.2 };
         };
         relay(S);
@@ -1405,20 +1414,27 @@ export const CANOPY = {
         G.obj = [['Go through the gaps. It cannot follow', () => `<br>Gaps ${S.shook} of 3`]];
         const row = (S.row = S.gaps(
           GAPS.map((k) => ({ id: k.id, x: k.x, y: k.y + k.h / 2, z: k.z, yaw: k.yaw + Math.PI, w: k.w, h: k.h, name: 'Gap' })),
-          { keep: true, line: '', start: S.launch, deny: { by: () => {} }, miss: (g, L) => fail(S, 'gap', { ...wreckCam(S, L), say: 'uc.around' }) },
+          { line: '', deny: { by: () => {} }, miss: (g, L) => fail(S, 'gap', { ...wreckCam(S, L), say: 'uc.around' }) },
         ));
         let died = 0,
-          told = 0;
+          told = 0,
+          best = 0;
         S.go(
           (function* () {
             while (S.shook < 3) {
-              yield () => row.passed > S.shook;
+              yield () => row.passed !== S.shook;
+              if (row.passed < S.shook) {
+                S.shook = 0; // the drone is gone: from the start again
+                continue;
+              }
               const k = GAPS[S.shook++];
               S.note('gap ' + k.id);
               S.snd.whoosh?.(0, 0.5);
               // the one behind you does not get through
               const h = A.h;
               if (h && h.d < 60 && !h.led) S.go(into(S, h, k), true);
+              if (S.shook <= best) continue;
+              best = S.shook;
               if (S.shook === 1) S.say('uc.wide', { old: 3 });
               if (S.shook === 2) S.say('uc.last', { old: 3 });
             }
@@ -1436,7 +1452,7 @@ export const CANOPY = {
           yield () => (!G.q.dead && G.flown > 1.4) || S.shook > 2;
           if (S.shook > 2) break;
           // the first comes up beside you, so that you see it. The others from behind
-          if (!A.h) start(...(told ? [44, S.shook % 2 ? 14 : -14] : [-34, 22]));
+          if (!A.h) start(...(told ? [44, died % 2 ? 14 : -14] : [-34, 22]));
           if (!told) (told = 1), S.say(['uc.barn', 'uc.gap']);
           yield () => G.q.dead || !A.h || S.shook > 2;
           if (S.failing) yield () => false;
@@ -1475,8 +1491,8 @@ export const CANOPY = {
         const r = new Rider(S, 3, WAYS.ride, { at: 60, sp: 0, sit: true, off: true, top: 16.5, grip: 10.5, swerve: 2.6, brakes: 0.6, rest: [0.6, 1], warn: 0.34, floor: S.floor });
         // He has not started yet. There is time to choose: the bridge, the gun, or a place on the other side.
         const early = behind({ lostNow: 0 }, { ...r, at: 168, len: r.len, c: r.c, dir: (s) => r.dir(s) }, () => 0),
-          late = behind(S, r, () => 58);
-        S.launch = () => (r.at < 150 ? early() : late());
+          late = behind(S, r, () => 108); // as far from him as the first one was
+        S.launch = () => (r.sit ? early() : late());
         S.r = r;
         S.live = true;
         const T0 = S.t,
