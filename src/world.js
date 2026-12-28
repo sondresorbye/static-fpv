@@ -1335,7 +1335,7 @@ export class World {
   }
 }
 // Does the segment p + t*d, 0 < t < 1, pass through the box? Thin posts do not count as cover.
-function cuts(c, ax, ay, az, dx, dy, dz) {
+export function cuts(c, ax, ay, az, dx, dy, dz) {
   let a = 0,
     b = 1;
   if (dy) {

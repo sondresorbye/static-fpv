@@ -673,7 +673,8 @@ export class Units {
     return null;
   }
   // Payload detonation. Damage falls off with distance, and rear and roof hits count for more.
-  blast(p, dir, direct, k = 1) {
+  // o.reach(man): how far away he is still hit. o.hurt(vehicle): factor on the damage.
+  blast(p, dir, direct, k = 1, o = {}) {
     const res = { kills: [], hurt: null, men: 0, own: 0 };
     this.fx.blast(p[0], p[1], p[2], 1.05 * Math.sqrt(k));
     this.soldiers.blast(p);
@@ -691,12 +692,13 @@ export class Units {
       let n = (direct && direct.u === u ? 72 : 46 * (1 - d / 4.5)) * k;
       const zone = lz < -u.box.hz * 0.55 ? 'bakfra' : p[1] > u.box.y1 - 0.5 || dir[1] < -0.75 ? 'ovenfra' : lz > u.box.hz * 0.6 ? 'forfra' : 'siden';
       n *= { bakfra: 1.55, ovenfra: 1.4, siden: 1, forfra: 0.75 }[zone];
-      if (u.damage(n, p)) res.kills.push(u);
+      if (o.hurt) n *= o.hurt(u);
+      if (n > 0 && u.damage(n, p)) res.kills.push(u);
       else if (direct && direct.u === u) res.hurt = u;
       if (direct && direct.u === u) res.zone = zone;
     }
     for (const m of this.men)
-      if (m.alive && !m.gone && Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < 6 && !this.covered(m, p)) {
+      if (m.alive && !m.gone && Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < (o.reach ? o.reach(m) : 6) && !this.covered(m, p)) {
         m.alive = false;
         if (m.own) res.own++;
         else {

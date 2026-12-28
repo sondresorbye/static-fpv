@@ -10,6 +10,8 @@ import { Post, Osd } from './post.js';
 import { MISSIONS } from './missions.js';
 import { Nav, briefMap } from './nav.js';
 import { Uav } from './uav.js';
+import { Bus } from './bus.js';
+import { Bomber, BOMBERS, CHOICE } from './bomber.js';
 import { clamp, lerp, rng, Geo, matte } from './util.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
@@ -28,6 +30,7 @@ const DEF = {
   fov: 140,
   tiltfive: 28,
   tiltseven: 22,
+  tiltbomber: 12,
   danger: 1,
   nav: 1,
   noise: 1,
@@ -40,7 +43,8 @@ const set = Object.assign({}, DEF, store.get('set') || {});
 if (set.look !== 4) Object.assign(set, { look: 4, weather: 'summer', season: 'summer' }); // the summer look replaced the grey one
 const saveSet = () => store.set('set', set);
 const RK = ['r', 'p', 'y', 't']; // sticks glide between frames
-const cfg = (f) => (f === 'strike' ? 'five' : f); // both 5" drones share rates and camera angle
+const cfg = (f) => (f === 'strike' ? 'five' : f), // both 5" drones share rates and camera angle
+  rate = (f) => (f === 'seven' ? 'seven' : 'five'); // the grenade drone borrows the 5" rates
 const AIM = { 0: 0, 0.5: 0.06, 1: 1, 2: 2.8 }; // the setting for enemy accuracy -> hit chance
 const FATAL = [0, 0.3, 0.6, 1], // the first hit only damages, the fourth always brings the drone down
   FATALHI = [0.25, 0.5, 0.8, 1]; // same, on the highest setting
@@ -59,6 +63,7 @@ class Game {
   constructor() {
     this.set = set;
     this.input = new Input();
+    this.bus = new Bus();
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
     this.state = 'menu';
@@ -106,6 +111,7 @@ class Game {
     this.uav = new Uav(this);
     this.view = { diag: 1.2, curve: 1 };
     this.rig();
+    this.bomb = new Bomber(this);
     this.input.onlost = () => {
       if (this.state === 'fly') {
         this.pause();
@@ -202,9 +208,11 @@ class Game {
     this.sent = 0;
     this.t = 0;
     this.result = null;
-    this.frame = m.frame || frame || 'five';
+    this.frame = frame === 'bomber' && (m.bomber || m.pick) ? frame : m.frame || frame || 'five';
+    if (this.frame === 'bomber' && !m.pick && m.frame !== 'bomber') this.left = m.bombers || BOMBERS;
     m.setup(this);
     this.base = m.base;
+    this.bomb.start();
     this.log(m.pick ? 'Klar for start.' : 'Følg pilen til målet.');
     this.spawn();
     this.uav.start();
@@ -219,7 +227,7 @@ class Game {
   spawn() {
     const b = this.base;
     this.q.setFrame(this.frame);
-    this.q.rates = set.rates[cfg(this.frame)];
+    this.q.rates = set.rates[rate(this.frame)];
     this.q.reset(b.x, this.world.height(b.x, b.z) + 0.04, b.z, b.yaw);
     this.left--;
     this.sent++;
@@ -239,8 +247,9 @@ class Game {
     this.beepT = 0;
     this.rc = { r: 0, p: 0, y: 0, t: 0, mode: 'acro' };
     this.rcOld = null;
-    this.q.hover = { five: 0.16, strike: 0.18, seven: 0.26 }[this.frame];
+    this.q.hover = { five: 0.16, strike: 0.18, seven: 0.26, bomber: 0.23 }[this.frame];
     this.q.vi = 0;
+    this.bomb.spawn();
   }
   log(s) {
     this.msgs.push({ s, t: 7 });
@@ -323,7 +332,7 @@ class Game {
     this.state = 'end';
     this.snd.quiet();
     this.snd.beep(win ? 880 : 300, 0.12, 0.12, win ? 3 : 1);
-    const s = win ? Math.round(this.score + Math.max(0, 600 - this.t) + Math.max(0, this.left) * 80) : this.score,
+    const s = win ? Math.round(this.score + Math.max(0, 600 - this.t) + Math.max(0, this.left) * (this.frame === 'bomber' ? 300 : 80)) : this.score,
       b = store.get('best.' + this.mid);
     if (win && (!b || s > b)) store.set('best.' + this.mid, s);
     this.final = s;
@@ -347,6 +356,7 @@ class Game {
     this.state = 'menu';
     this.snd.quiet();
     this.units.clear();
+    this.bomb.clear();
     this.uav.stop();
     $('#hud').hidden = true;
     ui.show('menu');
@@ -450,6 +460,7 @@ class Game {
       ok = far > 25;
     this.loadLive = !!q.f.payload && ok && (c.load === null ? far > 40 : c.load);
     this.loadSw = c.load;
+    this.dropSw = c.drop;
     if (this.link.failsafe) {
       this.rc = { r: 0, p: 0, y: 0, t: 0, mode: 'acro' };
       if (q.armed && !q.dead) {
@@ -591,12 +602,14 @@ class Game {
       this.crackT = 0.12;
     }
     this.units.near = 0;
+    this.bomb.update(dt);
     if (this.m.tick && this.state === 'fly') this.m.tick(this, dt);
     this.uav.update(dt);
     if (this.m.ceiling && !q.dead) this.ceiling(dt);
     if (this.m.scan && !q.dead) this.scan(dt);
     if (this.m.pick) this.gates();
     this.camera(dt);
+    this.bomb.camera();
     this.snd.drone(q, this.link, !q.dead && !this.obsOn);
     if (this.state !== 'fly') return;
     const r = this.m.check && this.m.check(this);
@@ -818,6 +831,7 @@ class Game {
             1,
           ]);
         if (q.f.payload && q.armed) W.push([this.loadLive ? 'LAST SKARP' : 'LAST SIKRET', 0]);
+        this.bomb.warn(W);
         if (cell < 3.42) W.push(['LANDE NÅ', 1]);
         else if (cell < 3.55) W.push(['LAVT BATTERI', 1]);
         if (this.link.jam > 6) W.push(['JAMMING', 1]);
@@ -849,7 +863,8 @@ class Game {
     this.cam.updateMatrixWorld();
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
     $('#map').hidden = !nav;
-    this.nav.draw(dt, nav ? this.m.targets(this) : null);
+    this.nav.draw(dt, nav ? this.bomb.targets(this.m.targets(this)) : null);
+    this.bomb.draw(dt);
   }
   loop(now) {
     requestAnimationFrame((t) => this.loop(t));
@@ -947,7 +962,8 @@ const ui = {
     $('#b-name').textContent = m.name;
     $('#b-text').textContent = m.brief;
     $('#b-pick').hidden = !m.pick;
-    $('#b-info').textContent = m.pick ? '' : `Drone: ${FRAMES[m.frame].name}. Antall: ${m.drones === Infinity ? 'ubegrenset' : m.drones}.${m.tilt ? ` Kameravinkelen er høyst ${m.tilt}° her, så du ser fremover innendørs.` : ''}`;
+    this.alt(m);
+    $('#b-info').textContent = m.pick || m.bomber ? '' : `Drone: ${FRAMES[m.frame].name}. Antall: ${m.drones === Infinity ? 'ubegrenset' : m.drones}.${m.tilt ? ` Kameravinkelen er høyst ${m.tilt}° her, så du ser fremover innendørs.` : ''}`;
     const k = G.input.hasRadio;
     $('#b-ctl').innerHTML = k
       ? G.input.cal && G.input.cal.done
@@ -957,6 +973,21 @@ const ui = {
     $('#b-map').hidden = !m.map;
     if (m.map) briefMap($('#b-map'), G.world, { ...m.map, start: m.base });
     this.show('brief');
+  },
+  // missions that can be flown with either drone
+  alt(m) {
+    const a = m.bomber ? store.get('alt') || '' : '';
+    this.kind = a;
+    $('#b-alt').hidden = $('#b-altt').hidden = !m.bomber;
+    if (!m.bomber) return;
+    $$('#b-alt button').forEach((b) => {
+      b.setAttribute('aria-pressed', b.dataset.a === a);
+      b.onclick = () => {
+        store.set('alt', b.dataset.a);
+        this.alt(m);
+      };
+    });
+    $('#b-altt').textContent = CHOICE[a](a ? m.bombers : m.drones);
   },
   msgs(l) {
     $('#log').innerHTML = '';
@@ -992,7 +1023,8 @@ const ui = {
         ['Tid', ((t / 60) | 0) + ':' + String(t % 60).padStart(2, '0')],
         ['Droner brukt', G.sent],
       ];
-    if (FRAMES[G.frame].payload) rows.push(['Treff', G.hits]);
+    if (FRAMES[G.frame].payload || G.bomb.on) rows.push(['Treff', G.hits]);
+    rows.push(...G.bomb.rows());
     if (G.men) rows.push(['Soldater tatt', G.men]);
     rows.push(['Poeng', G.final]);
     $('#d-rows').innerHTML = rows.map((a) => `<div><span>${a[0]}</span><b>${a[1]}</b></div>`).join('');
@@ -1034,7 +1066,7 @@ const ui = {
               ? 'Stikkene skjelver litt. Kalibrer dem på selve radioen hvis de er i ro nå.'
               : 'Du beveger stikkene.';
         const s = (k) => (cal[k] ? (I.sw(cal[k]) ? 'på' : 'av') : 'ikke valgt');
-        $('#r-sw').textContent = `Arm: ${s('arm')}. Last: ${s('load')}. Ny drone: ${s('reset')}. Knapper inne: ${
+        $('#r-sw').textContent = `Arm: ${s('arm')}. Last: ${s('load')}. Ny drone: ${s('reset')}. Slipp: ${s('drop')}. Knapper inne: ${
           I.buttons
             .map((b, i) => (b ? i + 1 : 0))
             .filter(Boolean)
@@ -1150,7 +1182,7 @@ const ui = {
           this.show(d);
         }),
     );
-    on('#b-start', () => G.start(this.mid, this.frame));
+    on('#b-start', () => G.start(this.mid, MISSIONS[this.mid].pick ? this.frame : this.kind));
     $$('#b-pick button').forEach(
       (b) =>
         (b.onclick = () => {

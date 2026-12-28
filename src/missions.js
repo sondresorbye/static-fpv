@@ -1,11 +1,12 @@
 import { SITES, BASE, WOODS, roadX, crossZ, woodAt } from './world.js';
 import { RUINS } from './ruins.js';
+import { supply } from './supply.js';
 const near = (R, s, r) => {
   const a = R() * 6.283,
     d = Math.sqrt(R()) * r;
   return [s.x + Math.cos(a) * d, s.z + Math.sin(a) * d];
 };
-function garrison(U, W, R, o = {}) {
+export function garrison(U, W, R, o = {}) {
   // people that are always there, on both sides
   const L = W.enemyLine,
     O = W.ownLine;
@@ -44,13 +45,14 @@ export const MISSIONS = {
   storm: {
     name: 'Stormen',
     sub: 'De løper mot skyttergraven vår. Stopp dem.',
+    bomber: true,
     frame: 'strike',
     drones: 16,
     quick: true,
     base: front(20),
     calm: { x: 20, z: 280, r: 210 },
     brief:
-      'Fienden (røde bånd) løper over ingenmannsland mot vår skyttergrav (blå bånd). Fly rett frem, finn en gruppe og treff midt i den. Dronen går av når du er tett på. Søkedronen melder hvor de er hvert fjerde sekund, så regn med at de har løpt videre. Slipper åtte gjennom, er graven tapt. Ikke treff våre egne.',
+      'Fienden (røde bånd) løper over ingenmannsland mot vår skyttergrav (blå bånd). Fly rett frem, finn en gruppe og treff midt i den. Søkedronen melder hvor de er hvert fjerde sekund, så regn med at de har løpt videre. Slipper åtte gjennom, er graven tapt. Ikke treff våre egne.',
     map: { view: [-360, -110, 760], marks: [{ x: 20, z: 190, r: 75, label: 'De løper herfra' }] },
     setup(G) {
       const { units: U, world: W, R } = G,
@@ -70,11 +72,12 @@ export const MISSIONS = {
     tick(G, dt) {
       G.next -= dt;
       const left = G.all.filter((m) => m.alive && !m.gone).length;
-      if (G.sq < 7 && (G.next < 0 || (left === 0 && G.next < 13))) {
-        G.next = 17;
+      const gap = G.frame === 'bomber' ? 31 : 17; // the grenade drone has to go home in between
+      if (G.sq < 7 && (G.next < 0 || (left === 0 && G.next < gap - 4))) {
+        G.next = gap;
         const R = G.R,
           x = 20 + (R() - 0.5) * 170,
-          z = 165 + R() * 30;
+          z = (gap > 17 ? 140 : 165) + R() * 30;
         let lead;
         const gx = (R() - 0.5) * 20;
         for (let i = 0; i < 4; i++) {
@@ -103,14 +106,17 @@ export const MISSIONS = {
       return G.sq >= 7 && G.all.every((m) => !m.alive || m.gone) ? 'win' : null;
     },
   },
+  supply,
   forest: {
     name: 'Skogen',
     sub: 'Fly fort og lavt mellom trærne. Høyt oppe blir du skutt ned.',
+    bomber: true,
     frame: 'strike',
     drones: 18,
     quick: true,
     base: { x: FX, z: 462, yaw: 0 },
     ceiling: 18,
+    bombers: 6,
     limit: 330,
     range: 55,
     hit: 0.8,
@@ -295,6 +301,7 @@ export const MISSIONS = {
     drones: Infinity,
     pick: true,
     base: { ...BASE, yaw: 0 },
+    pad: { x: 20, z: 474 },
     brief: 'Ingen oppgave. Fly portene øst for basen, tren i betongbygget nordvest for den, eller finn målene i ingenmannsland.',
     setup(G) {
       const { units: U, world: W } = G;
@@ -367,6 +374,9 @@ export const MISSIONS = {
   convoy: {
     name: 'Konvoien',
     sub: 'Angrep, 7". Stopp forsyningene før de når fronten.',
+    bomber: true,
+    pad: { x: 62, z: 150 }, // resupply point for the grenade drone
+    calm: { x: 62, z: 150, r: 80 },
     frame: 'seven',
     drones: 7,
     base: front(40),
