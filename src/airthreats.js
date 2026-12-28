@@ -6,6 +6,7 @@ const R = Math.random,
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   len = (a) => Math.hypot(a[0], a[1], a[2]),
   FLAME = [9, 6.4, 3.4],
+  CLIMB = 34, // m over the ground: above this for a while, and a missile comes
   FUSE = 1.6; // m from the drone where the missile goes off
 export class Air {
   constructor(T) {
@@ -21,6 +22,8 @@ export class Air {
     this.mt = P.missile ? P.missile.first : 1e9;
     this.ht = P.hunter ? P.hunter.first : 1e9;
     this.team = null;
+    this.up = 0; // seconds spent where the whole front can see you
+    this.ct = 0;
     if (P.team && !(P.missile && P.missile.when)) this.crew(U);
   }
   // two men, one of them with a tube on his shoulder
@@ -31,6 +34,7 @@ export class Air {
   }
   fresh() {
     this.lock = null;
+    this.up = 0;
     // nothing that was after the last drone stays for the next one
     if (this.m) {
       this.T.fx.pop(...this.m.p, 1.1);
@@ -46,12 +50,36 @@ export class Air {
   source() {
     const P = this.P.missile,
       U = this.T.G.units;
-    if (P.by) {
+    if (P && P.by) {
       const v = U.vehicles.find((u) => u.type === P.by && u.alive);
       if (v) return { u: v, x: v.x, y: v.y + 2.6, z: v.z };
     }
     const m = this.team && this.team[0];
     return m && m.alive ? { u: m, x: m.x, y: m.y + 1.6, z: m.z } : null;
+  }
+  // Anywhere on the front: whoever climbs above CLIMB and stays there gets a missile, from a man some way off who can see him.
+  climber(dt) {
+    const T = this.T,
+      G = T.G,
+      hot = T.agl > CLIMB && !G.m.ceiling && !T.calm && !T.L.never;
+    this.up = hot ? this.up + dt : Math.max(0, this.up - dt * 2);
+    this.ct -= dt;
+    if (this.up < T.L.climb || this.ct > 0 || this.m || this.lock) return;
+    this.ct = 0.5;
+    const p = G.q.p;
+    let b = null,
+      bd = 1e9;
+    for (const m of G.units.men) {
+      if (!m.alive || m.own || m.gone || m.nest || m.on || m.yields) continue;
+      const d = Math.hypot(m.x - p[0], m.z - p[2]);
+      if (d > 60 && d < 380 && Math.abs(d - 170) < bd && this.see({ x: m.x, y: m.y + 1.6, z: m.z })) {
+        bd = Math.abs(d - 170);
+        b = m;
+      }
+    }
+    if (!b) return;
+    this.ct = T.L.mgap * 0.6;
+    this.aim({ u: b, x: b.x, y: b.y + 1.6, z: b.z });
   }
   see(s) {
     const p = this.T.G.q.p,
@@ -201,6 +229,7 @@ export class Air {
       T.stat.hits++;
       T.stat.mhit = (T.stat.mhit || 0) + 1;
       G.lose('shot');
+      T.explain({ x: m.p[0], z: m.p[2], by: 'a missile' });
       G.bus.emit('hurt', { part: 'frame', fatal: true, kind: 'missile' });
       return;
     }
@@ -382,6 +411,7 @@ export class Air {
           T.stat.hits++;
           T.stat.ram = (T.stat.ram || 0) + 1;
           G.lose('shot');
+          T.explain({ x: h.p[0], z: h.p[2], by: 'a hunter drone' });
           G.bus.emit('hurt', { part: 'frame', fatal: true, kind: 'hunter' });
         }
         return;
@@ -435,6 +465,8 @@ export class Air {
       G = T.G,
       P = this.P || {},
       on = T.active && T.t > T.quiet;
+    if (on) this.climber(dt);
+    if (this.lock && !P.missile) this.locked(dt, on);
     if (P.missile && !this.m) {
       const ready = !P.missile.when || P.missile.when(G);
       if (ready && P.team && !this.team) {
@@ -442,30 +474,8 @@ export class Air {
         G.line('th.team');
       }
       const s = this.source();
-      if (this.lock) {
-        const k = this.lock,
-          o = k.s.u;
-        if (o) {
-          if (!o.alive) return void (this.lock = null);
-          Object.assign(k.s, { x: o.x, z: o.z });
-          if (o.tube) this.point(o);
-        }
-        k.t += dt;
-        k.beep -= dt;
-        k.look = (k.look || 0) - dt;
-        if (k.look < 0) {
-          k.look = 0.15;
-          k.blind = this.see(k.s) ? 0 : k.blind + 0.15;
-        }
-        if (k.beep < 0) {
-          k.beep = 0.42 - 0.24 * (k.t / k.T);
-          G.snd.beep(1250, 0.05, 0.06);
-        }
-        if (!on || k.blind > 0.45) {
-          this.lock = null; // you got out of sight in time
-          this.mt = 3;
-        } else if (k.t > k.T) this.launch(k.s);
-      } else if (on && ready && !P.missile.call) {
+      if (this.lock) this.locked(dt, on);
+      else if (on && ready && !P.missile.call) {
         this.mt -= dt;
         if (this.mt < 0) {
           this.mt = 0.4;
@@ -479,6 +489,32 @@ export class Air {
       if (this.ht < 0) this.rise(...this.field());
     }
     if (this.h) this.hunter(dt);
+  }
+  // somebody has a missile on you: the tone, and then it comes, unless you get out of sight
+  locked(dt, on) {
+    const G = this.T.G,
+      k = this.lock,
+      o = k.s.u;
+    if (o) {
+      if (!o.alive) return void (this.lock = null);
+      Object.assign(k.s, { x: o.x, z: o.z });
+      if (o.tube) this.point(o);
+    }
+    k.t += dt;
+    k.beep -= dt;
+    k.look = (k.look || 0) - dt;
+    if (k.look < 0) {
+      k.look = 0.15;
+      k.blind = this.see(k.s) ? 0 : k.blind + 0.15;
+    }
+    if (k.beep < 0) {
+      k.beep = 0.42 - 0.24 * (k.t / k.T);
+      G.snd.beep(1250, 0.05, 0.06);
+    }
+    if (!on || k.blind > 0.45) {
+      this.lock = null; // you got out of sight in time
+      this.mt = 3;
+    } else if (k.t > k.T) this.launch(k.s);
   }
   // the man with the tube turns towards the drone
   point(m) {

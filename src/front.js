@@ -651,8 +651,9 @@ export class Front {
         dy = dr.p[1] - m.y - 1.5,
         dz = dr.p[2] - m.z,
         d = Math.hypot(dx, dy, dz);
-      if (!dr.active || d > 170 || m.sup > 2) m.air = 0;
+      if (!dr.active || d > Math.max(80, U.range * U.eye * 1.2) || m.sup > 2) m.air = 0;
       m.pose = m.s = 'aim';
+      if (U.threats && m.point > U.threats.t) m.pose = 'point';
       m.tgt = null;
       m.yaw = Math.atan2(dx, dz);
       if (U.threats && U.threats.engage) {
@@ -684,7 +685,7 @@ export class Front {
     const dx = dr.p[0] - m.x,
       dz = dr.p[2] - m.z,
       d = Math.hypot(dx, dr.p[1] - m.y - 1.5, dz);
-    if (d > U.range) {
+    if (d > U.range * U.eye) {
       m.spook = 0;
       return false;
     }
@@ -742,7 +743,7 @@ export class Front {
       return;
     }
     const D = this.G.q,
-      dr = !D.dead && D.armed && Math.hypot(D.p[0] - v.x, D.p[2] - v.z) < (v.d.range || 0) && !g.side && v.d.gun;
+      dr = !D.dead && D.armed && Math.hypot(D.p[0] - v.x, D.p[2] - v.z) < (v.d.range || 0) * this.U.hear * this.U.eye && !g.side && v.d.gun;
     g.look -= dt;
     if (g.look < 0) {
       g.look = 1.4;

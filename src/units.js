@@ -248,7 +248,8 @@ export class Vehicle {
         let a = Math.atan2(dx, dz) - this.yaw;
         a = Math.atan2(Math.sin(a), Math.cos(a));
         this.yaw += clamp(a, -0.9 * dt, 0.9 * dt);
-        let want = this.want * (1 - Math.min(0.6, Math.abs(a)));
+        this.flee(dt, drone);
+        let want = this.want * (this.run > 0 ? 1.65 : 1) * (1 - Math.min(0.6, Math.abs(a)));
         for (const u of this.U.vehicles)
           if (u !== this && Math.abs(u.x - this.x) < 16 && Math.abs(u.z - this.z) < 16) {
             const fx = u.x - this.x,
@@ -297,7 +298,8 @@ export class Vehicle {
         dy = drone.p[1] - this.y - 2,
         dz = drone.p[2] - this.z,
         d = Math.hypot(dx, dy, dz);
-      if (d < this.d.range * this.U.hear) {
+      const far = this.d.range * this.U.hear * this.U.eye;
+      if (d < far) {
         let a = Math.atan2(dx, dz) - this.yaw - this.tur.rotation.y;
         a = Math.atan2(Math.sin(a), Math.cos(a));
         const D = this.d,
@@ -318,9 +320,29 @@ export class Vehicle {
           this.fire = 0.25;
           this.los = T.clear(this.x + Math.sin(b), this.y + top, this.z + Math.cos(b));
         }
-        if (Math.abs(a) < 0.2 && d < D.range * this.U.hear * 0.85 && up < (D.steep || 9))
+        if (Math.abs(a) < 0.2 && d < far * 0.85 && up < (D.steep || 9))
           T.engage(this, D.wpn || 'cannon', this.x + Math.sin(b) * 1.3, this.y + top, this.z + Math.cos(b) * 1.3, this.los, dt);
       } else this.tur.rotation.y *= 1 - dt * 0.4;
+    }
+  }
+  // The driver has seen the drone: he steps on it. Tanks and carriers throw out smoke once.
+  flee(dt, drone) {
+    this.run = (this.run || 0) - dt;
+    this.eyes = (this.eyes ?? R()) - dt;
+    if (this.eyes > 0 || this.own || !drone || !drone.active) return;
+    this.eyes = 0.4;
+    const T = this.U.threats,
+      d = Math.hypot(drone.p[0] - this.x, drone.p[2] - this.z);
+    if (!T || d > 105 * this.U.eye || !T.clear(this.x, this.y + 2.6, this.z)) return;
+    this.run = 4;
+    if (this.d.gun && !this.smoked && d < 85) {
+      this.smoked = 1;
+      const a = Math.atan2(drone.p[0] - this.x, drone.p[2] - this.z);
+      for (let i = 0; i < 16; i++) {
+        const b = a + (i / 15 - 0.5) * 1.5,
+          r = rr(5, 9);
+        this.U.fx.emit(this.x + Math.sin(b) * r, this.y + rr(0.5, 2), this.z + Math.cos(b) * r, Math.sin(b) * 2, rr(0.3, 1.2), Math.cos(b) * 2, 1, rr(4, 6), rr(3.5, 6), [0.42, 0.43, 0.44], [0.55, 0.56, 0.57], 0.5, { drag: 1.2, wind: 0.6, fade: 0.1 });
+      }
     }
   }
   damage(n, p) {
@@ -367,6 +389,10 @@ export class Units {
     this.soldiers = new Soldiers(scene, world); // drawing and animation, see soldier.js
     this.shots = [];
     this.cross = 1;
+  }
+  // how far they notice the drone from the height it has now, see EYES in threats.js
+  get eye() {
+    return this.threats ? this.threats.eye : 1;
   }
   clear() {
     this.vehicles.forEach((v) => v.remove());
@@ -452,6 +478,7 @@ export class Units {
     for (const v of this.vehicles) v.update(dt, drone);
     const w = this.world;
     if (!this.front) this.crossfire(dt);
+    const range = this.range * this.eye;
     const chargers = this.men.filter((m) => m.alive && m.goal && !m.gone);
     for (const m of this.men) {
       if (m.gone) continue;
@@ -504,7 +531,7 @@ export class Units {
         m.n -= dt;
         if (m.n < 0) {
           m.n = rr(0.4, 0.8);
-          m.sees = d < this.range + 40 && this.threats.clear(m.x, m.y + 1.5, m.z);
+          m.sees = d < range + 20 && this.threats.clear(m.x, m.y + 1.5, m.z);
         }
         const T = this.threats;
         if (m.nest) {
@@ -536,6 +563,7 @@ export class Units {
         };
         const aim = () => {
           m.yaw = Math.atan2(dx, dz);
+          m.pt = m.point > T.t;
           m.burst += T.engage(m, 'rifle', m.x + Math.sin(m.yaw) * 0.7, m.y + (m.trench ? 2.05 : 1.45), m.z + Math.cos(m.yaw) * 0.7, m.sees, dt);
         };
         if (m.goal) {
@@ -576,7 +604,13 @@ export class Units {
           }
           if (d > 60) m.spook = 0;
         } else if (m.roam) {
-          // always on the move
+          // always on the move, but most of them stop and fire when they see it
+          m.mad = (m.mad || 0) - dt;
+          if (m.s !== 'aim' && m.mad < 0 && d < range && m.sees && m.brave > 0.25) {
+            m.s = 'aim';
+            m.t = rr(2.2, 4);
+            m.mad = m.t + rr(1, 2);
+          }
           if (m.s === 'idle') {
             if (m.t < 0 || (d < 45 && m.sees)) {
               m.s = 'run';
@@ -598,28 +632,29 @@ export class Units {
             }
           } else if (m.s === 'run') {
             if (go(m.tx, m.tz, d < 50 && m.sees ? 5.4 : 3.2) || m.t < -4) {
-              const sh = d < this.range && m.sees && m.brave > 0.45;
+              const sh = d < range && m.sees && m.brave > 0.25;
               m.s = sh ? 'aim' : 'idle';
               m.t = sh ? rr(1.2, 3) : rr(0.2, 1.6);
             }
           } else {
-            if (m.sees && d < this.range) aim();
+            if (m.sees && d < range) aim();
             if (m.t < 0) {
               m.s = 'idle';
               m.t = 0;
             }
           }
         } else {
-          if (d < this.range && m.sees) {
-            if (m.s === 'idle' || m.s === 'walk') {
-              m.s = m.brave > 0.42 ? 'aim' : d < 60 ? 'prone' : 'run';
+          if (d < range && m.sees) {
+            // those who got down get up again and fire
+            if (m.s === 'idle' || m.s === 'walk' || (m.s === 'prone' && m.t < 0)) {
+              m.s = m.brave > 0.3 || d > 60 || m.s === 'prone' ? 'aim' : d < 30 ? 'prone' : 'run';
               m.t = rr(2, 5);
               m.tx = m.hx + rr(-22, 22) * (m.room ? m.room / 22 : m.trench ? 0.2 : 1);
               m.tz = m.hz + rr(-22, 22) * (m.room ? m.room / 22 : m.trench ? 0.1 : 1);
             }
             if (m.s === 'aim') {
               aim();
-              if (d < 16 && m.brave < 0.8) {
+              if (d < 13 && m.brave < 0.6) {
                 m.s = 'prone';
                 m.t = 3;
               }
@@ -639,7 +674,8 @@ export class Units {
             m.t = rr(3, 7);
           }
         }
-        pose = m.s === 'charge' || m.s === 'dash' || m.s === 'run' || m.s === 'walk' ? 'run' : m.s;
+        pose = m.s === 'charge' || m.s === 'dash' || m.s === 'run' || m.s === 'walk' ? 'run' : m.s === 'aim' && m.pt ? 'point' : m.s;
+        m.pt = false;
       }
       m.pose = pose;
     }

@@ -306,9 +306,10 @@ export class Actor {
   }
   // ---- the drone ----
   // Fires at the drone if he can see it. Returns true while he is busy with that.
-  air(dt, drone, reach = 120) {
+  air(dt, drone, near = 120) {
     const m = this.m,
-      T = this.st.G.threats;
+      T = this.st.G.threats,
+      reach = near * T.eye;
     if (!drone.active) return false;
     const dx = drone.p[0] - m.x,
       dy = drone.p[1] - m.y - 1.5,
@@ -325,7 +326,8 @@ export class Actor {
       return true;
     }
     m.tgt = null;
-    m.pose = m.s = 'aim';
+    m.pose = m.point > T.t && !this.on ? 'point' : 'aim';
+    m.s = 'aim';
     m.yaw = Math.atan2(dx, dz);
     m.burst += T.engage(m, 'rifle', m.x + Math.sin(m.yaw) * 0.7, m.y + (m.trench ? 2.05 : 1.45), m.z + Math.cos(m.yaw) * 0.7, m.sees, dt) || 0;
     return true;
@@ -409,7 +411,7 @@ export function attack(a, o) {
       B.look = rr(0.3, 0.6);
       const e = Math.hypot(drone.p[0] - m.x, drone.p[1] - m.y - 1, drone.p[2] - m.z);
       if (e > 60) B.sp = 0;
-      if (e < (o.reach || 85) * 0.7 && !B.sp && S.G.threats.clear(m.x, m.y + 1.5, m.z)) {
+      if (e < (o.reach || 85) * 0.9 * S.G.threats.eye && !B.sp && S.G.threats.clear(m.x, m.y + 1.5, m.z)) {
         B.sp = 1;
         if (m.brave < (o.nerve ?? 0.45)) {
           B.air = rr(1.6, 3.4);
