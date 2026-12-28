@@ -131,28 +131,10 @@ const grenade = (g, x = 0, y = 0, z = 0, k = 1) =>
     .box(x, y, z + 0.125 * k, 0.06 * k, 0.004 * k, 0.045 * k, '#2c2e24')
     .box(x, y, z + 0.125 * k, 0.004 * k, 0.06 * k, 0.045 * k, '#2c2e24');
 function frame() {
-  const a = 0.112,
-    g = new Geo().at(0, 0, 0);
-  g.box(0, 0, 0, 0.062, 0.006, 0.2, '#17181a')
-    .box(0, 0.032, 0.0, 0.058, 0.005, 0.18, '#17181a')
-    .box(0, 0.016, 0.03, 0.036, 0.022, 0.05, '#23303c')
-    .box(0, 0.058, 0.012, 0.052, 0.042, 0.13, '#2d3a55')
-    .box(0, 0.058, 0.012, 0.054, 0.044, 0.02, '#c9c3ae')
-    .box(0, 0.017, -0.1, 0.034, 0.03, 0.022, '#0d0d0e')
-    .cyl(0, 0.019, -0.117, 0.011, 0.014, '#2a3340', 10, 'z');
-  for (const x of [-1, 1]) for (const z of [-0.08, 0.08]) g.cyl(x * 0.024, 0.016, z, 0.003, 0.03, '#8e8a80', 6);
-  for (const x of [-1, 1])
-    for (const z of [-1, 1])
-      g.at((x * a) / 2, 0.0, (z * a) / 2, Math.atan2(x, z))
-        .box(0, 0, 0, 0.017, 0.007, a * 1.42, '#191a1b')
-        .at(0, 0, 0)
-        .cyl(x * a, 0.012, z * a, 0.0165, 0.022, '#77746c', 12)
-        .cyl(x * a, 0.027, z * a, 0.006, 0.01, '#b0aa9a', 8)
-        .cyl(x * a, 0.026, z * a, 0.089, 0.0015, '#6d6a62', 22);
+  const g = new Geo().at(0, 0, 0);
   // the rack
   g.box(0, -0.018, -0.05, 0.27, 0.008, 0.012, '#75716a').box(0, -0.018, 0.045, 0.27, 0.008, 0.012, '#75716a');
   for (const x of [-0.024, 0.024]) g.box(x, -0.01, 0, 0.008, 0.012, 0.12, '#3a3a38');
-  g.cyl(-0.026, 0.05, 0.105, 0.0025, 0.1, '#111', 6).cyl(0.03, 0.02, 0.11, 0.009, 0.02, '#16181a', 8);
   // the camera that looks down
   g.box(0, -0.016, 0.075, 0.026, 0.024, 0.026, '#101112').cyl(0, -0.031, 0.075, 0.009, 0.008, '#2a3340', 10);
   return g.build();
@@ -182,9 +164,9 @@ export class Bomber {
     const m = matte({ local: true }),
       one = grenade(new Geo().at(0, 0, 0)).build(),
       big = grenade(new Geo().at(0, 0, 0), 0, 0, 0, 2).build(); // in the air it is drawn twice the size, or nobody would see it
-    this.model = new T.Mesh(frame(), m);
-    this.model.castShadow = true;
-    this.model.visible = false;
+    this.model = new T.Group(); // the drone itself comes from the workshop, see mount()
+    this.hang = new T.Mesh(frame(), m); // the rack and the camera that looks down
+    this.hang.castShadow = true;
     this.nose = new T.Group(); // what the pilot sees of the rack
     this.rack = SLOT.map((x) => {
       const o = new T.Mesh(one, m),
@@ -192,13 +174,11 @@ export class Bomber {
       o.position.set(x, -0.052, 0);
       o.castShadow = true;
       n.position.set(x * 1.15, -0.112, -0.165);
-      this.model.add(o);
+      this.hang.add(o);
       this.nose.add(n);
       return [o, n];
     });
     this.nose.visible = false;
-    G.models.bomber = this.model;
-    G.scene.add(this.model);
     G.cam.add(this.nose);
     this.pool = Array.from({ length: 8 }, () => {
       const o = new T.Mesh(big, m);
@@ -226,6 +206,12 @@ export class Bomber {
     this.n = 0;
     this.eye = new Eye(G);
     this.stats = { drop: 0, trips: 0 };
+  }
+  // hangs the rack under a newly built drone
+  mount(m) {
+    this.model = m;
+    this.hang.position.y = Math.min(0, m.low + 0.014);
+    m.add(this.hang);
   }
   get on() {
     return this.G.frame === 'bomber';

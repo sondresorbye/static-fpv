@@ -16,7 +16,11 @@ import { Threats } from './threats.js';
 import { Ops, combat, supply } from './ops.js';
 import { NEAR, nearDefault } from './launch.js';
 import { settle, report, bestKey } from './report.js';
-import { clamp, lerp, rng, Geo, matte } from './util.js';
+import { clamp, lerp, rng } from './util.js';
+import { Career } from './career.js';
+import { Pages } from './service.js';
+import { droneModel, droneMaterial, paintMaterial, noseMesh, leanNose } from './drone3d.js';
+import { X0 } from './parts.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   TEST = location.hash.includes('test');
@@ -68,6 +72,7 @@ class Game {
     this.set = set;
     this.input = new Input();
     this.bus = new Bus();
+    this.career = new Career(this);
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
     this.state = 'menu';
@@ -119,6 +124,7 @@ class Game {
     this.rig();
     this.bomb = new Bomber(this);
     this.ops = new Ops(this);
+    this.pages = new Pages(this, ui);
     this.input.onlost = () => {
       if (this.state === 'fly') {
         this.pause();
@@ -145,38 +151,39 @@ class Game {
     this.post.size(w, h);
     this.osd.aspect(w / h);
   }
-  // nose of the payload in view, and an outside model of the drone
+  // the drones seen from outside, and the load in front of the camera, see drone3d.js
   rig() {
-    const g = new Geo().at(0, 0, 0);
-    g.cyl(0, -0.078, -0.16, 0.021, 0.14, '#4c5136', 14, 'z').cyl(0, -0.078, -0.245, 0.021, 0.035, '#8d5c33', 14, 'z', 0.004);
-    for (const s of [-1, 1]) g.box(s * 0.016, -0.058, -0.14, 0.003, 0.003, 0.2, '#b9b19a');
-    g.box(0, -0.062, -0.13, 0.05, 0.006, 0.012, '#e8e4d8').box(0, -0.062, -0.18, 0.05, 0.006, 0.012, '#e8e4d8');
-    this.nose = new T.Mesh(g.build(), matte({ local: true }));
-    this.cam.add(this.nose);
-    this.nose.visible = false;
+    this.skin = droneMaterial();
     this.models = {};
-    for (const id of ['five', 'strike', 'seven']) {
-      const f = FRAMES[id],
-        a = f.arm,
-        k = a / 0.0795,
-        m = new Geo().at(0, 0, 0);
-      m.box(0, 0, 0, 0.05 * k, 0.03, 0.15 * k, '#1a1b1c')
-        .box(0, 0.035, 0.01, 0.042 * k, 0.035, 0.09 * k, '#22334d')
-        .box(0, 0.012, -0.075 * k, 0.03, 0.03, 0.02, '#0c0c0c');
-      for (const x of [-1, 1])
-        for (const z of [-1, 1]) {
-          m.at((x * a) / 2, 0, (z * a) / 2, Math.atan2(x, z))
-            .box(0, -0.004, 0, 0.012 * k, 0.006, a * 1.42, '#141414')
-            .at(0, 0, 0)
-            .cyl(x * a, 0.008, z * a, 0.013 * k, 0.02, '#77746c', 10)
-            .cyl(x * a, 0.021, z * a, f.propD / 2, 0.0015, '#6d6a62', 18);
-        }
-      if (id !== 'five') m.cyl(0, -0.04, -0.02, 0.03, 0.2, '#4c5136', 12, 'z').cyl(0, -0.04, -0.15, 0.03, 0.06, '#8d5c33', 12, 'z', 0.006);
-      const o = (this.models[id] = new T.Mesh(m.build(), matte({ local: true })));
-      o.castShadow = true;
-      o.visible = false;
-      this.scene.add(o);
+    this.nose = new T.Object3D();
+  }
+  // Everything the build from the workshop changes, just before a mission.
+  equip() {
+    const F = (this.fit = this.career.ready(this.frame)),
+      s = F.s;
+    this.link.db = F.x.db;
+    this.link.jamK = F.x.jam;
+    this.units.range *= F.x.hear / (this.heard || 1);
+    this.heard = this.units.hear = F.x.hear;
+    paintMaterial(this.skin, s.paint);
+    for (const id in this.models) this.models[id].visible = false;
+    const old = this.models[this.frame],
+      key = JSON.stringify(s);
+    if (old && old.key === key) return;
+    if (old) {
+      this.scene.remove(old);
+      old.free();
+      this.cam.remove(old.nose);
+      old.nose.geometry.dispose();
     }
+    const m = (this.models[this.frame] = droneModel(this.frame, F.f, s, this.skin, { tilt: set['tilt' + cfg(this.frame)] }));
+    m.key = key;
+    m.visible = false;
+    m.nose = noseMesh(this.frame, s.load, this.skin);
+    m.nose.visible = false;
+    if (this.frame === 'bomber') this.bomb.mount(m);
+    this.scene.add(m);
+    this.cam.add(m.nose);
   }
   scenery() {
     for (const [x, z, s] of [
@@ -192,6 +199,7 @@ class Game {
 
   // ---- mission flow ----
   start(id, frame) {
+    this.career.begin(id);
     this.snd.start();
     this.mid = id;
     const m = (this.m = MISSIONS[id]);
@@ -219,6 +227,8 @@ class Game {
     m.setup(this);
     this.threats.start();
     this.base = m.base;
+    this.heard = 1;
+    this.equip();
     this.bomb.start();
     this.lost = null;
     this.ops.reset();
@@ -232,9 +242,10 @@ class Game {
   }
   spawn() {
     const b = this.base;
-    this.q.setFrame(this.frame);
+    if (this.fit.id !== this.frame) this.equip(); // a mission that changes drone on the way
+    this.q.setFrame(this.frame, this.fit.f, this.fit.hover);
     this.q.rates = set.rates[rate(this.frame)];
-    this.q.hover = { five: 0.16, strike: 0.18, seven: 0.26, bomber: 0.23 }[this.frame];
+    this.q.hover = { five: 0.16, strike: 0.18, seven: 0.26, bomber: 0.23 }[this.frame] * this.fit.hover;
     this.q.vi = 0;
     this.q.reset(b.x, this.world.height(b.x, b.z) + 0.04, b.z, b.yaw);
     this.bomb.spawn(); // full rack before the launch works out how much lift it needs
@@ -283,7 +294,7 @@ class Game {
       r = {};
     if (q.f.payload && this.loadLive && why !== 'link' && why !== 'reset') {
       this.lost.boom = true;
-      r = this.units.blast(p, dir, direct, q.f.payload);
+      r = this.units.blast(p, dir, direct, q.f.payload, this.fit.x);
       this.bus.emit('boom', { p, frame: this.frame });
       hit = this.ops.tally(r, p, direct || r.who.some((m) => Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < 1.8) ? 'direct' : 'blast');
       if (hit || r.hurt) this.hits++;
@@ -298,6 +309,7 @@ class Game {
     this.snd.quiet();
     this.snd.beep(win ? 880 : 300, 0.12, 0.12, win ? 3 : 1);
     this.final = settle(this, win);
+    this.career.close(win);
     this.bus.emit('end', { win });
     setTimeout(() => ui.debrief(), TEST ? 0 : this.ops.fast ? 700 : 1600);
   }
@@ -317,6 +329,7 @@ class Game {
     this.last = performance.now();
   }
   toMenu() {
+    this.career.close(false);
     this.state = 'menu';
     this.snd.quiet();
     this.units.clear();
@@ -573,6 +586,7 @@ class Game {
     this.threats.update(dt);
     if (this.m.scan && !q.dead) this.scan(dt);
     if (this.m.pick) this.gates();
+    this.career.tick(dt);
     this.camera(dt);
     this.bomb.camera();
     this.snd.drone(q, this.link, !q.dead && !this.obsOn);
@@ -697,7 +711,10 @@ class Game {
       M = this.models[this.frame];
     M.position.copy(P);
     M.quaternion.copy(Q);
-    M.visible = this.chase || (L && L.boom ? false : false);
+    M.visible = this.chase && !(L && L.boom);
+    M.spin(q.armed && q.om[0] > 260);
+    if (this.nose !== M.nose) this.nose.visible = false;
+    this.nose = M.nose;
     this.nose.visible = false;
     if (L && L.boom && this.ops.watch(L)) {
       this.obsOn = true;
@@ -725,18 +742,19 @@ class Game {
     );
     c.quaternion.copy(Q).multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), this.tilt() * DEG));
     this.nose.visible = !!q.f.payload;
-    this.nose.rotation.x = -this.tilt() * DEG;
-    this.nose.scale.setScalar(this.frame === 'strike' ? 0.8 : 1);
+    leanNose(this.nose, this.tilt());
     this.threats.jolt(c, dt);
   }
   draw(dt) {
+    if (this.pages.on) return this.pages.draw(dt);
     const p = this.post,
       u = p.u,
       q = this.q,
       fly = (this.state === 'fly' || this.state === 'pause' || this.state === 'end') && this.m,
       L = this.lost;
     u.time.value = (u.time.value + dt) % 1000;
-    u.expo.value = this.world.exposure;
+    const X = (this.fit && this.fit.x) || X0;
+    u.expo.value = this.world.exposure * (1 + X.gain * (1 - (this.world.sh ?? 1)));
     u.sat.value = this.world.sat;
     p.sun = this.world.sunDir;
     p.glare = 1 - (this.world.w.cov || 0);
@@ -754,7 +772,7 @@ class Game {
     let mode = set.video,
       sig = this.link.v * (1 - 0.5 * this.threats.vid), // a damaged transmitter
       osdOn = 1,
-      diag = (clamp(set.fov, 90, 160) / 2) * DEG,
+      diag = (clamp(set.fov + X.fov, 90, 160) / 2) * DEG,
       curve = 1;
     if (this.chase || this.obsOn) {
       mode = 2;
@@ -771,7 +789,7 @@ class Game {
       if (L.why === 'reset') mode = Math.min(mode, 1);
     }
     u.mode.value = mode;
-    u.an.value = set.noise;
+    u.an.value = set.noise * X.grain;
     u.q.value = mode === 2 ? 1 : sig;
     u.osdA.value = osdOn;
     u.dark.value = L && !this.obsOn && L.boom && L.t < 0.06 ? 0.9 : L && !this.obsOn && this.ops.fast ? 0.4 : 0; // it happens often, so the noise is dimmed
@@ -902,7 +920,9 @@ const ui = {
   frame: 'five',
   stack: [],
   show(n) {
+    const was = this.cur;
     this.cur = n;
+    $('#ui').dataset.at = n || '';
     $$('.panel').forEach((p) => (p.hidden = p.id !== n));
     $('#ui').hidden = !n;
     document.body.classList.toggle('flying', !n);
@@ -910,10 +930,13 @@ const ui = {
     if (n === 'settings') this.settings();
     if (n === 'radio') this.radio();
     if (n !== 'wizard') this.wz = null;
+    if (G) G.pages.shown(n, was);
   },
+  missions: () => Object.entries(MISSIONS),
   menu() {
     const L = $('#missions');
-    L.innerHTML = '';
+    L.innerHTML = '<h3>Oppdrag</h3><div class="cols"></div><h3>Øvelse</h3><div class="cols"></div>';
+    const [A, B] = L.querySelectorAll('.cols');
     for (const [id, m] of Object.entries(MISSIONS)) {
       const b = store.get(bestKey(G, id, set.tempo !== 'real' && combat(id, m))),
         e = document.createElement('button');
@@ -921,7 +944,7 @@ const ui = {
       e.dataset.id = id;
       e.innerHTML = `<b>${m.name}</b><span>${m.sub}</span><i>${b ? 'Best ' + b : ''}</i>`;
       e.onclick = () => this.brief(id);
-      L.append(e);
+      (m.pick ? B : A).append(e);
     }
     this.radio();
   },
@@ -997,6 +1020,7 @@ const ui = {
   debrief() {
     report(G);
     $('#hud').hidden = true;
+    G.pages.report();
     this.show('debrief');
     $('#d-again').focus();
     this.dsw = null;

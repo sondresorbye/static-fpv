@@ -290,13 +290,13 @@ export class Vehicle {
       }
     }
     if (this.type === 'jammer' && this.tur) this.tur.rotation.y += dt * 0.4;
-    if (this.crew && !this.crew.alive) return void (this.alive = false); // nobody left at the gun
+    if (this.crew && !this.crew.alive) return void ((this.alive = false), (this.quiet = this.crew.by !== 'drone')); // nobody left at the gun. quiet: not the player's doing
     if (this.d.gun && drone && drone.active) {
       const dx = drone.p[0] - this.x,
         dy = drone.p[1] - this.y - 2,
         dz = drone.p[2] - this.z,
         d = Math.hypot(dx, dy, dz);
-      if (d < this.d.range) {
+      if (d < this.d.range * this.U.hear) {
         let a = Math.atan2(dx, dz) - this.yaw - this.tur.rotation.y;
         a = Math.atan2(Math.sin(a), Math.cos(a));
         const D = this.d,
@@ -317,7 +317,7 @@ export class Vehicle {
           this.fire = 0.25;
           this.los = T.clear(this.x + Math.sin(b), this.y + top, this.z + Math.cos(b));
         }
-        if (Math.abs(a) < 0.2 && d < D.range * 0.85 && up < (D.steep || 9))
+        if (Math.abs(a) < 0.2 && d < D.range * this.U.hear * 0.85 && up < (D.steep || 9))
           T.engage(this, D.wpn || 'cannon', this.x + Math.sin(b) * 1.3, this.y + top, this.z + Math.cos(b) * 1.3, this.los, dt);
       } else this.tur.rotation.y *= 1 - dt * 0.4;
     }
@@ -361,6 +361,7 @@ export class Units {
     this.vehicles = [];
     this.men = [];
     this.range = 130;
+    this.hear = 1; // how far away the drone is heard, from the propellers it is built with
     this.threats = null; // everything that is fired at the drone, see threats.js
     this.soldiers = new Soldiers(scene, world); // drawing and animation, see soldier.js
     this.shots = [];
@@ -655,6 +656,7 @@ export class Units {
     return null;
   }
   // Payload detonation. Damage falls off with distance, and rear and roof hits count for more.
+  // What the load is good at: o.men = reach against soldiers in metres, o.hard = factor against vehicles. For grenades functions instead:
   // o.reach(man): how far away he is still hit. o.hurt(vehicle): factor on the damage.
   blast(p, dir, direct, k = 1, o = {}) {
     const res = { kills: [], hurt: null, men: 0, own: 0, who: [] };
@@ -671,7 +673,7 @@ export class Units {
         ey = Math.max(0, p[1] - u.box.y1),
         d = Math.hypot(ex, ey, ez);
       if (d > 4.5) continue;
-      let n = (direct && direct.u === u ? 72 : 46 * (1 - d / 4.5)) * k;
+      let n = (direct && direct.u === u ? 72 : 46 * (1 - d / 4.5)) * k * (o.hard || 1);
       const zone = lz < -u.box.hz * 0.55 ? 'bakfra' : p[1] > u.box.y1 - 0.5 || dir[1] < -0.75 ? 'ovenfra' : lz > u.box.hz * 0.6 ? 'forfra' : 'siden';
       n *= { bakfra: 1.55, ovenfra: 1.4, siden: 1, forfra: 0.75 }[zone];
       if (o.hurt) n *= o.hurt(u);
@@ -680,7 +682,7 @@ export class Units {
       if (direct && direct.u === u) res.zone = zone;
     }
     for (const m of this.men)
-      if (m.alive && !m.gone && Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < (o.reach ? o.reach(m) : 6) && !this.covered(m, p)) {
+      if (m.alive && !m.gone && Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < (o.reach ? o.reach(m) : o.men || 6) && !this.covered(m, p)) {
         m.alive = false;
         if (m.own) res.own++;
         else {

@@ -165,20 +165,21 @@ export class Quad {
   constructor(frame = 'five') {
     this.setFrame(frame);
   }
-  setFrame(id) {
+  setFrame(id, f = FRAMES[id], hk = 1) {
     this.id = id;
-    this.f = FRAMES[id];
-    this.carry(this.f.load ? this.f.load.n : 0);
+    this.f = this.f0 = f; // a build from the workshop has its own copy, see parts.js
+    this.hk = hk;
+    this.carry(f.load ? f.load.n : 0);
     this.rates = DEFAULT_RATES[id];
     this.reset(0, 0, 0, 0);
   }
   // Frames with a load: this drone now carries n pieces. It gets its own copy of the frame, so no other drone changes.
   carry(n) {
-    const b = FRAMES[this.id],
+    const b = this.f0,
       l = b.load;
     if (!l) return;
     this.f = { ...b, mass: b.mass + n * l.mass, inertia: b.inertia.map((v, i) => v + n * l.inertia[i]) };
-    this.hover = b.hover[0] + ((b.hover[1] - b.hover[0]) * n) / l.n; // for assist mode
+    this.hover = this.hk * (b.hover[0] + ((b.hover[1] - b.hover[0]) * n) / l.n); // for assist mode
   }
   reset(x, y, z, yaw) {
     this.p = [x, y, z];
@@ -358,7 +359,7 @@ export class Quad {
     this.motorLoad += (load / 4 / f.ilim - this.motorLoad) * dt * 30;
 
     // ---- battery ----
-    pack = Math.max(0, pack) + 1.3;
+    pack = Math.max(0, pack) + (f.aux || 1.3);
     this.amps += (pack - this.amps) * dt * 20;
     this.sagI += (pack - this.sagI) * dt * 1.2; // slow polarisation part
     this.used += (pack * dt) / 3600;

@@ -2,6 +2,9 @@ import * as T from 'three';
 import { clamp } from './util.js';
 import { woodAt } from './world.js';
 import { play, whistle } from './hitsound.js';
+import { droneModel, droneMaterial, paintMaterial } from './drone3d.js';
+import { STD } from './parts.js';
+import { FRAMES } from './quad.js';
 import { num } from './radiotalk.js';
 // Support from command. Earned by hits, called in over the radio.
 export const KINDS = [
@@ -19,8 +22,12 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1);
 export class Support {
   constructor(G) {
     this.G = G;
-    this.meshes = [0, 1, 2].map(() => {
-      const m = new T.Mesh(G.models.strike.geometry, G.models.strike.material);
+    const skin = droneMaterial();
+    paintMaterial(skin, 'std');
+    const one = droneModel('strike', FRAMES.strike, STD, skin);
+    one.spin(true);
+    this.meshes = [0, 1, 2].map((i) => {
+      const m = i ? one.clone() : one;
       m.visible = false;
       m.scale.setScalar(1.25);
       G.scene.add(m);
