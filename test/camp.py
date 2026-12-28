@@ -14,6 +14,7 @@ window.at=(u,o={})=>{const q=G.q.p,t=D2(u,q)/22,v=u.driver?u.v:0,e=SK.miss?SK.mi
 window.hit=(u,o)=>{const a=at(u);a[1]=u.y+.5-.4*Math.max(0,G.q.p[1]-u.y-1);return bot(a,o)};
 window.near=(l)=>l.slice().sort((a,b)=>D2(a,G.q.p)-D2(b,G.q.p))[0];
 window.way=[];
+window.MINE=(S)=>!!S&&(S.id==='tur'||S.id==='daggry'||S.id==='x');
 window.fly={
  tur(S){if(SK.none)return bot([G.q.p[0],0,G.q.p[2]-30],{hold:200,agl:14,dive:0});const b=S.beat.id,q=G.q.p,B=G.world.ruins['Farm'];
   if(b==='tunet'&&(q[0]>172||q[2]<1027)){const u=S.uaz;return hit(u,{v:19,agl:5,dive:34})}
@@ -150,7 +151,8 @@ fly.bro=(S)=>{const b=S.beat.id,q=G.q.p,c=S.col,X=-560,K=SK.kind||'B',t=G.flown/
   const zg=S.B.span[3].arch.visible?88.7:171.6,m=(zg+130)/2;if(leg('r2',K==='A'?[[X+34,-14,zg,16],[X-14,-14,zg,14],[X-34,-15,m,10],[X-35,-16,128,8]]:[[X+36,-14.5,zg,17],[X-10,-14.5,zg,14],[X-30,-15,m,10],[X-34,-16,129,7]],7,1))return;return BT(aim,{dive:999})}
  return idle(X+60,118,16)};
 window.Z0b=-8;
-window.go1=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S);if(SK.react&&S.id!=='blokk'){const t=S.t,p=SK.ph||0,w=(a,b)=>(SK.shake||.08)*(Math.sin(t*a+p*3)+Math.sin(t*b+p*5));P.axes[0]+=w(2.1,5.3);P.axes[1]+=w(1.7,4.1);P.axes[3]+=w(1.3,3.7)}}else P.axes=[0,0,-.2,0,0,0,0,0];step()};
+window.go1=()=>{const S=G.story;if(MINE(S))return tick1(); // Last Light and Daybreak: the pilots in hard.py
+ if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S);if(SK.react&&S.id!=='blokk'){const t=S.t,p=SK.ph||0,w=(a,b)=>(SK.shake||.08)*(Math.sin(t*a+p*3)+Math.sin(t*b+p*5));P.axes[0]+=w(2.1,5.3);P.axes[1]+=w(1.7,4.1);P.axes[3]+=w(1.3,3.7)}}else P.axes=[0,0,-.2,0,0,0,0,0];step()};
 // puts the drone at p (height over the ground) looking towards t, for pictures of a certain moment
 window.stand=(p,t,o=-.62)=>{const w=G.world,q=G.q;if(q.dead||G.lost){G.lost=null;q.dead=false}G.obsOn=false;q.armed=true;q.p=[p[0],w.height(p[0],p[2])+p[1],p[2]];const y=Math.atan2(p[0]-t[0],p[2]-t[1]),a=Math.cos(y/2),b=Math.sin(y/2),c=Math.cos(o/2),d=Math.sin(o/2);q.q=[a*c,a*d,b*c,-b*d];q.v=[-Math.sin(y)*14,0,-Math.cos(y)*14];G.link.v=G.link.c=.95;G.vidHit=0;G.ops.cut.stop();G.camera(.01);G.world.update(.02,G.cam.position)};
 // until something is true, at most n seconds
@@ -159,18 +161,26 @@ window.info=()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G
 // beats with start and length, and the longest stretch without an event
 window.table=()=>{const S=window.lastS,L=S.log,o=[],B=[];for(const e of L)if(e[2].startsWith('beat '))B.push([e[0],e[2].slice(5),0,0]);B.forEach((b,i)=>{const e=i+1<B.length?B[i+1][0]:S.t;b[2]=e-b[0];let p=b[0],m=0,w=0;for(const x of L)if(x[0]>=b[0]&&x[0]<=e){if(x[0]-p>m){m=x[0]-p;w=p}p=x[0]}if(e-p>m){m=e-p;w=p}b[3]=m;b[4]=w});return B.map(b=>[b[1],+b[0].toFixed(1),+b[2].toFixed(1),+b[3].toFixed(1),+(b[4]||0).toFixed(1)])};
 0"""
+# good knows the mission, mid sees it for the first time, poor flies straight at the nearest, none does nothing
+FLY={k:"window.pi={...W.%s,who:'%s',err:[0,0,0],east:0};fails=[]"%(w,w) for k,w in dict(good='B',mid='A',poor='S',none='N').items()}
+HARD=open('hard.py').read().split('HARD=r"""')[1].split('"""')[0]
+# after a failure: on again from the checkpoint as soon as it can be chosen, and what was lost is written down
+AGAIN=r"""window.fails=[];(()=>{const t=tick1;window.tick1=()=>{const S=G.story;if(S&&S.failed&&!S.failed.told&&window.auto!==0){S.failed.told=1;fails.push(S.beat.id+':'+S.log[S.log.length-1][2].slice(5));S.failed.go=true}
+ if(!S||S.view||S.id==='x'){step();return}t()}})();
+(()=>{const T=G.threats,n=T.near;T.near=function(b,x,y,z,d){if(b.s&&b.s.aim&&d<4&&window.pi)pi.last=(pi.last||0)+1;return n.call(T,b,x,y,z,d)}})();0"""
+AUTO=1
 SKILL={'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}",'A':"SK={v:22,miss:.7,slow:0,react:2}",'B':"SK={v:22,miss:.7,slow:0,react:.6,know:1}",'none':"SK={v:17,miss:0,slow:0,none:1}"}
 # who knows doors, not woods: Block 9 has its own two, with the hands it was measured with. The fastest pilot is too fast for doors
 HOUSE={'A':"SK={v:20,miss:1.9,slow:0,react:1.9,naive:1}",'B':"SK={v:20,miss:1.9,slow:0,react:.8}",'straight':"SK={v:20,miss:0,slow:0,naive:1,straight:1}"};HOUSE['good']=HOUSE['B']
 # The Bridge has its own three (kind): straight, A and B
 SPAN={'straight':"SK={v:22,miss:0,slow:0,kind:'S'}",'A':"SK={v:20,miss:1.5,slow:0,kind:'A'}",'B':"SK={v:22,miss:.7,slow:0,kind:'B'}"};SPAN['S']=SPAN['straight']
-skill=lambda m,k:{'blokk':HOUSE,'bro':SPAN}.get(m,{}).get(k,SKILL.get(k))
+skill=lambda m,k:{'blokk':HOUSE,'bro':SPAN}[m].get(k,SKILL.get(k)) if m in('blokk','bro') else SKILL[k]+';'+FLY.get(k,FLY['good'])
 def boot(p,w=1280,h=720):
-    b,g=page(p,w,h,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);return b,g
+    b,g=page(p,w,h,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(open('pilots.js').read());g.evaluate(HARD);AUTO and g.evaluate(AGAIN);return b,g
 def snap(g,n): g.evaluate("G.draw(.06);G.draw(.06);ui.ht=0;ui.tick(.3)");g.screenshot(path=OUT+n+'.png');print('   bilde',n,g.evaluate("[+(G.story?G.story.t:0).toFixed(1),G.story&&G.story.beat.id].join(' ')+' '+info()"),flush=True)
 def start(g,m,sk='good',beat=None): g.evaluate(f"{skill(m,sk)};G.set.danger={os.environ.get('DANGER','1')};G.camp.mem.d.at=null;G.start('{m}');lastS=G.story;0")
 def run(g,m,sk,say=False):
-    t0=time.time();start(g,m,sk);r=g.evaluate("till(null,%s)"%os.environ.get("SEC","900"));s=g.evaluate("({t:+G.story.t.toFixed(1),state:G.state,sent:G.sent,left:G.left,m:G.story.m,men:G.men,own:G.ownLost,back:G.story.log.filter(l=>l[2]==='fall back').length,breach:G.story.log.filter(l=>l[2]==='breach').length,retry:G.story.log.filter(l=>l[2]==='retry').length,lost:G.story.log.filter(l=>l[2].startsWith('lost')).map(l=>l[2].slice(5).split(" ")[0]).join(' ')})")
+    t0=time.time();start(g,m,sk);r=g.evaluate("till(null,%s)"%os.environ.get("SEC","900"));s=g.evaluate("({t:+G.story.t.toFixed(1),state:G.state,sent:G.sent,left:G.left,fails,m:G.story.m,men:G.men,own:G.ownLost,back:G.story.log.filter(l=>l[2]==='fall back').length,breach:G.story.log.filter(l=>l[2]==='breach').length,retry:G.story.log.filter(l=>l[2]==='retry').length,lost:G.story.log.filter(l=>l[2].startsWith('lost')).map(l=>l[2].slice(5).split(" ")[0]).join(' ')})")
     print(m,sk,r,json.dumps(s,ensure_ascii=False),'ekte tid',round(time.time()-t0))
     for r in g.evaluate("table()"): print('   %-10s start %6.1f  varer %5.1f  lengste ro %4.1f (fra %.1f)'%tuple(r))
     if say:
@@ -178,7 +188,7 @@ def run(g,m,sk,say=False):
     return s
 # name, how far to fly first (a condition on the story S, with q = the drone's place), at most so many seconds
 MOMENTS={'blokk':[('01out','fourth','S.t>2.6',9),('02stairs','stairs','S.t>3',20),('03third','third','S.log.some(l=>l[2]=="found")',60),('04gun','gun','S.t>7',20),('05fall','wall','S.log.some(l=>l[2]=="wall"&&S.t-l[0]>.9)',50),('06open','open','S.t>5',20),('07cross','cross','S.t>9',30),('08end',None,'S.beat.id=="cellar"&&S.view&&S.view.t>3',120)],
- 'tur':[('01start','S.t>1.3',9),('02jakt','S.t>4.2',9),('03stolpe','S.log.some(l=>l[2]==="snap")',20),('04lave_inn','q[0]>118',25),('05lave','q[0]>146',9),('06tunet','S.beat.id=="tunet"&&q[0]>174',9),('07treff','S.G.lost&&S.G.obsOn&&S.G.lost.t>.5',12),
+ 'tur':[('01start','S.t>1.3',9),('02jakt','S.t>4.2',9),('02glass','S.harm.n>0',30),('02roek','S.harm.n>1',30),('02hjul','S.harm.n>2',30),('03stolpe','S.log.some(l=>l[2]==="snap")',20),('04lave_inn','q[0]>118',25),('05lave','q[0]>146',9),
  ('08veien','S.beat.id=="veien"&&S.G.flown>1.4',40),('09naer','S.beat.id=="veien"&&S.l.some(l=>l.v.alive&&D2(l.v,q)<30)',30),('10snur','S.l.some(l=>l.turned&&l.v.alive&&l.d.at>22)&&!S.G.q.dead',30),('11jakt','S.l.some(l=>l.turned&&l.v.alive&&D2(l.v,q)<26)&&!S.G.q.dead',30),('12kvern','S.beat.id=="kvern"&&S.G.flown>3.2',40),('13topp','S.beat.id=="kvern"&&q[1]>1.5&&q[2]<800',30),('14tank','S.beat.id=="kvern"&&D2({x:100,z:742},q)<24',40),
  ('15brann','S.beat.id=="brannen"&&S.view&&S.view.t>.75',40),('16brann2','S.view&&S.view.t>2.6',9),('17taarn','S.k.tower.a>.7',12),('18vann','S.log.some(l=>l[2]=="tower")&&S.view.t>7',12),('19tall','S.beat.id=="tallet"&&S.view&&S.view.t>7',30)],
  'daggry':[(n,None if n[:2]!='01' else 'lytteposten',f,t,*s) for n,f,t,*s in [('01start','S.t>.9',9),('02graven','S.t>2.6',9,'[4,3.4,447],[-6,380],-.5'),('03bluss','S.sky.lit>.6',14,'[-2,5,376],[-10,330],-.35'),('04speider','S.t>8.5',30,'[-15,3.4,374],[-24,346],-.42')]]+[
@@ -210,7 +220,7 @@ if __name__=='__main__':
                     # a beat after the name: starts from that checkpoint
                     n,bt,f,t,*st=x if x[1] is None or x[1].isalpha() else (x[0],None,*x[1:])
                     if only and n[:2] not in only and bt: continue
-                    if bt: g.evaluate(f"{skill(m,sk[0])};G.camp.from={{id:'{m}',beat:'{bt}',m:{{line:1,lost:{{}},hurt:{{}},own:0,tank:0,krater:1,krok:0,barn:1,fled:0,stop:0,wreck:null,told:0}}}};G.start('{m}');lastS=G.story;window.wk=0;0")
+                    if bt: g.evaluate(f"{skill(m,sk[0])};G.camp.from={{id:'{m}',beat:'{bt}',m:{{line:1,lost:{{}},hurt:{{}},own:0,tank:0,krater:1,krok:0,barn:1,fled:0,stop:0,wreck:null,told:0}}}};G.start('{m}');lastS=G.story;window.wk=0;fails=[];0")
                     r=g.evaluate(f"till(S=>{{const q=S.G.q.p;return {f}}},{t})")
                     if r=='aldri': print('   ikke nådd:',n,g.evaluate("G.story&&G.story.beat.id+' '+G.story.t.toFixed(1)"));continue
                     if not only or n[:2] in only:
@@ -221,15 +231,18 @@ if __name__=='__main__':
         if 'cp' in a:
             b,g=boot(p,960,540)
             W="JSON.stringify([[...G.world.solids.m.values()].reduce((s,l)=>s+l.length,0),G.scene.children.length,G.world.murk>1e6,+G.world.scene.fog.density.toFixed(5),G.units.men.length>99])"
-            g.evaluate("G.set.danger=0;G.start('tur');G.toMenu();G.camp.mem.d.at=null;ui.show('menu')");w0=g.evaluate(W);g.evaluate("SK={v:20,miss:0,slow:0};0")
+            g.evaluate("G.set.danger=0;G.start('tur');G.toMenu();G.camp.mem.d.at=null;ui.show('menu')");w0=g.evaluate(W);g.evaluate(skill('tur','good')+';0')
             ok('Start',g.evaluate("document.querySelector('#c-go').textContent")=='Start: Last Light');g.click('#c-go');ok('  først kortet',g.evaluate("ui.cur+ui.mid")=='brieftur');g.click('#b-start');ok('knappen starter oppdrag 1',g.evaluate("G.state+G.mid+G.story.beat.id")=='flyturjordet')
-            g.evaluate("for(let i=0;i<60;i++)go1();G.camp.skip();for(let i=0;i<60;i++)go1();0") # not flown: how hard it is to get there is not what is tested here
-            r=g.evaluate("(()=>{const t=performance.now(),S=G.story,b=S.beat.id;S.retry('any.empty');let n=0;while(S.again&&n<300){step();n++}return [b,S.beat.id,n/60,performance.now()-t,G.q.dead,G.ops.launch.hold,G.left]})()");ok('tilbake til sjekkpunktet på under to sekunder',r[0]==r[1]=='veien' and r[2]+r[3]/1000<2 and not r[4],r)
-            g.evaluate("G.pause()");ok('pause viser sjekkpunkt',g.evaluate("!document.querySelector('#p-cp').hidden&&document.querySelector('#p-skip').hidden"));g.click('#p-cp');ok('fra pausen',g.evaluate("G.state+G.story.beat.id")=='flyveien')
+            g.evaluate("till(S=>S.beat.id=='veien',120)")
+            r=g.evaluate("(()=>{const t=performance.now(),S=G.story,b=S.beat.id;S.fail('house');let n=0;while(S.failed&&n<600){if(n>66)S.failed.go=true;step();n++}return [b,S.beat.id,n/60,performance.now()-t,G.q.dead,G.ops.launch.hold,G.left]})()");ok('mislykket, og tilbake i lufta på under to sekunder',r[0]==r[1]=='veien' and r[2]+r[3]/1000<2 and not r[4],r)
+            # the last drone just lost, so that the picture before is over: nothing may start or end while the failure is shown
+            r=g.evaluate("(()=>{const S=G.story,f=G.spawn;let n=0,k=0;G.spawn=function(...a){if(S.failed&&!S.again)n++;return f.apply(this,a)};const out=[];for(const left of [3,0]){for(let i=0;i<90;i++)step();G.left=left;G.lose('crash');k=0;if(left)S.fail('house');else while(!S.failed&&G.state==='fly'&&k++<300)step();k=0;while(S.failed&&k<600){if(k>66)S.failed.go=true;step();k++}k=0;while(S.again&&k++<120)step();for(k=0;k<5;k++)step();out.push(G.state,S.beat.id,G.left>0)}delete G.spawn;return [n,...out]})()");ok('ingen ny drone og ingen slutt mens det vises',r==[0,'fly','veien',True,'fly','veien',True],r)
+            r=g.evaluate("(()=>{const d=G.camp.mem.d,o=d.at;d.at={...o,id:'tur',beat:'bakken'};const b=G.camp.at&&G.camp.at.beat;d.at=o;return b})()");ok('gammel lagring av bakken virker',r=='hill',r)
+            g.evaluate("G.story.tries=0;G.pause()");ok('pause viser sjekkpunkt',g.evaluate("!document.querySelector('#p-cp').hidden&&document.querySelector('#p-skip').hidden"));g.click('#p-cp');ok('fra pausen',g.evaluate("G.state+G.story.beat.id")=='flyveien')
             g.evaluate("for(let i=0;i<200;i++)go1();G.pause()");g.click('#p-quit');w1=g.evaluate(W);ok('menyen, og kartet er som før',g.evaluate("G.state")=='menu' and w0==w1,(w0,w1))
             ok('fortsett fra sjekkpunkt',g.evaluate("document.querySelector('#c-go').textContent")=='Continue: Last LightThe barn' and 'the barn' in g.evaluate("document.querySelector('#camp .now').textContent"),g.evaluate("document.querySelector('#c-go').textContent+' | '+document.querySelector('#camp .now').textContent"));g.click('#c-go');ok('  i samme del',g.evaluate("G.story.beat.id")=='veien')
             # everything skipped, one part at a time
-            g.evaluate("G.story.tries=2;G.pause()");ok('hopp over vises etter to forsøk',g.evaluate("!document.querySelector('#p-skip').hidden"));g.click('#p-skip');ok('hoppet til',g.evaluate("G.story.beat.id")=='bakken',g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0");ok('og videre',g.evaluate("G.story.beat.id")=='kvern');g.evaluate("G.story.jump();0")
+            g.evaluate("G.story.tries=2;G.pause()");ok('hopp over vises etter to forsøk',g.evaluate("!document.querySelector('#p-skip').hidden"));g.click('#p-skip');ok('hoppet til',g.evaluate("G.story.beat.id")=='hill',g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0");ok('og videre',g.evaluate("G.story.beat.id")=='kvern')
             g.evaluate("till(S=>S.view,90)");r=g.evaluate("(()=>{const S=G.story;let n=0;while(S.beat.id==='brannen'&&n<900){P.axes[0]=n>60&&n%40<20?.9:0;step();n++}return [n/60,S.beat.id]})()");ok('film kan hoppes over',4<r[0]<9,r)
             g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig, neste er Daggry',g.evaluate("ui.cur+document.querySelector('#c-next').textContent"),g.evaluate("document.querySelector('#d-why').textContent"));g.screenshot(path=OUT+'side_slutt1.png')
             g.keyboard.press('Enter');g.wait_for_timeout(100);ok('Enter går videre',g.evaluate("G.state+G.mid")=='flydaggry',g.evaluate("JSON.stringify(G.camp.mem.d.facts)"))

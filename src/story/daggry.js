@@ -24,7 +24,7 @@ const NUM = {
   fall: [5, 4, 3], // so many of the squad gone in one part, and it is lost
   hurt: [0.0022, 0.0034, 0.0045], // the danger for each of ours, for each of theirs that is close
   bleed: [55, 42, 34],
-  post: { walk: [0.9, 0.95, 1.3], over: 3.4, still: [5, 4, 2.4], rush: [1.3, 1.65, 2.4], drones: [7, 5, 5] }, // how fast they come, and seconds beside him before it is over
+  post: { walk: [0.9, 0.95, 1.3], over: 3.4, still: [5, 4, 2.4], late: [78, 68, 52], rush: [1.3, 1.65, 2.4], drones: [7, 5, 5] }, // how fast they come, and seconds beside him before it is over
   smoke: { inside: [6, 5, 4], line2: [6, 5, 4], men: [2, 3, 4], drones: [13, 11, 9] }, // so many in the trench and it is lost
   crater: { time: [92, 78, 60], men: [3, 4, 5], drones: [7, 5, 5] }, // until the two in the crater are gone
   line: { speed: [0.62, 0.8, 1], wide: [96, 76, 60], point: 15, hp: [0.4, 0.55, 0.8], guns: [40, 50, 75], drones: [15, 13, 11] }, // m/s. Metres to each side that the salvo takes. How far the men on foot reach a drone
@@ -478,7 +478,7 @@ function* hold(S) {
   while (true) {
     yield 0.4;
     if (S.cease) continue;
-    if (over(S) < num(S, S.m.line === 2 ? NUM.smoke.line2 : NUM.smoke.inside) && S.sq.fit.length > 2) continue;
+    if (over(S) < num(S, S.m.line === 2 ? NUM.smoke.line2 : NUM.smoke.inside) && (S.sq.fit.length > 2 || S.beat.id === 'siste')) continue; // in the last part there is only the tank left to lose to
     if (S.m.line === 2) return void S.fail('trench', trench(S));
     S.say('db.few', { now: 1 });
     S.note('fall back');
@@ -525,7 +525,7 @@ export const DAGGRY = {
 
   empty: 'db.empty',
   fails: {
-    joss: { text: 'They found Joss first.', hint: 'Take the pair that is closest to him, not to you.', say: 'db.again.joss' },
+    joss: { text: 'They found Joss first.', hint: 'After a bang they lie still. Hit the next pair then.', say: 'db.again.joss' },
     trench: { text: 'They took the trench.', hint: 'Hit the trucks before the men jump off.', say: 'db.again' },
     squad: { text: "Too many of Tully's squad fell.", hint: 'Take those who are closest to the trench first.', say: 'db.again' },
     ours: { text: 'Your own drones hit the squad.', hint: 'Keep away from the trench with a live drone.', say: 'db.again.ours' },
@@ -585,6 +585,7 @@ export const DAGGRY = {
           L = lo.a.m;
         S.fell = 0;
         G.left = num(S, NUM.post.drones);
+        S.late = S.t + num(S, NUM.post.late);
         S.launch = () => north(G.sent < 1 ? 10 : rr(-20, 26), 488, 15, 5);
         S.place('Daybreak', 'Day twelve, 04:48. The trench south of Colver.');
         S.snd.music('low');
@@ -738,7 +739,8 @@ export const DAGGRY = {
         // dug in towards the crater and the trench: what goes off in front of it hits earth and sandbags
         const hurt = n.damage;
         n.damage = (k, p) => {
-          const front = p && (p[0] - n.x) * Math.sin(n.yaw) + (p[2] - n.z) * Math.cos(n.yaw) > -1.1;
+          const [vx, , vz] = G.q.v,
+            front = p && vx * Math.sin(n.yaw) + vz * Math.cos(n.yaw) < 0; // which way the drone came in
           if (!front) return hurt.call(n, k, p);
           if (k > 8) (S.sand = true), S.stage.dirt(p[0], p[2], 1.4), S.aside('db.bags2', 9);
           return false;
@@ -958,6 +960,8 @@ export const DAGGRY = {
           s = S.stage,
           X = 22;
         S.fell = 0;
+        // whoever was still bleeding has been seen to, so that nobody dies of the part before
+        for (const q of S.sq.men) if (q.state === 'hurt') (q.state = 'patched'), (q.a.idle = () => (q.a.m.pose = q.a.m.s = 'hurt'));
         G.left = num(S, NUM.last.drones);
         S.launch = () => north(rr(8, 36), 496 + lead(S), 18, 6);
         S.marks = [];
@@ -1101,7 +1105,7 @@ function cage(S, v) {
     const L = p ? (p[0] - v.x) * Math.sin(v.yaw) + (p[2] - v.z) * Math.cos(v.yaw) : -9,
       back = L < -v.d.size[2] * 0.3;
     if (!back && n > 20) (S.caged = true), S.aside('db.cage', 9);
-    return hurt.call(v, back ? n * 1.2 : n * 0.36, p);
+    return hurt.call(v, back ? n * 1.35 : n * 0.36, p);
   };
 }
 // Joss tells you what he sees, as long as he can
@@ -1134,7 +1138,7 @@ function* whisper(S, L) {
 function foeFrom(S, a, L) {
   const go = L.alive; // they know now that somebody is here
   a.idle = (dt, dr) => {
-    if (a.air(dt, dr, 55)) return;
+    if (S.t < S.late && a.air(dt, dr, 55)) return; // a drone that circles does not buy Joss any time
     if (go && dist(a.m, L) > 3) return void a.walk(L.x + 1.5, L.z - 1.6, num(S, NUM.post.rush), dt, 'sneak');
     a.m.pose = a.m.s = 'kneel';
   };
@@ -1233,6 +1237,7 @@ function* salvo(S) {
   const G = S.G,
     U = G.ops.support;
   U.stock.arty = 1;
+  let wide = num(S, NUM.line.wide);
   const sw = G.input.hasRadio && G.input.cal && G.input.cal.reward;
   S.hint(sw ? 'Hold the support switch, aim, let go' : 'Hold <kbd>3</kbd>, aim, let go', 14);
   S.goal('Mark where the salvo lands');
@@ -1240,6 +1245,7 @@ function* salvo(S) {
   if (!U.salvo) {
     // he takes what is in the middle, and that is not much
     S.say('db.illpoint');
+    wide *= 0.4;
     const l = S.line.filter((v) => v.alive && /tank|ifv/.test(v.type)),
       z = l.length ? l.reduce((s, v) => s + v.z, 0) / l.length : 340;
     U.salvo = { x: l.length ? l.reduce((s, v) => s + v.x, 0) / l.length : 20, z: Math.min(z, S.sq.line(20) - 42) };
@@ -1260,9 +1266,9 @@ function* salvo(S) {
   for (let i = 0; i < 4; i++) G.snd.on && S.snd.tone(p.x + i * 14 - 20, 60, p.z - 40, 1500 - i * 130, 380, 1.5, 0.5, 'sine', 0, 160);
   yield 1.35;
   const at = [];
-  for (let i = 0; i < 20; i++) at.push([p.x + (((i * 0.618) % 1) * 2 - 1) * num(S, NUM.line.wide), p.z + rr(-13, 9)]);
+  for (let i = 0; i < 20; i++) at.push([p.x + (((i * 0.618) % 1) * 2 - 1) * wide, p.z + rr(-13, 9)]);
   // the first ones go where the vehicles are
-  S.line.filter((v) => v.alive && Math.abs(v.x - p.x) < num(S, NUM.line.wide) && Math.abs(v.z - p.z) < 55 && /tank|ifv/.test(v.type)).forEach((v, i) => (at[i * 2 + 1] = [v.x + rr(-1.4, 1.4), v.z + rr(-1.4, 1.4), v]));
+  S.line.filter((v) => v.alive && Math.abs(v.x - p.x) < wide && Math.abs(v.z - p.z) < 55 && /tank|ifv/.test(v.type)).forEach((v, i) => (at[i * 2 + 1] = [v.x + rr(-1.4, 1.4), v.z + rr(-1.4, 1.4), v]));
   for (const [x, z, v] of at) {
     const e = [x, G.world.height(x, z) + 0.4, z];
     if (!S.sq.targets().some((m) => Math.hypot(m.x - x, m.z - z) < 13)) {
@@ -1288,7 +1294,8 @@ function* salvo(S) {
   }
   S.goal('');
   S.marks = [];
-  for (const a of alive(S)) if (!a.inside) a.stop().wait(rr(1, 4), 'prone').go(a.m.x, a.m.z - 90, 5).gone(), (a.idle = null);
+  // all of them turn back, also those who got into the trench: nobody is left behind the next checkpoint to lose it for him
+  for (const a of alive(S)) (a.inside = false), (a.m.trench = undefined), a.stop().wait(rr(0.5, 2.5), 'prone').go(a.m.x, a.m.z - 90, 5).gone(), (a.idle = null);
   yield 2;
   S.say('db.nothing');
   yield S.said;

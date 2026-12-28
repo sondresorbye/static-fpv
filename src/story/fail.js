@@ -74,7 +74,7 @@ export class Failed {
       play(G.snd, 'cut');
       this.h = hiss(G.snd);
       G.snd.mute && G.snd.mute(true);
-      this.S.snd.hush();
+      this.S.snd && this.S.snd.hush(); // S may be a stand-in from a mission that is not a story: only G is needed
     }
     if (was(this.cut + WHY)) this.words();
     if (was(this.cut + PICK)) this.choice();
@@ -275,7 +275,8 @@ export function blow(S, v) {
   delete v.damage;
   v.hp = 0;
   Vehicle.prototype.damage.call(v, 1e3, [v.x, v.y, v.z]);
-  S.stage.fireball(v.x, v.y + 0.8, v.z, 1.25);
+  if (S.stage) S.stage.fireball(v.x, v.y + 0.8, v.z, 1.25);
+  else S.G.fx.blast(v.x, v.y + 0.8, v.z, 1.2);
 }
 
 // ---- the static, full screen ----

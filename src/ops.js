@@ -224,6 +224,7 @@ export class Ops {
       L = G.lost,
       V = this.tv.V,
       R = this.radio;
+    if (L.why === 'fail') return; // the mission was lost, not the drone
     s.lost++;
     if (e.hit) s.hit++;
     else if (!e.hurt && G.frame !== 'bomber') {

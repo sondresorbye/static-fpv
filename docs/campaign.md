@@ -100,7 +100,7 @@ Criticism:
 ### Part by part
 | Part | Verb | You see and hear | The choice, and its price | How it is lost |
 |---|---|---|---|---|
-| **The listening post** | Search | Gray. Joss whispers: don't answer, they're walking right past me. Three pairs of figures, bent low, and one man lying quite still in a hole | The first bang wakes them all, and they come for him. Strike now, or wait until two pairs are close together. The pair by him, not the pair by you | One of them stands over him. *They found Joss first.* |
+| **The listening post** | Search | Gray. Joss whispers: don't answer, they're walking right past me. Three pairs of figures, bent low, and one man lying quite still in a hole | The first bang wakes them all, and they come for him. Strike now, or wait until two pairs are close together. After a bang they lie still: hit the next pair then | One of them stands over him. *They found Joss first.* |
 | **The smoke** | Hold off | Lights in pairs in the fog. Engines. Men jump off and run at the trench, then a carrier with more behind it. If too many get in, the squad pulls back to the sandbags | A full truck far away, or the men who are nearly there | The second position falls too, or too many of the squad. *They took the trench.* |
 | **The crater** | Get around | The fog flashes. Tracers go low over Sabine and Kemp. The gun is dug in towards them and towards you: what hits the front goes into sandbags | The way around takes time that Kemp does not have, and others go for the trench meanwhile | *Sabine and Kemp never got out.* |
 | **The silence** | | The shooting stops. A bird. Tully: there's nine of us. We can all hear birds | Wait | Cannot be lost |
