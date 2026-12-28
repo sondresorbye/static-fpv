@@ -11,14 +11,19 @@ const up = (G, x, z, h) => [x, G.world.height(x, z) + h, z];
 export const EVENING = {
   jordet: (S) => {
     const p = S.pick,
-      j = S.uaz,
-      m = [(p.x + j.x) / 2, 0, (p.z + j.z) / 2];
-    m[1] = S.G.world.height(m[0], m[2]) + 1;
+      j = S.uaz;
+    // on the line from him to the jeep: s metres past him, h up
+    const l = Math.hypot(j.x - p.x, j.z - p.z),
+      along = (s, h) => up(S.G, p.x + ((j.x - p.x) / l) * s, p.z + ((j.z - p.z) / l) * s, h);
     return {
       len: 6,
       title: 'The fields by the farm',
       look: 'day',
-      circle: { at: m, r: 82, up: 26, from: 150, to: 128, fov: 0.42 },
+      keys: [
+        [0, along(-40, 27), along(34, 1), 0.44],
+        [6, along(-30, 24), along(42, 1), 0.42],
+      ],
+      cues: [[0.2, (S) => ((S.told = true), S.say('ll.picture'), S.say('ll.pickup'))]], // the part does not say it again
       spots: [
         { u: p, r: 3.4, t: 0.7, col: 'own', text: 'Bram', to: [-46, -44] },
         { u: j, r: 3.4, t: 1.7, col: 'goal', ink: 'foe', text: 'The jeep', to: [46, -44] },
@@ -28,20 +33,27 @@ export const EVENING = {
   veien: (S) => {
     if (!S.l || !S.guns) return false;
     const B = S.G.world.ruins['Farm'],
-      a = S.l[0].v;
+      a = S.l[0].v,
+      b = S.l[1].v,
+      far = [(a.x + b.x) / 2, (a.y + b.y) / 2 + 2, (a.z + b.z) / 2],
+      eye = B.w(-52, 18, 31),
+      // the same camera turns to the hill they come down from
+      l = Math.hypot(far[0] - eye[0], far[2] - eye[2]),
+      t = eye.map((v, i) => v + ((far[i] - v) * 60) / l); // as far away as the barn, or the turn would swing out
     return {
-      h: B,
-      len: 3.8,
+      len: 4.4,
       title: 'The farm',
       look: 'day',
       keys: [
-        [0, [-58, 17, 30], [2, 2.5, 0], 0.4],
-        [3.8, [-50, 15, 32], [4, 2.5, 0], 0.38],
+        [0, B.w(-58, 17, 30), B.w(2, 2.5, 0), 0.4],
+        [2.3, B.w(-54, 17, 31), B.w(4, 2.5, 0), 0.38],
+        [3.2, eye, t, Math.min(0.3, 34 / l)],
+        [4.4, eye, t, Math.min(0.28, 30 / l)],
       ],
-      way: line(0.8, 2, [-B.half - 26, 4, 0], [-B.half - 8, 2.4, 0], [-B.half, 1.9, 0], [B.half, 1.9, 0], [B.half + 12, 3, 0]),
-      open: { x: -B.half, y: 1.9, z: 0, w: 3.8, h: 3.7, side: 1, t: 0.5 },
-      tags: [{ at: [-B.half, 3.6, 0], text: 'Through the barn', t: 0.8, col: 'goal', to: [-40, -70] }],
-      spots: [{ u: a, r: 4, t: 1.4, col: 'goal', ink: 'foe', text: 'Two trucks', to: [40, -40] }],
+      way: line(0.7, 1.7, B.w(-B.half - 26, 4, 0), B.w(-B.half - 8, 2.4, 0), B.w(-B.half, 1.9, 0), B.w(B.half + 2, 1.9, 0)),
+      open: { in: B, x: -B.half, y: 1.9, z: 0, w: 3.8, h: 3.7, side: 1, t: 0.4 },
+      tags: [{ at: B.w(-B.half, 3.6, 0), text: 'Through the barn', t: 0.7, col: 'goal', to: [-40, -70] }, { at: far, text: 'Two trucks', t: 2.9, col: 'foe', to: [0, -100] }],
+      spots: [{ u: b, r: 4, t: 2.7, col: 'goal' }, { u: a, r: 4, t: 2.7, col: 'goal', up: 1.2 }],
     };
   },
   hill: (S) =>
@@ -68,8 +80,8 @@ export const EVENING = {
       title: 'Colver, the gas station',
       look: 'day',
       keys: [
-        [0, up(G, 60, 846, 26), up(G, 88, 744, 3), 0.42],
-        [4.2, up(G, 74, 838, 27), up(G, 90, 744, 3), 0.39],
+        [0, up(G, 60, 846, 26), up(G, 90, 746, 1), 0.52],
+        [4.2, up(G, 74, 838, 27), up(G, 91, 746, 1), 0.49],
       ],
       spots: [{ at: up(G, 100, 742, 2.5), r: 8, t: 0.7, col: 'goal', text: 'The fuel tanks', to: [30, -60] }, ...n],
     };

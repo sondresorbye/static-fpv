@@ -12,7 +12,7 @@
 //   keys     the camera: [[seconds, place, what it looks at, half the diagonal of the view], ...], or
 //   circle   { at, r, up, from, to, fov }: round a place, r metres away and up over it, from one bearing to another in degrees
 //   open     the target: { x, y, z, w, h, side } a frame of w by h metres. side: it lies along z. t: when, in seconds. each: a list of
-//            such places that are framed instead, when it is one of several
+//            such places that are framed instead, when it is one of several. in: another frame than h
 //   way      the way in: points, drawn from way.at to way.to seconds. you: 1, it begins at the drone, which gets a name
 //   then     the same for what comes later, only hinted at
 //   frames   [{ x, y, z, w, h, side, t, col }] more openings
@@ -385,7 +385,7 @@ export class Clip {
         k = step(a, a + 0.4, t);
       if (k > 0) {
         for (const e of o.open.each || [o.open]) {
-          const r = ring(h, e, 0.12 + (1 - k) * 2);
+          const r = ring(o.open.in || h, e, 0.12 + (1 - k) * 2);
           fill(I, r, HUE.goal, 0.26 * k);
           I.line(r, HUE.goal, 2.4, k);
         }
@@ -475,7 +475,15 @@ export class Clip {
       }
       put.push([m.text, x + (m.align === 'left' ? 4 : m.align === 'right' ? -4 : 0) * I.u, y + (dy > 0 ? 12 : dy < 0 ? -4 : 4) * I.u, col, m.size || 13, m.align || 'center', al]);
     }
-    for (const p of put) I.text(...p);
+    // all of it inside the frame
+    const box = o.corner ? I.r : { x: 24 * I.u, w: I.W - 48 * I.u };
+    for (const p of put) {
+      I.g.font = `700 ${p[4] * I.u}px ${FONT.osd}`;
+      const w = I.g.measureText(p[0]).width,
+        l = { left: 0, right: w }[p[5]] ?? w / 2;
+      p[1] = clamp(p[1], box.x + l, Math.max(box.x + l, box.x + box.w - w + l));
+      I.text(...p);
+    }
     if (o.corner) I.g.restore();
     else this.face(I);
   }

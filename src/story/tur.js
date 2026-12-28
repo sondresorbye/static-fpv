@@ -333,13 +333,13 @@ export const TUR = {
         const G = S.G,
           N = NUM.fields;
         G.left = num(S, N.drones);
+        S.told = false;
         S.place('Last Light', 'Evening, day eleven. The fields by the farm.');
         S.go(shells(S));
         S.go(hesitate(S));
         S.go(barn(S), true);
         yield 0.35;
-        S.say('ll.picture');
-        S.say('ll.pickup');
+        if (!S.told) S.say('ll.picture'), S.say('ll.pickup'); // or the clip has it
         S.mark({ u: S.pick, label: 'Bram', own: true });
         yield 0.75;
         S.go(chase(S));

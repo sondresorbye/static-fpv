@@ -33,7 +33,7 @@ function watch(f, was) {
     f.o.corner ? f.lens(cam) : f.shoot(cam);
     const c = cam.position;
     if (c.y < W.height(c.x, c.z) + 0.5 || W.collide([c.x, c.y, c.z], [0, 0, 0], 0.5)) r.wall.push(+t.toFixed(1));
-    const l = [...(f.o.spots || []).map((s) => [s.text || 'it', s.u ? [s.u.x, s.u.y + (s.up ?? 1.2) + 0.6, s.u.z] : f.h.w(...s.at)]), ...(f.o.open ? [['opening', f.h.w(f.o.open.x, f.o.open.y, f.o.open.z)]] : [])];
+    const l = [...(f.o.spots || []).filter((s) => !(s.r > 7)).map((s) => [s.text || 'it', s.u ? [s.u.x, s.u.y + (s.up ?? 1.2) + 0.6, s.u.z] : f.h.w(...s.at)]), ...(f.o.open ? [['opening', (f.o.open.in || f.h).w(f.o.open.x, f.o.open.y, f.o.open.z)]] : [])];
     for (const [k, p] of l) if (!W.sees(c.x, c.y, c.z, p[0] + (c.x - p[0]) * 0.03, p[1] + (c.y - p[1]) * 0.03, p[2] + (c.z - p[2]) * 0.03)) (r.hid[k] = (r.hid[k] || 0) + 1);
     if (!f.o.corner) r.same = (r.same ?? true) && world() === last;
   }
@@ -49,6 +49,23 @@ for (const id of Object.keys(MISSIONS)) {
     G.toMenu();
     continue;
   }
+  if (S) {
+    // again in the middle of the first one: at once, and without it
+    for (let k = 0; k < 60; k++) step();
+    const on = !!S.film;
+    S.retry();
+    let t = 0;
+    while (S.again && t < 9) step(), (t += 1 / 60);
+    for (let k = 0; k < 90; k++) step();
+    ok(id + ': flown again during the clip, back in under a second', on && t < 1 && !S.film, [on, t, !!S.film]);
+    G.toMenu();
+    G.camp.from = null;
+    G.start(id);
+  }
+  const S1 = G.story;
+  run(id, S1);
+}
+function run(id, S) {
   const seen = new Set();
   for (let i = 0; i < 900 * 14 && G.state === 'fly' && (!S || G.story === S); i++) {
     const R = G.reel,

@@ -325,6 +325,8 @@ export class Story {
   // Back to the checkpoint. Quick: the picture is gone for a moment, a voice says why, and you are flying.
   retry(line) {
     if (this.again || this.over) return;
+    if (this.film) this.film.end(); // nothing else moves while it lasts, and it is not shown again
+    this.due = null;
     this.again = { t: 0, line };
     this.note('retry');
   }
