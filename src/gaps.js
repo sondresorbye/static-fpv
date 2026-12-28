@@ -338,6 +338,8 @@ export class Row {
     this.tries++;
     L.note = 'You missed the gap.'; // the reason, for whoever writes it on the picture
     L.gap = g.id;
+    const V = this.G.ops.tv.V; // the card SHOT DOWN, see strike.js
+    if (V && V.L === L) V.sub = [V.sub, 'YOU MISSED THE GAP'].filter(Boolean).join(', ');
     if (this.tries < 3) this.M.say(pick('gap.missed'));
     this.M.told('gap', { id: g.id, ok: false, n: 0, of: this.list.length, row: this });
     const S = this.G.story;
@@ -448,7 +450,7 @@ export class Gaps {
   // ---- on the picture ----
   warn(W) {
     const L = this.G.lost;
-    if (L) return void (L.note && W.push(['YOU MISSED THE GAP', 0], ['SHOT DOWN', 0]));
+    if (L) return; // the reason is on the card, see fell()
     if (this.textT > 0) W.push([this.text, 0]);
     if (this.rows.some((r) => r.warnT > 0 && !r.doom)) W.push(['ALL COVERED, TURN BACK', 1]);
   }
