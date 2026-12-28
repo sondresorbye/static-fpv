@@ -4,7 +4,9 @@ import * as T from 'three';
 import { clamp, lerp, rng, Geo, matte } from '../util.js';
 import { Vehicle } from '../units.js';
 import { FOOT } from '../danger.js';
-export const R = rng(4711),
+let dice = rng(4711);
+export const deal = (n) => void (dice = rng(n)); // the same start each time a part is flown again
+export const R = () => dice(),
   rr = (a, b) => a + R() * (b - a),
   pick = (l) => l[(R() * l.length) | 0];
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
@@ -138,7 +140,7 @@ export class Stage {
         X = b.x + b.ux * e - c.x,
         Y = b.y + b.uy * e - c.y,
         Z = b.z + b.uz * e - c.z;
-      if (X * X + Y * Y + Z * Z > 90) F.streak(b.x + b.ux * e, b.y + b.uy * e, b.z + b.uz * e, b.x + b.ux * a, b.y + b.uy * a, b.z + b.uz * a, 0.022, 0.8, b.c, 1);
+      if (X * X + Y * Y + Z * Z > (this.lens || 90)) F.streak(b.x + b.ux * e, b.y + b.uy * e, b.z + b.uz * e, b.x + b.ux * a, b.y + b.uy * a, b.z + b.uz * a, 0.022, 0.8, b.c, 1);
       if (b.s < b.m) return true;
       const x = b.x + b.ux * b.m,
         z = b.z + b.uz * b.m;

@@ -220,7 +220,7 @@ function press(S, dt) {
   S.sq.watch();
   if (S.toll) return S.toll(dt);
   const n = (S.near = S.over || S.again || !S.contact ? 0 : S.contact()),
-    d = [0.42, 1, 1.18][S.G.set.danger] ?? 1,
+    d = [0.42, 1, 1.18][level(S)],
     r = n > 0 ? -(RATE[S.ph] || 0.0125) * n * d : 0.02;
   const old = S.hold;
   S.hold = clamp(S.hold + r * dt, 0, 1);
@@ -252,7 +252,7 @@ function toll(S, n, order) {
   S.hold = 1;
   return (dt) => {
     const k = S.over || S.again || S.failing ? 0 : n(),
-      d = [0.42, 1, 1.18][S.G.set.danger] ?? 1;
+      d = [0.42, 1, 1.18][level(S)];
     S.near = k;
     let worst = 0;
     calm -= dt;
@@ -306,7 +306,7 @@ const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, gun: 0.015, open: 0.05
 const DOOR = [[-19.9, 3 * FH + 2, 6.9], [-15.2, 3 * FH + 1.2, 1.9]],
   FROM = { door: DOOR, charge: DOOR, stairs: [[-13.6, 3 * FH + 2.1, 1.1], [0, 3 * FH + 0.7, -1.4]], third: [[4.6, 2 * FH + 2.1, -1.2], [-3, 2 * FH + 1, 1]], open: [[6.5, 4.6, 15.5], [0.8, FH + 1, 5]] };
 // It is lost. Seen from the helmet of somebody in the squad, until that picture dies too. The screen after it is the campaign's
-// (S.fail). Without that: the reason in words, and back to the checkpoint.
+// (S.fail).
 function fail(S, id) {
   if (S.failing || S.again || S.over) return;
   S.failing = id;
@@ -347,16 +347,7 @@ function fail(S, id) {
       })(),
       true,
     );
-  if (S.fail) return void S.fail(id, f);
-  S.go(
-    (function* () {
-      if (cam) S.shot({ len: 1.5, min: 9, fov: 0.95, from: at, to: [look.x, look.y, look.z], shake: 0.3 });
-      yield 1.1;
-      S.place('Mission failed', text);
-      S.retry();
-    })(),
-    true,
-  );
+  S.fail(id, f);
 }
 // a new part: they have all they had again
 // The part before is over, and the drone may be on the wrong side of the house. Time to get round, or to let it go.
@@ -370,7 +361,8 @@ function part(S, ph) {
   S.backs = 0;
 }
 // what comes on its own legs or tracks is slower on Low
-const pace = (S) => [0.68, 1, 1.08][S.G.set.danger] ?? 1;
+const level = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0), // the setting is 0 (never), 0.5, 1 or 2
+  pace = (S) => [0.68, 1, 1.08][level(S)];
 const NEAR = { door: 'At the door', stairs: 'On the stairs', third: 'Behind the wall', gun: 'Pinned on the stairs', open: 'Above and below', cross: 'In the open' };
 
 // ---- them ----
@@ -657,10 +649,8 @@ export const BLOCK9 = {
           e.m.y = S.stage.h(e.m.x, e.m.z);
           yardGun(S, e);
         }
-        if (S.gaps) {
-          const w = at(S, -6.6, 3, 8);
-          S.gaps([{ id: 'window', x: w[0], y: w[1] + 1.71, z: w[2], yaw: h.yaw, w: 2, h: 1.82, kind: 'window' }], { deny: { from: S.foes.filter((e) => e.yard).map((e) => e.m), half: 26 }, line: 'bl.onlyway' });
-        }
+        const w = at(S, -6.6, 3, 8);
+        S.gaps([{ id: 'window', x: w[0], y: w[1] + 1.71, z: w[2], yaw: h.yaw, w: 2, h: 1.82, kind: 'window' }], { deny: { from: S.foes.filter((e) => e.yard).map((e) => e.m), half: 26 }, line: 'bl.onlyway' });
         S.goal('Hold them off the door');
         // whoever has been Under the Canopy knows about the time on the map
         if (!S.tries) S.say(S.mem.d.facts.canopy ? 'bl.came' : 'bl.came2');

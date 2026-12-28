@@ -10,11 +10,11 @@ DASHES=re.compile(r'\\u\{?2014|&mdash;|&#8212;|&#x2014;',re.I)
 
 # (literals, the files where they may stand, why the player never sees them)
 ALLOW=[
- (('tur','daggry','blokk'),('src/campaign.js','src/story/*.js'),'mission ids. Saved games use them, the menu shows LIST[].name'),
+ (('tur','daggry','kroner','blokk'),('src/campaign.js','src/story/*.js'),'mission ids. Saved games use them, the menu shows LIST[].name'),
  (('jordet','tunet','veien','kvern','brannen','tallet'),('src/story/tur.js',),'ids of the parts of a story, saved at a checkpoint. The menu shows name, and a part without a name has no checkpoint'),
  (('lytteposten','royken','krateret','stille','lettingen','siste','opprop'),('src/story/daggry.js',),'the same'),
  (('kart',),('src/story/block9.js',),'id of the caretaker in Block 9, on the screen he is The caretaker'),
- (('./story/tur.js','./story/daggry.js'),('src/campaign.js',),'file names'),
+ (('./story/tur.js','./story/daggry.js','./story/canopy.js'),('src/campaign.js',),'file names'),
  (('frontlinje.','frontlinje.got'),('src/input.js','src/career.js','src/service.js'),'localStorage keys, from before the game was in English'),
  (('FRONTLINJE-TJENESTE-1',),('src/career.js',),'first line of service records that were saved to a file by the Norwegian version. New files get HEAD'),
  (('(USB direkte)',),('src/input.js',),'part of the localStorage key of a calibration that was saved by the Norwegian version'),
@@ -297,7 +297,7 @@ def pages(stage,g):
       G.set.tempo=T;localStorage.removeItem('frontlinje.alt')}""",least=40)
     # the front starts from a random plan, and its text follows it
     stage('the front, different plans',"()=>{for(let i=0;i<14;i++){G.start('front');catchUp();G.toMenu();ui.brief('front');catchUp()}G.toMenu()}")
-    stage('checkpoints in the menu',"""()=>{const D=G.camp.mem.d,keep=JSON.stringify(D);for(const id of ['tur','daggry','blokk']){G.start(id);const B=G.story.def.beats.map(b=>b.id);G.toMenu();for(const beat of B)for(const done of [{},{tur:{n:1,t:200}},{tur:{n:1,t:200},daggry:{n:1,t:400}}]){D.done=done;D.at={id,beat,m:{}};D.open=false;ui.show('menu');catchUp();ui.brief(id);catchUp()}D.at=null;ui.show('menu');catchUp()}Object.assign(D,JSON.parse(keep));ui.show('menu')}""")
+    stage('checkpoints in the menu',"""()=>{const D=G.camp.mem.d,keep=JSON.stringify(D);for(const id of ['tur','daggry','kroner','blokk']){G.start(id);const B=G.story.def.beats.map(b=>b.id);G.toMenu();for(const beat of B)for(const done of [{},{tur:{n:1,t:200}},{tur:{n:1,t:200},daggry:{n:1,t:400}}]){D.done=done;D.at={id,beat,m:{}};D.open=false;ui.show('menu');catchUp();ui.brief(id);catchUp()}D.at=null;ui.show('menu');catchUp()}Object.assign(D,JSON.parse(keep));ui.show('menu')}""")
     stage('service record, new',"()=>{G.career.wipe();ui.show('menu');ui.show('service')}",least=0)
     SHOP="""()=>{ui.show('shop');const T=$$('#sh-t button').length;for(let i=0;i<T;i++){$$('#sh-t button')[i].click();for(let k=0,n=$$('#sh-o .op button').length;k<n;k++){const b=$$('#sh-o .op button')[k];b.onmouseenter();catchUp();b.onmouseleave()}catchUp()}
       for(let k=0,n=$$('#sh-o .op button').length;k<n;k+=3)$$('#sh-o .op button')[k].click();G.pages.open(null,'strike','front');catchUp();$('#sh-std').click();paint()}"""
@@ -319,7 +319,7 @@ def flights(stage,g,IDS):
     stage('every spoken line, from both kinds of mission',"""ids=>{for(const m of ['free','tur']){G.start(m,'five');for(const id of ids){const R=G.ops.radio;R.clear();R.say(id,{wait:0,rank:3});R.update(.01);catchUp()}G.toMenu()}const T=$('#log');}""",IDS,least=600)
     M=g.evaluate("Object.keys(MISSIONS)")
     for m in M:
-        story=m in ('tur','daggry','blokk')
+        story=m in ('tur','daggry','kroner','blokk')
         for frame in ['']+(['bomber'] if g.evaluate("m=>!!(MISSIONS[m].bomber||MISSIONS[m].pick)",m) and not story else []):
             for tempo in (['high','real'] if not story and not frame else ['high']):
                 stage(f"{m} {frame or 'own drone'}, {tempo} tempo","""([m,f,t,sec])=>{G.career.wipe();G.set.tempo=t;const go=()=>{G.start(m,f)};go();step(60);conditions();step(60);let k=0;
@@ -327,7 +327,7 @@ def flights(stage,g,IDS):
                   if(G.state==='fly'){G.pause();catchUp();G.resume()}finish(true);ui.debrief();scan();for(const w of [false,true]){go();step(90);strike(0);step(90);finish(w);ui.debrief();scan()}
                   G.toMenu();G.set.tempo='high'}""",[m,frame,tempo,30 if story else 110],least=0 if tempo=='real' or frame else 1)
     stage('every way to lose a drone',"()=>{for(const [m,f] of [['storm',''],['storm','bomber'],['free','five'],['tur','']])lossesOf(m,f);G.toMenu()}",least=0)
-    stage('stories, part by part',"""()=>{for(const id of ['tur','daggry','blokk']){G.start(id);const B=G.story.def.beats.map(b=>b.id);G.toMenu();
+    stage('stories, part by part',"""()=>{for(const id of ['tur','daggry','kroner','blokk']){G.start(id);const B=G.story.def.beats.map(b=>b.id);G.toMenu();
       for(const beat of B)for(const hit of [0,1]){G.camp.from={id,beat,m:{line:1,lost:{},hurt:{},own:0,tank:hit,krater:1,krok:hit,barn:1,fled:0}};G.start(id);for(let i=0;i<(beat==='lettingen'?150:60)&&G.state==='fly';i++){step(60);if(hit&&i%4===3)strike(i%8===3?1:0)}
         if(G.state==='fly'){G.story.tries=3;G.pause();catchUp();G.resume()}G.toMenu()}
       for(const m of [{wrecks:7,fled:0,krok:0,lost:{},far:3},{wrecks:1,fled:2,krok:1,lost:{lo:1,siv:1,berg:1},far:0,krater:1},{wrecks:12,fled:1,krok:0,lost:{eik:1,myr:1,rim:1,tinde:1,ask:1,vik:1},far:1}]){G.start(id);step(30);Object.assign(G.story.m,m);G.end(true,'');ui.debrief();scan();G.toMenu()}}}""",least=10)

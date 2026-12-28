@@ -83,6 +83,10 @@ CARDS = {
     'daggry': ("""begin('daggry'); G.story.cp = { id: 'royken', m: G.story.m }; G.story.rewind(); park(20, 40, 560);
         run(10, [23, 3, 388]); G.story.sky.flare(2, 340, { up: 30 }); run(8, [23, 3, 388]);""",
         "[21,1.5,387],[24,4.2,358],{fov:108,roll:-6,expo:.8}"),
+    # the messenger between the trunks, leaning, dust behind him and light through the crowns
+    'kroner': ("""begin('kroner'); run(30, [-700, 3, 500], (S) => { const v = S.first.v; PARK = [v.x - Math.sin(v.yaw) * 11, v.y + 2, v.z - Math.cos(v.yaw) * 11]; return S.t > 11 && Math.abs(S.first.bank) > .5; });
+        window.by = (f, r, h) => { const v = G.story.first.v, s = Math.sin(v.yaw), c = Math.cos(v.yaw); return [v.x + s * f + c * r, v.y + h, v.z + c * f - s * r, 'abs']; };""",
+        "by(3.6,1.5,.75),by(-1.6,-.3,1.25),{fov:104,roll:-8,expo:.9}"),
     # the front of the block has just come down, and they stand there and look out
     'blokk': ("""begin('blokk'); G.story.cp = { id: 'wall', m: G.story.m }; G.story.rewind(); const h = () => [...G.story.h.w(-4, 6, 21), 'abs'];
         for (let i = 0; i < 40 && !G.story.fell; i++) run(1, h()); run(6.4, h());""",

@@ -1591,6 +1591,22 @@ export const GESTURE = {
     set(P, GP, -0.02, -0.2, 0.26);
     set(P, GR, 6, -74, 0);
   },
+  // on a motorcycle: hands on the bars, knees against the tank. m.tuck 0 upright to 1 flat over the tank, m.back 1 looks over his shoulder
+  ride(P, A) {
+    base(P);
+    const k = A.tuck || 0,
+      b = A.back || 0;
+    set(P, PX, 0, 0.84 + 0.06 * k, -0.24 - 0.05 * k);
+    set(P, PR, 12 + 16 * k, 0, 0);
+    set(P, SP, 24 + 20 * k, -24 * b, 0);
+    set(P, HD, 4 - 6 * k, -105 * b, 0);
+    set(P, F[0], 0.2, 0.33, 0.02, 4, 6, 0);
+    set(P, F[1], -0.2, 0.33, 0.02, 4, -6, 0);
+    P[KS] = P[KS + 1] = 0.42;
+    both(P, [0.33, 0.0 + 0.05 * k, 0.5], [-0.33, 0.0 + 0.05 * k, 0.5]);
+    set(P, GG, 0, -4, 0, 0);
+    P[EO] = P[EO + 1] = 1;
+  },
   // wounded: sits against the wall and holds himself
   hurt(P, A, t) {
     base(P);
@@ -1933,6 +1949,8 @@ export class Soldiers {
       A.pitch += ((flat ? clamp(p, -0.05, 0.3) : clamp(p, -0.4, 1.35)) - A.pitch) * q;
       A.yawA = (A.yawA || 0) + ((flat ? 0 : clamp(wrap(m.yaw - A.yaw), -0.6, 0.6)) - (A.yawA || 0)) * q;
     }
+    A.tuck = m.tuck;
+    A.back = m.back;
     if (m.burst !== A.burst) {
       A.burst = m.burst;
       A.kick = 1;
@@ -2021,7 +2039,7 @@ export class Soldiers {
     this.U.uFar.value = 1 / l0;
     let row = 0;
     for (const m of this.men) {
-      if (m.gone) continue;
+      if (m.gone || m.hide) continue; // hide: somebody draws him closer up, see story/closeup.js
       const A = m.A || this.init(m),
         x = m.x + A.ox,
         z = m.z + A.oz,
@@ -2044,7 +2062,8 @@ export class Soldiers {
       solve(A.P, { gx: A.gx / A.h, gz: A.gz / A.h, lie: A.lie, yaw: A.yawR, pitch: A.pitch });
       this.data.set(B, row * N * 12);
       this.Q.setFromAxisAngle(UP, A.yaw + (A.oy || 0));
-      if (A.lie > 0) {
+      if (m.seat) this.Q.copy(m.seat); // sits on something that leans
+      if (A.lie > 0 && !m.seat) {
         this.Nn.set(-A.nx, 1, -A.nz).normalize();
         this.Qt.setFromUnitVectors(UP, this.Nn);
         this.Q.premultiply(ID.identity().slerp(this.Qt, A.lie * (m.trench ? 0.4 : 1)));

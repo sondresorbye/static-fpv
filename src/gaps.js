@@ -9,10 +9,11 @@
 //           machine gun nest, and a soldier when it has a y, the height of the floor he stands on. Without from, three nests are placed
 //           where they see most. half: how far to each side of the opening they cover (150). deep: how far behind it (120).
 //           deny: false: nobody shoots.
+//           by: function(gap, p, dt), instead of guns: called every step from the line on, until it has taken the drone.
 //   o.line  what is said on the radio when the first one comes near. '' for nothing. Left out: a line from the pool gap.only.
 //   o.start {x, z, yaw, v, h} or a function: where the next drone starts after a miss. Left out: the mission's own place when that is
 //           before the opening, otherwise 5 seconds before it.
-//   o.miss  'checkpoint': a miss takes a story back to its checkpoint. Otherwise only the drone is lost, and the row starts again.
+//   o.miss  'checkpoint': a miss takes a story back to its checkpoint. Or a function(gap, lost) that does what the mission wants. Otherwise only the drone is lost, and the row starts again.
 //   o.keep  the ones that are done stay done after a loss, and the next drone starts before the one that is missing.
 // On G.bus: 'gap' {id, ok, n, of, row}. ok false: went round it and was shot down.
 import * as T from 'three';
@@ -60,7 +61,7 @@ export class Row {
     const D = o.deny === false ? null : o.deny || {};
     this.deny = D && { half: HALF, deep: DEEP, ...D };
     this.guns = [];
-    if (this.deny) (D.from || this.sites()).forEach((p) => this.gun(p));
+    if (this.deny && !D.by) (D.from || this.sites()).forEach((p) => this.gun(p));
   }
   get next() {
     return this.off ? null : this.list.find((g) => !g.ok) || null;
@@ -210,7 +211,7 @@ export class Row {
     if (this.doom) return this.shoot(b, dt);
     let g = this.next;
     if (!g) return;
-    if (D && !this.alive.length) {
+    if (D && !D.by && !this.alive.length) {
       // every gun is gone: nobody covers it any more
       this.off = true;
       return this.M.told('gap', { id: g.id, ok: true, open: true, n: this.passed, of: this.list.length, row: this });
@@ -233,7 +234,7 @@ export class Row {
         }
       }
       if (g.was && q[2] > 0) this.round(g, q);
-      else if (D && q[2] < 0) this.near(g, q, v, dt);
+      else if (D && !D.by && q[2] < 0) this.near(g, q, v, dt);
       return;
     }
   }
@@ -301,7 +302,8 @@ export class Row {
       T = this.G.threats;
     d.t += dt;
     d.look = (d.look || 0) - dt;
-    if (d.look <= 0) {
+    if (this.deny.by) this.deny.by(d.gap, p, dt);
+    else if (d.look <= 0) {
       d.look = 0.08;
       const l = this.alive;
       l.forEach((e) => this.muzzle(e, p));
@@ -312,8 +314,10 @@ export class Row {
         if (h) (d.see = [h]), (d.hid = (d.hid || 0) + 1);
       }
     }
-    for (const e of d.see) if (e.who.alive) this.muzzle(e, p), this.lay(e, p);
-    T.barrage(d.see.length ? d.see : this.alive, true, dt);
+    if (!this.deny.by) {
+      for (const e of d.see) if (e.who.alive) this.muzzle(e, p), this.lay(e, p);
+      T.barrage(d.see.length ? d.see : this.alive, true, dt);
+    }
     if (T.L.never && d.t > 1.3) {
       // the setting says that nobody hits: then going round costs nothing, and the mission can go on
       this.doom = null;
@@ -340,10 +344,11 @@ export class Row {
     L.gap = g.id;
     const V = this.G.ops.tv.V; // the card SHOT DOWN, see strike.js
     if (V && V.L === L) V.sub = [V.sub, 'YOU MISSED THE GAP'].filter(Boolean).join(', ');
-    if (this.tries < 3) this.M.say(pick('gap.missed'));
+    if (this.tries < 3 && typeof this.o.miss !== 'function') this.M.say(pick('gap.missed'));
     this.M.told('gap', { id: g.id, ok: false, n: 0, of: this.list.length, row: this });
     const S = this.G.story;
-    if (this.o.miss === 'checkpoint' && S) S.fail ? S.fail('gap', { text: L.note }) : S.retry('gap.missed.1');
+    if (typeof this.o.miss === 'function') this.o.miss(g, L);
+    else if (this.o.miss === 'checkpoint' && S) S.fail ? S.fail('gap', { text: L.note }) : S.retry('gap.missed.1');
   }
   // Where the next drone starts, or null when the mission may decide.
   from() {

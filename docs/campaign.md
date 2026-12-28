@@ -2,7 +2,7 @@
 
 This is the script and the direction. The code is in `src/campaign.js` (the framework) and `src/story/` (the missions). Everything that is said over the radio is in `src/lines.js`. How to make a new mission: the comment at the top of `src/campaign.js` explains the building blocks, and `src/story/tur.js` is a complete example.
 
-Missions 1, 2 and 4 are described here the way they play in the game. What is written about the others is the plan. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
+Missions 1, 2, 3 and 4 are described here the way they play in the game. What is written about the others is the plan. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
 
 ## What the player should be left with
 You are the pilot, call sign **Magpie**. You never meet the people you help, you hear them and see them from above. The squad is nine. The squad leader has promised that all nine will get home. After every mission you know how many they are.
@@ -11,9 +11,18 @@ Rules for all six:
 1. Something happens within five seconds, in the picture, not in text.
 2. One thing that you do in no other mission.
 3. Halfway through, the task changes. Towards the end comes the part you talk about afterwards.
-4. You never play the same thing twice in the same way. If it goes badly it gets worse, it does not end. If it goes completely wrong, you are back at the last checkpoint in less than two seconds.
+4. It can be lost, and nobody clears a mission on the first attempt. Every part has something that is lost if you are too slow or choose wrong, you see it coming, and then it is MISSION FAILED with the reason in one sentence. One button, and less than two seconds later you fly again from the last checkpoint. The same enemies come at the same times, so that what you learned is worth something. It is hard because it asks for speed, precision and the right choice, never because of luck or because something was hidden.
 5. The camera is yours. Only when your drone is gone can the observer take over the picture.
 6. Help comes from people on the radio and from what you see. One line about the keys at most, and only if you hesitate.
+
+## Parts, checkpoints and MISSION FAILED
+A mission is a chain of parts. Each part has one verb, one choice with a price, one way to lose it that belongs to the story, and a checkpoint before it. "Kill those who stand there" is at most one part in a mission, and the nearest enemy is the wrong answer.
+
+A checkpoint (`cp: true` on a beat) stores what is true: who is alive, what is known, and the drones that are left, never fewer than the part can be done with (`drones`). It is shown as CHECKPOINT in the camera's lettering with two soft tones. `still: true` leaves the notice out where it would break a quiet moment. The mission card and the pause menu offer the last checkpoint beside starting over.
+
+`S.fail(id, { at, cam: { on, offset, look } })` loses the mission. `fails` in the mission holds the reasons: `text` is the sentence on the screen, at most 45 characters and always the true cause, `hint` is a second line from the second time on, `say` is what is said when he flies again. The picture comes from a camera on what is lost where the story has a place for one: the bed of the pickup, the wall of the house, the edge of the trench. The blow tears it loose and kills it. Without a camera (`cam`) it is seen from beside, close and low. The code and all the options are at the top of `src/story/fail.js`. Nobody is seen being hurt.
+
+Everything that decides how hard a mission is stands in one table, `NUM`, at the top of its file, for Low, Normal and High. `test/hard.py` flies every part with scripted pilots and counts.
 
 ## The people
 | Name | Role | How they talk | What is at stake |
@@ -41,7 +50,7 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **6. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 5.)
 
-What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, and which position the squad held at daybreak. The number of vehicles in mission 2 is worked out from mission 1.
+What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, and that the messengers were stopped. The number of vehicles in mission 2 is worked out from mission 1.
 
 ---
 
@@ -60,23 +69,18 @@ Criticism, as a picky player:
 - *The last target is a cross on the map.* **New:** three visible ways in, and a machine gun that sees only one of them. If I wait, the vehicles start to leave.
 - *What would I tell a friend?* That I flew through a barn behind a pickup, and that the water tower fell over the road.
 
-### Beat by beat
-| Time | Beat | You see | You hear | You do | Feeling |
-|---|---|---|---|---|---|
-| 0:00 | **The fields** (checkpoint) | Snow on the screen for half a second. Then yellow grass at 65 km/h, four meters off the ground. A pickup with a blue roof bounces across the field ahead of you. Two shells throw up earth | Your motor. Odell: Magpie, your picture's in. Bram: that's me in the pickup | Stay with it | Already under way |
-| 0:04 | | A jeep breaks out of the trees on the left and shoots at the pickup. Tracers in front of you | Bram: the one behind me isn't one of ours | Choose: follow or hit | It is clear who is who |
-| 0:10 | | A shell takes a power pole. It falls across the track, the wires throw sparks | A crack like a string breaking. Bram: there goes the power | Under or over | Reflex |
-| 0:18 | | The pickup drives straight into the barn. The light goes, planks, hay bales, a bright square | Bram: barn's open at both ends. The motor beats off the walls | Through | The first thing you tell people about |
-| 0:24 | **The yard** (checkpoint) | The jeep comes around the corner and brakes in the yard | Odell: he's gone around the north side. Take him in the yard | First hit | Payoff |
-| 0:32 | **The road** (checkpoint) | The next drone is already in the air. Two clouds of dust on the road down from the hill, men in the back | Odell: they're headed for the farm. Bram: I'm at the farm. Odell: that's why I'm telling you | Hit one of them | Defense |
-| 0:55 | | The other one turns out onto the field and flees up the hill. The men in the back shoot behind them | Cracks going past, close. Tully, from the trench: is it right that there's people behind us? Odell: yes. Fewer in a minute | A chase into the light | Speed |
-| 1:20 | **Colver** (checkpoint) | At the top of the hill: the roof of the gas station, a tank, an armored carrier, people with hoses | Odell: look up now. Hollis: what am I looking at? Odell: they're filling up from our own tanks | Look | **Turning point** |
-| 1:30 | | Three fuel tanks behind the building, the water tower above them. A machine gun by the sign | Hollis: then let's not leave them any. Odell: machine gun by the sign. It sees the road, not the back | Choose a way in: the road, the field in the east, from behind | Your own choice |
-| 2:10 | | The first vehicle starts up and drives. Then the next | Odell: they're starting engines | Have to get there | Pressure |
-| 2:20 | **The fire** | The tank goes. Then the next. The pumps. The roof comes down. The third takes a truck with it. The water tower stands for a moment longer, then one leg bends, and it lies down across the road | Bangs, pressure, steel giving way, water. Bram: there's the water | Watch | **The peak** |
-| 2:45 | **The number** | The column of smoke in the evening light, from the observer drone | Hollis: Odell. Numbers. Odell: seven wrecks. I counted eighteen go in last night. Hollis: so we're missing eleven. Bram: Tully. Has Joss eaten? Tully: he's asleep, Bram. Fog's coming in down here | | Unease |
+### Part by part
+| Part | Verb | You see and hear | The choice, and its price | How it is lost |
+|---|---|---|---|---|
+| **The fields** | Protect | Yellow grass at 65 km/h. A pickup with a blue roof bounces ahead of you, and a jeep breaks out of the trees and shoots at it. Bram: the one behind me isn't one of ours. The back window goes, then the engine smokes, then a tire burns and he swerves. A shell takes a power pole | Strike at once from a bad angle, or fly up beside it first. Late, and Bram loses the use of his hand | The jeep closes in and the pickup blows up, seen from its own bed. *You failed to protect Bram's truck.* |
+| **The barn** | Get through | Machine guns on both sides of the field open up. Bram: barn's the only way in. The pickup drives into the dark, planks, a bright square. Behind it, two trucks come for the house where he hides | Fast through the doors and more time in the yard, or slow and safe. The first truck or the second: only the first one stops the other | A truck reaches the house, seen from its wall. *The trucks reached the house.* Whoever flies around the barn is shot down |
+| **The hill** | Chase | The other truck turns and flees with men shooting out the back. Tully: is it right that there's people behind us? Odell: yes. Fewer in a minute | Follow it straight into two rifles, or cut the corner over the trees | It gets home. *The truck got back to Colver.* |
+| **Colver** | Break open | The gas station, a tank, people with hoses. Hollis: let's not leave them any. Nets hang on our side of the fuel tanks, a machine gun by the sign, another towards the east. Then engines start, and one after the other they leave | One drone for the net and one for the fuel, or a long way around to the north with one. Each vehicle that leaves stands in the fog tomorrow | The tank is over the hill. *The tank got away from Colver.* |
+| **The fire**, **The number** | | The fuel goes, the roof, the water tower lies down across the road. Odell counts wrecks. Hollis: so we're missing eleven | Watch | |
 
-If it goes badly: Bram gets home with the pickup whatever happens, but if the jeep is left alive in the yard for too long, he is hit in the hand. If one of the trucks gets through, the men jump off and go for the house, and Bram sits in the cellar until you have cleared the yard. If that takes too long, they get in, and his hand is hurt then. The campaign remembers the hand. (The plan was that a hurt Bram brings fewer drones for the rest of the campaign. That is not made yet.) If you wait at Colver, the vehicles leave one by one. Every one of the eighteen that is not a wreck when the mission is over stands in the fog tomorrow. The game keeps that number between eight and fourteen.
+Running out of drones loses any part, and so does a drone in the back of Bram's pickup.
+
+What the campaign remembers: Bram's hand (he is hurt when the jeep is stopped only after the tire has caught fire), and every one of the eighteen vehicles that is not a wreck. They stand in the fog tomorrow. The game keeps that number between eight and fourteen.
 
 ## 2. Daybreak
 
@@ -93,27 +97,54 @@ Criticism:
 - *The artillery is a button.* **New:** there is one battery and one salvo, and it is not ready until the line is standing in front of us. I point it out myself.
 - *The ending is a score page.* **New:** a roll call. I fly quietly over the trench while Tully reads the names. Some do not answer.
 
-### Beat by beat
-| Time | Beat | You see | You hear | You do | Feeling |
+### Part by part
+| Part | Verb | You see and hear | The choice, and its price | How it is lost |
+|---|---|---|---|---|
+| **The listening post** | Search | Gray. Joss whispers: don't answer, they're walking right past me. Three pairs of figures, bent low, and one man lying quite still in a hole | The first bang wakes them all, and they come for him. Strike now, or wait until two pairs are close together. The pair by him, not the pair by you | One of them stands over him. *They found Joss first.* |
+| **The smoke** | Hold off | Lights in pairs in the fog. Engines. Men jump off and run at the trench, then a carrier with more behind it. If too many get in, the squad pulls back to the sandbags | A full truck far away, or the men who are nearly there | The second position falls too, or too many of the squad. *They took the trench.* |
+| **The crater** | Get around | The fog flashes. Tracers go low over Sabine and Kemp. The gun is dug in towards them and towards you: what hits the front goes into sandbags | The way around takes time that Kemp does not have, and others go for the trench meanwhile | *Sabine and Kemp never got out.* |
+| **The silence** | | The shooting stops. A bird. Tully: there's nine of us. We can all hear birds | Wait | Cannot be lost |
+| **The fog lifting** | Choose | The whole line, silent, with the sun behind it. Hollis: I have one battery and one salvo. Magpie, you point | The salvo takes a part of the line and no more. Where, and when: later they stand closer together, and closer to us. The rest has to be flown at | One of them gets all the way. *The armor reached the trench.* |
+| **The last one** | Bring down | One more tank out of the smoke, with a cage of scrap over the roof and the front | From behind it is one drone. From the front it is more than there is time for | *The last tank broke through.* |
+| **The morning** | | Gold. Tully reads the names. A name without an answer | Fly quietly | Cannot be lost |
+
+If you do not point in time, Odell does it for you, at the middle of the line, and that is seldom the best place.
+
+Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
+
+## 3. Under the Canopy
+
+Midday, day 12. The sun is almost straight up and comes down through the crowns in spots. Three minutes without a mistake, and nobody does that the first time. The wood is the one in the south-west, on our side. Its three ways and the brook are in `src/woodway.js`, the mission is `src/story/canopy.js`, id `kroner`.
+
+### First draft, and what was wrong with it
+Three motorcycles ride through a wood. Catch one, catch the next, catch the last. A hunter drone in between. A map at the end.
+
+Criticism, as a picky player:
+- *It is the same motorcycle three times.* **New:** each rider has one idea. The first knows the wood: in three places he leaves the forest road, rides around between the trunks and under a low tree, and comes back farther up. The second has switched off his engine and sits still, and I have to find him before he starts, and then he goes where I do not want to go: a footpath between the trunks and over a brook. The third does not run from me, he runs to his friends, and their guns are what I have to get around.
+- *I fly straight at him and hit him.* **New:** he hears me. When I come close he looks over his shoulder, and then he swerves or brakes so hard that I shoot past. The look comes first, every time. Learn it, and you hit him in the moment after.
+- *I do not know how long I have.* **New:** the wood ends. There is a mark on the edge, meters and seconds on the screen, and it gets lighter between the trunks the closer we are.
+- *What happens if he gets away?* **New:** nobody may get home. A camera on a stick stands where the wood ends. He rides out of the trees, straight at it, and over it, and the picture dies. Then you are back at the start of that rider, at once.
+- *I am always the one who hunts.* **New:** in the middle something comes down through the crowns after me. It is faster than I am and turns badly. I have to fly the way they ride: low, close to the trunks, hard bends.
+- *It is still a chase three times.* **New:** each part has its own verb. Head off the first. Search for the second, slowly, because speed is noise and he listens. Get through three gaps under fallen birches with a hunter behind you: it cannot follow, and outside them it has room and takes you. Set a trap for the third: he has to cross a bridge, and you are there before him.
+- *The map is something they talk about.* **New:** the bag flies off in the crash. The observer goes down to it and I read it myself: streets, crosses, and a ring around one block.
+- *What would I tell a friend?* That I got rid of the thing behind me by flying like the ones I was hunting.
+
+### Part by part
+Every part ends at a checkpoint, starts the same way each time (same place, same timing, same number of drones), and can be lost.
+
+| Part | Verb | You see | The choice, and its price | Lost when | Changed afterwards |
 |---|---|---|---|---|---|
-| 0:00 | **The listening post** (checkpoint) | Gray. The ground below you, the trench, faces looking up. A wreck glowing on the road | Joss whispers: don't answer. They're walking right past me. Tully: Joss is seventy meters out in front of us. Hit them. Not him | Fly towards the voice | A bad feeling in the stomach |
-| 0:06 | | Flares. Three pairs of figures, bent low. One man lying quite still in a hole behind a low ring of sandbags, with a blue band | Joss: fifteen meters. North-east. Two of them | Hit them, not him | Precision |
-| 0:45 | | Joss runs. The people in the trench wave him in | Bram: was that Joss? Tully: yes. He's in one piece | | Relief, or not |
-| 0:55 | **The smoke** (checkpoint) | White in the gray. Lights in pairs in the fog on the road | Engines, metal, shouts. Joss, back in the trench: engines. More than one. Odell: they're laying smoke on top of the fog. Somebody doesn't want to be counted | Hit the trucks before they are emptied | Hunting by ear |
-| 1:35 | | People running out of the smoke. Ours are shooting. Then an armored carrier, with more men behind it | Tully: they're jumping off. Duggan: last box. Joss: tracks. That one's heavier | Clear them | The pressure rises |
-| 2:15 | **The crater** (checkpoint) | The fog flashes on the left side. Tracers go low over a crater where two of ours are lying | Sabine: we're in the crater. Kemp's hit, and we can't get out. Odell: follow the tracers back | Find the machine gun | The answer is in the picture |
-| 2:55 | | Sabine drags Kemp in. If the line falls, the squad pulls back to the sandbags by the road | Sabine: we're in. He's breathing | | |
-| 3:05 | **The silence** (checkpoint) | The shooting stops. The light gets warmer | Nothing. Then a bird. Tully: why did they stop? Odell: listen. Tully: there's nine of us. We can all hear birds. Hollis: what am I going to see when it burns off the fog? Odell: I don't know | Wait | **Turning point** |
-| 3:30 | **The fog lifting** (checkpoint) | The fog draws back. First the wrecks, then the field, then them: the whole line, silent, with the sun behind it | The birds stop. All the engines start at the same time. Odell: eleven. Tully: the ones from Colver. Odell: yes. And now they can see you too, Magpie | | The number from yesterday |
-| 3:45 | **The assault** | Armor side by side, people behind it. A missile team, now that they can see | Hollis: I have one battery and one salvo. Then: ready. Magpie, you point | Hold them, wait, point | Earned |
-| 4:30 | | The field rises into the air | Hollis: rounds on the way. Keep your heads down. Afterwards Tully, too loud: I can't hear anything. I can't see anything | | Release |
-| 4:45 | **The last one** (checkpoint) | One more tank comes out of the smoke | Tully: one of them's still alive. It's coming straight at us | The last hit, forty meters in front of the trench | **The peak** |
-| 5:15 | **The morning** (checkpoint) | Gold. Smoke. People stand up and look at the sky. One of them waves. One of theirs has his hands up | Odell: they're turning around. Tully: sound off. Names. Here. Here. A name without an answer | Fly quietly | It lands |
-| 5:50 | | | Hollis: rest while you can. Odell: there's a motorcycle track in the tree line behind you. Tully: we don't have a motorcycle. Odell: no. He's been standing there a while | | Onwards |
+| **The forest road**, 25 to 55 s, 3 drones | Head him off | 55 km/h under the crowns. He looks back, and is gone in between the trunks, under a fallen tree that lies too low for whoever flies at his height. A little later he is back on the road | Go in after him, or let him go, stay on the road, which is shorter, and be there where he comes out, slowly and with his eyes on the road. The places are the same every time | He is out of the wood | A motorcycle burns on the road |
+| **The one who sits still**, 30 to 50 s, 3 drones | Search | A quiet wood, spots of sun, an engine that ticks | Slowly, unheard, while the time runs, or fast, and he hears you and is gone down the footpath and over the brook | He is out of the wood | The second wreck |
+| **The hunter**, 30 to 45 s, 2 drones | Get through | A red light behind you. Birches have fallen across the path, and there are three openings under them, marked with brackets | Speed. Too fast and you miss the gap, too slow and it has you | You pass outside a gap: it comes down in front of you and takes you, and that is the end of the attempt. Or it takes the last drone | The hunters hang in the birches |
+| **The bridge**, 50 to 65 s, 3 drones | Set a trap | A plank bridge over the brook, a machine gun and three men on the far side. He starts in 17 seconds | Spend a drone on the bridge under fire, so that he has to walk the bike through the brook, or go around the guns and take him at full speed on the other side | The map gets home | The bridge lies in the brook |
+| **The map**, 30 s | Read | The bag has opened. The camera goes closer and closer: Tarn, every street, a ring around number nine, 05:30 | | | Tully: that's where we're sleeping tonight |
 
-If you do not point in time, Odell does it for you.
+When the hunter has taken you, the last picture is from your own drone on the footpath: it comes down and looks at you.
 
-If it goes badly: Joss is taken, and from then on Odell has to listen in his place, and she is worse at telling where the sounds are. If too many get in, the squad pulls back to the second position, and the assault is met from there. If they hold it, they go back and take the trench in the morning. If that one falls too, you are back at the checkpoint. The same happens if the last tank gets all the way through.
+The reasons on the screen: "You let the first rider get home." "You let the second rider get home." "You let the rider with the map get home." "The hunters took all your drones." "You missed the gap." "You ran out of drones."
+
+What is passed on: `facts.canopy` (3) and `facts.canopyDrones` (how many drones it took). Joss listens in this mission if he got in at daybreak. If not, Odell has to do it, and what she says about where the engine ticks is less exact.
 
 Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and whoever is standing where the pressure is greatest. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
 
