@@ -2,15 +2,39 @@ import { store } from './input.js';
 import { BONUS } from './ops.js';
 import { briefMap } from './nav.js';
 import { setHead, signalCurve } from './brand.js';
-import { SPEAKERS, LINES, pool, textOf, spot } from './lines.js';
+import { SPEAKERS, LINES, textOf, spot } from './lines.js';
 import { LANES } from './frontpos.js';
 // The mission report. The only place with points, statistics and a personal best.
 // The two tempos score differently, so they keep a best each. Missions without support share the old one.
 export const bestKey = (G, id, fast) => (fast ? 'rapport.' : 'best.') + id;
 const $ = (s) => document.querySelector(s),
   clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');
-// How each drone ended goes to the link, which draws the curve in the report. What happens after the mission is over does not count.
-export const watch = (G) => G.bus.on('lost', (e) => G.result || G.link.cut({ ...e, boom: G.lost.boom }, G.t));
+// How each drone ended goes to the link, which draws the curve in the report. G.tally: drones (or grenades) that hit, and how many
+// in a row. ops.js keeps a streak too, but there a tank counts as four, for earning support. What happens after the mission is over
+// does not count.
+export function watch(G) {
+  const T = (G.tally = { hit: 0, row: 0, best: 0, seen: 0, lit: false }),
+    count = (hit) => {
+      T.hit += hit ? 1 : 0;
+      T.row = hit ? T.row + 1 : 0;
+      T.best = Math.max(T.best, T.row);
+    };
+  G.bus.on('start', () => Object.assign(T, { hit: 0, row: 0, best: 0, seen: 0, lit: false }));
+  G.bus.on('lost', (e) => {
+    if (G.result) return;
+    // the fuel at Colver is no unit, but it is what the drone was sent for
+    const lit = !!(G.story && G.story.k && G.story.k.lit),
+      fire = lit && !T.lit && G.lost.boom;
+    T.lit = lit;
+    if (G.frame !== 'bomber') count(e.hit || fire);
+    G.link.cut({ ...e, fire, boom: G.lost.boom }, G.t);
+  });
+  G.bus.on('boom', (e) => {
+    if (G.result || e.frame !== 'bomber') return;
+    count(G.hits > T.seen);
+    T.seen = G.hits;
+  });
+}
 // Works out the final score. Called once, when the mission ends.
 export function settle(G, win) {
   const S = G.ops.st,
@@ -37,34 +61,30 @@ export function settle(G, win) {
   G.sheet = { rows, old, best: win ? Math.max(old || 0, s) : old, record: win && s > (old || 0), score: s, sig: G.link.flight() };
   return s;
 }
-// One line from somebody who was there: ids in lines.js. Either it was said in the mission, or its numbers are the mission's own.
+// One line from somebody in the squad about the whole mission: ids in lines.js. Only lines that this result and the numbers beside
+// it make true. Lines about one strike do not belong here. No line is better than a wrong one.
 function quote(G) {
   const S = G.story,
-    win = G.result.win,
-    men = G.ops.st.man[0],
-    veh = G.ops.st.veh[0];
-  if (S) {
-    if (!win) return null;
-    const own = { tur: S.m.wrecks === undefined ? null : ['ll.wrecks.n' + S.m.wrecks, 'll.counted'], daggry: 'db.rest' };
-    return own[G.mid] || null;
-  }
+    { win, why } = G.result;
+  if (S) return !win ? null : { tur: S.m.wrecks === undefined ? null : ['ll.wrecks.n' + S.m.wrecks, 'll.counted'], daggry: 'db.rest' }[G.mid];
   if (G.ownLost) return 'own.2';
   if (G.front) {
-    const f = G.front.F.f,
+    const { f, f0 } = G.front.F,
       g = G.front.F.gained(),
-      by = [0, 1, 2].sort((a, b) => f[b] - f[a]),
+      by = [0, 1, 2].sort((a, b) => f[b] - f0[b] - (f[a] - f0[a])), // the lane that went best first
       top = by[0],
       low = by[2];
-    if (win && g > 45 && f[top] > 0) return 'fr.took.b.' + spot(top, f[top]);
-    if (!win || g < -45) return f[low] < 0 ? 'fr.lost.t.' + LANES[low].id : f[low] < G.front.F.f0[low] ? 'fr.lost.b.' + spot(low, f[low] + 1) : null;
-    return f[top] < 0 ? null : 'fr.as.ok.a.' + LANES[top].id;
+    // the same three results as the headline has. A place is only named when it changed hands and that is how it stands now
+    if (!win || g < -45) return f[low] < f0[low] && f0[low] > 0 ? 'fr.lost.b.' + spot(low, f0[low]) : null;
+    if (g > 45) return f[top] > f0[top] && f[top] > 0 ? 'fr.took.b.' + spot(top, f[top]) : null;
+    return 'fr.act.build';
   }
-  if (G.mid === 'convoy') return win ? 'fr.tr.ok.a' : G.left > 0 ? 'fr.tr.no' : 'any.empty';
-  const h = win && G.mid === 'ruins' && G.hides.filter((h) => h.done).pop();
-  if (h) return 'clear.' + h.name.toLowerCase().replace(' ', '');
-  if (!win && G.left <= 0) return 'any.empty';
-  if (men) return men > 8 ? 'down.all' : men > 1 ? 'down.n' + men : pool('down.one')[0];
-  return veh > 0 && veh < 4 ? 'veh.n' + veh : null;
+  if (G.mid === 'convoy') {
+    const through = G.trucks.filter((t) => t.alive && t.arrived).length;
+    if (win && !through) return 'fr.tr.ok.b';
+    if (!win && through > 1) return 'fr.tr.no';
+  }
+  return /out of drones/.test(why) ? 'any.empty' : null;
 }
 const BY = { hill: 'Lost behind terrain', wood: 'Lost behind trees', jam: 'Lost to jamming', far: 'Lost out of range' },
   ENDS = { shot: 'Shot down', crash: 'Crashed', tree: 'Flew into a tree', batt: 'Out of battery', reset: 'Given up' };
@@ -74,9 +94,10 @@ function fate(e) {
   const at = ' at ' + clock(e.t);
   if (e.why === 'link') return BY[e.by] + at + '.';
   if (e.own) return 'It hit our own people' + at + '.';
+  if (e.fire) return 'It set fire to the gas station' + at + '.';
   if (e.hit) return 'Delivered on target' + at + '.';
   if (e.hurt) return 'It hit a vehicle' + at + ', but did not stop it.';
-  if (e.boom && e.why === 'crash') return 'It went off' + at + ' and hit nobody.';
+  if (e.boom && e.why === 'crash') return 'It went off' + at + ' without a hit.';
   return ENDS[e.why] + at + '.';
 }
 // Two columns: what happened on the left, the numbers and the buttons on the right. Made once, from what index.html has.
@@ -100,6 +121,7 @@ function columns() {
 export function report(G) {
   const r = G.result,
     S = G.ops.st,
+    N = G.tally,
     R = G.sheet,
     pay = !!G.q.f.payload,
     f = [
@@ -107,10 +129,10 @@ export function report(G) {
       ['Drones used', G.sent],
     ];
   if (pay) {
-    f.push(['Hits', S.hit + ' of ' + S.lost], ['Accuracy', S.lost ? Math.round((S.hit / S.lost) * 100) + '%' : 'none']);
-    f.push(['Hits in a row', S.best], ['Longest hit', S.far ? Math.round(S.far) + ' m' : 'none']);
+    f.push(['Hits', N.hit + ' of ' + S.lost], ['Accuracy', S.lost ? Math.round((N.hit / S.lost) * 100) + '%' : 'none']);
+    f.push(['Hits in a row', N.best], ['Longest hit', S.far ? Math.round(S.far) + ' m' : 'none']);
   }
-  if (G.bomb.on) f.push(['Hits', G.hits], ...G.bomb.rows(), ['Hits in a row', S.best]);
+  if (G.bomb.on) f.push(['Hits', G.hits], ...G.bomb.rows(), ['Hits in a row', N.best]);
   columns();
   $('#debrief .kick').textContent = r.win ? 'Mission complete' : 'Mission failed';
   setHead($('#d-name'), G.m.name);
