@@ -24,9 +24,9 @@ const R = Math.random,
 // lose it. find: s to find it again. tight: spread of a settled stream, m per m. tok: aimed streams at once. rest: s between them.
 // spot: s from the first man pointing until anybody fires. climb: s up high before the missile. hp: hits before the drone is lost. The m.. values are for the missile, the h.. values for the hunter drone.
 const LEVEL = {
-  0.5: { react: 0.75, walk: [1.2, 1.7], lose: 1, find: [2.4, 4], tight: 0.009, tok: 1, rest: 1.2, hp: 6, spot: 1.1, climb: 5, mturn: 0.85, mslow: 0.6, mgap: 26, hturn: 0.8, hgap: 70 },
+  0.5: { react: 0.75, walk: [1.2, 1.7], lose: 1, find: [2.4, 4], tight: 0.0065, tok: 2, rest: 0.6, hp: 5, spot: 1.1, climb: 5, mturn: 0.85, mslow: 0.6, mgap: 26, hturn: 0.8, hgap: 70 },
   1: { react: 0.35, walk: [0.75, 1.05], lose: 1.4, find: [1.8, 3], tight: 0.0036, tok: 3, rest: 0, hp: 4, spot: 0.45, climb: 2.5, mturn: 1, mslow: 0.5, mgap: 18, hturn: 1, hgap: 48 },
-  2: { react: 0.25, walk: [0.6, 0.85], lose: 2, find: [1, 1.8], tight: 0.0032, tok: 4, rest: 0, hp: 3, spot: 0.4, climb: 1.5, mturn: 1.2, mslow: 0.42, mgap: 12, hturn: 1.15, hgap: 34 },
+  2: { react: 0.25, walk: [0.6, 0.85], lose: 1.6, find: [1.4, 2.4], tight: 0.0032, tok: 4, rest: 0, hp: 3, spot: 0.4, climb: 1.5, mturn: 1.2, mslow: 0.42, mgap: 12, hturn: 1.15, hgap: 34 },
 };
 LEVEL[0] = { ...LEVEL[1], never: true };
 // hurt: how many hits one of its rounds counts as. v: m/s. gap: s between rounds. n: rounds in an aimed stream. pause: s after it. belt: the pause can be heard.
@@ -244,7 +244,16 @@ export class Threats {
   spotted(who, x, y, z) {
     if (this.t - this.seenT > 7) {
       this.spotT = this.t;
-      who.point = this.t + this.L.spot + 0.5;
+      // a gun or a vehicle saw it: the nearest man points, so that there is somebody to see
+      let m = who;
+      if (!who.brave) {
+        let n = 45;
+        for (const o of this.G.units.men) {
+          const d = o.alive && !o.own && !o.gone && !o.yields ? Math.hypot(o.x - x, o.z - z) : n;
+          if (d < n) (n = d), (m = o);
+        }
+      }
+      m.point = this.t + this.L.spot + 0.5;
       this.snd.whistle(this.pan(x, y, z), this.far(x, y, z));
     }
     this.seenT = this.t;
@@ -400,6 +409,7 @@ export class Threats {
       if (kind === 'mg') this.say('mg');
     }
     s.t += dt;
+    if (s.aim && !s.lost) this.mark('aim', who, 0.3).k = s.k;
     if (s.aim && !s.lost) {
       // err is measured against the course the drone had, so a hard break shows here after about a third of a second
       if (this.calm || (s.t > 0.2 && this.err > L.lose * (0.6 + 0.4 * this.ease)) || (!see && (s.blind = (s.blind || 0) + dt) > 0.12)) {
@@ -710,6 +720,7 @@ export class Threats {
       this.marks.push((m = { kind, src }));
     }
     m.t = m.life = life;
+    return m;
   }
   far(x, y, z) {
     const c = this.G.cam.position;
@@ -780,7 +791,9 @@ export class Threats {
     for (const m of this.marks) {
       if (m.t <= 0) continue;
       const a = Math.min(1, (m.t / m.life) * 1.6);
-      if (m.kind === 'hit') arc(ang(m.src), 0.2, '#ff5434', 7, a);
+      // aim: a gun has a solution and is closing in. It grows until the stream is on you, and goes when you have shaken it off
+      if (m.kind === 'aim') arc(ang(m.src), 0.03 + 0.09 * m.k, m.k > 0.7 ? '#ffb347' : '#ffe9c4', 2 + 2.5 * m.k, 0.35 + 0.5 * m.k);
+      else if (m.kind === 'hit') arc(ang(m.src), 0.2, '#ff5434', 7, a);
       else arc(ang(m.src), 0.1, '#ffd9a0', 3, a * 0.75);
     }
     for (const s of this.air.show()) {

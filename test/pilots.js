@@ -200,6 +200,7 @@
     'low weave': { h: 3, v: 19, weave: 1, brk: 1 },
     'low cover weave': { h: 2.6, v: 19, weave: 1, brk: 1, cover: 1 },
   };
+  window.cl ||= cl; // follow() needs it
   window.hand = (S, g) => {
     const q = G.q,
       p = q.p,
@@ -355,6 +356,63 @@
     delete G.link.update;
     const r = { out, t: S.t, D0, by: S.by, fired: T.stat.fired - n0, streams: T.stat.streams - s0, hits: T.stat.hits - h0, near: S.near, aimed: S.aimed, dAim: S.dAim, first: S.first, held: S.hot0 !== undefined ? S.t - S.hot0 : null, min: S.min, at: G.q.p.map(Math.round), why: T.last_ || '' };
     return r;
+  };
+  // A whole mission with one kind of pilot, drone after drone. follow and track come from ruins_play.py.
+  window.mission = (id, style, danger, max = 640) => {
+    quietly();
+    G.set.mode = 'angle';
+    G.set.danger = danger;
+    G.camp.mem.d.at = null;
+    G.camp.from = null;
+    window.vi = 0;
+    G.start(id);
+    const T = G.threats,
+      near = T.near,
+      lost = {};
+    let S = null,
+      n = 0,
+      n0 = -1,
+      retry = 0,
+      ag = null;
+    T.near = function (b, x, y, z, d) {
+      if (S && b.s && b.s.aim && d < 4) S.last = S.t;
+      return near.call(T, b, x, y, z, d);
+    };
+    for (; n < max * 60 && G.state === 'fly'; n++) {
+      if (G.sent !== n0) {
+        n0 = G.sent;
+        S = { style: { ...STYLES[style] }, t: 0 };
+        window.vi = 0;
+        if (id === 'forest' && S.style.h < 8) (S.style.v = 12), (S.style.calm = 0.6);
+      }
+      if (G.story && G.story.again && !ag) retry++;
+      ag = G.story && G.story.again;
+      if (G.lost && !G.lost.cnt) {
+        G.lost.cnt = 1;
+        const w = G.lost.why + (G.lost.boom ? '*' : '');
+        lost[w] = (lost[w] || 0) + 1;
+      }
+      if (G.story && G.story.view) P.axes = [n % 40 < 20 ? 0.9 : 0, 0, -0.2, 0, 0, 0, 0, 0];
+      else if (!G.q.dead) {
+        S.t += 1 / 60;
+        let g = null;
+        if (id === 'ruins') {
+          const p = G.q.p,
+            h = (S.h ||= G.hides.filter((h) => !h.done).sort((a, b) => Math.hypot(a.x - p[0], a.z - p[2]) - Math.hypot(b.x - p[0], b.z - p[2]))[0]);
+          if (h && !S.in) {
+            g = [h.path[1][0], h.path[1][1], h.path[1][2], null];
+            if (Math.hypot(h.path[1][0] - p[0], h.path[1][1] - p[1], h.path[1][2] - p[2]) < 13) S.in = track([p.slice(), ...h.path.slice(1).map((q) => [...q, 6])]);
+          }
+          if (S.in) follow(S.in);
+        } else g = goal();
+        if (g) hand(S, g);
+        else if (!S.in) vel([0, over(9), 0], G.base.yaw || 0);
+        if (G.ops.launch.hold) P.axes = [0, 0, 0.1, 0, 0, 0, 0, 0];
+      }
+      step();
+    }
+    delete T.near;
+    return { win: !!(G.result && G.result.win) && G.state !== 'fly', t: Math.round(G.t), sent: G.sent, retry, lost, why: (G.result && G.result.why) || (G.state === 'fly' ? 'time' : ''), beat: G.story ? G.story.beat.id : '' };
   };
   const goalOf = (u) => {
     const k = Math.hypot(u.x - G.q.p[0], u.z - G.q.p[2]) / 20,
