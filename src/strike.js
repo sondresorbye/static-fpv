@@ -100,7 +100,7 @@ export class Strike {
     const G = this.G,
       V = this.weigh(L.boom ? r : {}, L, direct, hp);
     // a drone without a link falls and breaks, but it was the link that took it
-    V.why = G.link.failsafe && /crash|tree|batt/.test(L.why) ? 'link' : L.why;
+    V.why = G.link.fell && /crash|tree|batt/.test(L.why) ? 'link' : L.why;
     if (!L.boom || (V.hit !== 'kill' && V.hit !== 'hurt' && V.hit !== 'own' && V.why === 'link')) V.hit = 'lost';
     V.L = L;
     V.t = V.read = V.s = 0;

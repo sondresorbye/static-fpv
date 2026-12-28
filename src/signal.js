@@ -26,7 +26,7 @@ class Trace {
 }
 // A jammer is a bubble. Everything about it is told as shares of its edge, so that a smaller one on a moving vehicle feels the same:
 // at 1 the snow begins, from hard to core the picture is hard to fly on, inside core it is gone, inside hold the controls go too.
-export const JAM = { edge: 220, hard: 0.6, core: 0.16, hold: 0.07, mast: 6.5 };
+export const JAM = { edge: 220, hard: 0.6, core: 0.16, hold: 0.095, mast: 6.5 };
 // metres from this jammer to the edge in the open. k: how well the drone stands up to it, from its build (parts.js, x.jam)
 export const jamEdge = (u, k = 1) => (u.reach || JAM.edge) * Math.pow(k, 0.6);
 // How much of the reach gets past what stands between: 1 high in the open, under a third behind a hill, half behind a house, a little less through trees.
@@ -67,6 +67,7 @@ export class Link {
     this.age = 0; // seconds since this drone was sent
     this.goneAt = 0; // its age when the link went, and what took it
     this.goneBy = '';
+    this.fell = false; // the link was gone long enough to stop the motors. It can come back while the drone falls, but it was still the link that took it
     this.end = null;
     this.trace.clear();
   }
@@ -113,6 +114,7 @@ export class Link {
       this.goneBy = this.culprit();
     }
     this.fs = this.c < 0.06 ? this.fs + dt : 0;
+    if (this.failsafe) this.fell = true;
     this.trace.add(clamp(mv / 60, 0, 1) * pic, dt);
   }
   // the biggest thing that eats the margin apart from the distance
@@ -123,7 +125,7 @@ export class Link {
   }
   // The drone is gone, at mission time t. A drone that has lost the link falls and crashes: then it was the link that took it.
   cut(e, t) {
-    const link = this.failsafe && e.why !== 'shot' && e.why !== 'reset';
+    const link = this.fell && e.why !== 'shot' && e.why !== 'reset';
     this.end = { ...e, why: link ? 'link' : e.why, by: link ? this.goneBy : 'far', t: link ? t - (this.age - this.goneAt) : t };
   }
   // For the report: the values of this flight and how it ended. end is null when the drone was still flying.

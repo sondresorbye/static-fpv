@@ -488,6 +488,7 @@ class Game {
       this.wantArm = c.arm === null ? true : c.arm;
       if (!q.armed && this.wantArm && low && !this.cut) {
         q.armed = true;
+        this.link.fell = false;
         this.snd.beep(1200, 0.07, 0.1, 2);
       }
       if (q.armed && c.arm === false) q.armed = false;

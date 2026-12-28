@@ -308,8 +308,8 @@ export function jamBrief(g, W, l, X, Z, k) {
   }
 }
 
-// The directions, of twelve, that can be flown low with a picture to steer by down to a third of the edge, and not within `far` metres of anybody in avoid.
-export function jamWays(W, u, avoid = [], far = 70) {
+// The directions, of twelve, that can be flown low with a picture to steer by down to a third of the edge, and not within `far` metres of anybody in avoid: 110 is about where soldiers notice a drone that low (EYES in danger.js).
+export function jamWays(W, u, avoid = [], far = 110) {
   const E = jamEdge(u),
     o = [];
   for (let i = 0; i < 12; i++) {
@@ -336,7 +336,7 @@ export function jamSpot(W, R, [x0, x1, z0, z1], avoid, reach, far) {
       y = W.base(x, z);
     if (W.solids.get(x, z) || W.tree([x, y + 1.5, z], 4) || avoid.some((q) => Math.hypot(q[0] - x, q[1] - z) < 45)) continue;
     const n = jamWays(W, { x, y, z, reach }, avoid, far),
-      s = Math.min(3, n.length) + R() * 0.5;
+      s = Math.min(5, n.length) + R() * 0.5;
     if (!b || s > b.s) b = { x, z, s, ways: n };
   }
   return b;

@@ -539,7 +539,7 @@ export class Director {
     const F = this.F,
       G = this.G,
       foes = F.squads.filter((s) => !s.side && s.alive).map((s) => [s.cx, s.cz]).concat(F.guns.filter((g) => !g.side && g.v.alive).map((g) => [g.v.x, g.v.z])),
-      p = jamSpot(G.world, this.R, [-230, 270, -215, Math.max(...F.f) >= 2 ? -170 : -105], foes, 170, 70);
+      p = jamSpot(G.world, this.R, [-300, 300, -270, Math.max(...F.f) >= 2 ? -190 : -140], foes, 170, 110);
     if (!p) return false;
     const x = roadX(p.z - 90),
       g = F.car('jammer', x, p.z - 90, 0, 0, { path: [[(x + p.x) / 2, p.z - 45], [p.x, p.z]], speed: 6, reach: 170 });
