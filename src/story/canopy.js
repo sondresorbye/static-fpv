@@ -104,7 +104,7 @@ class Rider extends Driver {
       d = Math.hypot(q.p[0] - this.v.x, q.p[2] - this.v.z);
     let w = this.top;
     // as fast as the next bends allow
-    const u = this.off();
+    const u = this.cutAt();
     for (const s of u && this.at < u.from ? [2] : [3, 9, 16]) w = Math.min(w, Math.sqrt((u ? 15 : this.grip || 9.5) / Math.max(0.004, Math.abs(wrap(this.dir(this.at + s + 3) - this.dir(this.at + s - 3))) / 6)) + s * 0.12);
     // he opens up when he hears it close, and takes less of a chance when he does not
     const k = this.cuts ? 1 : q.dead ? 0.8 : d < 26 ? 1.05 : lerp(1, 0.76, clamp((d - 26) / 60, 0, 1));
@@ -121,7 +121,7 @@ class Rider extends Driver {
     return Math.max(5, w);
   }
   // the place where he leaves the road, when he is there. The same every time.
-  off() {
+  cutAt() {
     return this.cuts && this.cuts.find((c) => this.at > c.from - 22 && this.at < c.to + 11);
   }
   // through the brook on foot beside it, where the bridge was
@@ -143,7 +143,7 @@ class Rider extends Driver {
     this.brake = (this.brake || 0) - dt;
     this.cool = (this.cool ?? 1.5) - dt;
     this.peek = false;
-    const u = this.off();
+    const u = this.cutAt();
     if (u) {
       // first he looks back. Then he needs both eyes for the trunks, and for the road when he comes out on it
       this.peek = this.at < u.from - 4;
@@ -687,14 +687,26 @@ function fail(S, id, o = {}) {
 // What your own drone sees where it lies: the hunter comes down to look at it.
 const wreckCam = (S, L) => {
   const A = S.G.threats.air,
-    W = S.G.world,
-    [x, , z] = L.p,
-    y = W.height(x, z) + 0.22;
+    W = S.G.world;
   if (!A.h) return {};
-  const h = A.h,
-    l = Math.hypot(L.dir[0], L.dir[2]) || 1,
-    fx = L.dir[0] / l,
-    fz = L.dir[2] / l,
+  const h = A.h;
+  // thrown on ahead, out of the smoke, onto the footpath, where nothing grows and the hunter can be seen
+  let b = null,
+    bc = 1e9;
+  const P = WAYS.path.line;
+  for (let i = 3; i < P.length - 3; i++)
+    for (const e of [2, -2]) {
+      const [x, z] = P[i],
+        a = P[i + e],
+        l = Math.hypot(a[0] - x, a[1] - z),
+        dx = (a[0] - x) / l,
+        dz = (a[1] - z) / l,
+        c = Math.abs(Math.hypot(x - L.p[0], z - L.p[2]) - 9) + (GAPS.some((k) => Math.hypot(k.x - x - dx * 2, k.z - z - dz * 2) < 5) ? 9 : 0) + (dx * (x - L.p[0]) + dz * (z - L.p[2]) < 0 ? 6 : 0),
+        y = W.height(x, z) + 0.3;
+      if (c < bc && c < 40 && W.sees(x, y, z, x + dx * 4.2, y + 1.8, z + dz * 4.2)) (bc = c), (b = [x, y, z, dx, dz]);
+    }
+  if (!b) return {};
+  const [x, y, z, fx, fz] = b,
     from = h.p.slice(),
     v0 = h.v.slice();
   let t = 0;
@@ -703,8 +715,8 @@ const wreckCam = (S, L) => {
     t += dt;
     const k = clamp(t / 1.1, 0, 1),
       e = k * k * (3 - 2 * k),
-      b = clamp((t - 1.1) / 0.7, 0, 1),
-      to = [x + fx * lerp(4.2, 0.9, b * b), y + lerp(1.9, 0.35, b * b), z + fz * lerp(4.2, 0.9, b * b)];
+      c = clamp((t - 1.1) / 0.7, 0, 1),
+      to = [x + fx * lerp(4.2, 0.9, c * c), y + lerp(1.9, 0.35, c * c), z + fz * lerp(4.2, 0.9, c * c)];
     for (let i = 0; i < 3; i++) {
       const p = lerp(from[i], to[i], e);
       h.v[i] = dt ? (p - h.p[i]) / dt : v0[i];
@@ -978,7 +990,7 @@ function dive(S, row, dt) {
     if (D.left > 0) return;
     if (S.G.threats.L.never) return void (A.bust(), (S.dive = null)); // the setting says that nothing hits
     const T = S.G.threats;
-    D.h.led = null;
+    D.h.led = () => {}; // it gets away from it
     T.stat.hits++;
     T.stat.ram = (T.stat.ram || 0) + 1;
     S.note('taken');
