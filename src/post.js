@@ -420,7 +420,7 @@ export class Osd {
       g.stroke();
     }
     g.lineCap = 'butt';
-    if (o.cam) this.text(o.cam, Rr, 90, 'right', 15);
+    if (o.cam) this.text(o.cam, Rr, H / 2 + 27, 'right', 15); // under the height: the corner above belongs to the mission's own numbers
     if (o.note) this.note(o.note.V);
     if (o.extra) o.extra(this);
     // Warnings, one under the other. What is only a state shares a line when there are many, so that they never reach the sight.
