@@ -43,6 +43,24 @@ export class ThreatSound {
     this.noise(pan, 1.5, 2400, 160, 0.16, 'lowpass', 1);
     this.noise(pan, 0.7, 5200, 3000, 0.05, 'bandpass', 3);
   }
+  // somebody has seen you: two fingers in the mouth, one rising note and one falling
+  whistle(pan, d) {
+    const k = 0.24 / (1 + d / 45);
+    if (!this.s.on || k < 0.02) return;
+    const X = this.s.x,
+      t = X.currentTime + d / 343,
+      o = X.createOscillator(),
+      g = X.createGain();
+    o.frequency.setValueAtTime(1500, t);
+    o.frequency.exponentialRampToValueAtTime(2700, t + 0.13);
+    o.frequency.setValueAtTime(2500, t + 0.2);
+    o.frequency.exponentialRampToValueAtTime(1700, t + 0.42);
+    g.gain.setValueAtTime(0.0005, t);
+    for (const [v, s] of [[k, 0.03], [k, 0.12], [0.0008, 0.17], [k, 0.22], [k * 0.8, 0.34], [0.0005, 0.45]]) g.gain.exponentialRampToValueAtTime(v, t + s);
+    o.connect(g).connect(this.out(pan));
+    o.start(t);
+    o.stop(t + 0.5);
+  }
   // the gunner changes his belt: two metallic clicks, the sign that the stream is gone for a while
   reload(pan, d) {
     const k = 0.7 / (1 + d / 35);
