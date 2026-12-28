@@ -60,7 +60,7 @@ PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).m
   return D.v.alive&&S.log.some(l=>l[2]==='found empty')?bot([D.v.x+3,0,D.v.z-2],{agl:5.5,dive:.01,v:14,hold:8}):idle()}
  if(b==='krateret'){const n=S.nest;if(n&&n.alive&&(pi.know||s>6)){if((pi.know||S.sand&&!pi.straight)&&!route([[-120,436,5,14],[-142,372,5,14],[-128,322,5,12]],{id:'n'}))return;return fire(n,{agl:5})}return E.length?fire(near(E),{agl:5}):idle()}
  // the line. S: straight down the middle. A: tries to pass close, late and wide. B: a smooth bend past all of them, and home over the trench when it is enough
- if(b==='lettingen'){const A=S.line;if(!A||!A.length||S.cease)return A&&A.length?steer(A[0].x-50,A[0].z,4,5):bot([q[0]+1,0,q[2]],{agl:5,dive:.01,hold:9});return along2(S,A,q)}
+ if(b==='lettingen'){const A=S.line;if(!A||!A.length||S.cease)return A&&A.length?bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99}):bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99});return along2(S,A,q)}
  if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();
   if(pi.know||S.caged&&!pi.straight){const e=pi.sd2===G.sent?pi.sx:(pi.sd2=G.sent,pi.sx=q[0]>v.x?1:-1);if(!route([[v.x+e*50,v.z+26,4,12,24],[v.x+e*44,v.z-20,4,12,24],[v.x+e*14,v.z-34,4,9,16],[v.x+e*2,v.z-27,5,8,9]],{id:'l',tight:1}))return;const y=v.yaw;return fire({x:v.x-Math.sin(y)*2.8,z:v.z-Math.cos(y)*2.8,y:v.y,d:v.d,v:v.v,yaw:y,driver:v.driver},{agl:4,dive:18})}return fire(v,{agl:pi.know?4:5,dive:pi.know?18:32})}
  return idle()};

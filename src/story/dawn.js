@@ -59,12 +59,47 @@ const wrong = (S) => {
 };
 const lo = (S, id) => id + (S.m.lost.lo ? '.o' : '.j'); // Odell has to listen if Joss is gone
 
+// A drone still in the air from the part before is in the wrong place: the next one takes over where this part begins
+function relay(S, far, stock) {
+  const G = S.G,
+    l = S.launch();
+  if (S.newAt === S.t || G.q.dead || G.lost || G.flown < 1 || hyp(G.q.p[0] - l.x, G.q.p[2] - l.z) < far) return;
+  G.obsOn = false;
+  G.vidHit = 1;
+  G.spawn();
+  G.left = stock - 1; // one of them is in the air
+  S.note('relay');
+}
+// While the picture is somewhere else his own drone hangs where it was, and goes on as if nothing had happened
+function hang(S, done) {
+  const q = S.G.q,
+    was = [[...q.p], [...q.v], [...q.q], [...q.w]];
+  if (q.dead) return;
+  S.stage.moves.push(() => {
+    if (q.dead || done()) return true;
+    [q.p, q.v, q.q, q.w].forEach((a, i) => a.forEach((_, k) => (a[k] = was[i][k])));
+    return false;
+  });
+}
+// From above the trench, three quarters of the way along the line. Used twice, the same picture: when they stand there, and when it lands.
+// at(t): how far along the line to look, 0 to 1
+function overlook(S, A, len, at, o = {}) {
+  const w = A[A.length - 1].x - A[0].x,
+    x = A[0].x + w * 0.74,
+    z = front(x) + 62,
+    h = (x, z) => S.G.world.height(x, z),
+    done = S.shot({ len, fov: 0.74, from: [x, h(x, z) + 11, z], to: (t) => ((t = A[0].x + w * clamp(at(t), 0.16, 0.86)), [t, h(t, front(t)) + 4, front(t)]), ...o });
+  hang(S, done);
+  return done;
+}
+
 export const LIGHTS = {
   id: 'royken',
   name: 'lights in the fog',
   cp: true,
   drones: 4,
   set(S) {
+    S.newAt = S.t; // built from nothing: a new drone comes anyway
     S.sq.fill();
     S.sky.now = { ...S.sky.now, ...F.white };
   },
@@ -72,11 +107,13 @@ export const LIGHTS = {
     const G = S.G,
       s = S.stage,
       Q = NUM.lights;
+    S.tilt = 30;
     S.fell = 0;
     S.wasted = 0;
     G.left = num(S, Q.drones);
     // in from the east, low, over the slope: nobody has flown here before
     S.launch = () => ({ x: 158, z: 369, yaw: 1.2, v: 15, h: 4 });
+    relay(S, 60, num(S, Q.drones));
     S.marks = [];
     S.sky.to(F.white, 5);
     S.snd.music('low');
@@ -304,6 +341,7 @@ export const LINE = {
   still: true,
   drones: 3,
   set(S) {
+    S.newAt = S.t; // built from nothing: a new drone comes anyway
     S.sq.fill();
     S.sky.now = { ...S.sky.now, ...F.glow };
     S.cease = true;
@@ -317,7 +355,8 @@ export const LINE = {
       X0 = 10 - (STEP * (N - 1)) / 2,
       need = Math.ceil(N * num(S, Q.need)),
       first = !S.tries;
-    S.tilt = 30;
+    // he hangs still when they appear, and must see the ground. The camera comes up when it is time to fly
+    S.tilt = first ? 3 : 30;
     S.fell = 0;
     G.left = num(S, Q.drones);
     G.ops.support.stock.arty = 0;
@@ -325,9 +364,11 @@ export const LINE = {
     S.goal('');
     S.cease = true;
     S.hush = true;
+    let awake = !first;
     // from the west end, along it, with the sun ahead
-    S.launch = () => ({ x: X0 - 74, z: front(X0 - 74) + 2, yaw: -Math.PI / 2, v: awake ? 18 : 9, h: awake ? 4 : 5 });
-    let awake = false;
+    S.launch = () => ({ x: X0 - 74, z: front(X0 - 74) + 2, yaw: -Math.PI / 2, v: awake ? 18 : 3, h: awake ? 4 : 5 });
+    if (first) relay(S, 20, num(S, Q.drones));
+    awake = false;
     s.moves.push(() => {
       if (!awake) G.threats.quiet = G.threats.t + 0.5; // they have not seen anything yet either
       return awake;
@@ -355,14 +396,16 @@ export const LINE = {
     }
     S.see = 190;
     if (first) {
-      S.sky.to(F.lift, 9);
-      yield 3;
+      S.sky.to(F.lift, 6);
+      yield 0.8;
+      overlook(S, A, 8.6, (t) => (t - 4.4) / 3.4);
+      yield 1.8;
       S.snd.ambience({ birds: 0.25 });
       S.snd.swell(4.4, 41);
-      yield 2.4;
+      yield 1.8;
       S.snd.ambience({ birds: 0 });
       S.note('the line');
-      yield 1.6;
+      yield 1;
     } else {
       S.sky.now = { ...S.sky.now, ...F.lift, d: 0.006 };
       S.sky.to(F.lift, 3);
@@ -374,7 +417,7 @@ export const LINE = {
     for (const v of A) {
       (v.off = false), (v.rev = 0.9);
       G.fx.emit(v.x, v.y + 1.8, v.z - 3, 0, 2, -1, 0.6, 3, 2.4, [0.05, 0.05, 0.05], [0.2, 0.19, 0.18], 0.6, { drag: 1 });
-      if (first) yield 0.09;
+      if (first) yield 0.16;
     }
     if (first) {
       S.say('db.count.n' + S.need, { gap: 0.9 });
@@ -387,6 +430,7 @@ export const LINE = {
     S.hush = false;
     S.cease = false;
     awake = true;
+    s.moves.push((dt = 1 / 60) => (S.tilt = Math.min(30, S.tilt + dt * 14)) >= 30);
     // they roll. Not fast: the line has to stay a line
     for (const v of A) {
       v.rev = 0.1;
@@ -542,19 +586,8 @@ function* barrage(S, A, best) {
   yield 2.6;
   for (let i = 0; i < 5; i++) S.snd.tone(A[0].x + i * 60, 60, front(0) - 40, 1500 - i * 130, 380, 1.5, 0.5, 'sine', 0, 160);
   yield 0.7;
-  // from the far end: it comes towards us. His own drone hangs where it was until it is over
-  const e = A[A.length - 1],
-    q = G.q,
-    was = [[...q.p], [...q.v], [...q.q], [...q.w]],
-    c = [e.x + 24, G.world.height(e.x + 24, front(e.x) + 40) + 7, front(e.x) + 40],
-    len = 0.55 + A.reduce((t, v) => t + (best.has(v.i) ? 0.33 : 0.11), 0) + 2.2,
-    done = S.shot({ len, fov: 0.8, shake: 0.12, from: c, to: (t) => [e.x - 95 + 45 * clamp(t / len, 0, 1), G.world.height(e.x - 80, front(e.x - 80)) + 3, front(e.x - 80) + 2] });
-  if (!q.dead)
-    S.stage.moves.push(() => {
-      if (q.dead || done()) return true;
-      [q.p, q.v, q.q, q.w].forEach((a, i) => a.forEach((_, k) => (a[k] = was[i][k])));
-      return false;
-    });
+  const roll = A.reduce((t, v) => t + (best.has(v.i) ? 0.35 : 0.12), 0);
+  overlook(S, A, 0.55 + roll + 2.2, (t) => (t - 0.55) / roll, { shake: 0.1 });
   yield 0.55;
   for (const v of A) {
     const hit = best.has(v.i),
