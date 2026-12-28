@@ -257,7 +257,7 @@ class Column {
     }
     if (g > 0.25) return void (c.nudge = tank ? 1.5 : 0.8);
     // a hit in front of him, or on him: he stops for a while
-    if ((c.stun = (c.stun || 0) - dt) > 0 || p.t < (tank ? 1.6 : 3.4)) return void ((c.nudge = 0.0001), (c.v.rev = 0));
+    if ((c.stun = (c.stun || 0) - dt) > 0 || p.t < (tank ? 1.6 : 3.4) || (S.beat.id === 'banks' && S.t - S.cpT < 10.4)) return void ((c.nudge = 0.0001), (c.v.rev = 0));
     const k = (tank ? 1 : 0.62) * (S.hard || 1);
     c.nudge = 0.75 * k;
     // it slides on its rims, sideways and turning
@@ -403,7 +403,7 @@ class Column {
     const m = a.m;
     if (!a.deck || m.gone) return;
     const y = this.B.floor(X, m.z);
-    if (y > -90) return void (m.alive ? (m.floor = y) : (m.y = y));
+    if (y > -90) return void (m.alive && (m.floor = y), (!m.alive || this.B.down) && (m.y = y));
     // nothing under him any more
     m.alive = false;
     a.deck = false;
@@ -446,7 +446,7 @@ class Column {
       for (const s of [-1, 1]) {
         // small up close: you see the lamp, not a ball of light
         V.set(s * 0.82, h, f + 0.1).applyQuaternion(v.o.quaternion).add(v.o.position);
-        G.add(V.x, V.y, V.z, 0.95 * n, [4.6 * k * m, 3.9 * k * m, 2.6 * k * m], 0.35);
+        G.add(V.x, V.y, V.z, 0.6 * n, [4.6 * k * m, 3.9 * k * m, 2.6 * k * m], 0.35);
         if (d < 130) {
           V.set(s * 0.95, h - 0.1, -f - 0.1).applyQuaternion(v.o.quaternion).add(v.o.position);
           G.add(V.x, V.y, V.z, 0.42 * n, [2.4 * k, 0.16 * k, 0.08 * k], 0.5);
@@ -575,6 +575,8 @@ const FAILS = {
 function fail(S, id) {
   if (S.lostIt) return;
   S.lostIt = id;
+  S.G.msgs.length = 0;
+  S.G.showMsgs();
   S.mute = true; // nobody talks about the drone while the picture dies
   const c = S.col.l.filter((q) => q.over && !q.gone && !q.park && q.v.alive).sort((a, b) => a.d.at - b.d.at)[0],
     B = S.B,
@@ -640,9 +642,8 @@ function gap(S, n, line, from) {
 }
 
 // ---- small things the beats share ----
-const away = (S) => `Got away ${S.m.over} of ${S.cap}`;
-// two short lines: what to do now, text or a function that gives it, and the count
-const goal = (S, text) => (S.G.obj = text ? [[{ toString: typeof text === 'function' ? text : () => text }, () => away(S)]] : []);
+// short rows: what to do now (text, or a function that gives it), anything that goes with it, and the count
+const goal = (S, text, ...more) => (S.G.obj = text ? [[{ toString: typeof text === 'function' ? text : () => text }, () => ''], ...more, ['Got away', () => `${S.m.over} of ${S.cap}`]] : []);
 const hurt = (S) => !!S.mem.d.facts.krok, // Bram's hand
   level = (S, a, b, c) => (S.G.set.danger > 1 ? c : S.G.set.danger < 1 ? a : b);
 // what one part may cost. What is lost is never given back, but a part never begins with nothing to lose either
@@ -733,8 +734,7 @@ function sortie(G) {
 }
 // what a drone did to the bridge
 // the engine deck of a tank, in the world
-const engine = (v) => [v.x - Math.sin(v.yaw) * v.d.size[2] * 0.36, v.y + 1.5, v.z - Math.cos(v.yaw) * v.d.size[2] * 0.36],
-  at0 = (v) => ({ x: v.x, y: v.y + 3, z: v.z });
+const engine = (v) => [v.x - Math.sin(v.yaw) * v.d.size[2] * 0.36, v.y + 1.5, v.z - Math.cos(v.yaw) * v.d.size[2] * 0.36];
 function struck(S, L) {
   const G = S.G,
     big = S.flying === 'big';
@@ -747,7 +747,7 @@ function struck(S, L) {
       back = Math.hypot(L.p[0] - e[0], L.p[1] - e[1], L.p[2] - e[2]) < 3 || (L.p[2] < v.z - 2 && L.p[1] > v.y - 1);
     if (hold) S.note(`tank ${back ? 'engine' : 'armour'}`);
     // the front is armour: it only shakes. The engine is at the back, and he has to get it going again
-    p.c.stun = Math.max(p.c.stun || 0, !hold ? level(S, 6.5, 7.5, 7) : back ? level(S, 16, 11.5, 13) : level(S, 4, 2.6, 2.2));
+    p.c.stun = Math.max(p.c.stun || 0, !hold ? level(S, 6.5, 7.5, 7) : back ? level(S, 16, 11.5, 16) : level(S, 4, 2.6, 2.2));
     if (hold && !S.still) {
       if (back) (p.c.smoke = S.t + p.c.stun), S.say('br.stalled', { old: 4 });
       else (S.knows = true), S.say('br.armour', { old: 4 });
@@ -860,7 +860,7 @@ export const BRIDGE = {
     village(S);
     setup(S, id);
     S.snd.ambience({ birds: 0, muffle: 0.25 });
-    S.onLost = (L) => struck(S, L);
+    S.onLost = (L) => S.lostIt || struck(S, L);
     S.cease = false;
     S.hush = false;
     // our own people are on the hill in the south-east, two of them, watching
@@ -871,7 +871,13 @@ export const BRIDGE = {
     S.storm.update(dt);
     S.col.step(dt);
     // rain in their eyes. The big ones cannot weave, and they are given a chance
-    G.threats.plan.hit = S.flying === 'big' ? level(S, 0.13, 0.13, 0.07) : level(S, 0.45, 0.55, 0.28);
+    G.threats.plan.hit = S.flying === 'big' ? level(S, 0.13, 0.13, 0.07) : level(S, 0.45, 0.55, 0.1);
+    if (S.lostIt) S.q.length = 0;
+    // while the picture dies, or the bridge falls, only the story itself is heard and read
+    if (S.mute && G.msgs.some((m) => m.rank !== 3)) {
+      G.msgs.splice(0, 99, ...G.msgs.filter((m) => m.rank === 3));
+      G.showMsgs();
+    }
     if (S.window) S.sky.glow.add(...S.window, 1.5, [2.2, 1.5, 0.7], 0.25);
     // the river takes a drone that touches it
     if (!G.q.dead && G.q.p[1] < WATER + 0.12 && Math.abs(G.q.p[2] - 108) < 85 && G.world.height(G.q.p[0], G.q.p[2]) < WATER) {
@@ -917,7 +923,7 @@ export const BRIDGE = {
         const c = S.col,
           n = S.m.n;
         S.cap = LIMIT;
-        c.v = level(S, 4, 4.1, 4.1);
+        c.v = level(S, 4, 4.1, 3.7);
         S.snd.music('tense');
         S.place('The Viaduct', 'Day 13, 16:20');
         S.mark(() => c.front && !c.stopped && { u: c.front.v, label: 'First', up: 3.4 });
@@ -965,8 +971,8 @@ export const BRIDGE = {
       *run(S) {
         const c = S.col;
         allow(S);
-        c.vb = level(S, 1.4, 2.3, 2.5);
-        S.G.left = Math.max(S.G.left, 4);
+        c.vb = level(S, 1.3, 2.3, 2.3);
+        S.G.left = Math.max(S.G.left, 5);
         S.snd.music('pulse');
         goal(S, 'Stop the last one');
         S.mark(() => c.tail && !c.shut && { u: c.tail.v, label: 'Last', up: 3.8 });
@@ -1003,6 +1009,7 @@ export const BRIDGE = {
           G = S.G,
           until = S.t + level(S, 47, 46, 47);
         allow(S);
+        S.storm.deal();
         S.sky.to(SKY.worse, 14);
         S.snd.music('tense');
         for (const q of c.living) c.off(q);
@@ -1010,7 +1017,7 @@ export const BRIDGE = {
         team(S, 12);
         const w0 = () => c.p && c.p.w,
           left = () => Math.max(0, 3.05 - (w0() ? w0().e : c.wrecks[0] ? c.wrecks[0].e : 0));
-        goal(S, () => `Hold the wreck for ${Math.max(0, Math.ceil(until - S.t))} s`);
+        goal(S, () => `Hold the wreck for ${Math.max(0, Math.ceil(until - S.t))} s`, ['To the edge', () => left().toFixed(1) + ' m']);
         S.mark(
           // where the engine is shows once you have learned it the hard way
           () => {
@@ -1020,7 +1027,6 @@ export const BRIDGE = {
             const e = engine(f);
             return S.knows ? { x: e[0], y: e[1] + 0.8, z: e[2], label: 'Engine', u: f } : { u: f, label: 'Tank', up: 3.2 };
           },
-          () => (w0() || c.wrecks[0]) && { ...at0((w0() || c.wrecks[0]).v), label: `Wreck, ${left().toFixed(1)} m left`, side: true },
           () => S.nest.alive && { u: S.nest, label: 'Machine gun', side: true },
           () => crewed(S) && { u: S.crew[0], label: 'Missile', side: true },
         );
@@ -1030,7 +1036,7 @@ export const BRIDGE = {
         yield 7;
         // it takes its time: 3 meters in about twenty seconds when nobody stops it
         S.m.push = 1;
-        S.hard = level(S, 0.115, 0.128, 0.13);
+        S.hard = level(S, 0.112, 0.133, 0.128);
         S.say('br.doing', { old: 6 });
         S.say('br.engine', { old: 9 });
         const w = () => S.log.some((l) => l[2] === 'over the edge' && l[0] > S.cpT);
@@ -1100,13 +1106,14 @@ export const BRIDGE = {
         S.m.big = 3;
         S.small = hurt(S) ? 4 : 6;
         G.left = S.small + S.m.big;
-        c.v = S.v0 = level(S, 2.3, 2.7, 2.75);
+        c.v = S.v0 = level(S, 2.3, 2.55, 2.7);
         // the two at the back stop out on the steel. They do not dare to go on, and they cannot go back
         if (c.living.length > 3) c.living.slice(-2).forEach((q, k) => (q.stay = Math.max(k ? 111 : 136, q.v.z)));
         c.gap = 19;
         c.space = 17; // nobody dares to stand close out here
         for (const q of c.l) q.back = false;
         Object.assign(S.storm.o, WIND.marks);
+        S.storm.deal();
         if (!S.nest) banks(S);
         team(S, 16);
         S.snd.music('pulse');
@@ -1161,6 +1168,7 @@ export const BRIDGE = {
         c.gap = 19;
         c.space = 17;
         Object.assign(S.storm.o, WIND.ring);
+        S.storm.deal();
         if (!S.nest) banks(S);
         team(S, 14);
         S.snd.music('rise');
@@ -1214,7 +1222,7 @@ gap(S, open(S, 3, 6), 'br.gap', [[X - 34, 252], [X + 30, 246], [X - 34, 18]]);
         const y = B.top,
           m = Z(5);
         // from above the road and from where the wind comes, so that the spray blows away from us and stays below and behind them
-        S.shot({ len: 14.5, min: 6, fov: 0.62, from: (t) => [X + 40 - t * 0.5, y + 5.5 - t * 0.25, m + 33 - t * 0.7], to: (t) => [X, y - 3 - clamp(t - 2.5, 0, 5) * 1.5, m + 1] });
+        S.shot({ len: 11.4, min: 6, fov: 0.56, from: (t) => [X + 47 - t * 0.8, y + 6 - t * 0.3, m + 25 - t * 0.5], to: (t) => [X, y - 3 - clamp(t - 2.5, 0, 5) * 1.3, m - clamp(t - 5.4, 0, 3.4) * 3.2] });
         B.break(B.ring.findIndex((r) => r.o.visible));
         yield 0.2;
         G.ops.radio.clear();

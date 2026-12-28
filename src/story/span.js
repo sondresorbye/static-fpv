@@ -439,6 +439,7 @@ export class Bridge {
   }
   // a column of water where something heavy lands
   splash(x, z, k = 1) {
+    if (this.down) k *= 0.62; // so much goes in at once that the spray would hide all of it
     const F = this.S.G.fx,
       A = [0.62, 0.64, 0.62],
       B = [0.42, 0.44, 0.44];
@@ -487,7 +488,7 @@ export class Bridge {
       h = this.top - 1 - y0;
     for (let k = 0; k < 9; k++)
       for (const s of [-1, 1]) this.bits.add(X + s * 1.45, y0 + (h * (k + 0.5)) / 9, Z(i), 2.8, h / 9, 2.7, 0, (k / 9) * 0.35 + rr(0, 0.12), { v: [s * rr(0.3, 2.2), 0, rr(-2, 2)], heap: 1.6, w: rr(-0.7, 0.7) });
-    this.plume(X, y0 + h * 0.5, Z(i), 36, 2.4);
+    this.plume(X, y0 + h * 0.5, Z(i), 16, 1.5);
   }
   // a span stops being one thing
   shatter(i) {
@@ -536,7 +537,7 @@ export class Bridge {
         }
       }
     }
-    this.plume(X, this.top + (a + b) / 2 - 1, Z(i) + L / 2, steel ? 14 : 40, steel ? 1.6 : 2.6);
+    this.plume(X, this.top + (a + b) / 2 - 1, Z(i) + L / 2, steel ? 8 : 20, steel ? 1.2 : 1.7);
     this.on && this.on.span && this.on.span(i);
   }
   // the torn ends that are left, with iron sticking out of them

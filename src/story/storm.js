@@ -13,13 +13,10 @@ export class Storm {
     this.G = S.G;
     this.o = { base: 5.5, peak: 12, dir: [0.3, -0.95], rain: 1, gap: [4.5, 8], ...o };
     // its own dice, thrown the same way each time: the second try meets the same gusts
-    const r = rng(o.seed || 1300);
-    this.rr = (a, b) => a + r() * (b - a);
+    this.deal();
     this.vv = (a, b) => a + Math.random() * (b - a); // only for looks
     this.g = 0; // how much of the gust is here now
     this.lean = 0; // and in the rain, a little earlier
-    this.t = 3.5;
-    this.phase = 'rest';
     this.flash = 0;
     this.next = 1e9;
     this.k = 0;
@@ -164,6 +161,13 @@ void main(){ vec2 p=w.xz; vec3 V=normalize(cameraPosition-w); float D=length(cam
     const to = this.phase === 'rest' ? 0 : this.hit;
     this.lean += (to - this.lean) * Math.min(1, dt * 2.6);
     this.g += ((this.phase === 'blow' ? this.hit : 0) - this.g) * Math.min(1, dt * (this.phase === 'blow' ? 1.7 : 1.1));
+  }
+  // a checkpoint starts the row of gusts from the beginning, whether you come flying to it or go again from it
+  deal() {
+    const r = rng(this.o.seed || 1300);
+    this.rr = (a, b) => a + r() * (b - a);
+    this.t = 3.5;
+    this.phase = 'rest';
   }
   // after sky.update, which has just written the weather of this step
   update(dt) {

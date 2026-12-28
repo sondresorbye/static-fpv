@@ -59,7 +59,7 @@ fly.bro=(S)=>{const b=S.beat.id,q=G.q.p,c=S.col,X=-560,K=SK.kind||'B',t=G.flown/
   const e=SK.miss*Math.sin(N*2.3),a=up(u),lo=Math.max(K==='B'?-15:-11,Math.max(q[2],a[2])>178?-6:-99,Math.min(q[2],a[2])<60?-9:-99),far=Math.abs(q[2]-a[2])>9;
   if(d>(K==='B'?27:33)||(far&&d>14))return BT([far?X+(K==='B'?20:28):a[0],lo,a[2]],{v:SK.v,hold:1,dive:999});
   return d>9?BT([a[0],a[1]+2.6,a[2]+e],{v:19,hold:1,dive:999}):bot([a[0]+e*.4,a[1]-.5,a[2]+e],{dive:999})};
- if(b==='first'){const f=c.front;if(!f||c.stopped)return idle(X+60,120,9);if(K==='S')return over(f.v);const ok=K==='B'?c.on>=n-1:c.on>=n-2||S.log.some(l=>l[0]>S.cpT&&/Now\. The one/.test(l[2]));if(!ok)return K==='B'?idle(X+30,Math.min(210,f.v.z+45),9):idle(X+70,130,20);return over(f.v)}
+ if(b==='first'){const f=c.front;if(!f||c.stopped)return idle(X+60,120,9);if(K==='S')return over(f.v);const ok=K==='B'?c.on>=n-1:c.on>=n-2||S.log.some(l=>l[0]>S.cpT&&/Now\. The one/.test(l[2]));if(!ok)return K==='B'?idle(X+30,Math.min(205,f.v.z+30),9):idle(X+70,130,20);return over(f.v)}
  if(b==='last'){const f=c.tail;if(!f||c.shut)return idle(X+60,120,9);let u=f;if(K==='B'){const l=c.living.slice(-2);if(l.length>1&&f.v.z<Z0b+10)u=l[0]}return over(u.v)}
  if(b==='banks'){if(S.still||!c.front)return idle(X+60,120,9);if(K==='A'&&!S.knows&&S.nest&&S.nest.alive&&D2(S.nest,q)<D2(c.front.v,q))return over(S.nest);const f=c.front.v,tk=c.front.type==='tank'&&K!=='S'&&(K==='B'||S.knows)&&!S.still;if(!tk)return over(f);if(c.front.stun>(K==='B'?5:3))return idle(X+42,f.z-10,9);return over(Object.assign(Object.create(f),{z:f.z-f.d.size[2]*.4}))}
  if(b==='marks'||b==='ring'){const f=c.front;if(S.flying!=='big'){if(f&&f.v.z>(K==='B'?225:185))return over(f.v);if(K==='B'&&f&&S.t<S.readyAt-8)return idle(X+45,170,9);if(K==='B')return over(f?f.v:{x:X,y:-5,z:100});const r=S.B.ring.find(r=>r.hp>0);return BT(r.at,{v:15,hold:1,dive:999})}
@@ -128,7 +128,7 @@ if __name__=='__main__':
         if 'cp' in a:
             b,g=boot(p,960,540)
             W="JSON.stringify([[...G.world.solids.m.values()].reduce((s,l)=>s+l.length,0),G.scene.children.length,G.world.murk>1e6,+G.world.scene.fog.density.toFixed(5),G.units.men.length>99])"
-            g.evaluate("G.start('tur');G.toMenu();G.camp.mem.d.at=null;ui.show('menu')");w0=g.evaluate(W);g.evaluate("SK={v:20,miss:0,slow:0};0")
+            g.evaluate("G.set.danger=0;G.start('tur');G.toMenu();G.camp.mem.d.at=null;ui.show('menu')");w0=g.evaluate(W);g.evaluate("SK={v:20,miss:0,slow:0};0")
             ok('Start',g.evaluate("document.querySelector('#c-go').textContent")=='Start: Last Light');g.click('#c-go');ok('  først kortet',g.evaluate("ui.cur+ui.mid")=='brieftur');g.click('#b-start');ok('knappen starter oppdrag 1',g.evaluate("G.state+G.mid+G.story.beat.id")=='flyturjordet')
             g.evaluate("till(S=>S.beat.id=='veien',120)")
             r=g.evaluate("(()=>{const t=performance.now(),S=G.story,b=S.beat.id;S.retry('any.empty');let n=0;while(S.again&&n<300){step();n++}return [b,S.beat.id,n/60,performance.now()-t,G.q.dead,G.ops.launch.hold,G.left]})()");ok('tilbake til sjekkpunktet på under to sekunder',r[0]==r[1]=='veien' and r[2]+r[3]/1000<2 and not r[4],r)
