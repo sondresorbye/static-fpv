@@ -1,5 +1,5 @@
 import { LANES, nodeZ, place, bend } from './frontpos.js';
-// What "Frontlinjen" draws on the maps: the live line, the positions, and the map on the result page.
+// What "The Front Line" draws on the maps: the live line, the positions, and the map on the result page.
 const RED = '#ff5a3c',
   BLUE = '#5aa2ff',
   BONE = '#f1ecdd',
@@ -80,9 +80,9 @@ export const frontMap = {
     g.stroke();
     g.fillStyle = RED;
     g.fill();
-    text(g, 'Ventet hovedangrep', Math.min(x, 610), y0 - 46, '#fff', 27);
-    text(g, 'Fiendens linje', X(p.effort ? -275 : 370), Z(p.effort ? -72 : -58), RED, 27);
-    text(g, 'Vår linje', X(-315), Z(385), BLUE, 27);
+    text(g, 'Main attack expected', Math.min(x, 610), y0 - 46, '#fff', 27);
+    text(g, 'Enemy line', X(p.effort ? -275 : 370), Z(p.effort ? -72 : -58), RED, 27);
+    text(g, 'Our line', X(-315), Z(385), BLUE, 27);
   },
   result(g, X, Z, k, F) {
     const S = F.start,
@@ -117,9 +117,9 @@ export const frontMap = {
     g.fillStyle = 'rgba(18,19,14,.72)';
     g.fillRect(0, 0, 760, 48);
     [
-      [18, BONE, 'Vår linje ved start', [9, 8]],
-      [330, BLUE, 'Vår linje nå'],
-      [555, RED, 'Fienden nå'],
+      [18, BONE, 'Our line at the start', [9, 8]],
+      [330, BLUE, 'Our line now'],
+      [555, RED, 'Enemy now'],
     ].forEach(([x, c, s, dash]) => {
       line(g, [[x, y], [x + 40, y]], (v) => v, (v) => v, c, 4, dash);
       text(g, s, x + 50, y + 9, '#fff', 25, 'left');

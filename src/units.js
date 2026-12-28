@@ -17,7 +17,7 @@ const tracks = (g, x, L, h, w) => {
 const TYPES = {
   tank: {
     hp: 100,
-    name: 'Stridsvogn',
+    name: 'Tank',
     size: [3.5, 2.5, 6.9],
     pts: 300,
     range: 190,
@@ -44,7 +44,7 @@ const TYPES = {
   },
   ifv: {
     hp: 58,
-    name: 'Panservogn',
+    name: 'Armored carrier',
     size: [3.0, 2.2, 6.4],
     pts: 200,
     range: 170,
@@ -62,7 +62,7 @@ const TYPES = {
   },
   truck: {
     hp: 24,
-    name: 'Forsyningsbil',
+    name: 'Supply truck',
     size: [2.6, 3.0, 7.6],
     pts: 120,
     make(h) {
@@ -81,7 +81,7 @@ const TYPES = {
   },
   uaz: {
     hp: 14,
-    name: 'Terrengbil',
+    name: 'Jeep',
     size: [1.9, 1.9, 4.0],
     pts: 80,
     make(h) {
@@ -96,7 +96,7 @@ const TYPES = {
   },
   jammer: {
     hp: 24,
-    name: 'Støysender',
+    name: 'Jammer',
     size: [2.7, 3.3, 7.6],
     pts: 400,
     make(h, t) {
@@ -116,7 +116,7 @@ const TYPES = {
   },
   gun: {
     hp: 34,
-    name: 'Feltkanon',
+    name: 'Field gun',
     size: [2.6, 1.8, 6.5],
     pts: 150,
     make(h, t) {
@@ -138,7 +138,7 @@ const TYPES = {
   },
   crates: {
     hp: 10,
-    name: 'Ammunisjonslager',
+    name: 'Ammo dump',
     size: [4.2, 1.7, 3.2],
     pts: 150,
     boom: 2.2,
@@ -683,8 +683,8 @@ export class Units {
         d = Math.hypot(ex, ey, ez);
       if (d > 4.5) continue;
       let n = (direct && direct.u === u ? 72 : 46 * (1 - d / 4.5)) * k * (o.hard || 1);
-      const zone = lz < -u.box.hz * 0.55 ? 'bakfra' : p[1] > u.box.y1 - 0.5 || dir[1] < -0.75 ? 'ovenfra' : lz > u.box.hz * 0.6 ? 'forfra' : 'siden';
-      n *= { bakfra: 1.55, ovenfra: 1.4, siden: 1, forfra: 0.75 }[zone];
+      const zone = lz < -u.box.hz * 0.55 ? 'rear' : p[1] > u.box.y1 - 0.5 || dir[1] < -0.75 ? 'top' : lz > u.box.hz * 0.6 ? 'front' : 'side';
+      n *= { rear: 1.55, top: 1.4, side: 1, front: 0.75 }[zone];
       if (o.hurt) n *= o.hurt(u);
       if (u.own) n > 0 && u.damage(n, p) && (res.own += 2);
       else if (n > 0 && u.damage(n, p)) res.kills.push(u);

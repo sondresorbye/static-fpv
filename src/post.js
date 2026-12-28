@@ -213,7 +213,7 @@ export class Osd {
     this.text(o.link.rssi + ' dBm', L, 68, 'left', 15);
     this.text(o.mode, Rr, 46, 'right');
     this.text(o.clock, Rr, 68, 'right', 15);
-    this.text(Math.round(q.speed * 3.6) + ' km/t', L, H / 2 + 6);
+    this.text(Math.round(q.speed * 3.6) + ' km/h', L, H / 2 + 6);
     this.text(o.alt.toFixed(0) + ' m', Rr, H / 2 + 6, 'right');
     const cell = q.vbat / q.f.cells;
     if (cell > 3.45 || bl) this.text(q.vbat.toFixed(1) + 'V  ' + cell.toFixed(2), L, H - 62);

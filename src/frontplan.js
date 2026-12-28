@@ -6,12 +6,13 @@ import { LANES, nodeZ, place } from './frontpos.js';
 import { Front, NEST, MAXMEN } from './front.js';
 import { Dressing } from './fronttypes.js';
 import { frontMap } from './frontmap.js';
-// "Frontlinjen": about ten minutes on a front that lives. front.js runs the battle, this file is the director: it keeps
+import { LINES, spot, LANEVOICE, textOf } from './lines.js';
+// "The Front Line": about ten minutes on a front that lives. front.js runs the battle, this file is the director: it keeps
 // something that matters going on, asks for help on the radio, and lets the answer (or the silence) have consequences.
 export const LEVELS = [
   // adv: the balance without help. pool: our reserves. cap: most enemies at once. air: how many shoot at the drone at once.
   // time: factor on the time limits. back: seconds before the enemy fills a gap. stock: drones to start with.
-  { name: 'Rolig', adv: -0.24, pool: 80, cap: 36, air: 3, time: 1.3, back: 32, stock: { strike: 12, seven: 5, bomber: 2 }, hit: 0.5, wave: 0 },
+  { name: 'Calm', adv: -0.24, pool: 80, cap: 36, air: 3, time: 1.3, back: 32, stock: { strike: 12, seven: 5, bomber: 2 }, hit: 0.5, wave: 0 },
   { name: 'Normal', adv: -0.38, pool: 62, cap: 42, air: 5, time: 1, back: 24, stock: { strike: 10, seven: 4, bomber: 2 }, hit: 0.7, wave: 0.35 },
   { name: 'Hard', adv: -0.52, pool: 50, cap: 48, air: 7, time: 0.85, back: 18, stock: { strike: 9, seven: 3, bomber: 1 }, hit: 0.9, wave: 0.7 },
 ];
@@ -21,7 +22,7 @@ const level = () => clamp(store.get('front.level') ?? 1, 0, 2),
   KEYS = [
     ['strike', '5"', 'Digit1'],
     ['seven', '7"', 'Digit2'],
-    ['bomber', 'Granat', 'Digit3'],
+    ['bomber', 'Grenade', 'Digit3'],
   ],
   clock = (s) => Math.max(0, (s / 60) | 0) + ':' + String(Math.max(0, (s % 60) | 0)).padStart(2, '0');
 const newPlan = () => {
@@ -31,60 +32,35 @@ const newPlan = () => {
   return { seed, start: any([[1, 1, 1], [1, 1, 0], [0, 1, 1], [1, 0, 1], [1, 1, 1]]), effort: (R() * 3) | 0, weather: any(WEATHER), used: false };
 };
 
+// What is said about a request: ids in lines.js. k: where ("w1"), l: whose voice ("west"), what: the kind of vehicle, n: squads
 const TEXT = {
   mg: {
-    ask: [
-      (q) => `${q.lag}: Vi sitter fast ${q.front}. Ta maskingeværet!`,
-      (q) => `${q.lag} kommer ikke videre ${q.front}. Et maskingevær holder dem nede. Ta det.`,
-      (q) => `${q.lag}: Maskingevær rett foran oss, ${q.front}. Vi trenger det bort nå.`,
-    ],
-    ok: [(q) => `${q.lag}: Maskingeværet er stille. Vi rykker frem.`, (q) => `Maskingeværet er tatt. ${q.lag} går nå.`],
-    no: [(q) => `${q.lag}: Vi kommer ikke forbi. Trekker oss tilbake.`, (q) => `${q.lag} måtte snu. Maskingeværet stoppet dem.`],
+    ask: [(q) => 'fr.mg.ask.a.' + q.k, (q) => 'fr.mg.ask.b.' + q.k, (q) => 'fr.mg.ask.c.' + q.k],
+    ok: [(q) => 'fr.mg.ok.a.' + q.l, (q) => 'fr.mg.ok.b.' + q.l, () => 'fr.mg.ok.c'],
+    no: [(q) => 'fr.mg.no.a.' + q.l, () => 'fr.mg.no.b'],
   },
   assault: {
-    ask: [
-      (q) => `Kommando: Angrep ${q.to}. ${q.n} lag på vei over åpent lende.`,
-      (q) => `${q.lag}: De kommer ${q.to}. Stopp dem før de er fremme!`,
-      (q) => `Observatør: ${q.n} lag går ${q.to}. Treff dem mens de løper.`,
-    ],
-    ok: [(q) => `${q.lag}: Angrepet er stanset. Vi holder ${q.the}.`, () => 'Observatør: De trekker seg tilbake. Godt arbeid.'],
+    ask: [(q) => 'fr.as.ask.a.' + q.k, (q) => `fr.as.ask.b.${q.l}.${q.k}`, (q) => ['fr.squads.n' + q.n, 'fr.to.' + q.k]],
+    ok: [(q) => 'fr.as.ok.a.' + q.l, (q) => 'fr.as.ok.b.' + q.l, () => 'fr.as.ok.c'],
     no: [],
   },
   armour: {
-    ask: [
-      (q) => `Observatør: ${q.what} på vei ${q.to}. Den må stoppes.`,
-      (q) => `${q.lag}: Vi hører ${q.whatthe}. Ta den bakfra eller ovenfra.`,
-      (q) => `Kommando: ${q.what} med infanteri ${q.to}. Bruk 7-tommeren.`,
-    ],
-    ok: [(q) => `Observatør: ${q.whatThe} brenner. Infanteriet deres nøler.`, (q) => `${q.lag}: ${q.whatThe} er ute av kampen. Takk.`],
-    no: [(q) => `${q.lag}: ${q.whatThe} skyter oss ut av stillingen. Vi må ut!`],
+    ask: [(q) => ['fr.ar.ask.a.' + q.what, 'fr.to.' + q.k], (q) => `fr.ar.ask.b.${q.what}.${q.l}`, (q) => ['fr.ar.ask.t.' + q.what, 'fr.ar.ask.c.' + q.k]],
+    ok: [(q) => 'fr.ar.ok.a.' + q.what, (q) => `fr.ar.ok.b.${q.what}.${q.l}`],
+    no: [(q) => 'fr.ar.no.' + q.l],
   },
   mortar: {
-    ask: [
-      (q) => `${q.lag}: Vi får granater over oss ${q.at}. ${q.whatThe} står bak graven deres. Finn den.`,
-      (q) => `Kommando: ${q.whatThe} deres må bort. Den skyter på ${q.lag.toLowerCase()} ${q.at}. Let bak graven deres.`,
-    ],
-    seen: [(q) => `Observatør: Der er ${q.whatthe}. Den er merket på kartet.`],
-    ok: [(q) => `${q.lag}: Det er stille her nå. Takk.`, (q) => `Observatør: ${q.whatThe} er ødelagt.`],
-    no: [(q) => `${q.lag}: Det faller fortsatt granater her. Vi har sårede.`],
+    ask: [(q) => `fr.mo.ask.a.${q.what}.${q.l}`, (q) => `fr.mo.ask.b.${q.what}.${q.l}`],
+    seen: [(q) => 'fr.mo.seen.' + q.what],
+    ok: [(q) => 'fr.mo.ok.' + q.l, (q) => 'fr.mo.ok.b.' + q.what],
+    no: [(q) => 'fr.mo.no.' + q.l],
   },
-  trucks: {
-    ask: [() => 'Observatør: Tre forsyningsbiler fra landsbyen. De følger hovedveien. Stopp dem.', () => 'Kommando: Nye folk og ammunisjon på vei sørover på hovedveien. Ta bilene.'],
-    ok: [() => 'Kommando: Bilene er stoppet. Det merker de.', () => 'Observatør: Ingen biler kom frem. Bra.'],
-    no: [() => 'Observatør: Bilene kom frem. Regn med et nytt angrep snart.'],
-  },
-  wounded: {
-    ask: [(q) => `${q.lag}: Vi bærer ut en såret fra ${q.the}. De er etter oss. Dekk oss!`, (q) => `Sanitet: Båre på vei fra ${q.the} til graven. Ta dem som skyter på bærerne.`],
-    ok: [() => 'Sanitet: Den sårede er inne. Takk for dekningen.', (q) => `Sanitet: Båren er i graven. ${q.lag} takker.`],
-    no: [() => 'Sanitet: Bærerne kom ikke gjennom.'],
-  },
-  carrier: {
-    ask: [() => 'Kommando: Panservognen vår kjører frem langs veien. Et panservernlag venter på den. Ta dem først.', () => 'Panservognen: Vi er på vei. Noen ligger klare med panservern foran oss. Rydd veien.'],
-    ok: [() => 'Panservognen: Veien er fri. Vi kjører frem og støtter.'],
-    no: [() => 'Kommando: Panservognen er truffet. Mannskapet kom seg ut.'],
-  },
+  trucks: { ask: [() => 'fr.tr.ask.a', () => 'fr.tr.ask.b'], ok: [() => 'fr.tr.ok.a', () => 'fr.tr.ok.b'], no: [() => 'fr.tr.no'] },
+  wounded: { ask: [(q) => 'fr.wo.ask.a.' + q.l, (q) => 'fr.wo.ask.b.' + q.l], ok: [() => 'fr.wo.ok.a', () => 'fr.wo.ok.b'], no: [() => 'fr.wo.no'] },
+  carrier: { ask: [() => 'fr.ca.ask.a', () => 'fr.ca.ask.b'], ok: [() => 'fr.ca.ok'], no: [() => 'fr.ca.no'] },
 };
-const WHAT = { tank: ['Stridsvogn', 'stridsvognen', 'Stridsvognen'], ifv: ['Panservogn', 'panservognen', 'Panservognen'], mortarpit: ['Bombekaster', 'bombekasteren', 'Bombekasteren'], gun: ['Feltkanon', 'feltkanonen', 'Feltkanonen'] };
+const isSquad = (ids) => LANEVOICE.includes(LINES[ids[0]].by);
+const WHAT = { tank: 'Tank', ifv: 'Carrier', mortarpit: 'Mortar', gun: 'Field gun' };
 // how much runs at once, and the pause between requests
 const ACTS = [
   { id: 'build', to: 85, max: 1, gap: [7, 12], kinds: { mg: 3, assault: 2, wounded: 1 } },
@@ -133,31 +109,29 @@ export class Director {
     this.said[k] = i;
     return a[i];
   }
-  radio(s, urgent) {
-    if (!s) return;
+  // ids: a line in lines.js, or a few for one message. who: the squad that speaks, for the screen
+  radio(ids, urgent, who) {
+    if (!ids) return;
+    const s = { ids: [].concat(ids), who };
     // only calls for help and what decides something may wait their turn. Other news is said now or not at all.
-    if (urgent) this.queue.push({ s, t: this.F.t, rank: 2 });
-    else if (!this.queue.length) this.queue.push({ s, t: this.F.t, rank: 1 });
+    if (urgent) this.queue.push({ ...s, t: this.F.t, rank: 2 });
+    else if (!this.queue.length) this.queue.push({ ...s, t: this.F.t, rank: 1 });
     if (this.queue.length > 3) this.queue.splice(this.queue.findIndex((q) => q.rank < 2) < 0 ? 0 : this.queue.findIndex((q) => q.rank < 2), 1);
   }
   // the words for a request
   words(r, k) {
     const T = TEXT[r.type][k];
-    if (!T || !T.length) return '';
-    const P = place(r.l, Math.max(-1, r.d)),
-      L = this.F.squads.find((s) => s.side && s.n && s.l === r.l && s.alive),
-      w = WHAT[r.what] || [];
-    return this.one(T, r.type + k)({
-      lag: r.lag || (L ? 'Lag ' + L.n : 'Kommando'),
-      at: P.at,
-      to: P.to,
-      the: P.the,
-      front: r.d > 0 ? 'foran ' + P.the : 'foran graven ' + LANES[r.l].side,
-      n: ['Ett', 'Ett', 'To', 'Tre', 'Fire'][r.n || 1],
-      what: w[0],
-      whatthe: w[1],
-      whatThe: w[2],
-    });
+    return T && T.length ? [].concat(this.one(T, r.type + k)({ k: spot(r.l, r.d), l: LANEVOICE[r.l], n: Math.min(4, r.n || 1), what: r.what })) : null;
+  }
+  // the squad that talks for this part of the front, on the screen
+  squadName(r) {
+    const L = this.F.squads.find((s) => s.side && s.n && s.l === r.l && s.alive);
+    return r.squad || (L ? 'Squad ' + L.n : undefined);
+  }
+  say(r, k, urgent) {
+    const ids = this.words(r, k);
+    if (ids) this.radio(ids, urgent, isSquad(ids) ? this.squadName(r) : undefined);
+    return ids;
   }
 
   // ---- every step ----
@@ -168,11 +142,12 @@ export class Director {
     this.qt -= dt;
     if (this.queue.length && this.qt < 0) {
       const q = this.queue[0],
-        m = /^(Lag \d|Kommando|Observatør|Sanitet|Panservognen): (.*)$/s.exec(q.s);
+        R = this.G.ops.radio;
       if (t - q.t > (q.rank > 1 ? 9 : 4)) this.queue.shift(); // no longer news
-      else if (this.G.ops.radio.say(m ? m[1] : 'Kommando', m ? m[2] : q.s, { rank: q.rank, wait: 0.1 })) {
+      else if (R.rank && R.voice.left > 0.2) this.qt = 0.2; // somebody is in the middle of a sentence
+      else if (R.say(q.ids, { rank: q.rank, wait: 0.1, who: q.who })) {
         this.queue.shift();
-        this.qt = 2.8;
+        this.qt = Math.max(2.8, R.voice.length(q.ids) + 0.4);
       } else this.qt = 0.2;
     }
     this.fly(dt);
@@ -200,14 +175,13 @@ export class Director {
   enter(a) {
     this.act = a;
     const F = this.F,
-      id = ACTS[a].id,
-      side = LANES[this.plan.effort].side;
-    this.note('AKT ' + id);
-    if (id === 'build') this.radio('Kommando: Vi holder stillingene. Det er bevegelse på den andre siden, så vær klar.');
-    if (id === 'peak') this.radio('Kommando: Nå kommer de. Hjelp der det haster mest.');
-    if (id === 'breath') this.radio('Kommando: De samler seg igjen. Vi får et lite pusterom.');
+      id = ACTS[a].id;
+    this.note('ACT ' + id);
+    if (id === 'build') this.radio('fr.act.build');
+    if (id === 'peak') this.radio('fr.act.peak');
+    if (id === 'breath') this.radio('fr.act.breath');
     if (id === 'storm') {
-      this.radio(`Kommando: De setter inn hovedstyrken ${side}. Alle på plass.`);
+      this.radio('fr.act.storm.' + LANEVOICE[this.plan.effort]);
       this.start('assault', this.plan.effort, { n: 3 });
       this.next = 12;
     }
@@ -216,10 +190,10 @@ export class Director {
       this.final = ahead ? 'own' : 'foe';
       if (ahead) {
         const l = [0, 1, 2].filter((i) => F.f[i] < 3).sort((x, y) => F.adv[y] - F.adv[x] + (F.f[x] - F.f[y]) * 0.4)[0] ?? 1;
-        this.radio(`Kommando: Alle lag, vi går til motangrep ${LANES[l].side}. Dronene rydder vei.`, true);
+        this.radio('fr.act.own.' + LANEVOICE[l], true);
         this.counter(l);
       } else {
-        this.radio('Kommando: Dette er siste støt fra dem. Hold graven til avløsningen er her.', true);
+        this.radio('fr.act.foe', true);
         const l = [0, 1, 2].sort((x, y) => F.adv[x] - F.adv[y]);
         this.start('assault', l[0], { n: 3 });
         this.start('armour', l[0], {});
@@ -290,8 +264,7 @@ export class Director {
     r.t += dt;
     if (!r.told && r.t > r.wait) {
       r.told = true;
-      r.text = this.words(r, 'ask');
-      this.radio(r.text, true);
+      r.text = textOf(this.say(r, 'ask', true));
       this.tally.asked++;
       this.G.bus?.emit('request', { id: r.id, text: r.text, p: this.where(r) });
     }
@@ -299,10 +272,10 @@ export class Director {
     const s = r.test();
     if (s === null) return;
     r.over = true;
-    this.note((s ? 'OK ' : 'TAPT ') + r.type + ' ' + LANES[r.l].id + ' ' + Math.round(r.t) + ' s');
+    this.note((s ? 'OK ' : 'LOST ') + r.type + ' ' + LANES[r.l].id + ' ' + Math.round(r.t) + ' s');
     if (!r.told) return;
     this.tally[s ? 'ok' : 'no']++;
-    this.radio(this.words(r, s ? 'ok' : 'no'), true);
+    this.say(r, s ? 'ok' : 'no', true);
     if (s) {
       this.F.shaken[r.l] = Math.max(this.F.shaken[r.l], this.t + 40);
       this.G.score += 150;
@@ -379,14 +352,14 @@ export class Director {
     g.v.crew = c.men[0]; // the way threats.js mans its nests
     g.want = s;
     r.g = g;
-    r.lag = 'Lag ' + s.n;
+    r.squad = 'Squad ' + s.n;
     r.T = 85;
     r.wait = 8;
     // the squad goes over the top and gets no further
     F.give(s, 'attack', r.d + 1);
     s.stop = 40;
     s.pin = g;
-    r.marks = () => [this.mark(g.v.x, g.v.z, g.v.y, 'Maskingevær' + this.left(r), { u: g.v })];
+    r.marks = () => [this.mark(g.v.x, g.v.z, g.v.y, 'Machine gun' + this.left(r), { u: g.v })];
     r.test = () => (!g.v.alive || g.quiet ? true : r.t > r.T || F.f[r.l] !== r.d ? false : null);
     r.ok = () => {
       F.help(r.l, 0.34);
@@ -399,12 +372,12 @@ export class Director {
         s.stop = 40;
         s.sx = LANES[r.l].x - 20;
       }
-      this.event(3, `Maskingeværet foran ${place(r.l, r.d).the} ble tatt`);
+      this.event(3, `The machine gun in front of ${place(r.l, r.d).the} was taken`);
     };
     r.no = () => {
       F.help(r.l, -0.22);
       if (s.alive) F.give(s, 'back', Math.max(-1, F.f[r.l]));
-      this.event(-2, `${r.lag} måtte snu foran ${place(r.l, r.d).the}`);
+      this.event(-2, `${r.squad} had to turn back at ${place(r.l, r.d).the}`);
       // it stays, and covers the next attack
       if (F.count(0) < this.lv.cap - 6) this.soon = [this.t + 10, r.l];
     };
@@ -421,7 +394,7 @@ export class Director {
     r.wait = 6;
     r.marks = () => {
       const s = A.filter((q) => q.alive && q.order === 'attack').sort((a, b) => b.cz - a.cz)[0];
-      return s ? [this.mark(s.cx, s.cz, undefined, r.d ? 'Angrep ' + place(r.l, r.d).to : 'Angrep mot graven ' + LANES[r.l].side, { r: 16 })] : [];
+      return s ? [this.mark(s.cx, s.cz, undefined, 'Attack on ' + place(r.l, r.d).the, { r: 16 })] : [];
     };
     r.test = () => {
       if (F.f[r.l] < r.d) return false;
@@ -430,7 +403,7 @@ export class Director {
     };
     r.ok = () => {
       F.help(r.l, 0.16);
-      this.event(2, `Angrepet ${place(r.l, r.d).to} ble stanset`);
+      this.event(2, `The attack on ${place(r.l, r.d).the} was stopped`);
       if (F.adv[r.l] > 0.05) this.chance(r.l);
     };
   }
@@ -452,9 +425,9 @@ export class Director {
     r.g = g;
     r.wait = 3;
     r.T = 400;
-    const lag = F.lead(r.l, 1);
+    const lead = F.lead(r.l, 1);
     if (F.count(0) < this.lv.cap - 5 && !this.req.some((q) => q.type === 'assault' && q.l === r.l)) r.men = F.assault(r.l, 1);
-    r.marks = () => [this.mark(g.v.x, g.v.z, g.v.y, WHAT[r.what][0] + (r.arr ? ' ' + clock(r.arr + 60 * this.lv.time - r.t) : ''), { u: g.v })];
+    r.marks = () => [this.mark(g.v.x, g.v.z, g.v.y, WHAT[r.what] + (r.arr ? ' ' + clock(r.arr + 60 * this.lv.time - r.t) : ''), { u: g.v })];
     r.run = () => {
       if (g.v.arrived && !r.arr) r.arr = r.t;
     };
@@ -463,7 +436,7 @@ export class Director {
       F.help(r.l, 0.36);
       for (const s of F.squads) if (!s.side && s.l === r.l && s.order === 'attack') s.alive < 5 && F.give(s, 'back', F.f[r.l] + 1);
       F.shaken[r.l] = this.t + 40;
-      this.event(3, `${WHAT[r.what][2]} ${place(r.l, r.d).to} ble ødelagt`);
+      this.event(3, `The ${WHAT[r.what].toLowerCase()} heading for ${place(r.l, r.d).the} was destroyed`);
       this.chance(r.l);
     };
     r.no = () => {
@@ -474,9 +447,9 @@ export class Director {
         if (r.d > 0) F.flip(r.l, 0);
         else F.assault(r.l, 2);
       }
-      this.event(-3, `${WHAT[r.what][2]} skjøt oss ut av ${place(r.l, r.d).the}`);
+      this.event(-3, `The ${WHAT[r.what].toLowerCase()} shot us out of ${place(r.l, r.d).the}`);
     };
-    r.lag = lag && lag.n ? 'Lag ' + lag.n : undefined;
+    r.squad = lead && lead.n ? 'Squad ' + lead.n : undefined;
   }
   go_mortar(r) {
     const F = this.F,
@@ -500,12 +473,12 @@ export class Director {
     r.wait = 7;
     const off = [this.rr(-34, 34), this.rr(-22, 22)];
     F.arty[0] = 1.5;
-    r.marks = () => (r.seen ? [this.mark(g.v.x, g.v.z, g.v.y, WHAT[r.what][0] + this.left(r), { u: g.v })] : [this.mark(p[0] + off[0], p[1] + off[1], undefined, 'Let her: ' + WHAT[r.what][1] + this.left(r), { r: 62 })]);
+    r.marks = () => (r.seen ? [this.mark(g.v.x, g.v.z, g.v.y, WHAT[r.what] + this.left(r), { u: g.v })] : [this.mark(p[0] + off[0], p[1] + off[1], undefined, 'Search here: ' + WHAT[r.what].toLowerCase() + this.left(r), { r: 62 })]);
     r.run = () => {
       const q = this.G.q.p;
       if (!r.seen && r.told && (r.t > 48 || (Math.hypot(q[0] - p[0], q[2] - p[1]) < 85 && !this.G.q.dead && W.sees(...q, p[0], g.v.y + 1.4, p[1])))) {
         r.seen = true;
-        this.radio(this.words(r, 'seen'));
+        this.say(r, 'seen');
       }
     };
     r.test = () => (!g.v.alive || !c.men.some((m) => m.alive) ? true : r.t > r.T ? false : null);
@@ -513,13 +486,13 @@ export class Director {
       g.on = false;
       g.quiet = true;
       F.help(r.l, 0.26);
-      this.event(2, `${WHAT[r.what][2]} bak graven deres ble tatt`);
+      this.event(2, `The ${WHAT[r.what].toLowerCase()} behind their trench was taken`);
       this.chance(r.l);
     };
     r.no = () => {
       F.help(r.l, -0.2);
       F.barrage(0, LANES[r.l].x, nodeZ(r.l, F.f[r.l]), 5, 32, 1.2);
-      this.event(-2, `${WHAT[r.what][2]} fikk skyte i fred på ${place(r.l, F.f[r.l]).the}`);
+      this.event(-2, `The ${WHAT[r.what].toLowerCase()} was left to shell ${place(r.l, F.f[r.l]).the}`);
       r.g.until = this.t + 60;
     };
   }
@@ -537,7 +510,7 @@ export class Director {
     const up = () => T.filter((g) => g.v.alive);
     r.marks = () => {
       const g = up().sort((a, b) => b.v.z - a.v.z)[0];
-      return g ? [this.mark(g.v.x, g.v.z, g.v.y, 'Forsyninger, ' + up().length + ' igjen', { u: g.v })] : [];
+      return g ? [this.mark(g.v.x, g.v.z, g.v.y, 'Supply trucks, ' + up().length + ' left', { u: g.v })] : [];
     };
     r.test = () => {
       const a = up().filter((g) => g.v.arrived || g.v.v < 0.2 && g.v.z > -110).length;
@@ -546,12 +519,12 @@ export class Director {
     r.ok = () => {
       for (let l = 0; l < 3; l++) F.help(l, 0.17);
       F.need = [-26, -26, -26];
-      this.event(3, 'Forsyningsbilene ble stoppet på hovedveien');
+      this.event(3, 'The supply trucks were stopped on the main road');
       this.chance(this.best());
     };
     r.no = () => {
       for (let l = 0; l < 3; l++) F.help(l, -0.12);
-      this.event(-2, 'Forsyningsbilene kom frem til fienden');
+      this.event(-2, 'The supply trucks got through to the enemy');
       this.soon = [this.t + 9, this.plan.effort, 3];
       for (const g of up()) g.home = this.t + 25;
     };
@@ -573,7 +546,7 @@ export class Director {
     }
     F.centre(b);
     r.bed = { x: x0, z: z0, yaw: 0, risk: 0 };
-    r.lag = 'Lag ' + s.n;
+    r.squad = 'Squad ' + s.n;
     // they come from the side, close enough to be a danger at once
     const w = r.l === 2 ? -1 : r.l === 0 ? 1 : this.R() < 0.5 ? -1 : 1,
       H = F.spawn(0, r.l, 5, { x: L.x + w * 62, z: z0 - 92, s: { why: 'hunt' } });
@@ -583,8 +556,8 @@ export class Director {
     r.T = 400;
     r.wait = 3;
     r.marks = () => {
-      const o = [this.mark(r.bed.x, r.bed.z, undefined, 'Båren', { own: true })];
-      if (H.alive) o.unshift(this.mark(H.cx, H.cz, undefined, 'De skyter på båren', { r: 12 }));
+      const o = [this.mark(r.bed.x, r.bed.z, undefined, 'Stretcher', { own: true })];
+      if (H.alive) o.unshift(this.mark(H.cx, H.cz, undefined, 'Shooting at the stretcher', { r: 12 }));
       return o;
     };
     r.run = (dt) => {
@@ -637,12 +610,12 @@ export class Director {
       done();
       F.pool += 3;
       F.help(r.l, 0.2);
-      this.event(1, `Båren fra ${L.the} kom trygt inn`);
+      this.event(1, `The stretcher from ${L.the} got in safely`);
     };
     r.no = () => {
       done();
       F.help(r.l, -0.14);
-      this.event(-1, `Båren fra ${L.the} kom ikke gjennom`);
+      this.event(-1, `The stretcher from ${L.the} did not make it`);
     };
   }
   go_carrier(r) {
@@ -666,7 +639,7 @@ export class Director {
     r.T = 78;
     r.wait = 4;
     r.d = F.f[1];
-    r.marks = () => [this.mark(c.cx, c.cz, undefined, 'Panservernlag' + this.left(r), { r: 9 }), this.mark(v.x, v.z, v.y, 'Vår panservogn', { own: true, main: false })];
+    r.marks = () => [this.mark(c.cx, c.cz, undefined, 'Anti-tank team' + this.left(r), { r: 9 }), this.mark(v.x, v.z, v.y, 'Our carrier', { own: true, main: false })];
     r.run = () => F.centre(c);
     r.test = () => (!c.men.some((m) => m.alive) ? true : r.t > r.T || !v.alive ? false : null);
     r.ok = () => {
@@ -679,13 +652,13 @@ export class Director {
       v.arrived = false;
       v.want = 4.2;
       F.push(1);
-      this.event(3, 'Panservognen vår kom frem langs veien');
+      this.event(3, 'Our carrier got through along the road');
     };
     r.no = () => {
       const m = c.men.find((q) => q.alive);
       if (m && v.alive) this.rockets.push({ x: m.x, y: W.height(m.x, m.z) + 1.4, z: m.z, v, t: 0 });
       F.help(1, -0.25);
-      this.event(-3, 'Panservognen vår ble slått ut');
+      this.event(-3, 'Our carrier was knocked out');
     };
   }
   best() {
@@ -702,19 +675,21 @@ export class Director {
     if (!S) return;
     F.barrage(1, LANES[l].x, nodeZ(l, F.f[l] + 1), 3, 22);
     if (F.f[l] === 1) F.screen(LANES[l].x, nodeZ(l, 1) - 100, 30);
-    this.radio(`Lag ${S[0].n}: Vi går ${place(l, F.f[l] + 1).to}.`);
-    this.note('fremstøt ' + LANES[l].id);
+    this.radio(`fr.go.${LANEVOICE[l]}.${spot(l, F.f[l] + 1)}`, false, 'Squad ' + S[0].n);
+    this.note('push ' + LANES[l].id);
   }
   flipped(l, d, side) {
     const P = place(l, d),
+      k = spot(l, d),
       F = this.F,
       s = F.squads.filter((q) => q.side && q.n && q.l === l && q.alive).sort((a, b) => b.alive - a.alive)[0];
-    this.note((side ? 'VI TOK ' : 'DE TOK ') + P.name);
+    this.note((side ? 'WE TOOK ' : 'THEY TOOK ') + P.name);
     this.dress?.set(F.f);
     if (side) {
-this.radio(this.one([() => `${s ? 'Lag ' + s.n : 'Kommando'}: Vi er fremme ${P.at}. Stillingen er vår.`, () => `Kommando: Vi har tatt ${P.the}. Hold stillingen.`], 'took')());
+      const own = s && this.one([true, false], 'took');
+      this.radio(own ? `fr.took.a.${LANEVOICE[l]}.${k}` : 'fr.took.b.' + k, false, own ? 'Squad ' + s.n : undefined);
       this.stock.strike = Math.min(14, this.stock.strike + 2);
-      this.event(4, `Vi tok ${P.the}`, l);
+      this.event(4, `We took ${P.the}`, l);
       // our vehicle follows
       const v = F.ifv && F.ifv.v;
       if (l === 1 && v && v.alive && F.ifv.out) {
@@ -725,8 +700,8 @@ this.radio(this.one([() => `${s ? 'Lag ' + s.n : 'Kommando'}: Vi er fremme ${P.a
         v.want = 4;
       }
     } else {
-      this.radio(d === 0 ? `Kommando: De er i ${P.the}! Slå dem ut igjen.` : `${s ? 'Lag ' + s.n : 'Kommando'}: Vi har mistet ${P.the}. Vi trekker oss til ${place(l, d - 1).the}.`, true);
-      this.event(-4, d === 2 ? `Fienden tok tilbake graven sin ${LANES[l].side}` : `Fienden tok ${P.the}`, l);
+      this.radio(d === 0 ? 'fr.lost.t.' + LANEVOICE[l] : s ? `fr.lost.a.${LANEVOICE[l]}.${k}` : 'fr.lost.b.' + k, true, d && s ? 'Squad ' + s.n : undefined);
+      this.event(-4, d === 2 ? `The enemy took back their ${LANES[l].adj} trench` : `The enemy took ${P.the}`, l);
     }
     this.G.bus?.emit('front', { pos: F.gained() });
   }
@@ -845,7 +820,7 @@ this.radio(this.one([() => `${s ? 'Lag ' + s.n : 'Kommando'}: Vi er fremme ${P.a
       const F = this.F,
         l = this.plan.effort,
         d = Math.min(3, F.f[l] + 1);
-      o.push(this.mark(LANES[l].x, nodeZ(l, d), undefined, 'Fienden, ' + place(l, d).the, { r: 40 }));
+      o.push(this.mark(LANES[l].x, nodeZ(l, d), undefined, 'Enemy, ' + place(l, d).the, { r: 40 }));
     }
     return o;
   }
@@ -853,13 +828,13 @@ this.radio(this.one([() => `${s ? 'Lag ' + s.n : 'Kommando'}: Vi er fremme ${P.a
     const F = this.F,
       g = F.gained(),
       o = [
-        ['Fronten', () => (g > 0 ? '+' : '') + g + ' m'],
-        ['Avløsning om', () => clock(LENGTH - this.t)],
+        ['Front', () => (g > 0 ? '+' : '') + g + ' m'],
+        ['Relief in', () => clock(LENGTH - this.t)],
       ];
     for (const r of this.req)
       if (r.told) {
         const m = r.marks()[0];
-        if (m) o.push(['Hjelp:', () => m.label]);
+        if (m) o.push(['Help:', () => m.label]);
       }
     return o;
   }
@@ -870,8 +845,8 @@ let P = null;
 const plan = () => (P && !P.used ? P : (P = newPlan()));
 const D = (G) => G.front;
 export const FRONT = {
-  name: 'Frontlinjen',
-  sub: 'Hovedoppdraget. Ti minutter på en front som lever.',
+  name: 'The Front Line',
+  sub: 'The main mission. Ten minutes on a front that never stands still.',
   frame: 'strike',
   drones: 14,
   quick: true,
@@ -895,7 +870,7 @@ export const FRONT = {
   get brief() {
     const p = plan(),
       n = p.start.filter((v) => v).length;
-return `Vi (blå bånd) og fienden (røde bånd) slåss om stillingene mellom skyttergravene. ${n === 3 ? 'Vi holder alle tre' : 'Vi har mistet ' + LANES[p.start.indexOf(0)].the}. Lagene ber om hjelp på radioen, og du velger hvem du hjelper. Fjern det som stopper dem, så rykker de frem. Hold ut i ti minutter til avløsningen kommer. Hovedangrepet ventes ${LANES[p.effort].side}.`;
+    return `We (blue bands) and the enemy (red bands) are fighting over the positions between the trenches. ${n === 3 ? 'We hold all three' : 'We have lost ' + LANES[p.start.indexOf(0)].the}. The squads call for help on the radio, and you choose who gets it. Remove what is stopping them, and they move up. Hold out for ten minutes, until the relief gets here. The main attack is expected ${LANES[p.effort].side}.`;
   },
   get map() {
     const p = plan();
@@ -903,7 +878,7 @@ return `Vi (blå bånd) og fienden (røde bånd) slåss om stillingene mellom sk
   },
   get info() {
     const s = LEVELS[level()].stock;
-return `${s.strike} kamikazedroner på 5" og ${s.seven} på 7"${FRAMES.bomber ? `, og ${s.bomber} granatdroner` : ''}. 7" er best mot panser. Velg med 1${FRAMES.bomber ? ', 2 og 3' : ' og 2'} eller rullstikken mellom turene. Du får flere når det går bra.`;
+    return `${s.strike} kamikaze drones with 5" props, ${s.seven} with 7"${FRAMES.bomber ? `, and ${s.bomber} grenade drone${s.bomber > 1 ? 's' : ''}` : ''}. The 7" is best against armor. Choose with 1${FRAMES.bomber ? ', 2 and 3' : ' and 2'} or the roll stick between flights. You get more when it goes well.`;
   },
   setup(G) {
     const p = plan();
@@ -977,7 +952,7 @@ return `${s.strike} kamikazedroner på 5" og ${s.seven} på 7"${FRAMES.bomber ? 
   nodes: (G) => frontMap.nodes(D(G).F),
   check(G) {
     const d = D(G);
-    if (d.lostT > 24) return 'Skyttergraven er tapt på to steder. Vi trekker oss ut.';
+    if (d.lostT > 24) return 'The trench is lost in two places. We are pulling out.';
     if (d.F.t >= LENGTH || d.F.f.filter((v) => v > 2).length > 1) return 'win';
     return null;
   },
@@ -995,14 +970,14 @@ return `${s.strike} kamikazedroner på 5" og ${s.seven} på 7"${FRAMES.bomber ? 
     // what mattered most, both ways, in the order it happened
     for (const e of E) if (top.length < 4 && !top.some((q) => q.text === e.text || (Math.abs(q.t - e.t) < 3 && q.w > 0 === e.w > 0))) top.push(e);
     top.sort((a, b) => a.t - b.t);
-    const head = lost || g < -45 ? 'Vi ble presset tilbake' : g > 45 ? 'Fronten er rykket frem' : 'Linjen holdt';
+    const head = lost || g < -45 ? 'We were pushed back' : g > 45 ? 'The front moved forward' : 'The line held';
     return {
       name: head,
-      why: lost ? G.result.why : g > 45 ? `Vi tok i snitt ${g} meter langs fronten.` : g < -45 ? `Vi mistet i snitt ${-g} meter, men avløsningen kom frem i tide.` : 'Avløsningen er fremme. Stillingene er omtrent der de var.',
+      why: lost ? G.result.why : g > 45 ? `We took ${g} meters on average along the front.` : g < -45 ? `We lost ${-g} meters on average, but the relief got here in time.` : 'The relief is here. The positions are about where they were.',
       top: top.map((e) => [clock(e.t), e.text, e.w > 0]),
       rows: [
-        ['Oppdrag løst', d.tally.ok + ' av ' + (d.tally.ok + d.tally.no)],
-        ['Nivå', d.lv.name],
+        ['Requests met', d.tally.ok + ' of ' + (d.tally.ok + d.tally.no)],
+        ['Difficulty', d.lv.name],
       ],
       map: { view: [-400, -225, 890], marks: [], draw: (c, X, Z, k) => frontMap.result(c, X, Z, k, F) },
     };

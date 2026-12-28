@@ -4,8 +4,7 @@ import { Geo, matte, clamp } from './util.js';
 // Each enemy is pinged once, at the place he had when the sweep reached him. Nav draws the pings.
 export const FADE = 3.1; // seconds a ping stays
 const SWEEP = 1.1, // seconds a sweep takes to cross the map
-  REACH = 335, // the map shows this far around the pilot
-  NTH = { 3: 'tredje', 4: 'fjerde', 5: 'femte', 6: 'sjette', 8: 'åttende' };
+  REACH = 335; // the map shows this far around the pilot
 export class Uav {
   constructor(G) {
     this.G = G;
@@ -111,7 +110,7 @@ export class Uav {
         G.snd.sweep();
         if (!this.told) {
           this.told = true;
-          G.log('Søkedronen er i lufta. Den melder posisjoner hvert ' + (NTH[this.every] || this.every + '.') + ' sekund.');
+          G.line('uav.up');
         }
       }
     }

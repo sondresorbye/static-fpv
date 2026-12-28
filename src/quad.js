@@ -33,7 +33,7 @@ export const FRAMES = {
     payload: 0,
   },
   strike: {
-    name: '5" med liten last',
+    name: '5" with light payload',
     mass: 0.86,
     arm: 0.0795,
     inertia: [0.004, 0.0062, 0.0035],
@@ -58,7 +58,7 @@ export const FRAMES = {
     payload: 0.7,
   },
   seven: {
-    name: '7" med last',
+    name: '7" with payload',
     mass: 2.0,
     arm: 0.112,
     inertia: [0.015, 0.0215, 0.0123],
@@ -84,7 +84,7 @@ export const FRAMES = {
   },
   // Carries four small grenades and comes home again. mass and inertia are without them, load is what each one adds.
   bomber: {
-    name: 'Granatdrone, 7"',
+    name: 'Grenade drone, 7"',
     mass: 1.06,
     load: { n: 4, mass: 0.095, inertia: [0.0004, 0.0009, 0.0007] },
     hover: [0.186, 0.231],

@@ -8,26 +8,26 @@ import { MISSIONS } from './missions.js';
 import { FRAMES } from './quad.js';
 import { PARTS, PAINTS, PROPS, SLOTS, STD, tidy, buildFrame, numbers } from './parts.js';
 export const RANKS = [
-  'Rekrutt',
-  'Elev',
-  'Reserveflyger',
-  'Flyger',
-  'Fast flyger',
-  'Erfaren flyger',
-  'Førsteflyger',
-  'Angrepsflyger',
-  'Presisjonsflyger',
-  'Parleder',
-  'Lagleder',
-  'Veileder',
-  'Instruktør',
-  'Sjefsflyger',
-  'Nestleder i tropp',
-  'Troppsleder',
-  'Operasjonsleder',
-  'Fagleder',
-  'Nestkommanderende',
-  'Sjef for droneenheten',
+  'Recruit',
+  'Trainee',
+  'Reserve pilot',
+  'Pilot',
+  'Line pilot',
+  'Seasoned pilot',
+  'First pilot',
+  'Strike pilot',
+  'Precision pilot',
+  'Pair leader',
+  'Team leader',
+  'Mentor',
+  'Instructor',
+  'Chief pilot',
+  'Deputy platoon leader',
+  'Platoon leader',
+  'Operations officer',
+  'Head of training',
+  'Second in command',
+  'Commander, drone unit',
 ];
 // experience needed for each level. The first mission always gives level 2, then about one level per mission in the first hour.
 export const STEPS = [0, 40, 220, 420, 640, 880, 1150, 1450, 1780, 2150, 2570, 3050, 3600, 4250, 5000, 5900, 6950, 8150, 9550, 11200];
@@ -35,19 +35,19 @@ export const STEPS = [0, 40, 220, 420, 640, 880, 1150, 1450, 1780, 2150, 2570, 3
 export const AT = ['prop.soft', 'paint.olive', 'batt.light', 'motor.quick', 'cam.wide', 'load.frag', 'paint.earth', 'prop.hard', 'link.far', 'motor.lift', 'load.shaped', 'blades.smoke', 'cam.clear', 'load.light', 'paint.sand', 'blades.green', 'paint.winter', 'blades.signal', 'paint.night'];
 // and these come from what you do
 export const GOALS = [
-  { id: 'inside', text: 'Ta fem mål inne i bygninger', n: 5, get: (r) => r.inside, gives: 'paint.ruin' },
-  { id: 'jam', text: 'Fullfør Daggry', n: 1, get: (r) => Math.max(r.kinds.jammer || 0, r.per.daggry ? r.per.daggry.w : 0), gives: 'link.anti' },
-  { id: 'home', text: 'Få med deg dronen hjem tre ganger', n: 3, get: (r) => r.home, gives: 'batt.long' },
-  { id: 'forest', text: 'Fullfør Skogen', n: 1, get: (r) => (r.per.forest ? r.per.forest.w : 0), gives: 'paint.leaf' },
-  { id: 'heavy', text: 'Ødelegg tre pansrede kjøretøy', n: 3, get: (r) => (r.kinds.tank || 0) + (r.kinds.ifv || 0), gives: 'paint.rust' },
-  { id: 'lap', text: 'Fly en hel runde i Ruinløypa', n: 1, get: (r) => r.laps, gives: 'paint.drill' },
-  { id: 'far', text: 'Treff et mål 800 meter fra start', n: 800, unit: ' m', get: (r) => Math.round(r.longest), gives: 'paint.haze' },
-  { id: 'won', text: 'Fullfør ti oppdrag', n: 10, get: (r) => r.won, gives: 'paint.worn' },
+  { id: 'inside', text: 'Hit five targets inside buildings', n: 5, get: (r) => r.inside, gives: 'paint.ruin' },
+  { id: 'jam', text: 'Complete Daybreak', n: 1, get: (r) => Math.max(r.kinds.jammer || 0, r.per.daggry ? r.per.daggry.w : 0), gives: 'link.anti' },
+  { id: 'home', text: 'Bring the drone home three times', n: 3, get: (r) => r.home, gives: 'batt.long' },
+  { id: 'forest', text: 'Complete The Forest', n: 1, get: (r) => (r.per.forest ? r.per.forest.w : 0), gives: 'paint.leaf' },
+  { id: 'heavy', text: 'Destroy three armored vehicles', n: 3, get: (r) => (r.kinds.tank || 0) + (r.kinds.ifv || 0), gives: 'paint.rust' },
+  { id: 'lap', text: 'Fly a full lap of Ruin Run', n: 1, get: (r) => r.laps, gives: 'paint.drill' },
+  { id: 'far', text: 'Hit a target 800 meters from the start', n: 800, unit: ' m', get: (r) => Math.round(r.longest), gives: 'paint.haze' },
+  { id: 'won', text: 'Complete ten missions', n: 10, get: (r) => r.won, gives: 'paint.worn' },
 ];
-const GROUP = { paint: ['Farge', PAINTS], blades: ['Propeller', PROPS] };
+const GROUP = { paint: ['Paint', PAINTS], blades: ['Prop color', PROPS] };
 export const itemName = (k) => {
   const [a, b] = k.split('.');
-  return GROUP[a] ? `${GROUP[a][0].toLowerCase()} «${GROUP[a][1][b].name}»` : `${PARTS[a].name.toLowerCase()} «${PARTS[a].opts[b].name}»`;
+  return GROUP[a] ? `${GROUP[a][0].toLowerCase()} "${GROUP[a][1][b].name}"` : `${PARTS[a].name.toLowerCase()} "${PARTS[a].opts[b].name}"`;
 };
 const SAME = { mortarpit: 'mortar', mgpost: 'nest' };
 const KINDS = { tank: 40, ifv: 30, jammer: 40, gun: 20, truck: 15, uaz: 10, crates: 15, nest: 20, flatbed: 15, lorry: 15, mortar: 20 };
@@ -75,7 +75,9 @@ const hash = (s) => {
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
 };
-const HEAD = 'FRONTLINJE-TJENESTE-1',
+const HEAD = 'FRONTLINE-RECORD-1',
+  OLD = 'FRONTLINJE-TJENESTE-1', // files from before the game was in English
+
   KEY = /^(service|set|alt|camp|(best|rapport)\.[a-z0-9_]{1,20}|cal\..{1,120})$/i;
 
 export class Career {
@@ -130,9 +132,9 @@ export class Career {
   // what it takes to get it
   need(k) {
     const i = AT.indexOf(k);
-    if (i >= 0) return 'Nivå ' + (i + 2);
+    if (i >= 0) return 'Level ' + (i + 2);
     const g = GOALS.find((g) => g.gives === k);
-    return g ? `${g.text} (${Math.min(g.get(this.r), g.n)} av ${g.n}${g.unit || ''})` : '';
+    return g ? `${g.text} (${Math.min(g.get(this.r), g.n)} of ${g.n}${g.unit || ''})` : '';
   }
   all() {
     return [...AT, ...GOALS.map((g) => g.gives)];
@@ -249,17 +251,17 @@ export class Career {
     // experience
     const rows = [],
       add = (n, v) => (v = Math.round(v)) > 0 && rows.push([n, v]);
-    if (done) add(win ? 'Oppdrag fullført' : 'Oppdrag gjennomført', win ? 110 : 40);
-    add('Tid i luften', Math.min(30, (t.sec / 60) * 4));
-    add('Soldater', Math.min(110, men * 4));
-    add('Kjøretøy og utstyr', Math.min(200, Object.entries(kinds).reduce((a, [k, n]) => a + n * (KINDS[k] || 15), 0)));
-    add('Mål inne i bygninger', Math.min(80, inside * 6));
-    add('Mål merket', marked * 15);
-    if (attacks >= 3) add('Presisjon', (hits / attacks) * 60);
-    add('Droner med hjem', Math.min(60, t.home * 20));
-    add('Forespørsler løst', t.ev.req * 35);
-    add('Runder i løypa', Math.min(60, laps * 25));
-    if (win && t.best && num(G.final) > t.best) add('Bedre enn før', 20);
+    if (done) add(win ? 'Mission complete' : 'Mission flown', win ? 110 : 40);
+    add('Time in the air', Math.min(30, (t.sec / 60) * 4));
+    add('Soldiers', Math.min(110, men * 4));
+    add('Vehicles and equipment', Math.min(200, Object.entries(kinds).reduce((a, [k, n]) => a + n * (KINDS[k] || 15), 0)));
+    add('Targets inside buildings', Math.min(80, inside * 6));
+    add('Targets marked', marked * 15);
+    if (attacks >= 3) add('Precision', (hits / attacks) * 60);
+    add('Drones brought home', Math.min(60, t.home * 20));
+    add('Requests met', t.ev.req * 35);
+    add('Laps of the course', Math.min(60, laps * 25));
+    if (win && t.best && num(G.final) > t.best) add('Better than before', 20);
     const xp = rows.reduce((a, b) => a + b[1], 0);
     // statistics
     r.xp += xp;
@@ -318,7 +320,7 @@ export class Career {
   static unpack(txt) {
     try {
       const s = String(txt).slice(0, 2e6).replace(/\s+/g, ' ').trim().split(' ');
-      if (s.shift() !== HEAD) return null;
+      if (![HEAD, OLD].includes(s.shift())) return null;
       const h = s.pop(),
         b = s.join('');
       if (hash(b) !== h) return null;

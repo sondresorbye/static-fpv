@@ -1,0 +1,447 @@
+// Everything that is said over the radio. The code says lines by id and never puts words together itself, so that every
+// line can be recorded once and shipped as a sound file: voice/<id>.mp3 (see voice/README.md).
+//   id      stable. A recording belongs to it, so give a rewritten line a new id only if the old recording must not be used
+//   by      who says it, a key in SPEAKERS
+//   text    the subtitle
+//   say     what is spoken, when that is written differently
+//   dir     direction for the actor. tag: audio tag for the voice service. ctx: what is going on
+// Lines that differ only in a last number (hit.1, hit.2) are a pool: pool('hit') is the list, and the radio never picks the
+// same one twice in a row. Several ids in a row (['hit.1', 'down.3']) are played one after another as one message.
+// This file has no imports but the names of the places, so that node can read it (voice/csv.mjs, build.mjs).
+import { LANES, place } from './frontpos.js';
+
+// name: what the campaign calls them. role: what the other missions call them, where nobody has been introduced.
+export const SPEAKERS = {
+  odell: { name: 'Odell', role: 'Observer' },
+  tully: { name: 'Tully', role: 'Squad leader' },
+  bram: { name: 'Bram', role: 'Workshop' },
+  hollis: { name: 'Hollis', role: 'Command' },
+  joss: { name: 'Joss', role: 'Listening post' },
+  sabine: { name: 'Sabine', role: 'Medic' },
+  duggan: { name: 'Duggan', role: 'Machine gun' },
+  kemp: { name: 'Kemp', role: 'Rifleman' },
+  rafferty: { name: 'Rafferty', role: 'Rifleman' },
+  pike: { name: 'Pike', role: 'Rifleman' },
+  linden: { name: 'Linden', role: 'Marksman' },
+  vance: { name: 'Vance', role: 'Radio operator' },
+  // the front: one voice for each part of it. On the screen they are "Squad 3" and so on
+  west: { name: 'West', role: 'West' },
+  center: { name: 'Center', role: 'Center' },
+  east: { name: 'East', role: 'East' },
+  driver: { name: 'Carrier', role: 'Carrier' },
+};
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
+  TEN = { 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 60: 'sixty', 70: 'seventy', 80: 'eighty', 90: 'ninety' };
+export const word = (n) => NUM[n] || (n < 100 ? TEN[n - (n % 10)] + (n % 10 ? '-' + NUM[n % 10] : '') : String(n));
+export const cap = (s) => s[0].toUpperCase() + s.slice(1);
+export const Word = (n) => cap(word(n));
+
+export const LINES = {};
+const POOL = {};
+// rows: [id, text, direction, {say, tag, ctx, by}]
+const add = (by, ctx, rows) => {
+  for (const [id, text, dir, o] of rows) {
+    if (LINES[id]) throw new Error('line twice: ' + id);
+    LINES[id] = { id, by, text, dir, ctx, ...o };
+    const m = /^(.*)\.\d+$/.exec(id);
+    if (m) (POOL[m[1]] ||= []).push(id);
+  }
+};
+// the same sentence many times: the variants of one pool
+const many = (by, ctx, key, dir, texts, o) => add(by, ctx, texts.map((t, i) => [`${key}.${i + 1}`, t, dir, o]));
+export const pool = (k) => POOL[k] || [];
+export const textOf = (ids) => [].concat(ids).map((i) => LINES[i].text).join(' ');
+
+// ==== 1. LAST LIGHT ====
+add('odell', 'Last Light. Evening. The pilot follows a pickup over the fields.', [
+  ['ll.picture', "Magpie, your picture's in. She's all yours.", 'calm, matter of fact, hands over the controls', { ctx: 'The very first line of the game. Magpie is the pilot.' }],
+  ['ll.around', "He's gone around the north side. Take him in the yard.", 'calm, a little quicker', { ctx: 'The jeep did not follow through the barn.' }],
+  ['ll.trucks', "Two trucks coming down off the hill. Men in the back. They're headed for the farm.", 'reads it off like a measurement'],
+  ['ll.why', "That's why I'm telling you.", 'dry, no pause to enjoy it', { ctx: 'Answer to Bram: "I\'m at the farm."' }],
+  ['ll.turning', "The other one's turning. Don't let it get home.", 'quicker, still level', { ctx: 'One truck is hit, the second one flees.' }],
+  ['ll.fewer', 'Yes. Fewer in a minute.', 'dry, busy with something else', { ctx: 'Answer to Tully, who asks if there are people behind him.' }],
+  ['ll.lookup', 'Look up now. Top of the hill.', 'quiet, she has just understood it herself'],
+  ['ll.station', "The gas station at Colver. They're filling up from our own tanks.", 'flat. This is bad news and she does not decorate it', { ctx: 'Colver is said COL-ver.' }],
+  ['ll.sign', "Machine gun by the sign. It sees the road, not the back. Come in from the east if you want some peace.", 'practical, almost friendly'],
+  ['ll.engines', "They're starting engines.", 'level, a small warning'],
+  ['ll.out', "First one's out, going north.", 'level'],
+  ['ll.another', "Another one's leaving.", 'level, slightly tired of it'],
+  ['ll.counted', 'I counted eighteen go in last night.', 'level. She already knows what this means', { ctx: 'Comes right after the number of wrecks: "Seven wrecks. I counted eighteen go in last night."' }],
+  ['ll.yes', 'Yes.', 'short, low', { ctx: 'Hollis has just said how many are missing.' }],
+]);
+add('odell', 'Last Light. The gas station has burned. Hollis asked for numbers.', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ['ll.wrecks.n' + n, n === 1 ? 'One wreck.' : `${Word(n)} wrecks.`, 'counts, level, end left open: the next line follows at once']));
+add('hollis', 'Last Light.', [
+  ['ll.looking', 'What am I looking at?', 'low, sharp. She expects an answer, not a guess', { ctx: 'She sees tanks at the gas station.' }],
+  ['ll.nothing', "Then let's not leave them any.", 'a decision, made while speaking', { ctx: 'They are filling up from our own fuel tanks.' }],
+  ['ll.numbers', 'Odell. Numbers.', 'low, tired, straight to it'],
+]);
+add('hollis', 'Last Light. The end. What is missing will come back in the next mission.', [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((n) => ['ll.missing.n' + n, `So we're missing ${word(n)}.`, 'does the sum aloud, does not like it']));
+add('bram', 'Last Light. Bram drives home with the last drones, and somebody shoots at him.', [
+  ['ll.pickup', "That's me in the pickup. Stay close.", 'dry, engine noise, bouncing over a field. Not frightened, annoyed'],
+  ['ll.notus', "The one behind me isn't one of ours.", 'dry, as if he mentions the weather'],
+  ['ll.wasme', 'That one was me.', 'patient', { ctx: 'The pilot has just hit Bram by mistake. The pickup survives.' }],
+  ['ll.power', 'There goes the power.', 'dry aside', { ctx: 'A shell took a power pole, the wires come down.' }],
+  ['ll.barn', "Barn's open at both ends. Keep to the middle.", 'quick, helpful, he has done this before'],
+  ['ll.door', "Nice. I've dented that door twice.", 'real respect, hidden well', { ctx: 'The pilot flew through the barn behind him.' }],
+  ['ll.hand', 'They got the pickup. And my hand.', 'through his teeth, still dry', { tag: '[exhales]' }],
+  ['ll.coffee', 'Thanks. I mostly use that one for coffee.', 'in pain, making light of it', { ctx: 'His left hand is hurt, and the jeep has just been stopped.' }],
+  ['ll.goodday', 'Eight drones in the back and nobody behind me. Good day, so far.', 'as cheerful as he gets, which is not very'],
+  ['ll.atfarm', "I'm at the farm.", 'puts two and two together', { ctx: 'Odell has just said that two trucks are headed for the farm.' }],
+  ['ll.outback', "They're shooting out the back. Don't fly straight.", 'quick advice'],
+  ['ll.cellar', "They're in the yard. I'm in the cellar. It's only got the one door.", 'low voice, trying not to be heard. The joke is that there is no way out'],
+  ['ll.hatch', "They got in. I've pulled the hatch shut. My hand's a mess.", 'out of breath, low', { tag: '[exhales]' }],
+  ['ll.water', "There's the water.", 'after a long silence, almost to himself', { ctx: 'The gas station has blown up, and last of all the water tower falls.' }],
+  ['ll.eaten', 'Tully. Has Joss eaten?', 'casual on purpose. It is the only thing he ever asks. Joss is his sister\'s son'],
+  ['ll.empty', "That's the truck empty. Give me a second, there's more in the barn.", 'unhurried', { ctx: 'The pilot has used all the drones and goes back to a checkpoint.' }],
+]);
+many('bram', 'Last Light. The pilot has lost a drone on the hill.', 'll.lost', 'dry, no reproach', [
+  'I put numbers on them. That one was four.',
+  "Take your time. I've nowhere else to be.",
+  "You only have to hit the building. I've seen it done.",
+]);
+add('tully', 'Last Light. Tully is in the trench, a long way off.', [
+  ['ll.behind', 'Odell, it\'s Tully, in the trench. Is it right that there\'s people behind us?', 'starts too fast, gets hold of himself'],
+  ['ll.asleep', "He's asleep, Bram.", 'softer, he knows why Bram asks'],
+  ['ll.fog', "Fog's coming in down here.", 'looks up from something. Uneasy, does not say so'],
+]);
+
+// ==== 2. DAYBREAK ====
+add('joss', 'Daybreak. He lies alone in a hole in the fog, the enemy a few meters away.', [
+  ['db.dont', "Don't answer. They're walking right past me.", 'whispering, scared but precise', { tag: '[whispers]', ctx: 'The first line of the mission.' }],
+  ['db.boots', 'I can see their boots.', 'barely a breath', { tag: '[whispers]' }],
+  ['db.close', "That was close. There's more of them.", 'whispering, shaken, keeps going', { tag: '[whispers]', ctx: 'The drone exploded close to him.' }],
+  ['db.that', "That's it. There's more of them.", 'whispering, quick, a flash of hope', { tag: '[whispers]' }],
+  ['db.north.j', 'Engines. More than one. Due north, on the road.', 'low, concentrated. He is back in the trench and good at this'],
+  ['db.tracks.j', "Tracks. Further east. That one's heavier.", 'low, sure of it'],
+]);
+const WHISPER = 'whispering, one short fact, breath held. Part of a report in three pieces: "Twenty meters. North-east. Two of them."';
+add('joss', 'Daybreak. How far away the nearest pair is, which way, and how many. Played one after another.', [
+  ...[5, 10, 15, 20, 30, 40].map((n) => ['db.far.m' + n, Word(n) + ' meters.', WHISPER, { tag: '[whispers]' }]),
+  ...[['n', 'North.'], ['ne', 'North-east.'], ['e', 'East.'], ['se', 'South-east.'], ['s', 'South. Behind me.'], ['sw', 'South-west.'], ['w', 'West.'], ['nw', 'North-west.']].map(([k, t]) => ['db.way.' + k, t, WHISPER, { tag: '[whispers]' }]),
+  ['db.two', 'Two of them.', WHISPER, { tag: '[whispers]' }],
+  ['db.one', 'One left.', WHISPER, { tag: '[whispers]' }],
+]);
+add('tully', 'Daybreak. Nine people in a trench built for thirty, half an hour before sunrise.', [
+  ['db.nothim', "Joss is seventy meters out in front of us. Hit them. Not him.", 'quick, tense, the last two words slower'],
+  ['db.joss', 'Joss?', 'quiet, afraid of the answer', { ctx: 'Joss has stopped answering.' }],
+  ['db.comein', 'Joss, come in.', 'tries to sound like procedure'],
+  ['db.home', 'Joss, come home. Run.', 'fast, urgent, not shouting'],
+  ['db.whole', "Yes. He's in one piece.", 'relief, out of breath', { ctx: 'Answer to Bram: "Was that Joss?"' }],
+  ['db.lights', 'Lights on the road. Two pairs.', 'quick, low'],
+  ['db.jumping', "They're jumping off. Forty meters out.", 'fast'],
+  ['db.burning', "First one's burning.", 'fast, a little surprised'],
+  ['db.wait', "Don't shoot at the noise. Wait till you see them.", 'to his own people, holding them together'],
+  ['db.right', 'Watch the right side.', 'short order'],
+  ['db.carrier', "The carrier's still sitting there. It has to go.", 'pressed'],
+  ['db.pinned', "Machine gun on the left. It's got us pinned.", 'loud, over noise'],
+  ['db.flashes', 'Left side. All I can see is the flashes.', 'fast'],
+  ['db.moreright', "More on the right. We've got those.", 'fast, more sure than he is'],
+  ['db.belts', "He's changing belts. Listen.", 'sudden hush'],
+  ['db.stop', 'Why did they stop?', 'half a whisper. The quiet is worse than the noise'],
+  ['db.colver', 'The ones from Colver.', 'recognizes them, heavy', { ctx: 'The vehicles that got away yesterday stand in a line in front of him.' }],
+  ['db.nothing', "I can't hear anything. I can't see anything.", 'after a barrage, stunned, too loud'],
+  ['db.alive', "One of them's still alive.", 'no breath left'],
+  ['db.straight', "It's coming straight at us.", 'quiet, disbelieving', { ctx: 'The last tank, forty meters away.' }],
+  ['db.move', 'Out of the way. Out of the way.', 'shouting to his people'],
+  ['db.few', "There's too few of us. Back to the road. Everyone.", 'he hates it, but it is an order'],
+  ['db.bags', "We're behind the bags. This far and no further.", 'out of breath, steadier than before'],
+  ['db.in', "They're in the trench. Left of Duggan.", 'fast, sharp'],
+  ['db.in2', "They're at the bags.", 'fast, sharp'],
+  ['db.again', "We can't get them out. Once more, Magpie, before they get here.", 'desperate, keeps it short', { ctx: 'The mission goes back to a checkpoint.' }],
+  ['db.behind', "It's behind us. One more time.", 'empty', { ctx: 'The tank got through. Back to a checkpoint.' }],
+  ['db.call', 'Sound off.', 'worn out, formal. It is over', { ctx: 'Roll call after the battle.' }],
+  ['db.still', "Still with us. Can't talk right now.", 'gentle', { ctx: 'Roll call. Answers for somebody who is wounded.' }],
+  ['db.nobike', "We don't have a motorcycle.", 'slowly, not understanding yet'],
+]);
+add('tully', 'Daybreak. It has gone quiet, and he has counted his people.', [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ['db.birds.n' + n, n === 1 ? "There's just me. I can hear birds." : `There's ${word(n)} of us. We can all hear birds.`, 'hushed, puzzled']));
+const MEN = ['joss', 'sabine', 'duggan', 'kemp', 'rafferty', 'pike', 'linden', 'vance'];
+const CALM = 'reads a name from a list, waits for the answer. Everybody is listening';
+for (const m of MEN) {
+  const n = SPEAKERS[m].name;
+  add('tully', 'Daybreak.', [
+    ['db.hit.' + m, `${n}'s hit.`, 'fast, over noise', { ctx: 'One of his people is wounded.' }],
+    ['db.name.' + m, `${n}.`, CALM, { ctx: 'Roll call. Sometimes nobody answers.' }],
+  ]);
+  if (m !== 'joss')
+    add('tully', 'Daybreak.', [
+      ['db.gone.' + m, `We lost ${n}.`, 'flat, has no time for it now', { ctx: 'One of his people has died.' }],
+      ['db.ours.' + m, `That was ${n}. That was one of ours.`, 'cold. Not shouting, which is worse', { ctx: 'The pilot has just killed one of his own.' }],
+    ]);
+  if (m !== 'sabine') add('sabine', 'Daybreak. She has reached a wounded man in the trench.', [['db.patched.' + m, `${n}'s patched up. Going to make it.`, 'short of breath, working']]);
+}
+add('odell', 'Daybreak. She sees only gray from the search drone.', [
+  ['db.noanswer', "He's not answering, Tully. I hear engines.", 'gentle for half a sentence, then back to work'],
+  ['db.north.o', 'Engines. More than one. Due north, on the road.', 'concentrated', { ctx: 'She has to do Joss\'s job, because he is gone.' }],
+  ['db.smoke', "They're laying smoke on top of the fog. Somebody doesn't want to be counted.", 'dry. Counting is what she does'],
+  ['db.waiting', "There are more behind them with engines running. They're waiting for something.", 'thinking aloud'],
+  ['db.tracks.o', "Tracks. Further east. That one's heavier.", 'concentrated'],
+  ['db.tracers', 'Follow the tracers back. And not from the front.', 'a teacher\'s calm'],
+  ['db.dugin', "It's dug in. You have to come at it from behind.", 'patient, says it once'],
+  ['db.listen', 'Listen.', 'almost a whisper'],
+  ['db.dontknow', "I don't know.", 'honest, and she does not like it', { ctx: 'Hollis asks what the sun will show when the fog lifts.' }],
+  ['db.seeyou', 'Yes. And now they can see you too, Magpie.', 'quiet warning'],
+  ['db.illpoint', "Then I'll point.", 'no reproach', { ctx: 'The pilot did not choose a target for the salvo in time.' }],
+  ['db.tullydown', "Tully's down. That was our own.", 'cold and quiet', { ctx: 'The pilot has killed the squad leader.' }],
+  ['db.turning', "They're turning around.", 'lets go of a breath she has held for an hour', { tag: '[exhales]' }],
+  ['db.bike', "Tully. There's a motorcycle track in the tree line behind you.", 'careful. She has seen something'],
+  ['db.awhile', "No. He's been standing there a while.", 'lets it sink in. The last line of the mission'],
+]);
+add('odell', 'Daybreak. The fog lifts, and all the vehicles from Colver stand there. It is the number that was missing yesterday.', [8, 9, 10, 11, 12, 13, 14].map((n) => ['db.count.n' + n, Word(n) + '.', 'one word. The number she has carried since yesterday']));
+add('bram', 'Daybreak. He is at the workbench, listening on the radio.', [
+  ['db.wasjoss', 'Was that Joss?', 'quick, forgets to sound casual'],
+  ['db.good', 'Good.', 'one word, everything in it', { ctx: 'Joss answered at roll call.' }],
+  ['db.empty', "That was the last one on the bench. I'm building as fast as I can.", 'working with his hands while he talks', { ctx: 'The pilot is out of drones. Back to a checkpoint.' }],
+]);
+add('sabine', 'Daybreak. She lies in a crater with Kemp, under a machine gun.', [
+  ['db.crater', "Sabine here. We're in the crater. Kemp's hit, and we can't get out.", 'low, practical, tracers overhead'],
+  ['db.here', 'Still here.', 'dry, tired'],
+  ['db.cold', "He's cold.", 'quieter than she meant to'],
+  ['db.blood', "Kemp's losing a lot of blood. I need a minute we don't have.", 'controlled, but only just'],
+  ['db.going', "It's quiet. We're going now.", 'decided, one breath'],
+  ['db.alone', "I'm coming in alone.", 'flat'],
+  ['db.inside', "We're in. He's breathing.", 'out of breath', { tag: '[exhales]' }],
+  ['db.inalone', "I'm in.", 'flat, out of breath'],
+  ['db.still.s', "Still with us. Can't talk right now.", 'gentle', { ctx: 'Roll call. Answers for her patient.' }],
+]);
+add('hollis', 'Daybreak.', [
+  ['db.sun', "Odell. Sun's up. What am I going to see when it burns off the fog?", 'low, she fears the answer'],
+  ['db.battery', 'I have one battery and one salvo. Ready in ten seconds.', 'exact. It cost her something to get it'],
+  ['db.point', 'Ready. Magpie, you point.', 'short. Hands over the only thing she has'],
+  ['db.heads', 'Rounds on the way. Keep your heads down.', 'level'],
+  ['db.odell', 'Odell?', 'one word, quiet', { ctx: 'After the battle. She wants to know if it is over.' }],
+  ['db.rest', 'Rest while you can.', 'kind, and she knows more than she says'],
+]);
+add('linden', 'Daybreak. A marksman in the fog.', [
+  ['db.less', 'One less.', 'low, unmoved'],
+  ['db.noshot', "I can't see anything to shoot at.", 'low, irritated'],
+]);
+add('rafferty', 'Daybreak.', [['db.howmany', 'How many are there?', 'nervous, talks when he is nervous']]);
+add('pike', 'Daybreak.', [
+  ['db.yesterday', 'More than yesterday.', 'sour'],
+  ['db.twenty', 'Here. Rafferty owes me twenty.', 'deadpan. The only joke of the morning', { ctx: 'Roll call. They have quarreled over a card game all night.' }],
+]);
+add('vance', 'Daybreak.', [
+  ['db.holding', "What I'm holding is what I've got.", 'quick, low on ammunition'],
+  ['db.bandage', "Bandage is on. I think it'll hold.", 'unsure. He is the radio man, not a medic', { ctx: 'Sabine is out, so he does it.' }],
+]);
+add('duggan', 'Daybreak. He feeds the machine gun.', [['db.lastbox', 'Last box.', 'deep, slow, no drama']]);
+const HERE = { duggan: 'deep, slow', sabine: 'short, tired', kemp: 'weak, but it is him', rafferty: 'almost cheerful', pike: 'sour', linden: 'low', vance: 'quick', joss: 'his voice breaks a little. First time we hear him speak out loud' };
+for (const m of ['duggan', 'sabine', 'kemp', 'rafferty', 'pike', 'linden', 'vance', 'joss']) add(m, 'Daybreak. Roll call after the battle.', [['db.present.' + m, 'Here.', HERE[m]]]);
+
+// ==== DEFAULT FOR ALL STORIES ====
+add('bram', 'The pilot is out of drones and goes back to a checkpoint.', [['any.empty', "That's all of them. I'll fetch more.", 'unhurried']]);
+
+// ==== THE OBSERVER, IN EVERY MISSION ====
+// a hit is an opener and what it took: "Good hit." "Three down."
+many('odell', 'A hit. What it took comes right after.', 'hit', 'level, satisfied, never excited. End open, the next words follow at once', ['Good hit.', 'Hit confirmed.', 'On target.', 'Confirmed.', "That's a hit.", 'Good effect.', 'Clean hit.', 'Yes. Hit.']);
+many('odell', 'Three or more soldiers in one hit.', 'group', 'level, a shade of surprise', ['Right in the middle of them.', 'You caught them all together.', "That's the whole group.", 'They were standing too close.']);
+many('odell', 'A hit inside a building.', 'room', 'level', ['Inside the building.', 'You got the room.', 'That was the right room.', 'In through the opening. Good.']);
+many('odell', 'One soldier hit.', 'down.one', 'level, no pleasure in it', ['One down.', 'One man down.', 'One less.', "He's down.", 'That was one.']);
+add('odell', 'How many were hit. Also used after a salvo or a swarm.', [2, 3, 4, 5, 6, 7, 8].map((n) => ['down.n' + n, Word(n) + ' down.', 'counts, level']));
+add('odell', 'How many were hit.', [['down.all', 'More than eight down.', 'level, counts again to be sure']]);
+const VEH = {
+  truck: ["Supply truck's out.", "Truck's burning.", "That truck's going nowhere.", 'Supply truck, stopped.', 'They can cross that load off.'],
+  lorry: ["Troop truck's out.", "Troop truck's burning.", 'Troop truck, stopped.', 'They walk from here.', "That truck's finished."],
+  uaz: ["Jeep's out.", "Jeep's burning.", 'Jeep, stopped.', "That's the jeep.", 'The jeep is scrap.'],
+  tank: ["Tank's out.", "Tank's burning.", 'Tank, stopped. For good.', "That's the tank.", 'No more from the tank.'],
+  ifv: ["Carrier's out.", "Carrier's burning.", 'Carrier, stopped.', "That's the carrier.", "The carrier's done."],
+  jammer: ["Jammer's gone.", "Jammer's off the air.", 'That was the jammer. Your picture should clear up.'],
+  gun: ["Field gun's out.", "Gun's destroyed.", "That gun's finished."],
+  nest: ["Machine gun's out.", "The nest's gone quiet.", "That's the machine gun.", 'Machine gun, silenced.', 'Nobody on that gun anymore.'],
+  mortar: ["Mortar's out.", "Mortar's gone.", 'No more from that mortar.'],
+  crates: ["The ammo dump's going up.", 'Ammo dump. Gone.', 'That was their ammunition. Listen to it.'],
+};
+for (const [k, l] of Object.entries(VEH)) many('odell', 'A vehicle or a weapon destroyed. Often right after "Good hit."', 'veh.' + k, 'level, satisfied', l);
+add('odell', 'After a salvo or a swarm: vehicles taken.', [['veh.n1', 'One vehicle.', 'counts, level'], ['veh.n2', 'Two vehicles.', 'counts, level'], ['veh.n3', 'Three vehicles.', 'counts, level'], ['veh.n4', 'Four vehicles, maybe more.', 'counts, level']]);
+many('odell', 'A vehicle was hit but still works.', 'hurt.front', 'level, corrects without making a point of it', ["Hit on the front. That's the thick end.", 'Front plate took it. It needs one more.', "You hit the nose. It's still running."]);
+many('odell', 'A vehicle was hit but still works.', 'hurt.side', 'level', ["Hit in the side. It's hurt, not out.", 'Side hit. It needs one more.', "In the side. It's still moving."]);
+many('odell', 'A vehicle was hit but still works.', 'hurt.rear', 'level', ['Hit in the rear. It needs one more.', "Good spot, right behind. It's not out yet."]);
+many('odell', 'A vehicle was hit but still works.', 'hurt.top', 'level', ['Hit on top. It needs one more.', "From above. That hurt it. It's not out."]);
+many('odell', 'A miss. How far off comes right after.', 'miss', 'level, no reproach. End open, the next words follow at once', ['Miss.', 'No hit.', "That's a miss.", 'Missed it.', 'Not that one.', 'Close, but no.']);
+for (const [k, t] of [['left', 'left'], ['right', 'right'], ['long', 'long'], ['short', 'short']])
+  add('odell', 'How far the drone was from the target, seen the way it flew. Right after "Miss."', [1, 2, 3, 5, 10, 20].map((n) => [`off.${k}.m${n}`, `${Word(n)} meter${n > 1 ? 's' : ''} ${t}.`, 'a surveyor reading off a number']));
+many('odell', 'A miss with nobody near.', 'far', 'level', ['Miss. Nobody near it.', 'No hit. There was nobody there.', 'You hit the ground. Just the ground.', 'Nothing there.', 'Miss. That spot was empty.']);
+many('odell', 'The drone went off against a wall, with a soldier on the other side.', 'wall', 'level', ['Miss. The wall took it.', 'No hit. There was a wall in between.', 'Wrong side of the wall.', "He's behind that wall. Go in."]);
+many('odell', 'The pilot has hit his own side.', 'own', 'sharp and quiet. The only time she is hard', ['Stop. Those were ours.', 'You hit our own people.', 'Those were ours. Look for the blue bands.']);
+many('odell', 'The drone was shot down.', 'shot', 'level, a fact', ['Drone down. They shot it.', 'We lost that one. Ground fire.', 'Shot down.', 'They got it.', 'That one took a round.']);
+many('odell', 'The drone hit a tree.', 'tree', 'level, dry', ['It found a tree.', 'Tree.', "It's in the branches.", 'That was a tree.', 'Drone down. In the trees.']);
+many('odell', 'The drone crashed.', 'crash', 'level', ['Drone down.', "It's in the ground.", 'Crashed.', 'That one hit the ground.', 'We lost that one.']);
+many('odell', 'The radio link to the drone is gone.', 'link', 'level', ['Link lost.', "We've lost contact with it.", 'Out of range. Link lost.']);
+many('odell', 'The drone ran out of battery.', 'batt', 'level', ['Battery empty.', "That battery's dead.", 'Out of battery.']);
+many('hollis', 'The pilot gives up this drone and asks for a new one.', 'reset', 'short', ['Understood. New drone.', 'Copy. New drone.', 'Fine. Take another.']);
+many('odell', 'The next drone is already flying. Comes right after "Drone down."', 'next', 'level, moves on', ['Next one is in the air.', 'Next one is on its way in.', 'New drone in the air.', 'Next one is yours.', 'Another one coming up.']);
+add('odell', 'The search drone is in the air and shows where the enemy is on the map.', [['uav.up', "Search drone is up. It marks them on your map every few seconds.", 'calm, practical']]);
+
+// ==== SUPPORT ====
+add('hollis', 'Support that the pilot has earned and calls in.', [
+  ['sup.watch', 'Eyes on. You have them for twenty seconds.', 'brisk'],
+  ['sup.swarm', 'Three drones following you in.', 'brisk'],
+  ['sup.arty', 'Rounds on the way. Five seconds.', 'brisk'],
+]);
+add('hollis', 'The pilot calls for support and cannot have it.', [
+  ['no.watch', 'You already have eyes on.', 'short'],
+  ['no.swarm', 'The swarm is already out.', 'short'],
+  ['no.target', 'No targets near you.', 'short'],
+  ['no.close', "That's too close to our own. Move the mark.", 'firm'],
+  ['no.wait', 'Rounds are already on the way. Wait.', 'short'],
+]);
+add('odell', 'What the support did. The number of soldiers and vehicles comes right after.', [
+  ['done.arty', "Salvo's in.", 'level. End open'],
+  ['done.swarm', "Swarm's spent.", 'level. End open'],
+  ['done.none', 'No effect.', 'level'],
+]);
+
+// ==== THREATS AND DAMAGE ====
+add('odell', 'Somebody is after the drone. She warns once in each mission.', [
+  ['th.mg', 'Machine gun. Break off when the stream gets close.', 'quicker than usual, still calm'],
+  ['th.burst', 'He lost you. Move before he finds you again.', 'quick'],
+  ['th.shotgun', 'Shotgun ahead of you. Break when he raises it.', 'quick'],
+  ['th.lock', 'Radar warning. Somebody is aiming a missile at you.', 'quick, clear'],
+  ['th.missile', "Missile in the air. Wait until it's close, then break hard. Or get behind something.", 'quick, clear. This must be understood the first time'],
+  ['th.hunter', "Hunter drone in the air. It's fast in a straight line, but it can't turn.", 'quick, clear'],
+  ['th.team', 'Missile team moving up.', 'level'],
+  ['th.ram', "It missed. Keep turning.", 'quick'],
+]);
+many('odell', 'A missile is fired at the drone, and the pilot knows what to do.', 'th.missile2', 'quick', ['Missile in the air.', 'Missile. Break.', 'Another missile.']);
+add('odell', 'The missile is no danger anymore.', [
+  ['th.mtree', 'The missile went into the trees.', 'level'],
+  ['th.mwall', 'The missile hit the wall.', 'level'],
+  ['th.mground', 'The missile hit the ground.', 'level'],
+  ['th.mpast', 'It went past.', 'level, lets go'],
+  ['th.mlost', 'The missile lost you.', 'level'],
+]);
+add('odell', 'The hunter drone is no danger anymore.', [
+  ['th.htree', 'The hunter found a tree.', 'dry'],
+  ['th.hcrash', 'The hunter crashed.', 'level'],
+  ['th.hbrush', 'You brushed each other.', 'level'],
+  ['th.hkill', "You hit the hunter. It's down.", 'level, impressed'],
+  ['th.hhome', "The hunter's turning back. Out of battery.", 'level'],
+  ['th.hgone', 'Hunter destroyed.', 'level'],
+]);
+add('bram', 'The drone took a round. He reads the damage off his screen.', [
+  ['dmg.rr', "You're hit. Losing power, rear right.", 'busy, practical'],
+  ['dmg.fr', "You're hit. Losing power, front right.", 'busy, practical'],
+  ['dmg.rl', "You're hit. Losing power, rear left.", 'busy, practical'],
+  ['dmg.fl', "You're hit. Losing power, front left.", 'busy, practical'],
+]);
+many('bram', 'The drone took a round.', 'dmg.video', 'busy, practical', ["You're hit. Video transmitter's damaged.", 'Hit. That was the video.']);
+many('bram', 'The drone took a round.', 'dmg.batt', 'busy, practical', ["You're hit. Battery's losing voltage.", "Hit. Battery's leaking. Hurry."]);
+many('bram', 'The drone took a round, and nothing important broke.', 'dmg.frame', 'dry', ["You're hit. Just the frame.", "Hit. Nothing you'll miss."]);
+
+// ==== THE GRENADE DRONE ====
+many('bram', 'The drone hovers over the pad and has been loaded again.', 'load', 'quick, finished with his hands', ['Four fresh grenades, new battery. Go.', 'Four new ones, full battery. Off you go.', 'Loaded. New battery. Go.', "That's four. Battery's full."]);
+many('bram', 'Loaded again, and a damaged motor is changed.', 'load.fix', 'quick, a little proud', ['Four grenades, new battery, new motors. Go.', 'I changed the motors while you were here. Four grenades. Go.', "Motors, battery, grenades. Try not to bend it."]);
+many('bram', 'The last grenade is gone.', 'load.empty', 'dry', ["That's the last grenade. Come home for more.", 'Rack is empty. Come home.', "You're out. Come and get four more."]);
+add('bram', 'The pilot tries to drop a grenade over his own pad.', [['load.safe', 'Not over my pad, please.', 'very dry. The release is locked there']]);
+
+// ==== THE RUINS ====
+add('odell', 'The Ruins. A hiding place in the ruined town is empty.', [
+  ['clear.block1', 'Block 1 is clear.', 'level', { say: 'Block One is clear.' }],
+  ['clear.block2', 'Block 2 is clear.', 'level', { say: 'Block Two is clear.' }],
+  ['clear.block3', 'Block 3 is clear.', 'level', { say: 'Block Three is clear.' }],
+  ['clear.school', 'The school is clear.', 'level'],
+  ['clear.shops', 'The shops are clear.', 'level'],
+  ['clear.theater', 'The theater is clear.', 'level'],
+]);
+
+// ==== THE FRONT LINE ====
+// Each part of the front has its own voice, so a squad never says which one it is. w1 = west, step 1 (the crater field).
+// Steps: 0 our trench, 1 the position in no man's land, 2 their trench, 3 the edge of the village (the same for all).
+export const spot = (l, d) => (d > 2 ? 'v3' : LANES[l].id[0] + Math.max(0, d));
+export const LANEVOICE = LANES.map((L) => L.id);
+const at = (l, d) => place(l, Math.max(0, d)),
+  D = { fast: 'over noise, short of breath', call: 'calls for help, clear, over noise', calm: 'relief, noise behind', news: 'level, clear', cmd: 'low, brisk' };
+const KINDS = { tank: ['Tank', 'tank'], ifv: ['Armored carrier', 'carrier'] },
+  GUNS = { mortarpit: 'mortar', gun: 'field gun' };
+LANES.forEach((L, l) => {
+  const me = L.id,
+    side = `The Front Line. A squad in the ${L.adj} calls.`;
+  for (const d of [0, 1, 2]) {
+    const P = at(l, d),
+      k = spot(l, d);
+    add(me, side + ' A machine gun has stopped them.', [
+      [`fr.mg.ask.a.${k}`, `Machine gun, dead ahead of ${P.the}. We're stuck. Take it out.`, D.call],
+      [`fr.mg.ask.b.${k}`, `We can't get past ${P.the}. One gun, and it's got all of us flat.`, D.call],
+    ]);
+    add('odell', 'The Front Line. A machine gun has stopped one of our squads.', [[`fr.mg.ask.c.${k}`, `Squad pinned in front of ${P.the}. Machine gun. Take it and they'll move.`, D.news]]);
+  }
+  for (const d of [0, 1, 2, 3]) add(me, side + ' The enemy attacks.', [[`fr.as.ask.b.${me}.${spot(l, d)}`, `They're coming for ${at(l, d).the}. Stop them in the open if you can.`, D.call]]);
+  add(me, side, [
+    [`fr.mg.ok.a.${me}`, "Gun's quiet. We're moving.", D.fast],
+    [`fr.mg.ok.b.${me}`, 'That did it. On your feet, go.', 'to his own people, over noise'],
+    [`fr.mg.no.a.${me}`, "Can't get past it. We're pulling back.", D.fast],
+    [`fr.as.ok.a.${me}`, "That's stopped them. We're still here.", D.calm],
+    [`fr.as.ok.b.${me}`, "They've had enough. So have we.", 'dry, exhausted'],
+    [`fr.ar.no.${me}`, "It's shooting the place apart. We have to get out.", D.fast],
+    [`fr.mo.ok.${me}`, "It's gone quiet here. Thanks.", D.calm],
+    [`fr.mo.no.${me}`, "It's still landing on us. We've got wounded.", D.fast],
+    [`fr.wo.ask.a.${me}`, `We're carrying a wounded man out from ${at(l, 1).the}. They're after us. Cover us.`, D.call],
+  ]);
+  for (const [t, [, n]] of Object.entries(KINDS))
+    add(me, side + ' Armor.', [
+      [`fr.ar.ask.b.${t}.${me}`, `We can hear tracks. Sounds like a ${n}. Hit it from behind, or from above.`, 'low, listening'],
+      [`fr.ar.ok.b.${t}.${me}`, `The ${n}'s out of it. Thanks.`, D.calm],
+    ]);
+  for (const [t, n] of Object.entries(GUNS)) {
+    add(me, side + ' Shells are landing on them.', [[`fr.mo.ask.a.${t}.${me}`, `Shells landing on us in the ${L.adj}. There's a ${n} behind their trench. Find it.`, D.call]]);
+    add('hollis', 'The Front Line.', [[`fr.mo.ask.b.${t}.${me}`, `Their ${n} has the range of our people in the ${L.adj}. Search behind their trench.`, D.cmd]]);
+  }
+  add('sabine', 'The Front Line. Two men carry a stretcher back over open ground.', [[`fr.wo.ask.b.${me}`, `Stretcher coming back from ${at(l, 1).the}. Take whoever is shooting at the bearers.`, 'low, urgent, practical']]);
+  for (const d of [1, 2, 3]) add(me, side, [[`fr.go.${me}.${spot(l, d)}`, `We're going for ${at(l, d).the}.`, 'decided, starts to run']]);
+  for (const d of [0, 1, 2, 3]) add(me, side, [[`fr.took.a.${me}.${spot(l, d)}`, `We're in. ${cap(at(l, d).the)} is ours.`, 'out of breath, glad']]);
+  for (const d of [1, 2, 3]) add(me, side, [[`fr.lost.a.${me}.${spot(l, d)}`, `We've lost ${at(l, d).the}. Falling back to ${at(l, d - 1).the}.`, D.fast]]);
+  add('hollis', 'The Front Line.', [
+    [`fr.lost.t.${me}`, `They're in ${at(l, 0).the}. Throw them out.`, 'low, hard'],
+    [`fr.act.storm.${me}`, `Main attack, in the ${L.adj}. This is it. Everybody in place.`, 'low, clear. The worst part starts now'],
+    [`fr.act.own.${me}`, `All squads, we're going back at them in the ${L.adj}. Drones clear the way.`, 'a decision. The last two minutes'],
+  ]);
+});
+// what is the same wherever it happens, and the places on their own: "Two squads in the open." "Heading for the roadblock."
+const PLACES = [...[0, 1, 2].flatMap((l) => [0, 1, 2].map((d) => [spot(l, d), at(l, d).the])), ['v3', at(0, 3).the]];
+for (const [k, the] of PLACES) {
+  add('hollis', 'The Front Line. The enemy attacks.', [
+    ['fr.as.ask.a.' + k, `Attack on ${the}. They're crossing open ground.`, D.cmd],
+    ['fr.ar.ask.c.' + k, `It's going for ${the}. Use the seven-inch.`, D.cmd, { ctx: 'The Front Line. Right after "Tank, with infantry behind it." The seven-inch is the big drone.' }],
+    ['fr.took.b.' + k, `We have ${the}. Hold it.`, D.cmd],
+    ...(/0$/.test(k) ? [] : [['fr.lost.b.' + k, `We've lost ${the}.`, 'low, a fact']]),
+  ]);
+  add('odell', 'The Front Line. Right after what is coming: "Two squads in the open." or "Tank on the move."', [['fr.to.' + k, `Heading for ${the}.`, D.news]]);
+}
+add('odell', 'The Front Line.', [
+  ...[1, 2, 3, 4].map((n) => ['fr.squads.n' + n, `${Word(n)} squad${n > 1 ? 's' : ''} in the open.`, 'counts, level. End open: where they are going comes right after']),
+  ['fr.mg.ok.c', "Machine gun's gone. They're up and moving.", D.news],
+  ['fr.mg.no.b', "They've turned back. The gun stopped them.", D.news],
+  ['fr.as.ok.c', "They're pulling back. Good work.", D.news],
+  ['fr.ar.ask.a.tank', 'Tank on the move.', 'level, clear. End open: where it is going comes right after'],
+  ['fr.ar.ask.a.ifv', 'Armored carrier on the move.', 'level, clear. End open: where it is going comes right after'],
+  ['fr.ar.ok.a.tank', "The tank's burning. Their infantry isn't so sure anymore.", D.news],
+  ['fr.ar.ok.a.ifv', "The carrier's burning. Their infantry isn't so sure anymore.", D.news],
+  ['fr.mo.seen.mortarpit', "There it is. The mortar's on your map.", 'level, pleased'],
+  ['fr.mo.seen.gun', "There it is. The field gun's on your map.", 'level, pleased'],
+  ['fr.mo.ok.b.mortarpit', "The mortar's destroyed.", D.news],
+  ['fr.mo.ok.b.gun', "The field gun's destroyed.", D.news],
+  ['fr.tr.ask.a', "Three supply trucks out of the village. They're on the main road. Stop them.", D.news],
+  ['fr.tr.ok.b', 'No trucks got through. Good.', D.news],
+  ['fr.tr.no', 'The trucks got through. Expect another attack soon.', D.news],
+]);
+add('hollis', 'The Front Line.', [
+  ['fr.ar.ask.t.tank', 'Tank, with infantry behind it.', D.cmd, { ctx: 'The Front Line. Where it is going comes right after.' }],
+  ['fr.ar.ask.t.ifv', 'Carrier, with infantry behind it.', D.cmd, { ctx: 'The Front Line. Where it is going comes right after.' }],
+  ['fr.tr.ask.b', 'Men and ammunition coming south on the main road. Take the trucks.', D.cmd],
+  ['fr.tr.ok.a', "The trucks are stopped. They'll feel that.", D.cmd],
+  ['fr.ca.ask.a', "Our carrier's moving up the road. There's an anti-tank team waiting for it. Get to them first.", D.cmd],
+  ['fr.ca.no', "Our carrier's hit. The crew got out.", 'low, relief in the second sentence'],
+  ['fr.act.build', "We hold what we have. There's movement on the other side, so stay sharp.", D.cmd],
+  ['fr.act.peak', 'Here they come. Help where it hurts most.', D.cmd],
+  ['fr.act.breath', "They're regrouping. Catch your breath.", 'low, almost kind'],
+  ['fr.act.foe', 'This is their last push. Hold the trench until the relief gets here.', 'low, clear. The last two minutes'],
+]);
+add('sabine', 'The Front Line. The stretcher.', [
+  ['fr.wo.ok.a', "He's in. Thanks for the cover.", 'relief, short'],
+  ['fr.wo.ok.b', "Stretcher's in the trench. They say thanks.", 'relief, short'],
+  ['fr.wo.no', "The bearers didn't make it.", 'flat'],
+]);
+add('driver', 'The Front Line. Our armored carrier drives up the road.', [
+  ['fr.ca.ask.b', "We're rolling. Somebody up ahead has a rocket with our name on it. Clear the road.", 'loud, engine noise, gallows humor'],
+  ['fr.ca.ok', "Road's clear. We're coming up to support.", 'loud, engine noise'],
+]);

@@ -35,12 +35,12 @@ const HIT = 0.17, // a round closer than this plus the drone's own radius goes t
   GRACE = 0.34, // s between hits that count
   LOOK = 0.4, // s ahead, for judging whether the drone keeps its course
   ORANGE = [3.4, 0.95, 0.16],
-  MOTORS = ['bak til høyre', 'foran til høyre', 'bak til venstre', 'foran til venstre'];
+  MOTORS = ['rr', 'fr', 'rl', 'fl']; // rear right, front right ... the lines dmg.rr and so on
 
 // the machine-gun nest is a vehicle that stands still: sandbags, and a gun with a limited arc
 TYPES.nest = {
   hp: 13,
-  name: 'Maskingeværreir',
+  name: 'Machine gun nest',
   size: [2.9, 1.15, 2.5],
   pts: 120,
   range: 165,
@@ -184,11 +184,11 @@ export class Threats {
   recruit(m) {
     if (m.lead && !m.own && m.g % 2 === 1 && !this.G.units.men.some((o) => o.shotgun && o.g === m.g)) m.shotgun = 1;
   }
-  // A calm voice on the radio, once per mission and message.
-  say(k, s) {
+  // A calm voice on the radio, once per mission and line.
+  say(k) {
     if (this.told[k]) return;
     this.told[k] = 1;
-    this.G.log(s);
+    this.G.line('th.' + k);
   }
 
   // ---- the drone as the guns see it ----
@@ -346,7 +346,7 @@ export class Threats {
         gap: 0,
         who,
       };
-      if (kind === 'mg') this.say('mg', 'Maskingevær. Bryt av når strålen kommer nærmere.');
+      if (kind === 'mg') this.say('mg');
     }
     s.t += dt;
     if (s.aim && !s.lost) {
@@ -533,7 +533,7 @@ export class Threats {
     this.dodgeT = this.t;
     this.stat[kind] = (this.stat[kind] || 0) + 1;
     this.G.bus.emit('dodged', { kind, ...o });
-    if (kind === 'burst' && this.stat.burst === 1) this.say('burst', 'Han mistet deg. Kom deg videre før han finner deg igjen.');
+    if (kind === 'burst' && this.stat.burst === 1) this.say('burst');
   }
 
   // ---- the man with the shotgun ----
@@ -552,7 +552,7 @@ export class Threats {
       g.s = 1;
       g.t = g.T = clamp(rr(0.55, 0.7) / this.ease, 0.5, 0.95);
       this.snd.pump(this.pan(x, y, z));
-      this.say('shotgun', 'Hagle foran deg. Bryt idet han løfter våpenet.');
+      this.say('shotgun');
     }
     m.yaw = Math.atan2(p[0] - x, p[2] - z);
     if (g.s === 1) {
@@ -623,15 +623,15 @@ export class Threats {
     this.vid = Math.min(0.75, this.vid + 0.08);
     if (part === 'motor') {
       q.eff[i] = Math.max(0.55, q.eff[i] * rr(0.74, 0.82));
-      G.log('Truffet. Motoren ' + MOTORS[i] + ' mister kraft.');
+      G.line('dmg.' + MOTORS[i]);
     } else if (part === 'video') {
       this.vid = Math.min(0.75, this.vid + 0.27);
-      G.log('Truffet. Videosenderen er skadet.');
+      G.line('dmg.video');
     } else if (part === 'battery') {
       q.used += q.f.capacity * 0.1;
       this.leak += q.f.capacity * 0.004;
-      G.log('Truffet. Batteriet mister spenning.');
-    } else G.log('Truffet i rammen.');
+      G.line('dmg.batt');
+    } else G.line('dmg.frame');
     G.bus.emit('hurt', { part });
     return true;
   }

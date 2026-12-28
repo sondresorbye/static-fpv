@@ -16,8 +16,8 @@ const N = 4,
   DT = 0.05;
 export const BOMBERS = 3;
 export const CHOICE = {
-  '': (n) => `Flyr rett i målet og går av når du er tett på. ${n} stykker.`,
-  bomber: (n) => `Slipper fire granater og flyr hjem etter nye. ${n || BOMBERS} stykker.`,
+  '': (n) => `Flies straight into the target and goes off when you are close. You have ${n}.`,
+  bomber: (n) => `Drops four grenades, then flies home for more. You have ${n || BOMBERS}.`,
 };
 const V = (a) => new T.Vector3(a[0], a[1], a[2]),
   UP = new T.Vector3(0, 1, 0);
@@ -28,7 +28,7 @@ const wheels = (g, xs, zs, r, w) => {
 };
 TYPES.flatbed = {
   hp: 16,
-  name: 'Åpen lastebil',
+  name: 'Flatbed truck',
   size: [2.6, 2.3, 7.6],
   pts: 120,
   make(h) {
@@ -58,7 +58,7 @@ TYPES.flatbed = {
 };
 TYPES.mortar = {
   hp: 9,
-  name: 'Bombekaster',
+  name: 'Mortar',
   size: [1.7, 1.2, 1.9],
   pts: 150,
   boom: 0.9,
@@ -213,7 +213,7 @@ export class Bomber {
       this.told = true;
       const c = this.G.input.cal,
         r = this.G.input.hasRadio && c && c.drop;
-      this.G.log(r ? 'Bryteren slipper én granat om gangen. Q viser kameraet nedover.' : 'E eller venstre museknapp slipper én granat. Q viser kameraet nedover.');
+      this.G.log(r ? 'The switch drops one grenade at a time. Q shows the camera that looks down.' : 'E or the left mouse button drops one grenade. Q shows the camera that looks down.');
     }
   }
   load(n) {
@@ -244,7 +244,7 @@ export class Bomber {
     const p = this.near();
     if (p && p.d < 18) {
       this.cool = 0.6;
-      return G.log('Slippet er sperret over egen ladeplass.');
+      return G.line('load.safe');
     }
     const o = q.rotate(SLOT[ORDER[N - this.n]], -0.09, 0, []),
       d = q.rotate(0, -0.5, 0, []),
@@ -262,7 +262,7 @@ export class Bomber {
     this.load(this.n - 1);
     G.snd.burst(0, 1, 5200, 0.05, 0.5, 'bandpass');
     this.whistle(g);
-    if (!this.n) G.log('Tomt. Fly hjem etter nye.');
+    if (!this.n) G.line('load.empty');
   }
   whistle(g) {
     const S = this.G.snd;
@@ -369,8 +369,8 @@ export class Bomber {
     else if (r.hurt) {
       G.hits++;
       O.mark = { t: 0 };
-      O.radio.say('Observatør', O.radio.pick('hurt', undefined, r.zone));
-    } else if (!r.own && !o.chain) O.radio.say('Observatør', O.missed({ p, dir }), { low: true });
+      O.radio.say(O.radio.pick('hurt.' + r.zone));
+    } else if (!r.own && !o.chain) O.radio.say(O.missed({ p, dir }), { low: true });
   }
 
   // ---- one step ----
@@ -430,7 +430,7 @@ export class Bomber {
     G.threats.mend();
     this.stats.trips++;
     G.snd.beep(1200, 0.06, 0.08, 2);
-    G.log(fixed ? 'Bakken: fire nye granater, nytt batteri, motorene er byttet. Klar.' : 'Bakken: fire nye granater, nytt batteri. Klar.');
+    G.line(fixed ? 'load.fix' : 'load');
     G.bus.emit('home', {});
   }
 
@@ -443,7 +443,7 @@ export class Bomber {
   }
   warn(W) {
     if (!this.on || !this.G.q.armed) return;
-    W.push(this.ring > 0.02 ? ['LADER OM ' + Math.round(this.ring * 100) + ' %', 0] : this.n ? ['GRANATER ' + this.n, 0] : ['GRANATER 0, FLY HJEM', 1]);
+    W.push(this.ring > 0.02 ? ['RELOADING ' + Math.round(this.ring * 100) + '%', 0] : this.n ? ['GRENADES ' + this.n, 0] : ['GRENADES 0, GO HOME', 1]);
   }
   // the way home joins the mission's own markers, and takes over when there is a reason to go
   targets(list) {
@@ -452,11 +452,11 @@ export class Bomber {
       a = this.on && this.near();
     if (!a) return list;
     const why = !this.n
-        ? 'Hent granater'
+        ? 'Get grenades'
         : q.vbat / q.f.cells < 3.5
-          ? 'Bytt batteri'
+          ? 'Change battery'
           : G.threats.hits > 3 || Math.min(...q.eff) < 0.7
-            ? 'Reparer dronen'
+            ? 'Repair drone'
             : null,
       home = { x: a.x, y: a.y + 2.5, z: a.z, own: true, main: !!why, label: why };
     return why ? [...list.map((t) => ({ ...t, main: false })), home] : a.d > 30 ? [...list, home] : list;
@@ -464,8 +464,8 @@ export class Bomber {
   rows() {
     return this.on
       ? [
-          ['Granater sluppet', this.stats.drop],
-          ['Turer hjem', this.stats.trips],
+          ['Grenades dropped', this.stats.drop],
+          ['Trips home', this.stats.trips],
         ]
       : [];
   }

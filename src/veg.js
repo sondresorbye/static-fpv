@@ -1828,7 +1828,7 @@ Object.assign(Veg.prototype, {
          float a=off.z*40.; vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xz*(.9+1.2*off.w); p+=q; wp=vec3(p.x,ground(p)+.035,p.y); vT=vec3(.62+.5*off.w); vO=1.; vNormal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz);`,
         { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -30 },
       ),
-      'løv',
+      'leaves',
     );
     // 3. tall dry grass and weeds along field edges and roads, reeds in the valley. Fixed places, the nearest are shown.
     const L = [],
@@ -1960,7 +1960,7 @@ Object.assign(Veg.prototype, {
            float H=(t.r>t.g?2.05:1.6)*(.86+.28*h2)*(.4+.6*big); float a=(h2-.5)*1.7-.3; vec3 q=position; q.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*q.xz*1.55; q.y*=H; wp=vec3(p.x,ground(p)-.05,p.y)+q; ${WIND.replace('.07', '.03')}
            vT=vec3(.8+.4*h1); vO=mix(.1,1.,uv.y*uv.y); vNormal=normalize((viewMatrix*vec4(normalize(vec3(normal.x*2.,1.3,normal.z*2.)),0.)).xyz);`,
         ),
-        'åker',
+        'crops',
       );
       const m0 = this.crop.material.onBeforeCompile;
       this.crop.material.onBeforeCompile = (s) => {

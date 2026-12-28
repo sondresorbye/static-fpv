@@ -44,7 +44,9 @@ const DEF = {
   nav: 1,
   noise: 1,
   tempo: 'high', // high: next drone already flying, forward start, support. real: from the ground, longer wait, no support
-  voice: 'on',
+  voice: 'on', // on: recorded, or the browser's voice where there is no recording. rec: only recorded. off
+  radioVol: 80,
+  radioSide: 0, // -0.8 left, 0 both, 0.8 right
   music: 55,
   launch: {}, // start point per mission, near or base
   season: 'summer',
@@ -131,7 +133,7 @@ class Game {
     this.input.onlost = () => {
       if (this.state === 'fly') {
         this.pause();
-        toast('Radioen falt ut. Sjekk kabelen, så fortsetter du.');
+        toast('The radio dropped out. Check the cable, then carry on.');
       }
       ui.radio();
     };
@@ -237,7 +239,7 @@ class Game {
     this.lost = null;
     this.ops.reset();
     this.bus.emit('start', { mission: id });
-    if (!m.story) this.log(m.pick ? 'Klar for start.' : 'Følg pilen til målet.');
+    if (!m.story) this.log(m.pick ? 'Ready for takeoff.' : 'Follow the arrow to the target.');
     this.spawn();
     this.uav.start();
     ui.show(null);
@@ -286,11 +288,15 @@ class Game {
     this.snd.beep(620, 0.05, 0.05, 2);
     ui.msgs(this.msgs);
   }
-  // the oldest line goes, but a call for help stays the longest
+  // the same from somebody on the radio, by id (lines.js): on the screen at once, and heard if the net is free
+  line(k) {
+    this.ops.radio.tell(k);
+  }
+  // the oldest line goes, but a call for help stays the longest, and so does a line that is still being said
   trim() {
     const L = this.msgs;
     while (L.length > (this.ops.fast ? 2 : 3)) {
-      const i = L.slice(0, -1).findIndex((m) => !(m.rank > 1));
+      const i = L.slice(0, -1).findIndex((m) => !(m.rank > 1) && !(m.live > performance.now()));
       L.splice(Math.max(0, i), 1);
     }
   }
@@ -621,7 +627,7 @@ class Game {
       if (L.t > this.ops.next && !(r && this.ops.fast)) {
         if (this.left > 0) {
           this.spawn();
-        } else this.end(false, 'Du er tom for droner.');
+        } else this.end(false, 'You are out of drones.');
       }
     }
   }
@@ -676,7 +682,7 @@ class Game {
             if (k === L.s) {
               const lt = this.t - L.t;
               if (!L.best || lt < L.best) L.best = lt;
-              this.log('Runde: ' + lt.toFixed(1) + ' s');
+              this.log('Lap: ' + lt.toFixed(1) + ' s');
               L.t = this.t;
             }
             L.i = (L.i + 1) % n;
@@ -794,29 +800,29 @@ class Game {
         b = Math.atan2(dx, -dz),
         W = [];
       const cell = q.vbat / q.f.cells;
-      if (L) W.push([L.why === 'reset' ? 'NY DRONE' : 'INTET SIGNAL', 0]);
-      else if (this.ops.launch.hold) W.push([this.ops.launch.hold === 'arm' ? 'SLÅ PÅ ARM-BRYTEREN' : 'GI GASS FOR Å STARTE', 1]);
+      if (L) W.push([L.why === 'reset' ? 'NEW DRONE' : 'NO SIGNAL', 0]);
+      else if (this.ops.launch.hold) W.push([this.ops.launch.hold === 'arm' ? 'FLIP THE ARM SWITCH' : 'THROTTLE UP TO START', 1]);
       else {
         if (this.link.failsafe) W.push(['FAILSAFE', 1]);
         else if (!q.armed)
           W.push([
             this.input.cal && this.input.cal.arm && !this.wantArm && this.input.hasRadio
-              ? 'SLÅ PÅ ARM-BRYTEREN'
+              ? 'FLIP THE ARM SWITCH'
               : this.low
-                ? 'DISARMET'
-                : 'GASS NED FOR Å ARME',
+                ? 'DISARMED'
+                : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !(this.m.story && this.loadLive)) W.push([this.loadLive ? 'LAST SKARP' : 'LAST SIKRET', 0]);
+        if (q.f.payload && q.armed && !(this.m.story && this.loadLive)) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
-        if (cell < 3.42) W.push(['LANDE NÅ', 1]);
-        else if (cell < 3.55) W.push(['LAVT BATTERI', 1]);
+        if (cell < 3.42) W.push(['LAND NOW', 1]);
+        else if (cell < 3.55) W.push(['LOW BATTERY', 1]);
         if (this.link.jam > 6) W.push(['JAMMING', 1]);
-        else if (this.link.c < 0.45) W.push(['SVAKT SIGNAL', 1]);
+        else if (this.link.c < 0.45) W.push(['WEAK SIGNAL', 1]);
         this.threats.warn(W);
         if (this.m.ceiling) {
-          if (this.high > 0.05) W.push([this.high > 2.5 ? 'LUFTVERNET SKYTER, GÅ NED' : 'FOR HØYT, GÅ NED', 1]);
-          W.push(['HØYDE ' + Math.max(0, this.agl || 0).toFixed(0) + ' / ' + this.m.ceiling + ' m', 0]);
+          if (this.high > 0.05) W.push([this.high > 2.5 ? 'AIR DEFENSE, GET DOWN' : 'TOO HIGH, GET DOWN', 1]);
+          W.push(['ALTITUDE ' + Math.max(0, this.agl || 0).toFixed(0) + ' / ' + this.m.ceiling + ' m', 0]);
         }
       }
       const mm = this.t | 0;
@@ -888,7 +894,7 @@ const drawSticks = (cv, c, raw) => {
     s = H - 24;
   g.clearRect(0, 0, W, H);
   [
-    [c.y, c.tFull * 2 - 1, W / 2 - s - 14, 'YAW', 'GASS'],
+    [c.y, c.tFull * 2 - 1, W / 2 - s - 14, 'YAW', 'THROTTLE'],
     [c.r, c.p, W / 2 + 14, 'ROLL', 'PITCH'],
   ].forEach(([x, y, ox, a]) => {
     g.strokeStyle = 'rgba(230,225,211,.35)';
@@ -949,15 +955,15 @@ const ui = {
     this.alt(m);
     $('#b-info').textContent = m.info || m.pick || m.bomber
       ? m.info || ''
-      : `Drone: ${FRAMES[m.frame].name}. Antall: ${m.drones === Infinity ? 'ubegrenset' : supply(id, m, set.tempo)}.${m.tilt ? ` Kameravinkelen er høyst ${m.tilt}° her, så du ser fremover innendørs.` : ''}`;
+      : `Drone: ${FRAMES[m.frame].name}. You have ${m.drones === Infinity ? 'as many as you like' : supply(id, m, set.tempo)}.${m.tilt ? ` The camera angle is at most ${m.tilt}° here, so that you can see ahead indoors.` : ''}`;
     this.levels(m);
     const k = G.input.hasRadio;
     $('#b-ctl').innerHTML = k
       ? G.input.cal && G.input.cal.done
-        ? 'Radioen er kalibrert og klar. ' +
-          (set.tempo !== 'real' && combat(id, m) ? 'Den første dronen venter i lufta til du gir gass.' : 'Gass ned for å arme.')
-        : 'Radioen er funnet og bruker standardoppsettet. Ta gjerne kalibreringen først.'
-      : 'Ingen radio funnet, så tastaturet styrer: <kbd>W</kbd> <kbd>S</kbd> høyde, <kbd>A</kbd> <kbd>D</kbd> sving, piltastene for fart og sideveis.';
+        ? 'The radio is calibrated and ready. ' +
+          (set.tempo !== 'real' && combat(id, m) ? 'The first drone waits in the air until you throttle up.' : 'Throttle down to arm.')
+        : 'The radio is connected with the standard setup. It is a good idea to calibrate it first.'
+      : 'No radio found, so you fly with the keyboard: <kbd>W</kbd> <kbd>S</kbd> altitude, <kbd>A</kbd> <kbd>D</kbd> turn, arrow keys for speed and sideways.';
     $('#b-launch').hidden = set.tempo === 'real' || !NEAR[id];
     this.launch();
     $('#b-map').hidden = !m.map;
@@ -1015,9 +1021,9 @@ const ui = {
     $$('.rstat').forEach((e) => {
       e.classList.toggle('on', !!on);
       e.textContent = on
-        ? (I.kind === 'hid' ? 'Radio tilkoblet over USB direkte' : I.std ? 'Gamepad tilkoblet' : 'Radio tilkoblet') +
-          (I.cal && I.cal.done ? ', kalibrert' : ', standardoppsett')
-        : 'Ingen radio funnet';
+        ? (I.kind === 'hid' ? 'Radio connected, direct USB' : I.std ? 'Gamepad connected' : 'Radio connected') +
+          (I.cal && I.cal.done ? ', calibrated' : ', standard setup')
+        : 'No radio found';
     });
     if ($('#r-id')) {
       $('#r-id').textContent = on ? I.id : '';
@@ -1065,16 +1071,16 @@ const ui = {
         const j = Math.max(...quiet);
         $('#r-noise').textContent =
           j < 0.012
-            ? 'Stikkene er rolige.'
+            ? 'The sticks are steady.'
             : j < 0.2
-              ? 'Stikkene skjelver litt. Kalibrer dem på selve radioen hvis de er i ro nå.'
-              : 'Du beveger stikkene.';
-        const s = (k) => (cal[k] ? (I.sw(cal[k]) ? 'på' : 'av') : 'ikke valgt');
-        $('#r-sw').textContent = `Arm: ${s('arm')}. Last: ${s('load')}. Ny drone: ${s('reset')}. Slipp: ${s('drop')}. Støtte: ${s('reward')}. Knapper inne: ${
+              ? 'The sticks are jittering a little. If you are not touching them, calibrate them on the radio itself.'
+              : 'You are moving the sticks.';
+        const s = (k) => (cal[k] ? (I.sw(cal[k]) ? 'on' : 'off') : 'not set');
+        $('#r-sw').textContent = `Arm: ${s('arm')}. Payload: ${s('load')}. New drone: ${s('reset')}. Drop: ${s('drop')}. Support: ${s('reward')}. Buttons pressed: ${
           I.buttons
             .map((b, i) => (b ? i + 1 : 0))
             .filter(Boolean)
-            .join(', ') || 'ingen'
+            .join(', ') || 'none'
         }.`;
       }
     }
@@ -1082,19 +1088,19 @@ const ui = {
       const w = this.wz;
       if (!I.hasRadio) {
         this.show('radio');
-        toast('Radioen falt ut. Koble den til igjen.');
+        toast('The radio dropped out. Connect it again.');
         return;
       }
       w.update(dt);
       if (w.done) {
         this.wz = null;
         this.show('radio');
-        toast('Kalibrert og lagret. Prøv stikkene her.');
+        toast('Calibrated and saved. Try the sticks here.');
         return;
       }
       if (this.ws !== w.step) {
         this.ws = w.step;
-        $('#w-step').textContent = `Steg ${w.step + 1} av ${Wizard.STEPS.length}`;
+        $('#w-step').textContent = `Step ${w.step + 1} of ${Wizard.STEPS.length}`;
         $('#w-t').textContent = w.text[0];
         $('#w-s').textContent = w.text[1];
         $('#w-skip').hidden = !w.optional;
@@ -1118,12 +1124,12 @@ const ui = {
     if (this.ht < 0 && !$('#hud').hidden) {
       this.ht = 0.2;
       $('#h-name').textContent = G.m.name;
-      $('#h-left').textContent = G.left === Infinity ? '' : 'Droner igjen: ' + Math.max(0, G.left);
+      $('#h-left').textContent = G.left === Infinity ? '' : 'Drones left: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
       $('#h-obs').hidden = !G.obsOn;
       const c = G.front && G.m.choice && G.front.show && G.state === 'fly' && G.front.keys;
       $('#h-pick').hidden = !c;
-      if (c) $('#h-pick').innerHTML = (G.input.hasRadio ? '<span>Neste drone, velg med rull</span>' : '<span>Neste drone</span>') + c.map((q) => `<b class="${q.on ? 'on' : ''}${q.n ? '' : ' no'}"><kbd>${q.k}</kbd> ${q.name} <i>${q.n}</i></b>`).join('');
+      if (c) $('#h-pick').innerHTML = (G.input.hasRadio ? '<span>Next drone, choose with roll</span>' : '<span>Next drone</span>') + c.map((q) => `<b class="${q.on ? 'on' : ''}${q.n ? '' : ' no'}"><kbd>${q.k}</kbd> ${q.name} <i>${q.n}</i></b>`).join('');
     }
   },
   settings() {
@@ -1142,6 +1148,7 @@ const ui = {
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
         if (k === 'vol' || k === 'music') G.camp.snd.level();
+        if (/^(vol|radio)/.test(k)) G.ops.radio.voice.level();
         if (k === 'quality' || k === 'season') $('#s-reload').hidden = false;
       };
     });
@@ -1153,7 +1160,7 @@ const ui = {
       bf = r.type !== 'actual';
     $('#s-rtype').value = r.type;
     $('#s-rframe').value = id;
-    $('#s-rh').innerHTML = (bf ? ['', 'RC rate', 'Super rate', 'Expo', 'Resultat'] : ['', 'Senter', 'Maks', 'Expo', 'Resultat'])
+    $('#s-rh').innerHTML = (bf ? ['', 'RC rate', 'Super rate', 'Expo', 'Result'] : ['', 'Center', 'Max', 'Expo', 'Result'])
       .map((x) => `<th>${x}</th>`)
       .join('');
     $('#s-rb').innerHTML = '';
@@ -1169,7 +1176,7 @@ const ui = {
           .map((i) => `<td><input type="number" aria-label="${n} ${i + 1}" step="${bf || i === 2 ? 0.01 : 10}" value="${r[k][i]}"></td>`)
           .join('') +
         '<td class="mx"></td>';
-      const mx = () => (tr.querySelector('.mx').textContent = Math.round(rateCurve(r.type, r[k], 1)) + ' °/s');
+      const mx = () => (tr.querySelector('.mx').textContent = Math.round(rateCurve(r.type, r[k], 1)) + '°/s');
       mx();
       tr.querySelectorAll('input').forEach(
         (e, i) =>
@@ -1234,9 +1241,9 @@ const ui = {
     on('#r-hid', async () => {
       try {
         const ok = await G.input.askHid();
-        toast(ok ? 'Radioen er åpnet over USB.' : 'Ingen radio valgt.');
+        toast(ok ? 'The radio is open over USB.' : 'No radio selected.');
       } catch (e) {
-        toast('Fikk ikke åpnet radioen: ' + e.message);
+        toast('Could not open the radio: ' + e.message);
       }
       this.radio();
     });
@@ -1244,7 +1251,7 @@ const ui = {
       G.input.cal = presetFor(G.input.id, G.input.std);
       G.input.save();
       this.radio();
-      toast('Standardoppsettet er tilbake.');
+      toast('Back to the standard setup.');
     });
     $('#s-rtype').onchange = (e) => {
       const r = set.rates[this.rf || 'five'];
@@ -1275,7 +1282,7 @@ window.boot = () => {
   try {
     G = window.G = new Game();
   } catch (e) {
-    $('#load').innerHTML = '<p>Fikk ikke startet 3D-visningen. Åpne filen i Chrome og prøv igjen.</p><small>' + e.message + '</small>';
+    $('#load').innerHTML = '<p>Could not start the 3D view. Open the file in Chrome and try again.</p><small>' + e.message + '</small>';
     throw e;
   }
   window.ui = ui;

@@ -74,11 +74,11 @@ export class Air {
         o = { x, y: w.height(x, z) + 2, z };
       if (this.see(o)) return this.aim(o);
     }
-    this.T.G.log('Ingen har sikt til deg. Fly høyere og prøv igjen.');
+    this.T.G.log('Nobody can see you from here. Fly higher and try again.');
   }
   aim(s) {
     this.lock = { s, t: 0, T: 2.2 / this.T.ease, beep: 0, blind: 0 };
-    this.T.say('lock', 'Radarvarsel. Noen sikter på deg med missil.');
+    this.T.say('lock');
   }
 
   // ---- missile ----
@@ -93,7 +93,7 @@ export class Air {
     this.m = { p: [s.x, s.y, s.z], v: u.map((a) => a * 24), a: [0, 0, 0], t: 0, guided: true, blind: 0, look: 0, puff: 0, min: 1e9, beep: 0, d: 1e9 };
     T.snd.launch(T.pan(s.x, s.y, s.z), T.far(s.x, s.y, s.z));
     for (let i = 0; i < 10; i++) T.fx.puff(s.x + rr(-1, 1), s.y + rr(-0.6, 0.6), s.z + rr(-1, 1), [rr(-30, 30), 0, rr(-30, 30)]);
-    T.G.log(T.told.msl ? 'Missil i lufta.' : 'Missil i lufta. Vent til den er nær, og bryt hardt. Eller gå bak noe.');
+    T.G.line(T.told.msl ? 'th.missile2' : 'th.missile');
     T.told.msl = 1;
   }
   missile(dt) {
@@ -151,7 +151,7 @@ export class Air {
         const g = T.cast(m.p[0] - u[0] * 0.5, m.p[1] - u[1] * 0.5, m.p[2] - u[2] * 0.5, u[0], u[1], u[2], st + 0.6);
         if (T.what || (m.t > 0.4 && m.p[1] < G.world.height(m.p[0], m.p[2]) + 0.2)) {
           for (let j = 0; j < 3; j++) m.p[j] += u[j] * Math.min(st, g);
-          return this.bang(false, T.what === 'tree' ? 'Missilet gikk i trærne.' : T.what === 'wall' ? 'Missilet gikk i veggen.' : 'Missilet gikk i bakken.');
+          return this.bang(false, T.what === 'tree' ? 'th.mtree' : T.what === 'wall' ? 'th.mwall' : 'th.mground');
         }
       }
       for (let j = 0; j < 3; j++) m.p[j] += m.v[j] * h;
@@ -164,10 +164,10 @@ export class Air {
       const d = Math.hypot(m.p[0] - D[0], m.p[1] - D[1], m.p[2] - D[2]);
       if (d < FUSE && !T.L.never) return this.bang(true);
       m.min = Math.min(m.min, d);
-      if (d > m.min + 0.8 && m.min < 16) return this.bang(false, 'Det gikk forbi.'); // it has passed: the fuse sets it off, too far away
+      if (d > m.min + 0.8 && m.min < 16) return this.bang(false, 'th.mpast'); // it has passed: the fuse sets it off, too far away
       m.d = d;
     }
-    if (m.t > 8 || (m.t > 2 && len(m.v) < 26) || (!m.guided && m.t > 0.5 && (m.off = (m.off || 0) + dt) > 1.4)) this.bang(false, 'Missilet mistet deg.');
+    if (m.t > 8 || (m.t > 2 && len(m.v) < 26) || (!m.guided && m.t > 0.5 && (m.off = (m.off || 0) + dt) > 1.4)) this.bang(false, 'th.mlost');
     const u = m.v.map((a) => a / len(m.v)),
       o = T.fx.missile,
       k = m.t < 1.5 ? 1 : 0.75;
@@ -185,7 +185,7 @@ export class Air {
       }
     }
   }
-  bang(hit, text) {
+  bang(hit, line) {
     const T = this.T,
       G = T.G,
       q = G.q,
@@ -216,7 +216,7 @@ export class Air {
       T.passed('missile', m.min);
     }
     T.dodged('missile', { d: m.min });
-    if (text) G.log(text);
+    if (line) G.line(line);
   }
 
   // ---- hunter drone ----
@@ -227,7 +227,7 @@ export class Air {
       p = [x, w.height(x, z) + 1, z];
     this.h = { p, v: [0, 5, 0], a: [0, 0, 0], s: 'rise', t: 0, tries: 0, min: 1e9, d: 1e9, ph: R() * 6 };
     this.T.fx.hunter.visible = true;
-    this.T.say('hunter', 'Jegerdrone i lufta. Den er rask rett frem, men svinger dårlig.');
+    this.T.say('hunter');
   }
   // a place out of sight behind you or to the side, on their side of the front
   field() {
@@ -304,7 +304,7 @@ export class Air {
             T.snd.whoosh(T.pan(...h.p), 0.9);
             T.passed('hunter', h.min);
             T.dodged('hunter', { d: h.min });
-            if (h.tries === 1) G.log('Den bommet. Fortsett å svinge.');
+            if (h.tries === 1) G.line('th.ram');
           }
           if (h.tries >= 3) {
             this.leave(true);
@@ -355,7 +355,7 @@ export class Air {
       this.bust();
       if (near && !q.dead) {
         T.dodged('hunter', { crash: true });
-        G.log(T.what === 'tree' ? 'Jegerdronen gikk i et tre.' : 'Jegerdronen krasjet.');
+        G.line(T.what === 'tree' ? 'th.htree' : 'th.hcrash');
       }
       return;
     }
@@ -373,10 +373,10 @@ export class Air {
           its = -dot(h.v, e) / el;
         this.bust();
         if (G.loadLive) G.lose('crash');
-        else if (T.L.never) G.log('Dere streifet hverandre.');
+        else if (T.L.never) G.line('th.hbrush');
         else if (mine > its) {
           T.hurt({ x: h.p[0], z: h.p[2], off: e.map((v) => v * 0.3), dir: e.map((v) => -v / el) });
-          G.log('Du traff jegerdronen. Den er nede.');
+          G.line('th.hkill');
           G.bus.emit('dodged', { kind: 'hunter', kill: true });
         } else {
           T.stat.hits++;
@@ -406,7 +406,7 @@ export class Air {
     if (!h) return;
     h.s = 'home';
     h.t = 0;
-    if (done) this.T.G.log('Jegerdronen snur. Batteriet er tomt.');
+    if (done) this.T.G.line('th.hhome');
   }
   end() {
     this.h = null;
@@ -425,7 +425,7 @@ export class Air {
     const h = this.h;
     if (!h || Math.hypot(h.p[0] - x, h.p[1] - y, h.p[2] - z) > 5 * Math.sqrt(k)) return;
     this.bust();
-    this.T.G.log('Jegerdronen er ødelagt.');
+    this.T.G.line('th.hgone');
     this.T.G.bus.emit('dodged', { kind: 'hunter', kill: true });
   }
 
@@ -439,7 +439,7 @@ export class Air {
       const ready = !P.missile.when || P.missile.when(G);
       if (ready && P.team && !this.team) {
         this.crew(G.units);
-        G.log('Missillag på vei frem.');
+        G.line('th.team');
       }
       const s = this.source();
       if (this.lock) {
@@ -494,10 +494,10 @@ export class Air {
     return !!(this.lock && this.lock.s.u === m);
   }
   warn(W) {
-    if (this.m && this.m.guided) W.push(['MISSIL  ' + Math.round(this.m.d < 1e8 ? this.m.d : 0) + ' m', 0]);
-    else if (this.lock) W.push(['MISSILVARSEL', 1]);
+    if (this.m && this.m.guided) W.push(['MISSILE  ' + Math.round(this.m.d < 1e8 ? this.m.d : 0) + ' m', 0]);
+    else if (this.lock) W.push(['MISSILE LOCK', 1]);
     const h = this.h;
-    if (h && h.s !== 'home' && h.s !== 'rise' && h.d < 160) W.push(['JEGERDRONE  ' + Math.round(h.d) + ' m', 0]);
+    if (h && h.s !== 'home' && h.s !== 'rise' && h.d < 160) W.push(['HUNTER  ' + Math.round(h.d) + ' m', 0]);
   }
   // things to point at
   show() {

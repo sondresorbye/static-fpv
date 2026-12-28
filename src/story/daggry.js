@@ -1,7 +1,9 @@
-// 2. Daggry. Dawn in thick fog, six minutes. The script is in docs/kampanje.md.
+// 2. Daybreak. Dawn in thick fog, six minutes. The script is in docs/campaign.md. What people say is in lines.js (db.).
+// The internal names (daggry, lytteposten, krateret, the keys of the people) are older than the English text. Saved games use them.
 import { roadX } from '../world.js';
 import { clamp, Geo } from '../util.js';
-import { word, Word, SQUAD, CREW } from './crew.js';
+import { word, SQUAD, CREW } from './crew.js';
+import { LINES } from '../lines.js';
 import { rr, R, pick, attack } from './stage.js';
 import { bags, boxes, hulk } from './sets.js';
 // the sky behind the fog: clear, the sun low in the north-east, behind those who come
@@ -20,7 +22,7 @@ const F = {
 const tz = (x) => 430 + 26 * Math.sin(x * 0.006), // our trench
   BACK = 491, // the second position
   LO = [-14, 362],
-  PIT = [-43, 397], // where Siv and Berg are stuck
+  PIT = [-43, 397], // where Sabine and Kemp are stuck
   NEST = [-86, 349],
   // where they stand in the trench, and behind the sandbags
   POST = { rim: [-38, 2], tinde: [-27, 5], vik: [-8, 9], myr: [12, 14], eik: [24, 21], siv: [47, 26], ask: [58, 54], berg: [70, 60], lo: [2, 66] },
@@ -128,7 +130,7 @@ class Squad {
     q.bleed = 42;
     q.a.stop();
     S.note('hit ' + id);
-    S.say(id === 'siv' ? 'eik' : pick(this.fit.filter((e) => ['eik', 'siv', 'vik'].includes(e.id)).map((e) => e.id)) || 'eik', id === 'siv' ? 'Siv er truffet.' : `${CREW[id].name} er truffet.`, { old: 5 });
+    if (id !== 'eik') S.say('db.hit.' + CREW[id].by, { old: 5 });
     S.go(this.help(q), true);
   }
   *help(q) {
@@ -149,7 +151,7 @@ class Squad {
       d.busy = null;
       if (ok && d.state === 'ok') {
         q.state = 'patched';
-        S.say(d.id, `${q.a.m.name} er forbundet. Han klarer seg.`, { old: 7 });
+        S.say(d.id === 'siv' ? 'db.patched.' + CREW[q.id].by : 'db.bandage', { old: 7 });
         const p = this.spot(d.id);
         d.a.stop().go(p[0], p[1], 3.4);
         q.a.idle = () => (q.a.m.pose = q.a.m.s = 'hurt');
@@ -165,7 +167,7 @@ class Squad {
     S.m.lost[id] = 1;
     if (q.a && q.a.m.alive) q.a.m.alive = false;
     S.note('lost man ' + id);
-    if (id !== 'lo') S.say('eik', `Vi har mistet ${CREW[id].name}.`, { gap: 1.2 });
+    if (id !== 'lo' && id !== 'eik') S.say('db.gone.' + CREW[id].by, { gap: 1.2 });
   }
   // the danger of standing there: those who are close and fire, and those who are in the trench
   press(dt) {
@@ -180,7 +182,7 @@ class Squad {
         S.m.lost[q.id] = 1;
         S.m.own = (S.m.own || 0) + 1;
         S.note('own man ' + q.id);
-        if (q.id !== 'lo') S.say('eik', `Det var ${CREW[q.id].name}. Det var vår egen.`, { now: 1, gap: 2 });
+        if (q.id !== 'lo') S.say(q.id === 'eik' ? 'db.tullydown' : 'db.ours.' + CREW[q.id].by, { now: 1, gap: 2 });
       }
     if (S.cease) return;
     let n = 0,
@@ -252,7 +254,7 @@ const into = (S) => (a) => {
   S.breach++;
   S.note('breach');
   m.trench = S.m.line !== 2 ? 1 : undefined;
-  if (S.breach === 1) S.say('eik', S.m.line === 2 ? 'De er ved sekkene.' : 'De er i graven. Til venstre for Myr.', { old: 4 });
+  if (S.breach === 1) S.say(S.m.line === 2 ? 'db.in2' : 'db.in', { old: 4 });
   let t = 0;
   a.idle = (dt, dr) => {
     t += dt;
@@ -263,7 +265,7 @@ const into = (S) => (a) => {
   };
 };
 const alive = (S) => S.foes.filter((a) => a.alive);
-// What the ear can tell: roughly where the nearest of them is. Better when Lo is at the post than when he is not.
+// What the ear can tell: roughly where the nearest of them is. Better when Joss is at the post than when he is not.
 function ear(S, list, label, err) {
   let t = 0,
     at = null;
@@ -351,9 +353,10 @@ function* chat(S, lines) {
   while (l.length) {
     yield 1;
     if (S.q.length || S.talk > -4.5 || S.cease) continue;
-    const [who, text] = l.shift();
-    if (S.sq.q[who] && S.sq.q[who].state !== 'ok') continue;
-    S.say(who, text, { old: 2 });
+    const id = l.shift(),
+      q = Object.values(S.sq.q).find((q) => CREW[q.id].by === LINES[id].by);
+    if (q && q.state !== 'ok') continue;
+    S.say(id, { old: 2 });
   }
 }
 function* war(S) {
@@ -448,17 +451,17 @@ function* hold(S) {
     if (S.cease) continue;
     if (over(S) < 5 && S.sq.fit.length > 2) continue;
     if (S.m.line === 2) {
-      S.retry('eik', 'Vi får dem ikke ut. Én gang til, Terne, før de kommer hit.');
+      S.retry('db.again');
       return;
     }
-    S.say('eik', 'Vi er for få her. Tilbake til veien. Alle.', { now: 1 });
+    S.say('db.few', { now: 1 });
     S.note('fall back');
     S.sq.move(2);
-    S.goal('Dekk dem mens de trekker seg ut');
+    S.goal('Cover them while they pull back');
     for (const a of alive(S)) if (!a.on && a.m.z > 372) (a.inside = false), regroup(S, a);
     S.breach = 0;
     yield 9;
-    S.say('eik', 'Vi ligger bak sekkene. Hit, men ikke lenger.', { old: 5 });
+    S.say('db.bags', { old: 5 });
     S.goal(S.aimText || '');
   }
 }
@@ -485,16 +488,16 @@ function pair(S, x, z, i) {
 
 export const DAGGRY = {
   id: 'daggry',
-  name: 'Daggry',
-  line: 'De hører dem før de ser dem.',
-  brief: 'Dag tolv, en halvtime før soloppgang. Tåka ligger tett over linja. Laget til Eik er ni personer i en grav som var laget for tretti. Den yngste ligger alene på lytteposten sytti meter foran dem, og han har akkurat sluttet å svare.',
+  name: 'Daybreak',
+  line: 'They hear them before they see them.',
+  brief: "Day twelve, half an hour before sunrise. Fog lies thick over the line. Tully's squad is nine people in a trench that was dug for thirty. The youngest lies alone at the listening post, seventy meters out in front of them, and he has just stopped answering.",
   base: { x: 22, z: 566, yaw: 0 },
   range: 70,
   hit: 0.8,
   grain: 0.6,
   tilt: 14, // you look for people on the ground, so the camera is flatter here
 
-  empty: ['krok', 'Det var den siste på bordet. Jeg skrur så fort jeg kan.'],
+  empty: 'db.empty',
   start: () => ({ line: 1, lost: {}, krater: 0 }),
   build(S, id) {
     S.G.base = this.base;
@@ -527,7 +530,7 @@ export const DAGGRY = {
   beats: [
     {
       id: 'lytteposten',
-      name: 'lytteposten',
+      name: 'the listening post',
       cp: true,
       drones: 8,
       set(S) {
@@ -542,12 +545,12 @@ export const DAGGRY = {
           lo = S.sq.q.lo,
           L = lo.a.m;
         S.launch = () => north(G.sent < 1 ? 10 : rr(-20, 26), 488, 15, 5);
-        S.place('Daggry', 'Dag tolv, 04.48. Skyttergraven sør for Kvern.');
+        S.place('Daybreak', 'Day twelve, 04:48. The trench south of Colver.');
         S.snd.music('low');
-        S.goal('Finn dem før de finner Lo');
-        S.mark(ear(S, () => S.pairs.flat().map((a) => a.m), 'Skritt', 7), { u: L, own: true, side: 1, up: 0.8, label: '' });
+        S.goal('Find them before they find Joss');
+        S.mark(ear(S, () => S.pairs.flat().map((a) => a.m), 'Footsteps', 7), { u: L, own: true, side: 1, up: 0.8, label: '' });
         yield 0.3;
-        S.say('lo', 'Ikke svar. De går rett forbi meg.');
+        S.say('db.dont');
         // they walk slowly, stop, and come a little closer
         S.pairs.forEach((p, i) => {
           const wait = (a) => () => (a.idle = (dt, dr) => (S.woke && a.air(dt, dr, 55)) || (a.m.pose = a.m.s = 'sneak'));
@@ -559,7 +562,7 @@ export const DAGGRY = {
           });
         });
         yield S.said;
-        S.say('eik', 'Lo ligger sytti meter foran oss. Treff dem, ikke ham.');
+        S.say('db.nothim');
         yield 1.4;
         flare(S, -10, 316);
         S.go(whisper(S, L), true);
@@ -589,25 +592,25 @@ export const DAGGRY = {
         if (!L.alive || (alive(S).length && S.over1 > 3)) {
           S.sq.lose('lo');
           yield 1.6;
-          S.say('eik', 'Lo?', { now: 1, gap: 1.6 });
-          S.say('eik', 'Lo, kom inn.', { gap: 1.8 });
-          S.say('orre', 'Han svarer ikke, Eik. Jeg hører motorer.');
+          S.say('db.joss', { now: 1, gap: 1.6 });
+          S.say('db.comein', { gap: 1.8 });
+          S.say('db.noanswer');
           yield S.said;
           return 'royken';
         }
         yield 0.7;
-        S.say('eik', 'Lo, kom hjem. Løp.', { now: 1 });
+        S.say('db.home', { now: 1 });
         home(S);
         yield 3;
-        S.say('krok', 'Var det Lo?');
-        S.say('eik', 'Ja. Han er hel.');
+        S.say('db.wasjoss');
+        S.say('db.whole');
         yield S.said;
         return 'royken';
       },
     },
     {
       id: 'royken',
-      name: 'røyken',
+      name: 'the smoke',
       cp: true,
       drones: 11,
       set(S) {
@@ -619,47 +622,47 @@ export const DAGGRY = {
         S.launch = () => north(rr(-14, 40), 492 + lead(S), 16, 6);
         S.goal('');
         S.marks = [];
-        S.aimText = 'Hold graven';
+        S.aimText = 'Hold the trench';
         S.sky.to(F.white, 14);
         S.snd.music('tense');
         S.go(hold(S), true);
         smoke(S, -40, 80, 330, 60);
         const c1 = carrier(S, 'lorry', [[roadX(238), 238], [roadX(270), 270], [roadX(310) - 2, 310], [roadX(336) - 6, 340], [22, 354]], 6, { sp: 9 });
         yield 0.4;
-        const who = S.m.lost.lo ? 'orre' : 'lo';
-        S.say(who, 'Motorer. Flere. Rett nord, på veien.');
-        S.say('orre', 'De legger røyk oppå tåka. Da vil de ikke bli talt.');
-        S.mark(ear(S, () => S.lamps.filter((v) => v.alive && v.sp !== 0 && !v.home).concat(units(S.foes)), 'Motorlyd', 9));
-        S.goal('Hold graven');
+        const ear2 = S.m.lost.lo ? '.o' : '.j'; // Odell has to listen if Joss is gone
+        S.say('db.north' + ear2);
+        S.say('db.smoke');
+        S.mark(ear(S, () => S.lamps.filter((v) => v.alive && v.sp !== 0 && !v.home).concat(units(S.foes)), 'Engines', 9));
+        S.goal('Hold the trench');
         yield 1.2;
         flare(S, 26, 300);
         yield 4.4;
         const c2 = carrier(S, 'lorry', [[-28, 236], [-34, 275], [-30, 316], [-24, 348]], 6, { sp: 9, gun: 1 });
-        S.say('eik', 'Lys på veien. To par.', { old: 4 });
+        S.say('db.lights', { old: 4 });
         yield [() => c1.out || !c1.v.alive, 14];
-        if (c1.out) S.say('eik', 'De hopper av. Førti meter foran oss.', { old: 4 });
-        else S.say('eik', 'Den første brenner.', { old: 4 });
-        S.go(chat(S, [['ask', 'Én mindre.'], ['rim', 'Hvor mange er det?'], ['tinde', 'Flere enn i går.'], ['orre', 'Det står flere bak dem med motoren i gang. De venter på noe.'], ['eik', 'Ikke skyt på lyden. Vent til dere ser dem.'], ['vik', 'Jeg har ikke mer enn det jeg står med.'], ['eik', 'Hold høyre side.']]));
+        if (c1.out) S.say('db.jumping', { old: 4 });
+        else S.say('db.burning', { old: 4 });
+        S.go(chat(S, ['db.less', 'db.howmany', 'db.yesterday', 'db.waiting', 'db.wait', 'db.holding', 'db.right']));
         for (let i = 0; i < few(S, 3); i++) foe(S, rr(-44, -8), rr(305, 318));
         yield 5;
-        S.say('myr', 'Siste kasse.', { old: 4 });
+        S.say('db.lastbox', { old: 4 });
         yield [() => alive(S).length < 5, 14];
         // one that shoots back, with men behind it
         const c3 = carrier(S, 'ifv', [[92, 236], [84, 280], [74, 318], [66, 352]], 4, { sp: 6.5 });
         flare(S, 60, 306);
-        S.say(who, 'Belter. Lenger øst. Den er tyngre.', { old: 6 });
+        S.say('db.tracks' + ear2, { old: 6 });
         S.go(cannon(S, c3.v), true);
         for (let i = 0; i < few(S, 5); i++) foe(S, rr(0, 40), rr(300, 318));
         yield [() => !c3.v.alive || c3.out, 16];
         yield [() => alive(S).length < 3 && !c3.v.alive, 30];
-        if (c3.v.alive) S.say('eik', 'Panservogna står der fortsatt. Den må bort.', { old: 6 });
+        if (c3.v.alive) S.say('db.carrier', { old: 6 });
         yield [() => alive(S).length < 3 && !c3.v.alive, 40];
         return 'krateret';
       },
     },
     {
       id: 'krateret',
-      name: 'krateret',
+      name: 'the crater',
       cp: true,
       drones: 10,
       set(S) {
@@ -700,22 +703,22 @@ export const DAGGRY = {
         S.go(stream(S, n), true);
         yield S.said;
         yield 0.3;
-        if (siv && berg) S.say('siv', 'Siv her. Vi ligger i krateret. Berg er truffet, og vi kommer oss ikke opp.');
-        else S.say('eik', 'Et maskingevær på venstre side. Det holder oss nede.');
-        S.say('eik', 'Venstre side. Jeg ser bare blinkene.');
-        S.goal('Stans maskingeværet');
-        S.mark(ear(S, [n], 'Blinkene', 15), () => siv && siv.a.alive && { u: siv.a.m, own: true, side: 1, up: 0.8 });
+        if (siv && berg) S.say('db.crater');
+        else S.say('db.pinned');
+        S.say('db.flashes');
+        S.goal('Silence the machine gun');
+        S.mark(ear(S, [n], 'Flashes', 15), () => siv && siv.a.alive && { u: siv.a.m, own: true, side: 1, up: 0.8 });
         yield S.said;
-        S.say('orre', 'Følg sporlysene bakover. Og ikke forfra.');
+        S.say('db.tracers');
         yield 5;
         if (n.alive) flare(S, -92, 326, { life: 13 });
         for (let i = 0; i < few(S, 5); i++) foe(S, rr(20, 70), rr(310, 322));
-        S.say('eik', 'Flere på høyre side. Vi tar dem.', { old: 5 });
-        const talk = S.go(chat(S, [['siv', 'Vi er her fortsatt.'], ['eik', 'Den skifter belte nå. Hør.'], ['orre', 'Den står i et hull. Du må komme bakfra.'], ['siv', 'Han fryser.'], ['ask', 'Jeg ser ikke noe å skyte på.']]));
+        S.say('db.moreright', { old: 5 });
+        const talk = S.go(chat(S, ['db.here', 'db.belts', 'db.dugin', 'db.cold', 'db.noshot']));
         const ok = yield [() => !n.alive, 38];
         if (!ok) {
           if (berg && berg.a.alive) {
-            S.say('siv', 'Berg blør mye. Jeg trenger et minutt vi ikke har.', { old: 8 });
+            S.say('db.blood', { old: 8 });
           }
           const ok2 = yield [() => !n.alive, 32];
           if (!ok2 && berg && berg.a.alive) {
@@ -730,7 +733,7 @@ export const DAGGRY = {
             b = S.sq.spot('berg');
           a[0] = -34;
           b[0] = -36;
-          S.say('siv', berg && berg.a.alive ? 'Det er stille. Vi løper nå.' : 'Jeg kommer alene.');
+          S.say(berg && berg.a.alive ? 'db.going' : 'db.alone');
           for (const [q, p, v] of [[siv, a, 3.3], [berg, b, 3.1]]) {
             if (!q || !q.a.alive) continue;
             const t = S.m.line === 2 ? p : S.sq.seat(p[0]);
@@ -741,7 +744,7 @@ export const DAGGRY = {
             q.state = 'ok';
           }
           yield [() => !siv.a.q.length, 16];
-          S.say('siv', berg && berg.a.alive ? 'Inne. Han puster.' : 'Inne.');
+          S.say(berg && berg.a.alive ? 'db.inside' : 'db.inalone');
           S.m.krater = berg && berg.a.alive ? 1 : 0;
         }
         S.noHelp = false;
@@ -751,7 +754,7 @@ export const DAGGRY = {
     },
     {
       id: 'stille',
-      name: 'stillheten',
+      name: 'the silence',
       cp: true,
       drones: 9,
       set(S) {
@@ -776,23 +779,23 @@ export const DAGGRY = {
         yield 3.2;
         S.snd.ambience({ birds: 0.5 });
         S.birds1 = true;
-        S.note("fugl");
+        S.note('bird');
         yield 2.6;
-        S.say('eik', 'Hvorfor sluttet de?');
-        S.say('orre', 'Hør.', { gap: 3 });
+        S.say('db.stop');
+        S.say('db.listen', { gap: 3 });
         yield S.said;
         S.snd.ambience({ birds: 1 });
-        S.say('eik', `Vi er ${word(S.sq.men.length)} i ${S.m.line === 2 ? 'stillingen' : 'graven'}. Alle hører fugler.`, { gap: 1.6 });
+        S.say('db.birds.n' + clamp(S.sq.men.length, 1, 9), { gap: 1.6 });
         yield S.said;
-        S.say('hald', 'Orre. Sola er oppe. Hva får jeg se når den tar tåka?');
-        S.say('orre', 'Det vet jeg ikke.', { gap: 1 });
+        S.say('db.sun');
+        S.say('db.dontknow', { gap: 1 });
         yield S.said;
         return 'lettingen';
       },
     },
     {
       id: 'lettingen',
-      name: 'lettingen',
+      name: 'the fog lifting',
       cp: true,
       drones: 12,
       set(S) {
@@ -836,23 +839,23 @@ export const DAGGRY = {
         S.snd.swell(4.4, 41);
         yield 2.6;
         S.snd.ambience({ birds: 0 });
-        S.note('linja');
+        S.note('the line');
         yield 1.8;
         // all of them at once
         S.lamps.push(...A);
         for (const v of A) (v.off = false), (v.rev = 0.9), S.G.fx.emit(v.x, v.y + 1.8, v.z - 3, 0, 2, -1, 0.6, 3, 2.4, [0.05, 0.05, 0.05], [0.2, 0.19, 0.18], 0.6, { drag: 1 });
         S.snd.music('rise');
         yield 0.9;
-        S.say('orre', `${Word(S.need)}.`, { gap: 1.1 });
-        S.say('eik', 'De fra Kvern.', { gap: 0.6 });
-        S.say('orre', 'Ja. Og nå ser de deg også, Terne.');
+        S.say('db.count.n' + S.need, { gap: 1.1 });
+        S.say('db.colver', { gap: 0.6 });
+        S.say('db.seeyou');
         yield 2.2;
         S.hush = false;
         S.tilt = 14;
         S.cease = false;
         S.go(hold(S), true);
-        S.aimText = 'Stans linja';
-        S.goal('Stans linja');
+        S.aimText = 'Stop the line';
+        S.goal('Stop the line');
         const T = A.filter((v) => v.type === 'tank'),
           I = A.filter((v) => v.type === 'ifv');
         S.mark(...[() => close(S, T.concat(I)), ...T.map((v) => ({ u: v, side: 1 })), ...I.map((v) => ({ u: v, side: 1 }))]);
@@ -870,18 +873,18 @@ export const DAGGRY = {
           if (i === 9) a.m.shotgun = 1;
         });
         yield S.said;
-        S.say('hald', 'Jeg har ett batteri og én salve. Den er klar om ti sekunder.');
+        S.say('db.battery');
         // a missile from behind the line, now that they can see
         G.threats.air.start({ team: [32, 312], missile: { first: 9 } });
         yield 10;
-        S.say('hald', 'Klar. Terne, du peker.', { now: 1 });
+        S.say('db.point', { now: 1 });
         yield* salvo(S);
         return 'siste';
       },
     },
     {
       id: 'siste',
-      name: 'den siste',
+      name: 'the last one',
       cp: true,
       drones: 7,
       set(S) {
@@ -904,20 +907,20 @@ export const DAGGRY = {
         v.d = { ...v.d, range: 130 };
         const d = s.drive(v, [[X + 4, 322], [X + 2, 352], [X, 400], [X + 1, 428], [X + 6, 462], [X + 8, 489], [X + 8, 540]], { sp: 3, want: (d) => (d.at < 34 ? 5 : 3.1), acc: 1.6, bounce: 0.7, loose: true, dirt: [0.2, 0.15, 0.1] });
         yield 2.4;
-        S.say('eik', 'Den ene lever.', { now: 1 });
+        S.say('db.alive', { now: 1 });
         S.snd.music('rise');
-        S.mark({ u: v, label: 'Stridsvogn' });
-        S.goal('Stans den siste');
+        S.mark({ u: v, label: 'Tank' });
+        S.goal('Stop the last one');
         S.go(cannon(S, v), true);
         yield 1.6;
-        S.say('eik', 'Den kommer rett på oss.');
+        S.say('db.straight');
         let gone = false;
         while (v.alive) {
           yield 0.1;
           const m = S.m.line === 2 ? BACK : tz(v.x);
           if (!gone && v.z > m - 14) {
             gone = true;
-            S.say('eik', 'Ut av veien. Ut av veien.', { now: 1 });
+            S.say('db.move', { now: 1 });
             for (const q of S.sq.fit) if (Math.abs(q.a.m.x - v.x) < 13) q.a.go(q.a.m.x + (q.a.m.x > v.x ? 13 : -13), q.a.m.z + 2, 5.4);
           }
           if (v.z > m - 1 && !S.ran) {
@@ -927,7 +930,7 @@ export const DAGGRY = {
             if (S.m.line === 1) S.sq.move(2);
           }
           if (v.z > 524) {
-            S.retry('eik', 'Den er bak oss. Én gang til.');
+            S.retry('db.behind');
             yield 9;
           }
         }
@@ -939,7 +942,7 @@ export const DAGGRY = {
     },
     {
       id: 'opprop',
-      name: 'morgenen',
+      name: 'the morning',
       cp: true,
       drones: 6,
       set(S) {
@@ -977,8 +980,8 @@ export const DAGGRY = {
         S.snd.ambience({ birds: 0.8 });
         if (S.m.line === 2) sq.move(1, 2.2);
         yield 1.4;
-        S.say('hald', 'Orre?');
-        S.say('orre', 'De snur.', { gap: 1.6 });
+        S.say('db.odell');
+        S.say('db.turning', { gap: 1.6 });
         yield S.said;
         // heads up over the edge, and somebody waves at the drone
         const out = sq.men.filter((q) => q.state === 'ok').slice(0, 6);
@@ -988,14 +991,14 @@ export const DAGGRY = {
           q.a.wait(i * 1.1 + (S.m.line === 2 ? 0 : 0)).then(() => (m.trench = undefined)).go(p[0], p[1], 1.7).face(20, 470).then(() => (q.a.idle = () => (m.pose = m.s = q.id === 'lo' || (i % 3 === 1 && S.t % 9 < 4) ? 'wave' : i % 3 === 2 ? 'cheer' : 'idle')));
         });
         S.place('', '');
-        S.say('eik', 'Navneopprop.', { gap: 1 });
+        S.say('db.call', { gap: 1 });
         yield* roll(S);
         yield S.said;
         yield 1.2;
-        S.say('hald', 'Hvil mens dere kan.', { gap: 1.4 });
-        S.say('orre', 'Eik. Det står et motorsykkelspor i skogkanten bak dere.', { gap: 0.9 });
-        S.say('eik', 'Vi har ingen motorsykkel.');
-        S.say('orre', 'Nei. Han har stått der en stund.', { gap: 1.4 });
+        S.say('db.rest', { gap: 1.4 });
+        S.say('db.bike', { gap: 0.9 });
+        S.say('db.nobike');
+        S.say('db.awhile', { gap: 1.4 });
         yield S.said;
         S.over = true;
         yield 99;
@@ -1012,19 +1015,19 @@ export const DAGGRY = {
     const l = Object.keys(S.m.lost),
       n = SQUAD.filter((id) => S.mem.alive(id, 'daggry')).length - l.length;
     return {
-      text: `Linja holdt. ${l.length ? 'Laget er ' + word(n) + '.' : 'Alle ni svarte.'}`,
+      text: `The line held. ${l.length ? 'The squad is ' + word(n) + '.' : 'All nine answered.'}`,
       top: [
-        ...l.map((id) => [CREW[id].name + ' svarte ikke', 1]),
-        [S.m.lost.lo ? 'Lytteposten er tom' : 'Lo kom hjem fra lytteposten', S.m.lost.lo],
-        ...(S.m.krater ? [['Siv fikk Berg inn fra krateret', 0]] : []),
-        ...(S.m.far === undefined ? [] : [[S.m.far ? `Den siste stridsvogna stanset ${S.m.far} meter foran dem` : 'Den siste stridsvogna kom helt frem', !S.m.far]]),
+        ...l.map((id) => [CREW[id].name + ' did not answer', 1]),
+        [S.m.lost.lo ? 'The listening post is empty' : 'Joss came home from the listening post', S.m.lost.lo],
+        ...(S.m.krater ? [['Sabine got Kemp in from the crater', 0]] : []),
+        ...(S.m.far === undefined ? [] : [[S.m.far ? `The last tank stopped ${S.m.far} meter${S.m.far > 1 ? 's' : ''} in front of them` : 'The last tank got all the way', !S.m.far]]),
       ],
     };
   },
 };
 
 // ---- parts of the beats ----
-// Lo tells you what he sees, as long as he can
+// Joss tells you what he sees, as long as he can
 function* whisper(S, L) {
   const G = S.G;
   yield S.said;
@@ -1036,16 +1039,16 @@ function* whisper(S, L) {
     const m = p.find((a) => a.alive).m,
       d = dist(m, L),
       a = Math.atan2(m.x - L.x, -(m.z - L.z)),
-      w = ['nord', 'nordøst', 'øst', 'sørøst', 'sør', 'sørvest', 'vest', 'nordvest'][Math.round(((a + 6.283) % 6.283) / 0.7854) % 8],
-      n = Math.max(5, Math.round(d / 5) * 5),
-      s = d < 7 ? 'Jeg ser støvlene deres.' : `${Word(n)} meter ${w} for meg.${p.every((a) => a.alive) ? ' To stykker.' : ' Én igjen.'}`;
-    if (s !== last) S.say('lo', s, { old: 1.4 });
-    last = s;
+      w = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'][Math.round(((a + 6.283) % 6.283) / 0.7854) % 8],
+      n = [10, 15, 20, 30, 40].reduce((b, m) => (Math.abs(m - d) < Math.abs(b - d) ? m : b), 5),
+      s = d < 7 ? 'db.boots' : ['db.far.m' + n, 'db.way.' + w, p.every((a) => a.alive) ? 'db.two' : 'db.one'];
+    if (String(s) !== last) S.say(s, { old: 1.4 });
+    last = String(s);
     const k = S.pairs.flat().filter((a) => !a.alive).length;
     yield [() => S.pairs.flat().filter((a) => !a.alive).length > k, 5.2];
     yield 0.8;
     if (S.pairs.flat().filter((a) => !a.alive).length > k && alive(S).length && L.alive) {
-      S.say('lo', G.lost && dist(L, G.lost.p) < 14 ? 'Det var nært. Flere igjen.' : 'Der ja. Flere igjen.', { old: 2 });
+      S.say(G.lost && dist(L, G.lost.p) < 14 ? 'db.close' : 'db.that', { old: 2 });
       yield 1.2;
     }
   }
@@ -1059,7 +1062,7 @@ function foeFrom(S, a, L) {
     a.m.pose = a.m.s = 'kneel';
   };
 }
-// Lo gets up and runs, and those in the trench call him in
+// Joss gets up and runs, and those in the trench call him in
 function home(S) {
   const q = S.sq.q.lo,
     p = S.sq.spot('lo');
@@ -1138,7 +1141,7 @@ function* stream(S, n) {
 }
 const close = (S, l) => {
   const v = l.filter((v) => v.alive).sort((a, b) => S.sq.line(a.x) - a.z - (S.sq.line(b.x) - b.z))[0];
-  return v && { u: v, label: v.type === 'tank' ? 'Stridsvogn' : 'Panservogn' };
+  return v && { u: v, label: v.type === 'tank' ? 'Tank' : 'Carrier' };
 };
 // The one salvo. The pilot points, or the observer does if he hesitates.
 function* salvo(S) {
@@ -1146,11 +1149,11 @@ function* salvo(S) {
     U = G.ops.support;
   U.stock.arty = 1;
   const sw = G.input.hasRadio && G.input.cal && G.input.cal.reward;
-  S.hint(sw ? 'Hold støttebryteren inne, sikt, og slipp' : 'Hold <kbd>3</kbd>, sikt, og slipp', 14);
-  S.goal('Pek ut hvor salven skal falle');
+  S.hint(sw ? 'Hold the support switch, aim, let go' : 'Hold <kbd>3</kbd>, aim, let go', 14);
+  S.goal('Mark where the salvo lands');
   yield [() => !!U.salvo, 17];
   if (!U.salvo) {
-    S.say('orre', 'Da peker jeg.');
+    S.say('db.illpoint');
     const l = S.line.filter((v) => v.alive && /tank|ifv/.test(v.type)),
       z = l.length ? l.reduce((s, v) => s + v.z, 0) / l.length : 340;
     U.salvo = { x: l.length ? l.reduce((s, v) => s + v.x, 0) / l.length : 20, z: Math.min(z, S.sq.line(20) - 42) };
@@ -1163,8 +1166,8 @@ function* salvo(S) {
   S.hint('');
   S.goal('');
   S.marks = [];
-  S.note('salve');
-  S.say('hald', 'Ild på vei. Hold hodene nede.', { now: 1 });
+  S.note('salvo');
+  S.say('db.heads', { now: 1 });
   S.snd.music('hush');
   for (const q of S.sq.men) q.sup = 7;
   yield 3.6;
@@ -1191,36 +1194,31 @@ function* salvo(S) {
   for (const v of S.line) if (v.alive && /tank|ifv/.test(v.type)) (v.driver.want = 0), v.damage(400, [v.x, v.y, v.z]) && G.ops.tally({ men: 0, own: 0, kills: [v] }, [v.x, v.y, v.z], 'arty');
   for (const a of alive(S)) if (!a.inside && R() < 0.75) a.stop().wait(rr(1, 4), 'prone').go(a.m.x, a.m.z - 90, 5).gone(), (a.idle = null);
   yield 2.6;
-  S.say('eik', 'Jeg hører ingenting. Jeg ser ingenting.');
+  S.say('db.nothing');
   yield S.said;
   yield 0.8;
 }
 // The names. Those who are gone do not answer, and nobody says anything about it.
 function* roll(S) {
-  const sq = S.sq,
-    A = {
-      myr: 'Her.',
-      siv: 'Her.',
-      berg: sq.q.berg && sq.q.berg.state === 'ok' ? 'Her.' : null,
-      rim: 'Her.',
-      tinde: S.m.lost.rim ? 'Her.' : 'Her. Rim skylder meg tjue.',
-      ask: 'Her.',
-      vik: 'Her.',
-      lo: 'Her.',
-    };
+  const sq = S.sq;
   for (const id of ['myr', 'siv', 'berg', 'rim', 'tinde', 'ask', 'vik', 'lo']) {
     if (!S.mem.alive(id, 'daggry')) continue;
     const q = sq.q[id],
-      here = q && q.state !== 'dead' && !S.m.lost[id];
-    S.say('eik', CREW[id].name + '.', { gap: here ? 0.05 : 2.9, stay: 1.1 });
-    if (here) S.say(A[id] ? id : sq.q.siv && !S.m.lost.siv ? 'siv' : 'eik', A[id] || 'Han er her. Han kan ikke snakke nå.', { gap: 0.35, stay: A[id] && A[id].length < 6 ? 1.0 : undefined });
-    else if (id === 'lo') {
+      by = CREW[id].by,
+      here = q && q.state !== 'dead' && !S.m.lost[id],
+      // those who are wounded have somebody to answer for them
+      talks = id !== 'berg' || (q && q.state === 'ok');
+    S.say('db.name.' + by, { gap: here ? 0.05 : 2.9, stay: 1.1 });
+    if (here) {
+      const line = talks ? (id === 'tinde' && !S.m.lost.rim && S.mem.alive('rim', 'daggry') ? 'db.twenty' : 'db.present.' + by) : sq.q.siv && !S.m.lost.siv ? 'db.still.s' : 'db.still';
+      S.say(line, { gap: 0.35, stay: line.startsWith('db.present') ? 1.0 : undefined });
+    } else if (id === 'lo') {
       yield S.said;
       // a key pressed at the other end, and nothing said
       S.G.ops.radio.want = null;
-      S.note('stille nett');
-      S.say('krok', '...', { gap: 1.8, stay: 1.4 });
+      S.note('silent key');
+      S.key('bram', 1.4, 1.8);
     }
   }
-  if (!S.m.lost.lo) S.say('krok', 'Bra.', { gap: 1 });
+  if (!S.m.lost.lo) S.say('db.good', { gap: 1 });
 }

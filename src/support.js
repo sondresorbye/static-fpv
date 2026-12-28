@@ -5,12 +5,11 @@ import { play, whistle } from './hitsound.js';
 import { droneModel, droneMaterial, paintMaterial } from './drone3d.js';
 import { STD } from './parts.js';
 import { FRAMES } from './quad.js';
-import { num } from './radiotalk.js';
 // Support from command. Earned by hits, called in over the radio.
 export const KINDS = [
-  { id: 'watch', need: 3, name: 'Overvåking' },
-  { id: 'swarm', need: 5, name: 'Dronesverm' },
-  { id: 'arty', need: 8, name: 'Artilleri' },
+  { id: 'watch', need: 3, name: 'Overwatch' },
+  { id: 'swarm', need: 5, name: 'Drone swarm' },
+  { id: 'arty', need: 8, name: 'Artillery' },
 ];
 const CYCLE = 8, // after the last one it starts over
   WATCH = 20,
@@ -18,7 +17,6 @@ const CYCLE = 8, // after the last one it starts over
   SHELLS = 8,
   SPREAD = 11,
   SAFE = 27; // metres from the mark to our own men
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
 export class Support {
   constructor(G) {
     this.G = G;
@@ -72,9 +70,9 @@ export class Support {
     while (s <= this.row) s += CYCLE;
     return { have: clamp(this.row - (s - k.need), 0, k.need), need: k.need };
   }
-  refuse(s) {
+  refuse(id) {
     play(this.G.snd, 'deny');
-    this.G.ops.radio.say('Ledelsen', s, { wait: 0, quiet: true });
+    this.G.ops.radio.say(id, { wait: 0 });
   }
   input(c) {
     const G = this.G,
@@ -151,17 +149,17 @@ export class Support {
   watch() {
     const G = this.G;
     if (!this.stock.watch) return;
-    if (G.uav.live > 0) return this.refuse('Overvåkingen går allerede.');
+    if (G.uav.live > 0) return this.refuse('no.watch');
     this.stock.watch--;
     G.uav.live = WATCH;
-    G.ops.radio.say('Ledelsen', 'Overvåking er på plass. Tjue sekunder.', { wait: 0.1 });
+    G.ops.radio.say('sup.watch', { wait: 0.1 });
   }
   swarm() {
     const G = this.G,
       q = G.q;
     if (!this.stock.swarm) return;
-    if (this.drones.length) return this.refuse('Svermen er ute allerede.');
-    if (!this.target({ p: q.p })) return this.refuse('Ingen mål i nærheten av deg.');
+    if (this.drones.length) return this.refuse('no.swarm');
+    if (!this.target({ p: q.p })) return this.refuse('no.target');
     this.stock.swarm--;
     this.took = { men: 0, veh: 0, n: 0 };
     const f = q.rotate(0, 0, -1, []),
@@ -178,7 +176,7 @@ export class Support {
       return { p, v: [fx * (q.speed + 9), 1.5, fz * (q.speed + 9)], t: 0, wait: 0.7 + i * 0.35, m: this.meshes[i], s, tgt: null, stuck: 0 };
     });
     G.snd.burst(0, 1, 2600, 0.7, 0.35, 'bandpass');
-    G.ops.radio.say('Ledelsen', 'Tre droner følger deg inn.', { wait: 0.1 });
+    G.ops.radio.say('sup.swarm', { wait: 0.1 });
   }
   // The nearest enemy that nobody else in the swarm has, away from our own men.
   target(d) {
@@ -306,8 +304,8 @@ export class Support {
   }
   arty(A) {
     const G = this.G;
-    if (!A.ok) return this.refuse('For nær våre egne. Flytt merket.');
-    if (this.salvo) return this.refuse('Salven er på vei. Vent.');
+    if (!A.ok) return this.refuse('no.close');
+    if (this.salvo) return this.refuse('no.wait');
     this.stock.arty--;
     // men on the run are somewhere else in five seconds
     const e = G.units.enemies().filter((m) => m.goal && Math.hypot(m.x - A.x, m.z - A.z) < 22);
@@ -327,7 +325,7 @@ export class Support {
       }
     }
     this.salvo = { x: A.x, z: A.z, y: G.world.base(A.x, A.z), t: FALL, n: 0, took: { men: 0, veh: 0 } };
-    G.ops.radio.say('Ledelsen', 'Ild på vei. Fem sekunder.', { wait: 0.05 });
+    G.ops.radio.say('sup.arty', { wait: 0.05 });
   }
   shells(dt) {
     const S = this.salvo,
@@ -357,18 +355,21 @@ export class Support {
     }
     if (S.n < SHELLS) return;
     this.salvo = null;
-    this.tell('Salven er inne.', S.took);
+    this.tell('done.arty', S.took);
   }
   tell(a, k) {
-    const s = [k.men ? num(k.men) + (k.men > 1 ? ' soldater' : ' soldat') : '', k.veh ? num(k.veh) + ' kjøretøy' : ''].filter(Boolean).join(' og ');
-    this.G.ops.radio.say('Observatør', a + ' ' + (s ? cap(s) + ' ute.' : 'Ingen treff.'), { wait: 0.7 });
+    const O = this.G.ops,
+      l = [a];
+    if (k.men) l.push(O.down(k.men));
+    if (k.veh) l.push('veh.n' + Math.min(4, k.veh));
+    O.radio.say(l.length > 1 ? l : [a, 'done.none'], { wait: 0.7 });
   }
   update(dt, real) {
     if (this.fresh && (this.fresh.t += real) > 4) this.fresh = null;
     if (this.drones.length) {
       for (const d of this.drones) this.fly(d, dt);
       this.drones = this.drones.filter((d) => !d.gone);
-      if (!this.drones.length) this.tell('Svermen er brukt opp.', this.took);
+      if (!this.drones.length) this.tell('done.swarm', this.took);
     }
     this.shells(dt);
   }

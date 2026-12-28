@@ -1,4 +1,5 @@
-import { Radio, num, LINES } from './radiotalk.js';
+import { Radio } from './radiotalk.js';
+import { pool } from './lines.js';
 import { Support } from './support.js';
 import { Launch } from './launch.js';
 import { CutIn } from './cutin.js';
@@ -10,16 +11,16 @@ const COMBAT = ['forest', 'ruins', 'convoy', 'front'],
   LONG = { forest: 255, ruins: 225, convoy: 1150 }, // metres from the base that count as long range
   WEIGHT = { uaz: 2, truck: 2, crates: 2, gun: 3, ifv: 3, jammer: 3, tank: 4 }; // a vehicle counts as this many hits in a row
 export const BONUS = {
-  first: ['Første treff', 50],
-  two: ['To i samme treff', 50],
-  three: ['Tre i samme treff', 100],
-  four: ['Fire eller flere i samme treff', 200],
-  long: ['Treff på langt hold', 75],
-  inside: ['Treff inne i bygning', 75],
-  dug: ['Granat rett i graven', 75],
-  fast: ['Treff i over 90 km/t', 50],
-  late: ['Stanset rett foran graven', 100],
-  back: ['Svar etter nedskyting', 50],
+  first: ['First hit', 50],
+  two: ['Two in one hit', 50],
+  three: ['Three in one hit', 100],
+  four: ['Four or more in one hit', 200],
+  long: ['Long range hit', 75],
+  inside: ['Hit inside a building', 75],
+  dug: ['Grenade in the trench', 75],
+  fast: ['Hit at over 90 km/h', 50],
+  late: ['Stopped right at the trench', 100],
+  back: ['Hit right after being shot down', 50],
 };
 export const combat = (id, m) => m.ops ?? COMBAT.includes(id);
 // The quick missions use more drones at high tempo, since the next one is always on its way.
@@ -38,7 +39,7 @@ export class Ops {
     b.on('kill', (e) => this.kill(e));
     b.on('ownkill', (e) => {
       this.st.own += e.n;
-      this.note(e.n > 1 ? e.n + ' egne' : '1 egen', true);
+      this.note(e.n + ' of ours', true);
     });
     b.on('lost', (e) => this.gone(e));
     b.on('nearmiss', (e) => {
@@ -110,7 +111,7 @@ export class Ops {
       G.ownLost += r.own;
       G.score -= r.own * 100;
       G.bus.emit('ownkill', { n: r.own });
-      this.radio.say('Observatør', this.radio.pick('own'));
+      this.radio.say(this.radio.pick('own'));
       this.scold = true;
     }
     const who = r.who || [],
@@ -134,7 +135,7 @@ export class Ops {
     s[man ? 'man' : 'veh'][0] += e.n;
     s[man ? 'man' : 'veh'][1] += e.points;
     s.far = Math.max(s.far, own ? e.dist : 0);
-    this.note(man ? e.n + (e.n > 1 ? ' soldater' : ' soldat') : (e.n > 1 ? e.n + ' ' : '') + (e.name || e.what), false, own ? '' : e.how);
+    this.note(man ? e.n + (e.n > 1 ? ' soldiers' : ' soldier') : (e.n > 1 ? e.n + ' ' : '') + (e.name || e.what), false, own ? '' : e.how);
     if (!own) return play(this.G.snd, man ? 'man' : 'vehicle', 0, 0.05);
     s.row += e.n * (WEIGHT[e.what] || 1);
     s.best = Math.max(s.best, s.row);
@@ -147,7 +148,7 @@ export class Ops {
       n = parseInt(s) || 0;
     if (how && n && l && l.how === how && l.n && l.a < 6) {
       l.n += n;
-      l.s = l.n + ' soldater';
+      l.s = l.n + ' soldiers';
       l.a = 0;
       return;
     }
@@ -156,7 +157,7 @@ export class Ops {
       s,
       own,
       how,
-      n: / soldat/.test(s) ? n : 0,
+      n: / soldier/.test(s) ? n : 0,
       a: 0,
       at: String((t / 60) | 0).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'),
     });
@@ -194,9 +195,14 @@ export class Ops {
     veh.length ? play(G.snd, 'vehicle', 0, 0.03) : n > 1 ? play(G.snd, 'multi', n, 0.03) : play(G.snd, 'man', 0, 0.03);
     // several at once, or a vehicle: the picture cuts to the observer drone for a second
     this.full = n > 2 || veh.length > 0;
-    const v = veh[0] && R.pick(LINEOF(veh[0].what)),
-      m = men && R.pick(inside ? 'room' : men === 1 ? 'men1' : men > 2 ? 'group' : 'men', men);
-    if (!this.scold) R.say('Observatør', v && men ? v + ' ' + num(men)[0].toUpperCase() + num(men).slice(1) + ' nede.' : v || m);
+    // what was hit, and what it took: "Tank's burning. Two down."
+    const l = veh[0] ? [R.pick('veh.' + LINEOF(veh[0].what))] : [R.pick(inside ? 'room' : men > 2 ? 'group' : 'hit')];
+    if (men) l.push(this.down(men));
+    else if (Math.random() < 0.35) l.unshift(R.pick('hit'));
+    if (!this.scold) R.say(l);
+  }
+  down(n) {
+    return n > 8 ? 'down.all' : n > 1 ? 'down.n' + n : this.radio.pick('down.one');
   }
   trench(m) {
     let d = 1e9;
@@ -214,8 +220,7 @@ export class Ops {
     const G = this.G,
       s = this.st,
       L = G.lost,
-      R = this.radio,
-      W = 'Observatør';
+      R = this.radio;
     s.lost++;
     if (e.hit) s.hit++;
     else if (!e.hurt && G.frame !== 'bomber') {
@@ -231,12 +236,10 @@ export class Ops {
       if (e.hurt) {
         this.mark = { t: 0 };
         play(G.snd, 'hurt', 0, 0.03);
-        R.say(W, R.pick('hurt', undefined, e.zone));
-      } else if (!e.hit && !e.own) R.say(W, this.missed(L));
+        R.say(R.pick('hurt.' + e.zone));
+      } else if (!e.hit && !e.own) R.say(this.missed(L));
     } else
-      R.say(e.why === 'reset' ? 'Ledelsen' : W, R.pick(e.why) + (this.fast && G.left > 0 && e.why !== 'reset' ? ' ' + R.pick('next') : ''), {
-        wait: 0.12,
-      });
+      R.say([R.pick(e.why), ...(this.fast && G.left > 0 && e.why !== 'reset' ? [R.pick('next')] : [])], { wait: 0.12 });
   }
   // Something solid right above: inside a building.
   roof(p) {
@@ -271,13 +274,9 @@ export class Ops {
       z = p[2] - b.z,
       side = -x * dz + z * dx,
       on = x * dx + z * dz,
-      far = Math.max(1, Math.round(Math.max(Math.abs(side), Math.abs(on)))),
-      n = num(far > 12 ? Math.round(far / 5) * 5 : far) + ' meter ';
-    return R.pick(
-      'miss',
-      undefined,
-      n + (Math.abs(side) > Math.abs(on) ? (side > 0 ? 'til høyre' : 'til venstre') : on > 0 ? 'for langt' : 'for kort'),
-    );
+      far = Math.max(Math.abs(side), Math.abs(on)),
+      n = [2, 3, 5, 10, 20].reduce((b, m) => (Math.abs(m - far) < Math.abs(b - far) ? m : b), 1); // the distances that are recorded
+    return [R.pick('miss'), `off.${Math.abs(side) > Math.abs(on) ? (side > 0 ? 'right' : 'left') : on > 0 ? 'long' : 'short'}.m${n}`];
   }
   // Seconds from the loss until the next drone, and until the mission may end.
   get next() {
@@ -315,4 +314,4 @@ export class Ops {
   }
 }
 const ALIAS = { flatbed: 'truck', pickup: 'truck', mortarpit: 'mortar', mgpost: 'nest' },
-  LINEOF = (t) => (LINES[ALIAS[t] || t] ? ALIAS[t] || t : 'truck');
+  LINEOF = (t) => (pool('veh.' + (ALIAS[t] || t)).length ? ALIAS[t] || t : 'truck');

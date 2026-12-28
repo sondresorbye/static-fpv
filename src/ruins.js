@@ -5,16 +5,16 @@ import { clamp, lerp, rng, noise, sharedNoise } from './util.js';
 // the picture, the jagged edges and the colliders, so what looks open is open.
 // clear: no trees or craters within this radius. r: the ground is levelled here (see FLAT in world.js).
 export const RUINS = {
-  town: { x: -450, z: 900, r: 150, clear: 126, yaw: 0.09, name: 'Ruinbyen' },
-  factory: { x: 470, z: 930, r: 112, clear: 84, yaw: -0.12, name: 'Fabrikken' },
-  farm: { x: 165, z: 1045, r: 52, clear: 40, yaw: 0.35, name: 'Gården' },
-  farm2: { x: -905, z: -15, r: 52, clear: 40, yaw: -0.5, name: 'Vestgården' },
-  farm3: { x: 850, z: -105, r: 52, clear: 40, yaw: 1.2, name: 'Østgården' },
-  petrol: { x: 76, z: 742, r: 36, clear: 27, yaw: -1.62, name: 'Bensinstasjonen' },
-  tower: { x: -655, z: 760, r: 22, clear: 16, yaw: 0.3, name: 'Vanntårnet' },
-  tower2: { x: 800, z: 500, r: 22, clear: 16, yaw: 0.9, name: 'Vanntårn øst' },
+  town: { x: -450, z: 900, r: 150, clear: 126, yaw: 0.09, name: 'Ruined Town' },
+  factory: { x: 470, z: 930, r: 112, clear: 84, yaw: -0.12, name: 'Factory' },
+  farm: { x: 165, z: 1045, r: 52, clear: 40, yaw: 0.35, name: 'Farm' },
+  farm2: { x: -905, z: -15, r: 52, clear: 40, yaw: -0.5, name: 'West Farm' },
+  farm3: { x: 850, z: -105, r: 52, clear: 40, yaw: 1.2, name: 'East Farm' },
+  petrol: { x: 76, z: 742, r: 36, clear: 27, yaw: -1.62, name: 'Gas Station' },
+  tower: { x: -655, z: 760, r: 22, clear: 16, yaw: 0.3, name: 'Water Tower' },
+  tower2: { x: 800, z: 500, r: 22, clear: 16, yaw: 0.9, name: 'East Water Tower' },
 };
-export const VIADUCT = { x: -560, z0: -8, z1: 296, name: 'Viadukten' };
+export const VIADUCT = { x: -560, z0: -8, z1: 296, name: 'Viaduct' };
 export const RUIN_FLATS = Object.values(RUINS);
 export function ruinClear(x, z) {
   for (const s of RUIN_FLATS) if (Math.abs(x - s.x) < s.clear && Math.abs(z - s.z) < s.clear && Math.hypot(x - s.x, z - s.z) < s.clear) return true;
@@ -1722,7 +1722,7 @@ function town(W, mat, out) {
     };
   // 1: long block on the main street, the facade torn open over three floors
   B({
-    name: 'Blokk 1',
+    name: 'Block 1',
     x: 13,
     z: 16.6,
     yaw: P,
@@ -1758,7 +1758,7 @@ function town(W, mat, out) {
     },
   });
   B({
-    name: 'Blokk 2',
+    name: 'Block 2',
     x: -52,
     z: 16.6,
     yaw: P,
@@ -1790,7 +1790,7 @@ function town(W, mat, out) {
     },
   });
   B({
-    name: 'Blokk 3',
+    name: 'Block 3',
     x: 50,
     z: 34,
     yaw: P / 2,
@@ -1829,7 +1829,7 @@ function town(W, mat, out) {
     },
   });
   B({
-    name: 'Blokk 4',
+    name: 'Block 4',
     x: 14,
     z: 57,
     yaw: 0,
@@ -1845,7 +1845,7 @@ function town(W, mat, out) {
     hit: (b) => b.hole(20, 10, 0, 7.5, 6.6, 8.5).hole(-8, 6, -6.6, 2.3, 2.4, 2.2).hole(-14, 11.8, 1, 3, 2, 3),
   });
   B({
-    name: 'Gamlegården',
+    name: 'Old House',
     x: -87,
     z: 19,
     yaw: P,
@@ -1861,7 +1861,7 @@ function town(W, mat, out) {
     hit: (b) => b.hole(-7.5, 8.5, 5, 4.6, 5, 4.4).hole(3.6, 1.4, 6, 1.4, 1.6, 1.4),
   });
   B({
-    name: 'Hjørnegården',
+    name: 'Corner House',
     x: -37,
     z: 49,
     yaw: P / 2,
@@ -1879,7 +1879,7 @@ function town(W, mat, out) {
     hit: (b) => b.hole(8, 10.5, -3, 5, 4.6, 5).hole(-7, 4.4, 6, 1.6, 1.6, 1.6),
   });
   const sch = B({
-    name: 'Skolen',
+    name: 'School',
     x: -63,
     z: -40,
     yaw: 0,
@@ -1915,7 +1915,7 @@ function town(W, mat, out) {
   });
   sch.school = 1;
   B({
-    name: 'Butikkene',
+    name: 'Shops',
     x: 4,
     z: -16,
     yaw: 0,
@@ -1946,7 +1946,7 @@ function town(W, mat, out) {
     ],
   });
   B({
-    name: 'Torghuset',
+    name: 'Market House',
     x: 32,
     z: -25,
     yaw: P / 2,
@@ -1963,7 +1963,7 @@ function town(W, mat, out) {
     hit: (b) => b.hole(3, 7, 6.4, 4.2, 4.4, 4).hole(-9, 1.4, 6, 1.4, 1.5, 1.4),
   });
   B({
-    name: 'Sykehuset',
+    name: 'Hospital',
     x: 8,
     z: -58,
     yaw: 0,
@@ -1995,7 +1995,7 @@ function town(W, mat, out) {
     },
   });
   B({
-    name: 'Østhjørnet',
+    name: 'East Corner',
     x: 101,
     z: -30,
     yaw: -P / 2,
@@ -2016,7 +2016,7 @@ function town(W, mat, out) {
     hit: (b) => b.hole(7, 5, 4, 4.4, 4, 4).hole(-2.4, 1.3, 0, 0.8, 1.4, 1.2, { lit: 0 }),
   });
   B({
-    name: 'Blokk 5',
+    name: 'Block 5',
     x: 85,
     z: 17.6,
     yaw: P,
@@ -2035,7 +2035,7 @@ function town(W, mat, out) {
   for (let i = 0; i < 3; i++)
     out.push(
       hut(W, S, {
-        name: 'Garasje',
+        name: 'Garage',
         x: -74 + i * 8.6,
         z: 50,
         yaw: 0.02 * i,
@@ -2176,7 +2176,7 @@ function bus(b, x, z, yaw) {
 }
 function kultur(W, S) {
   const b = hall(W, S, {
-    name: 'Kulturhuset',
+    name: 'Theater',
     x: 66,
     z: -46,
     yaw: 0,
@@ -2253,7 +2253,7 @@ function factory(W, mat, out) {
     w = 66,
     n = 11;
   const b = hall(W, S, {
-    name: 'Fabrikkhallen',
+    name: 'Factory Hall',
     x: -8,
     z: 2,
     yaw: 0,
@@ -2361,7 +2361,7 @@ function factory(W, mat, out) {
   out.push(b);
   // office wing
   const of = block(W, S, {
-    name: 'Kontoret',
+    name: 'Office',
     x: 54,
     z: 20,
     yaw: P / 2,
@@ -2378,7 +2378,7 @@ function factory(W, mat, out) {
   });
   out.push(of);
   const st = hut(W, S, {
-    name: 'Lageret',
+    name: 'Warehouse',
     x: 30,
     z: 40,
     yaw: 0,
@@ -2584,7 +2584,7 @@ function farm(W, s, seed, out) {
   const g = S.rr(9, 12);
   out.push(
     block(W, S, {
-      name: s.name + ' hus',
+      name: s.name + ' house',
       x: g + 6,
       z: 8,
       yaw: -P2,
@@ -2852,7 +2852,7 @@ export function buildRuins(W) {
       r,
       n: i,
       name: n,
-      label: label || f + '. etasje',
+      label: label || 'floor ' + f,
       door: { x: c[0], y: c[1], z: c[2] },
       path: p.map((v) => b.w(...v)),
     };
@@ -2949,28 +2949,28 @@ const FOOT = [
 
 // Where the soldiers hide: building, storey, floor height, number of men, which path point is the way in, room size, label
 const HIDES = [
-  ['Blokk 1', 4, 9, 2, 1, 0.5],
-  ['Blokk 2', 3, 6, 1, 1, 0.9],
-  ['Blokk 3', 5, 12, 1, 1, 0.7],
-  ['Skolen', 2, 3.3, 2, 1, 1.2],
-  ['Butikkene', 1, 0, 2, 1, 1],
-  ['Kulturhuset', 1, 0.9, 2, 1, 1.4, 'på scenen'],
+  ['Block 1', 4, 9, 2, 1, 0.5],
+  ['Block 2', 3, 6, 1, 1, 0.9],
+  ['Block 3', 5, 12, 1, 1, 0.7],
+  ['School', 2, 3.3, 2, 1, 1.2],
+  ['Shops', 1, 0, 2, 1, 1],
+  ['Theater', 1, 0.9, 2, 1, 1.4, 'on the stage'],
 ];
 const BUS = 1.35;
 // Practice course through the ruins. Each gate: building, point in its own frame, direction in that frame, half size of the frame.
 const COURSE = [
-  ['Ruinbyen', 124, 1.9, 0, 'x', 1.7],
-  ['Ruinbyen', 74 + 5.4 * Math.sin(BUS), 1.8, 2.5 + 5.4 * Math.cos(BUS), BUS, 1.45],
-  ['Butikkene', 2.37, 1.45, 5.55, 'z', 1.35],
-  ['Butikkene', 2.37, 1.4, -5.55, 'z', 1.3],
-  ['Sykehuset', 5, 8.1, 7.05, 'z', 1.6],
-  ['Sykehuset', 22.05, 7.9, 0, 'x', 1.15],
-  ['Kulturhuset', -16.05, 2.12, -5.2, 'x', 1.3],
-  ['Kulturhuset', 0, 1.75, 9.55, 'z', 1.8],
-  ['Blokk 1', 17.4, 1.5, 6.55, 'z', 1.7],
-  ['Blokk 1', 17.4, 1.5, -6.55, 'z', 1.7],
-  ['Blokk 3', -1.72, 4.5, -6.55, 'z', 1.7],
-  ['Blokk 3', -1.72, 4.5, 6.55, 'z', 1.7],
+  ['Ruined Town', 124, 1.9, 0, 'x', 1.7],
+  ['Ruined Town', 74 + 5.4 * Math.sin(BUS), 1.8, 2.5 + 5.4 * Math.cos(BUS), BUS, 1.45],
+  ['Shops', 2.37, 1.45, 5.55, 'z', 1.35],
+  ['Shops', 2.37, 1.4, -5.55, 'z', 1.3],
+  ['Hospital', 5, 8.1, 7.05, 'z', 1.6],
+  ['Hospital', 22.05, 7.9, 0, 'x', 1.15],
+  ['Theater', -16.05, 2.12, -5.2, 'x', 1.3],
+  ['Theater', 0, 1.75, 9.55, 'z', 1.8],
+  ['Block 1', 17.4, 1.5, 6.55, 'z', 1.7],
+  ['Block 1', 17.4, 1.5, -6.55, 'z', 1.7],
+  ['Block 3', -1.72, 4.5, -6.55, 'z', 1.7],
+  ['Block 3', -1.72, 4.5, 6.55, 'z', 1.7],
 ];
 function course(W) {
   const B = new Buf(),

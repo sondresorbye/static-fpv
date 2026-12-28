@@ -1,13 +1,14 @@
-// The pages Tjeneste and Verksted, the status line in the menu and the line after a mission.
+// The pages Service Record and Workshop, the status line in the menu and the line after a mission.
 import { FRAMES } from './quad.js';
 import { PARTS, PAINTS, PROPS, SLOTS, numbers, buildFrame, tidy } from './parts.js';
 import { Career, RANKS, STEPS, AT, GOALS, itemName } from './career.js';
 import { Stage } from './drone3d.js';
 import { store } from './input.js';
+import { SLUG } from './title.js';
 const $ = (s, e = document) => e.querySelector(s),
   $$ = (s, e = document) => [...e.querySelectorAll(s)],
   esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
-  dec = (v, n = 1) => v.toFixed(n).replace('.', ',');
+  dec = (v, n = 1) => v.toFixed(n);
 const CSS = `
 #ui[data-at=service]{background:linear-gradient(90deg,rgba(18,19,14,.96) 0,rgba(18,19,14,.93) 66rem,rgba(18,19,14,.55) 84rem)}
 #ui[data-at=shop]{background:linear-gradient(90deg,rgba(18,19,14,.97) 0,rgba(18,19,14,.94) 35rem,rgba(18,19,14,0) 43rem);pointer-events:none}#ui[data-at=shop] .panel{pointer-events:auto}
@@ -30,10 +31,10 @@ const CSS = `
 @media(max-width:1000px){.sv{grid-template-columns:1fr}#sh-n{display:none}}`;
 const HTML = `
 <section class="panel" id="service" hidden></section>
-<section class="panel" id="shop" hidden><h2>Verksted</h2><div class="tabs" id="sh-t"></div><div id="sh-o"></div><div class="bar" id="sh-b"><button class="go" id="sh-fly">Prøv i fri flyging</button><button id="sh-std">Tilbake til standard</button><button id="sh-back">Ferdig</button></div><div id="sh-n" aria-live="polite"></div></section>`;
+<section class="panel" id="shop" hidden><h2>Workshop</h2><div class="tabs" id="sh-t"></div><div id="sh-o"></div><div class="bar" id="sh-b"><button class="go" id="sh-fly">Try it in free flight</button><button id="sh-std">Back to standard</button><button id="sh-back">Done</button></div><div id="sh-n" aria-live="polite"></div></section>`;
 // the best of the two tempos
 const best = (id) => Math.max(store.get('best.' + id) || 0, store.get('rapport.' + id) || 0);
-const SHORT = { five: '5" freestyle', strike: '5" kamikaze', seven: '7" kamikaze', bomber: 'Granatdrone' };
+const SHORT = { five: '5" freestyle', strike: '5" kamikaze', seven: '7" kamikaze', bomber: 'Grenade drone' };
 
 export class Pages {
   constructor(G, ui) {
@@ -115,13 +116,13 @@ export class Pages {
   status() {
     const c = this.c,
       l = c.level;
-    return `<div class="lv"><b>${RANKS[l - 1]}</b><span style="color:var(--dim)">Nivå ${l}</span><em title="Erfaring mot neste nivå"><i style="width:${(c.part * 100).toFixed(0)}%"></i></em></div>`;
+    return `<div class="lv"><b>${RANKS[l - 1]}</b><span style="color:var(--dim)">Level ${l}</span><em title="Experience toward the next level"><i style="width:${(c.part * 100).toFixed(0)}%"></i></em></div>`;
   }
   menu() {
     const el = $('#m-car');
     if (!el) return;
     const n = this.c.all().some((k) => this.c.unseen(k));
-    el.innerHTML = `${this.status()}<button id="m-sv">Tjeneste</button><button id="m-sh" class="${n ? 'dot' : ''}"${n ? ' title="Nye deler"' : ''}>Verksted</button>`;
+    el.innerHTML = `${this.status()}<button id="m-sv">Service record</button><button id="m-sh" class="${n ? 'dot' : ''}"${n ? ' title="New parts"' : ''}>Workshop</button>`;
     $('#m-sv').onclick = () => this.ui.show('service');
     $('#m-sh').onclick = () => this.open();
   }
@@ -148,8 +149,8 @@ export class Pages {
       left = l < STEPS.length ? STEPS[l] - Math.floor(this.c.r.xp) : 0,
       g = n.got;
     el.innerHTML =
-      `<p>${n.up ? `Du er nå <b>${RANKS[l - 1].toLowerCase()}</b>, nivå ${l}.` : `Erfaring +${n.xp}.`} ${left ? `${left} igjen til nivå ${l + 1}.` : ''}</p>` +
-      (g.length ? `<p>Nytt i verkstedet: ${g.map((k) => esc(itemName(k))).join(', ')}.</p>` : '') +
+      `<p>${n.up ? `You are now <b>${RANKS[l - 1].toLowerCase()}</b>, level ${l}.` : `Experience +${n.xp}.`} ${left ? `${left} to go until level ${l + 1}.` : ''}</p>` +
+      (g.length ? `<p>New in the workshop: ${g.map((k) => esc(itemName(k))).join(', ')}.</p>` : '') +
       '<div class="bar" style="gap:.5rem"></div>';
     const bar = $('.bar', el),
       btn = (t, f) => {
@@ -160,13 +161,13 @@ export class Pages {
       };
     const fits = g.find((k) => k.split('.')[0] !== 'load' || FRAMES[n.frame].payload);
     if (fits)
-      btn('Monter og prøv', () => {
+      btn('Fit it and try', () => {
         const [s, v] = fits.split('.');
         this.c.choose(n.frame, s, v);
         this.open(fits, n.frame, this.G.mid);
       });
-    else btn('Verksted', () => this.open(null, n.frame, this.G.mid));
-    btn('Tjeneste', () => this.ui.show('service'));
+    else btn('Workshop', () => this.open(null, n.frame, this.G.mid));
+    btn('Service record', () => this.ui.show('service'));
   }
 
   // ---- service record ----
@@ -176,8 +177,8 @@ export class Pages {
       l = c.level,
       E = $('#service'),
       t = r.sec | 0,
-      pct = (a, b) => (b ? Math.round((100 * a) / b) + ' %' : 'ingen ennå'),
-      V = { tank: 'Stridsvogner', ifv: 'Panservogner', truck: 'Forsyningsbiler', uaz: 'Terrengbiler', jammer: 'Støysendere', gun: 'Feltkanoner', crates: 'Ammunisjonslagre', nest: 'Maskingeværreir', flatbed: 'Åpne lastebiler', lorry: 'Lastebiler med folk', mortar: 'Bombekastere' },
+      pct = (a, b) => (b ? Math.round((100 * a) / b) + '%' : 'none yet'),
+      V = { tank: 'Tanks', ifv: 'Armored carriers', truck: 'Supply trucks', uaz: 'Jeeps', jammer: 'Jammers', gun: 'Field guns', crates: 'Ammo dumps', nest: 'Machine gun nests', flatbed: 'Flatbed trucks', lorry: 'Troop trucks', mortar: 'Mortars' },
       dl = (a) => `<dl>${a.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`,
       M = this.ui.missions();
     const kinds = Object.entries(r.kinds).map(([k, n]) => [V[k] || k[0].toUpperCase() + k.slice(1), Math.round(n)]);
@@ -185,36 +186,36 @@ export class Pages {
       list = [];
     for (let i = lo; i < lo + 6 && i <= 20; i++) list.push(i);
     E.innerHTML =
-      `<div class="bar" style="justify-content:space-between"><h2>Tjeneste</h2><div class="bar" id="s-end" style="gap:.6rem 1rem">${this.status()}<button id="sv-shop">Verksted</button><button id="sv-back">Tilbake</button></div></div>` +
-      `<div class="sv"><div><h3>Totalt</h3>${dl([
-        ['Oppdrag fullført', `${r.won} av ${r.missions}`],
-        ['Tid i luften', t < 3600 ? `${(t / 60) | 0} min` : `${(t / 3600) | 0} t ${((t % 3600) / 60) | 0} min`],
-        ['Fløyet', dec(r.dist / 1000, r.dist < 1e5 ? 1 : 0) + ' km'],
-        ['Droner sendt', Math.round(r.sent)],
-        ['Droner med hjem', Math.round(r.home)],
-        ['Treffsikkerhet', pct(r.hits, r.attacks)],
-        ['Lengste treff fra start', r.longest ? Math.round(r.longest) + ' m' : 'ingen ennå'],
-        ['Soldater', Math.round(r.men)],
-        ['Mål inne i bygninger', Math.round(r.inside)],
+      `<div class="bar" style="justify-content:space-between"><h2>Service record</h2><div class="bar" id="s-end" style="gap:.6rem 1rem">${this.status()}<button id="sv-shop">Workshop</button><button id="sv-back">Back</button></div></div>` +
+      `<div class="sv"><div><h3>Total</h3>${dl([
+        ['Missions completed', `${r.won} of ${r.missions}`],
+        ['Time in the air', t < 3600 ? `${(t / 60) | 0} min` : `${(t / 3600) | 0} h ${((t % 3600) / 60) | 0} min`],
+        ['Distance flown', dec(r.dist / 1000, r.dist < 1e5 ? 1 : 0) + ' km'],
+        ['Drones sent', Math.round(r.sent)],
+        ['Drones brought home', Math.round(r.home)],
+        ['Accuracy', pct(r.hits, r.attacks)],
+        ['Longest hit from the start', r.longest ? Math.round(r.longest) + ' m' : 'none yet'],
+        ['Soldiers', Math.round(r.men)],
+        ['Targets inside buildings', Math.round(r.inside)],
         ...kinds,
-        ...(r.requests ? [['Forespørsler løst', Math.round(r.requests)]] : []),
-        ...(r.dodged ? [['Skudd og missiler unngått', Math.round(r.dodged)]] : []),
+        ...(r.requests ? [['Requests met', Math.round(r.requests)]] : []),
+        ...(r.dodged ? [['Shots and missiles evaded', Math.round(r.dodged)]] : []),
       ])}</div>` +
-      `<div><h3>${l < 20 ? 'Neste nivåer' : 'Nivåer'}</h3><ol>${list
+      `<div><h3>${l < 20 ? 'Next levels' : 'Levels'}</h3><ol>${list
         .map((i) => `<li class="${i <= l ? 'on' : 'off'}${i === l + 1 ? ' now' : ''}"><span>${i}</span>${esc(RANKS[i - 1])}<em>${esc(cap(itemName(AT[i - 2])))}</em></li>`)
         .join('')}</ol>${
-        l < 20 ? `<p style="font-size:.88rem;margin-top:.4rem">${STEPS[l] - Math.floor(r.xp)} erfaring igjen til nivå ${l + 1}.</p>` : ''
-      }<h3 style="margin-top:.7rem">Beste resultater</h3>${dl([
-        ...M.filter(([id]) => best(id)).map(([id, m]) => [m.name, Math.round(best(id)) + ' poeng']),
-        ...(r.lap ? [['Ruinløypa, runde', dec(r.lap) + ' s']] : []),
-      ]) || ''}${M.some(([id]) => best(id)) || r.lap ? '' : '<p style="font-size:.93rem">Fullfør et oppdrag, så står poengene her.</p>'}</div>` +
-      `<div><h3>Egne mål</h3><ol class="gl">${GOALS.map((g) => {
+        l < 20 ? `<p style="font-size:.88rem;margin-top:.4rem">${STEPS[l] - Math.floor(r.xp)} experience to go until level ${l + 1}.</p>` : ''
+      }<h3 style="margin-top:.7rem">Best results</h3>${dl([
+        ...M.filter(([id]) => best(id)).map(([id, m]) => [m.name, Math.round(best(id)) + ' points']),
+        ...(r.lap ? [['Ruin Run, lap', dec(r.lap) + ' s']] : []),
+      ]) || ''}${M.some(([id]) => best(id)) || r.lap ? '' : '<p style="font-size:.93rem">Complete a mission, and the score is shown here.</p>'}</div>` +
+      `<div><h3>Personal goals</h3><ol class="gl">${GOALS.map((g) => {
         const v = Math.min(g.get(r), g.n),
           ok = v >= g.n;
-        return `<li class="${ok ? 'on' : ''}">${esc(g.text)}<em>${ok ? 'klart' : g.n > 1 ? `${v} av ${g.n}${g.unit || ''}` : ''}</em><small>${esc(cap(itemName(g.gives)))}</small></li>`;
+        return `<li class="${ok ? 'on' : ''}">${esc(g.text)}<em>${ok ? 'done' : g.n > 1 ? `${v} of ${g.n}${g.unit || ''}` : ''}</em><small>${esc(cap(itemName(g.gives)))}</small></li>`;
       }).join('')}</ol></div></div>` +
-      `<div id="s-move"><button id="sv-out">Lagre til fil</button><button id="sv-in">Hent fra fil</button><button id="sv-txt">Som tekst</button><input type="file" id="sv-file" accept=".txt,text/plain" hidden><p id="s-msg" style="flex:1 1 24rem;font-size:.88rem">Alt lagres i nettleseren og følger med når du åpner en ny versjon av spillet i samme Chrome. Det går tapt hvis du sletter nettleserdata. Lagre til fil hvis du skal bytte maskin, nettleser eller profil.</p></div>` +
-      `<div id="s-box" hidden><textarea id="s-txt" spellcheck="false" aria-label="Tjenesten som tekst"></textarea><div class="bar" style="margin-top:.4rem"><button id="s-copy">Kopier</button><button id="s-use">Hent fra teksten</button></div></div>`;
+      `<div id="s-move"><button id="sv-out">Save to file</button><button id="sv-in">Load from file</button><button id="sv-txt">As text</button><input type="file" id="sv-file" accept=".txt,text/plain" hidden><p id="s-msg" style="flex:1 1 24rem;font-size:.88rem">Everything is saved in the browser, and is still there when you open a new version of the game in the same Chrome. It is lost if you clear the browser data. Save to a file before you change computer, browser or profile.</p></div>` +
+      `<div id="s-box" hidden><textarea id="s-txt" spellcheck="false" aria-label="Service record as text"></textarea><div class="bar" style="margin-top:.4rem"><button id="s-copy">Copy</button><button id="s-use">Load from the text</button></div></div>`;
     $('#sv-back').onclick = () => this.back();
     $('#sv-shop').onclick = () => this.open();
     $('#sv-out').onclick = () => {
@@ -222,10 +223,10 @@ export class Pages {
         d = new Date(),
         z = (n) => String(n).padStart(2, '0');
       a.href = URL.createObjectURL(new Blob([c.pack()], { type: 'text/plain' }));
-      a.download = `frontlinje-tjeneste-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.txt`;
+      a.download = `${SLUG}-service-record-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.txt`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      this.say('Filen ligger i nedlastingsmappen. Den inneholder tjeneste, droner, beste resultater, innstillinger og radiokalibrering.');
+      this.say('The file is in your downloads folder. It holds the service record, drones, best results, settings and radio calibration.');
     };
     $('#sv-in').onclick = () => $('#sv-file').click();
     $('#sv-file').onchange = async (e) => {
@@ -249,7 +250,7 @@ export class Pages {
       } catch {
         document.execCommand('copy');
       }
-      this.say('Teksten er kopiert.');
+      this.say('The text is copied.');
     };
     $('#s-txt').onkeydown = (e) => e.code !== 'Escape' && e.stopPropagation(); // F is fullscreen elsewhere
     $('#s-use').onclick = () => this.offer($('#s-txt').value);
@@ -260,13 +261,13 @@ export class Pages {
   // shows what is in the file before anything is replaced
   offer(txt) {
     const o = Career.unpack(txt);
-    if (!o) return this.say('Fant ingen hel tjeneste i filen. Ingenting er endret.');
+    if (!o) return this.say('There is no complete service record in this file. Nothing has changed.');
     const n = o.service;
     let l = 1;
     while (l < STEPS.length && n.xp >= STEPS[l]) l++;
-    this.say(`Filen har nivå ${l} og ${n.missions} oppdrag. Du har nivå ${this.c.level} og ${this.c.r.missions} oppdrag. Alt du har nå blir byttet ut. `);
+    this.say(`The file has level ${l} and ${n.missions} missions. You have level ${this.c.level} and ${this.c.r.missions} missions. Everything you have now will be replaced. `);
     const b = document.createElement('button');
-    b.textContent = 'Bytt til filen';
+    b.textContent = 'Replace with the file';
     b.id = 's-yes';
     b.className = 'go';
     b.onclick = () => {
@@ -310,7 +311,7 @@ export class Pages {
         tell = (v) => {
           const it = k + '.' + v,
             o = opts[v];
-          p.textContent = c.has(it) ? (sw ? o.name : o.d) : `${sw ? o.name : 'Låst'}: ${c.need(it).toLowerCase()}.`;
+          p.textContent = c.has(it) ? (sw ? o.name : o.d) : `${sw ? o.name : 'Locked'}: ${lower(c.need(it))}.`;
         };
       for (const [v, o] of Object.entries(opts)) {
         const it = k + '.' + v,
@@ -323,7 +324,7 @@ export class Pages {
         if (sw) {
           b.setAttribute('aria-label', o.name);
           b.innerHTML = `<i style="background:${sw(o)}"></i>`;
-        } else b.innerHTML = esc(o.name) + (ok ? '' : `<small>${AT.includes(it) ? c.need(it).toLowerCase() : 'eget mål'}</small>`);
+        } else b.innerHTML = esc(o.name) + (ok ? '' : `<small>${AT.includes(it) ? c.need(it).toLowerCase() : 'goal'}</small>`);
         b.onmouseenter = b.onfocus = () => {
           tell(v);
           this.hint(k, v);
@@ -346,10 +347,10 @@ export class Pages {
       box.append(e);
     };
     for (const k of SLOTS) if (k !== 'load' || FRAMES[this.id].payload) row(k, PARTS[k].name, PARTS[k].opts);
-    row('paint', 'Farge', PAINTS, (o) =>
+    row('paint', 'Paint', PAINTS, (o) =>
       o.raw ? 'repeating-linear-gradient(45deg,#2a2b2d 0 3px,#141516 3px 6px)' : `linear-gradient(115deg,${o.c[0]} 0 42%,${o.c[1]} 42% 70%,${o.c[2]} 70%)`,
     );
-    row('blades', 'Propellfarge', PROPS, (o) => o.c);
+    row('blades', 'Prop color', PROPS, (o) => o.c);
     if (this.hot) {
       const b = $(`[data-i="${this.hot}"]`);
       b && setTimeout(() => b.focus(), 0);
@@ -361,7 +362,7 @@ export class Pages {
     this.hint();
   }
   buttons() {
-    $('#sh-fly').textContent = this.again ? 'Fly oppdraget igjen' : 'Prøv i fri flyging';
+    $('#sh-fly').textContent = this.again ? 'Fly the mission again' : 'Try it in free flight';
     $('#sh-std').disabled = !Object.entries(this.sel || {}).some(([, v]) => v !== 'std');
   }
   // The numbers for the drone on the bench, or for the choice under the pointer.
@@ -372,21 +373,21 @@ export class Pages {
       b = numbers(id, {}),
       p = !!FRAMES[id].payload;
     const R = [
-      ['Skyvkraft mot vekt', n.twr, b.twr, dec(n.twr) + ' : 1', 1, 16],
-      ['Toppfart', n.top, b.top, Math.round(n.top) + ' km/t', 0, 220],
-      ['Flytid i 60 km/t', n.time, b.time, dec(n.time) + ' min', 1, 18],
-      ['Gass i hover', n.hover * 100, b.hover * 100, Math.round(n.hover * 100) + ' %', 0, 40],
-      ['Rull til 300 °/s', n.flick, b.flick, Math.round(n.flick) + ' ms', 0, 60],
-      ['Vekt', n.mass * 1000, b.mass * 1000, Math.round(n.mass * 100) * 10 + ' g', 0, 3000],
-      ['Høres på', n.x.hear * 100, b.x.hear * 100, Math.round(n.x.hear * 130) + ' m', 0, 150],
+      ['Thrust to weight', n.twr, b.twr, dec(n.twr) + ' : 1', 1, 16],
+      ['Top speed', n.top, b.top, Math.round(n.top) + ' km/h', 0, 220],
+      ['Flight time at 60 km/h', n.time, b.time, dec(n.time) + ' min', 1, 18],
+      ['Hover throttle', n.hover * 100, b.hover * 100, Math.round(n.hover * 100) + '%', 0, 40],
+      ['Roll to 300°/s', n.flick, b.flick, Math.round(n.flick) + ' ms', 0, 60],
+      ['Weight', n.mass * 1000, b.mass * 1000, Math.round(n.mass * 100) * 10 + ' g', 0, 3000],
+      ['Heard from', n.x.hear * 100, b.x.hear * 100, Math.round(n.x.hear * 130) + ' m', 0, 150],
       ['Signal', 20 + n.x.db, 20, (n.x.db > 0 ? '+' : '') + n.x.db + ' dB', 0, 32],
-      ['Støy fra støysender', n.x.jam * 100, 100, Math.round(n.x.jam * 100) + ' %', 0, 160],
+      ['Noise from jammers', n.x.jam * 100, 100, Math.round(n.x.jam * 100) + '%', 0, 160],
     ];
-    if (p) R.push(['Virker mot soldater', n.x.men * 10, 60, dec(n.x.men) + ' m', 0, 90], ['Mot kjøretøy', n.x.hard * 100, 100, Math.round(n.x.hard * 100) + ' %', 0, 160]);
-    R.push(['Synsfelt', this.fov(n), this.fov(b), this.fov(n) + '°', 0, 170]);
+    if (p) R.push(['Reach against soldiers', n.x.men * 10, 60, dec(n.x.men) + ' m', 0, 90], ['Against vehicles', n.x.hard * 100, 100, Math.round(n.x.hard * 100) + '%', 0, 160]);
+    R.push(['Field of view', this.fov(n), this.fov(b), this.fov(n) + '°', 0, 170]);
     $('#sh-n').innerHTML = R.map(([t, a, o, txt, d, max]) => {
       const q = a / o - 1;
-      return `<div>${t}<b>${txt}${Math.abs(q) > 0.012 && !/dB|%$|°/.test(txt) ? `<small>${q > 0 ? '+' : '−'}${Math.abs(q * 100).toFixed(0)} %</small>` : ''}</b><em><i style="width:${Math.min(100, (100 * a) / max)}%"></i><u style="left:${Math.min(100, (100 * o) / max)}%"></u></em></div>`;
+      return `<div>${t}<b>${txt}${Math.abs(q) > 0.012 && !/dB|%$|°/.test(txt) ? `<small>${q > 0 ? '+' : '−'}${Math.abs(q * 100).toFixed(0)}%</small>` : ''}</b><em><i style="width:${Math.min(100, (100 * a) / max)}%"></i><u style="left:${Math.min(100, (100 * o) / max)}%"></u></em></div>`;
     }).join('');
   }
   fov(n) {
@@ -399,4 +400,5 @@ export class Pages {
     this.stage.draw(dt, this.G.post, W > 1000 ? (36 * rem) / W : 0.4, (n + 20) / innerHeight);
   }
 }
-const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const cap = (s) => s[0].toUpperCase() + s.slice(1),
+  lower = (s) => s[0].toLowerCase() + s.slice(1); // names inside keep their capitals

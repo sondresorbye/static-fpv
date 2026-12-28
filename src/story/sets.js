@@ -472,7 +472,7 @@ export { clamp };
 // An open lorry with benches for men. The bed is at 1.24 m.
 TYPES.lorry = {
   hp: 18,
-  name: 'Lastebil med folk',
+  name: 'Troop truck',
   size: [2.6, 2.3, 7.6],
   pts: 130,
   make(h) {

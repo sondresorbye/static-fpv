@@ -4,7 +4,7 @@ import { roadX } from './world.js';
 import { LANES, nodeZ, curve, bend } from './frontpos.js';
 import './fronttypes.js';
 import { TYPES } from './units.js';
-// The battle in "Frontlinjen": squads on both sides, what they hold, and the line between them. It runs without the player.
+// The battle in "The Front Line": squads on both sides, what they hold, and the line between them. It runs without the player.
 // frontplan.js decides what happens when (requests, phases), this file decides how it goes.
 //
 // f[lane] is the deepest step we hold there (see frontpos.js), the enemy holds the next one. A step changes hands when the

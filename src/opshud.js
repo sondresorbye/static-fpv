@@ -83,10 +83,10 @@ export class OpsHud {
     if (O.fast && !G.m.story) this.state(S, W, H);
     if (obs) {
       const r = O.cut.rect(W, H);
-      this.text('OBSERVATØRDRONE', r.x + 8, r.y + 17, `600 11px ${MONO}`, BONE);
+      this.text('OBSERVER DRONE', r.x + 8, r.y + 17, `600 11px ${MONO}`, BONE);
     }
-    if (A && !G.obsOn) this.ring(A.x, A.z, A.ok ? BONE : RED, A.ok ? 'Slipp for å kalle inn ild' : 'For nær våre egne');
-    if (S.salvo && !S.salvo.n && !G.obsOn && !G.lost) this.ring(S.salvo.x, S.salvo.z, SIG, 'Ild om ' + Math.max(1, Math.ceil(S.salvo.t)) + ' s');
+    if (A && !G.obsOn) this.ring(A.x, A.z, A.ok ? BONE : RED, A.ok ? 'Let go to fire' : 'Too close to our own');
+    if (S.salvo && !S.salvo.n && !G.obsOn && !G.lost) this.ring(S.salvo.x, S.salvo.z, SIG, 'Impact in ' + Math.max(1, Math.ceil(S.salvo.t)) + ' s');
   }
   // Four short strokes. There at once, gone in a quarter of a second.
   hit(M, x, y) {
@@ -158,14 +158,14 @@ export class OpsHud {
         ? q.id === 'watch'
           ? Math.ceil(G.uav.live) + ' s'
           : q.id === 'swarm'
-            ? 'I LUFTA'
-            : 'ILD'
+            ? 'IN THE AIR'
+            : 'FIRING'
         : n
           ? sw && best === q
-            ? 'KLAR, BRYTER'
+            ? 'READY, SWITCH'
             : n > 1
-              ? 'KLAR x2'
-              : 'KLAR'
+              ? 'READY x2'
+              : 'READY'
           : '';
       if (s) this.text(s, x + 219, y, `700 12px ${MONO}`, on ? BLUE : '#ff8a5e', 'right');
       else

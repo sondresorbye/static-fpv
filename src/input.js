@@ -147,7 +147,8 @@ export class Input {
     this.id = id;
     this.std = std;
     this.lost = false;
-    this.cal = store.get('cal.' + id) || presetFor(id, std);
+    // the second name is what older versions called it
+    this.cal = store.get('cal.' + id) || store.get('cal.' + id.replace('(direct USB)', '(USB direkte)').replace('USB radio', 'USB-radio')) || presetFor(id, std);
     this.onfound && this.onfound(id);
   }
   save() {
@@ -155,7 +156,7 @@ export class Input {
   }
   async askHid() {
     // needs a click
-    if (!navigator.hid) throw new Error('Nettleseren mangler WebHID. Bruk Chrome.');
+    if (!navigator.hid) throw new Error('This browser has no WebHID. Use Chrome.');
     const d = await navigator.hid.requestDevice({ filters: [{ vendorId: 0x1209 }, { usagePage: 1, usage: 4 }, { usagePage: 1, usage: 5 }] });
     if (!d.length) return false;
     await this.openHid(d[0]);
@@ -173,7 +174,7 @@ export class Input {
       hidParse(f, e.data, this.axes, this.buttons);
       this._cnt++;
     });
-    this._use('hid', (d.productName || 'USB-radio') + ' (USB direkte)', false);
+    this._use('hid', (d.productName || 'USB radio') + ' (direct USB)', false);
   }
   poll() {
     const now = performance.now();
@@ -283,20 +284,20 @@ export class Wizard {
   }
   static KEYS = ['arm', 'load', 'reset', 'drop', 'reward']; // the optional switches, from step 6
   static STEPS = [
-    ['Beveg stikkene i store sirkler', 'Ta begge helt ut i alle hjørner, et par runder.'],
-    ['Slipp stikkene, gass helt ned', 'Hold dem i ro et øyeblikk.'],
-    ['Gass helt opp', 'Skyv og hold.'],
-    ['Yaw helt til høyre', 'Skyv og hold.'],
-    ['Pitch helt frem', 'Skyv og hold.'],
-    ['Roll helt til høyre', 'Skyv og hold.'],
-    ['Vipp bryteren du vil arme med', 'Fra av til på. Valgfritt: hopper du over, armer dronen seg når gassen er nede.'],
-    ['Vipp bryteren som sikrer lasten', 'Fra sikret til skarp. Valgfritt: hopper du over, blir lasten skarp 40 meter fra basen.'],
-    ['Vipp eller trykk for ny drone', 'Valgfritt. R på tastaturet virker alltid.'],
-    ['Bryter for slipp', 'Trykk kort eller vipp. Slipper én granat hver gang. Valgfritt: E og venstre museknapp virker alltid.'],
-    ['Bryter for støtte', 'Valgfritt. Kaller inn overvåking, dronesverm og artilleri når de er klare. 1, 2 og 3 på tastaturet virker alltid.'],
+    ['Move the sticks in big circles', 'Take both all the way out to every corner, a couple of times around.'],
+    ['Let go of the sticks, throttle all the way down', 'Keep them still for a moment.'],
+    ['Throttle all the way up', 'Push and hold.'],
+    ['Yaw all the way right', 'Push and hold.'],
+    ['Pitch all the way forward', 'Push and hold.'],
+    ['Roll all the way right', 'Push and hold.'],
+    ['Flip the switch you want to arm with', 'From off to on. Optional: if you skip this, the drone arms itself when the throttle is down.'],
+    ['Flip the switch for the payload safety', 'From safe to live. Optional: if you skip this, the payload goes live 40 meters from the base.'],
+    ['Flip or press for a new drone', 'Optional. R on the keyboard always works.'],
+    ['Switch for dropping', 'A short press or a flip. Drops one grenade each time. Optional: E and the left mouse button always work.'],
+    ['Switch for support', 'Optional. Calls in overwatch, drone swarm and artillery when they are ready. 1, 2 and 3 on the keyboard always work.'],
   ];
   get text() {
-    return Wizard.STEPS[this.step] || ['Ferdig', ''];
+    return Wizard.STEPS[this.step] || ['Done', ''];
   }
   get optional() {
     return this.step >= 6;

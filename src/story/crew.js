@@ -1,20 +1,26 @@
-// The people on the radio. Names, how they sound, and who is still alive. See docs/kampanje.md for who they are.
+// The people on the radio. Names, how they sound, and who is still alive. See docs/campaign.md for who they are.
+// The keys are the internal ids, from before the people got their English names. Saved games use them, so they stay. by: the key in
+// SPEAKERS (lines.js), where the name on the screen is and what the recordings are called.
 import { store } from '../input.js';
-// rate and pitch for the speech synthesis, vol for those who whisper. words: characters a second, for how long a line stays.
+import { SPEAKERS } from '../lines.js';
+export { word, Word } from '../lines.js';
+// rate, pitch and vol: for the browser's own voice, when a line is not recorded
 export const CREW = {
-  orre: { name: 'Orre', rate: 1.04, pitch: 0.92 }, // observer. Never raises her voice
-  eik: { name: 'Eik', rate: 1.24, pitch: 1.12 }, // squad leader, young, a little too fast
-  krok: { name: 'Krok', rate: 0.98, pitch: 0.55 }, // mechanic, dry
-  hald: { name: 'Hald', rate: 1.02, pitch: 0.74 }, // command
-  lo: { name: 'Lo', rate: 1.1, pitch: 1.4, vol: 0.5 }, // listener, 19, whispers
-  siv: { name: 'Siv', rate: 1.16, pitch: 1.3 }, // medic
-  myr: { name: 'Myr', rate: 0.94, pitch: 0.42 }, // machine gun
-  berg: { name: 'Berg', rate: 0.92, pitch: 0.62 },
-  rim: { name: 'Rim', rate: 1.2, pitch: 0.95 },
-  tinde: { name: 'Tinde', rate: 1.2, pitch: 0.8 },
-  ask: { name: 'Ask', rate: 1.02, pitch: 1.05 },
-  vik: { name: 'Vik', rate: 1.14, pitch: 1.2 },
+  orre: { by: 'odell', rate: 1.04, pitch: 0.92 }, // observer. Never raises her voice
+  eik: { by: 'tully', rate: 1.24, pitch: 1.12 }, // squad leader, young, a little too fast
+  krok: { by: 'bram', rate: 0.98, pitch: 0.55 }, // mechanic, dry
+  hald: { by: 'hollis', rate: 1.02, pitch: 0.74 }, // command
+  lo: { by: 'joss', rate: 1.1, pitch: 1.4, vol: 0.5 }, // listener, 19, whispers
+  siv: { by: 'sabine', rate: 1.16, pitch: 1.3 }, // medic
+  myr: { by: 'duggan', rate: 0.94, pitch: 0.42 }, // machine gun
+  berg: { by: 'kemp', rate: 0.92, pitch: 0.62 }, // the oldest
+  rim: { by: 'rafferty', rate: 1.2, pitch: 0.95 },
+  tinde: { by: 'pike', rate: 1.2, pitch: 0.8 },
+  ask: { by: 'linden', rate: 1.02, pitch: 1.05 }, // marksman
+  vik: { by: 'vance', rate: 1.14, pitch: 1.2 }, // radio
 };
+export const TONE = {}; // by speaker
+for (const k in CREW) (CREW[k].name = SPEAKERS[CREW[k].by].name), (TONE[CREW[k].by] = CREW[k]);
 export const SQUAD = ['eik', 'lo', 'siv', 'myr', 'berg', 'rim', 'tinde', 'ask', 'vik'];
 const FRESH = () => ({ v: 1, done: {}, lost: {}, facts: {}, at: null, open: false });
 // What the campaign remembers between missions. lost: {name: mission}. facts: small numbers and words from the missions.
@@ -35,7 +41,3 @@ export class Memory {
     return !m || m === before; // somebody lost in this very mission is there again when it is flown again
   }
 }
-const NUM = ['ingen', 'én', 'to', 'tre', 'fire', 'fem', 'seks', 'sju', 'åtte', 'ni', 'ti', 'elleve', 'tolv', 'tretten', 'fjorten', 'femten', 'seksten', 'sytten', 'atten', 'nitten', 'tjue'],
-  TEN = { 20: 'tjue', 30: 'tretti', 40: 'førti', 50: 'femti', 60: 'seksti', 70: 'sytti', 80: 'åtti', 90: 'nitti' };
-export const word = (n) => NUM[n] || (n < 100 ? TEN[n - (n % 10)] + (n % 10 ? NUM[n % 10].replace('én', 'en') : '') : String(n));
-export const Word = (n) => word(n)[0].toUpperCase() + word(n).slice(1);

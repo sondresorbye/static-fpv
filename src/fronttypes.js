@@ -3,7 +3,7 @@ import { Geo, matte, rng } from './util.js';
 import { roadX } from './world.js';
 import { POSTS, LANES, nodeZ } from './frontpos.js';
 import { TYPES } from './units.js';
-// Things that only "Frontlinjen" needs: our own vehicles, the machine-gun post, the mortar, flags, the stretcher and
+// Things that only "The Front Line" needs: our own vehicles, the machine-gun post, the mortar, flags, the stretcher and
 // the sandbags and road block at the positions in no man's land. Game numbers, invented designs.
 const wheels = (g, xs, zs, r, w) => {
   for (const x of xs) for (const z of zs) g.cyl(x, r, z, r, w, '#1d1b19', 12, 'x').cyl(x * 1.02, r, z, r * 0.5, w, '#4b4a40', 8, 'x');
@@ -15,7 +15,7 @@ Object.assign(TYPES, {
   // used until threats.js brings its own nest
   mgpost: {
     hp: 12,
-    name: 'Maskingevær',
+    name: 'Machine gun',
     size: [2.7, 1.1, 2.3],
     pts: 120,
     boom: 0.55,
@@ -37,7 +37,7 @@ Object.assign(TYPES, {
   },
   mortarpit: {
     hp: 12,
-    name: 'Bombekaster',
+    name: 'Mortar',
     size: [3.4, 1.0, 3.4],
     pts: 160,
     boom: 0.95,
@@ -58,7 +58,7 @@ Object.assign(TYPES, {
   // ours: eight wheels, a small turret, and blue panels so the pilots can tell
   ownifv: {
     hp: 58,
-    name: 'Vår panservogn',
+    name: 'Our carrier',
     size: [2.9, 2.5, 7.1],
     pts: 0,
     make(h, t) {
@@ -78,7 +78,7 @@ Object.assign(TYPES, {
   },
   pickup: {
     hp: 12,
-    name: 'Vår pickup',
+    name: 'Our pickup',
     size: [1.95, 1.9, 5.2],
     pts: 0,
     make(h) {
@@ -99,7 +99,7 @@ Object.assign(TYPES, {
   },
 });
 
-// Drawn only while "Frontlinjen" is played.
+// Drawn only while "The Front Line" is played.
 export class Dressing {
   constructor(scene, W) {
     const R = rng(515),

@@ -1,4 +1,5 @@
-// 1. Første tur. Evening, three minutes. The script is in docs/kampanje.md.
+// 1. Last Light. Evening, three minutes. The script is in docs/campaign.md. What people say is in lines.js (ll.).
+// The internal names (tur, jordet, tunet, KVELD) are older than the English text. Saved games use them.
 import { roadX } from '../world.js';
 import { RUINS } from '../ruins.js';
 import { clamp, Geo } from '../util.js';
@@ -22,7 +23,7 @@ function farm(S) {
   const g = boxes(s, [[199, 1040, 0.2, 1.1, 0.5, 0.8, '#5f5b3b'], [199.3, 1040.2, 0.4, 1, 0.45, 0.7, '#6e6140', 0.5], [201, 1038.6, -0.3, 0.9, 0.5, 0.9, '#5f5b3b']]);
   s.mesh(g);
 }
-// Kvern: the petrol station on the hill, in use again
+// Colver: the gas station on the hill, in use again
 function kvern(S) {
   const s = S.stage,
     U = S.U,
@@ -183,14 +184,14 @@ function* fire(S) {
 
 export const TUR = {
   id: 'tur',
-  name: 'Første tur',
-  line: 'En pickup over jordet, og noen som følger etter.',
-  brief: 'Kveld, dag elleve. I natt kjørte atten vogner gjennom linja vår. Ingen vet hvor de er blitt av. Mekanikeren er på vei hjem over jordene med de siste dronene på planet, og han er ikke alene.',
+  name: 'Last Light',
+  line: 'A pickup coming home over the fields, and somebody behind it.',
+  brief: 'Evening, day eleven. Last night eighteen vehicles drove straight through our line, and nobody knows where they went. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.',
   base: { x: 246, z: 1112, yaw: 0 }, // far enough from the yard that the load is live there
   range: 110,
   hit: 0.62,
   grain: 0.75,
-  empty: ['krok', 'Planet er tomt. Gi meg et øyeblikk, jeg har flere i låven.'],
+  empty: 'll.empty',
   start: () => ({ krok: 0, barn: 0, fled: 0 }),
   build(S, id) {
     S.G.base = this.base;
@@ -203,7 +204,7 @@ export const TUR = {
   beats: [
     {
       id: 'jordet',
-      name: 'jordet',
+      name: 'the fields',
       cp: true,
       drones: 8,
       set(S) {
@@ -219,7 +220,7 @@ export const TUR = {
         // his pickup. It does not break: he only gets angry
         const p = (S.pick = U.vehicle('pickup', -206, 1085.5, 1.5));
         p.own = 1;
-        p.damage = () => (S.aside('krok', 'Det der var meg.', 12), false);
+        p.damage = () => (S.aside('ll.wasme', 12), false);
         const lead = (d) => {
           const q = G.q.dead ? null : G.q.p,
             gap = q ? p.x - q[0] : 45;
@@ -237,14 +238,14 @@ export const TUR = {
           s = S.stage,
           W = G.world,
           U = S.U;
-        S.place('Første tur', 'Kveld, dag elleve. Jordene ved Gården.');
+        S.place('Last Light', 'Evening, day eleven. The fields by the farm.');
         S.go(shells(S));
         S.go(hesitate(S));
         S.go(barn(S), true);
         yield 0.35;
-        S.say('orre', 'Terne, bildet er inne. Den er din.');
-        S.say('krok', 'Det er meg i pickupen. Heng på.');
-        S.mark({ u: S.pick, label: 'Krok', own: true });
+        S.say('ll.picture');
+        S.say('ll.pickup');
+        S.mark({ u: S.pick, label: 'Bram', own: true });
         yield 0.75;
         S.ud.want = (d) => {
           // keeps close behind him until the barn
@@ -254,8 +255,8 @@ export const TUR = {
         yield 1.7;
         const gun = S.go(shootAt(S), true);
         yield 0.9;
-        if (S.uaz.alive) S.say('krok', 'Og han bak meg er ikke med oss.', { old: 4 });
-        S.mark({ u: S.uaz, label: 'Terrengbil' }, { u: S.pick, label: '', own: true, side: 1 });
+        if (S.uaz.alive) S.say('ll.notus', { old: 4 });
+        S.mark({ u: S.uaz, label: 'Jeep' }, { u: S.pick, label: '', own: true, side: 1 });
         // the pole comes down between him and you
         const px = -47;
         yield () => (S.uaz.alive ? S.uaz.x : S.pick.x) > px - 5;
@@ -276,9 +277,9 @@ export const TUR = {
           },
         });
         yield 1.4;
-        S.say('krok', 'Der røk strømmen.', { old: 3 });
+        S.say('ll.power', { old: 3 });
         yield () => S.pick.x > 60;
-        S.say('krok', 'Låven er åpen i begge ender. Hold deg i midten.', { old: 3 });
+        S.say('ll.barn', { old: 3 });
         yield () => S.pick.x > 150;
         S.stop(gun);
         return 'tunet';
@@ -286,7 +287,7 @@ export const TUR = {
     },
     {
       id: 'tunet',
-      name: 'tunet',
+      name: 'the yard',
       cp: true,
       drones: 8,
       set(S) {
@@ -304,22 +305,22 @@ export const TUR = {
       *run(S) {
         S.launch = { x: 112, z: 1002, yaw: -1.82, v: 17, h: 5 };
         const gun = S.go(shootAt(S), true);
-        S.mark({ u: S.uaz, label: 'Terrengbil' }, { u: S.pick, label: '', own: true, side: 1 });
+        S.mark({ u: S.uaz, label: 'Jeep' }, { u: S.pick, label: '', own: true, side: 1 });
         // the lorries leave the hill while there is still something to do here
         lorries(S);
         if (S.uaz.alive) {
-          S.say('orre', 'Han går rundt på nordsiden. Ta ham på tunet.', { old: 3 });
+          S.say('ll.around', { old: 3 });
           yield [() => !S.uaz.alive, 16];
           if (S.uaz.alive) {
             S.m.krok = 1;
-            S.say('krok', 'De har truffet bilen. Og hånda mi.');
+            S.say('ll.hand');
             yield [() => !S.uaz.alive, 25];
           }
         }
         if (!S.uaz.alive) {
           yield 0.5;
-          if (S.m.krok) S.say('krok', 'Takk. Den venstre bruker jeg mest til å holde kaffe.');
-          else S.say('krok', 'Åtte droner på planet, og ingen bak meg. Bra dag så langt.');
+          if (S.m.krok) S.say('ll.coffee');
+          else S.say('ll.goodday');
         }
         S.stop(gun);
         return 'veien';
@@ -327,7 +328,7 @@ export const TUR = {
     },
     {
       id: 'veien',
-      name: 'veien',
+      name: 'the road',
       cp: true,
       drones: 8,
       set(S) {
@@ -346,16 +347,16 @@ export const TUR = {
           const z = clamp(l.v.z + 62, 830, 1010);
           return { x: roadX(z) - 4, z, yaw: Math.atan2(roadX(z) - 4 - l.v.x, z - l.v.z), v: 20, h: 6 };
         };
-        S.goal('Stans lastebilene');
+        S.goal('Stop the trucks');
         S.mark(
-          () => near(S, S.l.filter((l) => l.v.alive).map((l) => l.v), 'Lastebil med folk'),
-          { u: S.uaz, label: 'Terrengbil', side: 1 },
+          () => near(S, S.l.filter((l) => l.v.alive).map((l) => l.v), 'Troop truck'),
+          { u: S.uaz, label: 'Jeep', side: 1 },
         );
         S.snd.music('pulse');
         yield S.said;
-        S.say('orre', 'To lastebiler på vei ned fra høyden. Folk på planet. De skal til gården.');
-        S.say('krok', 'Jeg er på gården.');
-        S.say('orre', 'Det er derfor jeg sier det.');
+        S.say('ll.trucks');
+        S.say('ll.atfarm');
+        S.say('ll.why');
         for (const l of S.l) S.go(arrive(S, l), true);
         yield () => !a.v.alive || !b.v.alive || S.k.lit;
         if (S.k.lit) return 'brannen';
@@ -363,13 +364,13 @@ export const TUR = {
         if (l.v.alive && !l.in) {
           turn(S, l);
           yield 0.9;
-          S.say('orre', 'Den andre snur. Ikke la den komme hjem.', { now: 1 });
-          S.goal('Følg den opp bakken');
-          S.say('eik', 'Orre, det er Eik i graven. Stemmer det at det er folk bak oss?');
-          S.say('orre', 'Ja. Færre om litt.');
+          S.say('ll.turning', { now: 1 });
+          S.goal('Follow it up the hill');
+          S.say('ll.behind');
+          S.say('ll.fewer');
           yield S.said;
           yield [() => !l.v.alive || (!G.q.dead && dist(l.v, G.q.p) < 70 && G.flown > 1), 14];
-          if (l.v.alive) S.say('krok', 'De skyter bakover. Vær urolig.', { old: 3 });
+          if (l.v.alive) S.say('ll.outback', { old: 3 });
         }
         // up the hill after it, until it stops for good or is home
         yield [() => !l.v.alive || l.home || S.k.lit, 60];
@@ -380,7 +381,7 @@ export const TUR = {
     },
     {
       id: 'kvern',
-      name: 'Kvern',
+      name: 'Colver',
       cp: true,
       drones: 8,
       set(S) {
@@ -394,13 +395,13 @@ export const TUR = {
         S.marks = [];
         S.snd.music('tense');
         yield S.said;
-        S.say('orre', 'Se opp nå. På toppen.');
+        S.say('ll.lookup');
         yield 1.8;
-        S.say('hald', 'Hva er det jeg ser på?');
-        S.say('orre', 'Bensinstasjonen på Kvern. De fyller fra våre egne tanker.');
-        S.say('hald', 'Da skal det ikke være mer å fylle.');
-        S.mark({ x: TOP[0], y: G.world.height(...TOP) + 5.5, z: TOP[1], label: 'Tankene' }, () => K.nest.alive && { u: K.nest, label: '', side: 1, up: 1.4 });
-        S.goal('Tenn på tankene');
+        S.say('ll.looking');
+        S.say('ll.station');
+        S.say('ll.nothing');
+        S.mark({ x: TOP[0], y: G.world.height(...TOP) + 5.5, z: TOP[1], label: 'Fuel tanks' }, () => K.nest.alive && { u: K.nest, label: '', side: 1, up: 1.4 });
+        S.goal('Set fire to the fuel tanks');
         S.go(leave(S));
         S.go(sideTalk(S));
         yield () => K.lit;
@@ -418,20 +419,20 @@ export const TUR = {
       id: 'tallet',
       *run(S) {
         const G = S.G,
-          n = (S.m.wrecks = wrecks(S)),
+          n = (S.m.wrecks = Math.min(10, wrecks(S))), // recorded up to ten, and there are not more than eight to hit
           y = G.world.height(74, 735);
         S.wait = true;
-        S.say('krok', 'Der kom vannet.');
+        S.say('ll.water');
         S.shot({ len: 24, min: 0.8, fov: 0.5, from: (t) => [-14 + t * 1.5, y + 6 + t * 0.9, 812 - t * 1.1], to: (t) => [70, y + 9 + t * 0.3, 734] });
         yield () => !S.view || S.said();
         yield 1.6;
-        S.say('hald', 'Orre. Tall.');
-        S.say('orre', `${Word(n)} vrak. Jeg telte ${word(CAME)} som kjørte inn i natt.`);
-        S.say('hald', `Så det mangler ${word(CAME - n)}.`);
-        S.say('orre', 'Ja.', { gap: 1 });
-        S.say('krok', 'Eik. Har Lo spist?');
-        S.say('eik', 'Han sover, Krok.', { gap: 0.9 });
-        S.say('eik', 'Det begynner å bli tåke her nede.', { gap: 1.2 });
+        S.say('ll.numbers');
+        S.say(['ll.wrecks.n' + n, 'll.counted']);
+        S.say('ll.missing.n' + (CAME - n));
+        S.say('ll.yes', { gap: 1 });
+        S.say('ll.eaten');
+        S.say('ll.asleep', { gap: 0.9 });
+        S.say('ll.fog', { gap: 1.2 });
         yield () => !S.view || S.said();
         S.over = true;
         yield 99;
@@ -445,11 +446,11 @@ export const TUR = {
   report(S) {
     const n = S.m.wrecks || 0;
     return {
-      text: `Kvern brenner. ${Word(CAME - n)} vogner er fremdeles et sted der ute, og det blir tåke.`,
+      text: `Colver is burning. ${Word(CAME - n)} vehicles are still out there somewhere, and there is fog coming in.`,
       top: [
-        [`${Word(n)} av ${word(CAME)} vogner er vrak`],
-        [S.m.fled ? `${Word(S.m.fled)} rakk å kjøre fra Kvern` : 'Ingen slapp unna fra Kvern', S.m.fled],
-        [S.m.krok ? 'Krok er skadet i hånda' : 'Krok kom hjem uten en skramme', S.m.krok],
+        [`${Word(n)} of ${word(CAME)} vehicles wrecked`],
+        [S.m.fled ? `${Word(S.m.fled)} got away from Colver` : 'Nobody got away from Colver', S.m.fled],
+        [S.m.krok ? 'Bram has a wounded hand' : 'Bram got home without a scratch', S.m.krok],
       ],
     };
   },
@@ -480,11 +481,11 @@ function* hesitate(S) {
   yield 3.5;
   if (G.input.hasRadio) return;
   const K = G.input.keys || {};
-  if (!Object.values(K).some(Boolean)) S.hint('<kbd>W</kbd> <kbd>S</kbd> opp og ned &nbsp; <kbd>↑</kbd> fart &nbsp; <kbd>A</kbd> <kbd>D</kbd> sving', 7);
+  if (!Object.values(K).some(Boolean)) S.hint('<kbd>W</kbd> <kbd>S</kbd> up and down &nbsp; <kbd>↑</kbd> speed &nbsp; <kbd>A</kbd> <kbd>D</kbd> turn', 7);
 }
 // did you follow him through?
 function* barn(S) {
-  const b = S.G.world.ruins['Gården'],
+  const b = S.G.world.ruins['Farm'],
     c = Math.cos(b.yaw),
     n = Math.sin(b.yaw);
   let far = false;
@@ -503,7 +504,7 @@ function* barn(S) {
       if (far && u > 14.5 && u < 24) {
         S.m.barn = 1;
         S.note('barn');
-        S.aside('krok', 'Pent. Den døra har jeg bulket to ganger.', 1);
+        S.aside('ll.door', 1);
         return;
       }
     } else if (Math.abs(u) > 20) far = false;
@@ -569,16 +570,16 @@ function* arrive(S, l) {
   l.in = true;
   if (S.siege) return;
   S.siege = true;
-  S.say('krok', 'De er på tunet. Jeg er i kjelleren. Den har bare én dør.', { now: 1 });
+  S.say('ll.cellar', { now: 1 });
   l.v.off = true;
   const all = S.l.flatMap((l) => l.men);
   for (const a of l.men) if (a.alive) a.off().go(168 + rr(-6, 6), 1060 + rr(-5, 5), 4.4).then(() => (a.idle = (dt, dr) => a.air(dt, dr, 75) || a.fire({ x: HOUSE[0], y: S.G.world.height(...HOUSE) + 1, z: HOUSE[1] }, dt, 0) || (a.m.pose = a.m.s = 'kneel')));
-  S.mark(() => near(S, [...l.men.filter((a) => a.alive).map((a) => a.m), ...(l.v.alive ? [l.v] : [])], 'På tunet'));
-  S.goal('Rydd tunet');
+  S.mark(() => near(S, [...l.men.filter((a) => a.alive).map((a) => a.m), ...(l.v.alive ? [l.v] : [])], 'In the yard'));
+  S.goal('Clear the yard');
   yield [() => l.men.every((a) => !a.alive), 25];
   if (l.men.some((a) => a.alive)) {
     S.m.krok = 1;
-    S.say('krok', 'De kom inn. Jeg har slått igjen luka. Hånda er stygg.');
+    S.say('ll.hatch');
   }
 }
 // a wide turn over the field, back on the road, and home as fast as it goes
@@ -613,7 +614,7 @@ function* leave(S) {
   const K = S.k,
     s = S.stage;
   yield 34;
-  S.say('orre', 'De starter motorene.', { old: 4 });
+  S.say('ll.engines', { old: 4 });
   for (const v of Object.values(K.v)) v.off = false;
   yield 10;
   for (const [id, sp] of [['truck', 11], ['ifv', 8], ['load', 10], ['tank', 7]]) {
@@ -629,7 +630,7 @@ function* leave(S) {
       v.o.visible = false;
       v.x = 5000;
     } });
-    S.say('orre', id === 'truck' ? 'Den første kjører nordover.' : 'Én til kjører.', { old: 4 });
+    S.say(id === 'truck' ? 'll.out' : 'll.another', { old: 4 });
     yield 15;
   }
 }
@@ -637,7 +638,7 @@ function* sideTalk(S) {
   const K = S.k;
   yield S.said;
   yield 0.6;
-  S.say('orre', 'Maskingevær ved skiltet. Det ser veien, ikke baksiden. Kom fra øst om du vil ha det i fred.');
+  S.say('ll.sign');
   yield S.said;
   yield 12;
   let n = 0;
@@ -646,7 +647,7 @@ function* sideTalk(S) {
     if (S.G.lost && S.G.lost !== S.said1) {
       S.said1 = S.G.lost;
       n++;
-      if (!K.lit) S.aside('krok', ['Jeg skriver tall på dem. Den het fire.', 'Bruk den tid du trenger. Jeg har ikke noe annet å gjøre.', 'Det er bare å treffe huset. Jeg har sett det gjort.'][n % 3], 18);
+      if (!K.lit) S.aside(['ll.lost.1', 'll.lost.2', 'll.lost.3'][n % 3], 18);
     }
   }
 }

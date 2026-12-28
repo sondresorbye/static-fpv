@@ -322,7 +322,7 @@ const label = (cap, two) => {
   g.fillText(cap, at[1], 111);
   g.font = '600 25px "SF Mono",Menlo,Consolas,monospace';
   g.fillStyle = '#c9c4b2';
-  g.fillText('22,2 V', at[0], 186);
+  g.fillText('22.2 V', at[0], 186);
   g.fillText('mAh', at[1], 186);
   g.globalAlpha = 0.35; // scratches
   g.strokeStyle = '#1b1c1d';

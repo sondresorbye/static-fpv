@@ -1,12 +1,14 @@
 // The campaign: what a mission is made of, what is remembered, and the pages around it. How to write a mission: NOTES.md.
 // Story runs one mission. A mission is a list of beats, a beat is a generator that says what happens and waits in between:
-//   *run(S) { S.say('orre', 'Bildet er inne.'); yield 2; yield () => truck.gone; S.goal('Ta lastebilen'); ... }
+//   *run(S) { S.say('ll.picture'); yield 2; yield () => truck.gone; S.goal('Stop the truck'); ... }
+// What people say is in lines.js, and is said by id. What stands on the screen is written here.
 // yield number: wait that many seconds. yield () => bool: wait until true. yield [() => bool, 20]: the same, but at most 20 s; the
 // value of the yield is true if it happened and false if the time ran out.
 import * as T from 'three';
 import { clamp } from './util.js';
 import { store } from './input.js';
-import { CREW, Memory } from './story/crew.js';
+import { TONE, Memory } from './story/crew.js';
+import { LINES, SPEAKERS, textOf } from './lines.js';
 import { Stage } from './story/stage.js';
 import { Sky } from './story/sky.js';
 import { StorySound } from './story/sound.js';
@@ -128,43 +130,56 @@ export class Story {
   }
 
   // ---- what people say ----
-  // Lines wait for each other. o.now: cuts in, and what waited is dropped. o.old: not said if it has waited longer than this.
-  say(who, text, o = {}) {
+  // ids: a line in lines.js, or a list of them for one message. Messages wait for each other. o.now: cuts in, and what waited is
+  // dropped. o.old: not said if it has waited longer than this.
+  say(ids, o = {}) {
     if (o.now) this.q.length = 0;
-    const e = { who, text, t: 0, ...o };
-    this.q.push(e);
+    const e = { ids: [].concat(ids), t: 0, ...o };
+    if (e.ids.every((i) => LINES[i])) this.q.push(e);
+    else console.error('no such line: ' + e.ids);
     return e;
+  }
+  // a key pressed at the other end, and nothing said. who: a key in SPEAKERS
+  key(who, sec, gap) {
+    this.q.push({ key: who, t: 0, sec, gap });
   }
   // yield S.said: until everybody has finished talking
   get said() {
     return () => !this.q.length && this.talk <= 0;
   }
   // a line that only makes sense now and then: at most once every few seconds, and never on top of others
-  aside(who, text, gap = 9) {
+  aside(ids, gap = 9) {
     if (this.q.length || this.talk > 0 || this.t - (this.lastAside ?? -99) < gap) return false;
     this.lastAside = this.t;
-    this.say(who, text, { old: 1.5 });
+    this.say(ids, { old: 1.5 });
     return true;
   }
   speak(dt) {
     this.talk -= dt;
     for (const e of this.q) e.t += dt;
     this.q = this.q.filter((e) => !(e.old && e.t > e.old));
-    if (this.talk > 0 || !this.q.length) return;
-    const e = this.q.shift(),
-      p = CREW[e.who] || { name: e.who },
-      d = e.stay || clamp(0.75 + e.text.length / 16.5, 1.3, 5.4);
+    const V = this.G.ops.radio.voice;
+    // the observer finishes her sentence first, unless it is urgent
+    if (this.talk > 0 || !this.q.length || (V.left > 0 && !this.q[0].now)) return;
+    const e = this.q.shift();
+    if (e.key) {
+      this.talk = e.sec + e.gap;
+      return this.G.ops.radio.key(SPEAKERS[e.key].name, e.sec + 1.1);
+    }
+    const by = LINES[e.ids[0]].by,
+      text = textOf(e.ids),
+      d = V.length(e.ids) || e.stay || clamp(0.75 + text.length / 16.5, 1.3, 5.4);
     this.talk = d + (e.gap ?? 0.25);
-    this.G.ops.radio.say(p.name, e.text, { rank: 3, wait: 0, hold: d, stay: d + 1.1, voice: p });
-    this.note(p.name + ': ' + e.text);
+    this.G.ops.radio.say(e.ids, { rank: 3, wait: 0, hold: d, stay: d + 1.1, tone: TONE[by] });
+    this.note(SPEAKERS[by].name + ': ' + text);
   }
-  // The operation layer talks too ("Bom, tre meter til venstre"). Here its voices get the names people have, and wait their turn.
-  cast(who, rank) {
-    if (rank > 2) return who;
-    if (this.hush || this.talk > 0.4 || this.q.length || this.t - this.chat < 4.5) return null;
+  // The operation layer talks too ("Miss. Three meters left."). Here it waits its turn. Returns whether it may speak.
+  cast(rank) {
+    if (rank > 2) return true;
+    if (this.hush || this.talk > 0.4 || this.q.length || this.t - this.chat < 4.5) return false;
     this.chat = this.t;
     this.note('radio');
-    return who === 'Ledelsen' ? 'Hald' : who === 'Observatør' ? 'Orre' : who;
+    return true;
   }
 
   // ---- what the pilot is told on the screen ----
@@ -224,9 +239,9 @@ export class Story {
     return Math.max(this.gapMin, !L.boom ? 0.55 : o.full ? 1.5 : 0.75);
   }
   // Back to the checkpoint. Quick: the picture is gone for a moment, a voice says why, and you are flying.
-  retry(who, text) {
+  retry(line) {
     if (this.again || this.over) return;
-    this.again = { t: 0, who, text };
+    this.again = { t: 0, line };
     this.note('retry');
   }
   rewind() {
@@ -254,7 +269,7 @@ export class Story {
     G.lost = null;
     G.obsOn = false;
     G.spawn();
-    if (a && a.text) this.q.unshift({ who: a.who, text: a.text, t: 0 });
+    if (a && a.line) this.q.unshift({ ids: [a.line], t: 0 });
   }
 
   // ---- pictures from the observer drone ----
@@ -312,7 +327,7 @@ export class Story {
             this.onLost && this.onLost(G.lost);
           }
         }
-        if (G.left <= 0 && G.lost && G.lost.t > 1.6 && !this.wait && !this.next) this.retry(...(this.def.empty || ['krok', 'Tomt. Jeg henter flere.']));
+        if (G.left <= 0 && G.lost && G.lost.t > 1.6 && !this.wait && !this.next) this.retry(this.def.empty || 'any.empty');
         this.pump(dt);
         if (this.next && !this.over) {
           const n = this.next;
@@ -372,7 +387,7 @@ export const story = (def) => ({
     G.story.update(dt);
   },
   from: (G) => G.story.from(),
-  cast: (who, rank) => window.G.story ? window.G.story.cast(who, rank) : who,
+  cast: (rank) => (window.G.story ? window.G.story.cast(rank) : true),
   targets: (G) => G.story.targets(),
   check: (G) => (G.story.over ? 'win' : null),
   close(G) {
@@ -389,12 +404,12 @@ export const STORIES = { tur: story(TUR), daggry: story(DAGGRY) };
 
 // the six, in order. id: the mission. soon: not made yet.
 export const LIST = [
-  { id: 'tur', name: 'Første tur', line: 'En pickup over jordet, og noen som følger etter.' },
-  { id: 'daggry', name: 'Daggry', line: 'De hører dem før de ser dem.' },
-  { id: 'kroner', name: 'Under kronene', line: 'Tre motorsykler gjennom skogen, og én som jakter på deg.', soon: 1 },
-  { id: 'blokk', name: 'Blokk 9', line: 'Laget sitter fast i fjerde etasje.', soon: 1 },
-  { id: 'bro', name: 'Broen', line: 'Stans den første og den siste.', soon: 1 },
-  { id: 'front', name: 'Frontlinjen', line: 'Ti minutter til avløsningen kommer.' },
+  { id: 'tur', name: 'Last Light', line: 'A pickup coming home over the fields, and somebody behind it.' },
+  { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.' },
+  { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', soon: 1 },
+  { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', soon: 1 },
+  { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', soon: 1 },
+  { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.' },
 ];
 const OLD = ['forest', 'ruins', 'convoy'],
   CSS = `
@@ -424,7 +439,7 @@ export class Campaign {
     document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
     $('#hud').insertAdjacentHTML('beforeend', '<div id="h-place"></div><div id="h-hint" hidden></div>');
     const R = $('#p-restart');
-    R.insertAdjacentHTML('beforebegin', '<button id="p-cp" hidden>Fra siste sjekkpunkt</button><button id="p-skip" hidden>Hopp over denne delen</button>');
+    R.insertAdjacentHTML('beforebegin', '<button id="p-cp" hidden>From last checkpoint</button><button id="p-skip" hidden>Skip this part</button>');
     $('#p-cp').onclick = () => {
       G.resume();
       if (G.story) G.story.rewind();
@@ -438,7 +453,7 @@ export class Campaign {
     $('#b-start').insertAdjacentHTML('beforebegin', '<button id="b-cp" hidden></button>');
     $('#b-cp').onclick = () => this.play(this.at.id, true);
     const st = $('[data-set=vol]').closest('label');
-    st.insertAdjacentHTML('afterend', '<label class="f">Musikk<input type="range" min="0" max="100" data-set="music" data-unit=" %"><output></output></label>');
+    st.insertAdjacentHTML('afterend', '<label class="f">Music<input type="range" min="0" max="100" data-set="music" data-unit="%"><output></output></label>');
     G.bus.on('end', (e) => this.end(e.win));
     // for the test: things that count as something happening
     for (const k of ['nearmiss', 'kill', 'spawn', 'hurt', 'dodged']) G.bus.on(k, () => G.story && G.story.note(k));
@@ -526,12 +541,12 @@ export class Campaign {
       n = this.next,
       at = this.at,
       begun = Object.keys(D.done).length || at;
-    const state = (m, i) => (m.soon ? 'Kommer' : D.done[m.id] ? 'Fullført ' + clock(D.done[m.id].t) : m === n ? (at ? 'Underveis' : 'Neste') : this.open(i) ? 'Åpen' : 'Låst');
+    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? 'Done ' + clock(D.done[m.id].t) : m === n ? (at ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
-    box.innerHTML = `<div id="camp"><div class="now"><b>${n.name}</b><span>${at && n.id === at.id ? 'Fra ' + STORIES_NAMES[at.id][at.beat] + '.' : n.id === 'front' ? 'Vi og fienden slåss om stillingene mellom skyttergravene, og alle tre roper om hjelp samtidig. Hold ut til avløsningen kommer.' : STORIES[n.id].brief}</span><button class="go" id="c-go">${begun ? 'Fortsett' : 'Start'}</button></div>
-<ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front ? 'Åpen' : state(m, i)}</em></button></li>`).join('')}</ol>
-<h3>Øvelse</h3><div class="cols" id="c-free"></div>
-<div class="foot"><details><summary>Eldre oppdrag</summary><div class="cols" id="c-old"></div></details>${old ? '<button id="c-open">Åpne alle</button>' : ''}</div></div>`;
+    box.innerHTML = `<div id="camp"><div class="now"><b>${n.name}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-go">${begun ? 'Continue' : 'Start'}</button></div>
+<ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol>
+<h3>Practice</h3><div class="cols" id="c-free"></div>
+<div class="foot"><details><summary>Older missions</summary><div class="cols" id="c-old"></div></details>${old ? '<button id="c-open">Unlock all</button>' : ''}</div></div>`;
     $('#c-go').onclick = () => this.play(n.id, !!at);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
     for (const id of ['free', 'course']) $('#c-free').append(card(id));
@@ -549,8 +564,8 @@ export class Campaign {
     const a = this.at,
       c = $('#b-cp');
     c.hidden = !(a && a.id === id);
-    if (!c.hidden) c.textContent = 'Fra ' + STORIES_NAMES[id][a.beat];
-    $('#b-start').textContent = c.hidden ? 'Start' : 'Fra begynnelsen';
+    if (!c.hidden) c.textContent = 'From ' + STORIES_NAMES[id][a.beat];
+    $('#b-start').textContent = c.hidden ? 'Start' : 'From the beginning';
   }
   paused() {
     const S = this.G.story;
@@ -570,7 +585,7 @@ export class Campaign {
       n = LIST.slice(i + 1).find((m) => !m.soon),
       r = S.def.report ? S.def.report(S) : null;
     this.after = n.id;
-    b.innerHTML = `Neste: ${n.name} <kbd>Enter</kbd>`;
+    b.innerHTML = `Next: ${n.name} <kbd>Enter</kbd>`;
     $('#d-name').textContent = S.def.name;
     if (r) {
       $('#d-why').textContent = r.text;
