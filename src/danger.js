@@ -8,7 +8,7 @@
 // until anybody fires. climb: s up high before the missile. The m.. values are for the missile, the h.. values for the hunter drone.
 export const LEVEL = {
   0.5: { react: 0.75, walk: [1.2, 1.7], lose: 1, find: [2.4, 4], tight: 0.0065, tok: 2, rest: 0.6, hp: 5, spot: 1.1, climb: 5, mturn: 0.85, mslow: 0.6, mgap: 26, hturn: 0.8, hgap: 70 },
-  1: { react: 0.35, walk: [0.75, 1.05], lose: 1.4, find: [1.8, 3], tight: 0.0036, tok: 3, rest: 0, hp: 4, spot: 0.45, climb: 2.5, mturn: 1, mslow: 0.5, mgap: 18, hturn: 1, hgap: 48 },
+  1: { react: 0.35, walk: [0.75, 1.05], lose: 1.47, find: [1.8, 3], tight: 0.0036, tok: 3, rest: 0, hp: 4, spot: 0.45, climb: 2.5, mturn: 1, mslow: 0.5, mgap: 18, hturn: 1, hgap: 48 },
   2: { react: 0.25, walk: [0.6, 0.85], lose: 1.6, find: [1.4, 2.4], tight: 0.0032, tok: 4, rest: 0, hp: 3, spot: 0.4, climb: 1.5, mturn: 1.2, mslow: 0.42, mgap: 12, hturn: 1.15, hgap: 34 },
 };
 LEVEL[0] = { ...LEVEL[1], never: true };

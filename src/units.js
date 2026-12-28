@@ -235,6 +235,7 @@ export class Vehicle {
       }
     }
     if (!this.alive) return;
+    this.flee(dt, drone);
     if (this.path) {
       const p = this.path[this.pi];
       if (!p) {
@@ -248,7 +249,6 @@ export class Vehicle {
         let a = Math.atan2(dx, dz) - this.yaw;
         a = Math.atan2(Math.sin(a), Math.cos(a));
         this.yaw += clamp(a, -0.9 * dt, 0.9 * dt);
-        this.flee(dt, drone);
         let want = this.want * (this.run > 0 ? 1.65 : 1) * (1 - Math.min(0.6, Math.abs(a)));
         for (const u of this.U.vehicles)
           if (u !== this && Math.abs(u.x - this.x) < 16 && Math.abs(u.z - this.z) < 16) {
@@ -335,7 +335,7 @@ export class Vehicle {
       d = Math.hypot(drone.p[0] - this.x, drone.p[2] - this.z);
     if (!T || d > 105 * this.U.eye || !T.clear(this.x, this.y + 2.6, this.z)) return;
     this.run = 4;
-    if (this.d.gun && !this.smoked && d < 85) {
+    if (this.d.gun && this.type !== 'nest' && !this.smoked && d < 85) {
       this.smoked = 1;
       const a = Math.atan2(drone.p[0] - this.x, drone.p[2] - this.z);
       for (let i = 0; i < 16; i++) {
@@ -674,7 +674,7 @@ export class Units {
             m.t = rr(3, 7);
           }
         }
-        pose = m.s === 'charge' || m.s === 'dash' || m.s === 'run' || m.s === 'walk' ? 'run' : m.s === 'aim' && m.pt ? 'point' : m.s;
+        pose = m.s === 'charge' || m.s === 'dash' || m.s === 'run' || m.s === 'walk' ? 'run' : (m.s === 'aim' && m.pt) || (m.s === 'idle' && !m.own && m.point > this.threats?.t) ? 'point' : m.s;
         m.pt = false;
       }
       m.pose = pose;
