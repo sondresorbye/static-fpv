@@ -80,7 +80,7 @@ export class Sound {
     let s = 0;
     for (let i = 0; i < 4; i++) {
       const o = q.om[i],
-        f = Math.max(20, (o / 6.283) * 3 * (1 + i * 0.004)),
+        f = Math.max(20, (o / 6.283) * 3 * (1 + i * 0.004) * (1 + (1 - q.eff[i]) * 0.22 * Math.sin(t * 41 + i))), // a damaged motor whines
         m = this.mo[i];
       m.a.frequency.setTargetAtTime(f, t, 0.012);
       m.b.frequency.setTargetAtTime(f * 2, t, 0.012);
@@ -98,6 +98,7 @@ export class Sound {
   }
   quiet() {
     if (!this.on) return;
+    this.onquiet?.(); // the hunter drone's motors, see threatsnd.js
     const t = this.x.currentTime;
     for (const m of this.mo) m.g.gain.setTargetAtTime(0, t, 0.04);
     for (const k of [this.air, this.prop, this.hiss]) k.g.gain.setTargetAtTime(0, t, 0.05);
@@ -128,10 +129,6 @@ export class Sound {
   }
   shot(dist) {
     this.burst(dist, 1, 3800, 0.13, 0.5, 'bandpass');
-  }
-  // a shot that passes close
-  crack() {
-    this.burst(0, 1, 7500, 0.05, 0.6, 'bandpass');
   }
   crash() {
     this.burst(0, 1, 4200, 0.35, 1.3);

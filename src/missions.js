@@ -50,7 +50,7 @@ export const MISSIONS = {
     base: front(20),
     calm: { x: 20, z: 280, r: 210 },
     brief:
-      'Fienden (røde bånd) løper over ingenmannsland mot vår skyttergrav (blå bånd). Fly rett frem, finn en gruppe og treff midt i den. Dronen går av når du er tett på. Søkedronen melder hvor de er hvert fjerde sekund, så regn med at de har løpt videre. Slipper åtte gjennom, er graven tapt. Ikke treff våre egne.',
+      'Fienden (røde bånd) løper over ingenmannsland mot vår skyttergrav (blå bånd). Fly rett frem, finn en gruppe og treff midt i den. Dronen går av når du er tett på. Søkedronen melder hvor de er hvert fjerde sekund, så regn med at de har løpt videre. Slipper åtte gjennom, er graven tapt. Ikke treff våre egne. To maskingeværreir dekker feltet, og mot slutten kommer et missillag.',
     map: { view: [-360, -110, 760], marks: [{ x: 20, z: 190, r: 75, label: 'De løper herfra' }] },
     setup(G) {
       const { units: U, world: W, R } = G,
@@ -295,7 +295,7 @@ export const MISSIONS = {
     drones: Infinity,
     pick: true,
     base: { ...BASE, yaw: 0 },
-    brief: 'Ingen oppgave. Fly portene øst for basen, tren i betongbygget nordvest for den, eller finn målene i ingenmannsland.',
+    brief: 'Ingen oppgave. Fly portene øst for basen, tren i betongbygget nordvest for den, eller finn målene i ingenmannsland. Trykk L for å øve på å riste av et missil.',
     setup(G) {
       const { units: U, world: W } = G;
       U.vehicle('truck', -30, 610, 0.6, { tag: 'mål' });
@@ -379,7 +379,7 @@ export const MISSIONS = {
         .map((t) => at(t, 'Fremste bil', true));
     },
     brief:
-      'Fire forsyningsbiler og en panservogn kjører sørover på hovedveien. Stopp minst tre av bilene før de når skyttergraven. Tyngre kjøretøy tåler mest forfra og minst bakfra og ovenfra.',
+      'Fire forsyningsbiler og en panservogn kjører sørover på hovedveien. Stopp minst tre av bilene før de når skyttergraven. Tyngre kjøretøy tåler mest forfra og minst bakfra og ovenfra. Panservognen kan skyte missil: bryt hardt når det er nær, eller gå bak noe.',
     setup(G) {
       const { units: U, world: W } = G,
         path = [];
@@ -426,7 +426,7 @@ export const MISSIONS = {
       return v.alive ? [at(v, G.jam.alive ? 'Støysender' : 'Stridsvogn', true)] : [];
     },
     brief:
-      'En støysender i skogbrynet vest for landsbyen ødelegger bilde og kontroll. Terrenget skygger for den, så fly lavt i dalen og kom opp sent. Når den er borte, ta stridsvognen ved landsbyen.',
+      'En støysender i skogbrynet vest for landsbyen ødelegger bilde og kontroll. Terrenget skygger for den, så fly lavt i dalen og kom opp sent. Når den er borte, ta stridsvognen ved landsbyen. Regn med maskingevær, missil og etter hvert en jegerdrone.',
     setup(G) {
       const { units: U, world: W, R } = G,
         j = SITES.jammer;

@@ -290,6 +290,7 @@ export class Vehicle {
       }
     }
     if (this.type === 'jammer' && this.tur) this.tur.rotation.y += dt * 0.4;
+    if (this.crew && !this.crew.alive) return void (this.alive = false); // nobody left at the gun
     if (this.d.gun && drone && drone.active) {
       const dx = drone.p[0] - this.x,
         dy = drone.p[1] - this.y - 2,
@@ -298,21 +299,26 @@ export class Vehicle {
       if (d < this.d.range) {
         let a = Math.atan2(dx, dz) - this.yaw - this.tur.rotation.y;
         a = Math.atan2(Math.sin(a), Math.cos(a));
-        this.tur.rotation.y += clamp(a, -0.7 * dt, 0.7 * dt);
-        this.fire -= dt;
-        if (this.fire < 0 && Math.abs(a) < 0.2 && d < this.d.range * 0.8) {
-          this.fire = (this.burst = (this.burst || 0) + 1) % 7 ? 0.11 : rr(0.8, 2.2);
-          if (this.burst % 7 === 1) this.los = this.U.world.sees(this.x, this.y + 2.6, this.z, ...drone.p);
-          if (this.los)
-            this.U.shoot(
-              this.x + Math.sin(this.yaw + this.tur.rotation.y),
-              this.y + 2.5,
-              this.z + Math.cos(this.yaw + this.tur.rotation.y),
-              drone,
-              d,
-              1.8,
-            );
+        const D = this.d,
+          T = this.U.threats,
+          w = D.rate || 0.7,
+          up = Math.atan2(dy, Math.hypot(dx, dz)),
+          top = D.arc ? D.ty + 0.05 : 2.5, // height of the muzzle
+          b = this.yaw + this.tur.rotation.y;
+        this.tur.rotation.y += clamp(a, -w * dt, w * dt);
+        if (D.arc) {
+          this.tur.rotation.y = clamp(this.tur.rotation.y, -D.arc, D.arc);
+          // the barrel drops while the belt is changed
+          const lift = this.gun && !this.gun.s && this.gun.t > 0.3 ? 0.35 : -clamp(up, -0.1, D.steep);
+          this.tur.rotation.x += (lift - this.tur.rotation.x) * Math.min(1, dt * 7);
         }
+        this.fire -= dt;
+        if (this.fire < 0) {
+          this.fire = 0.25;
+          this.los = T.clear(this.x + Math.sin(b), this.y + top, this.z + Math.cos(b));
+        }
+        if (Math.abs(a) < 0.2 && d < D.range * 0.85 && up < (D.steep || 9))
+          T.engage(this, D.wpn || 'cannon', this.x + Math.sin(b) * 1.3, this.y + top, this.z + Math.cos(b) * 1.3, this.los, dt);
       } else this.tur.rotation.y *= 1 - dt * 0.4;
     }
   }
@@ -354,14 +360,10 @@ export class Units {
     this.fx = fx;
     this.vehicles = [];
     this.men = [];
-    this.hitChance = 1;
     this.range = 130;
+    this.threats = null; // everything that is fired at the drone, see threats.js
     this.soldiers = new Soldiers(scene, world); // drawing and animation, see soldier.js
-    this.onhit = null;
     this.shots = [];
-    this.near = 0; // shots that passed close since the game loop last looked
-    this.va = [0, 0, 0];
-    this.jink = 0;
     this.cross = 1;
   }
   clear() {
@@ -409,41 +411,13 @@ export class Units {
       m.dive = m.lead.dive + rr(-0.3, 0.3);
       m.off = [x - m.lead.x, z - m.lead.z];
     }
+    if (o.nest) m.nest = o.nest; // the gunner in a machine-gun nest
     this.men.push(m);
+    this.threats?.recruit(m);
     return m;
   }
   enemies() {
     return this.men.filter((m) => m.alive && !m.own && !m.gone);
-  }
-  // How hard the drone is to follow: speed helps, turning hard helps, and so does staying close to the ground.
-  track(dt, d) {
-    if (!d.active) return;
-    let s = 0;
-    for (let i = 0; i < 3; i++) {
-      this.va[i] += (d.v[i] - this.va[i]) * Math.min(1, dt * 1.6);
-      s += (d.v[i] - this.va[i]) ** 2;
-    }
-    this.jink = Math.sqrt(s);
-    this.low = clamp((d.p[1] - this.world.height(d.p[0], d.p[2])) / 12, 0.4, 1);
-  }
-  shoot(x, y, z, d, dist, k = 1) {
-    const v = d.v,
-      l = dist || 1,
-      dx = (d.p[0] - x) / l,
-      dy = (d.p[1] - y) / l,
-      dz = (d.p[2] - z) / l,
-      along = v[0] * dx + v[1] * dy + v[2] * dz,
-      perp = Math.sqrt(Math.max(0, v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - along * along)),
-      sp = 0.02 * dist + perp * 0.05 + 0.15,
-      ox = rr(-sp, sp),
-      oy = rr(-sp, sp),
-      oz = rr(-sp, sp);
-    if ((this.sn = !this.sn)) this.fx.tracer(x, y, z, d.p[0] + ox, d.p[1] + oy, d.p[2] + oz);
-    if (ox * ox + oy * oy + oz * oz < 0.8) this.near++;
-    this.shots.push([x, y, z, dist]);
-    const hard = 1 + (perp + 0.35 * Math.hypot(v[0], v[1], v[2]) + 0.8 * this.jink) / 6,
-      p = (0.045 * k * this.hitChance * this.low * Math.pow(40 / Math.max(15, dist), 1.2)) / hard;
-    if (R() < Math.min(0.25, p) && this.onhit) this.onhit();
   }
   fireAt(m, t) {
     const y = m.y + 1.3;
@@ -466,7 +440,6 @@ export class Units {
     this.shots.push([m.x, m.y, m.z]);
   }
   update(dt, drone) {
-    this.track(dt, drone);
     for (const v of this.vehicles) v.update(dt, drone);
     const w = this.world;
     this.crossfire(dt);
@@ -514,7 +487,21 @@ export class Units {
         m.n -= dt;
         if (m.n < 0) {
           m.n = rr(0.4, 0.8);
-          m.sees = d < this.range + 40 && w.sees(m.x, m.y + 1.5, m.z, ...drone.p);
+          m.sees = d < this.range + 40 && this.threats.clear(m.x, m.y + 1.5, m.z);
+        }
+        const T = this.threats;
+        if (m.nest) {
+          // stands behind his gun and turns with it
+          const a = m.nest.yaw + m.nest.tur.rotation.y;
+          m.yaw = a;
+          m.x = m.nest.x - Math.sin(a) * 0.6;
+          m.z = m.nest.z - Math.cos(a) * 0.6;
+          m.pose = 'aim';
+          continue;
+        }
+        if (T && (T.air.busy(m) || (m.shotgun && drone.active && T.shotgun(m, dt)))) {
+          m.pose = 'aim';
+          continue;
         }
         const go = (tx, tz, sp) => {
           const ex = tx - m.x,
@@ -532,12 +519,7 @@ export class Units {
         };
         const aim = () => {
           m.yaw = Math.atan2(dx, dz);
-          m.fire = (m.fire || rr(0.3, 1)) - dt;
-          if (m.fire < 0) {
-            m.burst++;
-            m.fire = m.burst % 4 ? 0.13 : rr(0.6, 1.8);
-            this.shoot(m.x, m.y + 1.45, m.z, drone, d);
-          }
+          m.burst += T.engage(m, 'rifle', m.x + Math.sin(m.yaw) * 0.7, m.y + (m.trench ? 2.05 : 1.45), m.z + Math.cos(m.yaw) * 0.7, m.sees, dt);
         };
         if (m.goal) {
           // running attack
