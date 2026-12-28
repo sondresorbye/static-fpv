@@ -207,13 +207,31 @@ ok('nobody answers: tries again, then says so', r.code === 1 && (r.out.match(/Tr
 // ---- check ----
 await fresh({ tier: 'free', limit: 10000, used: 0, page: 7 });
 r = await run(['check']);
-ok('check, free plan', r.code === 2 && !posts() && /Plan: free .*10,000 left.*2027-01-28/.test(r.out) && /NOT for commercial use/.test(r.out) && /Set "default": all 16 voices are on the account/.test(r.out) && /Set "infinity": 0 of 16/.test(r.out) && /after 2026-12-31/.test(r.out), r.out);
+ok('check, free plan', r.code === 2 && !posts() && /Plan: free .*10,000 left.*2027-01-28/.test(r.out) && /NOT for commercial use/.test(r.out) && /Set "default": all 16 voices are ready to use/.test(r.out) && /Set "infinity": 0 of 16/.test(r.out) && /after 2026-12-31/.test(r.out), r.out);
 console.log(r.out.replace(/^/gm, '      | '));
 r = await run(['check', ...D]);
 ok('check --set default is content', r.code === 0, r.out);
-await fresh({ library: new Set(Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'voice/tool/cast.json'), 'utf8')).speakers).map((s) => s.infinity.id)) });
+const infinity = Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'voice/tool/cast.json'), 'utf8')).speakers).map((s) => s.infinity),
+  library = (without) => new Map(infinity.filter((v) => v.name !== without).map((v) => [v.id, { name: v.name + ' - Somebody' }]));
+await fresh({ shared: library() });
 r = await run(['check']);
-ok('check, paid plan, voices only in the library', r.code === 0 && /Settle it for the plan "starter"/.test(r.out) && /in the library and not proven/.test(r.out), r.out);
+ok('check, paid plan, voices only in the library', r.code === 0 && !posts() && /lists it from Starter up/.test(r.out) && /Florence: in the library, works on a paid plan/.test(r.out) && /Set "infinity": all 16 voices are ready to use, 16 of them from the library/.test(r.out), r.out);
+await fresh({ shared: library(), tier: 'free' });
+r = await run(['check']);
+ok('the library is not for the free plan', r.code === 2 && /Florence: only in the library, not for the free plan/.test(r.out), r.out);
+const last = infinity[Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'voice/tool/cast.json'), 'utf8')).speakers).indexOf('East')].name,
+  west = ['--set', 'infinity', '--go', '--no-group', '--only'];
+await fresh({ shared: library(last) });
+r = await run(['check', '--set', 'infinity']);
+ok('one voice is gone: check says which', r.code === 2 && new RegExp(`East +${last}: NOT FOUND, not in the library either`).test(r.out) && /15 of 16 voices can be used, 1 cannot/.test(r.out), r.out);
+r = await run([...west, 'll.picture']);
+ok('it does not stop a run that does not need it', r.code === 0 && posts() === 1, r.out);
+r = await run([...west, 'll.picture,East', '--max', '9000']);
+ok('but one that does', r.code === 1 && posts() === 1 && new RegExp(`East: ${last}, NOT FOUND`).test(r.out), r.out);
+await fresh({ shared: new Map([[infinity[0].id, { name: infinity[0].name, rate: 2 }]]) });
+r = await run(['check']);
+ok('a voice that costs extra is pointed out', /COSTS 2 TIMES AS MUCH/.test(r.out), r.out);
+ok('nothing is ever added to the account', M.seen.every((s) => s.method === 'GET'));
 
 // ---- the sample scene ----
 await fresh({ tier: 'free', limit: 10000 });
