@@ -59,7 +59,7 @@ class House extends Bld {
   }
   // darker inside than in the other ruins: here most of the windows are boarded up
   ao(...a) {
-    return Math.min(1, Math.max(0.16, (super.ao(...a) - 0.6) * 2.1 + (this.open ? 0.24 : 0.2)));
+    return Math.min(1, Math.max(0.3, (super.ao(...a) - 0.6) * 2.1 + (this.open ? 0.3 : 0.36)));
   }
   finish(mat) {
     this.meshes = [this.sh.mesh(mat), this.dt.mesh(mat, false)];
@@ -409,6 +409,17 @@ class House extends Bld {
     this.heap(2.4, 9.6, 5.2, 3.9, '#8a8274', { ao: 0.95, sx: 1.25 });
     this.heap(-6.5, 10, 3.6, 1.9, '#7d7466', { ao: 0.95, sx: 1.3 });
     this.heap(11.4, 10, 3.8, 2.1, '#857c6e', { ao: 0.95, sx: 1.2 });
+    // broken plates all over it, so that it is a heap of house and not of sand
+    for (let i = 0; i < 150; i++) {
+      const [cx, cz, rad, hh] = [[2.4, 9.6, 5.2, 3.9], [2.4, 9.6, 5.2, 3.9], [-6.5, 10, 3.6, 1.9], [11.4, 10, 3.8, 2.1]][i % 4],
+        a = this.R() * 6.28,
+        k = Math.sqrt(this.R()) * 0.98,
+        x = cx + Math.cos(a) * rad * k * 1.2,
+        z = cz + Math.sin(a) * rad * k,
+        w = this.rr(0.5, 1.9);
+      if (z < 7.4 || (Math.abs(x - 0.9) < 0.9 && i % 3)) continue;
+      this.box(x, Math.max(0, this.gy(x, z)) + hh * (1 - k) + 0.1, z, w, this.rr(0.1, 0.26), w * this.rr(0.5, 0.9), ['#a59f92', '#8f8b81', '#b4ac9b', '#7d7466', '#a9b08e', '#b98f7c'][(this.R() * 6) | 0], { yaw: this.R() * 6, pitch: this.rr(-0.7, 0.7), roll: this.rr(-0.6, 0.6), ao: 0.95 });
+    }
     // wallpaper and furniture that came with it
     for (const [x, z, c] of [[0, 13.4, '#7a4a40'], [6.4, 13, '#8fa6a8'], [-3.4, 12.6, '#b98f7c'], [9, 13.4, '#a9b08e'], [3.6, 14.4, '#8a7253']]) this.box(x, this.gy(x, z) + 0.4, z, 1.5, 0.12, 1.1, c, { yaw: this.R() * 3, pitch: this.rr(-0.5, 0.5), roll: 0.3, ao: 1 });
   }
@@ -540,7 +551,7 @@ export function lowest(st, h, gone) {
       m.position.y = y - 4.9 * t * t;
       m.rotation.z = t * 0.5;
       m.rotation.x = t * 0.25;
-      for (let i = 0; i < 2; i++) puff(st, h, rr(-3, 3), rr(0, 2.4), rr(-7, -2.5), 0.6);
+      for (let i = 0; i < 2; i++) puff(st, h, rr(-3, 3), rr(0, 2.4), rr(-7, -2.5), 0.5, [0.2, 0.18, 0.155]);
       if (t < 0.6) return false;
       m.visible = false;
       heap();

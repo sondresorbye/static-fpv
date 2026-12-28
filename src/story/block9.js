@@ -8,6 +8,7 @@ import { rr, R, pick } from './stage.js';
 import { house, raise, yard, fall, puff, lowest, FH, LAMP } from './block9house.js';
 const DAY = { top: [0.06, 0.13, 0.3], hor: [0.62, 0.5, 0.38], air: [0.42, 0.38, 0.34], sun: [1, 0.8, 0.56], sky: [0.74, 0.84, 1], i: 5.4, h: 1.05, fog: 0.0011, cov: 0.1, cum: 0.5, wisp: 1, cl: [0.35, 0.3], az: -2.0, el: 0.48, wind: 2.4, turb: 0.25, exp: 1.3, sat: 1.02 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
+const INDOOR = [0.17, 0.155, 0.135]; // dust in the shade
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   flat = (a, b) => Math.hypot(a.x - (b.x ?? b[0]), a.z - (b.z ?? b[2])),
   alive = (S) => S.foes.filter((a) => a.alive);
@@ -239,7 +240,7 @@ function press(S, dt) {
   S.onBack && S.onBack();
 }
 // how fast each part goes wrong for every one of them who is on the squad, per second. AGAIN: what is left after somebody was hit
-const RATE = { door: 0.0175, stairs: 0.027, third: 0.017, gun: 0.015, open: 0.0205, cross: 0.02 },
+const RATE = { door: 0.0175, stairs: 0.027, third: 0.017, gun: 0.015, open: 0.025, cross: 0.02 },
   AGAIN = 0.45,
   // the reason, straight to the pilot, and what may help if it goes the same way twice
   // the reason, straight to the pilot, and what may help if it goes the same way twice
@@ -372,8 +373,8 @@ function torches(S) {
     const m = a.m,
       s = Math.sin(m.A ? m.A.yaw : m.yaw),
       c = Math.cos(m.A ? m.A.yaw : m.yaw);
-    g.add(m.x + s * 0.75, m.y + 1.42, m.z + c * 0.75, 0.3, [2.6, 2.5, 2.1], 0.3);
-    for (let i = 1; i < 5; i++) g.add(m.x + s * (0.7 + i * 0.9), m.y + 1.42 - i * 0.1, m.z + c * (0.7 + i * 0.9), 0.3 + i * 0.22, [0.15 / i, 0.145 / i, 0.12 / i], 0.3);
+    g.add(m.x + s * 0.75, m.y + 1.42, m.z + c * 0.75, 0.09, [1.7, 1.6, 1.3], 0.3);
+    for (let i = 1; i < 6; i++) g.add(m.x + s * (0.7 + i * 0.7), m.y + 1.42 - i * 0.1, m.z + c * (0.7 + i * 0.7), 0.16 + i * 0.12, [0.045 / i, 0.043 / i, 0.036 / i], 0.3);
   }
 }
 const squadNear = (S) => (a) => () => {
@@ -423,7 +424,7 @@ function cupboard(S) {
     if (!m) return;
     m.visible = false;
     for (let i = 0; i < 10; i++) S.fx.emit(m.position.x, m.position.y, m.position.z, rr(-2.5, 2.5), rr(0, 2.5), rr(-2.5, 2.5), rr(0.04, 0.12), 0.05, rr(0.5, 1.1), [0.4, 0.3, 0.2], [0.35, 0.27, 0.18], 1, { g: 9, drag: 0.5, wind: 0 });
-    puff(S.stage, h, x, y + 1.3, 1.2, 0.25);
+    puff(S.stage, h, x, y + 1.3, 1.2, 0.25, INDOOR);
     S.snd.snap(...w);
   };
   return q;
@@ -439,6 +440,7 @@ function tank(S, i = 0) {
     }),
     v = S.U.vehicle('tank', P[0][0], P[0][1], 0);
   v.d = { ...v.d, range: 46, steep: 0.62, rate: 0.62 };
+  if (S.ph !== 'cross') v.d.range = 1; // it has other things to look at until they run
   v.keep = 1;
   const D = S.stage.drive(v, P, { sp: 0, want: 0, acc: 1.2, dec: 3, bounce: 0.5 });
   // steel all round the turret and thick in front. The engine is what gives
@@ -960,7 +962,7 @@ export const BLOCK9 = {
         S.say('bl.look');
         S.goal('Look in the yard');
         S.mark(spot(S, 6, 3.5, 21, 'The yard'));
-        T.D.want = 7;
+        T.D.want = (D) => (D.at < 13.2 ? 7 : 0); // it stops at the corner of the yard
         for (let i = 0; i < 4; i++) S.snd.clank(...at(S, 30, 0, 24), 0.7);
         // when the pilot hangs in front of the house and sees it
         const see = () => {
@@ -970,7 +972,7 @@ export const BLOCK9 = {
             d = Math.hypot(c[0] - q.p[0], c[1] - q.p[1], c[2] - q.p[2]),
             v = q.rotate(0, 0, -1, []),
             k = ((c[0] - q.p[0]) * v[0] + (c[2] - q.p[2]) * v[2]) / d;
-          return d > 13 && d < 48 && k > 0.55 && T.D.at > 14;
+          return d > 13 && d < 48 && k > 0.55 && T.D.at > 11;
         };
         yield [see, 13];
         S.say('bl.tank', { now: 1 });
@@ -1075,6 +1077,7 @@ export const BLOCK9 = {
         S.ph = 'end';
         S.contact = null;
         S.wait = true;
+        S.G.threats.quiet = S.G.threats.t + 90;
         S.goal('');
         S.marks = [];
         S.snd.music('dawn');
@@ -1170,7 +1173,7 @@ function sentryGun(S, a) {
     // plaster off the walls where they have to cross
     if (n % 3 === 0) {
       const p = [rr(-9, 6), FH + rr(0.4, 2.4), rr(0, 1) < 0.5 ? -1.5 : 1.5];
-      puff(S.stage, S.h, ...p, 0.16);
+      puff(S.stage, S.h, ...p, 0.16, INDOOR);
     }
   };
 }
@@ -1197,7 +1200,7 @@ function yardGun(S, a) {
 // splinters and dust in the corridor as long as somebody shoots
 function* wear(S) {
   for (;;) {
-    if (S.near > 0 && S.ph === 'door') puff(S.stage, S.h, rr(-16, -14), 3 * FH + rr(0.6, 2.4), 1.2, 0.14);
+    if (S.near > 0 && S.ph === 'door') puff(S.stage, S.h, rr(-16, -14), 3 * FH + rr(0.6, 2.4), 1.2, 0.14, INDOOR);
     yield rr(0.15, 0.5);
   }
 }
@@ -1211,8 +1214,8 @@ function* collapse(S, v) {
   S.note('wall');
   S.hush = true;
   const c = h.w(3, 5.6, 8.2);
-  boom(S, v, c[0], c[1], c[2], 2.6);
-  for (const p of [[-5, 3.4], [9, 8], [2, 11]]) S.G.fx.blast(...h.w(p[0], p[1], 8.4), 1.1);
+  boom(S, v, c[0], c[1], c[2], 1.3);
+  for (const p of [[-5, 3.4], [9, 8], [2, 11]]) S.G.fx.blast(...h.w(p[0], p[1], 8.4), 0.6);
   yield 0.12;
   // from here it is another house
   S.down();
@@ -1220,7 +1223,7 @@ function* collapse(S, v) {
   S.down = raise(S.stage, S.h);
   S.fell = true;
   fall(S.stage, S.h, { land: (c) => R() < 0.3 && S.snd.thunk(...S.h.w(c.x, c.y, c.z)) });
-  for (let i = 0; i < 26; i++) puff(S.stage, S.h, rr(-10, 15), rr(0, 13), rr(7, 9.5), 1.1);
+  for (let i = 0; i < 8; i++) puff(S.stage, S.h, rr(-6, 12), rr(2, 9), rr(8.4, 9.5), 0.8);
   // those who stand on the floors above and below
   for (const [x, z, y] of [[-2.4, 4.6, 0], [3.2, 3.2, 10], [8.4, 4.2, 350]]) foe(S, x, 2, z, y, { lag: 0.8 });
   for (const [x, z, y] of [[-3, 3.6, 0], [1.6, 3, 0], [6.6, 3.4, 340], [9.6, 2.6, 300]]) foe(S, x, 0, z, y, { lag: 0.8 });
@@ -1234,7 +1237,8 @@ function* collapse(S, v) {
   }
   S.G.threats.quiet = S.G.threats.t + 5;
   for (let i = 0; i < 26; i++) {
-    for (let k = 0; k < 3; k++) puff(S.stage, S.h, rr(-10, 15), rr(-0.5, 2.5), rr(8, 14), 1.25);
+    // first along the top, where it lets go. Then the ground takes it
+    for (let k = 0; k < (i < 8 ? 1 : 4); k++) i < 8 ? puff(S.stage, S.h, rr(-9, 14), rr(9, 13), rr(7.4, 8.4), 0.45) : puff(S.stage, S.h, rr(-10, 15), rr(-0.5, 2.5), rr(8, 14), 1.25);
     yield 0.075;
   }
   // and then nothing
@@ -1248,7 +1252,7 @@ function* collapse(S, v) {
 // ---- the crossing ----
 // where they lie, in the shadow of something, seen from where the tank stands. n: what is said when they get there
 const COVER = [
-  { at: [-10.6, 12], s: [1.6, 1.3], hp: 2 },
+  { at: [-10.8, 12.4], s: [2, 2.1], hp: 2 },
   { at: [-3.9, 20], s: [0.7, 3.4], hp: 2, n: 'bl.cover', by: [-1.4, 20.2] },
   { at: [-5.1, 28.4], s: [0.7, 2.4], hp: 2, n: 'bl.cover2', by: [-3.6, 28.6] },
   { at: [-9, 33.8], s: [0.9, 1.3], hp: 2, n: 'bl.cover3', by: [-5.4, 34] },
@@ -1275,7 +1279,7 @@ function down(S, q, now) {
   q.yaw = Math.PI / 3;
   a.idle = () => (a.m.pose = a.m.s = q.i % 3 ? 'kneel' : 'prone');
 }
-const CREEP = 0.95; // metres per second. This is the time they have
+const CREEP = 1.03; // metres per second. This is the time they have
 function* crossing(S) {
   const sq = S.sq,
     h = S.h,
@@ -1284,6 +1288,7 @@ function* crossing(S) {
   S.snd.music('rise');
   const T = { v: S.tank, D: S.tank.driver },
     v = T.v;
+  v.d.range = 46;
   S.launch = () => from(S, -44, 25, 8, 20, 26, 14);
   for (const q of sq.men) q.k = 0;
   S.k = 0;
@@ -1384,7 +1389,7 @@ function* crossing(S) {
       boom(S, v, w[0], w[1], w[2], 1.1);
       S.stage.dust(w[0], w[2], 10, 1);
       hp[S.k]--;
-      S.hold = Math.max(0, S.hold - (hp[S.k] > 0 ? 0.24 : 0.5));
+      S.hold = Math.max(0, S.hold - (hp[S.k] > 0 ? 0.36 : 0.6));
       S.note('cover');
       if (hp[S.k] === 1) S.say('bl.shot', { old: 2 });
       for (const q of sq.men) q.a.T.down = 1;

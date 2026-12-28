@@ -296,7 +296,7 @@ add('hollis', 'Block 9. She has known about the relief for days and has said not
   ['bl.should', 'I should have told you.', 'quiet, no excuses'],
 ]);
 add('joss', 'Block 9. He listens at doors and through walls.', [
-  ['bl.boots', 'Boots on the stairs. Coming up. Four of them.', 'whispers, exact'],
+  ['bl.boots', 'Boots on the stairs. Coming up. A lot of them.', 'whispers, exact'],
   ['bl.quiet', "Shh. There's somebody behind this wall.", 'a breath, cuts everybody off'],
   ['bl.heavy', 'Something heavy outside. The glass is shaking.', 'whispers, afraid'],
   ['bl.above', "They're above us. And below us.", 'half aloud, forgets to whisper'],
