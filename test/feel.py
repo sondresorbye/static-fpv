@@ -94,7 +94,7 @@ BOXES="""window.TB=[];{const o=CanvasRenderingContext2D.prototype.strokeText;Can
 window.boxes=()=>{TB.length=0;G.osd.k=0;G.ops.hud.was='';draw0.call(G,.06);ui.ht=0;ui.tick(.3);const b=TB.slice();
  for(const e of document.querySelectorAll('#h-top,#map,#log p,#h-obs')){const r=e.getBoundingClientRect();if(!r.width)continue;let x0=r.left,x1=r.right;b.push({l:'dom',s:e.id||e.textContent,x0,x1,y0:r.top+2,y1:r.bottom-2})}
  const c=G.ops.cut;if(c.on&&!G.obsOn){const r=c.rect(innerWidth,innerHeight);b.push({l:'inset',s:'inset',x0:r.x,x1:r.x+r.w,y0:r.y,y1:r.y+r.h})}
- const bad=[];b.forEach((p,i)=>b.slice(i+1).forEach(q=>{if(p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1&&!(p.l==='ops'&&q.l==='inset'&&p.s==='OBSERVATØRDRONE')&&!(p.l==='osd'&&q.l==='osd'))bad.push(p.l+':'+p.s+' x '+q.l+':'+q.s)}));
+ const bad=[];b.forEach((p,i)=>b.slice(i+1).forEach(q=>{if(p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1&&!(p.l==='ops'&&q.l==='inset'&&p.s==='OBSERVER DRONE')&&!(p.l==='osd'&&q.l==='osd'))bad.push(p.l+':'+p.s+' x '+q.l+':'+q.s)}));
  for(const p of b)if(p.x0<0||p.x1>innerWidth||p.y0<0||p.y1>innerHeight)bad.push('utenfor '+p.s);return bad};0"""
 LM=['storm','forest','ruins','convoy']
 def layout(p):
@@ -103,12 +103,12 @@ def layout(p):
         for m in LM:
             go(g,m,danger=0,tempo='high')
             r=g.evaluate("""(()=>{const S=G.ops.support,out=new Set();for(let i=0;i<200;i++)st(nb2);
-              const full=()=>{S.stock={watch:2,swarm:1,arty:1};S.row=7;G.ops.log=[];for(const s of ['12 soldater','2 Terrengbil','Ammunisjonslager','14 egne'])G.ops.note(s,0,'');G.ops.radio.say('Ledelsen','Overvåking er på plass. Tjue sekunder.',{wait:0});st();G.ops.radio.say('Observatør','Treff bekreftet. Stridsvognen brenner. Tolv nede.',{wait:0});st()};
+              const full=()=>{S.stock={watch:2,swarm:1,arty:1};S.row=7;G.ops.log=[];for(const s of ['12 soldiers','2 Armored carrier','Machine gun nest','14 of ours'])G.ops.note(s,0,'');G.ops.radio.say('sup.watch',{wait:0});st();G.ops.radio.say(['hit.2','veh.tank.2','down.all'],{wait:0});st()};
               full();boxes().forEach(s=>out.add('fri '+s));G.thr=1;G.q.amps=120;G.osd.k=0;boxes().forEach(s=>out.add('full gass '+s));
               G.input.edge.Digit1=1;G.input.edge.Digit2=1;st();boxes().forEach(s=>out.add('ute '+s));
               if(!G.lost){G.loadLive=true;G.ops.launch.t=9;G.lose('crash')}for(let i=0;i<12;i++)st();boxes().forEach(s=>out.add('tapt '+s));for(let i=0;i<120&&G.lost;i++)st();full();boxes().forEach(s=>out.add('ny '+s));
               G.lost={why:'crash',boom:true,t:.4,p:G.q.p.slice(),dir:[0,0,-1]};G.obs=G.ops.cut.stand(G.lost.p,G.base,false);G.ops.full=true;G.camera(.01);boxes().forEach(s=>out.add('observatør '+s));return [...out]})()""")
-            r2=g.evaluate("(()=>{const n=boxes(),l={};TB.forEach(b=>l[b.l]=(l[b.l]||0)+1);const t=G.ops.hud.text;G.ops.hud.text=function(s,x,y,...a){return t.call(this,s,x,s==='Artilleri'?innerHeight*.93:y,...a)};const o=G.ops.hud.state;G.obsOn=false;G.lost=null;G.ops.hud.state=function(S,W,H){this.text('PRØVE',66,innerHeight*.51,'20px Arial','#fff')};const c=boxes();G.ops.hud.state=o;G.ops.hud.text=t;return {l,c}})()")
+            r2=g.evaluate("(()=>{const n=boxes(),l={};TB.forEach(b=>l[b.l]=(l[b.l]||0)+1);const t=G.ops.hud.text;G.ops.hud.text=function(s,x,y,...a){return t.call(this,s,x,s==='Artillery'?innerHeight*.93:y,...a)};const o=G.ops.hud.state;G.obsOn=false;G.lost=null;G.ops.hud.state=function(S,W,H){this.text('PRØVE',66,innerHeight*.51,'20px Arial','#fff')};const c=boxes();G.ops.hud.state=o;G.ops.hud.text=t;return {l,c}})()")
             ok('  måleren virker',any('PRØVE' in x for x in r2['c']) and r2['l'].get('osd',0)+r2['l'].get('ops',0)>5,r2)
             ok(f'{w}x{h} {m}: ingen tekst over annen',not r,r[:12])
             if m=='convoy':g.screenshot(path=f'{D}layout_{w}.png')
@@ -136,7 +136,7 @@ def support(p):
           o.own=G.ownLost;return o})()""")
         ok('støtte i '+m,len(r['swarm'])>0 and (m in('ruins','forest') or len(r['arty'])>0) and r['own']==0 and sum(r['swarm'])>=len(r['swarm']) and (m in('ruins','forest') or sum(r['arty'])>=.5*sum(1 for x in r.get('mot',[]) if x)) and r['through']<=2,json.dumps(r))
     # artillery next to our own trench is refused
-    go(g,'storm',danger=0);r=g.evaluate("""(()=>{G.input.poll();st();const o=G.units.men.find(m=>m.own&&m.alive),S=G.ops.support;S.stock.arty=1;S.arty({x:o.x+15,z:o.z,ok:S.clear(o.x+15,o.z,27)});return [!!S.salvo,S.stock.arty,G.ops.radio.want.s]})()""");ok('ikke nær egne',not r[0] and r[1]==1,r)
+    go(g,'storm',danger=0);r=g.evaluate("""(()=>{G.input.poll();st();const o=G.units.men.find(m=>m.own&&m.alive),S=G.ops.support;S.stock.arty=1;S.arty({x:o.x+15,z:o.z,ok:S.clear(o.x+15,o.z,27)});return [!!S.salvo,S.stock.arty,G.ops.radio.want.ids.join()]})()""");ok('ikke nær egne',not r[0] and r[1]==1,r)
     # the switch: up picks the heaviest that is ready, artillery fires when it goes back
     r=g.evaluate("""(()=>{const S=G.ops.support;until(()=>!G.lost);G.ops.launch.hold='';G.ops.launch.t=9;G.input.cal={...G.input.cal,reward:{k:'b',i:7,on:1,off:0}};S.stock={watch:1,swarm:1,arty:1};const o=[],hov=()=>{G.q.p=[0,G.world.height(0,320)+9,320];G.q.v=[0,0,0];G.q.w=[0,0,0]};P.buttons[7]=0;st(hov);P.buttons[7]=1;st(hov);st(hov);o.push(!!S.aim);P.buttons[7]=0;st(hov);o.push(!!S.salvo);P.buttons[7]=1;st(hov);o.push(S.drones.length);st(hov);P.buttons[7]=0;st(hov);P.buttons[7]=1;st(hov);o.push(G.uav.live>19);P.buttons[7]=0;st(hov);return o})()""");ok('bryter',r==[True,True,3,True],r)
     b.close()
@@ -168,15 +168,15 @@ def real(p):
     b.close()
 def sound(p):
     b,g=page(p,900,600,init=MOCK+"""
-      window.SPOKE=[];const ss=new EventTarget();Object.assign(ss,{speaking:false,getVoices:()=>[{name:'Daniel',lang:'en-GB'},{name:'Nora',lang:'nb-NO'},{name:'Nora (Forbedret)',lang:'nb-NO'}],cancel(){SPOKE.push('stopp')},speak(u){SPOKE.push(u.text+' ['+u.voice.name+']')}});Object.defineProperty(window,'speechSynthesis',{value:ss,configurable:true});window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};""")
+      window.SPOKE=[];const ss=new EventTarget();Object.assign(ss,{speaking:false,getVoices:()=>[{name:'Nora',lang:'nb-NO'},{name:'Samantha',lang:'en-US'},{name:'Daniel (Enhanced)',lang:'en-GB'},{name:'Zarvox',lang:'en-US'}],cancel(){SPOKE.push('stopp')},speak(u){SPOKE.push(u.text+' ['+u.voice.name+']')}});Object.defineProperty(window,'speechSynthesis',{value:ss,configurable:true});window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};""")
     g.evaluate(SET);g.evaluate(CAM)
     r=g.evaluate("""(async()=>{const S=await window.HS(),o={};for(const k of Object.keys(S)){const X=new OfflineAudioContext(1,44100*.7,44100);S[k](X,X.destination,.01,3);const d=(await X.startRendering()).getChannelData(0);let pk=0,e=0,z=0,end=0;for(let i=0;i<d.length;i++){pk=Math.max(pk,Math.abs(d[i]));e+=d[i]*d[i];if(i&&d[i]*d[i-1]<0)z++}for(let i=d.length-1;i>0;i--)if(Math.abs(d[i])>pk*.03){end=i;break}let at=0;while(Math.abs(d[at])<pk*.5)at++;o[k]={topp:+pk.toFixed(2),ms:Math.round(end/44.1-10),anslag:Math.round(at/44.1-10),rms:+Math.sqrt(e/d.length).toFixed(3),kryss:z}}return o})()""")
     for k,v in r.items():print('  ',k,v)
     ok('lyder',all(v['topp']<1.6 and v['ms']<420 for v in r.values()) and all(r[k]['anslag']<12 for k in ['man','vehicle','hurt']))
     go(g,'storm',danger=0,tempo='high',voice='on')
-    r=g.evaluate("(()=>{SPOKE.length=0;for(let i=0;i<20;i++)st();const l=group(0,250,3);strike(l[0]);for(let i=0;i<9;i++)st();G.ops.radio.say('Observatør','Nyere melding.');for(let i=0;i<60;i++)st();const a=SPOKE.slice();G.set.voice='off';SPOKE.length=0;G.ops.radio.say('Observatør','Stille.');for(let i=0;i<60;i++)st();return [a,SPOKE]})()")
-    ok('radiostemme',r==[['stopp','Nyere melding. [Nora (Forbedret)]'],[]] ,r)
-    r=g.evaluate("(()=>{const R=G.ops.radio,o=[];let same=0;for(const k of ['men1','miss','far','tank']){let l='';for(let i=0;i<60;i++){const s=R.pick(k,k==='men1'?1:undefined,k==='miss'?'to meter til venstre':undefined);if(s===l)same++;l=s;o.includes(s)||o.push(s)}}return [same,o]})()");ok('ingen gjentakelse',r[0]==0,r[1])
+    r=g.evaluate("(()=>{SPOKE.length=0;for(let i=0;i<20;i++)st();const l=group(0,250,3);strike(l[0]);for(let i=0;i<9;i++)st();G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();const a=SPOKE.slice();G.set.voice='off';SPOKE.length=0;G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();return [a,SPOKE]})()")
+    ok('radiostemme',r==[['No effect. [Daniel (Enhanced)]'],[]] ,r)
+    r=g.evaluate("(()=>{const R=G.ops.radio,o=[];let same=0;for(const k of ['hit','down.one','miss','far','veh.tank']){let l='';for(let i=0;i<60;i++){const s=R.pick(k);if(s===l)same++;l=s;o.includes(s)||o.push(s)}}return [same,o]})()");ok('ingen gjentakelse',r[0]==0,r[1])
     b.close()
 def cost(p):
     b,g=page(p,1440,800,init=MOCK);g.evaluate(SET);g.evaluate(CAM)

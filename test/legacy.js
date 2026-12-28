@@ -24,8 +24,8 @@
       missile: { first: 4, when: (G) => G.sq >= 4 },
       hunter: { first: 3, when: (G) => G.sq >= 5 },
     },
-    name: 'Stormen',
-    sub: 'De løper mot skyttergraven vår. Stopp dem.',
+    name: 'The Storm',
+    sub: 'They are running for our trench. Stop them.',
     bomber: true,
     bombers: 6, // machine guns and missiles take some of them
     frame: 'strike',
@@ -35,8 +35,8 @@
     base: front(20),
     calm: { x: 20, z: 280, r: 210 },
     brief:
-      'Fienden (røde bånd) løper over ingenmannsland mot vår skyttergrav (blå bånd). Fly rett frem, finn en gruppe og treff midt i den. Søkedronen melder hvor de er hvert fjerde sekund, så regn med at de har løpt videre. Slipper åtte gjennom, er graven tapt. Ikke treff våre egne. To maskingeværreir dekker feltet, og mot slutten kommer et missillag.',
-    map: { view: [-360, -110, 760], marks: [{ x: 20, z: 190, r: 75, label: 'De løper herfra' }] },
+      'The enemy (red bands) is running across no man\'s land for our trench (blue bands). Fly straight ahead, find a group and hit the middle of it. The search drone reports where they are every four seconds, so they will have moved on. If eight get through, the trench is lost. Do not hit our own.',
+    map: { view: [-360, -110, 760], marks: [{ x: 20, z: 190, r: 75, label: 'They come from here' }] },
     setup(G) {
       const { units: U, world: W, R } = G,
         O = W.ownLine;
@@ -49,8 +49,8 @@
       G.tot = G.waves * 4;
       G.gone = 0;
       G.obj = [
-        ['Stoppet', () => G.all.filter((m) => !m.alive).length + ' av ' + G.tot],
-        ['Kommet gjennom', () => G.all.filter((m) => m.through).length + ' av 8'],
+        ['Stopped', () => G.all.filter((m) => !m.alive).length + ' of ' + G.tot],
+        ['Got through', () => G.all.filter((m) => m.through).length + ' of 8'],
       ];
     },
     tick(G, dt) {
@@ -73,30 +73,30 @@
           G.all.push(m);
         }
         G.sq++;
-        if (G.sq > 1) G.log('Ny gruppe på vei!');
+        if (G.sq > 1) G.log('New group coming.');
       }
       const n = G.all.filter((m) => m.through).length;
       if (n > G.gone) {
         G.gone = n;
-        G.log('En av dem kom gjennom. ' + n + ' av 8.');
+        G.log('One of them got through. ' + n + ' of 8.');
       }
     },
     uav: { x: 20, z: 330, r: 110 },
-    targets: (G) => known(G, 20, 190, 75, 'De løper herfra'),
+    targets: (G) => known(G, 20, 190, 75, 'They come from here'),
     // the one closest to our trench, from what the search drone knows
-    focus: (G, seen) => ({ men: [seen.reduce((a, b) => (b.z > a.z ? b : a))], label: 'Fremst' }),
+    focus: (G, seen) => ({ men: [seen.reduce((a, b) => (b.z > a.z ? b : a))], label: 'In front' }),
     check(G) {
-      if (G.gone >= 8) return 'Åtte soldater kom gjennom til skyttergraven.';
-      if (G.ownLost >= 4) return 'Du traff for mange av våre egne.';
+      if (G.gone >= 8) return 'Eight soldiers reached the trench.';
+      if (G.ownLost >= 4) return 'You hit too many of our own.';
       return G.sq >= G.waves && G.all.every((m) => !m.alive || m.gone) ? 'win' : null;
     },
   };
   // things for the grenade drone to hit, and a pad to go home to
   MISSIONS.supply = {
-    name: 'Granatbanen', frame: 'bomber', drones: 3, ops: true, base: { x: 62, z: 150, yaw: 0 }, calm: { x: 62, z: 150, r: 95 }, range: 115, hit: 0.5, brief: '.',
+    name: 'Grenade Range', frame: 'bomber', drones: 3, ops: true, base: { x: 62, z: 150, yaw: 0 }, calm: { x: 62, z: 150, r: 95 }, range: 115, hit: 0.5, brief: '.',
     setup(G) {
       G.goals = [['mortar', -75, -98], ['crates', -130, -128], ['flatbed', -114, -142], ['flatbed', 196, -100], ['crates', 199, -120], ['mortar', 112, -205], ['flatbed', 30, -118], ['crates', 41, -126]].map(([t, x, z]) => G.units.vehicle(t, x, z, 0.4, { tag: t }));
-      G.obj = [['Mål', () => G.goals.filter((v) => !v.alive).length + ' av 6']];
+      G.obj = [['Targets', () => G.goals.filter((v) => !v.alive).length + ' of 6']];
     },
     targets: (G) => G.goals.filter((v) => v.alive).map((v, i) => ({ x: v.x, y: v.y + 3, z: v.z, label: v.tag, main: !i, u: v })),
     check: (G) => (G.goals.filter((v) => !v.alive).length > 5 ? 'win' : null),

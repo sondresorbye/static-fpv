@@ -113,7 +113,7 @@ export class Voice {
   stop() {
     this.job++;
     clearTimeout(this.tail);
-    if (this.S && this.S.speaking) this.S.cancel();
+    if (this.S && (this.S.speaking || this.S.pending)) this.S.cancel();
     const G = this.G;
     if (this.now.length && this.left) {
       // cut off in the middle of a word, without a click

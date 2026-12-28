@@ -11,6 +11,6 @@ with sync_playwright() as p:
         c=f"shoot({f(a)},{f(t)},{json.dumps(o)})"
         w=g.evaluate(c);n=g.evaluate("(()=>{const l=[];G.scene.traverse(o=>{if(o.isMesh&&o.material===G.world.ruinMat){o.visible=false;l.push(o)}});const r="+c+";l.forEach(o=>o.visible=true);return r})()")
         print(k,'med',w,'uten',n)
-    print(g.evaluate("""(()=>{const w=G.world,o=[];const B=w.ruins['Blokk 1'],n=20000;let t=performance.now(),h=0;for(let i=0;i<n;i++){const p=B.w(Math.random()*46-23,Math.random()*15,Math.random()*13-6.5),v=[1,0,0];h+=w.collide(p,v,.13)>0}o.push('collide '+((performance.now()-t)/n*1000).toFixed(2)+' us');
+    print(g.evaluate("""(()=>{const w=G.world,o=[];const B=w.ruins['Block 1'],n=20000;let t=performance.now(),h=0;for(let i=0;i<n;i++){const p=B.w(Math.random()*46-23,Math.random()*15,Math.random()*13-6.5),v=[1,0,0];h+=w.collide(p,v,.13)>0}o.push('collide '+((performance.now()-t)/n*1000).toFixed(2)+' us');
      t=performance.now();h=0;for(let i=0;i<n;i++){const p=B.w(Math.random()*46-23,1.5+3*(i%5),Math.random()*13-6.5),q=[-450+Math.random()*200-100,20+Math.random()*12,900+Math.random()*200-100];h+=w.sees(...p,...q)}o.push('sees '+((performance.now()-t)/n*1000).toFixed(2)+' us, fri sikt '+(h/n*100).toFixed(1)+' %');return o.join(' | ')})()"""))
     b.close()

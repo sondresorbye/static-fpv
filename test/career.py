@@ -59,7 +59,7 @@ with sync_playwright() as p:
     # ---- reload, and a new version of the file with another name in another folder ----
     g.evaluate("G.career.choose('strike','paint','olive');G.career.choose('strike','batt','light');0");lv=g.evaluate("G.career.level");x=g.evaluate("G.career.r.xp")
     g.reload();g.wait_for_function('window.ready');ok('overlever omlasting',g.evaluate("G.career.r.xp")==x and g.evaluate("G.career.build('strike').paint+G.career.build('strike').batt")=='olivelight')
-    os.makedirs('/tmp/career/ny mappe',exist_ok=True);shutil.copy(ROOT+'/dist/frontlinje-fpv.html','/tmp/career/ny mappe/frontlinje v9.html')
+    os.makedirs('/tmp/career/ny mappe',exist_ok=True);shutil.copy(FILE,'/tmp/career/ny mappe/frontlinje v9.html')
     g.goto('file:///tmp/career/ny%20mappe/frontlinje%20v9.html#test');g.wait_for_function('window.ready');ok('ny fil med annet navn i annen mappe har samme tjeneste',g.evaluate("G.career.r.xp")==x)
     # ---- export and import through the page ----
     g.evaluate("localStorage.setItem('frontlinje.cal.Prøveradio \"1\"',JSON.stringify({done:true,name:'æøå'}));ui.show('service')")
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     ok('kalibrering og beste resultater følger med',g.evaluate("JSON.parse(localStorage.getItem('frontlinje.cal.Prøveradio \"1\"')||'{}').name==='æøå'&&!!localStorage.getItem('frontlinje.rapport.forest')"))
     g.evaluate("ui.show('service')");g.click('#sv-txt');t=g.input_value('#s-txt');g.evaluate("G.draw(.06)");g.screenshot(path='/tmp/career/service_text.png')
     for n,v in [('avkuttet',t[:200]),('endret',t.replace('A','B',3)),('tom',''),('noe helt annet','hei på deg')]:
-        g.fill('#s-txt',v);g.click('#s-use');ok('avviser '+n+' tekst',g.evaluate("!document.querySelector('#s-yes')&&/Ingenting er endret/.test(document.querySelector('#s-msg').textContent)"))
+        g.fill('#s-txt',v);g.click('#s-use');ok('avviser '+n+' tekst',g.evaluate("!document.querySelector('#s-yes')&&/Nothing has changed/.test(document.querySelector('#s-msg').textContent)"))
     g.fill('#s-txt','  '+t.replace('\n','\r\n')+'  ');g.click('#s-use');ok('tåler ekstra linjeskift',g.evaluate("!!document.querySelector('#s-yes')"))
     # ---- damaged data ----
     for n,v in [('ikke JSON','{"xp":12'),('null','null'),('tall','7'),('liste','[1,2]'),('tekst i tallfelt','{"xp":"mye","men":-4,"kinds":5,"per":null,"builds":{"strike":{"motor":"rakett","paint":9},"ufo":{}},"seen":"x","last":{"rows":[1]}}'),('uendelig','{"xp":1e999,"sec":null}'),('prototype','{"xp":50,"builds":{"strike":{"motor":"constructor","paint":"toString"},"__proto__":{"a":1}}}')]:
@@ -82,7 +82,7 @@ with sync_playwright() as p:
     g.evaluate("G.career.wipe();ui.show('menu')");g.focus('#m-sh');g.keyboard.press('Enter');ok('Enter åpner verkstedet',g.evaluate("ui.cur")=='shop')
     g.keyboard.press('ArrowDown');a=g.evaluate("document.activeElement.dataset.i");g.keyboard.press('ArrowRight');c=g.evaluate("document.activeElement.dataset.i");g.keyboard.press('ArrowDown');e=g.evaluate("document.activeElement.dataset.i");ok('piltaster flytter mellom valg og rader',a and c and a!=c and e and e.split('.')[0]!=c.split('.')[0],[a,c,e])
     o=g.evaluate("getComputedStyle(document.activeElement).outlineWidth+' '+getComputedStyle(document.activeElement).outlineStyle");ok('synlig fokus','2px' in o and 'none' not in o,o)
-    g.keyboard.press('ArrowRight');g.keyboard.press('Enter');ok('låst del kan ikke monteres, men forklares',g.evaluate("G.career.build(G.pages.id).prop")=='std' and 'nivå' in g.evaluate("document.activeElement.closest('.sl').querySelector('p').textContent"),g.evaluate("document.activeElement.closest('.sl').querySelector('p').textContent"))
+    g.keyboard.press('ArrowRight');g.keyboard.press('Enter');ok('låst del kan ikke monteres, men forklares',g.evaluate("G.career.build(G.pages.id).prop")=='std' and 'level' in g.evaluate("document.activeElement.closest('.sl').querySelector('p').textContent"),g.evaluate("document.activeElement.closest('.sl').querySelector('p').textContent"))
     g.evaluate("G.career.r.xp=20000;G.pages.shop();0");g.evaluate("document.querySelector('[data-i=\"motor.quick\"]').focus()");g.keyboard.press('Enter');ok('Enter monterer',g.evaluate("G.career.build(G.pages.id).motor==='quick'&&document.activeElement.dataset.i==='motor.quick'"))
     g.keyboard.press('Escape');ok('Esc går tilbake',g.evaluate("ui.cur")=='menu')
     # ---- the load does what it says ----

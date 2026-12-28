@@ -28,14 +28,15 @@ const clips = files.map((f) => {
   sec += d;
   return `<script type="text/voice" data-v="${id}" data-d="${d.toFixed(2)}">${b.toString('base64')}</script>`;
 });
-fs.mkdirSync('dist', { recursive: true });
-for (const f of fs.readdirSync('dist')) if (f.endsWith('.html')) fs.rmSync('dist/' + f); // the name follows the title
+const out = process.env.OUT || 'dist';
+fs.mkdirSync(out, { recursive: true });
+if (out === 'dist') for (const f of fs.readdirSync(out)) if (f.endsWith('.html')) fs.rmSync(`${out}/${f}`); // the name follows the title
 fs.writeFileSync(
-  `dist/${SLUG}.html`,
+  `${out}/${SLUG}.html`,
   fs
     .readFileSync('src/index.html', 'utf8')
     .replaceAll('{{TITLE}}', TITLE)
     .replace('<!--VOICE-->', () => clips.join('\n'))
     .replace('/*BUNDLE*/', () => js),
 );
-console.log(`dist/${SLUG}.html: ${(js.length / 1024) | 0} kB code, ${clips.filter(Boolean).length} of ${Object.keys(LINES).length} lines recorded (${sec.toFixed(0)} s, ${(size / 1024) | 0} kB)`);
+console.log(`${out}/${SLUG}.html: ${(js.length / 1024) | 0} kB code, ${clips.filter(Boolean).length} of ${Object.keys(LINES).length} lines recorded (${sec.toFixed(0)} s, ${(size / 1024) | 0} kB)`);
