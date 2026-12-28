@@ -1,10 +1,17 @@
 import { clamp } from './util.js';
 import { WOODS, S, HALF, roadX } from './world.js';
 import { FADE } from './uav.js';
+import { C, FONT } from './brand.js';
 import * as T from 'three';
-const RED = '#ff5a3c',
-  BLUE = '#5aa2ff',
-  BONE = '#f1ecdd';
+const RED = C.foe,
+  BLUE = C.own,
+  EDGE = 'rgba(10,9,14,.85)',
+  LABEL = `700 13px ${FONT.body}`,
+  // Where a label may stand, the best first: over the mark (the man under it stays in view), under it, beside it, then further
+  // and further away. [times half its own width, across, down to the line of the text]
+  SLOTS = [[0, 0, -22], [0, 0, 32], [1, 20, 5], [-1, -20, 5]];
+for (let i = 1; i < 16; i++) SLOTS.push([0, 0, -22 - 18 * i], [0, 0, 32 + 18 * i]);
+for (let i = 0; i < 16; i++) for (const k of [1, -1, 2, -2]) SLOTS.push([k, k * 24, -13 - 18 * i], [k, k * 24, 23 + 18 * i]);
 // Target markers over the video, and a map that turns with the drone.
 export class Nav {
   constructor(G, main, map) {
@@ -13,6 +20,10 @@ export class Nav {
     this.m = map;
     this.v = new T.Vector3();
     this.k = 0;
+    this.lab = []; // labels written in this picture
+    this.held = {}; // the place each of them had
+    this.dt = 0;
+    this.z = null;
   }
   // World point to screen, through the same lens as the video. Angle over 90 degrees still gives a direction.
   proj(x, y, z) {
@@ -37,12 +48,15 @@ export class Nav {
       c.height = H;
     }
     g.clearRect(0, 0, W, H);
+    this.z = null;
+    this.lab.length = 0;
+    this.dt = dt;
     if (!targets) return;
     this.iq = (this.iq || new T.Quaternion()).copy(G.cam.quaternion).invert();
     g.lineJoin = 'round';
     g.textAlign = 'center';
     this.pings(g, W, H, targets);
-    const lab = []; // labels already written, so two marks close together can both be read
+    let n = 0;
     for (const t of targets) {
       const p = this.proj(t.x, t.y, t.z),
         col = t.own ? BLUE : RED,
@@ -51,16 +65,13 @@ export class Nav {
         y = p.y * H;
       const mx = 70,
         my = 60,
-        side = (a, b) => a > W - 240 && ((b > H - 335 && b < H - 90) || (b > 95 && b < 285)), // the map and the mission box
-        off = x < mx || x > W - mx || y < my || y > H - my || side(x, y);
+        out = x < mx || x > W - mx || y < my || y > H - my,
+        off = out || this.busy(x, y, W, H, 12, true); // outside, or behind something you cannot see through
       if (off && !big) continue;
       if (off) {
         const dx = x - W / 2,
-          dy = y - H / 2,
-          k = Math.min((W / 2 - mx) / Math.abs(dx || 1e-6), (H / 2 - (dy > 0 ? 105 : my)) / Math.abs(dy || 1e-6));
-        x = W / 2 + dx * k;
-        y = H / 2 + dy * k;
-        if (side(x, y)) x = W - 262;
+          dy = y - H / 2;
+        [x, y] = this.edge(dx, dy, out ? Math.min((W / 2 - mx) / Math.abs(dx || 1e-6), (H / 2 - my) / Math.abs(dy || 1e-6)) : 1, W, H);
         const a = Math.atan2(dy, dx);
         g.save();
         g.translate(x, y);
@@ -72,7 +83,7 @@ export class Nav {
         g.lineTo(-8, 13);
         g.closePath();
         g.lineWidth = 5;
-        g.strokeStyle = 'rgba(0,0,0,.75)';
+        g.strokeStyle = EDGE;
         g.stroke();
         g.fillStyle = col;
         g.fill();
@@ -92,7 +103,7 @@ export class Nav {
         }
         g.closePath();
         g.lineWidth = big ? 6 : 4;
-        g.strokeStyle = 'rgba(0,0,0,.7)';
+        g.strokeStyle = EDGE;
         g.stroke();
         if (big) {
           g.lineWidth = 2.5;
@@ -104,27 +115,15 @@ export class Nav {
         }
       }
       if (big) {
-        const s = (t.label ? t.label + '  ' : '') + Math.round(p.d) + ' m',
-          warn = Math.abs(x - W / 2) < H * 0.3; // the warnings in the OSD are in this column
-        let ty = off ? (y > H - 130 ? y - 26 : y + 32) : y < 90 ? y + 32 : y - 24; // above the mark, so the man under it stays in view
-        if (warn && ty > H * Math.min(0.66, 0.755 - 0.048 * (G.warnN || 0)) && ty < H * 0.82) ty = Math.max(H * 0.82, y + 32);
-        if (warn && ty < H * 0.19) ty = H * 0.19;
-        if (Math.abs(x - W / 2) < 300 && ty > H - 88) ty = H - 92; // the radio messages
-        g.font = '600 15px "Avenir Next","Helvetica Neue",Arial,sans-serif';
-        const tw = g.measureText(s).width / 2,
-          u = H / 500,
-          e =
-            (ty > 218 * u && ty < 400 * u) || ty > 402 * u || ty < 84 * u
-              ? (G.ops.cut.on && ty > 268 * u && ty < 405 * u ? 225 : ty > 272 * u && ty < 402 * u ? 0 : 145) * u
-              : 0, // the numbers at both sides
-          tx = clamp(x, tw + Math.max(14, e), W - tw - Math.max(side(W, ty) || side(W, y) ? 246 : 14, e));
-        while (lab.some((q) => Math.abs(q[0] - tx) < q[2] + tw + 6 && Math.abs(q[1] - ty) < 18)) ty -= 18;
-        lab.push([tx, ty, tw]);
-        g.lineWidth = 4;
-        g.strokeStyle = 'rgba(0,0,0,.8)';
-        g.strokeText(s, tx, ty);
-        g.fillStyle = BONE;
-        g.fillText(s, tx, ty);
+        const s = (t.label ? t.label + '  ' : '') + Math.round(p.d) + ' m';
+        g.font = LABEL;
+        const at = this.spot(x, y, g.measureText(s).width / 2, n++);
+        if (!at) continue;
+        g.lineWidth = 3.6;
+        g.strokeStyle = EDGE;
+        g.strokeText(s, at[0], at[1]);
+        g.fillStyle = C.snow;
+        g.fillText(s, at[0], at[1]);
       }
     }
     this.k -= dt;
@@ -132,19 +131,64 @@ export class Nav {
     this.k = G.uav.r < 0 ? 0.06 : 0.015;
     this.map(targets);
   }
-  // Where the OSD, the map, the mission box and the messages are. A hint never covers those.
-  busy(x, y, W, H) {
-    const u = H / 500,
-      v = y / u,
-      e = Math.min(x, W - x) / u;
-    return (
-      this.G.ops.hud.busy(x, y, W, H) ||
-      (x > W - 250 && ((y > H - 345 && y < H - 80) || (y > 85 && y < 295))) || // map and mission box
-      (e < 145 && (v < 84 || v > 405 || (v > 230 && v < 268))) || // the numbers at both sides
-      (Math.abs(x - W / 2) / u < 45 && v < 90) || // home arrow
-      (Math.abs(x - W / 2) / u < 105 && v > Math.min(330, 386 - 24 * (this.G.warnN || 0)) && v < 396) || // warnings
-      (Math.abs(x - W / 2) < 300 && y > H - 100) // messages
-    );
+  get areas() {
+    return (this.z ||= this.G.ops.hud.zones(innerWidth, innerHeight));
+  }
+  // Is there text or a picture here? A hint never covers those. solid: only what cannot be seen through.
+  busy(x, y, W, H, r = 10, solid = false) {
+    for (const z of this.areas) if ((!solid || z.solid) && x > z.x - r && x < z.x + z.w + r && y > z.y - r && y < z.y + z.h + r) return true;
+    return false;
+  }
+  // The arrow for something out of sight: at the edge, or as near to it as there is room.
+  edge(dx, dy, k, W, H) {
+    const l = Math.hypot(dx, dy) || 1,
+      ux = dx / l,
+      uy = dy / l,
+      x = W / 2 + dx * k,
+      y = H / 2 + dy * k,
+      ok = (a, b) => a > 24 && a < W - 24 && b > 24 && b < H - 24 && !this.busy(a, b, W, H, 22);
+    for (let i = 0; i < 14 && l * k - i * 12 > 90; i++) if (ok(x - ux * i * 12, y - uy * i * 12)) return [x - ux * i * 12, y - uy * i * 12];
+    for (const d of [0, 50, 100, 150])
+      for (let i = 1; i < 30; i++)
+        for (const s of [i * 20, -i * 20]) {
+          const a = x - ux * d - uy * s,
+            b = y - uy * d + ux * s;
+          if (Math.hypot(a - W / 2, b - H / 2) > 90 && ok(a, b)) return [a, b];
+        }
+    return [x, y];
+  }
+  // A place for a label beside the mark at x, y: clear of all text on the picture, of the sight and of the other labels.
+  // w: half its width. key: whose it is, so that it does not jump between two places. Returns the middle of its line, or null.
+  spot(x, y, w, key) {
+    const W = innerWidth,
+      H = innerHeight,
+      u = H / 500,
+      at = (i) => {
+        const [k, dx, dy] = SLOTS[i],
+          a = clamp(x + k * w + dx, w + 14, W - w - 14),
+          b = y + dy;
+        if (b < 24 || b > H - 12) return null;
+        const x0 = a - w - 7,
+          x1 = a + w + 7,
+          y0 = b - 15,
+          y1 = b + 7;
+        if (x0 < W / 2 + 24 * u && x1 > W / 2 - 24 * u && y0 < H / 2 + 15 * u && y1 > H / 2 - 15 * u) return null;
+        for (const z of this.areas) if (x0 < z.x + z.w && x1 > z.x && y0 < z.y + z.h && y1 > z.y) return null;
+        for (const q of this.lab) if (Math.abs(q[0] - a) < q[2] + w + 6 && Math.abs(q[1] - b) < 18) return null;
+        return [a, b, w];
+      };
+    let i = 0,
+      p = null;
+    while (i < SLOTS.length && !(p = at(i))) i++;
+    const h = (this.held[key] ||= { i: 0, t: 0 });
+    if (p && h.i !== i) {
+      const old = at(h.i);
+      if (old && (h.t += this.dt) < 0.6) p = old;
+      else h.i = i;
+    } else h.t = 0;
+    if (h.i === i) h.t = 0;
+    if (p) this.lab.push(p);
+    return p;
   }
   // Pings that are not already an objective, with how visible each still is (0 to 1).
   fresh(targets) {
@@ -161,10 +205,10 @@ export class Nav {
         x = p.x * W,
         y = p.y * H;
       if (p.d > 320 || x < 20 || x > W - 20 || y < 20 || y > H - 20) continue;
-      if (this.busy(x, y, W, H)) continue;
       const q = this.proj(e.x, e.y + h, e.z),
         s = clamp(Math.hypot(q.x * W - x, q.y * H - y) * 1.5, 8, 34) * (1 + 1.1 * Math.max(0, 1 - e.t / 0.3)),
         c = s * 0.5;
+      if (this.busy(x, y, W, H, s * 0.9)) continue;
       if (used.some((u) => Math.hypot(u[0] - x, u[1] - y) < (u[2] + s) * 0.75)) continue; // one mark for a tight group
       used.push([x, y, s]);
       g.globalAlpha = e.a;
@@ -180,7 +224,7 @@ export class Nav {
         g.lineTo(x + i * s, y + j * (s - c));
       }
       g.lineWidth = 5;
-      g.strokeStyle = 'rgba(0,0,0,.65)';
+      g.strokeStyle = EDGE;
       g.stroke();
       g.lineWidth = 2.4;
       g.strokeStyle = RED;
@@ -211,9 +255,9 @@ export class Nav {
     g.beginPath();
     g.arc(h, h, h - 2, 0, 7);
     g.clip();
-    g.fillStyle = 'rgba(20,22,15,.78)';
+    g.fillStyle = 'rgba(22,20,29,.82)';
     g.fillRect(0, 0, n, n);
-    g.fillStyle = 'rgba(96,120,66,.5)';
+    g.fillStyle = 'rgba(133,124,166,.3)';
     for (const w of WOODS) {
       const p = P(w.x, w.z);
       g.beginPath();
@@ -231,7 +275,7 @@ export class Nav {
       g.stroke();
     };
     const road = this.road || (this.road = Array.from({ length: 60 }, (_, i) => [roadX(-HALF + i * 40), -HALF + i * 40]));
-    line(road, 'rgba(200,190,165,.45)', 3);
+    line(road, 'rgba(180,174,198,.5)', 3);
     const live = G.m.lines && G.m.lines(G); // a front that moves
     line(live ? live.enemy : G.world.enemyLine, RED, 5);
     line(live ? live.own : G.world.ownLine, BLUE, 5);
@@ -264,7 +308,7 @@ export class Nav {
       g.arc(o[0], o[1], r, 0, 7);
       g.fill();
       g.lineWidth = 4;
-      g.strokeStyle = BONE;
+      g.strokeStyle = C.snow;
       g.stroke();
     }
     for (const e of this.fresh(targets)) {
@@ -312,7 +356,7 @@ export class Nav {
       g.fill();
       if (t.main) {
         g.lineWidth = 2;
-        g.strokeStyle = BONE;
+        g.strokeStyle = C.snow;
         g.stroke();
       }
       if (t.r) {
@@ -323,7 +367,7 @@ export class Nav {
         g.stroke();
       }
     }
-    g.fillStyle = BONE;
+    g.fillStyle = C.snow;
     g.beginPath();
     g.moveTo(h, h - 11);
     g.lineTo(h + 8, h + 9);
@@ -332,11 +376,6 @@ export class Nav {
     g.closePath();
     g.fill();
     g.restore();
-    g.beginPath();
-    g.arc(h, h, h - 2, 0, 7);
-    g.lineWidth = 2;
-    g.strokeStyle = 'rgba(241,236,221,.5)';
-    g.stroke();
   }
 }
 // Map on the briefing page: the painted ground from above, with both lines, the start and the target.
@@ -351,7 +390,9 @@ export function briefMap(c, W, b) {
   g.filter = 'brightness(1.5) saturate(.7)';
   g.drawImage(W.gcanvas, (x0 + HALF) * n, (z0 + HALF) * n, w * n, h * n, 0, 0, c.width, c.height);
   g.filter = 'none';
-  g.fillStyle = 'rgba(52,72,34,.55)';
+  g.fillStyle = 'rgba(22,20,29,.12)';
+  g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = 'rgba(40,52,34,.55)';
   for (const q of WOODS) {
     g.beginPath();
     g.arc(X(q.x), Z(q.z), q.r * k, 0, 7);
@@ -376,13 +417,13 @@ export function briefMap(c, W, b) {
     line(W.ownLine, BLUE);
   }
   const txt = (s, x, y, col) => {
-    g.font = '600 21px "Avenir Next","Helvetica Neue",Arial,sans-serif';
+    g.font = `700 19px ${FONT.body}`;
     g.textAlign = 'center';
     const m = g.measureText(s).width / 2 + 8;
     x = clamp(x, m, c.width - m);
     y = clamp(y, 24, c.height - 10);
     g.lineWidth = 5;
-    g.strokeStyle = 'rgba(0,0,0,.8)';
+    g.strokeStyle = EDGE;
     g.strokeText(s, x, y);
     g.fillStyle = col;
     g.fillText(s, x, y);
@@ -397,7 +438,7 @@ export function briefMap(c, W, b) {
       r = (t.r || 0) * k;
     g.setLineDash([10, 9]);
     g.lineWidth = 3;
-    g.strokeStyle = BONE;
+    g.strokeStyle = C.snow;
     g.beginPath();
     g.moveTo(s[0] + ux * 16, s[1] + uy * 16);
     g.lineTo(e[0] - ux * (r + 14), e[1] - uy * (r + 14));
@@ -408,11 +449,11 @@ export function briefMap(c, W, b) {
     g.lineWidth = 4;
     g.strokeStyle = RED;
     g.stroke();
-    txt(t.label, e[0], e[1] - Math.max(9, r) - 10, '#fff');
+    txt(t.label, e[0], e[1] - Math.max(9, r) - 10, C.snow);
   }
   g.fillStyle = BLUE;
   g.fillRect(s[0] - 9, s[1] - 9, 18, 18);
-  txt('Start', s[0], s[1] + 32, '#fff');
+  txt('Start', s[0], s[1] + (s[1] + 42 > c.height ? -16 : 32), C.snow);
   if (b.draw) return;
   const el = W.enemyLine[3],
     ol = W.ownLine[3];

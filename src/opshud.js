@@ -1,45 +1,115 @@
 import { KINDS } from './support.js';
+import { C, FONT } from './brand.js';
 // What the operation needs on the picture: a short hit mark, a small strike log, and the state of the support.
-const RED = '#ff5a3c',
-  BLUE = '#5aa2ff',
-  BONE = '#f1ecdd',
-  SIG = '#e2562b',
-  SANS = '"Avenir Next","Helvetica Neue",Arial,sans-serif',
-  MONO = '"SF Mono",Menlo,Consolas,monospace';
+const RED = C.foe,
+  BLUE = C.own,
+  SANS = FONT.body,
+  MONO = FONT.osd,
+  VEIL = 'rgba(22,20,29,.85)',
+  // what is laid over the picture in the page itself
+  PAGE = ['#h-top', '#map', '#h-pick', '#h-hint', '#h-place', '#h-obs'];
 export class OpsHud {
   constructor(G) {
     this.G = G;
     const c = (this.c = document.createElement('canvas'));
     c.id = 'ops';
     c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
-    document.querySelector('#hud').prepend(c);
+    const hud = document.querySelector('#hud');
+    hud.prepend(c);
     this.g = c.getContext('2d');
     this.was = '';
+    // The boxes in the page are measured when something in them has changed, and never otherwise.
+    this.page = [];
+    this.stale = true;
+    this.mo = new MutationObserver((l) => this.changed(l));
+    this.mo.observe(hud, { subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true, attributeFilter: ['hidden', 'class'] });
+    document.fonts?.ready.then(() => (this.stale = true));
   }
-  text(s, x, y, font, col, a = 'left', al = 1) {
+  text(s, x, y, font, col, a = 'left', al = 1, lw = 3) {
     const g = this.g;
     g.font = font;
     g.textAlign = a;
     g.lineJoin = 'round';
-    g.lineWidth = 3.5;
+    g.lineWidth = lw;
     g.globalAlpha = al;
-    g.strokeStyle = 'rgba(0,0,0,.72)';
+    g.strokeStyle = 'rgba(10,9,14,.85)';
     g.strokeText(s, x, y);
     g.fillStyle = col;
     g.fillText(s, x, y);
     g.globalAlpha = 1;
   }
-  // The areas taken, so that markers stay out of them. Also used by the layout test.
+  changed(l) {
+    if (l.some((r) => r.type !== 'attributes' || r.oldValue !== r.target.getAttribute(r.attributeName))) this.stale = true;
+  }
+  // Where the page has text now. What stands above something else is lifted when that needs more room.
+  measure(W, H) {
+    this.stale = false;
+    this.size = W + 'x' + H;
+    const l = (this.page = []),
+      add = (n, r, solid = true) => r.width && l.push({ n, x: r.left, y: r.top, w: r.width, h: r.height, solid });
+    let top = H;
+    for (const p of document.querySelectorAll('#log p')) {
+      const r = p.getBoundingClientRect();
+      add('message', r);
+      if (r.width) top = Math.min(top, r.top);
+    }
+    for (const id of PAGE) {
+      const e = document.querySelector(id);
+      if (!e || e.hidden) continue;
+      if (id === '#h-place' && !e.textContent) continue;
+      let r = e.getBoundingClientRect();
+      // what these stand on: the messages, and the throttle reading in the corner under the map
+      const floor = id === '#h-pick' || id === '#h-hint' ? top : id === '#map' ? 0.885 * H : 0;
+      if (floor) {
+        const up = Math.round(Math.max(0, (e.up || 0) + r.bottom + 6 - floor));
+        if (up !== (e.up || 0)) {
+          r = { left: r.left, top: r.top + (e.up || 0) - up, width: r.width, height: r.height };
+          e.up = up;
+          e.style.marginBottom = up ? up + 'px' : '';
+        }
+      }
+      add(id.slice(1), r, id !== '#h-place' && id !== '#h-obs');
+    }
+  }
+  // Every area with text or a picture in it right now. Markers, labels and hints keep out of them. solid: nothing is seen through it.
+  // Also used by the layout test.
   zones(W, H) {
-    const O = this.G.ops,
+    const G = this.G,
+      O = G.ops,
       z = [];
-    if (O.log.length) z.push({ n: 'strike log', x: (46 / 500) * H, y: 0.195 * H, w: 178, h: 4 * 18 + 4 });
-    if (O.fast && !this.G.m.story) z.push({ n: 'support', x: W - 0.2 * H - 219, y: H - 84, w: 222, h: 72 });
-    if (O.cut.on && !this.G.obsOn) z.push({ n: 'observer', ...O.cut.rect(W, H) });
+    this.changed(this.mo.takeRecords());
+    if (this.stale || this.size !== W + 'x' + H) this.measure(W, H);
+    z.push(...this.page);
+    if (G.post.u.osdA.value) for (const b of G.osd.box) z.push({ n: 'osd', x: b[0] * H, y: b[2] * H, w: (b[1] - b[0]) * H, h: (b[3] - b[2]) * H });
+    if (O.log.length) z.push({ n: 'strike log', x: this.left(H), y: 0.195 * H, w: this.logW(O.log), h: O.log.length * 19 + 4 });
+    if (O.fast && !G.m.story) z.push({ n: 'support', ...this.box(W, H), solid: true });
+    if (this.obs()) z.push({ n: 'observer', ...O.cut.rect(W, H), solid: true });
+    if (G.bomb.eyeOn) z.push({ n: 'grenade camera', ...G.bomb.eyeRect(H), solid: true });
     return z;
   }
-  busy(x, y, W, H) {
-    return this.zones(W, H).some((z) => x > z.x - 12 && x < z.x + z.w + 12 && y > z.y - 12 && y < z.y + z.h + 12);
+  // the small observer picture is on
+  obs() {
+    const G = this.G;
+    return G.ops.cut.on && !G.obsOn && G.world.murk > 100 && !G.bomb.eyeOn;
+  }
+  left(H) {
+    return Math.round((46 / 500) * H);
+  }
+  // the three kinds of support, left of the throttle reading
+  box(W, H) {
+    return { x: Math.round(W - 0.2 * H - 229), y: H - 90, w: 238, h: 80 };
+  }
+  logW(l) {
+    let w = 0;
+    for (const e of l) {
+      if (e.of !== e.s) {
+        e.of = e.s; // a salvo counts up in the same line
+        this.g.font = `700 12.5px ${SANS}`;
+        e.w = 50 + this.g.measureText(e.s).width;
+      }
+      w = Math.max(w, e.w);
+    }
+    return w;
   }
   draw() {
     const G = this.G,
@@ -52,7 +122,7 @@ export class OpsHud {
       g = this.g,
       M = O.mark,
       A = S.aim,
-      obs = O.cut.on && !G.obsOn && G.world.murk > 100;
+      obs = this.obs();
     // redraw only when something on it changes
     const now = [
       W,
@@ -60,6 +130,7 @@ export class OpsHud {
       k,
       O.fast,
       obs,
+      G.bomb.eyeOn,
       M && M.t,
       A && [A.x, A.z, A.ok, G.t],
       S.salvo && [Math.ceil(S.salvo.t), G.t],
@@ -83,10 +154,14 @@ export class OpsHud {
     if (O.fast && !G.m.story) this.state(S, W, H);
     if (obs) {
       const r = O.cut.rect(W, H);
-      this.text('OBSERVER DRONE', r.x + 8, r.y + 17, `600 11px ${MONO}`, BONE);
+      this.text('OBSERVER DRONE', r.x + 8, r.y + 17, `700 11px ${MONO}`, C.osd);
     }
-    if (A && !G.obsOn) this.ring(A.x, A.z, A.ok ? BONE : RED, A.ok ? 'Let go to fire' : 'Too close to our own');
-    if (S.salvo && !S.salvo.n && !G.obsOn && !G.lost) this.ring(S.salvo.x, S.salvo.z, SIG, 'Impact in ' + Math.max(1, Math.ceil(S.salvo.t)) + ' s');
+    if (G.bomb.eyeOn) {
+      const r = G.bomb.eyeRect(H);
+      this.text('DROP CAM', r.x + 8, r.y + 17, `700 11px ${MONO}`, C.osd);
+    }
+    if (A && !G.obsOn) this.ring(A.x, A.z, A.ok ? C.snow : C.jam, A.ok ? 'Let go to fire' : 'Too close to our own');
+    if (S.salvo && !S.salvo.n && !G.obsOn && !G.lost) this.ring(S.salvo.x, S.salvo.z, C.sky, 'Impact in ' + Math.max(1, Math.ceil(S.salvo.t)) + ' s');
   }
   // Four short strokes. There at once, gone in a quarter of a second.
   hit(M, x, y) {
@@ -98,7 +173,7 @@ export class OpsHud {
     g.lineCap = 'butt';
     for (const [w, s] of [
       [4.6, 'rgba(0,0,0,.7)'],
-      [2.2, M.big ? RED : BONE],
+      [2.2, M.big ? RED : C.osd],
     ]) {
       g.lineWidth = w;
       g.strokeStyle = s;
@@ -112,48 +187,43 @@ export class OpsHud {
     }
     g.globalAlpha = 1;
   }
+  // What was hit, with the time in the letters of the camera.
   strikes(O, H) {
-    const x = (46 / 500) * H;
-    let y = 0.195 * H + 13;
+    const x = this.left(H);
+    let y = 0.195 * H + 14;
     for (const l of O.log) {
       const a = Math.min(1, Math.max(0, 9 - l.a));
       if (a <= 0) continue;
-      const f = `500 13px ${MONO}`;
-      this.text(l.at, x, y, f, '#b9b4a2', 'left', a * 0.9);
-      this.text(l.s, x + 48, y, `600 13px ${SANS}`, l.own ? BLUE : BONE, 'left', a);
-      y += 18;
+      this.text(l.at, x, y, `700 12.5px ${MONO}`, C.dim, 'left', a);
+      this.text(l.s, x + 50, y, `700 12.5px ${SANS}`, l.own ? BLUE : C.snow, 'left', a);
+      y += 19;
     }
   }
   state(S, W, H) {
     const G = this.G,
       g = this.g,
-      x = Math.round(W - 0.2 * H - 219), // left of the throttle reading
+      b = this.box(W, H),
+      x = b.x + 9,
+      end = b.x + b.w - 10,
       sw = G.input.hasRadio && G.input.cal && G.input.cal.reward,
-      best = S.best,
-      next = KINDS.reduce((a, b) => {
-        const p = S.progress(a),
-          q = S.progress(b);
-        return q.need - q.have < p.need - p.have ? b : a;
-      });
-    let y = H - 70;
+      best = S.best;
+    g.fillStyle = VEIL;
+    g.fillRect(b.x, b.y, b.w, b.h);
+    let y = b.y + 21;
     KINDS.forEach((q, i) => {
       const n = S.stock[q.id],
         p = S.progress(q),
         on = q.id === 'watch' ? G.uav.live > 0 : q.id === 'swarm' ? S.drones.length > 0 : !!S.salvo,
-        lit = n > 0 || on,
-        a = lit ? 1 : q === next ? 0.85 : 0.5,
-        flash = S.fresh && S.fresh.id === q.id && S.fresh.t < 1.2 && ((S.fresh.t * 5) | 0) % 2 === 0;
-      g.globalAlpha = a;
-      g.fillStyle = n ? SIG : 'rgba(18,19,14,.55)';
-      g.fillRect(x, y - 13, 18, 17);
-      g.globalAlpha = 1;
+        flash = S.fresh && S.fresh.id === q.id && S.fresh.t < 1.2 && ((S.fresh.t * 5) | 0) % 2 === 0,
+        col = on ? C.sky : n ? C.snow : C.dim;
+      // the key: light when it can be pressed
+      g.fillStyle = n ? C.snow : C.panel;
+      g.fillRect(x, y - 14, 18, 18);
       g.font = `700 12px ${MONO}`;
       g.textAlign = 'center';
-      g.fillStyle = n ? '#160a05' : BONE;
-      g.globalAlpha = a;
-      g.fillText(i + 1, x + 9, y);
-      g.globalAlpha = 1;
-      this.text(q.name, x + 27, y, `600 13.5px ${SANS}`, flash ? '#fff' : BONE, 'left', a);
+      g.fillStyle = n ? C.tube : C.dim;
+      g.fillText(i + 1, x + 9, y - 0.5);
+      this.text(q.name, x + 27, y, `${n || on ? 700 : 400} 12.5px ${SANS}`, flash ? C.osd : col, 'left', 1, 1); // on the veil it needs next to no edge
       const s = on
         ? q.id === 'watch'
           ? Math.ceil(G.uav.live) + ' s'
@@ -162,21 +232,17 @@ export class OpsHud {
             : 'FIRING'
         : n
           ? sw && best === q
-            ? 'READY, SWITCH'
+            ? 'SWITCH'
             : n > 1
               ? 'READY x2'
               : 'READY'
           : '';
-      if (s) this.text(s, x + 219, y, `700 12px ${MONO}`, on ? BLUE : '#ff8a5e', 'right');
+      if (s) this.text(s, end, y, `700 12px ${MONO}`, col, 'right', 1, 1);
       else
         for (let j = 0; j < p.need; j++) {
           // one tick for every hit it takes
-          g.globalAlpha = a;
-          g.fillStyle = 'rgba(0,0,0,.6)';
-          g.fillRect(x + 214 - (p.need - j - 1) * 8, y - 11, 6, 12);
-          g.fillStyle = j < p.have ? BONE : 'rgba(241,236,221,.28)';
-          g.fillRect(x + 215 - (p.need - j - 1) * 8, y - 10, 4, 10);
-          g.globalAlpha = 1;
+          g.fillStyle = j < p.have ? C.snow : '#6a6286';
+          g.fillRect(end - 5 - (p.need - j - 1) * 8, y - 10, 5, 11);
         }
       y += 24;
     });
@@ -217,7 +283,9 @@ export class OpsHud {
     }
     const m = N.proj(x, G.world.base(x, z) + 0.6, z),
       ty = Math.max(...pts.map((p) => p[1])) + 20;
-    if (m.x > 0.18 && m.x < 0.78 && ty > H * 0.2 && ty < H * 0.64)
-      this.text(label, m.x * W, ty, `600 14px ${SANS}`, col === SIG ? '#ff8a5e' : col, 'center');
+    if (m.x < 0 || m.x > 1 || ty < 0 || ty > H) return;
+    g.font = `700 13px ${SANS}`;
+    const at = N.spot(m.x * W, ty - 5, g.measureText(label).width / 2, 'ring');
+    if (at) this.text(label, at[0], at[1], `700 13px ${SANS}`, col, 'center');
   }
 }
