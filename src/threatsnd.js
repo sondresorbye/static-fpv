@@ -36,6 +36,12 @@ export class ThreatSound {
     this.noise(pan, 1.3 * k, 8200, 3400, 0.04, 'highpass', 0.7, 0, 0.002);
     this.noise(pan, 0.5 * k, 2600, 700, 0.14, 'bandpass', 2.2, 0.01);
   }
+  // a heavy machine gun that fires at him: body and thump, close
+  gun(pan, d) {
+    const k = 1 / (1 + d / 90);
+    this.noise(pan, 1.5 * k, 1500, 140, 0.13, 'lowpass', 0.9, 0, 0.002);
+    this.noise(pan, 0.55 * k, 3600, 1300, 0.05, 'bandpass', 0.8, 0, 0.002);
+  }
   whoosh(pan, vol = 0.9) {
     this.noise(pan, vol, 2600, 260, 0.55, 'bandpass', 1.1, 0, 0.09);
   }
