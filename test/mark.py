@@ -10,23 +10,20 @@ SPY="""
 // every colour that is stroked or filled on the marker canvas in one picture, without the dark edges
 window.inks=(f)=>{const g=G.nav.c.getContext('2d'),S=new Set(),P=CanvasRenderingContext2D.prototype;for(const k of ['stroke','fill','fillText'])g[k]=function(...a){S.add(String(k==='stroke'?this.strokeStyle:this.fillStyle).toLowerCase());return P[k].apply(this,a)};f();for(const k of ['stroke','fill','fillText'])delete g[k];return [...S]};
 window.fake=(x,y,z,o={})=>({x,y,z,alive:true,...o});
-window.CC=()=>({goal:C0().goal,own:C0().own,foe:'#ff5a3c'});window.C0=()=>MARKS[SC];0"""
-MARKS=re.search(r'MARKS = (\{.*?\n\});',open(ROOT+'/src/brand.js').read(),re.S)[1] # the table itself
+0"""
+COL={k:re.search("  "+k+r": '(#\w+)'",open(ROOT+'/src/brand.js').read())[1] for k in('goal','own','foe')}
 RUN="""(()=>{for(let i=0;i<60*%d&&G.state==='fly';i++){go1();const S=G.story;if(!S)break;const id=S.beat.id,q=Q[id]=Q[id]||{t:0,ring:0,scan:{},out:[],K:{}};q.t+=1/60;if(G.uav.r>=0)q.ring++;q.scan[S.scan]=1;
                   if(i%%30===0){const a=audit(G);for(const k in a[0])q.K[k]=1;for(const o of a[1])if(!q.out.includes(o))q.out.push(o)}}return G.state})()"""
 if __name__=='__main__':
     with sync_playwright() as p:
-        b,g=page(p,960,540,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(HANG);g.evaluate('window.MARKS='+MARKS+';0');g.evaluate(SPY);g.evaluate("G.snd.start=()=>{};0")
+        b,g=page(p,960,540,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(HANG);g.evaluate('window.COL='+json.dumps(COL)+';0');g.evaluate(SPY);g.evaluate("G.snd.start=()=>{};0")
         # ---- one kind at a time ----
         g.evaluate("G.start('front');G.world.weather('summer');o_quiet=true;hang([20,14,500],[20,0,455]);hold(.2);window.TT=G.m.targets;0")
-        for sc in ('blue','yellow'):
-            for lk in 'AB':
-                r=g.evaluate("""([sc,lk])=>{window.SC=sc;G.nav.colours(sc);G.nav.look=lk;const c=CC(),h=G.world.height(20,470),o={},p=(e)=>({x:14,y:h+2,z:465,...e});
-                 for(const [k,t,e] of [['place',p({label:'x',main:true})],['goal',p({label:'x',main:true,u:fake(14,h+1,465)})],['foe',p({u:fake(14,h+1,465)})],['own',p({label:'x',own:true})],['pulse',null,1]]){G.uav.pings=e?[{m:fake(14,h+1,465),x:14,y:h+1,z:465,t:.6,v:false,b:null,room:null,weak:false}]:[];
-                  const s=inks(()=>G.nav.draw(.02,t?[t]:[]));o[k]=[s.includes(c.goal),s.includes(c.foe),s.includes(c.own)].map(Number).join('')}
-                 G.uav.pings=[];return o}""",[sc,lk])
-                ok(f'colours {sc} {lk} (mission, enemy, ours)',r==dict(place='100',goal='110' if lk=='A' else '100',foe='000',own='001',pulse='010'),r)
-        g.evaluate("G.nav.colours('blue');G.nav.look='A';SC='blue';0")
+        r=g.evaluate("""()=>{const c=COL,h=G.world.height(20,470),o={},p=(e)=>({x:14,y:h+2,z:465,...e});
+         for(const [k,t,e] of [['place',p({label:'x',main:true})],['goal',p({label:'x',main:true,u:fake(14,h+1,465)})],['foe',p({u:fake(14,h+1,465)})],['own',p({label:'x',own:true})],['pulse',null,1]]){G.uav.pings=e?[{m:fake(14,h+1,465),x:14,y:h+1,z:465,t:.6,v:false,b:null,room:null,weak:false}]:[];
+          const s=inks(()=>G.nav.draw(.02,t?[t]:[]));o[k]=[s.includes(c.goal),s.includes(c.foe),s.includes(c.own)].map(Number).join('')}
+         G.uav.pings=[];return o}""")
+        ok('colours (mission, enemy, ours)',r==dict(place='100',goal='110',foe='000',own='001',pulse='010'),r)
         # ---- the pulse, over the real front ----
         g.evaluate("""G.start('front');G.world.weather('summer');G.set.danger=0;hang([20,30,430],[20,0,300]);hold(1);
           window.R={n:0,times:[],moved:0,follow:0,old:0,at:0,ahead:0,far:0};{const S=new Map();let r=-1,t=0;for(let i=0;i<60*21;i++){hold(1/60);t+=1/60;const u=G.uav;if(u.r>=0&&r<0)R.times.push(+t.toFixed(2));

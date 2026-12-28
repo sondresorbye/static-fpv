@@ -1,7 +1,7 @@
 import { clamp } from './util.js';
 import { WOODS, S, HALF, roadX } from './world.js';
 import { FADE } from './uav.js';
-import { C, FONT, marks } from './brand.js';
+import { C, FONT } from './brand.js';
 import { jamBrief } from './jam.js';
 import * as T from 'three';
 // The marks, in the picture and on the map. Colour and shape both say which one it is, so that it can be read without colour:
@@ -11,7 +11,7 @@ import * as T from 'three';
 //   gap    white corners       an opening to fly through (gaps.js draws them, except the practice gates)
 //   own    ring                ours
 // Nothing else on the markers may have the mission colour or red.
-// The colours are one table in brand.js (MARKS), read when they are drawn: C.goal the mission, C.own ours, C.foe the enemy.
+// The colours are in brand.js: C.goal the mission (blue), C.own ours (green), C.foe the enemy (red).
 const RED = C.foe,
   col = (kind) => (kind === 'place' ? C.goal : kind === 'gap' ? C.osd : kind === 'own' ? C.own : RED),
   MOST = 8, // so many enemies are marked in the picture at once, the nearest first. The map shows all of them
@@ -39,9 +39,7 @@ export class Nav {
     this.held = {}; // the place each of them had
     this.dt = 0;
     this.z = null;
-    this.colours = marks; // for the tests and the films: colours('yellow')
     this.hit = []; // what the marks of this picture cover, four numbers each: x0, x1, y0, y1. Names stay out of it
-    this.look = 'A'; // an enemy who is the mission. A: red in a frame of the mission colour. B: the mission colour only
     this.used = new Float32Array(MOST * 3); // the marks drawn in this picture: x, y, size
     this.many = new Uint8Array(MOST); // and how many men each of them stands for
     this.P = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, d: 0 }));
@@ -262,7 +260,6 @@ export class Nav {
   sign(g, kind, x, y, s, stem = 0, w = this.line) {
     g.lineJoin = 'miter';
     g.lineCap = 'butt';
-    const B = this.look === 'B';
     if (kind === 'place') {
       const h = stem ? y - stem : y + s * 0.75,
         t = h - s * 1.5;
@@ -275,7 +272,7 @@ export class Nav {
       this.ink(g, C.goal, w);
     } else if (kind === 'goal') {
       this.diamond(g, x, y, s * 0.8);
-      this.ink(g, B ? C.goal : RED, w * 1.15);
+      this.ink(g, RED, w * 1.15);
       g.beginPath();
       g.rect(x - s, y - s, 2 * s, 2 * s);
       this.ink(g, C.goal, w);

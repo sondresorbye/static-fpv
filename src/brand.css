@@ -13,7 +13,7 @@
   --off: #928ba8; /* locked */
   --sky: #b3a3e6; /* names on the radio, curves */
   --jam: #f08a98; /* lost signal and danger */
-  --own: #a9f0b0; /* set from MARKS in brand.js. Sides, only on maps and in lists that belong to a map */
+  --own: #a9f0b0; /* the same as C.own in brand.js. Sides, only on maps and in lists that belong to a map */
   --foe: #ff5a3c;
   --veil: rgba(22, 20, 29, 0.85); /* behind text on the picture */
   /* the names the old rules use */

@@ -96,7 +96,7 @@ function padGeo() {
   g.box(0, 0.03, 0, 3.2, 0.06, 3.2, '#3a3d34');
   for (const s of [-1, 1]) g.box(s * 1.42, 0.065, 0, 0.14, 0.02, 2.9, '#d8d4c4').box(0, 0.065, s * 1.42, 2.9, 0.02, 0.14, '#d8d4c4');
   g.box(0, 0.065, 0, 0.12, 0.02, 0.9, '#d8d4c4').box(-0.36, 0.065, 0, 0.12, 0.02, 1.3, '#d8d4c4').box(0.36, 0.065, 0, 0.12, 0.02, 1.3, '#d8d4c4');
-  // ammunition boxes, batteries on charge, jerry cans, a few sandbags and a pole with a blue pennant
+  // ammunition boxes, batteries on charge, jerry cans, a few sandbags and a pole with a pennant in our colour
   g.at(3.1, 0, -0.6, 0.3).box(0, 0.25, 0, 1.1, 0.5, 0.6, '#5f5b3b').box(0, 0.55, -0.32, 1.1, 0.06, 0.55, '#6e6140');
   for (let i = 0; i < 4; i++) grenade(g, -0.36 + i * 0.24, 0.54, 0.02, 1.4);
   g.at(3.3, 0, 0.7, -0.2).box(0, 0.2, 0, 0.8, 0.4, 0.5, '#2c3138').box(-0.15, 0.45, 0, 0.16, 0.1, 0.3, '#2d3a55').box(0.15, 0.45, 0, 0.16, 0.1, 0.3, '#2d3a55');
@@ -106,7 +106,7 @@ function padGeo() {
       const a = Math.PI * (1.18 + ((i + r * 0.5) / 6) * 0.64);
       g.at(Math.cos(a) * 3.9, 0.11 + r * 0.2, -Math.sin(a) * 3.9, a + Math.PI / 2).box(0, 0, 0, 0.72, 0.22, 0.36, i % 2 ? '#8b8062' : '#7f7558', 0.9, 0.8);
     }
-  g.at(-3.1, 0, -1.6).cyl(0, 1.5, 0, 0.035, 3, '#5a564a', 8).box(0.36, 2.78, 0, 0.7, 0.36, 0.02, '#3f74c4');
+  g.at(-3.1, 0, -1.6).cyl(0, 1.5, 0, 0.035, 3, '#5a564a', 8).box(0.36, 2.78, 0, 0.7, 0.36, 0.02, C.cloth);
   return g.build();
 }
 

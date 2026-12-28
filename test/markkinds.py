@@ -1,4 +1,4 @@
-# Every kind of mark over sky, field, wood, a brook, a grey day and indoors, and on the map, in both pairs of colours.
+# Every kind of mark over sky, field, wood, a brook, a grey day and indoors, and on the map, at their real size.
 # -> /tmp/play-mark/kinds.png, and the contrast of each colour against what is behind it. python3 markkinds.py
 import numpy as np
 from PIL import Image,ImageDraw,ImageFont
@@ -25,22 +25,13 @@ if __name__=='__main__':
         for n,go in SCENES:
             g.evaluate(go+";o_quiet=true;hold(.1);put([]);pic();pic();0");g.screenshot(path='/tmp/play-mark/_bare.png')
             bg=np.asarray(Image.open('/tmp/play-mark/_bare.png').convert('RGB'))[270:380,:730]/255.;l=lum(bg);q=[np.percentile(l,k) for k in(10,50,90)]
-            row=[]
-            for sc,lk in [('blue','A'),('yellow','A'),('blue','B')]:
-                g.evaluate(f"G.nav.colours('{sc}');G.nav.look='{lk}';put({KINDS});pic();0");f=f'/tmp/play-mark/_{sc}{lk}.png';g.screenshot(path=f);row.append(Image.open(f).convert('RGB'))
+            g.evaluate(f"put({KINDS});pic();0");g.screenshot(path='/tmp/play-mark/_k.png');row=Image.open('/tmp/play-mark/_k.png').convert('RGB')
             if n=='Field': # the map, with the same marks further apart
-                far=re.sub(r',(\.\d+),(\.\d+),\d+',lambda m:f",{m[1]},{m[2]},{190 if float(m[1])>.3 else 120}",KINDS);maps=[]
-                for sc in ('blue','yellow'): g.evaluate(f"G.nav.colours('{sc}');G.nav.look='A';put({far});pic();0");g.screenshot(path='/tmp/play-mark/_map.png');maps.append(Image.open('/tmp/play-mark/_map.png').convert('RGB').crop((738,240,945,445)))
-            tiles.append((n,row));print(n.ljust(9),'contrast behind dark/mid/light part of the picture:',' '.join(f"{k} "+'/'.join(f'{con(lum(np.array([int(h[i:i+2],16) for i in(1,3,5)])/255.),v):.1f}' for v in q) for k,h in dict(blue='#55c8ff',green='#a9f0b0',yellow='#ffe21c',oldblue='#5aa2ff',red='#ff5a3c').items()),flush=True)
+                far=re.sub(r',(\.\d+),(\.\d+),\d+',lambda m:f",{m[1]},{m[2]},{190 if float(m[1])>.3 else 120}",KINDS)
+                g.evaluate(f"put({far});pic();0");g.screenshot(path='/tmp/play-mark/_map.png');m=Image.open('/tmp/play-mark/_map.png').convert('RGB').crop((785,295,950,455))
+            tiles.append((n,row));print(n.ljust(9),'contrast behind dark/mid/light part of the picture:',' '.join(f"{k} "+'/'.join(f'{con(lum(np.array([int(h[i:i+2],16) for i in(1,3,5)])/255.),v):.1f}' for v in q) for k,h in dict(blue='#55c8ff',green='#a9f0b0',red='#ff5a3c').items()),flush=True)
         b.close()
-    # the strip with the marks, at its real size, and one map for each pair
-    Y0,Y1=232,392;W=Image.new('RGB',(960*2+240,60+len(tiles)*(Y1-Y0+8)),(22,20,29));d=ImageDraw.Draw(W)
-    for x,t in [(12,'1  Mission blue, friends green'),(972,'2  Mission yellow, friends blue')]: d.text((x,18),t,font=F(20),fill='white')
-    d.text((1932,20),'Map 1 and 2',font=F(18),fill='white')
-    for i,(n,r) in enumerate(tiles):
-        y=60+i*(Y1-Y0+8)
-        for k in (0,1): W.paste(r[k].crop((0,Y0,960,Y1)),(960*k,y));d.text((960*k+12,y+8),n,font=F(16),fill='white',stroke_width=2,stroke_fill='black')
-    for k in (0,1): W.paste(maps[k],(1935,60+k*230))
-    d.text((1932,530),'Mission enemy,',font=F(16),fill='white');d.text((1932,552),'variant A and B',font=F(16),fill='white')
-    for k,j in ((0,0),(1,2)): W.paste(tiles[1][1][j].crop((340,262,510,372)),(1935,585+k*120))
-    W.save('/tmp/play-mark/kinds.png');print(W.size)
+    # the strip with the marks, and one map
+    Y0,Y1=232,392;W=Image.new('RGB',(960+185,len(tiles)*(Y1-Y0+8)),(22,20,29));d=ImageDraw.Draw(W)
+    for i,(n,r) in enumerate(tiles): W.paste(r.crop((0,Y0,960,Y1)),(0,i*(Y1-Y0+8)));d.text((12,i*(Y1-Y0+8)+8),n,font=F(16),fill='white',stroke_width=2,stroke_fill='black')
+    W.paste(m,(970,0));W.save('/tmp/play-mark/kinds.png');print(W.size)

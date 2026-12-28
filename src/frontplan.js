@@ -903,7 +903,7 @@ export const FRONT = {
   get brief() {
     const p = plan(),
       n = p.start.filter((v) => v).length;
-    return `We (blue bands) and the enemy (red bands) are fighting over the positions between the trenches. ${n === 3 ? 'We hold all three' : 'We have lost ' + LANES[p.start.indexOf(0)].the}. The squads call for help on the radio, and you choose who gets it. Remove what is stopping them, and they move up. Hold out for ten minutes, until the relief gets here. The main attack is expected ${LANES[p.effort].side}.`;
+    return `We (green bands) and the enemy (red bands) are fighting over the positions between the trenches. ${n === 3 ? 'We hold all three' : 'We have lost ' + LANES[p.start.indexOf(0)].the}. The squads call for help on the radio, and you choose who gets it. Remove what is stopping them, and they move up. Hold out for ten minutes, until the relief gets here. The main attack is expected ${LANES[p.effort].side}.`;
   },
   get map() {
     const p = plan();

@@ -10,22 +10,11 @@ export const C = {
   sky: '#b3a3e6', // names on the radio, curves, our own work in the air
   jam: '#f08a98', // lost signal and danger
   foe: '#ff5a3c', // the enemy. Only on maps, markers and lists that belong to a map. Never anything else there
-  own: '', // our side, same rule. From MARKS
-  goal: '', // the mission: where to go, and the frame round an enemy who is the mission. Same rule. From MARKS
+  own: '#a9f0b0', // our side, same rule
+  goal: '#55c8ff', // the mission: where to go, and the frame round an enemy who is the mission. Same rule
+  cloth: '#5fc07a', // our side out in the world: bands on the soldiers, panels, flags. The same family as own, and lighter than their red, so that who cannot tell red from green still sees which is which
   osd: '#ffffff', // the camera's own letters
 };
-// The mission and our own side, on every map and marker. This is the one place to change them: USE says which pair the game has.
-// Light enough for grass, wood and a grey sky, and drawn with a dark edge because the blue one is weak against a clear sky.
-export const MARKS = {
-  blue: { goal: '#55c8ff', own: '#a9f0b0' },
-  yellow: { goal: '#ffe21c', own: '#5aa2ff' },
-};
-const USE = 'blue';
-export function marks(name = USE) {
-  Object.assign(C, MARKS[name]);
-  if (typeof document !== 'undefined') document.documentElement.style.setProperty('--own', C.own);
-}
-marks();
 export const FONT = {
   body: 'Verdana,"DejaVu Sans",Geneva,sans-serif',
   osd: 'Menlo,Consolas,"DejaVu Sans Mono",monospace',

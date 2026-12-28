@@ -35,11 +35,12 @@ CSS name, name in `C` in brand.js, value, role.
 | --jam | jam | #f08a98 | Lost signal and danger. Nothing else |
 | --foe | foe | #ff5a3c | The enemy. Only on maps, markers and lists that belong to a map |
 | --own | own | #a9f0b0 | Our side. Same rule |
+| | cloth | #5fc07a | Our side in the world: bands on the soldiers, panels on vehicles, flags |
 | | goal | #55c8ff | The mission: where to go, and the frame round an enemy who is the mission. Same rule |
 | --veil | | tube at 85 % | Behind text on the picture |
 | | osd | #ffffff | The camera's own letters, with a black edge |
 
-`own` and `goal` come in pairs from the table `MARKS` in brand.js, and `USE` there says which pair the game has (blue mission with green friends, or yellow mission with blue friends). They must never be told apart by colour alone: see the shapes at the top of nav.js. Red is not a brand colour. It stays because their soldiers wear red bands. Ours wear blue ones. The old names (`--ink --bone --sig --line --head --body --mono`) still work and point to the new values. The orange #e2562b is gone from everything but the training gates in world.js.
+The marks must never be told apart by colour alone: see the shapes at the top of nav.js. Red and green are not brand colours. They stay because their soldiers wear red bands and ours green ones. The old names (`--ink --bone --sig --line --head --body --mono`) still work and point to the new values. The orange #e2562b is gone from everything but the training gates in world.js.
 
 ## Type
 - Headlines: drawn letters, `headline(text)`. The font size is the height of the capitals: 2.1rem in `h2`, 1.8rem on screens up to 760 px high. Not below 16 px. Page titles, the mission in focus and the place name only, never sentences.
