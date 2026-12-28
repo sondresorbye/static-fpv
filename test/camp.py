@@ -47,14 +47,14 @@ window.along=(L,v,agl,look=4)=>{const q=G.q.p;let i=0,b=1e9;L.forEach((p,k)=>{co
 // SK.know: has learned the mission. Waits for the swerve, turns low with the footpath, goes around the guns. Without it: straight at what is seen, SK.react s late
 fly.kroner=(S)=>{const q=G.q.p,r=S.r,ph=SK.ph||0;if(SK.none)return bot([q[0],0,q[2]-30],{hold:200,agl:14,dive:0});
  const PL=G.world.ways.path.line,k=SK.know;
- if(S.beat.id==='jegeren'){if(SK.over)return bot([q[0]+20,0,q[2]-40],{v:15,agl:7,dive:0});
+ if(S.beat.id==='hunter'){if(SK.over)return bot([q[0]+20,0,q[2]-40],{v:15,agl:7,dive:0});
   const g=GP()[S.shook||0],gd=g?D2(g,q):99;if(g&&gd<(k?46:21)&&(q[0]-g.x)*Math.sin(g.yaw)+(q[2]-g.z)*Math.cos(g.yaw)<0)return bot([g.x+Math.sin(g.yaw)*6,g.y+g.h*.45,g.z+Math.cos(g.yaw)*6],{v:k?SK.v-4:SK.v-1,agl:1,dive:99});
   return along(PL,k?SK.v-4:SK.v-(S.t<9?5:2),k?1.8:3.3)}
  if(!r)return bot([q[0],0,q[2]-20],{hold:200,agl:4,dive:0});
  const v=r.v,d=D2(v,q),e=SK.miss?SK.miss*Math.sin(G.sent*2.3+S.t*.9+ph):0,X=Math.sin(v.yaw),Z=Math.cos(v.yaw);
- if(k&&S.beat.id==='bekken'&&S.span.up){const c=S.span.box,D=D2(c,q);return D>40?along(r.way.line,SK.v+2,2.6):thread(c.x+e*.6,c.y1+.1,c.z+e*.4,{v:SK.v+4,agl:.6,dive:22})}
- if(k&&S.beat.id==='bekken'&&!S.span.up){const c=S.span.box,D=D2(c,v);if(q[2]>c.z&&v.z>c.z+7&&D>8)return along(r.way.line,D2(c,q)<70?6:12,2.8)}
- if(k&&S.beat.id==='bekken'&&r.sit)return bot([q[0],0,q[2]-9],{hold:30,agl:5});
+ if(k&&S.beat.id==='bridge'&&S.span.up){const c=S.span.box,D=D2(c,q);return D>40?along(r.way.line,SK.v+2,2.6):thread(c.x+e*.6,c.y1+.1,c.z+e*.4,{v:SK.v+4,agl:.6,dive:22})}
+ if(k&&S.beat.id==='bridge'&&!S.span.up){const c=S.span.box,D=D2(c,v);if(q[2]>c.z&&v.z>c.z+7&&D>8)return along(r.way.line,D2(c,q)<70?6:12,2.8)}
+ if(k&&S.beat.id==='bridge'&&r.sit)return bot([q[0],0,q[2]-9],{hold:30,agl:5});
  if(r.sit&&r.n===2)return d>(k?11:26)?along(r.way.line,k?(d<95?7.6:15):SK.v-9,2.4):thread(v.x,v.y+.8,v.z,{v:k?7.6:14,agl:1.4,dive:20});
  if(r.sit)return along(r.way.line,SK.v-6,2.6);
  if(SK.over)return d<40?thread(v.x+X*r.sp*d/25+e*.55,v.y+.7,v.z+Z*r.sp*d/25+e*.4,{v:SK.v+2,agl:1.6,dive:30}):thread(v.x,v.y+3,v.z,{v:SK.v,agl:4,dive:20});
@@ -95,10 +95,10 @@ MOMENTS={'tur':[('01start','S.t>1.3',9),('02jakt','S.t>4.2',9),('03stolpe','S.lo
  ('09krater','krateret','S.t>9&&S.muz>.6',30,'[-32,4,413],[-66,370],-.45'),('10reiret','krateret','S.t>13&&S.muz>.6',30,'[-102,5,330],[-84,352],-.55'),('11stille','stille','S.t>14',30,'[14,3.2,446],[24,400],-.35'),('12lysner','lettingen','S.sky.now.d<.013',30,'[20,8,440],[14,280],-.3'),('13linja','lettingen','S.t>10.5',30,'[20,7,380],[10,280],-.3'),('14stotet','lettingen','!S.cease&&S.t>24',60,'[2,6,382],[20,300],-.4'),('15salve','lettingen','S.log.some(l=>l[2]=="salvo"&&S.t-l[0]>6.6)',60,'[22,9,440],[22,340],-.35'),('16siste','siste','S.last&&S.last.alive&&S.last.driver.at>50',60,'[30,3,424],[22,370],-.35'),('17naer','siste','S.last&&D2(S.last,q)<22&&!S.G.q.dead',30),('18morgen','opprop','S.t>15',60,'[0,4.5,411],[24,452],-.4'),('19opprop','opprop','S.log.some(l=>/Tully: Joss/.test(l[2]))',60,'[14,5.5,458],[30,390],-.3')]}
 NR='S.r&&!S.G.q.dead&&!S.r.down&&D2(S.r.v,q)<'
 MOMENTS['kroner']=[('01start',None,'S.t>1.2',9),('02follow',None,NR+'30',30),('03swerve',None,NR+'14&&Math.abs(S.r.bank)>.3',30),('04side',None,NR+'99&&S.t>14',30,'[S.r.v.x+Math.cos(S.r.v.yaw)*4.2+Math.sin(S.r.v.yaw)*3,1.6,S.r.v.z-Math.sin(S.r.v.yaw)*4.2+Math.cos(S.r.v.yaw)*3],[S.r.v.x,S.r.v.z],-.5'),
- ('05hit','veien','S.r&&S.G.lost&&S.G.obsOn&&S.G.lost.t>.5||!S.r&&S.t>9',60),('06listen','motoren',NR+'40&&S.r.sit',40),('07sits','motoren','S.t>3',40,'[S.r.v.x+3.4,1.5,S.r.v.z+3.4],[S.r.v.x,S.r.v.z],-.55'),
- ('08gap1','jegeren','S.shook==0&&D2(S.def.gaps[0],q)<26&&!S.G.q.dead',40),('09hunter','jegeren','S.G.threats.air.h&&S.G.threats.air.h.t>1',40,'[S.def.gaps[0].x-Math.sin(S.def.gaps[0].yaw)*13+2,2.4,S.def.gaps[0].z-Math.cos(S.def.gaps[0].yaw)*13],[S.def.gaps[0].x,S.def.gaps[0].z],-.42'),('10gap2','jegeren','S.shook==1&&D2(S.def.gaps[1],q)<17&&!S.G.q.dead',40),('11gap3','jegeren','S.shook==2&&D2(S.def.gaps[2],q)<17&&!S.G.q.dead',60),
- ('12bridge','bekken','S.span.up&&D2(S.span.box,q)<30&&!S.G.q.dead',40),('13side','bekken','S.t>2',30,'[S.span.box.x-9,3.2,S.span.box.z+15],[S.span.box.x+1,S.span.box.z-3],-.45'),('14down','bekken','!S.span.up&&S.t>19',40,'[S.span.box.x-6,3,S.span.box.z+10],[S.span.box.x,S.span.box.z],-.55'),('15wade','bekken','S.r&&S.r.wade()',60,'[S.r.v.x-5,1.8,S.r.v.z+4],[S.r.v.x,S.r.v.z],-.5'),
- ('16map','kartet','S.view&&S.view.t>4',90),('17ring','kartet','S.view&&S.view.t>17',60)]
+ ('05hit','road','S.r&&S.G.lost&&S.G.obsOn&&S.G.lost.t>.5||!S.r&&S.t>9',60),('06listen','still',NR+'40&&S.r.sit',40),('07sits','still','S.t>3',40,'[S.r.v.x+3.4,1.5,S.r.v.z+3.4],[S.r.v.x,S.r.v.z],-.55'),
+ ('08gap1','hunter','S.shook==0&&D2(S.def.gaps[0],q)<26&&!S.G.q.dead',40),('09hunter','hunter','S.G.threats.air.h&&S.G.threats.air.h.t>1',40,'[S.def.gaps[0].x-Math.sin(S.def.gaps[0].yaw)*13+2,2.4,S.def.gaps[0].z-Math.cos(S.def.gaps[0].yaw)*13],[S.def.gaps[0].x,S.def.gaps[0].z],-.42'),('10gap2','hunter','S.shook==1&&D2(S.def.gaps[1],q)<17&&!S.G.q.dead',40),('11gap3','hunter','S.shook==2&&D2(S.def.gaps[2],q)<17&&!S.G.q.dead',60),
+ ('12bridge','bridge','S.span.up&&D2(S.span.box,q)<30&&!S.G.q.dead',40),('13side','bridge','S.t>2',30,'[S.span.box.x-9,3.2,S.span.box.z+15],[S.span.box.x+1,S.span.box.z-3],-.45'),('14down','bridge','!S.span.up&&S.t>19',40,'[S.span.box.x-6,3,S.span.box.z+10],[S.span.box.x,S.span.box.z],-.55'),('15wade','bridge','S.r&&S.r.wade()',60,'[S.r.v.x-5,1.8,S.r.v.z+4],[S.r.v.x,S.r.v.z],-.5'),
+ ('16map','map','S.view&&S.view.t>4',90),('17ring','map','S.view&&S.view.t>17',60)]
 if __name__=='__main__':
     a=sys.argv[1:] or ['run'];ms=[m for m in a if m in('tur','daggry','kroner')] or ['tur','daggry','kroner'];sk=[s for s in a if s in SKILL] or ['good','mid','poor']
     with sync_playwright() as p:
@@ -144,9 +144,18 @@ if __name__=='__main__':
                 if g.evaluate("G.state")!='fly':break
             ok('hele Daggry kan hoppes gjennom','opprop' in seen,seen)
             g.evaluate("till(null,90)");g.wait_for_timeout(300);g.screenshot(path=OUT+'side_slutt2.png');ok('ferdig',g.evaluate("G.state")=='end',g.evaluate("document.querySelector('#d-why').textContent+' neste: '+G.camp.after"))
-            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen til slutt',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,g.evaluate(W))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen til slutt',g.evaluate("document.querySelector('#camp .now b').textContent")=='Under the Canopy' and g.evaluate(W)==w0,g.evaluate(W))
+            # Under the Canopy: lost, back to the same part from the button, then one part at a time to the end
+            g.evaluate("SK={v:17,none:1};G.start('kroner');lastS=G.story;till(null,90)");g.wait_for_timeout(300);ok('Under the Canopy kan tapes',g.evaluate("G.result.win===false&&!lastS.over"),g.evaluate("document.querySelector('#d-why').textContent+' | '+document.querySelector('#c-next').textContent"))
+            r=g.evaluate("(()=>{const t=performance.now();document.querySelector('#c-next').click();let n=0;while(G.q.dead&&n<200){step();n++}return [G.state,G.story.beat.id,n/60+(performance.now()-t)/1000]})()");ok('  og er tilbake på under to sekunder',r[0]=='fly' and r[1]=='road' and r[2]<2,r)
+            seen=[]
+            for i in range(5):
+                g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
+                if g.evaluate("G.state")!='fly':break
+            g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('  hele kan hoppes gjennom',g.evaluate("G.state")=='end' and 'map' in seen,(seen,g.evaluate("JSON.stringify(G.camp.mem.d.facts)")))
+            g.evaluate("G.toMenu()");ok('  kartet er som før',g.evaluate(W)==w0,(w0,g.evaluate(W)))
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
-            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry');b.close()
+            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner');b.close()
         if 'menu' in a:
             for w,h in ((1440,780),(1280,745)):
                 b,g=page(p,w,h,init=MOCK);g.evaluate("ui.turn('missions');G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)

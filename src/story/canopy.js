@@ -64,7 +64,7 @@ TYPES.moto = {
   },
 };
 // how hard it is, from the setting for how well they shoot
-const level = (S) => ({ 0: 0.78, 0.5: 0.78, 2: 1.03 })[S.G.set.danger] ?? 1;
+const level = (S) => ({ 0: 0.78, 0.5: 0.78, 2: 1.01 })[S.G.set.danger] ?? 1;
 // drives it: leans into the bends, rides two wheels in one track, jumps, hears the drone and does something about it
 class Rider extends Driver {
   constructor(S, n, way, o) {
@@ -989,7 +989,7 @@ export const CANOPY = {
   },
   beats: [
     {
-      id: 'veien',
+      id: 'road',
       name: 'the forest road',
       cp: true,
       drones: 3,
@@ -1022,11 +1022,11 @@ export const CANOPY = {
         yield 1.1;
         S.say('uc.stop1', { now: 1 });
         yield S.said;
-        return 'motoren';
+        return 'still';
       },
     },
     {
-      id: 'motoren',
+      id: 'still',
       name: 'the one who sits still',
       cp: true,
       drones: 3,
@@ -1094,11 +1094,11 @@ export const CANOPY = {
         yield 1.1;
         S.say('uc.stop2', { now: 1 });
         yield S.said;
-        return 'jegeren';
+        return 'hunter';
       },
     },
     {
-      id: 'jegeren',
+      id: 'hunter',
       name: 'the hunter',
       cp: true,
       drones: 2,
@@ -1182,11 +1182,11 @@ S.shook = 0;
         yield 1.2;
         S.say('uc.shaken', { now: 1 });
         yield S.said;
-        return 'bekken';
+        return 'bridge';
       },
     },
     {
-      id: 'bekken',
+      id: 'bridge',
       name: 'the brook',
       cp: true,
       drones: 4,
@@ -1229,11 +1229,11 @@ S.shook = 0;
         yield 1.6;
         S.say('uc.stop3', { now: 1 });
         yield S.said;
-        return 'kartet';
+        return 'map';
       },
     },
     {
-      id: 'kartet',
+      id: 'map',
       name: 'the map',
       *run(S) {
         S.wait = false;
@@ -1293,7 +1293,7 @@ S.shook = 0;
     },
   ],
   skip(S, id) {
-    S.m.stop = { motoren: 1, jegeren: 2, bekken: 2 }[id] || 0;
+    S.m.stop = { still: 1, hunter: 2, bridge: 2, map: 3 }[id] || 0;
   },
   // for the missions after this one. canopy: riders stopped (always all three when the mission is done). drones: how many it took
   finish(S, D) {
