@@ -1,6 +1,6 @@
 # The game in Node behind the same calls as a page in Playwright, for tests that never look at a picture. lib.py chooses between the two.
 #   nodraw()           this test needs no picture. Called before "from lib import *"
-#   pool(f, jobs)      f(page, job) for every job, spread over some processes, in order. See there
+#   pool, rounds       many flights spread over some processes, the answers in order. See there
 import json,os,subprocess,sys,tempfile,threading,atexit,re
 HERE=os.path.dirname(os.path.abspath(__file__))
 _want=[False]
@@ -69,16 +69,29 @@ class Sim:
 sync_playwright=Sim
 # How many games at once: JOBS=4, or one less than there are cores
 def jobs(): return int(os.environ.get('JOBS') or max(1,(os.cpu_count() or 2)-1))
-# Runs work(page, job) for every job and gives the answers in the order of the jobs. open(p) makes a page: one for each process, used again
-# for the next job. In Chrome everything is done one after the other on one page, as before.
-def pool(open,work,todo,p=None):
+# Runs work(page, job) for every job and gives the answers in the order of the jobs, each as soon as it is there. open(p) makes a page: one for
+# each process, used again for the next job. Before every job the game is put back as it was after open(), with the random numbers of
+# seed(job) (sim/clock.js, simFresh), so the answers are the same for any number of processes and any order.
+# In Chrome (SIM=0) everything is done one after the other on one page, and one flight leaves its traces for the next.
+def pool(open,work,todo,seed=None,p=None):
     from concurrent.futures import ThreadPoolExecutor
+    todo=list(todo)
     if not on():
-        g=open(p)[1];out=[work(g,j) for j in todo];g.close();return out
-    pack();mine=threading.local();all=[]
-    def one(j):
-        if not hasattr(mine,'g'): mine.g=open(p or Sim())[1];all.append(mine.g)
-        return work(mine.g,j)
-    with ThreadPoolExecutor(min(jobs(),max(1,len(todo)))) as x: out=list(x.map(one,todo))
-    for g in all: g.close()
-    return out
+        g=open(p)[1]
+        for j in todo: yield work(g,j)
+        g.close();return
+    pack();mine=threading.local();all=[];base=100000*(int(os.environ.get('SEED','1'))-1)
+    def one(n,j):
+        if not hasattr(mine,'g'): mine.g=open(p or Sim())[1];all.append(mine.g);mine.g.evaluate('simKeep();0')
+        mine.g.evaluate('simFresh(%d);0'%(base+(seed(j) if seed else n+1)));return work(mine.g,j)
+    x=ThreadPoolExecutor(min(jobs(),max(1,len(todo))))
+    try: yield from x.map(one,range(len(todo)),todo)
+    finally:
+        x.shutdown(cancel_futures=True)
+        for g in all: g.close()
+# n rounds for every row of a table: gives (row, [n answers]) in order. Round i has the same random numbers in every row
+def rounds(open,work,rows,n,p=None):
+    r=[]
+    for i,v in enumerate(pool(open,work,[(row,i) for row in rows for i in range(n)],seed=lambda j:j[1]+1,p=p)):
+        r.append(v)
+        if len(r)==n: yield rows[i//n],r;r=[]

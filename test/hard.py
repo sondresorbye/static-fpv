@@ -3,7 +3,8 @@
 # python3 hard.py [tur|daggry] [A|B|S|N] [n=20] [lv=0.5,1,2] [part=veien] [full] [trace]
 #   without full: every part from its checkpoint, n times: how often it is done on the first try, how it is lost, and tries until done.
 #   full: the whole mission without failing once. The guns that enforce a gap are imitated here while src/gaps.js is missing.
-import sys,os,json,time
+import sys,os,json,time,simlib
+if __name__=='__main__': simlib.nodraw()
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 exec(open('camp.py').read().split("if __name__=='__main__'")[0])
 HARD=r"""
@@ -78,22 +79,24 @@ window.play=(m,who,lv,seed,beat,o={})=>{ // {ok, why, t, sent}
 PARTS={'tur':['jordet','veien','bakken','kvern'],'daggry':['lytteposten','royken','krateret','stille','lettingen','siste']}
 if __name__=='__main__':
     a=sys.argv[1:];opt=dict(x.split('=') for x in a if '=' in x);n=int(opt.get('n',12));lvs=[float(x) for x in opt.get('lv','1').split(',')]
-    with sync_playwright() as p:
+    def open_(p):
         b,g=boot(p,320,200)
         if os.path.exists('pilots.js'): g.evaluate(open('pilots.js').read())
         g.evaluate(HARD)
         if os.path.exists('pilots.js'): g.evaluate("(()=>{const T=G.threats,n=T.near;T.near=function(b,x,y,z,d){if(b.s&&b.s.aim&&d<4&&window.pi)pi.last=(pi.last||0)+1;return n.call(T,b,x,y,z,d)}})()")
         if 'sd' in opt: g.evaluate("HAND.sd=%s"%opt['sd'])
-        for m in [x for x in a if x in PARTS] or ['tur']:
-            for w in [x for x in a if x in 'ABSN'] or ['A','B','S']:
-                for lv in lvs:
-                    for bt in ([None] if 'full' in a else [opt['part']] if 'part' in opt else PARTS[m]):
-                        T0=time.time();R=[]
-                        for i in range(n): R.append(g.evaluate("([m,w,l,s,b,o])=>play(m,w,l,s,b,o)",[m,w,lv,i+1,bt,{'east':int('east' in a)}]))
-                        ok=[r for r in R if r['ok']];why={}
-                        for r in R:
-                            if not r['ok']: k=(r['beat']+':' if not bt else '')+str(r['why']);why[k]=why.get(k,0)+1
-                        md=lambda l:sorted(l)[len(l)//2] if l else '-'
-                        print(f"{m} {w} lv{lv:g} {bt or 'WHOLE':12s} {len(ok)}/{n}  t ok {md([r['t'] for r in ok])}  t fail {md([r['t'] for r in R if not r['ok']])}  drones {md([r['sent'] for r in R])}  lost {why}  ({time.time()-T0:.0f}s)",flush=True)
-                        if 'trace' in a: print('   ',g.evaluate("lastS.log.map(l=>l.join(' ')).slice(-60).join(' | ')"))
-        b.close()
+        return b,g
+    def work(g,j):
+        (m,w,lv,bt),i=j;r=g.evaluate("([m,w,l,s,b,o])=>play(m,w,l,s,b,o)",[m,w,lv,i+1,bt,{'east':int('east' in a)}])
+        if 'trace' in a and i==n-1: r['log']=g.evaluate("lastS.log.map(l=>l.join(' ')).slice(-60).join(' | ')")
+        return r
+    rows=[(m,w,lv,bt) for m in [x for x in a if x in PARTS] or ['tur'] for w in [x for x in a if x in 'ABSN'] or ['A','B','S'] for lv in lvs for bt in ([None] if 'full' in a else [opt['part']] if 'part' in opt else PARTS[m])]
+    with sync_playwright() as p:
+        T0=time.time()
+        for (m,w,lv,bt),R in simlib.rounds(open_,work,rows,n,p):
+            ok=[r for r in R if r['ok']];why={}
+            for r in R:
+                if not r['ok']: k=(r['beat']+':' if not bt else '')+str(r['why']);why[k]=why.get(k,0)+1
+            md=lambda l:sorted(l)[len(l)//2] if l else '-'
+            print(f"{m} {w} lv{lv:g} {bt or 'WHOLE':12s} {len(ok)}/{n}  t ok {md([r['t'] for r in ok])}  t fail {md([r['t'] for r in R if not r['ok']])}  drones {md([r['sent'] for r in R])}  lost {why}  ({time.time()-T0:.0f}s)",flush=True)
+            if 'trace' in a: print('   ',R[-1]['log'])
