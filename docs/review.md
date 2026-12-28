@@ -6,7 +6,7 @@ Version 0.3.0 (196af67), Normal. Flown by scripted pilots (a "first-timer" and a
 
 | Mission | Tension | Variety | Clarity | Memorable | In one sentence |
 |---|---|---|---|---|---|
-| Last Light | 6 | 8 | 5 | 8 | Great opening and barn, then an unfair chase and a quiet flight to the tank. |
+| Last Light | 6 | 8 | 5 | 8 | Great opening and barn, then an unfair chase and a quiet flight to the fuel. |
 | Under the Canopy | 7 | 6 | 7 | 8 | The hunter is the best idea in the game, but you hardly see it. |
 | Block 9 | 7 | 8 | 6 | 9 | The front of the house falling open is the story you tell a friend. |
 | The Bridge | 9 | 8 | 6 | 9 | The best mission, but its last strike can be won by flying high. |
@@ -19,7 +19,7 @@ Version 0.3.0 (196af67), Normal. Flown by scripted pilots (a "first-timer" and a
 
 | Part | Length | Tense | Transport, waiting |
 |---|---|---|---|
-| Last Light, tank at Colver | 63 s, 33 of them film | 0 s | 27 s |
+| Last Light, fuel at Colver | 63 s, 33 of them film | 0 s | 27 s |
 | Canopy, hunter (first-timer) | 33 s | 23 s | 10 s |
 | Block 9, third floor | 32 s | 3 s | 26 s |
 | Bridge, first two parts | 79 s | 34 s | 14 s |
@@ -41,7 +41,7 @@ Most fun for the work first.
 
 6. **Let the player see the hunter.** *Now:* it comes from behind, so it is mostly sound and text. *Instead:* it first crosses in front of you between the trees, then turns. After a miss it comes back from the side. **Medium.** `src/story/canopy.js`, `src/airthreats.js`
 
-7. **Make Colver dangerous.** *Now:* the quiet northern route gives 27 seconds without a shot near you. *Instead:* the tank's engine starts when you are halfway, and the gun turns north. Choose: fast and seen, or slow and maybe too late. **Medium.** `src/story/tur.js`
+7. **Make Colver dangerous.** *Now:* the northern route gives 27 seconds without a shot near you, and the fuel burns before the escaping tank matters. *Instead:* the vehicles start leaving as you arrive, and the gun turns north when it hears you. Choose: fast and heard, or slow and maybe too late. **Medium.** `src/story/tur.js`
 
 8. **Give the campaign an ending.** *Now:* "The line held", numbers, "Fly again". *Instead:* relief walks in at dawn, you land the last drone in the trench, and Odell calls the names. Who answers depends on what you did, which the game already saves but The Front Line never reads. **Large.** `src/frontplan.js`, `src/campaign.js`, `src/story/`
 
