@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Static, the kit</title>
+<style>/*CSS*/</style>
+<style>
+/* only for this page */
+html, body { height: auto; overflow: auto; }
+main { max-width: 80rem; margin: 0 auto; padding: 2.5rem 2rem 4rem; display: grid; gap: 3.2rem; }
+main > section { display: grid; gap: 1.1rem; min-width: 0; }
+.lab { font: 700 1rem/1.3 var(--body); color: var(--dim); }
+.board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; background: var(--panel); }
+.board > div { background: var(--tube); display: grid; place-items: center; padding: 2rem 1.4rem; }
+.board .w { grid-column: 1/5; padding: 3.4rem; }
+.board .w canvas { width: 46rem; max-width: 100%; }
+.board .logo { max-width: 15rem; }
+.tab { display: flex; align-items: center; gap: .6rem; background: #e8eaed; color: #202124; padding: .5rem 1rem .5rem .8rem; border-radius: 8px 8px 0 0; font: 13px system-ui, sans-serif; }
+.tab.d { background: #35363a; color: #e8eaed; }
+.names { display: flex; flex-wrap: wrap; gap: 1.5rem 3rem; font-size: 2.1rem; }
+.names.big { font-size: 3.2rem; display: grid; gap: 1.3rem; }
+.names.small { font-size: 1.15rem; gap: 1rem 2rem; }
+.cs { display: grid; grid-template-columns: repeat(5, 1fr); } .cs div { padding: 3rem .8rem .8rem; font-size: .86rem; line-height: 1.4; } .cs b { display: block; font-size: 1rem; } .cs code { font: 700 .9rem var(--mono); display: block; }
+.stage { position: relative; transform: translateZ(0); overflow: hidden; aspect-ratio: 16/10; }
+.stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.stage #menu[data-page="title"] > h1 { width: 58%; margin-top: 4%; }
+.stage #menu .front { width: 47%; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; }
+.sheetbox { background: var(--deck); } .sheetbox .tx { padding: 1.3rem 1.4rem 1.5rem; display: grid; gap: .9rem; }
+.pic { position: relative; } .pic img { display: block; width: 100%; } .pic .osd { position: absolute; left: 1rem; bottom: .8rem; }
+.rep { padding: 2.2rem; display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.4rem 2.6rem; align-items: start; background: var(--deck); } .rep > div { display: grid; gap: .9rem; }
+.one { grid-template-columns: 1fr; }
+.hudbox { aspect-ratio: 4/3; } .hudbox .p { position: absolute; } .hudbox svg.x { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hudbox #log { bottom: 6%; width: 88%; } .hudbox #h-pick { bottom: 24%; }
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3rem; align-items: start; } .parts > div { display: grid; gap: .9rem; min-width: 0; }
+#toast { position: static; opacity: 1; transform: none; width: fit-content; }
+</style></head><body><main>
+<section id="s-title"><div class="stage"><img src="%At%" alt=""><div id="ui" data-at="menu"><div class="panel" id="menu" data-page="title"><h1><canvas class="logo" id="live"></canvas></h1>
+<div class="front"><p>Evening, day eleven. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.</p>
+<ul class="mn"><li><button class="on">Continue: Last Light</button></li><li><button>Missions <i>1 of 6</i></button></li><li><button>Free flight</button></li><li><button>Workshop</button></li><li><button>Service record</button></li><li><button>Settings</button></li></ul></div>
+<div class="osd read fq"><span id="mhz">5843</span> MHz<br>LQ <span id="lq">98</span></div><button class="osd read st">RADIO CONNECTED<br>CALIBRATED</button></div></div></div></section>
+
+<section id="s-logo"><div class="board"><div class="w"><canvas class="logo" id="rest"></canvas></div><div id="sym"></div><div style="background:#0c0c0c" class="lg"></div><div style="background:#fff;color:#0c0c0c" class="lg"></div><div style="gap:1.1rem;justify-items:start" id="icons"></div></div></section>
+
+<section id="s-names"><p class="lab">Mission names, 48, 32 and 17 px capitals</p><div class="names big" id="n1"></div><div class="names" id="n2"></div><div class="names small" id="n3"></div></section>
+<section id="s-glyphs"><p class="lab">Every letter, digit and mark</p><div class="names" id="n4"></div></section>
+
+<section id="s-colors"><div class="cs"><div style="background:#16141d"><b>Tube</b><code>#16141d</code>Background, text on light</div><div style="background:#221f2c"><b>Deck</b><code>#221f2c</code>Sheets on the tube</div><div style="background:#3b3650;color:#fff"><b>Panel</b><code>#3b3650</code>Fields, buttons, rules</div><div style="background:#5b5380;color:#fff"><b>Held</b><code>#5b5380</code>The option that is chosen</div><div style="background:#e6e3ec;color:#16141d"><b>Snow</b><code>#e6e3ec</code>Text, and the one thing to press</div>
+<div style="background:#b3a3e6;color:#16141d"><b>Evening sky</b><code>#b3a3e6</code>Names on the radio, curves</div><div style="background:#f08a98;color:#16141d"><b>Jammer</b><code>#f08a98</code>Lost signal and danger</div><div style="color:#b4aec6"><b>Dim</b><code>#b4aec6</code>Labels</div><div style="color:#928ba8"><b>Off</b><code>#928ba8</code>Locked</div><div style="background:linear-gradient(90deg,#5aa2ff 50%,#ff5a3c 50%);color:#16141d"><b>Own and enemy</b><code>#5aa2ff #ff5a3c</code>Maps and markers only</div></div></section>
+
+<section id="s-card"><div class="two"><div class="sheetbox"><div class="pic"><img src="%Ac%" alt=""><p class="osd">VIS 60 M</p></div><div class="tx"><h2>Daybreak</h2><p>Day twelve, half an hour before sunrise. Fog lies thick over the line. Joss lies alone at the listening post, seventy meters out in front, and he has just stopped answering.</p><div class="facts"><div><span>Drones</span><b>9</b></div><div><span>Best time</span><b>6:12</b></div><div><span>Weather</span><b>Fog</b></div><div><span>Launch</span><b>Trench</b></div></div><div class="bar"><button class="go">Start</button><button>Radio</button><button>Back</button></div></div></div>
+<div class="stage hudbox"><img src="%Ao%" alt=""><svg class="x" viewBox="0 0 160 120" stroke="#fff" stroke-width=".9" fill="#fff"><path d="M77 58l-5-3.1M83 58l5-3.1M77 62l-5 3.1M83 62l5 3.1"/><g stroke="none" id="hz"></g></svg><p class="p osd" style="left:5%;top:6%">LQ 96<br>-61 dBm</p><p class="p osd" style="right:5%;top:6%;text-align:right">ACRO<br>00:22</p><p class="p osd" style="left:5%;top:46%">65 km/h</p><p class="p osd" style="right:5%;top:46%">4 m</p><div id="hud" style="position:absolute"><div id="h-pick"><span>Next drone</span><b class="on"><kbd>1</kbd> 5" <i>9</i></b><b><kbd>2</kbd> 7" <i>4</i></b><b class="no"><kbd>3</kbd> Grenades <i>0</i></b></div><div id="log"><p><b>Bram</b>That's me in the pickup. Stay close.</p></div></div></div></div></section>
+
+<section id="s-report"><div class="rep"><div><h2>Last Light</h2><p id="d-why"><b>Odell</b> Seven wrecks. Eighteen drove in last night.</p><div id="curve"></div><p>Signal on your last drone. Lost behind the hill at 2:41.</p></div><div><div class="facts one"><div><span>Vehicles stopped</span><b>7</b></div><div><span>Got away</span><b>11</b></div><div><span>Drones used</span><b>6 of 9</b></div><div><span>Bram</span><b>Home</b></div><div><span>Time</span><b>2:48</b></div></div><div class="bar" style="margin-top:.6rem"><button class="go">Next: Daybreak <kbd>Enter</kbd></button><button>Fly again</button></div></div></div></section>
+
+<section id="s-parts"><div class="parts"><div><h2>Settings</h2><label class="f">Video<select><option>Analog</option></select></label><label class="f">Field of view<input type="range" value="60"><output>140°</output></label><label class="f">Sound<input type="range" value="35"><output>35%</output></label><table><thead><tr><th></th><th>Center</th><th>Max</th><th>Expo</th><th>Result</th></tr></thead><tbody><tr><td>Roll</td><td><input type="number" value="70"></td><td><input type="number" value="670"></td><td><input type="number" value="0.25"></td><td class="mx">670°/s</td></tr></tbody></table>
+<div class="bar"><button>Calm</button><button aria-pressed="true">Normal</button><button>Hard</button></div><div class="bar"><button class="go" id="foc">Start</button><button>Radio</button><button disabled>Back to standard</button><button class="quiet">Unlock all</button></div><p>Fly with the keyboard: <kbd>W</kbd> <kbd>S</kbd> altitude, <kbd>A</kbd> <kbd>D</kbd> turn.</p><div class="bar" style="gap:1.6rem"><span class="rstat on">Radio connected</span><span class="rstat">No radio found</span></div><div id="toast">Calibrated and saved. Try the sticks here.</div></div>
+<div><div class="lv"><b>Line pilot</b><span style="color:var(--dim)">Level 5</span><em><i style="width:62%"></i></em></div><div id="camp"><ol><li class="next"><button id="hov"><i>1</i><b>Last Light</b><span></span><em>Next</em></button></li><li><button><i>2</i><b>Daybreak</b><span></span><em>Done 6:12</em></button></li><li class="lock"><button disabled><i>3</i><b>Under the Canopy</b><span></span><em>Locked</em></button></li></ol></div>
+<div class="tabs"><button>5" freestyle</button><button aria-pressed="true">5" kamikaze</button><button class="dot">7" kamikaze</button></div><div><div class="sl"><b>Motor</b><div class="op"><button aria-pressed="true">Balanced</button><button>Quick</button><button class="no" aria-disabled="true">Heavy lift<small>level 11</small></button></div><p>Even in everything. The way the drone comes.</p></div></div>
+<table class="sheet"><tbody><tr><td>Vehicles</td><td>7</td><td>1400</td></tr><tr><td>Threats evaded</td><td>3</td><td>150</td></tr></tbody><tfoot><tr><td>Score</td><td></td><td>1550</td></tr></tfoot></table>
+<ul id="d-top"><li class="up"><i>2:10</i> We took the crater field</li><li><i>6:45</i> They took the tree line</li></ul></div></div></section>
+</main><script>/*JS*/</script></body></html>
