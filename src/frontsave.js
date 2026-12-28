@@ -5,7 +5,7 @@ import { store } from './input.js';
 const KEY = 'front.cp';
 export const saved = () => {
   const c = store.get(KEY);
-  return c && c.v === 1 ? c : null;
+  return c && c.v === 2 ? c : null;
 };
 export const forget = () => store.set(KEY, null);
 export function save(D, part, name) {
@@ -15,20 +15,20 @@ export function save(D, part, name) {
     copy = (o) => JSON.parse(JSON.stringify(o)),
     { seed, start, effort, weather } = D.plan;
   const c = {
-    v: 1,
+    v: 2,
     part,
     name,
     level: D.level,
     plan: { seed, start, effort, weather },
     t: F.t,
     act: D.act,
-    F: copy({ f: F.f, f0: F.f0, adv: F.adv, pool: F.pool, fallen: F.fallen, byDrone: F.byDrone || 0, events: F.events, lz: F.lz, start: F.start, pos0: F.pos0 }),
+    F: copy({ f: F.f, f0: F.f0, adv: F.adv, pool: F.pool, fallen: F.fallen, byDrone: F.byDrone || 0, events: F.events, lz: F.lz, garr: F.garr, start: F.start, pos0: F.pos0 }),
     squads: F.squads.filter((s) => s.alive && !s.kind && !s.leave).map((s) => ({ side: s.side, l: s.l, n: s.n, first: s.first, size: s.size, alive: s.alive })),
     // guns that nobody has taken are still there
     guns: F.guns.filter((g) => !g.side && g.v.alive && !g.quiet && /^(tank|ifv|nest|mgpost)$/.test(g.v.type)).map((g) => [g.v.type, r(g.v.x), r(g.v.z), r(g.v.yaw), g.l, g.crew ? g.crew.filter((m) => m.alive).length : 0]),
     ifv: { alive: F.ifv.v.alive, x: r(F.ifv.v.x), z: r(F.ifv.v.z), out: !!F.ifv.out },
     wrecks: G.units.vehicles.filter((v) => !v.alive && !v.old && v !== F.ifv.v).slice(-9).map((v) => [v.type, r(v.x), r(v.z), r(v.yaw)]),
-    D: copy({ tally: D.tally, stock: D.stock, last: D.last, id: D.id, debt: D.debt }),
+    D: copy({ tally: D.tally, stock: D.stock, last: D.last, id: D.id, debt: D.debt, k: D.k }),
     G: copy({ t: G.t, score: G.score, men: G.men, hits: G.hits, sent: G.sent, ownLost: G.ownLost }),
     st: copy(G.ops.st),
   };

@@ -149,7 +149,7 @@ export class Front {
   // A breather: whoever is on his way goes back, and nobody shells for a while. Those who are close enough to fight may finish it, unless
   // all is set.
   rest(sec, all) {
-    for (const q of this.squads) if (!q.side && !q.kind && q.order === 'attack' && (all || q.stage === 'bound')) this.give(q, 'back', Math.min(3, this.f[q.l] + 1));
+    for (const q of this.squads) if (!q.side && !q.kind && /attack|gather/.test(q.order) && !q.roll && (all || q.stage === 'bound' || q.order === 'gather')) this.give(q, 'back', Math.min(3, this.f[q.l] + 1));
     this.arty[0] = Math.max(this.arty[0], sec);
     this.rain = [];
   }
@@ -427,6 +427,13 @@ export class Front {
       this.find(s);
     }
     if (s.kind) return; // led by the plan
+    if (s.order === 'gather') {
+      // close together in dead ground, until it is time
+      for (const m of s.men) if (!m.dst) m.dst = { x: s.pack.x + m.ox * 0.24 + (s.pack.of.indexOf(s) - 1) * 3, z: s.pack.z + m.oz * 0.8 };
+      this.bounds(s, true, dt);
+      return;
+    }
+    if (s.broken && s.order === 'attack' && (s.broken += dt) > 8) return void this.give(s, 'back', Math.min(3, this.f[s.l] + 1)); // it lost its nerve
     const own = s.side,
       z = nodeZ(s.l, s.d),
       men = s.men;
@@ -1004,7 +1011,7 @@ export class Front {
         }
         // too many after a failed attack: the rest goes to the rear
         if (n > 8) {
-          const s = G.filter((q) => q.d >= 2).sort((a, b) => a.alive - b.alive)[0];
+          const s = G.filter((q) => q.d >= 2 && q.order !== 'gather').sort((a, b) => a.alive - b.alive)[0];
           if (s && !s.leave) s.leave = 1;
         }
       }
@@ -1037,7 +1044,7 @@ export class Front {
         A.push(s);
         continue;
       }
-      const s = this.spawn(0, l, o.size || 6, { z: (this.f[l] >= 2 ? -190 : this.f[l] === 1 ? -46 : 90) - this.rr(0, 26) - i * 14, x: LANES[l].x + (i - (n - 1) / 2) * 34 + this.rr(-8, 8), sx: (i - (n - 1) / 2) * 30 });
+      const s = this.spawn(0, l, o.size || 6, o.at ? { x: o.at[0] + (i - (n - 1) / 2) * 7, z: o.at[1] } : { z: (this.f[l] >= 2 ? -190 : this.f[l] === 1 ? -46 : 90) - this.rr(0, 26) - i * 14, x: LANES[l].x + (i - (n - 1) / 2) * 34 + this.rr(-8, 8), sx: (i - (n - 1) / 2) * 30 });
       this.give(s, 'attack', this.f[l]);
       s.bt = i * 2;
       s.why = o.why;
@@ -1045,6 +1052,44 @@ export class Front {
       A.push(s);
     }
     return A;
+  }
+  // An attack that gathers first: everybody together in a place our people cannot see into. Two men lost to the pilot there, and it is over
+  // before it began. After that the squads spread out, and each of them must be stopped on its own.
+  pack(l, n) {
+    const z0 = nodeZ(l, this.f[l]),
+      X = LANES[l].x,
+      W = this.W;
+    let b = null,
+      bs = -1e9;
+    for (let i = 0; i < 60; i++) {
+      const x = X + this.rr(-46, 46),
+        z = z0 - this.rr(150, 205);
+      if (W.solids.get(x, z) || W.tree([x, W.base(x, z) + 1, z], 3) || Math.abs(x - roadX(z)) < 8) continue;
+      let s = this.R() * 0.4 - W.base(x, z) * 0.05;
+      for (const e of [-20, 0, 20]) if (!W.sees(X + e, W.base(X + e, z0) + 1.2, z0, x, W.base(x, z) + 1, z)) s += 1;
+      if (s > bs) {
+        bs = s;
+        b = [x, z];
+      }
+    }
+    if (!b) b = [X, z0 - 175];
+    const P = { x: b[0], z: b[1], l, lost: 0, broken: false, of: [] };
+    P.of = this.assault(l, n, { at: [b[0], b[1] - 62] });
+    P.of.forEach((s, i) => {
+      this.give(s, 'gather', Math.min(3, this.f[l] + 1));
+      s.pack = P;
+      s.sx = X + (i - (P.of.length - 1) / 2) * 32;
+      for (const m of s.men) m.sup = 0;
+    });
+    return P.of.length ? P : null;
+  }
+  scatter(P) {
+    if (P.broken) return;
+    P.broken = true;
+    for (const s of P.of) {
+      s.fierce = false;
+      this.give(s, 'back', Math.min(3, this.f[P.l] + 1));
+    }
   }
   // Our own attack on the next position.
   push(l, both = true) {
@@ -1079,8 +1124,10 @@ export class Front {
             this.help(s.l, 0.055);
             // the squad has lost its nerve: from now on our people can stop it themselves
             s.lost = (s.lost || 0) + 1;
+            if (s.order === 'gather' && ++s.pack.lost >= TUNE.front.crowd) this.scatter(s.pack);
             if (s.fierce && s.lost >= TUNE.front.nerve) {
               s.fierce = false;
+              s.broken = 0.01;
               for (const q of s.men) if (q.alive) this.press(q, this.rr(1.5, 3));
             }
           }

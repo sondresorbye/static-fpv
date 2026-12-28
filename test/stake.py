@@ -17,7 +17,11 @@ window.wanted=()=>{const p=G.q.p,A=WHO!=='B';
  if(G.mid==='storm'){const l=G.all.filter(m=>m.alive&&!m.gone);return A?near(l,p)[0]:l.sort((a,b)=>b.z-a.z)[0]}
  if(G.mid==='ruins'){const l=G.hides.filter(h=>!h.done),on=l.filter(h=>h.on);return near(A||!on.length?l:on,A?p:[G.siege.x,0,G.siege.z])[0]}
  if(G.mid==='convoy'){const l=G.trucks.filter(t=>t.alive);return A?near(l,p)[0]:l.sort((a,b)=>b.z-a.z)[0]}
- if(G.mid==='front'){const D=G.front,R=D.req.filter(r=>(r.told||!A)&&r.marks().length);if(!A){const F=D.F,q=(r)=>{const m=r.marks()[0],f=F.f[r.l];if(r.type==='assault'){const g=F.squads.filter(s=>!s.side&&s.l===r.l&&s.order==='attack'&&s.fierce&&s.alive);if(!g.length)return 120;return (f>0?45:0)+Math.max(0,(f>0?270:415)-Math.max(...g.map(s=>s.cz)))/4}return {armour:45,trucks:40,carrier:50,mg:65,mortar:70,wounded:80}[r.type]||80};const w=(r)=>{const m=r.marks().find(m=>!m.own)||r.marks()[0];return q(r)*.5+Math.hypot(m.x-p[0],m.z-p[2])/17+(r.type==='assault'?-14:0)};return R.sort((a,b)=>w(a)-w(b))[0]}const m=R.map(r=>({...(r.marks().find(m=>!m.own)||r.marks()[0]),r}));return (near(m,p)[0]||{}).r}};
+ if(G.mid==='front'){const D=G.front,R=D.req.filter(r=>(r.told||!A)&&r.marks().length);if(!A){// what he has learned: first what decides the part, then the attack that has got furthest. A probe is left alone
+  const F=D.F,T=D.stock,TN=G.ops.stake.table.front,q=(r)=>{const m=r.marks().find(m=>!m.own)||r.marks()[0],d=Math.hypot(m.x-p[0],m.z-p[2])/17;
+   if(r.type==='breach')return -50+d;if(r.type==='gather')return r.t+d<TN.gather-1?0+d*.1:60;if(r.id0==='gun')return 5;if(r.type==='armour')return r.load?(r.arr?90:3+d*.1):(T.seven>0||G.frame==='seven'?8:50);
+   if(r.type==='trucks')return r.t<30?20:12;if(r.type==='carrier')return 14;if(r.type==='assault')return r.free?95:(r.needs&&D.req.some(x=>x.id0===r.needs))?30:25+d*.2+(F.f[r.l]>0?10:0);return r.type==='probe'?200:120};
+  const S=R.slice().sort((a,b)=>q(a)-q(b))[0];return S&&q(S)<200?S:null}const m=R.map(r=>({...(r.marks().find(m=>!m.own)||r.marks()[0]),r}));return (near(m,p)[0]||{}).r}};
 // The hands are those of pilots.js, the pilot the guns are tuned against: low and weaving. B also knows the covered way in, except on
 // the front, where time counts for more. There he leaves before the call comes, and weighs how urgent it is against the way there.
 window.hands=()=>{const T=B_,Q=G.threats,near=Q.near;Q.near=function(b,x,y,z,d){if(T.S&&b.s&&b.s.aim&&d<4)T.S.last=T.S.t;return near.call(Q,b,x,y,z,d)}};
