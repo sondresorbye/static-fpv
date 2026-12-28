@@ -8,8 +8,8 @@ JS="""
 const cl=(v,a,b)=>v<a?a:v>b?b:v,RR=(a,b)=>a+Math.random()*(b-a);
 // flies a wanted velocity [x, y, z] with the nose towards yaw. hard: all the stick there is.
 window.vel=(w,yaw,hard)=>{const q=G.q,f=q.rotate(0,0,-1,[]),hd=Math.atan2(f[0],-f[2]),e=Math.atan2(Math.sin(yaw-hd),Math.cos(yaw-hd)),fx=Math.sin(hd),fz=-Math.cos(hd),
- vf=q.v[0]*fx+q.v[2]*fz,vs=-q.v[0]*fz+q.v[2]*fx,wf=w[0]*fx+w[2]*fz,ws=-w[0]*fz+w[2]*fx,as=G.set.mode==='assist',k=hard?.5:.13,m=hard?1:as?.95:.8;
- const pit=cl((wf-vf)*k+wf*(as?.041:.026),-m,m),rol=cl((ws-vs)*k+ws*.012,-m,m),tilt=Math.max(.35,q.rotate(0,1,0,[])[1]);
+ vf=q.v[0]*fx+q.v[2]*fz,vs=-q.v[0]*fz+q.v[2]*fx,wf=w[0]*fx+w[2]*fz,ws=-w[0]*fz+w[2]*fx,as=G.set.mode==='assist',k=hard?.5:.13,m=hard?1:as?.95:.8+(q.drag-1||0)*.32;
+ const pit=cl((wf-vf)*k+wf*(as?.041:.026+(q.drag-1||0)*.0155),-m,m),rol=cl((ws-vs)*k+ws*.012,-m,m),tilt=Math.max(.35,q.rotate(0,1,0,[])[1]);
  let t;if(as)t=cl(.5+w[1]/16,0,1);else{window.vi=cl((window.vi||0)+(w[1]-q.v[1])*.0006,-.2,.25);t=cl(q.hover/tilt+(w[1]-q.v[1])*(hard?.12:.05)+window.vi,0,1);}
  P.axes=[rol,pit,t*2-1,cl(e*1.2,-.7,.7),0,0,0,0];};
 window.H=(x,z)=>G.world.height(x,z);window.hgt=(h)=>{const p=G.q.p,v=G.q.v;return cl((Math.max(H(p[0],p[2]),H(p[0]+v[0]*.7,p[2]+v[2]*.7))+h-p[1])*1.2,-7,7)};
