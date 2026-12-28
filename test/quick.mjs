@@ -26,6 +26,7 @@ try {
     );
   // the missions in four heaps, each heap one start of the game. smoke.mjs takes them from the game itself, so a new one is here at once
   for (let i = 0; i < N; i++) jobs.push(sim(only.length ? only.filter((m, j) => j % N === i).join(' ') : `missions, part ${i + 1} of ${N}`, ...only, `heap=${i}/${N}`));
+  if (!only.length) jobs.push({ name: 'what the missions share', cmd: [node, 'seams.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push(...Object.keys(SAVES).map((s) => sim('save: ' + s, 'saves', s)));
   bad = (await run(jobs)).bad;
 } finally {
