@@ -76,8 +76,31 @@ f=lambda v,u='s':'   -   ' if v is None else f'{v:5.1f} {u}'
 def row(name,a,extra=''):
     n=len(a);d=[o['down'] for o in a if o['down'] is not None];s=[x for o in a for x in o['streams']]
     print(f"{name:32s}{sum(o['hits'] for o in a)/n:6.2f}{100*sum(o['hits']>1 or o['down'] is not None for o in a)/n:7.0f} %{100*len(d)/n:7.0f} %{100*sum(o['crash'] for o in a)/n:7.0f} %  {f(med([o['first'] for o in a if o['first'] is not None]))}  {f(med(d))}{(100*sum(x[0]<2 for x in s)/len(s) if s else 100):7.0f} %  {extra}",flush=True)
+# The table that decides: one drone against a defended target in every mission (pilots.js). python3 dodge.py table [n] [settings]
+# Limits in per cent for all missions together. Normal is the goal, Low and High only have to be clearly easier and harder.
+GROUP={'straight and high':['level 15 m','level 30 m','level 60 m','fast 15 m'],'straight and low':['level 5 m','low straight'],'weaving':['low weave','low cover weave'],'hovering':['hover 15 m']}
+LIMIT={1:{'straight and high':(0,12),'straight and low':(0,22),'weaving':(55,75)},.5:{'weaving':(75,100)},2:{'straight and high':(0,5),'weaving':(0,50)}}
+def table(g,n,d):
+    g.evaluate(open('pilots.js').read());Y=g.evaluate('Object.keys(STYLES)');T={y:[0,0] for y in Y}
+    print(f"\nSetting {d}, {n} drones per cell: reached the target / shot down, in per cent\n{'':21s}"+''.join(f'{y:>17s}' for y in Y),flush=True)
+    for s in g.evaluate('Object.keys(SCENES)'):
+        o=f'{s:21s}'
+        for y in Y:
+            r=g.evaluate(f"sorties({s!r},{y!r},{d},{n})");T[y][0]+=r['reach'];T[y][1]+=r['shot'];o+=f"{100*r['reach']/n:12.0f} /{100*r['shot']/n:3.0f}"
+        print(o,flush=True)
+    m=n*len(g.evaluate('Object.keys(SCENES)'));print(f"{'all':21s}"+''.join(f"{100*T[y][0]/m:12.0f} /{100*T[y][1]/m:3.0f}" for y in Y));ok=True
+    for k,l in GROUP.items():
+        v=100*sum(T[y][0] for y in l)/m/len(l);w=100*sum(T[y][1] for y in l)/m/len(l);a,b=LIMIT.get(d,{}).get(k,(0,100));good=a<=v<=b and not(k=='hovering' and d>=1 and w<90);ok&=good
+        print(f"{'ok  ' if good else 'FAIL'} {k:18s} reached {v:.0f} % ({a} to {b}), shot down {w:.0f} %")
+    return ok
 HEAD=f"{'':32s}{'treff':>6s}{'2+/tapt':>9s}{'tapt':>9s}{'krasj':>9s}  {'1.treff':>7s}  {'tapt etter':>7s}{'<2/salve':>9s}"
-if __name__=='__main__':
+if __name__=='__main__' and sys.argv[1:2]==['table']:
+    with sync_playwright() as p:
+        b,g=page(p,320,200,init=ns['MOCK']);g.evaluate(ns['BOT'])
+        r=[table(g,int(sys.argv[2]) if len(sys.argv)>2 else 10,float(d)) for d in (sys.argv[3] if len(sys.argv)>3 else '1').split(',')]
+        b.close()
+    sys.exit(0 if all(r) else 1)
+elif __name__=='__main__':
     N=int(sys.argv[1]) if len(sys.argv)>1 else 40
     SET=[float(x) for x in sys.argv[2].split(',')] if len(sys.argv)>2 else [0,.5,1,2]
     ONLY=sys.argv[3].split(',') if len(sys.argv)>3 else None

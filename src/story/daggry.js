@@ -313,7 +313,7 @@ function carrier(S, type, pts, n, o = {}) {
   v.d = { ...v.d, range: 74 };
   for (let k = 0; k < n; k++) {
     const a = s.man(v.x, v.z, {});
-    if (type === 'lorry') a.ride(v, k % 2 ? 0.62 : -0.62, 1.24, -0.2 - ((k / 2) | 0) * 1.35, k > n - 3 ? 'kneel' : 'sit', k > n - 3 ? 0 : k % 2 ? -1.57 : 1.57);
+    if (type === 'lorry') a.ride(v, k % 2 ? 0.62 : -0.62, 1.24, -0.2 - ((k / 2) | 0) * 1.35, k > n - 3 ? 'aim' : 'sit', k > n - 3 ? 0 : k % 2 ? -1.57 : 1.57);
     else a.ride(v, k % 2 ? 0.7 : -0.7, 1.62, -0.4 - ((k / 2) | 0) * 1.1, 'kneel');
     if (k === n - 1 && o.gun) a.m.shotgun = 1;
     S.foes.push(a);
