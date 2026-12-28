@@ -119,7 +119,7 @@ Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and 
 
 ## 4. Block 9
 
-Morning, day 13. Low sun, broken cloud, wind. Six to seven minutes when it goes well, and it does not go well the first time. The house is `src/story/block9house.js`, the mission `src/story/block9.js`. In the code the floors count from 0, so the fourth floor is 3.
+Morning, day 13. Low sun, broken cloud, wind. About four minutes when nothing goes wrong, and it goes wrong the first time. The house is `src/story/block9house.js`, the mission `src/story/block9.js`. In the code the floors count from 0, so the fourth floor is 3.
 
 **Before it begins.** The squad came to Tarn on the evening of day 12, and the caretaker of number nine let them in. Then the bag in Under the Canopy was opened: a map of Tarn, a ring around number nine, 05:30. The warning reached them, but the streets round the block were already full, and there was no way out that was not watched. At 05:30 the others came in through every door at once. When we get there, at 07:20, they have the building, and Tully has one room on the fourth floor. He says so himself in the first line. If the map was never found, he says that they knew which block.
 
