@@ -125,5 +125,47 @@ for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'bro']) {
   ok('  back, and the radio works', !S.mute && !G.q.dead && G.state === 'fly');
   G.toMenu();
 }
+// ---- a missed gap: the next drone starts at the mission's own place, with the first gap ahead of it and all of them to do ----
+for (const [id, beat, n] of [['tur', null, 2], ['bro', 'ring', 1]]) {
+  G.set.danger = 1;
+  G.start(id);
+  const S = G.story;
+  let row = null;
+  const gaps = S.gaps;
+  S.gaps = function (...a) {
+    return (row = gaps.apply(this, a));
+  };
+  for (let i = 0; i < 12 && !row && G.state === 'fly'; i++) {
+    if (!beat || S.beat.id === beat) st(8, () => row);
+    if (!row) G.camp.skip();
+  }
+  if (!row) {
+    ok(id + ': found the gaps', false, S.beat.id);
+    continue;
+  }
+  st(2, () => !G.q.dead && !G.ops.launch.hold);
+  const own = typeof S.launch === 'function' ? S.launch() : S.launch,
+    g = row.list[0],
+    // to the side, height, metres after it: a drone 6 m behind the opening, to the left of it
+    p = [g.x + g.fx * 6 - g.rx * (g.w + 9), g.y + 3, g.z + g.fz * 6 - g.rz * (g.w + 9)];
+  row.tried = true;
+  row.doom = { t: 0, gap: g };
+  G.q.p = p;
+  const sent = G.sent;
+  G.lose('shot');
+  st(9, () => (S.failed && S.failed.open) || (G.sent > sent && !G.q.dead));
+  if (S.failed) {
+    S.failed.go = true;
+    st(5, () => !S.failed && !G.q.dead);
+  }
+  const f = G.ops.launch.from || {},
+    q = G.q.p,
+    d = row.at(g, [own.x, g.y, own.z]),
+    turn = Math.atan2(g.x - own.x, -(g.z - own.z)), // from the start to the gap
+    off = Math.abs(Math.atan2(Math.sin(-own.yaw - turn), Math.cos(-own.yaw - turn)));
+  ok(id + ': after a missed gap back to the start of the run', Math.hypot(q[0] - own.x, q[2] - own.z) < 25 && d[2] < -35 && row.passed === 0 && row.list.length === n, { q, own, f, d, passed: row.passed });
+  console.log('       ' + S.beat.id + ', ' + Math.round(-d[2]) + ' m before the first gap, ' + Math.round(Math.abs(d[0])) + ' m to the side, turned ' + Math.round(off * 57.3) + ' degrees from it');
+  G.toMenu();
+}
 ok('no errors', !errors.length, errors.slice(0, 2));
 process.exit(bad ? 1 : 0);
