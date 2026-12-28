@@ -1,0 +1,50 @@
+import { clamp } from './util.js';
+// Radio link as a game model: distance, terrain in the way, trees and jammers eat the margin.
+export class Link {
+  constructor(world) {
+    this.w = world;
+    this.reset();
+  }
+  reset() {
+    this.v = 1;
+    this.c = 1;
+    this.t = 0;
+    this.fs = 0;
+    this.fade = 0;
+    this.loss = 0;
+    this.jam = 0;
+    this.rssi = -40;
+  }
+  update(dt, p, base, jammers) {
+    this.t -= dt;
+    this.fade += -this.fade * dt * 3 + (Math.random() - 0.5) * Math.sqrt(dt) * 7;
+    if (this.t < 0) {
+      this.t = 0.07;
+      const w = this.w,
+        by = w.height(base.x, base.z) + 14,
+        d = Math.max(4, Math.hypot(p[0] - base.x, p[1] - by, p[2] - base.z)),
+        b = w.block(base.x, by, base.z, p[0], p[1], p[2]);
+      this.d = d;
+      const obst = b.m < -3 ? 0 : b.m < 0 ? (b.m + 3) * 2 : 6 + Math.min(27, b.m * 1.9);
+      this.loss = 20 * Math.log10(d / 10) + obst + b.w * 0.55;
+      let j = 0;
+      for (const u of jammers) {
+        if (!u.alive) continue;
+        const e = Math.max(12, Math.hypot(p[0] - u.x, p[1] - u.y - 5, p[2] - u.z)),
+          k = w.block(u.x, u.y + 5.5, u.z, p[0], p[1], p[2], 12),
+          q = 24 - 22 * Math.log10(e / 25) - (k.m > 0 ? 5 + Math.min(18, k.m * 2.4) : 0);
+        if (q > j) j = q;
+      }
+      this.jam = j;
+    }
+    const mv = 66 - this.loss - this.jam * 1.15 + this.fade,
+      mc = 78 - this.loss - this.jam + this.fade * 0.6;
+    this.rssi = Math.round(-38 - this.loss * 0.95);
+    this.v += (clamp(mv / 17, 0, 1) - this.v) * Math.min(1, dt * 14);
+    this.c += (clamp(mc / 12, 0, 1) - this.c) * Math.min(1, dt * 10);
+    this.fs = this.c < 0.06 ? this.fs + dt : 0;
+  }
+  get failsafe() {
+    return this.fs > 0.9;
+  }
+}

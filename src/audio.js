@@ -1,0 +1,152 @@
+import { clamp } from './util.js';
+export class Sound {
+  constructor() {
+    this.vol = 0.6;
+    this.on = false;
+  }
+  start() {
+    if (this.on) {
+      this.x.resume();
+      return;
+    }
+    let X;
+    try {
+      X = new (window.AudioContext || window.webkitAudioContext)();
+    } catch {
+      return;
+    }
+    this.x = X;
+    this.on = true;
+    const M = (this.m = X.createGain());
+    M.gain.value = this.vol;
+    const lim = X.createDynamicsCompressor();
+    lim.threshold.value = -14;
+    lim.ratio.value = 8;
+    M.connect(lim).connect(X.destination);
+    const n = X.sampleRate * 3,
+      B = (this.nb = X.createBuffer(1, n, X.sampleRate)),
+      d = B.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const noise = () => {
+      const s = X.createBufferSource();
+      s.buffer = B;
+      s.loop = true;
+      s.start(0, Math.random() * 2);
+      return s;
+    };
+    this.mo = [0, 1, 2, 3].map(() => {
+      const a = X.createOscillator(),
+        b = X.createOscillator(),
+        g = X.createGain(),
+        g2 = X.createGain();
+      a.type = 'sawtooth';
+      b.type = 'triangle';
+      g.gain.value = 0;
+      g2.gain.value = 0.5;
+      const f = X.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = 2200;
+      f.Q.value = 0.8;
+      a.connect(f);
+      b.connect(g2).connect(f);
+      f.connect(g).connect(M);
+      a.start();
+      b.start();
+      return { a, b, g, f };
+    });
+    const ch = (type, f, q) => {
+      const s = noise(),
+        b = X.createBiquadFilter(),
+        g = X.createGain();
+      b.type = type;
+      b.frequency.value = f;
+      b.Q.value = q;
+      g.gain.value = 0;
+      s.connect(b).connect(g).connect(M);
+      return { b, g };
+    };
+    this.air = ch('bandpass', 700, 0.5);
+    this.prop = ch('bandpass', 1800, 0.9);
+    this.hiss = ch('highpass', 2500, 0.3);
+  }
+  setVol(v) {
+    this.vol = v;
+    if (this.on) this.m.gain.setTargetAtTime(v, this.x.currentTime, 0.05);
+  }
+  drone(q, link, fpv) {
+    if (!this.on) return;
+    const t = this.x.currentTime,
+      big = q.id === 'seven' ? 0.85 : 1;
+    let s = 0;
+    for (let i = 0; i < 4; i++) {
+      const o = q.om[i],
+        f = Math.max(20, (o / 6.283) * 3 * (1 + i * 0.004)),
+        m = this.mo[i];
+      m.a.frequency.setTargetAtTime(f, t, 0.012);
+      m.b.frequency.setTargetAtTime(f * 2, t, 0.012);
+      const v = clamp(o / 3000, 0, 1.2);
+      s += v;
+      m.g.gain.setTargetAtTime(fpv ? 0.016 + v * v * 0.075 : 0, t, 0.03);
+      if (o < 20) m.g.gain.setTargetAtTime(0, t, 0.05);
+      m.f.frequency.setTargetAtTime(900 + v * 3600 * big, t, 0.03);
+    }
+    const sp = q.speed;
+    this.air.g.gain.setTargetAtTime(fpv ? clamp(sp / 45, 0, 1) ** 1.6 * 0.5 : 0, t, 0.06);
+    this.air.b.frequency.setTargetAtTime(350 + sp * 22, t, 0.06);
+    this.prop.g.gain.setTargetAtTime(fpv ? clamp(s / 4, 0, 1) ** 2 * 0.1 + q.wash * 0.35 : 0, t, 0.02);
+    this.hiss.g.gain.setTargetAtTime(fpv ? (1 - link.v) ** 2 * 0.09 : 0, t, 0.04);
+  }
+  quiet() {
+    if (!this.on) return;
+    const t = this.x.currentTime;
+    for (const m of this.mo) m.g.gain.setTargetAtTime(0, t, 0.04);
+    for (const k of [this.air, this.prop, this.hiss]) k.g.gain.setTargetAtTime(0, t, 0.05);
+  }
+  burst(dist, k, f0, dur, vol, type = 'lowpass') {
+    if (!this.on) return;
+    const X = this.x,
+      t = X.currentTime + dist / 343,
+      s = X.createBufferSource(),
+      b = X.createBiquadFilter(),
+      g = X.createGain(),
+      a = vol / (1 + dist / 45);
+    if (a < 0.004) return;
+    s.buffer = this.nb;
+    b.type = type;
+    b.frequency.setValueAtTime(f0 / (1 + dist / 260), t);
+    b.frequency.exponentialRampToValueAtTime(Math.max(40, f0 * 0.06), t + dur);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(a, t + 0.006 + dist * 0.00004);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    s.connect(b).connect(g).connect(this.m);
+    s.start(t, Math.random() * 1.5);
+    s.stop(t + dur + 0.05);
+  }
+  boom(dist, k = 1) {
+    this.burst(dist, k, 2600, 1.5 + k + dist / 500, 3.4 * k);
+    this.burst(dist, k, 190, 2.4 + dist / 400, 4.2 * k);
+  }
+  shot(dist) {
+    this.burst(dist, 1, 3800, 0.13, 0.5, 'bandpass');
+  }
+  crash() {
+    this.burst(0, 1, 4200, 0.35, 1.3);
+    this.burst(0, 1, 900, 0.5, 1);
+  }
+  beep(f = 900, d = 0.09, v = 0.12, n = 1) {
+    if (!this.on) return;
+    const X = this.x;
+    for (let i = 0; i < n; i++) {
+      const o = X.createOscillator(),
+        g = X.createGain(),
+        t = X.currentTime + i * d * 1.7;
+      o.type = 'square';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(v, t);
+      g.gain.setValueAtTime(0, t + d);
+      o.connect(g).connect(this.m);
+      o.start(t);
+      o.stop(t + d + 0.02);
+    }
+  }
+}
