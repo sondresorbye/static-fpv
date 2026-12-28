@@ -35,7 +35,7 @@ CSS name, name in `C` in brand.js, value, role.
 | --jam | jam | #f08a98 | Lost signal and danger. Nothing else |
 | --foe | foe | #ff5a3c | The enemy. Only on maps, markers and lists that belong to a map |
 | --own | own | #a9f0b0 | Our side. Same rule |
-| | cloth | #5fc07a | Our side in the world: bands on the soldiers, panels on vehicles, flags |
+| | cloth | #a9f0b0 | Our side in the world: bands on the soldiers, panels on vehicles, flags |
 | | goal | #55c8ff | The mission: where to go, and the frame round an enemy who is the mission. Same rule |
 | --veil | | tube at 85 % | Behind text on the picture |
 | | osd | #ffffff | The camera's own letters, with a black edge |

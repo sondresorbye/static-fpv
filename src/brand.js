@@ -14,7 +14,7 @@ export const C = {
   foe: '#ff5a3c', // the enemy. Only on maps, markers and lists that belong to a map. Never anything else there
   own: '#a9f0b0', // our side, same rule
   goal: '#55c8ff', // the mission: where to go, and the frame round an enemy who is the mission. Same rule
-  cloth: '#5fc07a', // our side out in the world: bands on the soldiers, panels, flags. The same family as own, and lighter than their red, so that who cannot tell red from green still sees which is which
+  cloth: '#a9f0b0', // our side out in the world: bands on the soldiers, panels, flags. The same as own. As light as this because a man at 40 metres is a few pixels in green grass, and because who cannot tell red from green must still see which is which
   osd: '#ffffff', // the camera's own letters
 };
 export const FONT = {
