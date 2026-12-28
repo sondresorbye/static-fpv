@@ -71,7 +71,7 @@ def fly(g,n,o='{}',tag=''):
 # In the real missions, on Normal, with everybody shooting. Two ways to the jammer: high and straight at it, and low where the map shows holes in the zone, clear of the guns.
 MIS=r"""
 window.foes=()=>[...G.units.enemies(),...G.units.vehicles.filter(v=>v.alive&&!v.own&&v.d.gun)];
-window.ready=(m)=>{G.set.mode='angle';G.set.danger=1;G.start(m,m==='free'?'strike':undefined);G.uav.live=0;let u;if(m==='front'){for(let i=0;i<3000;i++){if(G.q.dead||G.lost)0;G.q.p=[300,60,700];G.q.v=[0,0,0];G.q.dead=true;step()}G.front.req.length=0;const r=G.front.start('jammer',1,{});if(!r)return null;for(let i=0;i<2400&&!r.g.v.arrived;i++){G.q.dead=true;step()}u=r.g.v}else u=G.jam;u.known=true;
+window.ready=(m)=>{G.set.mode='angle';G.set.danger=1;G.start(m,m==='free'?'strike':undefined);G.uav.live=0;let u;if(m==='front'){for(let i=0;i<3000;i++){if(G.q.dead||G.lost)0;G.q.p=[300,60,700];G.q.v=[0,0,0];G.q.dead=true;step()}G.front.req.length=0;const r=G.front.start('jammer',1,{});if(!r)return null;for(let i=0;i<2400&&!r.g.v.arrived;i++){G.q.dead=true;step()}u=r.g.v}else u=G.units.vehicles.find(v=>v.type==='jammer');u.known=true;
  const l=foes().filter(f=>f!==u).map(f=>[f.x,f.z]);return{u,t:u,l,a:0,guns:1,ways:jamT.jamWays(G.world,u,l).length,near:Math.min(...l.map(q=>Math.hypot(q[0]-u.x,q[1]-u.z)))}};
 window.go2=(m,how)=>{const F=ready(m);if(!F)return null;const u=F.u,E=jamT.jamEdge(u,1),s=[u.x+RR(-60,60),Math.min(u.z+E+110,m==='front'?420:u.z+E+110)];F.a=Math.atan2(u.x-s[0],u.z-s[1]);G.lost=null;const h0=G.threats.stat.hits;let r;
  if(how==='straight')r=sortie(F,u,[s],36,{dive:120,v:25,short:3});
