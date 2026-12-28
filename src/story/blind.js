@@ -430,7 +430,7 @@ export const BLIND = {
   brief: 'Early afternoon, day thirteen. Since this morning their guns have hit everything that moves on the road, with the first shell. Something up there is telling them where. Odell and Bram are at the farm with the last of the drones, and they are next on the list.',
   base: { x: 214, z: 1064, yaw: 0 },
   range: 110,
-  up: 45,
+  up: 50,
   hit: 0.8,
   grain: 0.75,
   empty: 'any.empty',
