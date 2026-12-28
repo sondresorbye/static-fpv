@@ -9,7 +9,7 @@ const v = version();
 const r = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
-  minify: true,
+  minify: !process.env.PLAIN, // PLAIN=1: the names of the functions stay, for test/cost.py prof
   write: false,
   format: 'iife',
   target: 'chrome110',
