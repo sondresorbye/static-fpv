@@ -1,5 +1,5 @@
 # Static: how the game looks
-The owner chose direction A in brand/merkevare.html. This page says how it is used in the game. The kit is finished and tested, but not wired in.
+The owner chose direction A in brand/merkevare.html. This page says how it is used in the game. It is wired in. The "To do" notes tell what the wiring was. How the menu pages work in code is in NOTES.md, "How it looks".
 
 - `src/brand.js`: colours, logo, symbol, tab icon, headline letters, the moving logo, the signal curve. Made by `brand/tool/build.py`, never edited by hand.
 - `src/brand.css`: the whole style sheet. Replaces the `<style>` in index.html and the `CSS` strings in campaign.js and service.js.
@@ -102,7 +102,7 @@ A veil behind each message, the name in sky, the words in snow. CSS only. main.j
 A plain frame in the picture: replace the bone edge in the shader (`vec3(.95,.92,.86)*.75`) with snow `vec3(.90,.89,.93)*.75`. The label "OBSERVER DRONE" in OSD letters. No tearing: this link is good.
 
 ### Report: `#debrief`
-Name in lettering, what was said with the speaker in sky (`<b>` in `#d-why`), the signal of the last drone as a curve, readings at the right, one light button. To do: `setHead` on `#d-name` in report.js, and in campaign.js `report()`. Add `#d-sig` above `#d-rows`: signal.js keeps `v` twice a second for the drone that flies, and report.js draws `signalCurve(list, { lost })` with one sentence under it. Hide it when there are fewer than ten values.
+Name in lettering, what was said with the speaker in sky (`<b>` in `#d-why`), the signal of the last drone as a curve, readings at the right, one light button. Two columns, made in report.js. The curve is the margin of the video link, up to four values a second (signal.js), not how good the picture was. One sentence under it says how the drone ended. It is hidden with fewer than ten values. The picture behind is drawn without the camera's text (main.js `draw()`).
 
 ### Service record: `#service`
 Three columns of readings, only the next level in bold. To do: `dress()` after `service()` has written the page, remove `CSS` from service.js.
