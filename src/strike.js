@@ -207,16 +207,17 @@ export class Strike {
       was = V.btn || b.slice();
     V.btn = b.slice();
     const n = I.count || 0,
-      key = V.keys !== undefined && n !== V.keys && !OTHER.test(I.code || '');
+      pick = !!G.m.choice, // roll chooses the next drone, on the stick and on the arrow keys, and never skips
+      key = V.keys !== undefined && n !== V.keys && !OTHER.test(I.code || '') && !(pick && /^Arrow(Left|Right)/.test(I.code));
     V.keys = n;
     let go = key || b.some((q, i) => q && !was[i] && !safe.includes(i));
-    // from the middle and all the way out. Roll chooses the next drone where there is a choice
+    // from the middle and all the way out. A flick into a corner is a choice too, where there is one
     V.mid ||= {};
     for (const k of ['r', 'p', 'y']) {
       const v = Math.abs(c[k] || 0);
-      if (c.keys || (k === 'r' && G.m.choice)) continue;
+      if (c.keys || (k === 'r' && pick)) continue;
       if (v < 0.35) V.mid[k] = true;
-      else if (v > 0.75 && V.mid[k]) {
+      else if (v > 0.75 && V.mid[k] && !(pick && Math.abs(c.r || 0) > 0.4)) {
         V.mid[k] = false;
         go = true;
       }
