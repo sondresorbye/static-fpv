@@ -1112,8 +1112,26 @@ const ik = (l1, l2, knee) => {
   j1[1] = j0[1] + y * a + pole[1] * h;
   j1[2] = j0[2] + z * a + pole[2] * h;
   // hinge
-  const X = [(pole[1] * z - pole[2] * y) * knee, (pole[2] * x - pole[0] * z) * knee, (pole[0] * y - pole[1] * x) * knee];
-  const fr = (o, ux, uy, uz, s) => {
+  X[0] = (pole[1] * z - pole[2] * y) * knee;
+  X[1] = (pole[2] * x - pole[0] * z) * knee;
+  X[2] = (pole[0] * y - pole[1] * x) * knee;
+  const u0 = (j0[0] - j1[0]) / l1,
+    u1 = (j0[1] - j1[1]) / l1,
+    u2 = (j0[2] - j1[2]) / l1,
+    v0 = (j1[0] - j2[0]) / l2,
+    v1 = (j1[1] - j2[1]) / l2,
+    v2 = (j1[2] - j2[2]) / l2,
+    w0 = u0 + v0,
+    w1 = u1 + v1,
+    w2 = u2 + v2,
+    l = Math.hypot(w0, w1, w2) || 1;
+  fr(rL1, u0, u1, u2, 1);
+  fr(rL2, v0, v1, v2, 1);
+  // the joint itself turns half way, and is stretched so that a bent limb keeps its thickness
+  fr(rLm, w0 / l, w1 / l, w2 / l, Math.min(1.35, 2 / l));
+};
+const X = V3(), // the hinge
+  fr = (o, ux, uy, uz, s) => {
     o[0] = X[0];
     o[3] = X[1];
     o[6] = X[2];
@@ -1124,15 +1142,6 @@ const ik = (l1, l2, knee) => {
     o[5] = (X[2] * ux - X[0] * uz) * s;
     o[8] = (X[0] * uy - X[1] * ux) * s;
   };
-  const u = [(j0[0] - j1[0]) / l1, (j0[1] - j1[1]) / l1, (j0[2] - j1[2]) / l1],
-    v = [(j1[0] - j2[0]) / l2, (j1[1] - j2[1]) / l2, (j1[2] - j2[2]) / l2],
-    w = [u[0] + v[0], u[1] + v[1], u[2] + v[2]],
-    l = Math.hypot(...w) || 1;
-  fr(rL1, ...u, 1);
-  fr(rL2, ...v, 1);
-  // the joint itself turns half way, and is stretched so that a bent limb keeps its thickness
-  fr(rLm, w[0] / l, w[1] / l, w[2] / l, Math.min(1.35, 2 / l));
-};
 // hand on the rifle: grip point and hand direction in rifle space
 const HG = [
   { p: [0.004, 0.012, 0.27], r: YXZ(M9(), -0.35, 0.12, 1.12) },

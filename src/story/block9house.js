@@ -8,7 +8,7 @@
 //   you can see before you are there.
 import * as T from 'three';
 import { Bld, PAT as K } from '../ruins.js';
-import { rng, noise, Geo } from '../util.js';
+import { rng, noise, Geo, crowd } from '../util.js';
 import { rr } from './stage.js';
 import { bags } from './sets.js';
 export const FH = 3.6,
@@ -477,7 +477,7 @@ export function fall(st, h, o = {}) {
       if ((i % 3 === 1 && j % 2) || R() < 0.08) continue; // the windows
       L.push({ x, y, z: 7.85, w: 2.1 * (0.8 + R() * 0.3), h: 1.7 * (0.8 + R() * 0.3), d: 0.3, t: 0.15 + (7 - j) * 0.055 + Math.abs(x - cx) * 0.035 + R() * 0.12, v: [(R() - 0.5) * 1.6, 0, 0.7 + j * 0.34 + R() * 1.4], r: [0, 0, 0], s: [0.5 + R() * 1.4, (R() - 0.5) * 1.4, (R() - 0.5) * 1.6], i: j });
     }
-  const mesh = new T.InstancedMesh(g.build(), st.mat, L.length);
+  const mesh = crowd(g, L.length);
   mesh.castShadow = true;
   mesh.frustumCulled = false;
   st.g.add(mesh);

@@ -32,7 +32,7 @@
   globalThis.simWatch = (G) => {
     let deep = 0;
     game = G;
-    const { frameStep, fly, draw } = G;
+    const { frameStep, fly, draw, warm } = G;
     G.frameStep = function (dt) {
       deep++;
       clock.now += dt * 1000;
@@ -47,13 +47,14 @@
       this.cam.updateMatrixWorld(); // drawing does this, and a few things read it: which side a round passed on, leaves and fog ahead
       return fly.call(this, dt);
     };
-    G.draw = function (dt) {
-      clock.draw++;
-      try {
-        return draw.call(this, dt);
-      } finally {
-        clock.draw--;
-      }
-    };
+    for (const [k, f] of [['draw', draw], ['warm', warm]])
+      G[k] = function (dt) {
+        clock.draw++;
+        try {
+          return f.call(this, dt);
+        } finally {
+          clock.draw--;
+        }
+      };
   };
 }

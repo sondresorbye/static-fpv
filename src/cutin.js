@@ -66,7 +66,8 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
           let s = Math.cos(a - a0) * 1.2 + Math.cos(a - sun) * 1.1 - Math.abs(y - p[1] - 11) * 0.05;
           if (w.collide([x, y, z], [0, 0, 0], 1.2)) continue;
           if (w.sees(x, y, z, p[0], y1, p[2])) s += 9;
-          for (let k = 0; k < 16; k++) {
+          // from here on it only gets worse, so a place that is behind already is not looked at further
+          for (let k = 0; k < 16 && s > best; k++) {
             const q = k / 16,
               t = w.tree([x + (p[0] - x) * q, y + (y1 - y) * q, z + (p[2] - z) * q], k ? 0.25 : 1.5);
             if (t) s -= t.trunk ? 1.6 : 0.9;

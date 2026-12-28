@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { Quad, FRAMES, HOVER, DEFAULT_RATES, rateCurve, throttleCurve, DEG } from './quad.js';
 import { Input, Wizard, presetFor, store, isRadio } from './input.js';
+import { warm } from './warm.js';
 import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
 import { Units } from './units.js';
@@ -272,9 +273,15 @@ class Game {
     if (!m.story) this.log(m.pick ? 'Ready for takeoff.' : 'Follow the arrow to the target.', true);
     this.spawn();
     this.uav.start();
+    this.warm();
     ui.show(null);
     this.state = 'fly';
+    this.last = performance.now(); // what all this took is not time in the air
     $('#hud').hidden = false;
+  }
+  // draws everything once, before the drone is in the air
+  warm() {
+    warm(this);
   }
   // the last mission may have changed the weather or put things on the map
   leave() {

@@ -311,6 +311,7 @@ void main(){
  vec2 p=u*2.-1.; c*=1.-.3*pow(length(p)*.72,3.); gl_FragColor=vec4(clamp(c,0.,1.),a); }`;
 let P = null;
 const pass = (G) => (P ||= new Pass(G));
+export { pass as staticPass };
 class Pass {
   constructor(G) {
     this.r = G.r;

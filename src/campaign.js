@@ -334,6 +334,7 @@ export class Story {
     G.lost = null;
     G.obsOn = false;
     G.spawn();
+    G.warm(); // what the part has built anew
     G.ops.tv.tune();
     if (a && a.line) this.q.unshift({ ids: [a.line], t: 0 });
   }
