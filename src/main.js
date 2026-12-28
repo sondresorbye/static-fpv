@@ -27,6 +27,7 @@ import { CARDS } from './cards.js';
 import { Campaign, tail } from './campaign.js';
 import { keepAwake } from './awake.js';
 import { Gaps } from './gaps.js';
+import * as jamT from './jam.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   TEST = location.hash.includes('test');
@@ -125,6 +126,7 @@ class Game {
     this.units = new Units(this.scene, this.world, this.fx);
     this.world.veg.bake(r);
     this.link = new Link(this.world);
+    this.jams = new jamT.Jams(this); // what is seen, heard and known of jammers, see jam.js
     this.post = new Post(r, q);
     this.osd = new Osd();
     this.post.u.osd.value = this.osd.t;
@@ -265,7 +267,8 @@ class Game {
     this.lean = this.camT = null;
     this.ops.reset();
     this.bus.emit('start', { mission: id });
-    if (!m.story) this.log(m.pick ? 'Ready for takeoff.' : 'Follow the arrow to the target.');
+    this.later = [];
+    if (!m.story) this.log(m.pick ? 'Ready for takeoff.' : 'Follow the arrow to the target.', true);
     this.spawn();
     this.uav.start();
     ui.show(null);
@@ -317,8 +320,9 @@ class Game {
     this.rcOld = null;
     this.bus.emit('spawn', { frame: this.frame });
   }
-  log(s) {
-    this.msgs.push({ s, t: 7 });
+  // fly: about flying, so it waits while there is no drone in the air
+  log(s, fly) {
+    this.msgs.push({ s, t: 7, fly });
     this.trim();
     this.snd.beep(620, 0.05, 0.05, 2);
     ui.msgs(this.msgs);
@@ -348,6 +352,11 @@ class Game {
       sp = q.speed || 1,
       dir = q.v.map((v) => v / sp);
     this.lost = { why, t: 0, p, dir, boom: false };
+    if (this.msgs.some((m) => m.fly)) {
+      this.later = this.msgs.filter((m) => m.fly);
+      this.msgs = this.msgs.filter((m) => !m.fly);
+      ui.msgs(this.msgs);
+    }
     let hit = false,
       r = {},
       hp = null;
@@ -492,6 +501,7 @@ class Game {
       this.wantArm = c.arm === null ? true : c.arm;
       if (!q.armed && this.wantArm && low && !this.cut) {
         q.armed = true;
+        this.link.fell = false;
         this.snd.beep(1200, 0.07, 0.1, 2);
       }
       if (q.armed && c.arm === false) q.armed = false;
@@ -524,6 +534,10 @@ class Game {
     const q = this.q,
       w = this.world;
     this.t += dt;
+    if (this.later.length && !this.lost && this.ops.tv.now.n < 0.05) {
+      this.msgs.push(...this.later.splice(0)); // the new drone's picture is up
+      ui.msgs(this.msgs);
+    }
     for (const m of this.msgs) m.t -= dt;
     if (this.msgs[0] && this.msgs[0].t < 0) {
       this.msgs.shift();
@@ -532,6 +546,7 @@ class Game {
     this.controls(dt);
     const jam = this.units.vehicles.filter((v) => v.type === 'jammer');
     if (!q.dead) this.link.update(dt, q.p, this.base, jam);
+    this.jams.update(dt);
     this.home = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z);
     if (q.speed > 1) this.flown += dt;
     // physics at 4 kHz
@@ -822,6 +837,7 @@ class Game {
     this.threats.jolt(c, dt);
   }
   draw(dt) {
+    this.jams.look(dt);
     if (this.pages.on) return this.pages.draw(dt);
     const p = this.post,
       u = p.u,
@@ -884,7 +900,7 @@ class Game {
     u.card.value = card ? 1 : 0;
     u.dark.value = L && ui.cur && !this.obsOn ? 0.4 : 0; // static behind a page is dimmed
     if (this.cardWas !== card) this.osd.k = 0; // at once, not at the next turn
-    this.cardWas = card;
+    if (this.cardWas !== card) (this.cardWas = card), ui.clear(card ? (card.hit === 'lost' ? 0.6 : card.sub ? 0.84 : 0.79) * innerHeight : 0);
     const snow = air.n > 0.4;
     if (snow !== this.snowOn) $('#hud').classList.toggle('snow', (this.snowOn = snow)); // nothing lies over the static but what is said
     if (card) {
@@ -1199,6 +1215,15 @@ const ui = {
       if (m.who) p.prepend(Object.assign(document.createElement('b'), { textContent: m.who }));
       $('#log').append(p);
     }
+    this.clear(this.under);
+  },
+  // while the result of a strike is on the picture, only the messages that have room under it are shown. The newest always is
+  under: 0,
+  clear(y) {
+    this.under = y;
+    const l = [...$('#log').children];
+    for (const p of l) p.hidden = false;
+    if (y) while (l.length > 1 && l[0].getBoundingClientRect().top < y) l.shift().hidden = true;
   },
   radio() {
     const I = G && G.input,
@@ -1494,7 +1519,7 @@ window.boot = () => {
     throw e;
   }
   window.ui = ui;
-  if (TEST) window.MISSIONS = MISSIONS;
+  if (TEST) Object.assign(window, { MISSIONS, jamT });
   ui.bind();
   $('#load').remove();
   ui.show('menu');

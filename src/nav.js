@@ -2,6 +2,7 @@ import { clamp } from './util.js';
 import { WOODS, S, HALF, roadX } from './world.js';
 import { FADE } from './uav.js';
 import { C, FONT } from './brand.js';
+import { jamBrief } from './jam.js';
 import * as T from 'three';
 const RED = C.foe,
   BLUE = C.own,
@@ -57,6 +58,8 @@ export class Nav {
     g.textAlign = 'center';
     this.pings(g, W, H, targets);
     let n = 0;
+    const cp = this.areas.find((z) => z.n === 'h-cp'); // CHECKPOINT gives way to a marker that ends up behind it
+    let dim = false;
     for (const t of targets) {
       const p = this.proj(t.x, t.y, t.z),
         col = t.own ? BLUE : RED,
@@ -69,6 +72,7 @@ export class Nav {
         out = x < mx || x > W - mx || y < my || y > H - my,
         off = out || this.busy(x, y, W, H, 12, true); // outside, or behind something you cannot see through
       if (off && !big) continue;
+      if (cp && !off && x > cp.x - 14 && x < cp.x + cp.w + 14 && y > cp.y - 14 && y < cp.y + cp.h + 14) dim = true;
       if (off) {
         const dx = x - W / 2,
           dy = y - H / 2;
@@ -127,6 +131,7 @@ export class Nav {
         g.fillText(s, at[0], at[1]);
       }
     }
+    if (cp && dim !== this.dim) document.querySelector('#h-cp').classList.toggle('dim', (this.dim = dim));
     this.k -= dt;
     if (this.k > 0) return;
     this.k = G.uav.r < 0 ? 0.06 : 0.015;
@@ -291,6 +296,7 @@ export class Nav {
         g.stroke();
         g.fill();
       }
+    G.jams.map(g, P, k, -a);
     const b = P(G.base.x, G.base.z);
     g.fillStyle = BLUE;
     g.fillRect(b[0] - 5, b[1] - 5, 10, 10);
@@ -429,6 +435,7 @@ export function briefMap(c, W, b) {
     g.fillStyle = col;
     g.fillText(s, x, y);
   };
+  jamBrief(g, W, b.jams, X, Z, k);
   if (!b.start) return;
   const s = [X(b.start.x), Z(b.start.z)];
   for (const t of b.marks) {

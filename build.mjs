@@ -4,6 +4,8 @@ import { logo, favicon } from './src/brand.js';
 import { TITLE, SLUG } from './src/title.js';
 import { LINES } from './src/lines.js';
 import { seconds } from './voice/length.mjs';
+import { version } from './version.mjs';
+const v = version();
 const r = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
@@ -38,10 +40,11 @@ fs.writeFileSync(
   fs
     .readFileSync('src/index.html', 'utf8')
     .replaceAll('{{TITLE}}', TITLE)
+    .replace('{{VERSION}}', v)
     .replace('{{ICON}}', favicon)
     .replace('{{LOGO}}', () => logo({ title: TITLE }))
     .replace('/*CSS*/', () => css)
     .replace('<!--VOICE-->', () => clips.join('\n'))
     .replace('/*BUNDLE*/', () => js),
 );
-console.log(`${out}/${SLUG}.html: ${(js.length / 1024) | 0} kB code, ${clips.filter(Boolean).length} of ${Object.keys(LINES).length} lines recorded (${sec.toFixed(0)} s, ${(size / 1024) | 0} kB)`);
+console.log(`${out}/${SLUG}.html: ${v}, ${(js.length / 1024) | 0} kB code, ${clips.filter(Boolean).length} of ${Object.keys(LINES).length} lines recorded (${sec.toFixed(0)} s, ${(size / 1024) | 0} kB)`);

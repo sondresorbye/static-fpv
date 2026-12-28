@@ -2,7 +2,7 @@
 
 This is the script and the direction. The code is in `src/campaign.js` (the framework) and `src/story/` (the missions). Everything that is said over the radio is in `src/lines.js`. How to make a new mission: the comment at the top of `src/campaign.js` explains the building blocks, and `src/story/tur.js` is a complete example.
 
-Missions 1 and 2 are described here the way they play in the game. Missions 3 to 5 are not made yet: what is written about them is the plan. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
+Missions 1, 2, 3 and 4 are described here the way they play in the game. What is written about the others is the plan. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
 
 ## What the player should be left with
 You are the pilot, call sign **Magpie**. You never meet the people you help, you hear them and see them from above. The squad is nine. The squad leader has promised that all nine will get home. After every mission you know how many they are.
@@ -44,13 +44,13 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **3. Under the Canopy** (day 12, midday). The motorcycles are messengers: they do not shoot, they draw maps. Three of them have to be stopped before they are through the woods. Halfway through, you are hunted by a hunter drone yourself, and have to fly the way they ride. The last one has a map of Tarn in his bag. Tully's squad is already on its way there.
 
-**4. Block 9** (day 13). The squad is stuck in an apartment block in Tarn. Room by room ahead of them, floor by floor down. Hollis has to say that the relief is late. Then a tank shoots the whole front of the building open, and you look straight in at them, and they look straight out at you. They have to cross the courtyard, and you are the only thing they have between them and the tank.
+**4. Block 9** (day 13). The squad sleeps in the block with the ring around it, and the warning comes too late. At 05:30 they are cut off on the fourth floor. Room by room ahead of them, floor by floor down. Hollis has to say that the relief is late. Then a tank shoots the whole front of the building open, and you look straight in at them, and they look straight out at you. They have to cross the courtyard, and you are the only thing they have between them and the tank.
 
 **5. The Bridge** (day 13, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
 
 **6. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 5.)
 
-What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, and which position the squad held at daybreak. The number of vehicles in mission 2 is worked out from mission 1.
+What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, and that the messengers were stopped. The number of vehicles in mission 2 is worked out from mission 1.
 
 ---
 
@@ -111,3 +111,81 @@ Criticism:
 If you do not point in time, Odell does it for you, at the middle of the line, and that is seldom the best place.
 
 Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
+
+## 3. Under the Canopy
+
+Midday, day 12. The sun is almost straight up and comes down through the crowns in spots. Three minutes without a mistake, and nobody does that the first time. The wood is the one in the south-west, on our side. Its three ways and the brook are in `src/woodway.js`, the mission is `src/story/canopy.js`, id `kroner`.
+
+### First draft, and what was wrong with it
+Three motorcycles ride through a wood. Catch one, catch the next, catch the last. A hunter drone in between. A map at the end.
+
+Criticism, as a picky player:
+- *It is the same motorcycle three times.* **New:** each rider has one idea. The first knows the wood: in three places he leaves the forest road, rides around between the trunks and under a low tree, and comes back farther up. The second has switched off his engine and sits still, and I have to find him before he starts, and then he goes where I do not want to go: a footpath between the trunks and over a brook. The third does not run from me, he runs to his friends, and their guns are what I have to get around.
+- *I fly straight at him and hit him.* **New:** he hears me. When I come close he looks over his shoulder, and then he swerves or brakes so hard that I shoot past. The look comes first, every time. Learn it, and you hit him in the moment after.
+- *I do not know how long I have.* **New:** the wood ends. There is a mark on the edge, meters and seconds on the screen, and it gets lighter between the trunks the closer we are.
+- *What happens if he gets away?* **New:** nobody may get home. A camera on a stick stands where the wood ends. He rides out of the trees, straight at it, and over it, and the picture dies. Then you are back at the start of that rider, at once.
+- *I am always the one who hunts.* **New:** in the middle something comes down through the crowns after me. It is faster than I am and turns badly. I have to fly the way they ride: low, close to the trunks, hard bends.
+- *It is still a chase three times.* **New:** each part has its own verb. Head off the first. Search for the second, slowly, because speed is noise and he listens. Get through three gaps under fallen birches with a hunter behind you: it cannot follow, and outside them it has room and takes you. Set a trap for the third: he has to cross a bridge, and you are there before him.
+- *The map is something they talk about.* **New:** the bag flies off in the crash. The observer goes down to it and I read it myself: streets, crosses, and a ring around one block.
+- *What would I tell a friend?* That I got rid of the thing behind me by flying like the ones I was hunting.
+
+### Part by part
+Every part ends at a checkpoint, starts the same way each time (same place, same timing, same number of drones), and can be lost.
+
+| Part | Verb | You see | The choice, and its price | Lost when | Changed afterwards |
+|---|---|---|---|---|---|
+| **The forest road**, 25 to 55 s, 3 drones | Head him off | 55 km/h under the crowns. He looks back, and is gone in between the trunks, under a fallen tree that lies too low for whoever flies at his height. A little later he is back on the road | Go in after him, or let him go, stay on the road, which is shorter, and be there where he comes out, slowly and with his eyes on the road. The places are the same every time | He is out of the wood | A motorcycle burns on the road |
+| **The one who sits still**, 30 to 50 s, 3 drones | Search | A quiet wood, spots of sun, an engine that ticks | Slowly, unheard, while the time runs, or fast, and he hears you and is gone down the footpath and over the brook | He is out of the wood | The second wreck |
+| **The hunter**, 30 to 45 s, 2 drones | Get through | A red light behind you. Birches have fallen across the path, and there are three openings under them, marked with brackets | Speed. Too fast and you miss the gap, too slow and it has you | You pass outside a gap: it comes down in front of you and takes you, and that is the end of the attempt. Or it takes the last drone | The hunters hang in the birches |
+| **The bridge**, 50 to 65 s, 3 drones | Set a trap | A plank bridge over the brook, a machine gun and three men on the far side. He starts in 17 seconds | Spend a drone on the bridge under fire, so that he has to walk the bike through the brook, or go around the guns and take him at full speed on the other side | The map gets home | The bridge lies in the brook |
+| **The map**, 30 s | Read | The bag has opened. The camera goes closer and closer: Tarn, every street, a ring around number nine, 05:30 | | | Tully: that's where we're sleeping tonight |
+
+When the hunter has taken you, the last picture is from your own drone on the footpath: it comes down and looks at you.
+
+The reasons on the screen: "You let the first rider get home." "You let the second rider get home." "You let the rider with the map get home." "The hunters took all your drones." "You missed the gap." "You ran out of drones."
+
+What is passed on: `facts.canopy` (3) and `facts.canopyDrones` (how many drones it took). Joss listens in this mission if he got in at daybreak. If not, Odell has to do it, and what she says about where the engine ticks is less exact.
+
+Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and whoever is standing where the pressure is greatest. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
+
+## 4. Block 9
+
+Morning, day 13. Low sun, broken cloud, wind. About four minutes when nothing goes wrong, and it goes wrong the first time. The house is `src/story/block9house.js`, the mission `src/story/block9.js`. In the code the floors count from 0, so the fourth floor is 3.
+
+**Before it begins.** The squad came to Tarn on the evening of day 12, and the caretaker of number nine let them in. Then the bag in Under the Canopy was opened: a map of Tarn, a ring around number nine, 05:30. The warning reached them, but the streets round the block were already full, and there was no way out that was not watched. At 05:30 the others came in through every door at once. When we get there, at 07:20, they have the building, and Tully has one room on the fourth floor. He says so himself in the first line. If the map was never found, he says that they knew which block.
+
+The caretaker is why nobody simply runs: he was on his way down for water when they came, they have him on the third floor, and Tully will not leave the man who took them in. He is also the way out, for he has the key to the cellar across the yard.
+
+### First draft, and what was wrong with it
+Fly in, clear a room, clear the next, down the stairs, clear a room, out. A tank at the end.
+
+Criticism, as a picky player:
+- *It is the same room six times.* **New:** each part has its own verb. Hold off, bring down, lure, break, cover, get behind. Only the first one is about shooting those who stand there, and even there the order decides.
+- *Why do they need me? They have rifles.* **New:** I can do one thing they cannot: be heard. The people in the rooms turn towards the opening where they hear me. That is a danger for me and a chance for the squad. The room where they hold the caretaker I am not allowed to hit at all.
+- *I do not know which window is which.* **New:** a blue blanket hangs in the window that is ours. The holes I can use are open, those I cannot use are boarded up. Torches show where they are looking.
+- *I cannot see that they are losing.* **New:** the cupboard in front of the door breaks piece by piece. Then somebody is hit, and has a name. The next time it is over.
+- *They just keep coming up the stairs.* **New:** yes, until I take the stairs away.
+- *The tank shoots the wall open and I watch a film.* **New:** the camera is mine. I hang in front of the house when it happens. Nothing moves for two seconds. A doll's house: the squad on the second floor, those who hunt them one floor up, those who wait for them one floor down, and everybody can see everybody.
+- *The tank is a big target.* **New:** steel cage on the turret, thick in front. It has to be taken from behind, and its people stand there. When it looks at me, they can run. I choose between holding its eyes and going for its back, and there is not time for much of the first.
+- *Hollis tells me about the relief in a cutscene.* **New:** she says it in the dark, in short lines, and is interrupted by somebody breathing behind a wall.
+- *What would I tell a friend?* That the whole house fell open and they stood there looking at me.
+
+### The parts
+Every part ends at a checkpoint, except the yard, where nothing can go wrong. Who was lost before the checkpoint stays lost. The same people come at the same time in the same places every time.
+
+| Part | Verb | What you do | The choice, and its price | Lost when |
+|---|---|---|---|---|
+| **The fourth floor** | Hold off | In through the window beside theirs while two guns in the yard hold the rest of the front. Two are breaking down the door, one covers the way in. At twelve seconds a man with a charge starts down the corridor | The two at the door cost time every second. The one with the charge costs everything, but not yet | They are through the door. Or the charge reaches it |
+| **The stairwell** | Bring down | People come up two by two. The lowest landing hangs by its bars: hit it and nobody else gets up. The stairs are gone afterwards | Those who are already past it are the nearest danger. For every one of them you take first, two more get past | They reach the top |
+| **The third floor** | Lure | Tully and Hollis about the relief. Then find the caretaker, through the windows. Hang outside and be heard until all three have turned, and the squad takes the room behind their backs | How close, and for how long: near enough to be heard is near enough to be shot. Two more in the next room get behind the squad if it takes time | They find the squad. Or you blow up the caretaker |
+| **The gun** | Break | A machine gun owns the corridor. Through the room beside it, or in from the east end behind it | The gunner is easy to hit, and another man takes over. The gun itself is a small target, and then it is quiet | They are cut off on the stairs |
+| *The yard* | Look | A tank. **The front falls.** Dust, silence, light. "We can see you, Magpie." | | |
+| **The open house** | Cover | They climb down the rubble one by one, shot at from the floor above and the floor below. Two more come out on the top floor | Take them out, or hang in front of them so that they turn to you and leave the squad alone | More than a third of them are hit |
+| **The crossing** | Get behind | Bus, wall, shed, cellar. They run when the tank looks at you. It comes round the shed after about half a minute | Hold its eyes, and they get across the yard alive. Go for its back, and it is over. There is no time for both for long | It gets round the shed, or shoots away what they lie behind |
+| *The cellar* | | Tully has them say their names. Hollis: I should have told you. Tully: yes. Odell: a column is forming up. It is heading for the Viaduct | | |
+
+How it is lost, everywhere but in the open house: `S.hold` falls for as long as somebody is on them. The first time it is empty, one of them is hit, and Sabine can save him if it calms down. The second time it is over: the picture from Tully's helmet, and then nothing. In the open house every man has his own luck (`toll()`): whoever is hit limps on, and it is a failure when more than a third of them have been. No single number decides that part, so it stands changes in the enemy's fire. The reasons are in `WHY`. How fast it goes is in `RATE`, one number for each part, and `test/b9_rate.py` measures what that does to a pilot who knows the house and one who does not.
+
+Who lives: everybody who came out of the earlier missions is in the house. Kemp limps after the crater, and is the last one down. If Joss is gone, it is Tully who has to listen.
+
+What is passed on: who was lost here, how many were left (`facts.block9`), and that the tank was stopped (`facts.tank`). What it takes from Under the Canopy is only whether the map was found (`facts.canopy`), and it works without.

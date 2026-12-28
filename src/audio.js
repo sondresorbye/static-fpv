@@ -103,6 +103,7 @@ export class Sound {
   quiet() {
     if (!this.on) return;
     this.onquiet?.(); // the hunter drone's motors, see threatsnd.js
+    this.onjam?.(); // see jam.js
     const t = this.x.currentTime;
     for (const m of this.mo) m.g.gain.setTargetAtTime(0, t, 0.04);
     for (const k of [this.air, this.prop, this.hiss]) k.g.gain.setTargetAtTime(0, t, 0.05);

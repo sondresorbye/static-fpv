@@ -9,6 +9,7 @@ import { frontMap } from './frontmap.js';
 import { TUNE } from './stake.js';
 import { save, load, saved, forget, numbers } from './frontsave.js';
 import { TrenchEnd } from './trench.js';
+import { jamSpot } from './jam.js';
 import { LINES, spot, LANEVOICE, textOf } from './lines.js';
 // "The Front Line": about ten minutes on a front that lives. front.js runs the battle, this file is the director: it keeps
 // something that matters going on, asks for help on the radio, and lets the answer (or the silence) have consequences.
@@ -67,6 +68,7 @@ const TEXT = {
   },
   trucks: { ask: [() => 'fr.tr.ask.a', () => 'fr.tr.ask.b'], ok: [() => 'fr.tr.ok.a', () => 'fr.tr.ok.b'], no: [() => 'fr.tr.no'] },
   wounded: { ask: [(q) => 'fr.wo.ask.a.' + q.l, (q) => 'fr.wo.ask.b.' + q.l], ok: [() => 'fr.wo.ok.a', () => 'fr.wo.ok.b'], no: [() => 'fr.wo.no'] },
+  jammer: { ask: [() => 'fr.jm.ask.a', () => 'fr.jm.ask.b'], ok: [() => 'fr.jm.ok'], no: [() => 'fr.jm.no'] },
   carrier: { ask: [() => 'fr.ca.ask.a', () => 'fr.ca.ask.b'], ok: [() => 'fr.ca.ok'], no: [() => 'fr.ca.no'] },
 };
 const isSquad = (ids) => LANEVOICE.includes(LINES[ids[0]].by);
@@ -85,13 +87,13 @@ const ACTS = [
   { id: 'peak', key: 'two', name: 'The full carrier', to: 176, ...QUIET, script: [[1, 'probe', 'a'], [2, 'armour', 'e', { load: 2, tank: 0 }], [14, 'probe', 'b']] },
   { ...REST, to: 194 },
   // race: they gather, and trucks are on the road behind them. The first truck blocks the road. If they get through, a tank comes later
-  { id: 'again', key: 'trucks', name: 'The trucks', to: 280, ...QUIET, script: [[1, 'gather', 'a', { n: 2 }], [3, 'trucks', 'b'], [4, 'probe', 'e']] },
+  { id: 'again', key: 'trucks', name: 'The trucks', to: 280, ...QUIET, kinds: { ...QUIET.kinds, jammer: 3 }, script: [[1, 'gather', 'a', { n: 2 }], [3, 'trucks', 'b'], [4, 'probe', 'e']] },
   { ...REST, to: 298 },
   // escort: our carrier brings men who hold the center for the rest of the battle, if the road is cleared in time
   { id: 'storm', key: 'carrier', name: 'Our carrier', to: 388, ...QUIET, hard: 1, script: [[1, 'gather', 's', { n: 3 }], [8, 'carrier', 'c'], [10, 'probe', 't']] },
   { ...REST, to: 406 },
   // bring down: two tanks, one on each side. Only the big drones stop them from the front, and there are not many
-  { id: 'storm2', key: 'tanks', name: 'Two tanks', to: 492, ...QUIET, hard: 1, script: [[1, 'armour', 's', { tank: 1 }], [5, 'probe', 'c'], [22, 'armour', 't', { tank: 1 }]] },
+  { id: 'storm2', key: 'tanks', name: 'Two tanks', to: 492, ...QUIET, kinds: { ...QUIET.kinds, jammer: 2 }, hard: 1, script: [[1, 'armour', 's', { tank: 1 }], [5, 'probe', 'c'], [22, 'armour', 't', { tank: 1 }]] },
   { ...REST, to: 508 },
   // hold off: three attacks, one after the other. The men from the carrier take care of the one in the center
   { id: 'final', key: 'last', name: 'Until the relief', to: LENGTH, ...QUIET, hard: 1, script: [[1, 'gather', 's', { n: 2 }], [15, 'gather', 'c', { n: 3 }], [30, 'gather', 't', { n: 2 }]] },
@@ -334,6 +336,8 @@ export class Director {
           if (busy(k) || F.f[l] < 0 || l !== 1 + ((this.id % 3) - 1)) continue;
         } else if (k === 'trucks') {
           if (l || busy(k) || t > 470) continue;
+        } else if (k === 'jammer') {
+          if (l || F.guns.some((g) => g.kind === 'jammer' && g.v.alive)) continue;
         } else if (k === 'wounded') {
           if (busy(k) || F.f[l] < 1 || F.f[l] > 1 || !room) continue;
         } else if (k === 'carrier') {
@@ -727,6 +731,34 @@ export class Director {
       this.event(-2, 'Supply trucks got through to the enemy');
       this.debt = 1;
       for (const g of up()) g.home = this.t + 25;
+    };
+  }
+  // A jammer moves up behind their line. It covers their trench and what comes down the road until somebody takes it, or it is called back.
+  go_jammer(r) {
+    const F = this.F,
+      G = this.G,
+      foes = F.squads.filter((s) => !s.side && s.alive).map((s) => [s.cx, s.cz]).concat(F.guns.filter((g) => !g.side && g.v.alive).map((g) => [g.v.x, g.v.z])),
+      p = jamSpot(G.world, this.R, [-300, 300, -270, Math.max(...F.f) >= 2 ? -190 : -140], foes, 170, 110);
+    if (!p) return false;
+    const x = roadX(p.z - 90),
+      g = F.car('jammer', x, p.z - 90, 0, 0, { path: [[(x + p.x) / 2, p.z - 45], [p.x, p.z]], speed: 6, reach: 170 });
+    g.quiet = true; // no weapon of its own
+    r.g = g;
+    r.d = 2;
+    r.wait = 5;
+    r.T = 150;
+    r.marks = () => [this.mark(g.v.x, g.v.z, g.v.y, 'Jammer' + this.left(r), { u: g.v })];
+    r.run = () => (g.v.known ||= r.told);
+    r.test = () => (!g.v.alive ? true : r.t > r.T ? false : null);
+    r.ok = () => {
+      for (let l = 0; l < 3; l++) F.help(l, 0.12);
+      this.event(2, 'Their jammer was taken off the air');
+      this.chance(this.best());
+    };
+    r.no = () => {
+      for (let l = 0; l < 3; l++) F.help(l, -0.07);
+      this.event(-1, 'Their jammer covered them for minutes');
+      g.home = this.t + 60;
     };
   }
   go_wounded(r) {

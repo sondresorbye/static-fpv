@@ -127,7 +127,7 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #ui:has(#menu[data-page="title"]:not([hidden])) { background: linear-gradient(180deg, rgba(22, 20, 29, 0.55), transparent 32%), linear-gradient(90deg, rgba(22, 20, 29, 0.88), rgba(22, 20, 29, 0.62) 42%, transparent 66%); }
 #menu[data-page="title"] { width: 100%; padding: 7vh 5vw; justify-content: space-between; }
 #menu[data-page="title"] > h1 { width: min(62vw, 60rem); margin-top: 6vh; }
-#menu[data-page="title"] > .list, #menu[data-page="missions"] > :is(.front, .read) { display: none; }
+#menu[data-page="title"] > .list, #menu[data-page="missions"] > :is(.front, .read, #m-ver) { display: none; }
 #menu .list { display: grid; gap: 0.9rem; max-width: 56rem; }
 #m-top { justify-content: space-between; }
 #m-car button { display: none; } /* they are on the title page */
@@ -137,6 +137,7 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #menu .read { position: absolute; right: 4vw; text-align: right; }
 #menu .fq { top: 5vh; }
 #menu .st { bottom: 7vh; }
+#m-ver { position: absolute; left: calc(5vw + 0.7rem); bottom: 2vh; color: var(--dim); font-size: 0.8rem; line-height: 1.4; user-select: none; pointer-events: none; } /* in the margin under the menu */
 #menu button.read { background: none; padding: 0; }
 #menu button.read:hover { background: none; color: #fff; text-decoration: underline; text-underline-offset: 0.25em; }
 #camp { display: grid; gap: 0.9rem; max-width: 56rem; }
@@ -242,8 +243,10 @@ ol li { margin: 0.3rem 0; }
 #hud.snow :is(#h-top, #ops, #h-obs, #map) { visibility: hidden; }
 #hud.cut :is(#h-top, #ops, #h-obs, #map) { display: none; }
 
-#h-cp { position: absolute; left: 0; right: 0; top: 20vh; text-align: center; font: 700 1.7rem/1.3 var(--mono); letter-spacing: 0.12em; color: #fff; text-shadow: var(--edge); opacity: 0; transition: opacity 0.35s; }
+/* right under the arrow home, above where the targets are. dim: a marker is behind it */
+#h-cp { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; top: 16vh; text-align: center; font: 700 1.5rem/1.2 var(--mono); letter-spacing: 0.12em; color: #fff; text-shadow: var(--edge); opacity: 0; transition: opacity 0.35s; }
 #h-cp.on { opacity: 1; }
+#h-cp.on.dim { opacity: 0.2; }
 #h-cp i { display: block; font-style: normal; font-size: 1rem; letter-spacing: 0.04em; }
 
 /* the mission failed: the words themselves are in the picture, see story/fail.js */

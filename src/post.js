@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { sharedNoise } from './util.js';
 import { C, FONT } from './brand.js';
+import { jamU, JAMGL } from './jam.js';
 export class Post {
   constructor(renderer, q) {
     this.r = renderer;
@@ -31,6 +32,7 @@ export class Post {
       sun: { value: new T.Vector3() }, // place in the picture, z = strength
       mv: { value: new T.Vector2() }, // camera turn during the shutter time
       uN: { value: sharedNoise() },
+      ...jamU, // how a jammer breaks up the picture, see jam.js
     };
     this.s = new T.Scene();
     this.c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -46,6 +48,7 @@ float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return 
 float vn(float x,float s){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(vec2(i,s)),h(vec2(i+1.,s)),f); }
 vec2 lens(vec2 v){ vec2 p=v*2.-1.; if(th<.05) return v; p*=dim; float r=length(p); float s= r<1e-4 ? 1. : tan(min(r*th,1.5))/tan(th)/r; return p*s/dim*.5+.5; }
 vec3 veil; float smudge;
+${JAMGL}
 // small sensor: contrasty, highlights roll off and lose their colour, darks sink a little (more than this turns shade black)
 vec3 tone(vec3 c){ c=(c*smudge+veil)*vE.x; float l=dot(c,vec3(.25,.65,.1)); c=max(mix(vec3(l),c,sat*(1.-.35*smoothstep(.5,2.5,l))),0.); c=c*c/(c+.007)*1.02; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 vec3 smp(vec2 v){ return tone(max(texture2D(t,lens(v)).rgb,0.)); }
@@ -57,6 +60,7 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
  if(S>0.){ float l0=floor(u.y*262.),s2=S*S, z0=.15+.7*h(vec2(floor(time*7.),air.w)), zu=(z0-u.y)/.24; torn=zu>0.&&zu<1.?pow(1.-zu,2.2):0.;
   float x=u.x+(u.y-.5)*air.w*s2*.9+(h(vec2(l0,fr))-.5)*.045*s2+(vn(u.y*13.+time*8.,air.w)-.5)*.2*s2+torn*.3*S*sign(air.w), y=u.y+air.z;
   float fx=fract(x),fy=fract(y); bar=max(smoothstep(.04,.028,min(fx,1.-fx))*smoothstep(.2,.5,S),smoothstep(.055,.04,min(fy,1.-fy))*step(.001,abs(air.z))); v=vec2(fx,fy); }
+ v=jamT(v,fr);
  // dirt and grease on the glass, and stray light from the sun
  float d1=texture2D(uN,u*vec2(.9,.55)+.13).r, d2=texture2D(uN,u*vec2(2.7,1.3)+.4).g; float dirt=smoothstep(.5,.78,d1*.65+d2*.35); smudge=1.-.1*dirt; veil=vec3(0.);
  if(sun.z>0.){ vec2 sp=(lens(u)-sun.xy)*dim*2.; float sr=length(sp); veil=vec3(1.,.95,.86)*sun.z*vE.y*(.006+.022/(1.+sr*sr*6.)+.35*exp(-sr*7.)+.06*exp(-abs(sp.x)*30.)*exp(-abs(sp.y)*2.2))*(1.+2.*dirt); }
@@ -80,13 +84,13 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   c+=grain*an*(.07+.08*dk)+(h(vec2(ln,fr+5.))-.5)*.014*an;
   float st=h(vec2(floor(u.x*70.+h(vec2(ln,fr))*70.),ln+fr*7.)); c=mix(c,vec3(n),clamp((.02*an+b*b*.95)*.62,0.,.9)); c+=smoothstep(1.-b*b*.12-.0011*an,1.,st)*(b*.8+.16*an);
   c*=1.-(.03+.03*an)*(.5-.5*sin(u.y*262.*6.2832));
-  vec4 o=texture2D(osd,vec2(u.x+wob*.3,fract(u.y+roll))); c=mix(c,o.rgb*(.94+grain*.14*an),o.a*osdA*(1.-card)); // the overlay goes through the same transmitter
+  vec4 o=texture2D(osd,vec2(u.x+wob*.3,fract(u.y+roll))); c=jamS(c,u,fr); c=mix(c,o.rgb*(.94+grain*.14*an),o.a*osdA*(1.-card)); // the overlay goes through the same transmitter
  } else if(mode==1){
   float bs=40.; vec2 g=floor(u*vec2(bs*dim.x/dim.y,bs)); float k=h(g+floor(time*9.)*3.1), bad=step(k,smoothstep(.55,.02,q)*.95); vec2 w=v; if(bad>0.){ float m=mix(120.,26.,b); vec2 mm=vec2(m*dim.x/dim.y,m); w=(floor(v*mm)+.5)/mm+(h(g+7.)-.5)*.05*b; } vec2 e=1.3/res;
   vec3 c0=smp(w), l=(smp(w+vec2(e.x,0.)+mv)+smp(w-vec2(e.x,0.)-mv)+smp(w+vec2(0.,e.y))+smp(w-vec2(0.,e.y)))*.25; float yl=(Y*l).x, y0=(Y*c0).x; float yy=mix(y0,yl,.45); // compression: fine low contrast detail is lost, colour is coarse
   yy=mix(yy,yl,.5*(1.-smoothstep(.01,.06,abs(y0-yl)))); vec2 bk=floor(u*res/8.); yy+=(h(bk+floor(fr/6.))-.5)*.012; c=Z*vec3(yy,(Y*l).yz*.98);
   c+=(h(gl_FragCoord.xy+fr)-.5)*mix(.05,.02,smoothstep(0.,.5,yl));
-  c=mix(c,vec3(.03),smoothstep(.05,.0,q)*step(.4,h(g+floor(time*4.)))); vec4 o=texture2D(osd,u); c=mix(c,o.rgb,o.a*osdA*(1.-card));
+  c=mix(c,vec3(.03),smoothstep(.05,.0,q)*step(.4,h(g+floor(time*4.)))); vec4 o=texture2D(osd,u); c=jamS(c,u,fr); c=mix(c,o.rgb,o.a*osdA*(1.-card));
  } else { c=smp(v); c+=(h(gl_FragCoord.xy+fr)-.5)*.02; }
 
  c*=1.-.88*bar;
@@ -174,8 +178,11 @@ void main(){ float s=0.,w=0.; for(int j=0;j<5;j++) for(int i=0;i<7;i++){ vec2 v=
       }
     }
     r.setRenderTarget(this.rt);
-    r.clear();
-    r.render(scene, cam);
+    if (!this.held) {
+      // held: the picture stands still, see jam.js
+      r.clear();
+      r.render(scene, cam);
+    }
     this.mu.old.value = this.ae[0].texture;
     this.mu.k.value = cut ? 1 : 1 - Math.exp(-dt * 2.6);
     r.setRenderTarget(this.ae[1]);

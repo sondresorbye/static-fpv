@@ -236,6 +236,7 @@ export class Ops {
     }
     this.launch.last = L.p;
     if (e.why === 'shot') this.grudge = true;
+    if (L.why === 'fail') return; // MISSION FAILED has both the picture and the words
     // where the observer drone stands. Nobody looks for the place where a drone was lost
     if (V.hit !== 'lost') L.at = this.cut.stand(V.look, G.base, this.roof(L.p));
     // the words on the radio follow the same verdict as the words on the picture
