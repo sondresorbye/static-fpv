@@ -109,7 +109,14 @@ class Rider extends Driver {
     const k = q.dead ? 0.8 : d < 26 ? 1.05 : lerp(1, 0.76, clamp((d - 26) / 60, 0, 1));
     w *= k * level(S);
     if (this.brake > 0) w *= 0.4;
+    if (this.wade()) return 2.4;
+    // no bridge any more: he sees it, and slows down for the bank
+    if (this.floor && !S.span.up && this.at < SPAN.s - 5) w = Math.min(w, 2.4 + Math.sqrt(9 * (SPAN.s - 5 - this.at)));
     return Math.max(5, w);
+  }
+  // through the brook on foot beside it, where the bridge was
+  wade() {
+    return !!this.floor && !this.S.span.up && this.at > SPAN.s - 5 && this.at < SPAN.s + 7;
   }
   // First he looks over his shoulder. Then he swerves, or brakes so that it goes past him.
   evade(dt) {
@@ -129,7 +136,7 @@ class Rider extends Driver {
       this.look -= dt;
       if (this.look <= 0) {
         const e = dx * c - dz * s; // which side it is on
-        if (cl > 5.5 && back < 17 && this.Q() < (this.brakes ?? 0.4) && this.air === undefined) {
+        if (cl > (d < 9 ? 2.5 : 5.5) && back < 17 && this.Q() < (this.brakes ?? 0.4) && this.air === undefined) {
           this.brake = 0.75;
           S.note('brakes');
         } else {
@@ -139,9 +146,9 @@ class Rider extends Driver {
           S.note('swerves');
         }
         const [c0, c1] = this.rest || [1.1, 2];
-        this.cool = c0 + (c1 - c0) * this.Q();
+        this.cool = (this.brake > 0 ? 0.75 : this.toT) + c0 + (c1 - c0) * this.Q(); // now he looks ahead again: this is the moment
       }
-    } else if (!q.dead && this.cool < 0 && d < 24 && back > -1 && cl > -2) this.look = (this.warn ?? 0.42) / level(S);
+    } else if (!q.dead && this.cool < 0 && d < 18 && back > -1 && cl > -2) this.look = (this.warn ?? 0.42) / level(S);
     this.toT = (this.toT || 0) - dt;
     if (this.toT < 0) this.to = 0;
     this.sideV = lerp(this.sideV || 0, clamp(((this.to || 0) - (this.side || 0)) * 3.4, -5.4, 5.4), Math.min(1, dt * 6));
@@ -153,7 +160,7 @@ class Rider extends Driver {
     if (!this.man) return super.move(dt); // not finished being made
     if (this.cr) return this.slide(dt);
     if (!v.alive || !this.man.alive) return this.crash();
-    if (!this.sit && dt) this.evade(dt);
+    if (!this.sit && dt && !this.wade()) this.evade(dt);
     if (this.hop && this.at > this.hop - 0.4 && !this.hopped) {
       this.hopped = true;
       this.air = 4.4;
@@ -437,9 +444,10 @@ function scenery(S) {
     n = Math.sin(SPAN.yaw),
     top = Math.max(W.height(ALONG.x + n * 4.4, ALONG.z + c * 4.4), W.height(ALONG.x - n * 4.4, ALONG.z - c * 4.4)) + 0.1;
   S.top = top;
-  for (const e of [-1.2, 1.2]) g.at(ALONG.x + c * e, top - 0.28, ALONG.z - n * e, SPAN.yaw).cyl(0, 0, 0, 0.17, 9.6, '#4e4032', 8, 'z');
-  for (let i = -13; i <= 13; i++) g.at(ALONG.x + n * i * 0.34, top - 0.05, ALONG.z + c * i * 0.34, SPAN.yaw + (Q() - 0.5) * 0.05, 0, (Q() - 0.5) * 0.02).box((Q() - 0.5) * 0.14, 0, 0, 3.3, 0.07, 0.3, ['#7d6a4e', '#6c5a42', '#8a7758'][Math.abs(i) % 3]);
-  s.solid(ALONG.x, top - 0.45, ALONG.z, 3.3, 0.45, 9.2, SPAN.yaw);
+  const B = new Geo();
+  for (const e of [-1.2, 1.2]) B.at(ALONG.x + c * e, top - 0.28, ALONG.z - n * e, SPAN.yaw).cyl(0, 0, 0, 0.17, 9.6, '#4e4032', 8, 'z');
+  for (let i = -13; i <= 13; i++) B.at(ALONG.x + n * i * 0.34, top - 0.05, ALONG.z + c * i * 0.34, SPAN.yaw + (Q() - 0.5) * 0.05, 0, (Q() - 0.5) * 0.02).box((Q() - 0.5) * 0.14, 0, 0, 3.3, 0.07, 0.3, ['#7d6a4e', '#6c5a42', '#8a7758'][Math.abs(i) % 3]);
+  S.span = { up: true, mesh: s.mesh(B), box: s.solid(ALONG.x, top - 0.45, ALONG.z, 3.3, 0.45, 9.2, SPAN.yaw) };
   // cut timber stacked by the logging track, where it is still our wood
   for (const [x, z, y] of [[-752, 640, 0.3], [-672, 590, -0.4]]) {
     const h = W.height(x, z);
@@ -447,15 +455,37 @@ function scenery(S) {
     s.solid(x, h, z, 2.4, 1.2, 5.4, y);
   }
   s.mesh(g);
+  fallen(S);
   water(S);
   shafts(S);
-  S.floor = (x, z) => (onBridge(x, z) ? S.top : -999);
+  S.floor = (x, z) => (S.span.up && onBridge(x, z) ? S.top : -999);
+}
+// The bridge comes down: broken logs in the brook, and he has to walk the bike through.
+function breakSpan(S) {
+  const s = S.stage,
+    g = new Geo(),
+    Q = rng(12),
+    c = Math.cos(SPAN.yaw),
+    n = Math.sin(SPAN.yaw),
+    b = S.G.world.height(ALONG.x, ALONG.z);
+  S.span.up = false;
+  S.span.mesh.visible = false;
+  s.drop(S.span.box);
+  for (const e of [-1, 1]) for (const k of [-1, 1]) g.at(ALONG.x + c * e * 1.3 + n * k * 2.5, b + 0.62, ALONG.z - n * e * 1.3 + c * k * 2.5, SPAN.yaw + e * k * 0.12, -k * 0.27).cyl(0, 0, 0, 0.17, 4.5, '#3d3227', 8, 'z');
+  for (let i = 0; i < 20; i++) {
+    const u = (Q() - 0.5) * 9,
+      v = (Q() < 0.5 ? -1 : 1) * (0.9 + Q() * 2.6),
+      x = ALONG.x + c * v + n * u,
+      z = ALONG.z - n * v + c * u;
+    g.at(x, S.G.world.height(x, z) + 0.12 + Q() * 0.3, z, Q() * 6, (Q() - 0.5) * 0.9, (Q() - 0.5) * 0.9).box(0, 0, 0, 1 + Q() * 1.8, 0.07, 0.28, ['#5d4e39', '#4a3e2f', '#2b2621'][i % 3]);
+  }
+  s.mesh(g);
+  s.dust(ALONG.x, ALONG.z, 14, 1.1, [0.3, 0.3, 0.27]);
+  S.note('bridge down');
 }
 const NESTS = [
   // on the far bank, to the right of the track, looking back over the bridge
   { at: [SPAN.x + 13, SPAN.z - 24], to: [SPAN.x - 14, SPAN.z + 40] },
-  // further in, on the other side of the next bend
-  { at: [-728, 352], to: [-700, 420] },
 ];
 function guns(S) {
   const s = S.stage,
@@ -488,11 +518,6 @@ function guns(S) {
   bags(s, X - 9, Z - 15.4, X - 4.6, Z - 14.6, 3, g);
   bags(s, X - 15.5, Z - 24.4, X - 11, Z - 24.8, 3, g);
   boxes(s, [[X + 17, Z - 27, 0.4, 1, 0.45, 0.7, '#5f5b3b'], [X + 17.2, Z - 27, 0.7, 0.9, 0.4, 0.6, '#6e6140', 0.45]], g);
-  if (S.m.away.includes(1)) {
-    nest(NESTS[1]);
-    man(-752, 344, -716, 396);
-    bags(s, -754, 346.4, -749.6, 346.8, 3, g);
-  }
   s.mesh(g);
   S.guns = l;
 }
@@ -610,9 +635,11 @@ function drop(S, x, z, yaw, map) {
 // ---- when it is lost ----
 // Why, straight to the player, and what to do about it when it happens a second time in the same way.
 const WHY = {
-  map: ['You let the rider with the map get home.', 'Leave him at the bridge, go around the guns, and take him on the other side.'],
-  two: ['You let two of the riders get home.', 'He looks back, then he swerves. Hit him right after the swerve.'],
-  hunter: ['The hunters took all your drones.', 'Stay low on the footpath and turn with it. They cannot.'],
+  r3: ['You let the rider with the map get home.', 'Bring the bridge down before he gets there. Then he has to walk.'],
+  r1: ['You let the first rider get home.', 'He looks back, then he swerves. Hit him right after the swerve.'],
+  r2: ['You let the second rider get home.', 'Fly slowly while his engine is off. He hears you coming.'],
+  hunter: ['The hunters took all your drones.', 'Keep your speed up, and stay low on the footpath.'],
+  gap: ['You missed the gap.', 'Line up early, and go under the fallen tree. Not over it, not around it.'],
   out: ['You ran out of drones.', 'Stay behind him until you have the shot.'],
 };
 // o: { at, cam: { on, offset, look } }, places as [x, y, z] or functions. until: when the camera is gone.
@@ -647,6 +674,39 @@ const leaving = (S, r) => {
     on = { x: p.x, y: W.height(p.x, p.z), z: p.z };
   return { at: on, cam: { on, offset: [0, 0.75, 0], look: () => [r.v.x, r.v.y + 1, r.v.z], until: () => Math.hypot(r.v.x - on.x, r.v.z - on.z) < 2.4 } };
 };
+// the hunter flies into what lies across the path
+function* into(S, h, k) {
+  const A = S.G.threats.air;
+  for (let t = 0; t < 1.5 && A.h === h; t += 1 / 60) {
+    const d = [k.x - h.p[0], k.y + k.h + 0.4 - h.p[1], k.z - h.p[2]],
+      l = Math.hypot(...d) || 1;
+    if (l < 1.6) break;
+    for (let i = 0; i < 3; i++) h.v[i] = (d[i] / l) * 27;
+    yield 0;
+  }
+  if (A.h !== h) return;
+  A.bust();
+  S.note('shaken');
+}
+// Out in the open it has room. It comes the straight way, and it is faster than you.
+function pounce(S) {
+  const A = S.G.threats.air,
+    q = S.G.q;
+  if (q.dead) return;
+  if (!A.h) {
+    const v = Math.max(4, q.speed);
+    A.rise(q.p[0] - (q.v[0] / v) * 24, q.p[2] - (q.v[2] / v) * 24);
+    A.h.p[1] = q.p[1] + 3;
+  }
+  const h = A.h,
+    d = [0, 1, 2].map((i) => q.p[i] + q.v[i] * 0.05 - h.p[i]),
+    l = Math.hypot(...d) || 1,
+    w = q.speed + 15;
+  h.s = 'ram';
+  h.t = 0;
+  h.tries = 0;
+  for (let i = 0; i < 3; i++) h.v[i] = (d[i] / l) * w;
+}
 // ---- the chase ----
 const joss = (S) => S.mem.alive('lo', 'kroner');
 // The next drone comes in behind him, along the way he rides, where it is straight enough to get started.
@@ -670,14 +730,105 @@ function behind(S, r, gap) {
     return { x, z, yaw, v: 16, h: 2.3 };
   };
 }
+// ---- the gaps on the footpath ----
+// Three openings the path goes through, where trees have come down across it. The hunter cannot get through them. Outside them it
+// has room, and there it takes you.
+const GAPS = [
+    { id: 'g1', s: 165, w: 4.2, h: 2.6 },
+    { id: 'g2', s: 315, w: 3.4, h: 2.3, posts: 1 },
+    { id: 'g3', s: 470, w: 3, h: 2.1 },
+  ],
+  onPath = (s) => {
+    const l = WAYS.path.line;
+    let a = 0;
+    for (let i = 1; i < l.length; i++) {
+      const d = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]);
+      if (a + d >= s) {
+        const k = (s - a) / d,
+          p = l[Math.max(0, i - 3)],
+          q = l[Math.min(l.length - 1, i + 2)];
+        return { x: lerp(l[i - 1][0], l[i][0], k), z: lerp(l[i - 1][1], l[i][1], k), yaw: Math.atan2(q[0] - p[0], q[1] - p[1]) };
+      }
+      a += d;
+    }
+    return { x: l[l.length - 1][0], z: l[l.length - 1][1], yaw: 0 };
+  };
+// built on the straightest place near s
+for (const g of GAPS) {
+  let b = 1e9,
+    s0 = g.s;
+  for (let s = g.s - 26; s <= g.s + 26; s += 3) {
+    const k = Math.abs(wrap(onPath(s - 16).yaw - onPath(s).yaw)) + Math.abs(wrap(onPath(s - 8).yaw - onPath(s).yaw)) + Math.abs(s - g.s) * 0.004;
+    if (k < b) (b = k), (s0 = s);
+  }
+  Object.assign(g, onPath(s0), { s: s0 });
+}
+function fallen(S) {
+  const W = S.G.world,
+    st = S.stage,
+    g = new Geo(),
+    Q = rng(41),
+    bark = ['#5a4a39', '#4d3f31', '#66543f'];
+  GAPS.forEach((k, n) => {
+    const c = Math.cos(k.yaw),
+      s = Math.sin(k.yaw),
+      at = (a, f = 0) => [k.x + c * a + s * f, k.z - s * a + c * f],
+      h = W.height(k.x, k.z),
+      e = n % 2 ? -1 : 1,
+      top = h + k.h + 0.42,
+      H = k.w / 2;
+    k.y = h;
+    // the trunk that lies across, thick at the root and rising a little towards the crown
+    g.at(k.x + c * e * 1.5, top + 0.12, k.z - s * e * 1.5, k.yaw, 0, 0.055 * e).cyl(0, 0, 0, 0.42, 15, bark[0], 11, 'x');
+    g.at(k.x - c * e * 5, top + 0.05, k.z + s * e * 5, k.yaw, 0, 0.09 * e).cyl(0, 0, 0, 0.27, 7, bark[2], 9, 'x');
+    st.solid(k.x, top - 0.4, k.z, 16, 0.85, 0.85, k.yaw);
+    // what holds it up on each side: a standing trunk, and the root plate
+    for (const d of [-1, 1]) {
+      const [x, z] = at(d * (H + 0.32), 0.1);
+      g.at(x, h + k.h / 2 + (k.posts ? 2.2 : 0.1), z, Q() * 3).cyl(0, 0, 0, 0.32, k.h + (k.posts ? 5 : 0.7), bark[1], 10, 'y');
+      st.solid(x, h - 0.5, z, 0.6, k.h + 1, 0.6, k.yaw);
+      // branches and brush: closed to the sides
+      for (let i = 0; i < 34; i++) {
+        const a = d * (H + 0.7 + Q() * 5.4),
+          [bx, bz] = at(a, (Q() - 0.5) * 2.2),
+          y = W.height(bx, bz);
+        g.at(bx, y + 0.2 + Q() * (k.h - 0.3), bz, Q() * 6.28, (Q() - 0.5) * 1.9, (Q() - 0.5) * 1.9).box(0, 0, 0, 0.05 + Q() * 0.09, 1.2 + Q() * 2.6, 0.05 + Q() * 0.08, bark[i % 3]);
+      }
+      const [mx, mz] = at(d * (H + 3.6));
+      st.solid(mx, h - 0.5, mz, 5.4, k.h + 0.6, 1.4, k.yaw);
+    }
+    const [rx, rz] = at(e * (H + 2.6), -0.2);
+    for (let i = 0; i < 16; i++) g.at(rx + (Q() - 0.5) * 1.2, h + 1 + Q() * 1.6, rz + (Q() - 0.5) * 0.8, Q() * 6, Q() * 3, Q() * 3).box(0, 0, 0, 0.7, 0.5, 0.6, i % 2 ? '#3d3125' : '#4a3b2b', 0.6, 0.6);
+  });
+  st.mesh(g);
+}
+// Which side of the opening the pilot passes on. Calls back with the gap and true, or false for around it or over it.
+function* watchGaps(S, done) {
+  const G = S.G;
+  let was = null,
+    sent = 0;
+  while (S.shook < GAPS.length) {
+    yield 0;
+    const k = GAPS[S.shook],
+      q = G.q.p,
+      dx = q[0] - k.x,
+      dz = q[2] - k.z,
+      f = dx * Math.sin(k.yaw) + dz * Math.cos(k.yaw),
+      a = dx * Math.cos(k.yaw) - dz * Math.sin(k.yaw),
+      y = q[1] - k.y;
+    if (sent !== G.sent) (sent = G.sent), (was = null), (S.missed = false);
+    if (!G.q.dead && was !== null && was < 0 && f >= 0 && Math.abs(a) < 60) done(k, Math.abs(a) < k.w / 2 + 0.3 && y < k.h + 0.4), (was = null);
+    else was = f;
+  }
+}
 // from now until he is stopped or gone. o.say: { close, half, edge, stop, gone }
 function* chase(S, r, o) {
   const G = S.G;
   S.r = r;
   S.live = true;
   S.lostNow = 0;
-  S.launch = behind(S, r, (n) => (n ? 40 + 9 * Math.min(4, n) : o.first || 50));
-  S.G.obj = [[r.n === 3 || S.m.away.length ? 'He must not get out of the wood' : 'Stop him before the edge of the wood', () => (r.sit ? '' : Math.round(r.left) + ' m')]];
+  S.launch = o.launch || behind(S, r, (n) => (n ? 40 + 9 * Math.min(4, n) : o.first || 50));
+  S.G.obj = [['Stop him before the edge of the wood', () => (r.sit ? '' : Math.round(r.left) + ' m')]];
   const end = WAYS[o.way].line.at(-15);
   S.mark({ u: r.v, up: 2.2, label: 'Rider ' + r.n }, () => r.left < 330 && { x: end[0], y: G.world.height(...end) + 5, z: end[1], label: 'Edge of the wood', side: 1 });
   let lost = G.lost,
@@ -694,6 +845,7 @@ function* chase(S, r, o) {
     if (r.down) {
       S.r = null;
       S.live = false;
+      S.wait = true; // no more drones until the next part
       S.m.stop++;
       S.m.wreck = [r.v.x, r.v.z, r.v.yaw];
       S.note('stopped ' + r.n);
@@ -704,24 +856,15 @@ function* chase(S, r, o) {
     if (S.failing) yield () => false;
     if (r.left <= 0) {
       S.note('away ' + r.n);
-      // the one with the map must not get home. Of the other two, one may
-      if (r.n === 3 || S.m.away.length) {
-        fail(S, r.n === 3 ? 'map' : 'two', leaving(S, r));
-        yield () => false;
-      }
-      S.m.away.push(r.n);
-      S.r = null;
-      S.live = false;
-      S.go(
-        (function* () {
-          yield 2.4;
-          r.away();
-        })(),
-        true,
-      );
-      return false;
+      fail(S, 'r' + r.n, leaving(S, r));
+      yield () => false;
     }
   }
+}
+// every part starts with the same number of drones, whatever happened before
+function stock(S, n) {
+  const G = S.G;
+  G.left = S.stock = n;
 }
 // a drone that is still in the air at the far end of the wood is no use: the next one takes over where it is needed
 function relay(S) {
@@ -733,29 +876,18 @@ function relay(S) {
   G.spawn();
   S.note('relay');
 }
-// what it costs. Returns true when it is over.
-function* cost(S, n) {
-  S.marks = [];
-  S.goal('');
-  S.snd.music('low');
-  S.wait = true; // no new drone before it has been said
-  S.say('uc.gone' + n, { now: 1, gap: 0.6 });
-  S.say('uc.costs' + n);
-  yield S.said;
-  S.wait = false;
-}
-
 export const CANOPY = {
   id: 'kroner',
+  gaps: GAPS,
   name: 'Under the Canopy',
   line: 'Three motorcycles in the woods, and something hunting you.',
-  brief: 'Day twelve, midday. Three motorcycles have been behind us since before the fog. They have drawn everything they saw, and now they are going home through the woods in the southwest. They do not shoot. They must not get out with what they know. One may get through, but never the last one.',
+  brief: 'Day twelve, midday. Three motorcycles have been behind us since before the fog. They have drawn everything they saw, and now they are going home through the woods in the southwest. They do not shoot. They must not get out with what they know. Not one of them.',
   base: { x: -690, z: 800, yaw: 0 },
   range: 70,
   hit: 0.8,
   grain: 0.6,
   tilt: 24,
-  start: () => ({ away: [], stop: 0, wreck: null, told: 0 }),
+  start: () => ({ stop: 0, wreck: null, told: 0 }),
   build(S) {
     S.G.base = this.base;
     S.sky.start(NOON, F.wood);
@@ -764,7 +896,7 @@ export const CANOPY = {
     S.guns = [];
     S.hunted = false;
     S.failed = null;
-    S.failing = S.live = false;
+    S.failing = S.live = S.warned = false;
     S.wait = false;
     S.lostNow = 0;
     scenery(S);
@@ -773,6 +905,7 @@ export const CANOPY = {
   stake(S) {
     const r = S.r,
       q = S.G.q;
+    if (r && r.sit && !r.down && r.n === 2) return { name: 'He hears you', hold: 1 - S.heard, trend: q.speed > 8.5 ? -1 : 0, near: 'Slow down', left: null };
     if (r && !r.down && !r.sit) {
       const d = Math.hypot(q.p[0] - r.v.x, q.p[2] - r.v.z);
       S.gain = lerp(S.gain ?? 0, q.dead ? -6 : clamp((S.dw ?? d) - d, -0.6, 0.6) * 60, 0.05);
@@ -785,10 +918,22 @@ export const CANOPY = {
   },
   tick(S, dt) {
     const L = S.G.lost;
+    if (S.stock && !S.G.q.dead && !L) (S.G.left = S.stock - 1), (S.stock = 0); // one of them is in the air
+    if (S.hunted && !S.G.q.dead) {
+      const A = S.G.threats.air;
+      A.pace = Math.max(A.pace || 0, 19); // it does not wait for you
+      // hang around in front of a gap, and it has you
+      S.slow = S.G.q.speed < 9 && S.G.flown > 3 ? (S.slow || 0) + dt : 0;
+      if (S.missed || S.slow > 1.6) pounce(S);
+    }
+    if (L && L.boom && !L.span && S.span) {
+      L.span = 1;
+      if (S.span.up && Math.hypot(L.p[0] - ALONG.x, (L.p[1] - S.top) * 1.4, L.p[2] - ALONG.z) < 4.2) breakSpan(S), S.say('uc.bridge', { old: 4 });
+    }
     // the last drone is gone, and it did not stop him
     if (S.live && !S.failing && S.G.left <= 0 && L && L.t > 1.1 && !(S.r && S.r.down)) {
       const r = S.r;
-      fail(S, S.hunted ? 'hunter' : 'out', { at: r ? r.v : { x: L.p[0], y: L.p[1], z: L.p[2] } });
+      fail(S, S.hunted ? (S.missed ? 'gap' : 'hunter') : 'out', { at: r ? r.v : { x: L.p[0], y: L.p[1], z: L.p[2] } });
     }
     // leaves in the air, so that you can feel how fast you fly
     const q = S.G.q;
@@ -807,11 +952,13 @@ export const CANOPY = {
       id: 'veien',
       name: 'the forest road',
       cp: true,
-      drones: 4,
+      drones: 3,
       set(S) {
-        S.first = new Rider(S, 1, WAYS.road, { at: 66, sp: 12, top: 14.5, swerve: 2.7, brakes: 0.35, rest: [1.3, 2.3], warn: 0.46 });
+        S.first = new Rider(S, 1, WAYS.road, { at: 66, sp: 12, top: 14.5, swerve: 3.4, brakes: 0.6, rest: [0.7, 1.1], warn: 0.4 });
       },
       *run(S) {
+        S.wait = false;
+        stock(S, 3);
         const r = S.first;
         S.snd.music('pulse');
         S.place('Under the Canopy', 'Day twelve, 12:20. The woods behind our own line.');
@@ -828,15 +975,13 @@ export const CANOPY = {
             S.say('uc.none', { old: 12 });
           })(),
         );
-        const ok = yield* chase(S, r, { way: 'road', first: 48 });
-        if (ok) {
-          S.marks = [];
-          S.goal('');
-          S.snd.music('low');
-          yield 1.1;
-          S.say('uc.stop1', { now: 1 });
-          yield S.said;
-        } else yield* cost(S, 1);
+        yield* chase(S, r, { way: 'road', first: 66 });
+        S.marks = [];
+        S.goal('');
+        S.snd.music('low');
+        yield 1.1;
+        S.say('uc.stop1', { now: 1 });
+        yield S.said;
         return 'motoren';
       },
     },
@@ -844,23 +989,26 @@ export const CANOPY = {
       id: 'motoren',
       name: 'the one who sits still',
       cp: true,
-      drones: 4,
+      drones: 3,
       set(S) {
         S.sky.now = { ...S.sky.now, ...F.quiet };
       },
       *run(S) {
+        S.wait = false;
+        stock(S, 3);
         const G = S.G,
           at = 178;
         S.snd.music('hush');
         S.snd.ambience({ birds: 1, wind: 0.2 });
         S.sky.to(F.quiet, 5);
-        const r = new Rider(S, 2, WAYS.path, { at, sp: 0, sit: true, off: true, top: 12, grip: 9.5, swerve: 1.3, brakes: 0.45, rest: [1, 1.8], warn: 0.4, hop: FORD.s - 2.6 });
+        const r = new Rider(S, 2, WAYS.path, { at, sp: 0, sit: true, off: true, top: 13.2, grip: 9.5, swerve: 1.5, brakes: 0.65, rest: [0.7, 1.1], warn: 0.38, hop: FORD.s - 2.6 });
         S.r = r;
         S.live = true;
         r.m.back = 0.6;
-        const slow = behind(S, r, () => 118);
+        const slow = behind(S, r, () => 150);
         S.launch = () => ({ ...slow(), v: 11 });
-        S.G.obj = [['Find him before he starts', () => '']];
+        S.heard = 0;
+        S.G.obj = [['Find him without being heard. Fly slowly', () => (S.heard > 0.99 ? '' : 'he hears you: ' + Math.round(S.heard * 100) + ' %')]];
         relay(S);
         const o = { x: r.v.x + 9, z: r.v.z + 6 };
         S.mark(() => (Math.hypot(G.q.p[0] - r.v.x, G.q.p[2] - r.v.z) < 46 && !G.q.dead ? { u: r.v, up: 2, label: '' } : { x: o.x, y: G.world.height(o.x, o.z) + 2, z: o.z, r: 22, label: 'His engine stopped here', t: S.t % 2 }));
@@ -876,11 +1024,16 @@ export const CANOPY = {
         S.say('uc.still');
         S.say(joss(S) ? 'uc.ticks' : 'uc.ticks.o');
         const T0 = S.t;
+        // He listens. Speed is noise, and it carries: under 8 m/s he hears nothing, at 15 he knows within two seconds.
         while (r.sit) {
           yield 0;
           if (r.down) break;
-          const d = Math.hypot(G.q.p[0] - r.v.x, G.q.p[2] - r.v.z);
-          if ((!G.q.dead && d < 29) || S.t - T0 > 27 || (G.lost && G.flown > 1 && S.t - T0 > 8)) {
+          const d = Math.hypot(G.q.p[0] - r.v.x, G.q.p[2] - r.v.z),
+            n = G.q.dead ? 0 : clamp((G.q.speed - 8) / 9, 0, 1.4) * clamp((120 - d) / 45, 0, 1);
+          S.heard = clamp(S.heard + (n * 0.75 * level(S) - (n ? 0 : 0.04)) * (1 / 60), 0, 1);
+          r.m.back = clamp(S.heard * 2, 0, 1);
+          if (S.heard > 0.3 && !S.warned) (S.warned = true), S.say('uc.slow', { now: 1 });
+          if (S.heard >= 1 || S.t - T0 > 46 || (G.lost && G.lost.boom && Math.hypot(G.lost.p[0] - r.v.x, G.lost.p[2] - r.v.z) < 60)) {
             r.sit = false;
             r.v.off = false;
             r.sp = 2;
@@ -888,22 +1041,19 @@ export const CANOPY = {
             S.note('starts');
           }
         }
-        let ok = true;
         if (!r.down) {
-          S.say(S.t - T0 > 26 ? 'uc.himself' : 'uc.starts', { now: 1 });
+          S.say(S.t - T0 > 45 ? 'uc.himself' : 'uc.starts', { now: 1 });
           S.snd.music('pulse');
           S.snd.ambience({ birds: 0.2 });
           S.sky.to(F.wood, 6);
         }
-        ok = yield* chase(S, r, { way: 'path', first: 34, mid: [FORD.s - 72, () => S.say('uc.brook', { old: 3 })] });
-        if (ok) {
-          S.marks = [];
-          S.goal('');
-          S.snd.music('low');
-          yield 1.1;
-          S.say('uc.stop2.' + S.m.stop, { now: 1 });
-          yield S.said;
-        } else yield* cost(S, 2);
+        yield* chase(S, r, { way: 'path', first: 34, mid: [FORD.s - 72, () => S.say('uc.brook', { old: 3 })] });
+        S.marks = [];
+        S.goal('');
+        S.snd.music('low');
+        yield 1.1;
+        S.say('uc.stop2', { now: 1 });
+        yield S.said;
         return 'jegeren';
       },
     },
@@ -911,11 +1061,13 @@ export const CANOPY = {
       id: 'jegeren',
       name: 'the hunter',
       cp: true,
-      drones: 3,
+      drones: 2,
       set(S) {
         S.sky.now = { ...S.sky.now, ...F.hunted };
       },
       *run(S) {
+        S.wait = false;
+        stock(S, 2);
         const G = S.G,
           A = G.threats.air,
           W = G.world,
@@ -924,57 +1076,70 @@ export const CANOPY = {
         S.snd.ambience({ birds: 0, wind: 0.6 });
         S.sky.to(F.hunted, 4);
         S.goal('');
-        S.launch = () => ({ x: -590, z: 700, yaw: 0.35, v: 15, h: 2.4 });
-        // the footpath ahead of you: that is where it cannot follow
-        let i = 0;
+S.shook = 0;
+        S.missed = false;
+        // a new drone starts on the path, with room to line up for the gap that is next
+        S.launch = () => {
+          const l = onPath(GAPS[Math.min(2, S.shook)].s - (S.shook ? 88 : 112)),
+            m = onPath(GAPS[Math.min(2, S.shook)].s - (S.shook ? 70 : 94));
+          return { x: l.x, z: l.z, yaw: Math.atan2(l.x - m.x, l.z - m.z), v: 14, h: 2.2 };
+        };
         S.mark(() => {
-          if (!S.hunted) return null;
-          const p = G.q.p;
-          let b = 1e9;
-          for (let k = 0; k < L.length; k++) {
-            const d = Math.hypot(L[k][0] - p[0], L[k][1] - p[2]);
-            if (d < b) (b = d), (i = k);
-          }
-          const q = L[Math.min(L.length - 1, i + 11)];
-          return { x: q[0], y: W.height(...q) + 1.6, z: q[1], label: 'The footpath' };
+          const k = GAPS[S.shook];
+          return S.hunted && k ? { x: k.x, y: k.y + k.h / 2, z: k.z, label: 'Gap' } : null;
         });
         relay(S);
         yield () => G.flown > 0.8 && !G.q.dead;
         S.say('uc.up');
         S.live = S.hunted = true;
-        S.shook = 0;
-        G.obj = [['Shake it off between the trunks', () => (S.shook ? 'One left' : '')]];
+        G.obj = [['Go through the gaps. It cannot', () => S.shook + ' of 3']];
+        if (S.gaps) S.gaps(GAPS.map((k) => ({ id: k.id, x: k.x, y: k.y + k.h / 2, z: k.z, yaw: k.yaw, w: k.w, h: k.h, kind: 'tree' })), { deny: { from: [], half: 0 } });
         let died = 0,
           told = 0;
-        // Two of them, one after the other. The first rises ahead of you, so that you see it. The next one is behind you.
-        while (S.shook < 2) {
-          yield () => !G.q.dead && G.flown > 1.6;
+        S.go(
+          watchGaps(S, (k, ok) => {
+            S.note((ok ? 'gap ' : 'missed ') + k.id);
+            if (!ok) {
+              S.missed = true;
+              S.fast = 0;
+              return;
+            }
+            S.shook++;
+            S.snd.whoosh?.(0, 0.5);
+            // the one behind you does not get through
+            const h = A.h;
+            if (h && h.d < 60) S.go(into(S, h, k), true);
+            if (S.shook === 1) S.say('uc.wide', { old: 3 });
+            if (S.shook === 2) S.say('uc.last', { old: 3 });
+          }),
+        );
+        const start = (n, e) => {
           const q = G.q,
             f = q.rotate(0, 0, -1, []),
-            l = Math.hypot(f[0], f[2]) || 1,
-            n = S.shook ? 1 : -1;
-          A.rise(clamp(q.p[0] - (f[0] / l) * 62 * n - (f[2] / l) * 12, -860, -500), clamp(q.p[2] - (f[2] / l) * 62 * n + (f[0] / l) * 12, 230, 770));
+            l = Math.hypot(f[0], f[2]) || 1;
+          A.rise(clamp(q.p[0] - (f[0] / l) * n - (f[2] / l) * e, -860, -500), clamp(q.p[2] - (f[2] / l) * n + (f[0] / l) * e, 230, 770));
           S.note('hunter');
-          if (!told) (told = 1), S.say(['uc.barn', 'uc.path']);
-          let min = 1e9;
-          yield () => (A.h && (min = Math.min(min, A.h.d)), G.q.dead || !A.h);
+        };
+        G.threats.air.pace = 20;
+        while (S.shook < 3) {
+          yield () => (!G.q.dead && G.flown > 1.4) || S.shook > 2;
+          if (S.shook > 2) break;
+          // the first comes up beside you, so that you see it. The others from behind
+          if (!A.h) start(...(told ? [44, S.shook % 2 ? 14 : -14] : [-34, 22]));
+          if (!told) (told = 1), S.say(['uc.barn', 'uc.gap']);
+          yield () => G.q.dead || !A.h || S.shook > 2;
           if (S.failing) yield () => false;
           if (G.q.dead) {
-            if (++died === 1) S.say('uc.behind', { old: 4 });
-          } else if (min < 32) {
-            // it has been after you, and has not got you
-            S.shook++;
-            S.note('shaken');
-            if (S.shook === 1) {
-              S.say('uc.wide', { old: 3 });
-              yield 2.2;
-              S.say('uc.second');
-            }
-          } else yield 0.6; // it flew into a tree on its own. There are more where it came from
+            if (++died === 1) S.say(S.missed ? 'uc.around' : 'uc.behind', { old: 4 });
+            yield () => !G.q.dead;
+          } else yield 1.1;
         }
         S.hunted = S.live = false;
+        S.wait = true;
         S.marks = [];
         S.goal('');
+        S.snd.music('low');
+        yield 1.2;
         S.say('uc.shaken', { now: 1 });
         yield S.said;
         return 'bekken';
@@ -989,32 +1154,34 @@ export const CANOPY = {
         guns(S);
       },
       *run(S) {
+        S.wait = false;
+        stock(S, 4);
         const G = S.G;
         if (!S.guns.length) guns(S);
         S.sky.to(F.wood, 5);
         S.snd.ambience({ birds: 0.1, wind: 0.4 });
         S.snd.music('pulse');
-        const r = new Rider(S, 3, WAYS.ride, { at: 74, sp: 13, top: 16.5, grip: 10.5, swerve: 1.9, brakes: 0.5, rest: [0.9, 1.6], warn: 0.36, floor: S.floor });
-        S.launch = behind(S, r, () => 58);
+        const r = new Rider(S, 3, WAYS.ride, { at: 4, sp: 0, sit: true, off: true, top: 16.5, grip: 10.5, swerve: 2.6, brakes: 0.6, rest: [0.6, 1], warn: 0.34, floor: S.floor });
+        // He has not started yet. There is time to choose: the bridge, the gun, or a place on the other side.
+        const early = () => ({ x: -768, z: 610, yaw: Math.atan2(-768 - SPAN.x, 610 - SPAN.z), v: 15, h: 3 }),
+          late = behind(S, r, () => 58);
+        S.launch = () => (r.at < 90 ? early() : late());
+        S.r = r;
+        S.live = true;
+        const T0 = S.t,
+          WAIT = 17;
+        S.G.obj = [['Stop him at the bridge', () => (r.sit ? 'he starts in ' + Math.max(0, Math.ceil(WAIT - S.t + T0)) + ' s' : '')]];
+        S.mark(() => S.span.up && { x: ALONG.x, y: S.top + 1.6, z: ALONG.z, label: 'The bridge' });
         relay(S);
         S.say('uc.third');
         S.say('uc.friends');
         S.say('uc.round', { old: 14 });
-        if (S.m.away.includes(1)) S.say('uc.more', { old: 16 });
-        if (S.m.away.includes(2))
-          S.go(
-            (function* () {
-              yield 15;
-              S.say('uc.back2', { old: 5 });
-              while (true) {
-                yield () => !G.q.dead && G.flown > 3 && !G.threats.air.h;
-                const f = G.q.rotate(0, 0, -1, []);
-                G.threats.air.rise(clamp(G.q.p[0] - f[0] * 75, -860, -500), clamp(G.q.p[2] - f[2] * 75, 230, 770));
-                yield 16;
-              }
-            })(),
-          );
-        yield* chase(S, r, { way: 'ride', first: 58, mid: [SPAN.s + 78, () => S.say('uc.alone', { old: 4 })] });
+        yield WAIT;
+        r.sit = false;
+        r.v.off = false;
+        S.note('starts');
+        S.say('uc.coming', { old: 4 });
+        yield* chase(S, r, { way: 'ride', launch: S.launch, mid: [SPAN.s + 78, () => S.say('uc.alone', { old: 4 })] });
         S.marks = [];
         S.goal('');
         S.wait = true;
@@ -1029,6 +1196,7 @@ export const CANOPY = {
       id: 'kartet',
       name: 'the map',
       *run(S) {
+        S.wait = false;
         const G = S.G,
           s = S.stage;
         S.wait = true;
@@ -1086,20 +1254,16 @@ export const CANOPY = {
   skip(S, id) {
     S.m.stop = { motoren: 1, jegeren: 2, bekken: 2 }[id] || 0;
   },
-  // for the missions after this one. canopy: how many of the three were stopped, 3 or 2.
-  // home: which one got home, 1 (they know where our guns are), 2 (he has seen how you fly) or 0
+  // for the missions after this one. canopy: riders stopped (always all three when the mission is done). drones: how many it took
   finish(S, D) {
-    D.facts.canopy = 3 - S.m.away.length;
-    D.facts.home = S.m.away[0] || 0;
+    D.facts.canopy = 3;
+    D.facts.canopyDrones = S.G.sent;
   },
   report(S) {
-    const a = S.m.away,
-      top = [
-        [a.includes(1) ? 'The first got home. They know where our guns are' : 'The first was stopped on the forest road', a.includes(1)],
-        [a.includes(2) ? 'The second got home. He has seen how you fly' : 'The second was stopped on the footpath', a.includes(2)],
-        ['The third had a map of Tarn in his bag'],
-      ];
     if (S.failed) return { text: S.failed };
-    return { text: a.length ? 'Two of the three were stopped. One got home with what he had drawn.' : 'All three were stopped. Nobody got home with what they had drawn.', top };
+    return {
+      text: 'All three were stopped. Nobody got home with what they had drawn.',
+      top: [['The first had drawn our gun positions'], ['The second had seen how you fly'], ['The third had a map of Tarn in his bag']],
+    };
   },
 };

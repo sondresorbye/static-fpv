@@ -44,14 +44,27 @@ window.thread=(x,y,z,o)=>{const q=G.q.p,d=Math.hypot(x-q[0],z-q[2])||1,nx=-(z-q[
  const X=x+nx*e,Z=z+nz*e,g=d<(o.dive||0)?1:Math.max(1,45/d);bot([q[0]+(X-q[0])*g,y,q[2]+(Z-q[2])*g],g>1?{...o,dive:999,hold:.01}:o);const f=G.q.rotate(0,0,-1,[]),a=Math.atan2(X-q[0],-(Z-q[2]))-Math.atan2(f[0],-f[2]),A=Math.atan2(Math.sin(a),Math.cos(a));P.axes[0]=cl(P.axes[0]+A*(SK.over?.5:1.5),-.8,.8);P.axes[3]=cl(A*1.6,-.8,.8)};
 window.along=(L,v,agl,look=4)=>{const q=G.q.p;let i=0,b=1e9;L.forEach((p,k)=>{const d=Math.hypot(p[0]-q[0],p[1]-q[2]);if(d<b)b=d,i=k});const n=L.length-1,p=L[Math.min(n,i+look)],w=L[Math.min(n,i+look*2)],c=L[i],a=Math.atan2(p[0]-c[0],p[1]-c[1]),e=Math.atan2(w[0]-p[0],w[1]-p[1]),k=Math.abs(Math.atan2(Math.sin(a-e),Math.cos(a-e)));
  thread(p[0],G.world.height(...p)+agl,p[1],{v:Math.min(v,v*1.12-k*9),agl,dive:0});return i};
-fly.kroner=(S)=>{const q=G.q.p,r=S.r;if(SK.none)return bot([q[0],0,q[2]-30],{hold:200,agl:14,dive:0});
- const PL=G.world.ways.path.line;if(S.beat.id==='jegeren')return SK.over?bot([q[0]+20,0,q[2]-40],{v:15,agl:7,dive:0}):along(PL,SK.v-5,1.7);
+// SK.know: has learned the mission. Waits for the swerve, turns low with the footpath, goes around the guns. Without it: straight at what is seen, SK.react s late
+fly.kroner=(S)=>{const q=G.q.p,r=S.r,ph=SK.ph||0;if(SK.none)return bot([q[0],0,q[2]-30],{hold:200,agl:14,dive:0});
+ const PL=G.world.ways.path.line,k=SK.know;
+ if(S.beat.id==='jegeren'){if(SK.over)return bot([q[0]+20,0,q[2]-40],{v:15,agl:7,dive:0});
+  const g=GP()[S.shook||0],gd=g?D2(g,q):99;if(g&&gd<(k?46:21)&&(q[0]-g.x)*Math.sin(g.yaw)+(q[2]-g.z)*Math.cos(g.yaw)<0)return bot([g.x+Math.sin(g.yaw)*6,g.y+g.h*.45,g.z+Math.cos(g.yaw)*6],{v:k?SK.v-4:SK.v-1,agl:1,dive:99});
+  return along(PL,k?SK.v-4:SK.v-(S.t<9?5:2),k?1.8:3.3)}
  if(!r)return bot([q[0],0,q[2]-20],{hold:200,agl:4,dive:0});
- const d=D2(r.v,q),e=SK.miss?SK.miss*Math.sin(G.sent*2.3+S.t*.4):0;
- if(r.sit)return d>26?along(r.way.line,SK.v-9,2.4):thread(r.v.x,r.v.y+.8,r.v.z,{v:14,agl:2,dive:20});
- if(d<(SK.over?40:15)){const t=d/Math.max(10,G.q.speed)*(SK.over?.4:.9);return thread(r.v.x+Math.sin(r.v.yaw)*r.sp*t+e*.55,r.v.y+.7,r.v.z+Math.cos(r.v.yaw)*r.sp*t+e*.4,{v:SK.v+2,agl:1.6,dive:SK.over?30:14})}
- return SK.over?thread(r.v.x,r.v.y+3,r.v.z,{v:SK.v,agl:4,dive:20}):along(r.way.line,(S.beat.id==='motoren'?SK.v-5:SK.v)+(d>40?1:-1),1.9)};
-window.go1=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S)}else P.axes=[0,0,-.2,0,0,0,0,0];step()};
+ const v=r.v,d=D2(v,q),e=SK.miss?SK.miss*Math.sin(G.sent*2.3+S.t*.9+ph):0,X=Math.sin(v.yaw),Z=Math.cos(v.yaw);
+ if(k&&S.beat.id==='bekken'&&S.span.up){const c=S.span.box,D=D2(c,q);return D>40?along(r.way.line,SK.v+2,2.6):thread(c.x+e*.6,c.y1+.1,c.z+e*.4,{v:SK.v+4,agl:.6,dive:22})}
+ if(k&&S.beat.id==='bekken'&&r.sit)return bot([q[0],0,q[2]-9],{hold:30,agl:5});
+ if(r.sit&&r.n===2)return d>(k?11:26)?along(r.way.line,k?(d<95?7.6:15):SK.v-9,2.4):thread(v.x,v.y+.8,v.z,{v:k?7.6:14,agl:1.4,dive:20});
+ if(r.sit)return along(r.way.line,SK.v-6,2.6);
+ if(SK.over)return d<40?thread(v.x+X*r.sp*d/25+e*.55,v.y+.7,v.z+Z*r.sp*d/25+e*.4,{v:SK.v+2,agl:1.6,dive:30}):thread(v.x,v.y+3,v.z,{v:SK.v,agl:4,dive:20});
+ // the moment: right after he has moved over
+ const go=k?(r.wade()||r.toT>0&&r.toT<1.15)||r.brake>0||window.sk1===G.sent:true;
+ if(d<(k?13:16)&&go&&G.flown>(SK.react||0)){window.sk1=G.sent;const cs=Math.max(4,G.q.speed-r.sp),t=Math.min(1.2,d/cs),sv=k?(r.sideV||0)*Math.min(t,.35):0;
+  return thread(v.x+X*r.sp*t*.9+Math.cos(v.yaw)*sv+e*.5,v.y+.75,v.z+Z*r.sp*t*.9-Math.sin(v.yaw)*sv+e*.4,{v:SK.v+4,agl:1.2,dive:16})}
+ if(d>16)window.sk1=0;
+ return along(r.way.line,d>30?SK.v+1:d>13?r.sp+4:r.sp+.5,2.1,3)};
+window.GP=()=>G.story.def.gaps;
+window.go1=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S);if(SK.react){const t=S.t,p=SK.ph||0,w=(a,b)=>(SK.shake||.08)*(Math.sin(t*a+p*3)+Math.sin(t*b+p*5));P.axes[0]+=w(2.1,5.3);P.axes[1]+=w(1.7,4.1);P.axes[3]+=w(1.3,3.7)}}else P.axes=[0,0,-.2,0,0,0,0,0];step()};
 // puts the drone at p (height over the ground) looking towards t, for pictures of a certain moment
 window.stand=(p,t,o=-.62)=>{const w=G.world,q=G.q;if(q.dead||G.lost){G.lost=null;q.dead=false}G.obsOn=false;q.armed=true;q.p=[p[0],w.height(p[0],p[2])+p[1],p[2]];const y=Math.atan2(p[0]-t[0],p[2]-t[1]),a=Math.cos(y/2),b=Math.sin(y/2),c=Math.cos(o/2),d=Math.sin(o/2);q.q=[a*c,a*d,b*c,-b*d];q.v=[-Math.sin(y)*14,0,-Math.cos(y)*14];G.link.v=G.link.c=.95;G.vidHit=0;G.ops.cut.stop();G.camera(.01);G.world.update(.02,G.cam.position)};
 // until something is true, at most n seconds
@@ -60,7 +73,7 @@ window.info=()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G
 // beats with start and length, and the longest stretch without an event
 window.table=()=>{const S=window.lastS,L=S.log,o=[],B=[];for(const e of L)if(e[2].startsWith('beat '))B.push([e[0],e[2].slice(5),0,0]);B.forEach((b,i)=>{const e=i+1<B.length?B[i+1][0]:S.t;b[2]=e-b[0];let p=b[0],m=0,w=0;for(const x of L)if(x[0]>=b[0]&&x[0]<=e){if(x[0]-p>m){m=x[0]-p;w=p}p=x[0]}if(e-p>m){m=e-p;w=p}b[3]=m;b[4]=w});return B.map(b=>[b[1],+b[0].toFixed(1),+b[2].toFixed(1),+b[3].toFixed(1),+(b[4]||0).toFixed(1)])};
 0"""
-SKILL={'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}",'none':"SK={v:17,miss:0,slow:0,none:1}"}
+SKILL={'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}",'A':"SK={v:22,miss:.7,slow:0,react:2}",'B':"SK={v:22,miss:.7,slow:0,react:.6,know:1}",'none':"SK={v:17,miss:0,slow:0,none:1}"}
 def boot(p,w=1280,h=720):
     b,g=page(p,w,h,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);return b,g
 def snap(g,n): g.evaluate("G.draw(.06);G.draw(.06);ui.ht=0;ui.tick(.3)");g.screenshot(path=OUT+n+'.png');print('   bilde',n,g.evaluate("[+(G.story?G.story.t:0).toFixed(1),G.story&&G.story.beat.id].join(' ')+' '+info()"),flush=True)
