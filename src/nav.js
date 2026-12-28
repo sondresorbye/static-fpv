@@ -40,6 +40,7 @@ export class Nav {
     this.dt = 0;
     this.z = null;
     this.colours = marks; // for the tests and the films: colours('yellow')
+    this.hit = []; // what the marks of this picture cover, four numbers each: x0, x1, y0, y1. Names stay out of it
     this.look = 'A'; // an enemy who is the mission. A: red in a frame of the mission colour. B: the mission colour only
     this.used = new Float32Array(MOST * 3); // the marks drawn in this picture: x, y, size
     this.many = new Uint8Array(MOST); // and how many men each of them stands for
@@ -72,7 +73,8 @@ export class Nav {
     }
     g.clearRect(0, 0, W, H);
     this.z = null;
-    this.lab.length = 0;
+    this.lab.length = this.hit.length = 0;
+    this.led = false; // an opening on the way to the mission: the place says its name and how far, and the opening does not (gaps.js)
     this.dt = dt;
     if (!targets) return;
     this.iq = (this.iq || new T.Quaternion()).copy(G.cam.quaternion).invert();
@@ -85,7 +87,9 @@ export class Nav {
     this.pings(g, W, H, targets, F, u);
     g.restore();
     g.textAlign = 'center';
-    let n = 0;
+    const box = G.gaps.box,
+      tags = [];
+    if (box) this.hit.push(...box);
     const cp = this.areas.find((z) => z.n === 'h-cp'); // CHECKPOINT gives way to a marker that ends up behind it
     let dim = false;
     for (const t of targets) {
@@ -121,24 +125,29 @@ export class Nav {
         this.sign(g, kind, x, y, s, stem);
         g.restore();
         if (stem) y -= stem + s;
+        if (kind === 'place' && big && box && t.label && Math.hypot(x - (box[0] + box[1]) / 2, y - (box[2] + box[3]) / 2) < 120 * u) this.led = true;
       }
-      if (big || (t.label && !off)) {
-        const far = Math.round(p.d) + ' m';
-        let l = (t.label ? t.label + '  ' : '') + far;
-        g.font = LABEL;
-        const lift = Math.max(0, s - 12); // clear of a large frame
-        let at = this.spot(x, y, g.measureText(l).width / 2, n, lift);
-        // two of them in the same corner: no room for all of it, so the last one says how far, and at worst stands a little further in
-        if (big) for (let k = 0; !at && k < 5; k++) at = this.spot(x + ((W / 2 - x) * k) / 8, y + ((H / 2 - y) * k) / 8, g.measureText((l = far)).width / 2, n, lift);
-        n++;
-        if (!at) continue;
-        g.lineJoin = 'round';
-        g.lineWidth = 3.6;
-        g.strokeStyle = EDGE;
-        g.strokeText(l, at[0], at[1]);
-        g.fillStyle = C.snow;
-        g.fillText(l, at[0], at[1]);
-      }
+      this.hit.push(x - s, x + s, y - s, y + s);
+      if (big || (t.label && !off)) tags.push([t, x, y, s, p.d]);
+    }
+    // the names last, when it is known where all the marks are
+    let n = 0;
+    for (const [t, x, y, s, d] of tags) {
+      const far = Math.round(d) + ' m',
+        lift = Math.max(0, s - 12); // clear of a large frame
+      let l = (t.label ? t.label + '  ' : '') + far;
+      g.font = LABEL;
+      let at = this.spot(x, y, g.measureText(l).width / 2, n, lift);
+      // two of them in the same corner: no room for all of it, so the last one says how far, and at worst stands a little further in
+      if (t.main) for (let k = 0; !at && k < 5; k++) at = this.spot(x + ((W / 2 - x) * k) / 8, y + ((H / 2 - y) * k) / 8, g.measureText((l = far)).width / 2, n, lift);
+      n++;
+      if (!at) continue;
+      g.lineJoin = 'round';
+      g.lineWidth = 3.6;
+      g.strokeStyle = EDGE;
+      g.strokeText(l, at[0], at[1]);
+      g.fillStyle = C.snow;
+      g.fillText(l, at[0], at[1]);
     }
     if (cp && dim !== this.dim) document.querySelector('#h-cp').classList.toggle('dim', (this.dim = dim));
     this.k -= dt;
@@ -179,7 +188,7 @@ export class Nav {
     const W = innerWidth,
       H = innerHeight,
       u = H / 500,
-      at = (i) => {
+      at = (i, free) => {
         const [k, dx, dy] = SLOTS[i],
           a = clamp(x + k * w + dx + Math.sign(k) * lift, w + 14, W - w - 14),
           b = y + dy + (k ? 0 : Math.sign(dy) * lift);
@@ -191,11 +200,14 @@ export class Nav {
         if (x0 < W / 2 + 24 * u && x1 > W / 2 - 24 * u && y0 < H / 2 + 15 * u && y1 > H / 2 - 15 * u) return null;
         for (const z of this.areas) if (x0 < z.x + z.w && x1 > z.x && y0 < z.y + z.h && y1 > z.y) return null;
         for (const q of this.lab) if (Math.abs(q[0] - a) < q[2] + w + 6 && Math.abs(q[1] - b) < 18) return null;
+        if (free) for (let q = 0; q < this.hit.length; q += 4) if (x0 < this.hit[q + 1] && x1 > this.hit[q] && y0 < this.hit[q + 3] && y1 > this.hit[q + 2]) return null;
         return [a, b, w];
       };
     let i = 0,
       p = null;
-    while (i < SLOTS.length && !(p = at(i))) i++;
+    // near its mark and clear of the others. When it is too crowded for that, over another mark but never over text
+    while (i < 16 && !(p = at(i, true))) i++;
+    if (!p) for (i = 0; i < SLOTS.length && !(p = at(i)); ) i++;
     const h = (this.held[key] ||= { i: 0, t: 0 });
     if (p && h.i !== i) {
       const old = at(h.i);
@@ -311,15 +323,15 @@ export class Nav {
       p = this.P[0];
     let n = 0;
     this.stamp = (this.stamp || 0) + 1;
-    for (let pass = 0; pass < 2; pass++) // first who shares with whom, then the drawing: the number must be known
+    for (let pass = 0; pass < 3; pass++) // first who shares with whom, then the drawing: the number must be known. Corridors last
       for (let i = 0, k = 0; i < L.length; i++) {
         const e = L[i];
         if (this.own(e.m, targets)) continue;
         if (e.room) {
-          if (pass && e.room.stamp !== this.stamp) (e.room.stamp = this.stamp), this.room(g, W, H, e);
+          if (pass === (e.room.k === 'corr' ? 2 : 1) && e.room.stamp !== this.stamp) (e.room.stamp = this.stamp), this.room(g, W, H, e);
           continue;
         }
-        if (pass && e.at !== k) continue;
+        if (pass > 1 || (pass && e.at !== k)) continue;
         if (!pass) {
           e.at = -1;
           if (n >= MOST) continue;
@@ -382,24 +394,48 @@ export class Nav {
     g.globalAlpha = this.age(e.t);
     const k = 1 + 0.35 * (1 - Math.min(1, e.t / 0.2)) ** 2;
     let n = 0;
-    if (r.k !== 'corr')
+    if (r.k !== 'corr') {
+      // one frame for a room: round all its windows in the wall he looks most straight at. face: 1 along x, 2 along z
+      let best = 0,
+        wall = 0,
+        face = 0,
+        a0 = 0,
+        a1 = 0,
+        y0 = 0,
+        y1 = 0;
       for (const o of r.ops) {
-        const front = Math.min(Math.abs(o[2] - r.z0), Math.abs(o[2] - r.z1)) < 0.5,
-          side = Math.min(Math.abs(o[0] - r.x0), Math.abs(o[0] - r.x1)) < 0.5;
+        const along = o[4] ? 1 : 2,
+          on = o[4] ? o[2] : o[0],
+          A = o[4] ? r.z0 : r.x0,
+          B = o[4] ? r.z1 : r.x1;
+        if (Math.min(Math.abs(on - A), Math.abs(on - B)) > 0.5) continue;
         // the light comes in along o[3], o[4], so he looks in from the other way
-        if ((o[4] ? !front : !side) || (o[0] - cx) * o[3] + (o[2] - cz) * o[4] < 0.3) continue;
-        if (b.dmg(o[0], o[1], o[2]) < 0.1) {
-          // the wall is gone here: the whole side of the room is the opening
-          if (n >= 0) this.pane(g, W, H, b, o[4] ? r.x : o[0], r.y + b.fh / 2 - 0.1, o[4] ? o[2] : r.z, o[4], (o[4] ? r.x1 - r.x0 : r.z1 - r.z0) - 0.3, b.fh - 0.4, k);
-          n = -9;
-          continue;
-        }
-        if (n < 0) continue;
-        const h = Math.min(1.85, Math.sqrt(o[5] * 0.92));
-        this.pane(g, W, H, b, o[0], o[1], o[2], o[4], o[5] / h, h, k);
-        n++;
+        const X = o[0] - cx,
+          Z = o[2] - cz,
+          see = (X * o[3] + Z * o[4]) / Math.hypot(X, o[1] - (c.y - b.y), Z);
+        if (see < 0.08 || (face && (face !== along || Math.abs(on - wall) > 0.5) && see <= best)) continue;
+        const gone = b.dmg(o[0], o[1], o[2]) < 0.1, // the wall is gone here: the whole side of the room is the opening
+          h = gone ? b.fh - 0.4 : Math.min(1.85, Math.sqrt(o[5] * 0.92)),
+          w = o[5] / h / 2,
+          m = o[4] ? o[0] : o[2],
+          p0 = gone ? (o[4] ? r.x0 : r.z0) + 0.15 : m - w,
+          p1 = gone ? (o[4] ? r.x1 : r.z1) - 0.15 : m + w,
+          q = gone ? r.y + b.fh / 2 - 0.1 : o[1],
+          same = face === along && Math.abs(on - wall) <= 0.5;
+        a0 = same ? Math.min(a0, p0) : p0;
+        a1 = same ? Math.max(a1, p1) : p1;
+        y0 = same ? Math.min(y0, q - h / 2) : q - h / 2;
+        y1 = same ? Math.max(y1, q + h / 2) : q + h / 2;
+        best = Math.max(best, see);
+        face = along;
+        wall = on;
       }
-    if (n) return void (g.globalAlpha = 1);
+      if (face) {
+        const m = (a0 + a1) / 2;
+        this.pane(g, W, H, b, face === 1 ? m : wall, (y0 + y1) / 2, face === 1 ? wall : m, face === 1, a1 - a0, y1 - y0, k);
+        return void (g.globalAlpha = 1);
+      }
+    }
     // Nothing of it faces this way: its doors to the corridor. And a corridor is shown by its open ends, or from the side by corners.
     const f = b.rf[r.f];
     for (const q of f) {
@@ -407,15 +443,16 @@ export class Nav {
       for (const o of q.ops) {
         if (q === r ? !o[3] : !o[4] || o[0] < r.x0 || o[0] > r.x1 || Math.min(Math.abs(o[2] - r.z0), Math.abs(o[2] - r.z1)) > 0.5) continue;
         if (q === r && (o[0] - cx) * o[3] < Math.abs(o[2] - cz) * 0.35) continue; // the end is only an opening from near enough in front of it
+        if (n && q !== r) continue; // one door is enough
         this.pane(g, W, H, b, o[0], r.y + 1.2, o[2], o[4], 1.5, 2.3, k);
         n++;
       }
     }
     if (!n && r.k === 'corr') {
-      // it runs through the whole house, so only the third of it he is in
-      const w = (r.x1 - r.x0) / 3,
-        x = (e.x - b.x) * b.c - (e.z - b.z) * b.s;
-      this.pane(g, W, H, b, r.x0 + w * (clamp(Math.floor((x - r.x0) / w), 0, 2) + 0.5), r.y + 1.3, cz > 0 ? r.z1 : r.z0, 1, w - 0.6, 2.3, 1, true);
+      // it runs through the whole house, so only the stretch outside the room he is at
+      const x = (e.x - b.x) * b.c - (e.z - b.z) * b.s;
+      for (const q of f)
+        if (q.k !== 'corr' && x >= q.x0 && x <= q.x1) return this.pane(g, W, H, b, q.x, r.y + 1.3, cz > 0 ? r.z1 : r.z0, 1, q.x1 - q.x0 - 0.4, 2.3, 1, true), void (g.globalAlpha = 1);
     }
     g.globalAlpha = 1;
   }
@@ -430,6 +467,14 @@ export class Nav {
       if (Q[i].x < -0.3 || Q[i].x > 1.3 || Q[i].y < -0.3 || Q[i].y > 1.3) return; // he is in it, or beside it
     }
     if (this.busy(((Q[0].x + Q[2].x) / 2) * W, ((Q[0].y + Q[2].y) / 2) * H, W, H, 6)) return;
+    // Two rooms behind each other: only the first one drawn, the map has both. Everything in hit is a frame of a room here
+    const x0 = Math.min(Q[0].x, Q[1].x, Q[2].x, Q[3].x) * W,
+      x1 = Math.max(Q[0].x, Q[1].x, Q[2].x, Q[3].x) * W,
+      y0 = Math.min(Q[0].y, Q[1].y, Q[2].y, Q[3].y) * H,
+      y1 = Math.max(Q[0].y, Q[1].y, Q[2].y, Q[3].y) * H,
+      L = this.hit;
+    for (let i = 0; i < L.length; i += 4) if (x0 < L[i + 1] - 3 && x1 > L[i] + 3 && y0 < L[i + 3] - 3 && y1 > L[i + 2] + 3) return;
+    L.push(x0, x1, y0, y1);
     g.beginPath();
     if (bare)
       for (let i = 0; i < 4; i++) {

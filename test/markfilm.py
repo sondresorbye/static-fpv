@@ -47,4 +47,4 @@ if __name__=='__main__':
             im.save(f'{A}{n:04}.png');n+=1
         pcm+=open(D+k+'.pcm','rb').read()[:CUT[k]*6400 if k in CUT else None]
     open(D+'all.pcm','wb').write(pcm)
-    subprocess.run(['ffmpeg','-y','-loglevel','error','-framerate',str(FPS),'-i',A+'%04d.png','-f','s16le','-ar','48000','-ac','2','-i',D+'all.pcm','-pix_fmt','yuv420p','-c:v','libx264','-crf','23','-c:a','aac','-b:a','160k','-shortest','-movflags','+faststart',OUT+'pulse.mp4'],check=True);print('film',round(n/FPS,1),'s')
+    subprocess.run(['ffmpeg','-y','-loglevel','error','-framerate',str(FPS),'-i',A+'%04d.png','-f','s16le','-ar','48000','-ac','2','-i',D+'all.pcm','-pix_fmt','yuv420p','-c:v','libx264','-crf','23','-c:a','aac','-b:a','160k','-shortest','-movflags','+faststart',OUT+'pulse2.mp4'],check=True);print('film',round(n/FPS,1),'s')
