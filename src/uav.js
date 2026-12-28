@@ -65,7 +65,7 @@ export class Uav {
   }
   targets() {
     const U = this.G.units;
-    return [...U.enemies(), ...U.vehicles.filter((v) => v.alive)];
+    return [...U.enemies(), ...U.vehicles.filter((v) => v.alive && !v.own)];
   }
   // Which soldiers the objective marker is about, chosen from known places only.
   focus(list) {

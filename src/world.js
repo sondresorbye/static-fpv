@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, rng, noise, fbm, Geo, matte } from './util.js';
 import { groundDetail, groundShader, farShader, cloudU, cloudScene, SkyBake, SKY_LOW } from './look.js';
+import { POSTS } from './frontpos.js';
 import { RUIN_FLATS, ruinClear, paintRuins, buildRuins } from './ruins.js';
 export const S = 2400,
   HALF = S / 2;
@@ -159,6 +160,8 @@ export class World {
         this.addTrench(pts);
       }
     }
+    this.posts = POSTS;
+    for (const p of POSTS.flat()) this.addTrench(p, 1); // short trenches in no man's land, see frontpos.js
     const cr = (x, z, r) => {
       if (Math.abs(x - roadX(z)) < r + 5 || ruinClear(x, z)) return;
       const c = { x, z, r };
@@ -177,14 +180,15 @@ export class World {
     }
     for (let i = 0; i < 90; i++) cr((R() - 0.5) * 2100, (R() - 0.5) * 2100 - 100, 1 + R() * 3);
   }
-  addTrench(pts) {
+  // post: trees are not moved for it, so the rest of the map keeps its trees
+  addTrench(pts, post) {
     this.trenches.push(pts);
     for (let i = 1; i < pts.length; i++) {
       const [ax, az] = pts[i - 1],
         [bx, bz] = pts[i],
         dx = bx - ax,
         dz = bz - az;
-      this.feat.add({ ax, az, dx, dz, l2: dx * dx + dz * dz, trench: 1 }, (ax + bx) / 2, (az + bz) / 2, Math.hypot(dx, dz) / 2 + 3.6);
+      this.feat.add({ ax, az, dx, dz, l2: dx * dx + dz * dz, trench: post ? 0 : 1 }, (ax + bx) / 2, (az + bz) / 2, Math.hypot(dx, dz) / 2 + 3.6);
     }
   }
 

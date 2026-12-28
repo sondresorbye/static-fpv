@@ -10,6 +10,7 @@ import { Post, Osd } from './post.js';
 import { MISSIONS } from './missions.js';
 import { Nav, briefMap } from './nav.js';
 import { Uav } from './uav.js';
+import { Bus } from './bus.js';
 import { clamp, lerp, rng, Geo, matte } from './util.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
@@ -59,6 +60,7 @@ class Game {
   constructor() {
     this.set = set;
     this.input = new Input();
+    this.bus = new Bus();
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
     this.state = 'menu';
@@ -181,6 +183,7 @@ class Game {
   start(id, frame) {
     this.snd.start();
     this.mid = id;
+    this.leave();
     const m = (this.m = MISSIONS[id]);
     this.units.clear();
     this.fx.clear();
@@ -212,11 +215,18 @@ class Game {
     this.state = 'fly';
     $('#hud').hidden = false;
   }
+  // the last mission may have changed the weather or put things on the map
+  leave() {
+    if (this.m && this.m.close) this.m.close(this);
+    if (this.wx) this.world.weather(set.weather);
+    this.wx = null;
+  }
   // read every frame, so a change from the pause menu counts at once
   aim() {
     this.units.hitChance = (AIM[set.danger] ?? set.danger) * (this.m.hit ?? 1);
   }
   spawn() {
+    if (this.m.sortie) this.m.sortie(this); // the mission says which drone is next
     const b = this.base;
     this.q.setFrame(this.frame);
     this.q.rates = set.rates[cfg(this.frame)];
@@ -346,6 +356,7 @@ class Game {
   toMenu() {
     this.state = 'menu';
     this.snd.quiet();
+    this.leave();
     this.units.clear();
     this.uav.stop();
     $('#hud').hidden = true;
@@ -949,7 +960,8 @@ const ui = {
     $('#b-name').textContent = m.name;
     $('#b-text').textContent = m.brief;
     $('#b-pick').hidden = !m.pick;
-    $('#b-info').textContent = m.pick ? '' : `Drone: ${FRAMES[m.frame].name}. Antall: ${m.drones === Infinity ? 'ubegrenset' : m.drones}.${m.tilt ? ` Kameravinkelen er høyst ${m.tilt}° her, så du ser fremover innendørs.` : ''}`;
+    $('#b-info').textContent = m.info || m.pick ? m.info || '' : `Drone: ${FRAMES[m.frame].name}. Antall: ${m.drones === Infinity ? 'ubegrenset' : m.drones}.${m.tilt ? ` Kameravinkelen er høyst ${m.tilt}° her, så du ser fremover innendørs.` : ''}`;
+    this.levels(m);
     const k = G.input.hasRadio;
     $('#b-ctl').innerHTML = k
       ? G.input.cal && G.input.cal.done
@@ -959,6 +971,21 @@ const ui = {
     $('#b-map').hidden = !m.map;
     if (m.map) briefMap($('#b-map'), G.world, { ...m.map, start: m.base });
     this.show('brief');
+  },
+  // difficulty, for missions that have it
+  levels(m) {
+    const e = $('#b-level');
+    e.hidden = !m.levels;
+    $('#b-map').classList.toggle('sm', !!m.levels);
+    if (!m.levels) return;
+    e.innerHTML = m.levels.map((n, i) => `<button aria-pressed="${i === m.level}">${n}</button>`).join('');
+    [...e.children].forEach((b, i) => {
+      b.onclick = () => {
+        m.level = i;
+        $('#b-info').textContent = m.info || '';
+        this.levels(m);
+      };
+    });
   },
   msgs(l) {
     $('#log').innerHTML = '';
@@ -996,6 +1023,16 @@ const ui = {
       ];
     if (FRAMES[G.frame].payload) rows.push(['Treff', G.hits]);
     if (G.men) rows.push(['Soldater tatt', G.men]);
+    // a mission can write its own page, with a map
+    const x = G.m.result && G.m.result(G);
+    $('#d-map').hidden = $('#d-top').hidden = !x;
+    if (x) {
+      $('#d-name').textContent = x.name;
+      $('#d-why').textContent = x.why;
+      $('#d-top').innerHTML = x.top.map((a) => `<li class="${a[2] ? 'up' : ''}"><i>${a[0]}</i> ${a[1]}</li>`).join('');
+      briefMap($('#d-map'), G.world, x.map);
+      rows.push(...x.rows);
+    }
     rows.push(['Poeng', G.final]);
     $('#d-rows').innerHTML = rows.map((a) => `<div><span>${a[0]}</span><b>${a[1]}</b></div>`).join('');
     $('#hud').hidden = true;
@@ -1080,6 +1117,9 @@ const ui = {
       $('#h-left').textContent = G.left === Infinity ? '' : 'Droner igjen: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
       $('#h-obs').hidden = !G.obsOn;
+      const c = G.front && G.m.choice && G.front.show && G.state === 'fly' && G.front.keys;
+      $('#h-pick').hidden = !c;
+      if (c) $('#h-pick').innerHTML = '<span>Neste drone</span>' + c.map((q) => `<b class="${q.on ? 'on' : ''}${q.n ? '' : ' no'}"><kbd>${q.k}</kbd> ${q.name} <i>${q.n}</i></b>`).join('');
     }
   },
   settings() {

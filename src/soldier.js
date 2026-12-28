@@ -1796,7 +1796,7 @@ export class Soldiers {
     A.lookP += (A.lookQ - A.lookP) * Math.min(1, dt * 3.5);
     // aim direction
     if (key === 'aim' || key === 'prone') {
-      const t = m.own && m.tgt ? [m.tgt.x, m.tgt.y + 1, m.tgt.z] : this.aimAt,
+      const t = m.tgt && (m.own || m.squad) ? [m.tgt.x, m.tgt.y + 1, m.tgt.z] : this.aimAt,
         dx = t[0] - m.x,
         dz = t[2] - m.z,
         p = Math.atan2(t[1] - m.y - 1.42, Math.hypot(dx, dz)),
