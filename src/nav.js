@@ -300,6 +300,7 @@ export class Nav {
         g.stroke();
         g.fill();
       }
+    G.jams.reach(g, P, k, targets);
     G.jams.map(g, P, k, -a);
     const b = P(G.base.x, G.base.z);
     g.fillStyle = BLUE;

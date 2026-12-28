@@ -3,6 +3,7 @@ import { clamp, lerp, rng, Geo, matte } from './util.js';
 import { boxHit } from './world.js';
 import { Soldiers } from './soldier.js';
 import { standing } from './ruins.js';
+import { eyeAt } from './danger.js';
 const R = rng(99),
   rr = (a, b) => a + R() * (b - a);
 // Invented vehicles. Forward is +z. Every number here is a game number.
@@ -508,6 +509,11 @@ export class Units {
     m.yaw = Math.atan2(t.x - m.x, t.z - m.z);
     for (let i = 0; i < 3; i++) this.fx.tracer(m.x, m.y + 1.9, m.z, t.x + rr(-6, 6), t.y + rr(1, 5), t.z + rr(-4, 4));
     this.shots.push([m.x, m.y, m.z]);
+  }
+  // How far away this one starts to shoot at a drone h m over the ground, 0 for those who do not. The same numbers as they use themselves.
+  reach(u, h) {
+    if (!u.alive || u.own || u.gone || u.quiet || u.yields) return 0;
+    return u.type ? (u.d.gun ? u.d.range * this.hear * eyeAt(h) : 0) : this.range * eyeAt(h);
   }
   update(dt, drone) {
     for (const v of this.vehicles) v.update(dt, drone);

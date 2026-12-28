@@ -6,7 +6,7 @@ import { LANES, nodeZ, place } from './frontpos.js';
 import { Front, NEST, MAXMEN } from './front.js';
 import { Dressing } from './fronttypes.js';
 import { frontMap } from './frontmap.js';
-import { jamSpot } from './jam.js';
+import { jamSide, jamSpot } from './jam.js';
 import { LINES, spot, LANEVOICE, textOf } from './lines.js';
 // "The Front Line": about ten minutes on a front that lives. front.js runs the battle, this file is the director: it keeps
 // something that matters going on, asks for help on the radio, and lets the answer (or the silence) have consequences.
@@ -544,12 +544,22 @@ export class Director {
     const x = roadX(p.z - 90),
       g = F.car('jammer', x, p.z - 90, 0, 0, { path: [[(x + p.x) / 2, p.z - 45], [p.x, p.z]], speed: 6, reach: 170 });
     g.quiet = true; // no weapon of its own
+    const at = { x: p.x, y: G.world.base(p.x, p.z), z: p.z };
     r.g = g;
     r.d = 2;
     r.wait = 5;
     r.T = 150;
     r.marks = () => [this.mark(g.v.x, g.v.z, g.v.y, 'Jammer' + this.left(r), { u: g.v })];
-    r.run = () => (g.v.known ||= r.told);
+    r.run = () => {
+      g.v.known ||= r.told;
+      if (!r.told || r.side !== undefined) return;
+      // which way in is open, from where they stand as it is said
+      const U = G.units,
+        shoot = F.guns.filter((q) => q.v !== g.v && !q.quiet && q.v.alive).map((q) => q.v),
+        men = F.squads.filter((s) => !s.side).flatMap((s) => s.men);
+      r.side = jamSide({ ...at, reach: 170 }, [...shoot, ...men].map((q) => [q.x, q.z, U.reach(q, 5)]).filter((q) => q[2]), nodeZ(1, Math.max(0, F.f[1])));
+      if (r.side) this.radio(['fr.jm.' + r.side], true);
+    };
     r.test = () => (!g.v.alive ? true : r.t > r.T ? false : null);
     r.ok = () => {
       for (let l = 0; l < 3; l++) F.help(l, 0.12);
