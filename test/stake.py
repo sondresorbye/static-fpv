@@ -24,15 +24,17 @@ window.hands=()=>{const T=B_,Q=G.threats,near=Q.near;Q.near=function(b,x,y,z,d){
 window.point=(e)=>{if(!e)return null;const p=G.q.p,man=(x,z,r)=>{let b=null,bd=r;for(const m of G.units.men)if(m.alive&&!m.own&&!m.gone){const d=Math.hypot(m.x-x,m.z-z);if(d<bd){bd=d;b=m}}return b},car=(u)=>{const k=Math.hypot(u.x-p[0],u.z-p[2])/20,v=u.driver?u.driver.sp:u.v||0;return [u.x+Math.sin(u.yaw)*v*k,u.y+u.d.size[1]*.5,u.z+Math.cos(u.yaw)*v*k,u]};
  if(e.marks){const m=e.marks().find(m=>!m.own);if(!m)return null;if(m.u)return car(m.u);const b=man(m.x,m.z,30);return b?[b.x,b.y+.8,b.z,b]:[m.x,G.world.height(m.x,m.z)+1,m.z]}
  return e.d&&e.d.size?car(e):[e.x,e.y+.8,e.z,e]};
-window.brain=()=>{const T=B_,A=WHO!=='B';if(T.sent!==G.sent||G.t<T.t){T.sent=G.sent;T.S={style:{...STYLES[WHO==='S'?'low straight':G.mid==='front'||A?'low weave':'low cover weave']},t:0};if(G.mid==='forest'){T.S.style.v=12;T.S.style.calm=.6}
+// indoors the older pilot of all.py flies: the other one cannot get through a door
+window.inside=()=>{const h=G.hides;if(TT&&TT.h&&TT.h.done)TT=null;const e=wanted();if(!e)return;G.hides=[e];try{const n=!TT;brain0();if(TT&&n)TT.h=e}finally{G.hides=h}};
+window.brain=()=>{const T=B_,A=WHO!=='B';window.WV=WHO==='S'?0:1;if(T.sent!==G.sent||G.t<T.t){T.sent=G.sent;T.S={style:{...STYLES[WHO==='S'?'low straight':G.mid==='front'||A?'low weave':'low cover weave']},t:0};if(G.mid==='forest'){T.S.style.v=12;T.S.style.calm=.6}
   window.vi=0;T.was=null;T.w=G.t+(A?1.5+Math.random():Math.random()*.6)+(G.sent<2?Math.random()*3:0)}
  T.t=G.t;if(G.lost&&G.mid==='front'){const D=G.front,e=wanted();D.pick=e&&/armour|trucks/.test(e.type)&&D.stock.seven>0?'seven':D.stock.strike>0?'strike':D.stock.seven>0?'seven':'bomber'}
  if(G.lost||G.q.dead){P.axes=[0,0,0.1,0,0,0,0,0];return}
+ if(G.mid==='ruins'){if(G.t<T.w){P.axes=[0,0,-1,0,0,0,0,0];TT=null;return}return inside()}
  const S=T.S;S.t+=1/60;if(G.ops.launch.hold){P.axes=[0,0,G.t<T.w?-1:.1,0,0,0,0,0];return}
  // he stays with what he has chosen when he is close, and changes his mind only after he has had time to see it
  let e=T.e&&S.near_&&T.alive()?T.e:wanted();if(e!==T.was){T.was=e;S.way=null;if(A&&G.t>T.w)T.w=G.t+1.5+Math.random()}
  T.e=e;T.alive=()=>e&&(e.marks?!e.over:e.alive!==false&&!e.done&&!e.gone);
- if(G.mid==='ruins'){const h=S.h||(S.h=e);if(!h)return;if(h.done&&!S.in)S.h=null;const r=h.path[1],p=G.q.p;if(!S.in&&Math.hypot(r[0]-p[0],r[1]-p[1],r[2]-p[2])<13)S.in=track([p.slice(),...h.path.slice(1).map(q=>[...q,6])]);if(S.in)return follow(S.in);return hand(S,[r[0],r[1],r[2],null])}
  const g=G.t<T.w&&A?null:point(e);if(g){S.near_=Math.hypot(g[0]-G.q.p[0],g[2]-G.q.p[2])<70;hand(S,g)}else{S.near_=0;const p=G.q.p,z=G.mid==='front'?Math.max(330,p[2]-20):p[2]-20;hand(S,[p[0],0,z-45])}};
 window.sheet=()=>{const S=G.ops.stake,c=S.curve,n=[];let up=0,lo=1,hi=0,t=0;for(const v of c){if(v>lo+.12){up++;lo=hi=v}lo=Math.min(lo,v);if(v>hi)hi=v;if(v<hi-.12){hi=v;lo=v}t+=v<.62?1:0}
  for(let i=0;i<c.length;i+=15)n.push(Math.round(c[i]*100));return {win:!!(G.result&&G.result.win),end:G.state,t:Math.round(G.t),why:G.result?G.result.why:'',say:S.why(),up,low:Math.round(Math.min(...c)*100),press:Math.round(100*t/Math.max(1,c.length)),turns:S.turns.length,sent:G.sent,men:G.men,n}};0"""
@@ -43,11 +45,11 @@ TRIES="""()=>{const T={};let n=0;whole('front','','high',780);for(;n<16;n++){con
 if __name__=='__main__':
     A=(sys.argv[1:]+['',''])[:2];KIND=(A[0] or 'idle,A,B,S').split(',');M=(A[1] or ','.join(COMBAT)).split(',');RUNS=int(os.environ.get('RUNS','4'))
     with sync_playwright() as p:
-        b,g=W.ready(p,danger=float(os.environ.get('DANGER','1')));g.evaluate(open('pilots.js').read());g.evaluate(JS+";window.TUNE=G.ops.stake.table;hands();G.set.mode='angle';0")
+        b,g=W.ready(p,danger=float(os.environ.get('DANGER','1')));g.evaluate(open('pilots.js').read());g.evaluate(JS+";window.TUNE=G.ops.stake.table;hands();window.mode0=G.set.mode;0")
         if os.environ.get('SET'):g.evaluate(os.environ['SET']+';0')
         if os.environ.get('TRIES'):
             # how often each part of The Front Line is flown before it is done, going on from the checkpoint
-            for i in range(RUNS):g.evaluate("WHO='"+KIND[0]+"';0");print('tries',KIND[0],g.evaluate(TRIES),flush=True);[print('   ',x) for x in g.evaluate('LOG.splice(0)')];g.evaluate("G.toMenu();0")
+            for i in range(RUNS):g.evaluate("G.set.mode='angle';WHO='"+KIND[0]+"';0");print('tries',KIND[0],g.evaluate(TRIES),flush=True);[print('   ',x) for x in g.evaluate('LOG.splice(0)')];g.evaluate("G.toMenu();0")
             b.close();sys.exit()
         for k in KIND:
             for m in M:
@@ -55,7 +57,7 @@ if __name__=='__main__':
                 for i in range(RUNS):
                     if k=='idle':g.evaluate("window.po=window.po||G.input.poll;0");g.evaluate(f"idle('{m}',660)");r=g.evaluate("sheet()");g.evaluate("G.input.poll=po;0")
                     else:
-                        g.evaluate(f"WHO='{k}';0");g.evaluate(f"whole('{m}','','high',{780 if m=='front' else 600})");r=g.evaluate("sheet()")
+                        g.evaluate(f"WHO='{k}';G.set.mode='{m}'==='ruins'?mode0:'angle';0");g.evaluate(f"whole('{m}','','high',{780 if m=='front' else 600})");r=g.evaluate("sheet()")
                     R.append(r)
                     if os.environ.get('CURVES','1')=='1':print(f"   {'won ' if r['win'] else 'LOST'} {r['t']:4d} s  {' '.join(map(str,r['n']))}",flush=True)
                     g.evaluate("(document.querySelector('#d-menu')&&G.state==='end'?document.querySelector('#d-menu').click():G.toMenu());0")

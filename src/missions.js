@@ -63,7 +63,7 @@ export const MISSIONS = {
     ceiling: 18,
     bombers: 6,
     voice: { by: 'west', who: 'Patrol' },
-    hint: 'Take those who are closest to the patrol first.',
+    hint: 'Stop the groups on your way in. Do not fly past them.',
     range: 55,
     hit: 0.8,
     brief:

@@ -135,7 +135,7 @@ export class Director {
   }
   // ids: a line in lines.js, or a few for one message. who: the squad that speaks, for the screen
   radio(ids, urgent, who) {
-    if (!ids) return;
+    if (!ids || this.G.ops.stake.fin) return; // it is decided, and that has been said
     const s = { ids: [].concat(ids), who };
     // only calls for help and what decides something may wait their turn. Other news is said now or not at all.
     if (urgent) this.queue.push({ ...s, t: this.F.t, rank: 2 });
@@ -464,7 +464,7 @@ export class Director {
   go_assault(r) {
     const F = this.F;
     if (r.d < 0) return false;
-    r.n = r.n || (this.R() < this.lv.wave + (ACTS[this.act].hard ? 0.25 : 0) ? 3 : 2);
+    r.n = r.n || (this.R() < this.lv.wave + (ACTS[this.act]?.hard ? 0.25 : 0) ? 3 : 2);
     const A = F.assault(r.l, r.n);
     if (!A.length) return false;
     r.n = A.length;
@@ -479,7 +479,7 @@ export class Director {
       if (F.f[r.l] < r.d) return false;
       const n = A.reduce((a, s) => a + (s.order === 'attack' ? s.alive : 0), 0);
       // they were called back, nobody stopped them
-      if (ACTS[this.act].rest && A.reduce((a, s) => a + s.alive, 0) > n0 * 0.5 && !n) {
+      if (ACTS[this.act]?.rest && A.reduce((a, s) => a + s.alive, 0) > n0 * 0.5 && !n) {
         r.over = true;
         return null;
       }
@@ -494,7 +494,7 @@ export class Director {
   go_armour(r) {
     const F = this.F,
       X = [-96, roadX(150) + 2, 128][r.l],
-      tank = r.tank ?? this.R() < (ACTS[this.act].hard ? 0.5 : 0.25),
+      tank = r.tank ?? this.R() < (ACTS[this.act]?.hard ? 0.5 : 0.25),
       zs = r.d >= 2 ? -250 : -205,
       stop = r.d >= 2 ? -150 : r.d === 1 ? nodeZ(r.l, 1) - 82 : nodeZ(r.l, 0) - 95,
       path = [];
@@ -1074,6 +1074,7 @@ export const FRONT = {
   },
   finish(G, win) {
     D(G).plan.lost = !win;
+    D(G).queue = [];
     if (win) forget();
     const F = D(G).F;
     for (const s of F.squads) {
