@@ -1,4 +1,4 @@
-# Frontline FPV (working title)
+# Static (working title, earlier Frontline FPV / Frontlinje FPV)
 FPV drone war simulator for Mac: three.js, one HTML file opened in Chrome. Owner: Sondre. Read HANDOFF.md first (state, what is unfinished, next steps), then NOTES.md (how the code works) and docs/.
 
 ## How Sondre wants to work
