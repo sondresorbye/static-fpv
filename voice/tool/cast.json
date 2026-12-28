@@ -1,6 +1,7 @@
 {
-  "about": "Who speaks with which voice. set: which column of voice ids is used. Change a voice, a setting or a tag and only those lines are made again.",
+  "about": "Who speaks with which voice. set: which column of voice ids is used. Change a voice, a setting or a tag and only those lines are made again. otherwise: the tag for a line whose direction has none of the words the tool knows. ends: the last day a set works.",
   "set": "infinity",
+  "ends": { "default": "2026-12-31" },
   "model": "eleven_v4",
   "language": "en",
   "settings": { "stability": 0.45, "similarity_boost": 0.8 },
@@ -48,9 +49,9 @@
       "default": { "id": "nPczCjzI2devNBz1zQrb", "name": "Brian" }
     },
     "Kemp": {
-      "who": "one word in the roll call, neutral and weak",
-      "infinity": { "id": "dvbL7qkNGZY1IqPGZAjM", "name": "Elowen" },
-      "default": { "id": "SAz9YHcvj6GT2YYXdXww", "name": "River" }
+      "who": "man, about 60, the oldest in the squad. One weak word in the roll call. Shares a voice with Carrier, who is never in the same mission",
+      "infinity": { "id": "gOupLcAkjEnguROwi4oS", "name": "Darian" },
+      "default": { "id": "CwhRBWXzGAHq8TQ4Fs17", "name": "Roger" }
     },
     "Rafferty": {
       "who": "young man, talks when he is nervous",
@@ -76,25 +77,25 @@
       "who": "man on the west side of the front, Australian",
       "infinity": { "id": "jSuBIjxMKhqIfb0wCK1F", "name": "Baxter" },
       "default": { "id": "IKne3meq5aSn9XLyUdCD", "name": "Charlie" },
-      "tag": "shouting over noise"
+      "otherwise": "shouting over noise"
     },
     "Center": {
       "who": "man in the center, relaxed American",
       "infinity": { "id": "AaOhDHYJ1XLZk74lXhdE", "name": "Caleb" },
       "default": { "id": "iP95p4xoKVk53GoZ742B", "name": "Chris" },
-      "tag": "shouting over noise"
+      "otherwise": "shouting over noise"
     },
     "East": {
       "who": "man on the east side, husky",
       "infinity": { "id": "fs2OqxduwXgp9foh2xjK", "name": "Callum" },
       "default": { "id": "N2lVS1w4EtoT3dr4eOWO", "name": "Callum" },
-      "tag": "shouting over noise"
+      "otherwise": "shouting over noise"
     },
     "Carrier": {
       "who": "man driving an armored carrier, loud, warm",
       "infinity": { "id": "gOupLcAkjEnguROwi4oS", "name": "Darian" },
       "default": { "id": "CwhRBWXzGAHq8TQ4Fs17", "name": "Roger" },
-      "tag": "shouting over noise"
+      "otherwise": "shouting over noise"
     }
   },
   "lines": {},
