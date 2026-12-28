@@ -1125,7 +1125,7 @@ export const FRONT = {
   drones: 14,
   quick: true,
   own: true, // chooses drone before each trip
-  bare: true, // the box has the part, the clock and two requests, and nothing else. The drones left are in the choice of the next one
+  bare: true, // the box has the drones left, the part, the clock and two requests, without the name of the mission
   sites: [{ x: 34, z: 292 }, { x: 20, z: 566 }], // where the base can move
   base: { x: 20, z: 478, yaw: 0 },
   pad: { x: 20, z: 474 },
