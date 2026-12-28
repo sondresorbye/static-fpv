@@ -177,6 +177,8 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #brief:not(.map) #b-see { margin: 0 calc(-1 * clamp(1.2rem, 3vw, 3rem)) 0.4rem; }
 #brief:not(.map):has(#b-pic[hidden]) { padding-top: 1.6rem; }
 #b-facts:empty { display: none; }
+#b-facts { max-width: 36rem; } /* as wide as the text above */
+#b-facts div:only-child { grid-column: 1/-1; }
 #b-level button { padding: 0.35rem 0.95rem; }
 
 /* 4c. radio and calibration */
