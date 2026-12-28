@@ -1,4 +1,4 @@
-# Blind Them, flown by scripted pilots without a picture. python3 blind.py [eye|wing|whole] [straight|A|B|K|KS|none] [n=4] [v=34, m/s] [low|high] [log] [near=85] [side=38] (m: when K leaves his place, and how far inside it he flies)
+# Blind Them, flown by scripted pilots without a picture. python3 blind.py [eye|wing|escort|big|whole] [straight|A|B|K|KS|none] [n=4] [v=34, m/s] [low|high] [log] [near=85] [side=38] (m: when K leaves his place, and how far inside it he flies)
 # K flies with the keyboard in assist and uses what the mission teaches, KS does the same but flies straight at it.
 import simlib;simlib.nodraw()
 from lib import *
@@ -7,7 +7,7 @@ KIND={'none':"way:'none',late:.2,off:1,v:20",'straight':"way:'straight',late:.22
  'K':"way:'know',late:.24,off:1,v:12,keys:1",'KS':"way:'straight',late:.24,off:1,v:12,keys:1"}
 a=sys.argv[1:];V=[x[2:] for x in a if x[:2]=='v='];N=int(([x[2:] for x in a if x[:2]=='n=']or['4'])[0]);D=.5 if 'low' in a else 2 if 'high' in a else 1
 NEAR=''.join(',near:'+x[5:] for x in a if x[:5]=='near=')+''.join(',side:'+x[5:] for x in a if x[:5]=='side=')
-parts=[x for x in a if x in('eye','wing','whole')]or['eye','wing'];kinds=[x for x in a if x in KIND]or['straight','A','B']
+parts=[x for x in a if x in('eye','wing','escort','big','whole')]or['eye','wing'];kinds=[x for x in a if x in KIND]or['straight','A','B']
 def start(p):
     b,g=page(p,320,200,init=MOCK);g.evaluate(open('blind.js').read());g.evaluate(f"G.set.danger={D};0");return b,g
 def fly(g,j):

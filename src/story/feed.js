@@ -84,7 +84,7 @@ export class Feed {
       l = S.lod,
       n = G.nose.visible;
     c.fov = this.fov;
-    c.far = this.at.distanceTo(this.to) * 1.35 + 60; // it looks down at one place, and what is far behind that is only cost
+    c.far = Math.max(520, this.at.distanceTo(this.to) * 1.35 + 60); // it looks down at one place, and what is far behind that is only cost
     c.updateProjectionMatrix();
     c.position.copy(this.at);
     // a small gimbal is never quite still

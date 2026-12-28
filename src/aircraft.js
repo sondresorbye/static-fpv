@@ -113,7 +113,7 @@ const MAKE = {
 // Where it can be hit: lines through it, and how thick they are. name: what the pilot reads when he has hit it
 export const KINDS = {
   eye: { name: 'Spotter quad', make: MAKE.eye, span: 0.9, scale: 1.35, how: { arm: 'tumble', body: 'tumble' }, zones: [['arm', [-0.4, 0.05, -0.4], [0.4, 0.05, 0.4], 0.12], ['arm', [0.4, 0.05, -0.4], [-0.4, 0.05, 0.4], 0.12], ['body', [0, -0.2, 0.2], [0, 0.1, -0.1], 0.14]], hear: 130 },
-  scout: { name: 'Scout plane', make: MAKE.scout, span: 2.6, how: { left: 'spin', right: 'spin', body: 'tumble', tail: 'dive' }, zones: [['left', [0.3, 0.13, 0.06], [1.3, 0.17, 0], 0.06], ['right', [-0.3, 0.13, 0.06], [-1.3, 0.17, 0], 0.06], ['body', [0, 0, -0.2], [0, 0, 0.8], 0.09], ['tail', [0, 0.2, -0.9], [0, 0.12, -0.3], 0.27]], hear: 190 },
+  scout: { name: 'Scout plane', make: MAKE.scout, span: 2.6, scale: 1.35, how: { left: 'spin', right: 'spin', body: 'tumble', tail: 'dive' }, zones: [['left', [0.3, 0.13, 0.06], [1.3, 0.17, 0], 0.06], ['right', [-0.3, 0.13, 0.06], [-1.3, 0.17, 0], 0.06], ['body', [0, 0, -0.2], [0, 0, 0.8], 0.09], ['tail', [0, 0.2, -0.9], [0, 0.12, -0.3], 0.27]], hear: 190 },
   big: { name: 'Spotter plane', make: MAKE.big, span: 5.6, how: { left: 'spin', right: 'spin', body: 'dive', engine: 'dive', tail: 'dive' }, zones: [['left', [0.68, 0.27, 0.15], [2.8, 0.39, 0.03], 0.1], ['right', [-0.68, 0.27, 0.15], [-2.8, 0.39, 0.03], 0.1], ['engine', [0, 0.05, -0.8], [0, 0.05, -0.5], 0.2], ['body', [0, 0, -0.4], [0, 0, 1.5], 0.19], ['tail', [0, 0.5, -2.1], [0, 0.25, -1], 0.6]], hear: 420 },
 };
 const geos = {}; // built once for each kind, and kept
@@ -277,7 +277,13 @@ export class Aircraft {
   // Hit there. soft: it goes on flying with the damage, for the big one
   strike(zone, soft) {
     this.hits.push(zone);
-    if (soft || !this.alive) return;
+    if (soft && this.alive) {
+      if (zone === 'engine') this.prop && (this.prop.visible = false);
+      this.hurt = zone === 'left' ? 1.8 : zone === 'right' ? -1.8 : 0;
+      this.smoke = 0;
+      return;
+    }
+    if (!this.alive) return;
     const how = this.K.how[zone] || 'tumble',
       m = this.fm;
     this.alive = false;
@@ -347,6 +353,7 @@ export class Aircraft {
     if (this.look && this.alive) this.aim();
     if (this.prop) this.prop.rotation.z += dt * 37;
     for (const p of this.parts) if (p.m.disc) p.m.disc.rotation.z += dt * 31;
+    if (this.alive && this.hits.length) this.burn(dt);
     if (this.alive) this.sound(), this.glint(), this.wing && this.exhaust(dt);
   }
   // its camera turns towards what it looks at
@@ -357,10 +364,10 @@ export class Aircraft {
   }
   // Fire where it was hit, and a trail that shows the way it fell
   burn(dt) {
-    this.smoke += dt * (this.fall.t < 0.2 ? 90 : 46);
+    this.smoke += dt * (!this.fall ? 30 : this.fall.t < 0.2 ? 90 : 46);
     const F = this.G.fx,
-      p = this.fm.p,
-      v = this.fall.v,
+      p = this.fall ? this.fm.p : this.at(this.hurt || 0, 0.15, this.hurt ? 0 : -0.8, []), // still flying: from where it was hit
+      v = this.fall ? this.fall.v : this.v,
       R = this.R,
       k = this.kind === 'big' ? 1.8 : 1;
     while (this.smoke > 1) {
@@ -382,8 +389,8 @@ export class Aircraft {
     while (this.puff > 1) {
       this.puff--;
       const s = -0.05 - R() / 26,
-        a = 0.1 + 0.2 * this.fm.thr;
-      this.G.fx.emit(p[0] + v[0] * s, p[1] + v[1] * s, p[2] + v[2] * s, v[0] * 0.1, 0.1, v[2] * 0.1, 0.1 * big, (0.5 + R() * 0.35) * big, 1.5 + R(), [0.2, 0.21, 0.23], [0.3, 0.32, 0.35], a, { drag: 2, wind: 0.9 });
+        a = 0.3 + 0.3 * this.fm.thr;
+      this.G.fx.emit(p[0] + v[0] * s, p[1] + v[1] * s, p[2] + v[2] * s, v[0] * 0.1, 0.1, v[2] * 0.1, 0.1 * big, (0.5 + R() * 0.35) * big, 1.5 + R(), [0.12, 0.125, 0.135], [0.24, 0.255, 0.28], a, { drag: 2, wind: 0.9 });
     }
   }
   // The sun in the skin of a wing or in the glass of the camera, for a moment, when the angles are right

@@ -26,7 +26,7 @@
       hd = Math.atan2(f[0], -f[2]),
       wh = Math.atan2(look[0] - q.p[0], -(look[2] - q.p[2])),
       e = Math.atan2(Math.sin(wh - hd), Math.cos(wh - hd));
-    I[1] = cl(I[1] + (w[1] - v[1]) * 0.0008, -0.15, 0.3);
+    I[1] = cl(I[1] + (w[1] - v[1]) * 0.0008, G.story.beat.id === 'big' ? -0.45 : -0.15, 0.3);
     const t = cl(q.hover * Math.pow((l * Math.max(0.2, up)) / 9.81, 0.62) + I[1], 0.02, 1);
     P.axes = [cl(ro * 0.9, -0.8, 0.8), cl(pi * 0.9, -0.8, 0.8), (q.armed || q.dead ? t : 0) * 2 - 1, cl(e * 0.7 * Math.max(0.1, u[1]), -0.6, 0.6), 0, 0, 0, 0];
   };
@@ -86,6 +86,59 @@
     if (G.q.dead || G.ops.launch.hold || !a || !a.alive) return PI.keys ? (G.input.keys = {}) : air([0, 0, 0], [q[0], 0, q[2] - 50]);
     if (sent !== G.sent + S.beat.id) (sent = G.sent + S.beat.id), (st = 0), (hist = []), (I = [0, 0, 0]);
     for (let i = 0; i < 3; i++) n[i] += -n[i] * 0.02 + (Math.random() - 0.5) * PI.off * 0.35;
+    if (S.beat.id === 'big' && PI.way === 'know') {
+      // Not straight behind it, where the propeller blows: he lies below and behind, as fast as it, and comes up into the engine. Then a wing
+      const L = lead({ p: a.at(...(H.s === 'limp' ? [1.6, 0.3, 0.1] : [0, 0.05, -0.65]), []), v: a.v }, PI.v),
+        s = Math.hypot(...a.v) || 1,
+        [p, v] = hist[0],
+        g = [0, 1, 2].map((i) => p[i] + v[i] * PI.late - (v[i] / s) * 20 + n[i]);
+      g[1] -= 11;
+      const e = g.map((x, i) => x - q[i]),
+        far = Math.hypot(...e);
+      if (st < 1 && far < 6 && Math.hypot(v[0], v[2]) < PI.v - 3) st = 1; // he waits below until it flies into the wind, and is slow
+      if (st === 1 && (far > 32 || dot([0, 1, 2].map((i) => q[i] - a.p[i]), a.v) / s > 3)) st = 0; // he missed: round again
+      const to = st < 1 ? e : L.map((x, i) => p[i] + v[i] * PI.late + n[i] - q[i]);
+      const n1 = Math.hypot(...to) || 1, // and then he does not hesitate: slow, and the propeller holds him off
+        w = [0, 1, 2].map((i) => (far < 70 || st ? v[i] : 0) + (st < 1 ? to[i] * 0.7 : (to[i] / n1) * 9)),
+        l = Math.hypot(...w) || 1,
+        top = PI.v + 4;
+      if (PI.keys) {
+        // He cannot follow it. He goes to the nearest place on its round where he can be before it, a little below, and meets it there
+        const cm = H.closing > 0;
+        if (H.s === 'limp' || (H.d < 70 && cm) || H.d < 20) return go(L, PI.v, L);
+        const c = H.c,
+          an = Math.atan2(p[0] - c[0], p[2] - c[1]),
+          tu = Math.sign((p[2] - c[1]) * v[0] - (p[0] - c[0]) * v[2]);
+        let P = p;
+        for (let t = 1; t < 40; t++) {
+          const b = an + (tu * t * Math.hypot(v[0], v[2])) / H.r;
+          P = [c[0] + Math.sin(b) * H.r, p[1], c[1] + Math.cos(b) * H.r];
+          if (Math.max(Math.hypot(P[0] - q[0], P[2] - q[2]) / (PI.v * 0.6), (P[1] - q[1]) / 5) < t - 2) break;
+        }
+        return go(P, PI.v, a.p, 1);
+      }
+      if (far > 60 && st < 1) {
+        // up to it well below, so that he does not shoot past
+        const t = Math.min(4, far / PI.v);
+        return go([0, 1, 2].map((i) => g[i] + v[i] * t - (i === 1 ? 12 : 0)), PI.v, a.p);
+      }
+      return air(w.map((x) => (x / l) * Math.min(l, top)), a.p);
+    }
+    if (S.beat.id === 'escort' && PI.way === 'know' && H.g !== 'gone') {
+      const h = H.air.h,
+        d = [0, 1, 2].map((i) => q[i] - a.p[i]);
+      if (H.g === 'chase') {
+        // he takes it with him, away from the plane and down, and comes back when it lets go
+        st = 0;
+        const l = Math.hypot(d[0], d[2]) || 1;
+        return go([q[0] + (d[0] / l) * 60, Math.max(G.world.height(q[0], q[2]) + 14, q[1] - 12), q[2] + (d[2] / l) * 60], PI.v + 3);
+      }
+      if (h && H.g === 'guard' && st < 1) {
+        const side = ((h.p[0] - a.p[0]) * d[0] + (h.p[2] - a.p[2]) * d[2]) / (23 * (H.d || 1));
+        if (H.d < 135 && side < 0.2) st = 1;
+        else return go([a.p[0] + a.v[0] * 1.5, a.p[1] + 4, a.p[2] - 125], PI.v, a.p);
+      }
+    }
     const L = lead(a, PI.v),
       s = G.world.sunDir;
     if (PI.way === 'none') return go([150, 40, 1040], 10, a.p, 1);
@@ -116,7 +169,7 @@
       if (Math.hypot(g[0] - q[0], g[1] - q[1], g[2] - q[2]) < 26) st = 1;
       return go(g, PI.v, a.p);
     }
-    if (PI.turns && S.beat.id === 'wing' && H.s === 'turn' && H.st > 2) {
+    if (PI.turns && S.beat.id !== 'eye' && H.s === 'turn' && H.st > 2) {
       // He sees which way it leans and turns with it, inside it. While it breaks he only keeps his place, and then he goes
       const o = hist[0],
         n0 = hist[Math.min(hist.length - 1, 6)],
