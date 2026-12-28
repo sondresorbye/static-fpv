@@ -591,7 +591,7 @@ export class Campaign {
       c = $('#b-cp');
     const f = id === 'front' && window.ui.missions().find((m) => m[0] === id)[1].checkpoint();
     c.hidden = !(f || (a && a.id === id));
-    if (!c.hidden) c.textContent = f ? `From checkpoint, part ${f.part}` : 'From ' + STORIES_NAMES[id][a.beat];
+    if (!c.hidden) c.textContent = f ? `Continue from checkpoint: ${f.name}` : 'From ' + STORIES_NAMES[id][a.beat];
     $('#b-start').textContent = c.hidden ? 'Start' : 'From the beginning';
   }
   paused() {

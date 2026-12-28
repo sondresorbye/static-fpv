@@ -153,6 +153,23 @@ export class Front {
     this.arty[0] = Math.max(this.arty[0], sec);
     this.rain = [];
   }
+  // The breather is used to bring the reserve up. A trench of ours that was lost is empty by now, and our people take it back.
+  // done: the checkpoint is here, so what they have not reached yet counts as theirs. A checkpoint is never a battle that is lost already.
+  steady(done) {
+    for (let l = 0; l < 3; l++) {
+      if (this.f[l] < 0) {
+        for (const s of this.squads) {
+          if (s.l !== l || s.kind || !s.alive) continue;
+          if (!s.side && s.d < 1) this.give(s, 'back', 1);
+          if (s.side && s.order !== 'attack') this.give(s, 'attack', 0);
+        }
+        if (done) this.flip(l, 1);
+      }
+      if (done) this.adv[l] = Math.max(this.adv[l], TUNE.front.least);
+    }
+    // and one position in front of the trench is ours again, where the balance is best. That is what the next part is fought for
+    if (done && !this.f.some((f) => f > 0)) this.flip([0, 1, 2].sort((a, b) => this.adv[b] - this.adv[a])[0], 1);
+  }
   dead() {
     // the material Vehicle uses for wrecks, taken from a wreck
     if (!this.deadMat) {
@@ -1015,6 +1032,7 @@ export class Front {
         if (!s) break;
         this.give(s, 'attack', this.f[l]);
         s.fierce = true;
+        s.lost = 0;
         A.push(s);
         continue;
       }
@@ -1059,7 +1077,8 @@ export class Front {
             this.byDrone = (this.byDrone || 0) + 1;
             this.help(s.l, 0.055);
             // the squad has lost its nerve: from now on our people can stop it themselves
-            if (s.fierce) {
+            s.lost = (s.lost || 0) + 1;
+            if (s.fierce && s.lost >= TUNE.front.nerve) {
               s.fierce = false;
               for (const q of s.men) if (q.alive) this.press(q, this.rr(1.5, 3));
             }

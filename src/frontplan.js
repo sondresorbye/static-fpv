@@ -75,16 +75,16 @@ const ACTS = [
   { id: 'peak', name: 'Two at once', to: 176, max: 2, gap: [24, 34], kinds: { mortar: 2, wounded: 1 }, script: [[0, 'assault', 'a', { n: 2 }], [4, 'armour', 'e'], [40, 'wounded', 'b']] },
   { ...REST, to: 194 },
   // race: trucks on the road, while a gun nobody has found shells us. Trucks that get through pay for a tank in the next part
-  { id: 'again', name: 'The trucks', to: 280, max: 2, gap: [26, 36], kinds: { assault: 2 }, script: [[2, 'assault', 'e', { n: 2 }], [8, 'trucks', 'b'], [16, 'mortar', 'a']] },
+  { id: 'again', name: 'The trucks', to: 280, max: 3, gap: [26, 36], kinds: { assault: 2 }, script: [[2, 'assault', 'e', { n: 2 }], [8, 'trucks', 'b'], [18, 'assault', 'b', { n: 2 }], [34, 'mortar', 'a']] },
   { ...REST, to: 298 },
   // escort: our carrier goes up the road while the main attack comes. It carries the lane, if the road is cleared in time
-  { id: 'storm', name: 'The carrier', to: 388, max: 3, gap: [28, 38], kinds: { mg: 2 }, hard: 1, script: [[14, 'carrier', 'c'], [24, 'assault', 'a', { n: 2 }]] },
+  { id: 'storm', name: 'The carrier', to: 388, max: 4, gap: [28, 38], kinds: { mg: 2 }, hard: 1, script: [[12, 'carrier', 'c'], [16, 'assault', 'a', { n: 3 }]] },
   { ...REST, to: 406 },
   // bring down: two tanks, one after the other, on each side. The big drones are few, and only from behind do the small ones do it
-  { id: 'storm2', name: 'Two tanks', to: 492, max: 3, gap: [26, 36], kinds: { mortar: 1, mg: 2 }, hard: 1, script: [[3, 'armour', 'a', { tank: 1 }], [8, 'assault', 'e', { n: 2 }], [26, 'armour', 'b', { tank: 1 }]] },
+  { id: 'storm2', name: 'Two tanks', to: 492, max: 4, gap: [26, 36], kinds: { mortar: 1, mg: 2 }, hard: 1, script: [[3, 'armour', 'a', { tank: 1 }], [8, 'assault', 'e', { n: 3 }], [16, 'assault', 'a', { n: 2 }], [26, 'armour', 'b', { tank: 1 }]] },
   { ...REST, to: 508 },
   // hold off: everything they have left, or our own attack if we are ahead. See enter()
-  { id: 'final', name: 'Until the relief', to: LENGTH, max: 3, gap: [11, 17], kinds: { mg: 3, assault: 3, armour: 3 }, hard: 1, script: [[2, 'assault', 'a', { n: 2 }], [10, 'assault', 'b', { n: 2 }], [34, 'assault', 'e', { n: 3 }]] },
+  { id: 'final', name: 'Until the relief', to: LENGTH, max: 3, gap: [11, 17], kinds: { mg: 3, assault: 3, armour: 3 }, hard: 1, script: [[2, 'assault', 'a', { n: 2 }], [22, 'assault', 'b', { n: 2 }], [32, 'assault', 'e', { n: 2 }]] },
 ];
 export const PARTS = ACTS.filter((a) => !a.rest).length;
 
@@ -185,19 +185,19 @@ export class Director {
     const A = ACTS[a];
     F.tide = TUNE.front.tide[A.id];
     F.force = TUNE.front.force * (1 + TUNE.front.grow * (this.part - 1)); // every wave is heavier than the last
-    if (A.rest && this.done !== a) {
+    if (A.rest && this.done !== a && !this.G.ops.stake.fin) {
       // the checkpoint comes when it is quiet, or at the latest when the breather is over. Never when the trench is falling
       const calm = !this.req.some((r) => r.told) && !F.squads.some((s) => !s.side && s.order === 'attack' && s.alive),
         left = A.to - t;
       if (left < 3) F.rest(left, true);
       if ((calm && left < (this.rested || 0) - 3) || left < 1.5) {
         this.done = a;
-        if (!this.lostT) {
-          this.part++;
-          save(this, this.part);
-          this.note('CHECKPOINT ' + this.part);
-          this.G.bus?.emit('checkpoint', { part: this.part, of: PARTS, name: ACTS[a + 1].name });
-        }
+        F.steady(true);
+        this.lostT = 0;
+        this.part++;
+        save(this, this.part, ACTS[a + 1].name);
+        this.note('CHECKPOINT ' + this.part);
+        this.G.bus?.emit('checkpoint', { part: this.part, of: PARTS, name: ACTS[a + 1].name });
       }
     }
     if (this.next < 0 && this.req.length < A.max && t < LENGTH - 28) {
@@ -245,6 +245,7 @@ export class Director {
       this.radio('fr.act.breath');
       this.rested = ACTS[a].to - this.t;
       F.rest(this.rested);
+      F.steady();
       // calls that are open are finished, new ones are not made
       this.soon = null;
     }
@@ -1041,7 +1042,8 @@ export const FRONT = {
   nodes: (G) => frontMap.nodes(D(G).F),
   check(G) {
     const d = D(G);
-    if (d.lostT > TUNE.front.lost) return 'You failed to hold the trench.';
+    // with two of the three trenches gone when the relief comes, there is nothing left to relieve
+    if (d.lostT > TUNE.front.lost || (d.lostT > 0 && d.F.t >= LENGTH)) return 'You failed to hold the trench.';
     if (d.F.t >= LENGTH || d.F.f.filter((v) => v > 2).length > 1) return 'win';
     return null;
   },
@@ -1052,7 +1054,7 @@ export const FRONT = {
     G.start('front');
   },
   voice: { by: 'hollis' },
-  hint: 'Take the machine gun and the tank first. They decide it.',
+  hint: 'Hit each attacking squad until it breaks. The rest get through.',
   // the squads say themselves when something stops or starts, so command only speaks about the whole line
   stake(G) {
     const d = D(G),

@@ -24,15 +24,17 @@ export const TUNE = {
   // wave and between waves. breath: seconds of peace at least when a wave is beaten. waves: groups in each. idle: seconds before it
   // starts when the pilot does not take off
   forest: { press: 0.0021, rest: 0.011, hit: 0.018, broke: 0.05, stun: 5, own: 7, first: 6, gap: 42, breath: 9, waves: [2, 2, 2, 3], idle: 20, spare: 5 },
-  ruins: { press: 0.0034, rest: 0.011, hit: 0.03, broke: 0.09, stun: 7, own: 6, first: 6, gap: 48, breath: 10, waves: [1, 1, 2, 2], idle: 20 },
+  ruins: { press: 0.0037, rest: 0.011, hit: 0.03, broke: 0.09, stun: 7, own: 6, first: 6, gap: 48, breath: 10, waves: [1, 1, 2, 2], idle: 20 },
   // speed of the trucks, seconds they stop when one is hit, and speed after that
-  convoy: { speed: 4, halt: 11, after: 5 },
+  convoy: { speed: 4.5, halt: 9, after: 5.5 },
   // adv: added to the balance of the level. tide: how much worse it gets through each act. lost: seconds with two trenches gone.
   // help: factor on everything the pilot does for a lane. retake: seconds before we try to take a lost trench back
   // force: how much an attacking soldier weighs when a position is about to change hands.
   // fierce: how much one man in a squad that the pilot has not hit weighs, so that such a squad always takes the position.
+  // nerve: how many of the six the pilot must take before the squad loses it.
+  // least: the worst balance a lane can start a new part with
   // tough: how much of our fire counts against an attack that the pilot has not hit yet
-  front: { adv: 0, force: 1.6, grow: 0.1, fierce: 6, tough: 0.15, tide: { build: -0.4, peak: -1, breath: 0, again: -1.3, storm: -1.7, storm2: -2, final: -2.3 }, lost: 20, help: 1, retake: 30 },
+  front: { adv: 0, force: 1.6, grow: 0.1, fierce: 6, nerve: 3, tough: 0.15, tide: { build: -0.4, peak: -1, breath: 0, again: -1.3, storm: -1.7, storm2: -2, final: -2.3 }, least: -0.4, lost: 8, help: 0.6, retake: 75 },
 };
 const STATE = ['HOLDING', 'UNDER PRESSURE', 'BREAKING'],
   rr = (a, b) => a + Math.random() * (b - a),
@@ -44,8 +46,8 @@ export class Stake {
     G.bus.on('kill', (e) => {
       if (e.how !== 'swarm' && e.how !== 'arty') this.struck = { t: G.t, h: this.now ? this.now.hold : 1, e };
     });
-    G.bus.on('checkpoint', () => {
-      this.cp = { t: 0 };
+    G.bus.on('checkpoint', (e) => {
+      this.cp = { t: 0, name: (e.name || '').toUpperCase() };
       G.snd.beep(1320, 0.07, 0.09, 2);
     });
     this.fails = {}; // how many times in a row he has failed each way
@@ -319,6 +321,7 @@ export class Stake {
   draw(hud, W, H) {
     const s = this.now;
     if (this.cp) hud.text('CHECKPOINT', W / 2, 0.33 * H, `700 ${Math.round(0.046 * H)}px ${FONT.osd}`, C.osd, 'center', 1, 5);
+    if (this.cp && this.cp.name) hud.text(this.cp.name, W / 2, 0.375 * H, `500 ${Math.round(0.024 * H)}px ${FONT.osd}`, C.osd, 'center', 1, 3);
     if (!s) return;
     const g = hud.g,
       b = this.box(W, H),

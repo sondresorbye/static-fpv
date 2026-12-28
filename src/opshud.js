@@ -82,7 +82,7 @@ export class OpsHud {
     z.push(...this.page);
     if (G.post.u.osdA.value) for (const b of G.osd.box) z.push({ n: 'osd', x: b[0] * H, y: b[2] * H, w: (b[1] - b[0]) * H, h: (b[3] - b[2]) * H });
     if (O.stake.now) z.push({ n: 'stake', ...O.stake.box(W, H), solid: true });
-    if (O.stake.cp) z.push({ n: 'checkpoint', x: W / 2 - 0.15 * H, y: 0.285 * H, w: 0.3 * H, h: 0.06 * H, solid: true });
+    if (O.stake.cp) z.push({ n: 'checkpoint', x: W / 2 - 0.15 * H, y: 0.285 * H, w: 0.3 * H, h: 0.105 * H, solid: true });
     if (O.log.length) z.push({ n: 'strike log', x: this.left(H), y: 0.195 * H, w: this.logW(O.log), h: O.log.length * 19 + 4 });
     if (O.fast && !G.m.story) z.push({ n: 'support', ...this.box(W, H), solid: true });
     if (this.obs()) z.push({ n: 'observer', ...O.cut.rect(W, H), solid: true });

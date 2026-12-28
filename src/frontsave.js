@@ -9,7 +9,7 @@ export const saved = () => {
   return c && c.v === 1 ? c : null;
 };
 export const forget = () => store.set(KEY, null);
-export function save(D, part) {
+export function save(D, part, name) {
   const G = D.G,
     F = D.F,
     r = (v) => Math.round(v * 10) / 10,
@@ -19,6 +19,7 @@ export function save(D, part) {
   const c = {
     v: 1,
     part,
+    name,
     level: D.level,
     plan: { seed, start, effort, weather },
     t: F.t,
