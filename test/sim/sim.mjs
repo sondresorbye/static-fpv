@@ -1,0 +1,37 @@
+// The game in Node, without a picture: boot() once per process, then G, ui, MISSIONS and everything a test page has are globals.
+//   import { boot, evaluate } from './sim/sim.mjs';  await boot({ seed: 1 });  G.start('convoy'); for (...) { G.input.poll(); G.fly(1 / 60); }
+import fs from 'fs';
+import vm from 'vm';
+import { install, timers, real } from './browser.mjs';
+import { bundle } from './bundle.mjs';
+
+export { timers, real };
+export const errors = [];
+// o: seed, width, height, hash ('#test'), calm (less motion), store (what is saved from before), init (scripts to run first),
+//    code ({js, html} from bundle(), or a file with that, to pack only once for many processes), deep (pictures walk through the scene)
+export async function boot(o = {}) {
+  const c = typeof o.code === 'string' ? JSON.parse(fs.readFileSync(o.code, 'utf8')) : o.code || (await bundle());
+  install({ ...o, html: c.html });
+  globalThis.sim = { deep: !!o.deep, timers, wait: (ms) => timers.wait(ms) };
+  globalThis.simSeed(o.seed || 1);
+  for (const s of [].concat(o.init || [])) vm.runInThisContext(s, 'init.js');
+  vm.runInThisContext(c.js, { filename: 'static-sim.js' });
+  timers.wait(60); // the page gives the loading text a moment before it calls boot()
+  if (!globalThis.ready) throw new Error('the game did not start');
+  globalThis.simWatch(globalThis.G);
+  return globalThis.G;
+}
+// As in Playwright: an expression or a program. If it gives a function, that is called with arg
+export async function evaluate(code, arg) {
+  let v;
+  try {
+    v = vm.runInThisContext('(' + code.replace(/;?\s*$/, '') + '\n)', 'evaluate.js');
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) throw e;
+    v = vm.runInThisContext(code, 'evaluate.js');
+  }
+  if (typeof v === 'function') v = v(arg);
+  v = await v;
+  timers.run();
+  return v;
+}

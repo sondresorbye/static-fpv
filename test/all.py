@@ -48,10 +48,11 @@ window.after=(r)=>{const err=[];if(r.end==='end'){if(ui.cur!=='debrief')err.push
  if(G.state!=='menu'||ui.cur!=='menu')err.push('ikke i menyen');if(G.career.r.missions!==r.c0+1)err.push('telt '+(G.career.r.missions-r.c0)+' ganger');if(!(G.career.r.xp>r.x0))err.push('ingen erfaring');
  if(G.units.men.length||G.threats.live.length||G.threats.air.m||G.threats.air.h)err.push('noe er igjen etter oppdraget');return err};0
 """
+PARTS=('window.cl=(v,a,b)=>v<a?a:v>b?b:v;0',BOT,NB,MORE,BOMB,'window.pilot0=pilot;0',FRONT,FOLLOW,RUIN+';0',"(()=>{const w=G.world;const T=w.ruins['Ruined Town']"+LINE+"]})();0",ALL)
 BOTH=['storm','forest','convoy'];BOMBER=[]
 def ready(p,w=1440,h=780,danger=1):
     b,g=page(p,w,h,init=ns['MOCK']);g.evaluate("window.ER=[];addEventListener('error',e=>ER.push(e.message));0")
-    for s in ('window.cl=(v,a,b)=>v<a?a:v>b?b:v;0',BOT,NB,MORE,BOMB,'window.pilot0=pilot;0',FRONT,FOLLOW,RUIN+';0',"(()=>{const w=G.world;const T=w.ruins['Ruined Town']"+LINE+"]})();0",ALL):g.evaluate(s)
+    for s in PARTS:g.evaluate(s)
     g.evaluate(f"G.set.danger={danger};G.set.voice='off';window.WV={os.environ.get('WEAVE','1')};window.SUP={os.environ.get('SUPPORT','1')};0");return b,g
 if __name__=='__main__':
     A=sys.argv[1:]+['']*3;RUNS=int(os.environ.get('RUNS','1'));bad=0
