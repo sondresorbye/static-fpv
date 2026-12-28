@@ -1337,8 +1337,8 @@ const ui = {
     this.ht = (this.ht || 0) - dt;
     if (this.ht < 0 && !$('#hud').hidden) {
       this.ht = 0.2;
-      $('#h-name').textContent = G.m.name;
-      $('#h-left').textContent = G.left === Infinity ? '' : 'Drones left: ' + Math.max(0, G.left);
+      $('#h-name').textContent = G.m.bare ? '' : G.m.name;
+      $('#h-left').textContent = G.left === Infinity || G.m.bare ? '' : 'Drones left: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
       $('#h-obs').hidden = !G.obsOn;
       const c = G.front && G.m.choice && G.front.show && G.state === 'fly' && G.front.keys;

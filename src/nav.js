@@ -92,7 +92,7 @@ export class Nav {
     let dim = false;
     for (const t of targets) {
       const kind = kindOf(t);
-      if (kind === 'foe' || t.gap) continue; // the pulse shows him, and gaps.js marks the opening
+      if (kind === 'foe' || t.gap || t.map) continue; // the pulse shows him, gaps.js marks the opening, and what has t.map waits on the map
       const m = t.u,
         body = kind === 'goal' && m && !t.pt, // the frame lies round him. A place, and one of ours, are pointed at from above
         p = this.proj(t.x, body ? m.y + (m.d ? m.d.size[1] * 0.55 : 0.9) : t.y, t.z),
@@ -308,8 +308,8 @@ export class Nav {
     g.fill();
   }
   // Has he a mark of his own already, or is he the crew of something that has?
-  own(m, targets) {
-    for (const t of targets) if (t.u && !t.own && kindOf(t) === 'goal' && (t.u === m || (t.u.d && Math.hypot(t.u.x - m.x, t.u.z - m.z) < 3))) return true;
+  own(m, targets, map) {
+    for (const t of targets) if ((map || !t.map) && t.u && !t.own && kindOf(t) === 'goal' && (t.u === m || (t.u.d && Math.hypot(t.u.x - m.x, t.u.z - m.z) < 3))) return true;
     return false;
   }
   // how clear a mark still is: full for a second and a half, then it goes
@@ -590,7 +590,7 @@ export class Nav {
       g.stroke();
     }
     for (const e of u.pings) {
-      if (this.own(e.m, targets)) continue;
+      if (this.own(e.m, targets, true)) continue;
       const p = e.room ? P(e.b.x + e.room.x * e.b.c + e.room.z * e.b.s, e.b.z - e.room.x * e.b.s + e.room.z * e.b.c) : P(e.x, e.z),
         s = e.v || e.weak ? 11 : 8;
       if (Math.hypot(p[0] - h, p[1] - h) > h - 8) continue;
