@@ -1,14 +1,17 @@
 // Does it fly like a real drone, or float? Prints: before the stronger motors / with them / today / real drones.
 // The real figures are rules of thumb for such drones, not a log from one of them.
-// node feel_phys.mjs [frame ...]. "json" prints raw numbers. QUAD=/path/quad.js measures another version with the same pilot.
+// "luft 1" is the plain physical model, "nå" is the game, with the extra air resistance everybody has (AIR in quad.js).
+// node feel_phys.mjs [frame ...]. "json" prints raw numbers. Exit code 1 if something is outside its bounds, see judge(). QUAD=/path/quad.js measures another version with the same pilot.
 import path from 'path';
-const { Quad, FRAMES, DEG } = await import(process.env.QUAD ? path.resolve(process.env.QUAD) : '../src/quad.js');
+const { Quad, FRAMES, DEG, AIR = 1 } = await import(process.env.QUAD ? path.resolve(process.env.QUAD) : '../src/quad.js');
 const env = { wind: [0, 0, 0], turb: 0, ground: null, groundY: -999 },
   dt = 1 / 4000,
   cl = (v, a, b) => (v < a ? a : v > b ? b : v),
   N = { r: 0, p: 0, y: 0, t: 0, mode: 'acro' };
+let air; // factor on all air resistance, AIR in quad.js if nothing else is said
 const mk = (id, v = 0) => {
   const q = new Quad(id);
+  if (air) q.drag = air;
   q.reset(0, 3000, 0, 0);
   q.v = [0, 0, -v];
   q.armed = true;
@@ -52,7 +55,8 @@ export function hover(id) {
   }
   return hi;
 }
-export function measure(id) {
+export function measure(id, k) {
+  air = k;
   const H = hover(id),
     o = { hover: H * 100 },
     start = (v = 0) => Object.assign(mk(id, v), { H });
@@ -184,16 +188,44 @@ const ROWS = [
   ['s20', '  synker 20 m/s', 1, '', ''],
   ['punch', 'full gass 1 s fra hover, km/t', 0, '110 til 145', '70 til 100'],
 ];
+// Bounds. The typical figures are rules of thumb, so the plain model (factor 1) may be 20 % outside them, as it was when it was
+// tuned. The game has AIR times the drag, because the owner likes that feel, so it needs more lean for the same speed: cruise may be
+// down to 30 % below the typical figure and the angle at 80 km/h up to 32 % above it. Everything else keeps the same bounds, and
+// after levelling out it must never keep its speed longer than the typical figure, without any slack: it must not float.
+const SLOW = { c30: 0.7, c45: 0.7, c60: 0.7 };
+export function judge(id, o, game) {
+  const big = FRAMES[id].propD > 0.15,
+    bad = [];
+  for (const [k, , , r5, r7] of ROWS) {
+    if (id === 'bomber' && /twr|punch/.test(k)) continue; // lighter than the 7" the figures are for
+    const m = (big ? r7 : r5).replaceAll(',', '.').match(/^([\d.]+) til ([\d.]+)$/);
+    if (!m) continue;
+    const lo = m[1] * ((game && SLOW[k]) || 0.8),
+      hi = m[2] * (!game ? 1.2 : k === 'a80' ? 1.32 : k === 'half' ? 1 : 1.2);
+    if (!(o[k] >= lo && o[k] <= hi)) bad.push(`${k} ${o[k].toFixed(2)}, skal være ${lo.toFixed(2)} til ${hi.toFixed(2)}`);
+  }
+  return bad;
+}
 if (process.argv[1]?.endsWith('feel_phys.mjs')) {
   const a = process.argv.slice(2),
     ids = a.filter((x) => FRAMES[x]),
-    now = Object.fromEntries((ids.length ? ids : Object.keys(FRAMES)).map((id) => [id, measure(id)]));
+    all = (k) => Object.fromEntries((ids.length ? ids : Object.keys(FRAMES)).map((id) => [id, measure(id, k)])),
+    now = all(AIR);
+  let bad = 0;
   if (a.includes('json')) console.log(JSON.stringify(now, (k, v) => (typeof v === 'number' ? +v.toFixed(2) : v)));
-  else
+  else {
+    const one = all(1);
     for (const id in now) {
       const big = FRAMES[id].propD > 0.15;
-      console.log('\n' + FRAMES[id].name.padEnd(44) + 'før trøkk'.padStart(10) + 'svevende'.padStart(10) + 'nå'.padStart(8) + '   ekte');
+      console.log('\n' + FRAMES[id].name.padEnd(44) + ['før trøkk', 'svevende', 'luft 1', 'nå'].map((t) => t.padStart(10)).join('') + '   ekte');
       for (const [k, n, d, r5, r7] of ROWS)
-        console.log(n.padEnd(44) + [OLD, FLOATY].map((T) => (T[id] ? T[id][k].toFixed(d) : '-').padStart(10)).join('') + now[id][k].toFixed(d).padStart(8) + '   ' + (big ? r7 : r5));
+        console.log(n.padEnd(44) + [OLD, FLOATY, one, now].map((T) => (T[id] ? T[id][k].toFixed(d) : '-').padStart(10)).join('') + '   ' + (big ? r7 : r5));
+      for (const [t, T, g] of [['luft 1', one, 0], ['nå', now, 1]]) {
+        const l = judge(id, T[id], g);
+        bad += l.length;
+        console.log((l.length ? 'FEIL ' : 'OK   ') + t + ' innenfor grensene', l.join('. '));
+      }
     }
+  }
+  process.exitCode = bad ? 1 : 0;
 }
