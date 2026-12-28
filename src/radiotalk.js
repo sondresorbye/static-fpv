@@ -33,6 +33,7 @@ export class Radio {
     if (!ids.every((i) => LINES[i])) return console.error('no such line: ' + ids), false;
     const k = o.rank || 0,
       m = this.G.m;
+    if (this.G.ops.stake.mute && !o.end) return false;
     if (this.want && (o.low || (this.want.rank || 0) > k)) return false;
     if (k < 1 && this.calm > 0) return false;
     if (m && m.cast && !m.cast(k)) return false; // a story may want silence
@@ -43,7 +44,7 @@ export class Radio {
   // A warning or a report about the drone, k: a line or a pool. It is on the screen at once. It is heard too, if nobody is
   // in the middle of something that matters.
   tell(k) {
-    if (this.G.story && this.G.story.mute) return;
+    if ((this.G.story && this.G.story.mute) || this.G.ops.stake.mute) return;
     const id = this.pick(k);
     if (!(this.rank && this.voice.busy) && this.say(id, { wait: 0.05, rank: 1, stay: 7 })) return;
     const p = SPEAKERS[LINES[id].by];

@@ -6,6 +6,9 @@ import { LANES, nodeZ, place } from './frontpos.js';
 import { Front, NEST, MAXMEN } from './front.js';
 import { Dressing } from './fronttypes.js';
 import { frontMap } from './frontmap.js';
+import { TUNE } from './stake.js';
+import { save, load, saved, forget, numbers } from './frontsave.js';
+import { TrenchEnd } from './trench.js';
 import { jamSide, jamSpot } from './jam.js';
 import { LINES, spot, LANEVOICE, textOf } from './lines.js';
 // "The Front Line": about ten minutes on a front that lives. front.js runs the battle, this file is the director: it keeps
@@ -13,9 +16,9 @@ import { LINES, spot, LANEVOICE, textOf } from './lines.js';
 export const LEVELS = [
   // adv: the balance without help. pool: our reserves. cap: most enemies at once. air: how many shoot at the drone at once.
   // time: factor on the time limits. back: seconds before the enemy fills a gap. stock: drones to start with.
-  { name: 'Calm', adv: -0.24, pool: 80, cap: 36, air: 3, time: 1.3, back: 32, stock: { strike: 12, seven: 5, bomber: 2 }, hit: 0.5, wave: 0 },
-  { name: 'Normal', adv: -0.38, pool: 62, cap: 42, air: 5, time: 1, back: 24, stock: { strike: 10, seven: 4, bomber: 2 }, hit: 0.7, wave: 0.35 },
-  { name: 'Hard', adv: -0.52, pool: 50, cap: 48, air: 7, time: 0.85, back: 18, stock: { strike: 9, seven: 3, bomber: 1 }, hit: 0.9, wave: 0.7 },
+  { name: 'Calm', adv: -0.24, pool: 80, cap: 36, air: 3, time: 1.3, back: 32, stock: { strike: 9, seven: 3, bomber: 1 }, hit: 0.5, wave: 0 },
+  { name: 'Normal', adv: -0.38, pool: 62, cap: 42, air: 5, time: 1, back: 24, stock: { strike: 6, seven: 2, bomber: 1 }, hit: 0.7, wave: 0.35 },
+  { name: 'Hard', adv: -0.52, pool: 50, cap: 48, air: 7, time: 0.85, back: 18, stock: { strike: 4, seven: 2, bomber: 1 }, hit: 0.9, wave: 0.7 },
 ];
 export const LENGTH = 600;
 const level = () => clamp(store.get('front.level') ?? 1, 0, 2),
@@ -45,6 +48,13 @@ const TEXT = {
     ok: [(q) => 'fr.as.ok.a.' + q.l, (q) => 'fr.as.ok.b.' + q.l, () => 'fr.as.ok.c'],
     no: [],
   },
+  gather: {
+    ask: [(q) => 'fr.ga.ask.' + q.l],
+    ok: [() => 'fr.ga.ok'],
+    no: [],
+  },
+  breach: { ask: [], ok: [], no: [] },
+  probe: { ask: [(q) => 'fr.pr.ask.' + q.l], ok: [], no: [] },
   armour: {
     ask: [(q) => ['fr.ar.ask.a.' + q.what, 'fr.to.' + q.k], (q) => `fr.ar.ask.b.${q.what}.${q.l}`, (q) => ['fr.ar.ask.t.' + q.what, 'fr.ar.ask.c.' + q.k]],
     ok: [(q) => 'fr.ar.ok.a.' + q.what, (q) => `fr.ar.ok.b.${q.what}.${q.l}`],
@@ -63,14 +73,32 @@ const TEXT = {
 };
 const isSquad = (ids) => LANEVOICE.includes(LINES[ids[0]].by);
 const WHAT = { tank: 'Tank', ifv: 'Carrier', mortarpit: 'Mortar', gun: 'Field gun' };
-// how much runs at once, and the pause between requests
+// The battle in six parts, each with its own task. In each there is one thing that decides it, and it is not the nearest one. Command says
+// which when the part begins. rest: a breather with a checkpoint in it. script: [seconds into the part, what, where, more]. where: e the
+// lane of the main attack, a and b the two others, c the center, s and t the two sides. id: another entry can lean on it (needs).
+// kinds: what may come when everything else is done.
+const REST = { id: 'breath', max: 0, gap: [99, 99], kinds: {}, rest: 1 },
+  QUIET = { max: 4, gap: [99, 99], kinds: { wounded: 2, mortar: 1 } };
 const ACTS = [
-  { id: 'build', to: 85, max: 1, gap: [7, 12], kinds: { mg: 3, assault: 2, wounded: 1 } },
-  { id: 'peak', to: 225, max: 2, gap: [12, 22], kinds: { mg: 3, assault: 3, armour: 3, mortar: 2, wounded: 1, carrier: 1, jammer: 3 } },
-  { id: 'breath', to: 275, max: 1, gap: [7, 12], kinds: { wounded: 3, trucks: 4, mortar: 2, mg: 1 } },
-  { id: 'storm', to: 455, max: 3, gap: [9, 17], kinds: { mg: 3, assault: 4, armour: 4, mortar: 2, carrier: 3, trucks: 1, wounded: 1, jammer: 2 } },
-  { id: 'final', to: LENGTH, max: 3, gap: [8, 15], kinds: { mg: 3, assault: 3, armour: 3, wounded: 1 } },
+  // break open: the gun pins the squad that could have stopped the attack. With the gun gone they do it alone
+  { id: 'build', key: 'gun', name: 'Break the gun', to: 78, ...QUIET, script: [[1, 'probe', 'b'], [2, 'mg', 'a', { id: 'gun' }], [5, 'assault', 'a', { n: 2, needs: 'gun', at: 150 }]] },
+  { ...REST, to: 94 },
+  // choose: a carrier with two squads in it, or people on foot. One drone stops the carrier while they still sit in it
+  { id: 'peak', key: 'two', name: 'The full carrier', to: 176, ...QUIET, script: [[1, 'probe', 'a'], [2, 'armour', 'e', { load: 2, tank: 0 }], [14, 'probe', 'b']] },
+  { ...REST, to: 194 },
+  // race: they gather, and trucks are on the road behind them. The first truck blocks the road. If they get through, a tank comes later
+  { id: 'again', key: 'trucks', name: 'The trucks', to: 280, ...QUIET, script: [[1, 'gather', 'a', { n: 2 }], [3, 'trucks', 'b'], [4, 'probe', 'e']] },
+  { ...REST, to: 298 },
+  // escort: our carrier brings men who hold the center for the rest of the battle, if the road is cleared in time
+  { id: 'storm', key: 'carrier', name: 'Our carrier', to: 388, ...QUIET, hard: 1, script: [[1, 'gather', 's', { n: 3 }], [8, 'carrier', 'c'], [10, 'probe', 't']] },
+  { ...REST, to: 406 },
+  // bring down: two tanks, one on each side. Only the big drones stop them from the front, and there are not many
+  { id: 'storm2', key: 'tanks', name: 'Two tanks', to: 492, ...QUIET, kinds: { ...QUIET.kinds, jammer: 2 }, hard: 1, script: [[1, 'armour', 's', { tank: 1 }], [5, 'probe', 'c'], [22, 'armour', 't', { tank: 1 }]] },
+  { ...REST, to: 508 },
+  // hold off: three attacks, one after the other. The men from the carrier take care of the one in the center
+  { id: 'final', key: 'last', name: 'Until the relief', to: LENGTH, ...QUIET, hard: 1, script: [[1, 'gather', 's', { n: 2 }], [15, 'gather', 'c', { n: 3 }], [30, 'gather', 't', { n: 2 }]] },
 ];
+export const PARTS = ACTS.filter((a) => !a.rest).length;
 
 export class Director {
   constructor(G, plan, lv) {
@@ -83,6 +111,15 @@ export class Director {
     this.rr = this.F.rr;
     this.req = [];
     this.act = -1;
+    this.todo = [];
+    this.t0 = 0;
+    this.debt = 0;
+    this.k = 0; // the clock of the parts
+    this.slip = 0;
+    this.in_ = [];
+    this.part = 1; // the one that is played now
+    this.done = -1; // the breather whose checkpoint is taken
+    this.level = level();
     this.next = 9;
     this.id = 0;
     this.last = {};
@@ -101,6 +138,9 @@ export class Director {
     this.line = []; // time line for the tests: [t, what]
     this.lostT = 0;
   }
+  keyHint() {
+    return { gun: 'Take the machine gun first. Then our squad stops them.', two: 'Hit the carrier before the men get out of it.', trucks: 'Hit them while they gather, then the first truck.', carrier: 'Hit them while they gather, then clear the road.', tanks: 'Save the big drones for the tanks.', last: 'Hit each attack while it is still gathering.' }[(ACTS.filter((a) => !a.rest)[this.part - 1] || {}).key];
+  }
   note(s) {
     this.line.push([Math.round(this.F.t), s]);
   }
@@ -113,7 +153,7 @@ export class Director {
   }
   // ids: a line in lines.js, or a few for one message. who: the squad that speaks, for the screen
   radio(ids, urgent, who) {
-    if (!ids) return;
+    if (!ids || this.G.ops.stake.fin) return; // it is decided, and that has been said
     const s = { ids: [].concat(ids), who };
     // only calls for help and what decides something may wait their turn. Other news is said now or not at all.
     if (urgent) this.queue.push({ ...s, t: this.F.t, rank: 2 });
@@ -153,14 +193,39 @@ export class Director {
       } else this.qt = 0.2;
     }
     this.fly(dt);
-    let a = ACTS.findIndex((x) => t < x.to);
+    // the clock of the parts stands still while something that decides this part is still going on
+    const N = ACTS[this.act];
+    if (!N || this.k + dt < N.to) this.k += dt;
+    else if (this.busy() && this.slip < TUNE.front.over) this.slip += dt;
+    else this.k = N.to + 0.001;
+    const k = this.k;
+    let a = ACTS.findIndex((x) => k < x.to);
     if (a < 0) a = ACTS.length - 1;
     if (a !== this.act) this.enter(a);
+    this.script(dt);
     for (const r of this.req) this.follow(r, dt);
     this.req = this.req.filter((r) => !r.over);
     this.next -= dt;
     const A = ACTS[a];
-    if (this.next < 0 && this.req.length < A.max && t < LENGTH - 28) {
+    F.tide = TUNE.front.tide[A.id];
+    F.force = TUNE.front.force * (1 + TUNE.front.grow * (this.part - 1)); // every wave is heavier than the last
+    if (A.rest && this.done !== a && !this.G.ops.stake.fin) {
+      // the checkpoint comes when it is quiet, or at the latest when the breather is over. Never when the trench is falling
+      const calm = !this.req.some((r) => r.told) && !F.squads.some((s) => !s.side && s.order === 'attack' && s.alive),
+        left = A.to - k;
+      if (left < 3) F.rest(left, true);
+      if ((calm && left < (this.rested || 0) - 3) || left < 1.5) {
+        this.done = a;
+        F.steady(true);
+        this.deliver();
+        this.lostT = 0;
+        this.part++;
+        save(this, this.part, ACTS[a + 1].name);
+        this.note('CHECKPOINT ' + this.part);
+        this.G.bus?.emit('checkpoint', { part: this.part, of: PARTS, name: ACTS[a + 1].name });
+      }
+    }
+    if (this.next < 0 && this.req.length < A.max && k < LENGTH - 28) {
       const k = this.choose(A);
       this.next = k ? this.rr(...A.gap) : 2;
     }
@@ -168,39 +233,73 @@ export class Director {
     const live = this.req.some((r) => r.told) || F.squads.some((s) => s.order === 'attack' && s.alive);
     this.quiet = live ? 0 : this.quiet + dt;
     this.quietMax = Math.max(this.quietMax, this.quiet);
-    if (this.quiet > 12 && this.req.length < A.max) this.next = Math.min(this.next, 0.5);
+    if (this.quiet > 12 && !A.rest && !this.todo.length && this.req.length < A.max) this.next = Math.min(this.next, 0.5);
     this.logistics(dt);
-    let gone = 0;
-    for (const f of F.f) if (f < 0) gone++;
-    this.lostT = gone > 1 ? this.lostT + dt : 0;
+    this.breach(dt);
+  }
+  // is something going on that this part is about?
+  busy() {
+    return !ACTS[this.act]?.rest && (this.F.f.some((f) => f < 0) || this.req.some((r) => r.main && !r.over));
+  }
+  // They are in our trench. There is a short time to throw them out: the pilot must hit them there.
+  breach(dt) {
+    const F = this.F;
+    let t = 0;
+    for (let l = 0; l < 3; l++) {
+      if (F.f[l] >= 0) {
+        this.in_[l] = null;
+        continue;
+      }
+      const S = F.squads.filter((s) => !s.side && s.l === l && !s.kind),
+        n = S.reduce((a, s) => a + (s.lost || 0), 0),
+        B = (this.in_[l] ||= { t: 0, n });
+      if (!B.t) this.start('breach', l, { quiet: 1, wait: 0.4 });
+      B.t += dt;
+      t = Math.max(t, B.t);
+      if (n - B.n >= TUNE.front.crowd) {
+        for (const s of S) s.fierce = s.roll = false;
+        F.flip(l, 1);
+        F.help(l, 0.3);
+      }
+    }
+    this.lostT = t;
+  }
+  // what belongs to this part comes when it should, or a little later if there is no room for it yet
+  script(dt) {
+    const e = this.plan.effort,
+      F = this.F,
+      at = this.t - this.t0;
+    this.todo = this.todo.filter((q) => {
+      const [t, type, w, o] = q;
+      if (at < t || (q.w = (q.w || 0) - dt) > 0) return true;
+      q.w = 1;
+      let l = { e, a: (e + 1) % 3, b: (e + 2) % 3, c: 1, s: e === 1 ? (this.plan.seed & 1) * 2 : e, t: e === 1 ? 2 - (this.plan.seed & 1) * 2 : 2 - e }[w];
+      if (type !== 'carrier' && type !== 'trucks' && F.f[l] < 0) return at < t + 16; // that trench is lost for the moment
+      return !this.start(type, l, { ...o }) && at < t + 16;
+    });
   }
   enter(a) {
     this.act = a;
+    this.t0 = this.t;
+    this.todo = (ACTS[a].script || []).map((q) => q.slice());
+    // the trucks that got through have brought it
+    if (this.debt && ACTS[a].id === 'storm') this.todo.push([14, 'armour', 't', { tank: 1 }]);
+    this.slip = 0;
+    this.next = ACTS[a].gap[0] + (this.todo.length ? 0 : -6); // the same each time
     const F = this.F,
       id = ACTS[a].id;
     this.note('ACT ' + id);
-    if (id === 'build') this.radio('fr.act.build');
-    if (id === 'peak') this.radio('fr.act.peak');
-    if (id === 'breath') this.radio('fr.act.breath');
-    if (id === 'storm') {
-      this.radio('fr.act.storm.' + LANEVOICE[this.plan.effort]);
-      this.start('assault', this.plan.effort, { n: 3 });
-      this.next = 12;
-    }
-    if (id === 'final') {
-      const ahead = this.tally.ok >= this.tally.no * (F.gained() > -40 ? 1 : 1.6);
-      this.final = ahead ? 'own' : 'foe';
-      if (ahead) {
-        const l = [0, 1, 2].filter((i) => F.f[i] < 3).sort((x, y) => F.adv[y] - F.adv[x] + (F.f[x] - F.f[y]) * 0.4)[0] ?? 1;
-        this.radio('fr.act.own.' + LANEVOICE[l], true);
-        this.counter(l);
-      } else {
-        this.radio('fr.act.foe', true);
-        const l = [0, 1, 2].sort((x, y) => F.adv[x] - F.adv[y]);
-        this.start('assault', l[0], { n: 3 });
-        this.start('armour', l[0], {});
-        this.next = 16;
-      }
+    // what decides this part, and what it costs to leave it
+    const key = ACTS[a].key;
+    if (key) this.radio(key === 'last' && F.garr ? 'fr.part.last.g' : 'fr.part.' + key, true);
+    if (id === 'breath') {
+      if (!this.lostT) this.radio('fr.act.breath');
+      this.rested = ACTS[a].to - this.t;
+      F.rest(this.rested);
+      F.steady();
+      this.pickT = Math.min(this.pickT, 1); // the pickup with the drones
+      // calls that are open are finished, new ones are not made
+      this.soon = null;
     }
   }
   counter(l) {
@@ -238,7 +337,7 @@ export class Director {
         } else if (k === 'trucks') {
           if (l || busy(k) || t > 470) continue;
         } else if (k === 'jammer') {
-          if (l || t < 100 || t > 430 || F.guns.some((g) => g.kind === 'jammer' && g.v.alive)) continue;
+          if (l || F.guns.some((g) => g.kind === 'jammer' && g.v.alive)) continue;
         } else if (k === 'wounded') {
           if (busy(k) || F.f[l] < 1 || F.f[l] > 1 || !room) continue;
         } else if (k === 'carrier') {
@@ -256,7 +355,7 @@ export class Director {
   // ---- the requests ----
   start(type, l, o) {
     const F = this.F,
-      r = { id: ++this.id, type, l, d: F.f[l], t0: this.t, t: 0, T: 80, wait: 5, label: '', over: false, ...o };
+      r = { type, l, d: F.f[l], t0: this.t, t: 0, T: 80, wait: 5, label: '', over: false, ...o, id0: o && o.id, id: ++this.id };
     if (this['go_' + type](r) === false) return null;
     this.last[type] = this.t;
     r.T *= type === 'wounded' ? 1 : this.lv.time;
@@ -268,14 +367,16 @@ export class Director {
     r.t += dt;
     if (!r.told && r.t > r.wait) {
       r.told = true;
-      r.text = textOf(this.say(r, 'ask', true));
-      this.tally.asked++;
+      r.text = r.quiet ? '' : textOf(this.say(r, 'ask', true));
+      if (!r.quiet) this.tally.asked++;
       this.G.bus?.emit('request', { id: r.id, text: r.text, p: this.where(r) });
     }
     if (r.run) r.run(dt);
     const s = r.test();
     if (s === null) return;
     r.over = true;
+    r.won = s;
+    if (r.id0 && s) this.freed = this.act; // the squad that was pinned is free, for the rest of this part
     this.note((s ? 'OK ' : 'LOST ') + r.type + ' ' + LANES[r.l].id + ' ' + Math.round(r.t) + ' s');
     if (!r.told) return;
     this.tally[s ? 'ok' : 'no']++;
@@ -297,11 +398,18 @@ export class Director {
     if (l !== undefined) for (const e of this.F.events) if (e.l === l) e.w = Math.sign(e.w) * 0.5;
     this.F.events.push({ t: this.t, w, text, l });
   }
-  // more drones when the front does well
+  // New drones come up in the breathers, and only then. Whoever wastes them has none when the next wave comes.
+  deliver() {
+    const S = this.stock,
+      A = this.lv.stock,
+      N = TUNE.front.drones;
+    for (const k in S) S[k] = Math.max(A[k], Math.min(A[k] + N.over, S[k] + N[k]));
+  }
+  // one more for every call that is answered
   give(r) {
     const S = this.stock;
-    if (r.type === 'armour' || r.type === 'trucks' || r.type === 'carrier') S.seven = Math.min(6, S.seven + 1);
-    else S.strike = Math.min(14, S.strike + 1);
+    if (r.type === 'armour' || r.type === 'trucks' || r.type === 'carrier') S.seven = Math.min(this.lv.stock.seven + 2, S.seven + 1);
+    else S.strike = Math.min(this.lv.stock.strike + 3, S.strike + 1);
   }
   mark(x, z, y, label, o = {}) {
     return { x, y: (y ?? this.G.world.base(x, z)) + 2.6, z, label, main: true, ...o };
@@ -371,7 +479,9 @@ export class Director {
       F.barrage(1, LANES[r.l].x, nodeZ(r.l, r.d + 1), 3, 22);
       if (r.d === 1) F.screen(LANES[r.l].x, nodeZ(r.l, r.d) - 95);
       for (const m of s.men) m.sup = Math.min(m.sup, 0.4);
-      if (s.alive && F.f[r.l] === r.d) {
+      // the squad that was pinned goes back to its place, and is there when the attack comes
+      if (r.id0) s.alive && F.give(s, 'back', r.d);
+      else if (s.alive && F.f[r.l] === r.d) {
         F.push(r.l);
         F.give(s, 'attack', r.d + 1);
         s.stop = 40;
@@ -390,8 +500,10 @@ export class Director {
   go_assault(r) {
     const F = this.F;
     if (r.d < 0) return false;
-    r.n = r.n || (this.R() < this.lv.wave + (this.act > 2 ? 0.25 : 0) ? 3 : 2);
-    const A = F.assault(r.l, r.n);
+    r.n = r.n || 2;
+    const A = r.men || F.assault(r.l, r.n, r.at ? { at: Array.isArray(r.at) ? r.at : [LANES[r.l].x, nodeZ(r.l, r.d) - r.at - 60] } : {});
+    r.main = true;
+    for (const s of A) s.roll = true;
     if (!A.length) return false;
     r.n = A.length;
     const n0 = A.reduce((a, s) => a + s.alive, 0);
@@ -401,10 +513,26 @@ export class Director {
       const s = A.filter((q) => q.alive && q.order === 'attack').sort((a, b) => b.cz - a.cz)[0];
       return s ? [this.mark(s.cx, s.cz, undefined, 'Attack on ' + place(r.l, r.d).the, { r: 16 })] : [];
     };
+    // Where our people are free to fight, or the men from the carrier are, they stop it without help when it gets close
+    const free = () => (r.needs && this.freed === this.act) || (r.l === 1 && F.garr);
+    r.run = () => {
+      const on = A.filter((s) => s.fierce && s.alive > 1);
+      if (free() && !r.free) for (const s of on) if (s.stage === 'fight' || s.stage === 'assault') (s.fierce = false), (s.broken = 3), (r.free = true), F.barrage(1, s.cx, s.cz, 2, 9, 0.5);
+      if (r.free) for (const s of on) (s.fierce = false), (s.broken ||= 3);
+      // it has taken a position, and goes on to the next
+      if (F.f[r.l] < r.d) {
+        r.d = F.f[r.l];
+        r.roll = r.t + 5;
+      }
+      if (r.roll && r.t > r.roll && r.d >= 0 && on.length) {
+        r.roll = 0;
+        for (const s of on) F.give(s, 'attack', r.d);
+      }
+    };
     r.test = () => {
-      if (F.f[r.l] < r.d) return false;
-      const n = A.reduce((a, s) => a + (s.order === 'attack' ? s.alive : 0), 0);
-      return n <= n0 * 0.2 || r.t > r.T ? true : null;
+      if (F.f[r.l] < 0) return false;
+      if (A.some((s) => s.fierce && s.alive > 1)) return null;
+      return A.some((s) => s.order === 'attack' && s.alive > 1) && r.t < r.T ? null : true;
     };
     r.ok = () => {
       F.help(r.l, 0.16);
@@ -412,10 +540,66 @@ export class Director {
       if (F.adv[r.l] > 0.05) this.chance(r.l);
     };
   }
+  // They gather in dead ground first. One drone there stops all of them
+  go_gather(r) {
+    const F = this.F;
+    if (r.d < 0) return false;
+    const P = F.pack(r.l, r.n);
+    if (!P) return false;
+    r.main = true;
+    r.wait = 3;
+    r.T = 1e3;
+    const go = TUNE.front.gather;
+    r.marks = () => [this.mark(P.x + clamp(P.of[0].cx - P.x, -40, 40), Math.min(P.z, P.of[0].cz), undefined, 'Gathering ' + clock(Math.max(0, go - r.t)), { r: 9 })];
+    r.test = () => {
+      if (P.broken || !P.of.some((s) => s.alive > 1)) return true;
+      if (r.t < go) return null;
+      for (const s of P.of) {
+        s.pack = null;
+        F.give(s, 'attack', F.f[r.l]);
+      }
+      this.radio('fr.ga.go', true);
+      this.start('assault', r.l, { men: P.of, n: P.of.length, quiet: 1 });
+      r.told = false; // neither won nor lost yet
+      return false;
+    };
+    r.ok = () => {
+      F.help(r.l, 0.3);
+      this.event(3, `The attack on ${place(r.l, r.d).the} was broken up before it began`);
+      this.chance(r.l);
+    };
+  }
+  // They are in the trench: where to hit them, and how long there is
+  go_breach(r) {
+    const F = this.F;
+    r.T = 1e3;
+    r.marks = () => {
+      const s = F.squads.filter((q) => !q.side && q.l === r.l && q.alive && !q.kind).sort((a, b) => b.cz - a.cz)[0];
+      return s ? [this.mark(s.cx, s.cz, undefined, 'In our trench ' + clock(Math.max(0, TUNE.front.lost - this.lostT)), { r: 14 })] : [];
+    };
+    r.test = () => (F.f[r.l] >= 0 ? true : null);
+  }
+  // A few men who feel their way forward. They take nothing. They are the nearest ones, and the worst place to spend a drone
+  go_probe(r) {
+    const F = this.F;
+    if (r.d < 0) return false;
+    const z = nodeZ(r.l, r.d),
+      s = F.spawn(0, r.l, 4, { x: LANES[r.l].x + this.rr(-26, 26), z: z - this.rr(120, 135) });
+    F.give(s, 'attack', r.d);
+    s.stop = 62;
+    s.probe = true;
+    r.wait = 4;
+    r.T = this.rr(38, 44);
+    r.marks = () => (s.alive ? [this.mark(s.cx, s.cz, undefined, 'Probe, ' + s.alive + (s.alive > 1 ? ' men' : ' man'), { r: 10 })] : []);
+    r.run = () => {
+      if (r.t > r.T && s.order === 'attack') F.give(s, 'back', Math.min(3, F.f[r.l] + 1));
+    };
+    r.test = () => (!s.alive ? true : r.t > r.T + 3 ? ((r.told = false), false) : null);
+  }
   go_armour(r) {
     const F = this.F,
       X = [-96, roadX(150) + 2, 128][r.l],
-      tank = this.R() < (this.act > 2 ? 0.5 : 0.25),
+      tank = r.tank ?? this.R() < (ACTS[this.act]?.hard ? 0.5 : 0.25),
       zs = r.d >= 2 ? -250 : -205,
       stop = r.d >= 2 ? -150 : r.d === 1 ? nodeZ(r.l, 1) - 82 : nodeZ(r.l, 0) - 95,
       path = [];
@@ -426,17 +610,24 @@ export class Director {
       else path.push([roadX(-50) + (X - roadX(-50)) * 0.35, -34], [X, 30], [X + this.rr(-14, 14), 110], [X, stop]);
     }
     r.what = tank ? 'tank' : 'ifv';
-    const g = F.car(r.what, roadX(zs - 6), zs - 6, 0, 0, { path, speed: tank ? 5.4 : 6.6, l: r.l });
+    const g = F.car(r.what, roadX(zs - 6), zs - 6, 0, 0, { path, speed: tank ? 7.5 : r.load ? 6 : 8.5, l: r.l });
     r.g = g;
     r.wait = 3;
     r.T = 400;
+    const stay = r.load ? 40 : TUNE.front.tank;
     const lead = F.lead(r.l, 1);
-    if (F.count(0) < this.lv.cap - 5 && !this.req.some((q) => q.type === 'assault' && q.l === r.l)) r.men = F.assault(r.l, 1);
-    r.marks = () => [this.mark(g.v.x, g.v.z, g.v.y, WHAT[r.what] + (r.arr ? ' ' + clock(r.arr + 60 * this.lv.time - r.t) : ''), { u: g.v })];
+    r.main = true;
+    r.marks = () => [this.mark(g.v.x, g.v.z, g.v.y, WHAT[r.what] + (r.load && !r.arr ? ', ' + r.load * 6 + ' men in it' : r.arr ? ' ' + clock(r.arr + stay - r.t) : ''), { u: g.v })];
     r.run = () => {
-      if (g.v.arrived && !r.arr) r.arr = r.t;
+      if (!g.v.arrived || r.arr) return;
+      r.arr = r.t;
+      // they get out, and from now on the carrier is the smaller problem
+      if (r.load) {
+        this.radio('fr.ar.out', true);
+        this.start('assault', r.l, { n: r.load, at: [g.v.x, g.v.z - 6], quiet: 1 });
+      }
     };
-    r.test = () => (!g.v.alive ? true : F.f[r.l] < r.d || (r.arr && r.t > r.arr + 60 * this.lv.time) ? false : null);
+    r.test = () => (!g.v.alive ? true : F.f[r.l] < 0 || (r.arr && r.t > r.arr + stay) ? false : null);
     r.ok = () => {
       F.help(r.l, 0.36);
       for (const s of F.squads) if (!s.side && s.l === r.l && s.order === 'attack') s.alive < 5 && F.give(s, 'back', Math.min(3, F.f[r.l] + 1));
@@ -446,11 +637,13 @@ export class Director {
     };
     r.no = () => {
       F.help(r.l, -0.2);
+      if (r.load) return;
       if (F.f[r.l] === r.d && r.d >= 0) {
         // it shoots the position to pieces
         for (let i = 0; i < 5; i++) F.barrage(0, LANES[r.l].x, nodeZ(r.l, r.d), 1, 30, 0.3);
         if (r.d > 0) F.flip(r.l, 0);
-        else F.assault(r.l, 2);
+        // and those who came behind it go on to the trench
+        this.start('assault', r.l, { n: 2, at: [g.v.x, g.v.z - 10], quiet: 1 });
       }
       this.event(-3, `${WHAT[r.what]} drove us out of ${place(r.l, r.d).the}`);
     };
@@ -512,13 +705,19 @@ export class Director {
     r.T = 400;
     r.wait = 4;
     r.d = 1;
+    r.main = true;
     const up = () => T.filter((g) => g.v.alive);
     r.marks = () => {
       const g = up().sort((a, b) => b.v.z - a.v.z)[0];
-      return g ? [this.mark(g.v.x, g.v.z, g.v.y, 'Supply trucks, ' + up().length + ' left', { u: g.v })] : [];
+      return g ? [this.mark(g.v.x, g.v.z, g.v.y, (g === T[0] ? 'First truck of ' : 'Truck, ') + up().length + (g === T[0] ? '' : ' left'), { u: g.v })] : [];
     };
     r.test = () => {
       const a = up().filter((g) => g.v.arrived || g.v.v < 0.2 && g.v.z > -110).length;
+      if (!T[0].v.alive && T[0].v.z < -80) {
+        // it burns across the road, and nobody gets past
+        for (const g of up()) (g.v.want = 0), (g.home = this.t + 5);
+        return true;
+      }
       return !up().length ? true : a >= 2 || (a && a === up().length) ? a < 2 : null;
     };
     r.ok = () => {
@@ -530,7 +729,7 @@ export class Director {
     r.no = () => {
       for (let l = 0; l < 3; l++) F.help(l, -0.12);
       this.event(-2, 'Supply trucks got through to the enemy');
-      this.soon = [this.t + 9, this.plan.effort, 3];
+      this.debt = 1;
       for (const g of up()) g.home = this.t + 25;
     };
   }
@@ -679,8 +878,9 @@ export class Director {
     v.pi = 0;
     v.arrived = false;
     v.want = 5;
-    r.T = 78;
-    r.wait = 4;
+    r.T = 64;
+    r.wait = 3;
+    r.main = true;
     r.d = F.f[1];
     r.marks = () => [this.mark(c.cx, c.cz, undefined, 'Anti-tank team' + this.left(r), { r: 9 }), this.mark(v.x, v.z, v.y, 'Our carrier', { own: true, main: false })];
     r.run = () => F.centre(c);
@@ -695,13 +895,17 @@ export class Director {
       v.arrived = false;
       v.want = 4.2;
       F.push(1);
-      this.event(3, 'Our carrier got through along the road');
+      this.event(3, 'Our carrier brought men to the center, and they held it');
+      F.garr = true;
+      F.pool += 8;
+      F.adv[1] = 1;
     };
     r.no = () => {
       const m = c.men.find((q) => q.alive);
       if (m && v.alive) this.rockets.push({ x: m.x, y: W.height(m.x, m.z) + 1.4, z: m.z, v, t: 0 });
       F.help(1, -0.25);
-      this.event(-3, 'Our carrier was knocked out');
+      F.garr = false;
+      this.event(-3, 'Our carrier was knocked out, and the center got no help');
     };
   }
   best() {
@@ -731,7 +935,6 @@ export class Director {
     if (side) {
       const own = s && this.one([true, false], 'took');
       this.radio(own ? `fr.took.a.${LANEVOICE[l]}.${k}` : 'fr.took.b.' + k, false, own ? 'Squad ' + s.n : undefined);
-      this.stock.strike = Math.min(14, this.stock.strike + 2);
       this.event(4, `We took ${P.the}`, l);
       // our vehicle follows
       const v = F.ifv && F.ifv.v;
@@ -809,17 +1012,7 @@ export class Director {
   }
   // our pickup brings people and ammunition up to the trench
   logistics(dt) {
-    const F = this.F,
-      S = this.stock;
-    this.supply -= dt;
-    let n = 0;
-    for (const k in S) n += S[k];
-    if (this.supply < 0) {
-      this.supply = F.gained() >= 0 ? 48 : 75;
-      if (S.strike < 12) S.strike++;
-      if (S.seven < 3) S.seven++;
-    }
-    if (!n) S.strike += 2; // there is always one more, but only just
+    const F = this.F;
     this.pickT -= dt;
     if (this.pickT < 0 && !this.car) {
       const g = (this.car = F.car('pickup', roadX(690), 690, Math.PI, 1, { speed: 9 })),
@@ -872,7 +1065,8 @@ export class Director {
       g = F.gained(),
       o = [
         ['Front', () => (g > 0 ? '+' : '') + g + ' m'],
-        ['Relief in', () => clock(LENGTH - this.t)],
+        ['Part', () => `${this.part} of ${PARTS}: ${ACTS.filter((a) => !a.rest)[this.part - 1].name}`],
+        ['Relief in', () => clock(LENGTH - this.k)],
       ];
     for (const r of this.req)
       if (r.told) {
@@ -885,7 +1079,8 @@ export class Director {
 
 // ---- the mission ----
 let P = null;
-const plan = () => (P && !P.used ? P : (P = newPlan()));
+// the same battle again after a defeat, so that what he learned is worth something
+const plan = () => (P && !P.used ? P : (P = P && P.lost ? { ...P, used: false, lost: false } : newPlan()));
 const D = (G) => G.front;
 export const FRONT = {
   name: 'The Front Line',
@@ -921,16 +1116,25 @@ export const FRONT = {
   },
   get info() {
     const s = LEVELS[level()].stock;
-    return `${s.strike} kamikaze drones with 5" props, ${s.seven} with 7"${FRAMES.bomber ? `, and ${s.bomber} grenade drone${s.bomber > 1 ? 's' : ''}` : ''}. The 7" is best against armor. Choose with 1${FRAMES.bomber ? ', 2 and 3' : ' and 2'} or the roll stick between flights. You get more when it goes well.`;
+    return `${s.strike} kamikaze drones with 5" props, ${s.seven} with 7"${FRAMES.bomber ? `, and ${s.bomber} grenade drone${s.bomber > 1 ? 's' : ''}` : ''}. The 7" is best against armor. Choose with 1${FRAMES.bomber ? ', 2 and 3' : ' and 2'} or the roll stick between flights. One more for every call you answer, and a new delivery in each breather. If you run out before that, it is over.`;
   },
   setup(G) {
-    const p = plan();
+    const c = this.back ? saved() : null;
+    this.back = false;
+    if (c) store.set('front.level', c.level);
+    else forget();
+    const p = c ? c.plan : plan();
     p.used = true;
     G.wx = p.weather;
     G.world.weather(p.weather);
     const L = LEVELS[level()],
-      lv = G.set.tempo === 'real' ? L : { ...L, adv: L.adv - 0.14 }; // with the next drone always in the air the pilot gets more done
-    G.front = new Director(G, p, lv);
+      lv = G.set.tempo === 'real' ? L : { ...L, adv: L.adv - 0.14 + TUNE.front.adv }; // with the next drone always in the air the pilot gets more done
+    G.front = new Director(G, c ? { ...p, seed: p.seed + c.part * 7919, start: c.F.f.slice() } : p, lv);
+    if (c) {
+      G.front.plan = P = p;
+      load(G.front, c);
+      G.front.fresh = c;
+    }
     G.front.dress = this.dress = this.dress || new Dressing(G.scene, G.world);
     this.dress.show(G.front.F.f);
     G.obj = G.front.goals();
@@ -951,6 +1155,10 @@ export const FRONT = {
   },
   tick(G, dt) {
     const d = D(G);
+    if (d.fresh) {
+      numbers(d, d.fresh);
+      d.fresh = null;
+    }
     d.update(dt);
     this.choice(G, d);
     d.ot = (d.ot || 0) - dt;
@@ -995,9 +1203,66 @@ export const FRONT = {
   nodes: (G) => frontMap.nodes(D(G).F),
   check(G) {
     const d = D(G);
-    if (d.lostT > 24) return 'The trench is lost in two places. We are pulling out.';
-    if (d.F.t >= LENGTH || d.F.f.filter((v) => v > 2).length > 1) return 'win';
+    if (d.lostT > TUNE.front.lost) return 'You failed to hold the trench.';
+    if (d.k >= LENGTH) return 'win';
     return null;
+  },
+  // the last checkpoint, and the way back to it
+  checkpoint: () => saved(),
+  resume(G) {
+    this.back = true;
+    G.start('front');
+  },
+  voice: { by: 'hollis' },
+  // drones come with the checkpoint in every breather
+  another() {
+    P = null; // a new battle next time, for the tests
+  },
+  due(G) {
+    const d = G.front;
+    return !!(ACTS[d.act] && ACTS[d.act].rest && d.done !== d.act);
+  },
+  // the last picture when the trench is lost: where they broke through
+  film(G) {
+    const F = G.front.F,
+      l = [0, 1, 2].sort((a, b) => F.f[a] - F.loss[a] - (F.f[b] - F.loss[b]))[0];
+    return new TrenchEnd(G, l);
+  },
+  // after two equal failures: what decided the part he failed
+  get hint() {
+    return (window.G.front && window.G.front.keyHint()) || '';
+  },
+  // the squads say themselves when something stops or starts, so command only speaks about the whole line
+  stake(G) {
+    const d = D(G),
+      F = d.F,
+      gone = d.lostT > 0,
+      l = [0, 1, 2].sort((a, b) => F.f[a] - F.loss[a] - (F.f[b] - F.loss[b]))[0],
+      A = F.squads.filter((s) => !s.side && s.order === 'attack' && s.alive > 1),
+      n = A.length,
+      m = n && Math.min(...A.map((s) => Math.abs(s.cz - nodeZ(s.l, F.f[s.l])))),
+      hold = gone ? 0.12 * (1 - d.lostT / TUNE.front.lost) : 0.12 + 0.88 * F.safe();
+    return {
+      name: 'The trench',
+      hold,
+      near: gone ? 'They are in the trench' : n ? `${n > 1 ? n + ' squads' : 'One squad'}, ${Math.max(5, Math.round(m / 10) * 10)} m` : '',
+      left: gone ? TUNE.front.lost - d.lostT : null,
+      at: [LANES[l].x, nodeZ(l, 0)],
+      look: [LANES[l].x, nodeZ(l, 0) - 60],
+    };
+  },
+  finish(G, win) {
+    D(G).plan.lost = !win;
+    D(G).queue = [];
+    if (win) forget();
+    const F = D(G).F;
+    for (const s of F.squads) {
+      if (s.kind) continue;
+      if (win) {
+        if (!s.side) F.give(s, 'back', 3);
+      } else if (s.side) F.give(s, 'back', -1), (s.leave = 0);
+      else F.give(s, 'attack', Math.max(-1, F.f[s.l]));
+    }
   },
   close() {
     this.dress?.show(null);
