@@ -121,7 +121,7 @@ export const BLIND = {
         const H = S.hunt;
         S.G.left = num(S, NUM.drones);
         S.snd.music('low');
-        if (!S.tries) S.quiet = S.t + 5; // after the title, which stands in the same corner
+        if (!S.tries) S.quiet = S.t + 8; // after the title, which stands in the same corner
         if (!S.tries) S.place('Blind Them', 'Early afternoon, day thirteen. Above the farm.');
         lost(S, H);
         if (S.tilt) {
@@ -270,7 +270,7 @@ function* quiet(S) {
   S.snd.music('dawn');
   yield [() => G.q.dead, 0.1];
   S.sky.to(TURNING, 15);
-  S.shot({ len: 40, min: 9, fov: 0.6, from: (t) => [FARM[0] + 7 - t * 0.12, y + 2.3 + t * 0.03, FARM[1] + 10 - t * 0.05], to: (t) => [FARM[0] - 6 - t * 0.35, y + 4 + Math.min(5, t * 0.32), FARM[1] - 40] });
+  S.shot({ len: 40, min: 9, fov: 0.6, from: (t) => [FARM[0] + 7 + t * 0.06, y + 2.3 + t * 0.05, FARM[1] + 10 + t * 0.2], to: (t) => [FARM[0] - 6 - t * 0.1, y + 4 + Math.min(3, t * 0.16), FARM[1] - 40] });
   S.go(gust(S), true);
   yield 2.6;
   S.say('bt.end.1', { gap: 1.6 });
@@ -293,10 +293,13 @@ function* gust(S) {
   yield 5;
   for (let i = 0; i < 260; i++) {
     const k = Math.min(1, i / 60) * (0.55 + 0.45 * Math.sin(i * 0.09)),
-      x = FARM[0] - 22 + R() * 34,
-      z = FARM[1] - 26 + R() * 30;
-    if (R() < k) F.emit(x, W.height(x, z) + 0.2 + R() * 1.4, z, 7 + R() * 5, 0.4 + R() * 0.7, 5 + R() * 4, 0.3, 1.6 + R() * 1.6, 1.6 + R(), [0.2, 0.17, 0.12], [0.24, 0.21, 0.16], 0.16 * k, { drag: 0.5, wind: 1 });
-    if (R() < k * 0.5) F.emit(x, W.height(x, z) + 0.3 + R() * 2, z, 8 + R() * 5, 1 + R() * 1.5, 5 + R() * 4, 0.03, 0.03, 1.8 + R(), [0.3, 0.24, 0.1], [0.3, 0.24, 0.1], 0.9, { drag: 0.4, g: 1.5, wind: 1, fade: 0 });
+      on = () => [FARM[0] - 26 + R() * 34, FARM[1] - 26 + R() * 30];
+    for (let n = 0; n < 3; n++) {
+      const [x, z] = on();
+      if (R() < k) F.emit(x, W.height(x, z) + 0.2 + R(), z, 6 + R() * 5, 0.3 + R() * 0.6, 3 + R() * 3, 0.5, 2.4 + R() * 2.2, 1.8 + R() * 1.2, [0.42, 0.36, 0.27], [0.4, 0.36, 0.29], 0.34 * k, { drag: 0.4, wind: 1 });
+    }
+    const [x, z] = on();
+    if (R() < k) F.emit(x, W.height(x, z) + 0.3 + R() * 2, z, 8 + R() * 5, 1 + R() * 1.5, 4 + R() * 3, 0.07, 0.07, 1.8 + R(), [0.5, 0.4, 0.16], [0.5, 0.4, 0.16], 0.95, { drag: 0.4, g: 1.5, wind: 1 });
     yield 0.066;
   }
 }

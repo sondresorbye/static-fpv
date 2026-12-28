@@ -10,6 +10,7 @@ const W = 288,
   GONE = 1.7; // s of static after they have lost it
 export class Feed {
   constructor(S) {
+    this.far = 300; // m it can see at least
     this.S = S;
     this.G = S.G;
     this.on = false;
@@ -84,7 +85,7 @@ export class Feed {
       l = S.lod,
       n = G.nose.visible;
     c.fov = this.fov;
-    c.far = Math.max(520, this.at.distanceTo(this.to) * 1.35 + 60); // it looks down at one place, and what is far behind that is only cost
+    c.far = Math.max(this.far, this.at.distanceTo(this.to) * 1.35 + 60); // it looks down at one place, and what is far behind that is only cost
     c.updateProjectionMatrix();
     c.position.copy(this.at);
     // a small gimbal is never quite still
