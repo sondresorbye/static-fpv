@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { clamp, lerp, rng, Geo, matte } from './util.js';
 import { boxHit } from './world.js';
+import { Soldiers } from './soldier.js';
 const R = rng(99),
   rr = (a, b) => a + R() * (b - a);
 // Invented vehicles. Forward is +z. Every number here is a game number.
@@ -346,46 +347,6 @@ export class Vehicle {
 }
 const UP = new T.Vector3(0, 1, 0);
 
-// ---- soldiers, one instanced mesh per pose ----
-function soldierGeo(pose, own) {
-  const g = new Geo(),
-    C = own ? '#77734f' : '#5a5540',
-    V = own ? '#5e6248' : '#46402f',
-    S = '#9b7c63',
-    H = own ? '#2f6fc4' : '#c23a2b',
-    BAND = H,
-    B = '#2c2620',
-    r = pose === 'prone' || pose === 'down';
-  if (r) g.set(new T.Matrix4().makeRotationX((Math.PI / 2) * (pose === 'down' ? -1 : 1)).setPosition(0, 0.18, -0.8));
-  else g.at(0, 0, 0);
-  const s = pose === 'runA' ? 1 : pose === 'runB' ? -1 : 0,
-    crouch = pose === 'aim' ? 0.1 : 0;
-  const leg = (x, k) => {
-    g.box(x, 0.62 - crouch, k * 0.16, 0.17, 0.46, 0.2, C, 1, 1)
-      .box(x, 0.24, k * 0.3 - (k < 0 ? 0.12 : 0), 0.15, 0.44, 0.17, C)
-      .box(x, 0.05, k * 0.34 + 0.04, 0.14, 0.12, 0.28, B);
-  };
-  leg(0.11, s);
-  leg(-0.11, -s);
-  g.box(0, 1.14 - crouch, 0, 0.42, 0.62, 0.26, C, 1.05)
-    .box(0, 1.17 - crouch, 0.02, 0.45, 0.42, 0.34, V)
-    .box(0, 1.2 - crouch, -0.24, 0.34, 0.42, 0.2, '#575238')
-    .box(0, 1.55 - crouch, 0.02, 0.2, 0.24, 0.22, S)
-    .cyl(0, 1.68 - crouch, 0, 0.155, 0.17, H, 8, 'y', 0.1)
-    .box(0, 1.33 - crouch, -0.02, 0.47, 0.13, 0.36, BAND);
-  if (pose === 'aim')
-    g.set(new T.Matrix4().makeRotationX(-0.6).setPosition(0, 1.3, 0.1))
-      .box(0.2, 0, 0.24, 0.12, 0.12, 0.5, C)
-      .box(-0.14, 0.02, 0.3, 0.12, 0.12, 0.56, C)
-      .box(0.08, 0.1, 0.5, 0.05, 0.09, 0.85, '#1c1b19');
-  else {
-    g.box(0.27, 1.12, s * -0.14, 0.12, 0.52, 0.15, C)
-      .box(-0.27, 1.12, s * 0.14, 0.12, 0.52, 0.15, C)
-      .box(0.1, 1.05, 0.24, 0.62, 0.08, 0.06, '#1c1b19');
-  }
-  return g.build();
-}
-const POSES = ['idle', 'runA', 'runB', 'aim', 'prone', 'down'];
 export class Units {
   constructor(scene, world, fx) {
     this.scene = scene;
@@ -395,21 +356,7 @@ export class Units {
     this.men = [];
     this.hitChance = 1;
     this.range = 130;
-    const m = matte({ local: true });
-    this.im = {};
-    for (const own of [0, 1])
-      for (const p of POSES) {
-        const o = new T.InstancedMesh(soldierGeo(p, own), m, 90);
-        o.count = 0;
-        o.castShadow = true;
-        o.frustumCulled = false;
-        scene.add(o);
-        this.im[p + own] = o;
-      }
-    this.M = new T.Matrix4();
-    this.Q = new T.Quaternion();
-    this.V = new T.Vector3();
-    this.Z = new T.Vector3(1, 1, 1);
+    this.soldiers = new Soldiers(scene, world); // drawing and animation, see soldier.js
     this.onhit = null;
     this.shots = [];
     this.near = 0; // shots that passed close since the game loop last looked
@@ -518,14 +465,12 @@ export class Units {
   update(dt, drone) {
     this.track(dt, drone);
     for (const v of this.vehicles) v.update(dt, drone);
-    const cnt = {};
-    for (const p of POSES) cnt[p + 0] = cnt[p + 1] = 0;
     const w = this.world;
     this.crossfire(dt);
     const chargers = this.men.filter((m) => m.alive && m.goal && !m.gone);
     for (const m of this.men) {
       if (m.gone) continue;
-      let pose = 'idle';
+      let pose = 'idle'; // read by soldier.js
       m.t -= dt;
       if (!m.alive) pose = 'down';
       else if (m.own) {
@@ -692,19 +637,11 @@ export class Units {
             m.t = rr(3, 7);
           }
         }
-        pose = m.s === 'charge' || m.s === 'dash' || m.s === 'run' || m.s === 'walk' ? (m.ph % 1 < 0.5 ? 'runA' : 'runB') : m.s;
+        pose = m.s === 'charge' || m.s === 'dash' || m.s === 'run' || m.s === 'walk' ? 'run' : m.s;
       }
-      const k = pose + m.own,
-        o = this.im[k];
-      if (cnt[k] < 90) {
-        this.M.compose(this.V.set(m.x, m.y, m.z), this.Q.setFromAxisAngle(UP, m.yaw), this.Z);
-        o.setMatrixAt(cnt[k]++, this.M);
-      }
+      m.pose = pose;
     }
-    for (const k in cnt) {
-      this.im[k].count = cnt[k];
-      this.im[k].instanceMatrix.needsUpdate = true;
-    }
+    this.soldiers.update(this.men, dt, drone);
   }
   // Returns the vehicle a sphere touches, if any.
   touch(p, v, r) {
@@ -730,6 +667,7 @@ export class Units {
   blast(p, dir, direct, k = 1) {
     const res = { kills: [], hurt: null, men: 0, own: 0 };
     this.fx.blast(p[0], p[1], p[2], 1.05 * Math.sqrt(k));
+    this.soldiers.blast(p);
     for (const u of this.vehicles) {
       if (!u.alive) continue;
       const dx = p[0] - u.x,
