@@ -165,14 +165,18 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 .dot:after { content: ""; display: inline-block; width: 0.45rem; height: 0.45rem; background: var(--sky); margin-left: 0.5rem; vertical-align: 0.1rem; }
 .dot:hover:after { background: var(--tube); }
 
-/* 4b. mission card. The picture goes from edge to edge at the top, and what it shows is written on it in the camera's letters */
-#b-pic { --x: clamp(1.2rem, 3vw, 3rem); position: relative; margin: calc(-1 * clamp(1.2rem, 4vh, 3rem)) calc(-1 * var(--x)) 0.3rem; overflow: hidden; flex: none; }
-#b-img { display: block; width: 100%; height: 38vh; object-fit: cover; }
-#brief.map #b-img { height: 29vh; }
-#b-cap { position: absolute; left: var(--x); bottom: 0.7rem; text-transform: uppercase; }
-#b-facts:empty { display: none; }
+/* 4b. mission card. The picture is never cropped. Alone it goes from edge to edge at the top. With a map the two stand beside the text. */
 #b-map, #d-map { width: 100%; max-width: 27rem; display: block; }
-#b-map.sm, #d-map { max-width: 24rem; }
+#d-map { max-width: 24rem; }
+#b-see { display: grid; gap: 0.8rem; flex: none; }
+#b-see:not(:has(:not([hidden]))) { display: none; }
+#b-pic { position: relative; margin: 0; }
+#b-img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+#b-cap { position: absolute; left: clamp(1.2rem, 3vw, 3rem); bottom: 0.7rem; text-transform: uppercase; }
+#brief:not(.map) { padding-top: 0; }
+#brief:not(.map) #b-see { margin: 0 calc(-1 * clamp(1.2rem, 3vw, 3rem)) 0.4rem; }
+#brief:not(.map):has(#b-pic[hidden]) { padding-top: 1.6rem; }
+#b-facts:empty { display: none; }
 #b-level button { padding: 0.35rem 0.95rem; }
 
 /* 4c. radio and calibration */
@@ -292,18 +296,15 @@ ol li { margin: 0.3rem 0; }
 /* ---- 8. sizes ---- */
 @media (min-width: 1000px) {
   #ui:is([data-at="brief"]:has(#brief.map), [data-at="debrief"]) { background: linear-gradient(90deg, rgba(22, 20, 29, 0.95) 0, rgba(22, 20, 29, 0.9) 58rem, rgba(22, 20, 29, 0.1) 80rem, transparent); }
-  #brief.map:not([hidden]) { width: min(68rem, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 25rem; column-gap: 2.4rem; align-content: start; }
+  #brief.map { width: min(74rem, 100%); padding-right: 34rem; position: relative; }
+  #brief.map #b-see { position: absolute; top: 1.6rem; right: 1.4rem; width: 30rem; }
+  #brief.map #b-map { max-width: none; }
   #debrief:not([hidden]) { display: grid; align-content: start; } /* its two columns are made in report.js */
-  #brief > * { grid-column: 1; }
-  #brief:has(#b-pic:not([hidden])) > #b-map { grid-row: 1 / span 14; }
-  #brief.map > #b-pic { grid-column: 1; margin-right: 0; }
-  #brief > #b-map { grid-column: 2; grid-row: 2 / span 14; align-self: start; max-width: none; }
   .sheet { margin-top: 0.6rem; }
   .sheet td { padding: 0.2rem 0; }
 }
 @media (max-height: 940px) {
   .panel { gap: 0.75rem; padding-top: 1.6rem; padding-bottom: 1.2rem; }
-  #b-pic { margin-top: -1.6rem; }
   .row { padding: 0.32rem 0.7rem; }
   #menu > h1 { width: 20rem; }
   #menu .list { gap: 0.6rem; }
@@ -311,7 +312,6 @@ ol li { margin: 0.3rem 0; }
   #camp .now { padding: 0.2rem 0; }
   #camp .now b { font-size: 2rem; }
   #camp li button { padding: 0.36rem 0.7rem; }
-  #b-map { max-width: 23rem; }
   #debrief { gap: 0.55rem; }
   #d-rows div { padding: 0.24rem 0; }
   #settings .f { gap: 0.8rem; }

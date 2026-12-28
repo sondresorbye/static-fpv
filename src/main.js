@@ -384,6 +384,7 @@ class Game {
     this.threats.stop();
     this.ops.stop();
     $('#hud').hidden = true;
+    this.idle();
     ui.page = 'title';
     ui.show('menu');
   }
