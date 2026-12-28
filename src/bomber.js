@@ -541,7 +541,7 @@ export class Bomber {
         ? 'Hent granater'
         : q.vbat / q.f.cells < 3.5
           ? 'Bytt batteri'
-          : G.threats.hits > 1 || Math.min(...q.eff) < 0.7
+          : G.threats.hits > 3 || Math.min(...q.eff) < 0.7
             ? 'Reparer dronen'
             : null,
       home = { x: a.x, y: a.y + 2.5, z: a.z, own: true, main: !!why, label: why };

@@ -46,6 +46,7 @@ export const MISSIONS = {
     name: 'Stormen',
     sub: 'De løper mot skyttergraven vår. Stopp dem.',
     bomber: true,
+    bombers: 6, // machine guns and missiles take some of them
     frame: 'strike',
     drones: 16,
     quick: true,
@@ -72,7 +73,7 @@ export const MISSIONS = {
     tick(G, dt) {
       G.next -= dt;
       const left = G.all.filter((m) => m.alive && !m.gone).length;
-      const gap = G.frame === 'bomber' ? 31 : 17; // the grenade drone has to go home in between
+      const gap = G.frame === 'bomber' ? 38 : 17; // the grenade drone has to go home in between
       if (G.sq < 7 && (G.next < 0 || (left === 0 && G.next < gap - 4))) {
         G.next = gap;
         const R = G.R,
@@ -375,6 +376,7 @@ export const MISSIONS = {
     name: 'Konvoien',
     sub: 'Angrep, 7". Stopp forsyningene før de når fronten.',
     bomber: true,
+    bombers: 5,
     pad: { x: 62, z: 150 }, // resupply point for the grenade drone
     calm: { x: 62, z: 150, r: 80 },
     frame: 'seven',

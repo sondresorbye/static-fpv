@@ -784,8 +784,10 @@ export class Threats {
       q = G.q;
     this.t += dt;
     this.L = LEVEL[G.set.danger] || LEVEL[1];
-    const k = this.plan.hit ?? G.m.hit;
-    if (k) this.L = { ...this.L, tight: this.L.tight / k ** 0.5, rest: this.L.rest / k, react: this.L.react / k }; // calmer missions
+    // the grenade drone is slow, heavy and has to fly level to aim: the guns are given less to work with, and it takes more
+    const heavy = G.frame === 'bomber',
+      k = (this.plan.hit ?? G.m.hit ?? 1) * (heavy ? 0.5 : 1);
+    if (k !== 1) this.L = { ...this.L, tight: this.L.tight / k ** 0.5, rest: this.L.rest / k, react: this.L.react / k, ...(heavy && { lose: this.L.lose * 0.75, hp: this.L.hp + 2, mgap: this.L.mgap * 1.7, hgap: this.L.hgap * 1.7, mturn: this.L.mturn * 0.85 }) }; // calmer missions
     this.ease = G.mode === 'assist' ? 0.62 : G.mode === 'angle' ? 0.9 : 1; // fewer chances to break hard, so more time
     this.active = !q.dead && q.armed;
     const e = G.cam.matrixWorld.elements;
