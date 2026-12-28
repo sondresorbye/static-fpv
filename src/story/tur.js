@@ -19,14 +19,14 @@ const TRACK = [[-206, 1085.5], [-166, 1088], [-104, 1096], [-48, 1101], [2, 1104
 // Every number that decides how hard it is, for Low, Normal and High. The times are the same each time it is flown.
 const NUM = {
   fields: {
-    life: [29, 20, 18], // seconds from the first shot until Bram's pickup blows up
+    life: [30, 22, 19], // seconds from the first shot until Bram's pickup blows up
     gap: [46, 11], // metres between the two cars, at the first shot and at the end
     hand: 0.72, // saved later than this part of its life: his hand is hurt
     drones: [5, 4, 4],
   },
   // Every time here is in seconds from the start of the part
   barn: {
-    house: [64, 50, 45], // the first truck is at the house
+    house: [66, 54, 47], // the first truck is at the house
     between: 32, // metres from the first truck to the second
     drones: [5, 4, 4],
   },
@@ -371,11 +371,12 @@ export const TUR = {
       set(S) {
         pickup(S, 262);
         S.harm.to(S.m.harm || 0);
-        S.pace = 19; // well ahead of the drone, so that nobody flies into him in the dark
+        S.pace = 19;
       },
       *run(S) {
         const G = S.G,
           N = NUM.barn;
+        S.pace = 19; // well ahead of the drone, so that nobody flies into him in the dark
         G.left = num(S, N.drones);
         lorries(S);
         guns(S);

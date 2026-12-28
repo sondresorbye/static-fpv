@@ -28,7 +28,7 @@ const NUM = {
   smoke: { inside: [6, 5, 4], line2: [6, 5, 4], men: [2, 3, 4], drones: [14, 12, 12] }, // so many in the trench and it is lost
   crater: { time: [102, 90, 66], men: [3, 4, 5], drones: [8, 6, 5] }, // until the two in the crater are gone
   line: { speed: [0.7, 0.8, 0.95], wide: [90, 68, 56], point: 15, hp: [0.4, 0.5, 0.8], guns: [40, 50, 75], drones: [15, 13, 13] }, // m/s. Metres to each side that the salvo takes. How far the men on foot reach a drone
-  last: { speed: [2.1, 2.4, 2.8], gun: [46, 58, 72], drones: [7, 6, 5] }, // gun: metres it reaches a drone,
+  last: { speed: [2, 2.2, 2.6], gun: [46, 58, 72], drones: [7, 6, 5] }, // gun: metres it reaches a drone,
 };
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
   num = (S, a) => a[lv(S)];
@@ -739,7 +739,8 @@ export const DAGGRY = {
         // dug in towards the crater and the trench: what goes off in front of it hits earth and sandbags
         const hurt = n.damage;
         n.damage = (k, p) => {
-          const front = p && (p[0] - n.x) * Math.sin(n.yaw) + (p[2] - n.z) * Math.cos(n.yaw) > -1.1;
+          const [vx, , vz] = G.q.v,
+            front = p && vx * Math.sin(n.yaw) + vz * Math.cos(n.yaw) < 0; // which way the drone came in
           if (!front) return hurt.call(n, k, p);
           if (k > 8) (S.sand = true), S.stage.dirt(p[0], p[2], 1.4), S.aside('db.bags2', 9);
           return false;
