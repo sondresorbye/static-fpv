@@ -16,16 +16,16 @@ const fly = (m, s, o, cb) => {
   return m;
 };
 for (const [id, B] of [
-  ['scout', { stall: [9, 12], top: [23, 29], turn: [14, 30], round: [4, 9], roll: [0.4, 1.1], up: [3, 9], sink: [-0.5, 6] }],
-  ['big', { stall: [11, 15], top: [27, 36], turn: [40, 90], round: [12, 24], roll: [1, 2.4], up: [2, 7], sink: [-0.5, 9] }],
+  ['scout', { v: 19, stall: [9, 12], top: [23, 27], turn: [20, 32], round: [6, 11], roll: [0.4, 1.1], up: [3, 6.5], sink: [-0.5, 6] }],
+  ['big', { v: 22, stall: [11, 15], top: [25, 32], turn: [70, 120], round: [18, 34], roll: [1, 2.4], up: [2, 5], sink: [-0.5, 9] }],
 ]) {
   const f = WINGS[id],
-    mk = (v = 18) => new WingModel(id, 0, 500, 0, 0, v);
+    mk = (v = B.v) => new WingModel(id, 0, 500, 0, 0, v);
   console.log(`\n${id}, ${f.mass} kg, ${f.span} m`);
   row('stall speed', mk().stall(), ...B.stall, 'm/s');
   row('level top speed', fly(mk(), 30, { yaw: 0, climb: 0, v: 60 }).V, ...B.top, 'm/s');
   // a full turn at cruise
-  let m = fly(mk(), 4, { yaw: 0, climb: 0, v: 18 }),
+  let m = fly(mk(), 4, { yaw: 0, climb: 0, v: B.v }),
     x0 = 1e9,
     x1 = -1e9,
     t = 0,
@@ -33,7 +33,7 @@ for (const [id, B] of [
     y0 = m.p[1];
   let old = m.yaw;
   while (a < 6.283 && t < 60) {
-    m.step(D, { yaw: m.yaw + 1.5, climb: 0, v: 18 });
+    m.step(D, { yaw: m.yaw + 1.5, climb: 0, v: B.v });
     a += Math.atan2(Math.sin(m.yaw - old), Math.cos(m.yaw - old));
     old = m.yaw;
     t += D;
@@ -42,12 +42,12 @@ for (const [id, B] of [
   row('radius of a hard turn', (x1 - x0) / 2, ...B.turn, 'm');
   row('  a whole turn takes', t, ...B.round, 's');
   row('  height lost in it', y0 - m.p[1], -3, 12, 'm');
-  row('  speed lost in it', 18 - m.V, ...B.sink, 'm/s');
-  m = fly(mk(), 3, { yaw: 0, climb: 0, v: 18 });
+  row('  speed lost in it', B.v - m.V, ...B.sink, 'm/s');
+  m = fly(mk(), 3, { yaw: 0, climb: 0, v: B.v });
   t = 0;
-  while (m.bank < 0.7 * f.bank && t < 9) m.step(D, { yaw: 3, climb: 0, v: 18 }), (t += D);
+  while (m.bank < 0.7 * f.bank && t < 9) m.step(D, { yaw: 3, climb: 0, v: B.v }), (t += D);
   row('time to roll into a turn', t, ...B.roll, 's');
-m = mk();
+  m = mk();
   fly(m, 20, (m) => ({ yaw: 0, climb: (m.V - 1.4 * m.stall()) * 0.12, v: 60 }));
   row('climbs at full power', (m.p[1] - 500) / 20, ...B.up, 'm/s');
   // heading may never jump: the most it turns in one step

@@ -9,8 +9,8 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
 // Fixed wing. mass kg, S wing area m2, cl0 most lift it can make, cd0 and k the drag, power W at the propeller, pull N standing still,
 // bank the steepest it banks (rad), roll how fast (rad/s), rollT how long it takes to start and stop a roll, g the most it is built for.
 export const WINGS = {
-  scout: { mass: 3.4, S: 0.52, span: 2.6, clmax: 1.25, cd0: 0.05, k: 0.062, power: 370, pull: 21, bank: 1.08, roll: 2.5, rollT: 0.16, g: 3.6 },
-  big: { mass: 17, S: 1.6, span: 5.6, clmax: 1.35, cd0: 0.045, k: 0.045, power: 1500, pull: 90, bank: 0.62, roll: 0.55, rollT: 0.45, g: 2.5 },
+  scout: { mass: 3.4, S: 0.52, span: 2.6, clmax: 1.25, cd0: 0.05, k: 0.062, power: 275, pull: 17, bank: 0.96, roll: 1.9, rollT: 0.18, g: 3 },
+  big: { mass: 17, S: 1.6, span: 5.6, clmax: 1.35, cd0: 0.045, k: 0.045, power: 1050, pull: 70, bank: 0.52, roll: 0.5, rollT: 0.45, g: 2.2 },
 };
 export class WingModel {
   constructor(id, x, y, z, yaw, v) {
