@@ -440,13 +440,13 @@ async function usable(id, tier, mine) {
     return { ok: 'no', say: 'NOT FOUND' };
   }
 }
-const ends = (s) => cast.ends?.[s] && `ElevenLabs stops the voices in the set "${s}" after ${cast.ends[s]}. No more lines can be made with them then.`;
+const ends = (s) => cast.ends?.[s] && `The voices in the set "${s}" are reported to stop working after ${cast.ends[s]}. No more lines can be made with them then.`;
 async function check() {
   const { tier } = await status(),
     mine = await listed(),
     sets = [...new Set([set, ...Object.keys(Object.values(cast.speakers)[0]).filter((k) => Object.values(cast.speakers)[0][k]?.id)])],
     n = {};
-  console.log(tier === 'free' ? FREE : `Commercial licence: the API does not say. Their price page says that paid plans have it, Starter too. Check the terms for "${tier}" before anything is released.`);
+  console.log(tier === 'free' ? FREE : `Commercial licence: the API does not say, and what is written about it is contradictory. Settle it for the plan "${tier}" before anything is released.`);
   console.log(`\n${mine.size} voices on the account.\n\n${'speaker'.padEnd(10)}${sets.map((s) => s.padEnd(52)).join('')}`.trimEnd());
   for (const [who, w] of Object.entries(cast.speakers)) {
     const row = [];
@@ -530,7 +530,11 @@ async function spend(c) {
     const now = (await call('/v1/user/subscription')).data,
       a = now.character_count - before,
       b = account().used - c.used;
-    console.log(`This run: ${num(b)} characters in our book, ${num(a)} on the account.${a > b * 1.1 + 20 ? ' THE ACCOUNT HAS PAID MORE THAN WE COUNT. Find out why before the next run.' : ''}`);
+    // the account is updated late: after the first real run it still said 0. So too little means nothing, and an earlier run can turn up in this one
+    console.log(`This run used ${num(b)} characters by our own count, which is the one the limits go by.`);
+    if (a > b * 1.1 + 20) console.log(`THE ACCOUNT SAYS MORE: ${num(a)}. If another run ended a few minutes before this one, some of it can be from that run, since the account is updated late. If not, find out why before the next run.`);
+    else if (a < b * 0.9) console.log(`The account shows ${num(a)} of them so far. That is normal: it is updated some time after a run. Nothing is lost and nothing needs to be done. To see it later: check.`);
+    else console.log(`The account says the same: ${num(a)}.`);
   } catch {}
   return failed;
 }

@@ -122,6 +122,20 @@ await fresh({ always: { alignment: null, gap: 0.045, stop: 0.045 } });
 r = await run([...D, '--go', '--at-once', '1', '--only', 'down.*,hit.*,miss.*,off.*']);
 ok('two groups that cannot be cut stop the run', posts() === 2 && /Stopped: two recordings/.test(r.out), r.out);
 
+// ---- our count and the account ----
+await fresh();
+r = await run([...D, '--go', '--only', 'll.picture']);
+ok('the account agrees', r.code === 0 && /The account says the same/.test(r.out), r.out);
+await fresh({ late: true });
+r = await run([...D, '--go', '--only', 'll.picture']);
+ok('the account is late: said calmly', r.code === 0 && /The account shows 0 of them so far\. That is normal/.test(r.out) && !/THE ACCOUNT/.test(r.out), r.out);
+await fresh({ always: { cost: 400 } });
+r = await run([...D, '--go', '--only', 'll.picture']);
+ok('the account agrees with what the answer said it cost', /used 400 characters/.test(r.out) && /The account says the same: 400/.test(r.out), r.out);
+await fresh({ always: { cost: 400, silent: true } });
+r = await run([...D, '--go', '--only', 'll.picture']);
+ok('the account took more than we count: a warning', /THE ACCOUNT SAYS MORE: 400/.test(r.out), r.out);
+
 // ---- voices, takes, picks ----
 await fresh();
 const other = 'nPczCjzI2devNBz1zQrb';
@@ -199,7 +213,7 @@ r = await run(['check', ...D]);
 ok('check --set default is content', r.code === 0, r.out);
 await fresh({ library: new Set(Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'voice/tool/cast.json'), 'utf8')).speakers).map((s) => s.infinity.id)) });
 r = await run(['check']);
-ok('check, paid plan, voices only in the library', r.code === 0 && /Starter too/.test(r.out) && /in the library and not proven/.test(r.out), r.out);
+ok('check, paid plan, voices only in the library', r.code === 0 && /Settle it for the plan "starter"/.test(r.out) && /in the library and not proven/.test(r.out), r.out);
 
 // ---- the sample scene ----
 await fresh({ tier: 'free', limit: 10000 });

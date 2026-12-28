@@ -1,7 +1,8 @@
 // The field radio of the game (src/voice.js, rack() and play(), and the squelch in src/hitsound.js), worked out sample by sample, so that
-// a scene can be mixed to a file that sounds the way it does in the game. Compared with src/voice.js in Chrome: the same, to 0.01 %. If the radio in the game is changed, change it here too.
+// a scene can be mixed to a file that sounds the way it does in the game. If the radio in the game is changed, change it here too:
+// radio_test.py plays both in Chrome and fails if they are not the same.
 import { SR, decode, encode, loudness } from './audio.mjs';
-const LEAD = 0.07, // as in src/voice.js: the squelch opens first
+export const LEAD = 0.07, // as in src/voice.js: the squelch opens first
   HISS = 0.011, // while somebody talks
   BED = 0.004, // between the lines. The game is silent there
   VOL = 0.6 * 1.5, // the volume the game starts with
@@ -87,8 +88,24 @@ const bend = (x) =>
 export function radio(voice, extra) {
   let x = filter(filter(voice, 'highpass', 330, 0.8), 'highpass', 300, 0.6);
   x = bend(compress(x, { threshold: -26, ratio: 4, attack: 0.004, release: 0.12 }).map((v) => v * 1.6));
+  x = filter(filter(x, 'highpass', 330, 0.8), 'highpass', 300, 0.6); // the distortion makes the bass anew
   x = filter(filter(filter(x, 'peaking', 1750, 0.9, 5), 'lowpass', 3300, 0.8), 'lowpass', 3600, 0.6);
   return compress(x.map((v, i) => (v + (extra?.[i] || 0)) * VOL), { threshold: -5, ratio: 14, attack: 0.001 });
+}
+// The squelch, as open and close in src/hitsound.js. noise(n) gives n samples between -1 and 1
+export function squelch(extra, name, at, noise) {
+  const puff = (from, dur, vol, type, f, q = 0.7) => {
+    const b = filter(noise(Math.round(dur * SR)), type, f, q),
+      a = Math.round((at + from) * SR);
+    for (let i = 0; i < b.length; i++) extra[a + i] += b[i] * vol * (0.0006 / vol) ** (i / b.length);
+  };
+  if (name === 'open') {
+    puff(0, 0.014, 0.16, 'highpass', 2600);
+    puff(0.016, 0.085, 0.11, 'bandpass', 1900, 0.9);
+  } else {
+    puff(0, 0.11, 0.12, 'bandpass', 1500, 0.8);
+    puff(0.1, 0.012, 0.13, 'highpass', 2600);
+  }
 }
 // the same noise each time, so that the same clips give the same file
 function rnd(s) {
@@ -113,11 +130,7 @@ export function scene(clips, out, title) {
     voice = new Float32Array(n),
     level = new Float32Array(n).fill(BED),
     extra = filter(Float32Array.from({ length: n }, R), 'bandpass', 1700, 0.5),
-    puff = (at, dur, vol, type, f, q = 0.7) => {
-      const b = filter(Float32Array.from({ length: Math.round(dur * SR) }, R), type, f, q),
-        a = Math.round(at * SR);
-      for (let i = 0; i < b.length; i++) extra[a + i] += b[i] * vol * (0.0006 / vol) ** (i / b.length);
-    };
+    noise = (length) => Float32Array.from({ length }, R);
   for (const { at, end } of when) level.fill(HISS, Math.round(at * SR), Math.round(end * SR));
   let h = 0; // fades in at the start and out at the end
   for (let i = 0; i < n; i++) {
@@ -126,10 +139,8 @@ export function scene(clips, out, title) {
   }
   for (const { x, at, end } of when) {
     voice.set(x, Math.round((at + LEAD) * SR));
-    puff(at, 0.014, 0.16, 'highpass', 2600);
-    puff(at + 0.016, 0.085, 0.11, 'bandpass', 1900, 0.9);
-    puff(end - 0.05, 0.11, 0.12, 'bandpass', 1500, 0.8);
-    puff(end + 0.05, 0.012, 0.13, 'highpass', 2600);
+    squelch(extra, 'open', at, noise);
+    squelch(extra, 'close', end - 0.05, noise);
   }
   const y = radio(voice, extra),
     g = lin(-17 - loudness(y));

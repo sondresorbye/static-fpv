@@ -2,14 +2,18 @@
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Branches
-- `main`: version 8, playable, Norwegian text. Campaign missions 1 and 2, The Front Line, workshop, service record, new physics. `npm install && node build.mjs`, then open dist/frontlinje-fpv.html in Chrome.
-- `eng`: version 8 with the new physics and the whole game in English: catalogue of 645 spoken lines (src/lines.js, voice/lines.csv), player for recorded voices (src/voice.js), campaign script (docs/campaign.md), cast (voice/README.md) and a test for leftover Norwegian (test/english.py). `node build.mjs`, then open dist/frontline-fpv.html. Ready to become `main`.
+- `main`: version 8 in English, playable. New physics, campaign missions 1 and 2, The Front Line, workshop, service record. Catalogue of 645 spoken lines (src/lines.js, voice/lines.csv), player for recorded voices (src/voice.js), campaign script (docs/campaign.md), cast (voice/README.md) and a test for leftover Norwegian (test/english.py). `npm install && node build.mjs`, then open the HTML file in dist/.
+- `static/*`: parts of the Static design on their way into `main`.
 
 ## Next steps, in this order
-1. Done: `main` is merged into `eng` and the English work is finished. What is left is to make `eng` the new `main`.
-2. Voices. Tool: voice/tool/generate.mjs (run without --go: only counts and prices). cast.json holds a proposed cast, voice ids NOT yet verified against the account. It was never run against the real service, and not finished testing against a mock: review it first. Key: put ELEVENLABS_API_KEY in `.env` and check how the tool wants it. About 22,000 characters for one take of everything, plan for 30,000 with retakes. Starter plan is enough. Sondre has not added money yet: tell him before credits run out and how much is needed.
-   FIRST make a short sample scene (45 to 60 s, several characters, with the radio effect) and let him approve the cast. Only then the rest. Check that the plan has a commercial licence before anything is released.
-3. Branding: HE CHOSE direction A, "Static" (28 December: "Jeg likte static designet"). See section A in brand/merkevare.html, sources in brand/src/. Use both the look and the name Static as the working title. He only said he liked the design, so mention once that the name comes with it. A subagent puts it into the game after the English merge: TITLE in src/title.js, logo and tab icon, title screen, menus, mission cards, OSD and radio, report, colours and type. The mock-ups may show old squad names, use the names from `eng`. Trademarks are not checked.
+1. Done: the English version is `main`.
+2. Voices: WAITING FOR THE OWNER'S VERDICT on the sample scene. Do not record more before he has approved the cast.
+   - Real run done 28 December 2026 on the free plan: 19 lines, 745 characters, set `default`. eleven_v4 accepted the stability values in cast.json for that set. The scene is 58 s, with the radio sound of the game: voice/tool/sample/sample-default.mp3. That file, raw/ and log/ are not in git. Keep them, they are what is paid for.
+   - The default voices are reported to end 31 December 2026 (from the vendor's help pages via search, not read directly). Their replacement, the set `infinity`, is not on the account on the free plan and is not tried. After a verdict and a paid plan: `check`, then the sample again with `--set infinity`.
+   - Which plan includes a commercial licence is contradictory in the sources. Settle it BEFORE paying. Clips from the free plan are not to be released.
+   - One full take is about 26,600 characters, retakes come on top. Say how much is needed before credits run out.
+   - The tool: voice/tool/generate.mjs. Without --go it only counts. The key goes in `.env` as ELEVENLABS_API_KEY. Everything else is in voice/README.md. Tests: `node voice/tool/test.mjs`, and `python3 voice/tool/radio_test.py` after any change in the radio in src/voice.js or src/hitsound.js.
+3. Static, direction A, is chosen, both the look and the name as the working title, and is being wired in now, on top of the English `main`: TITLE in src/title.js, logo and tab icon, title screen, menus, mission cards, OSD and radio, report, colours and type. See section A in brand/merkevare.html, sources in brand/src/. The mock-ups may show old squad names: use the names in the game. Mention once that the name comes with the design. Trademarks are not checked.
 4. Missions 3 to 5: Under the Canopy, Block 9, The Bridge, outlined in docs/campaign.md. He played mission 1 and said it was "dritgøy": that is the level. Remaining old missions under "Older missions" are deleted as these arrive.
 5. Ask how the new physics feels. He should fly on Normal air resistance first, then High.
 
