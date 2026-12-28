@@ -271,13 +271,14 @@ class House extends Bld {
       step: 2.6,
     });
   }
-  // Two flights for each floor with a shaft between them that a drone can go straight down
+  // Two flights for each floor with a shaft between them that a drone can go straight down. The lowest pair is not in here: it can
+  // be brought down, see lowest()
   stairs() {
     const C = '#8d897e',
       w = 1.9,
       k = 9,
       L = -6.3;
-    for (let f = this.open ? 1 : 0; f < 4; f++) {
+    for (let f = 1; f < 4; f++) {
       const y = f * FH,
         fl = (x, za, ya, zb, yb) => {
           for (let i = 0; i < k; i++) this.box(x, ya + ((yb - ya) * (i + 1)) / k - 0.14, za + ((zb - za) * (i + 0.5)) / k, w, 0.28, Math.abs(zb - za) / k + 0.01, C, { shell: 1, sh: i % 2 ? 0.95 : 0.88 });
@@ -491,6 +492,61 @@ export function fall(st, h, o = {}) {
 export function puff(st, h, x, y, z, k = 1, col = DUST, up = 1) {
   const p = h.w(x, y, z);
   st.fx.emit(p[0], p[1], p[2], rr(-1.4, 1.4) * k, rr(0.2, 1.8) * up, rr(-1.4, 1.4) * k - 1.2 * k, 1.1 * k, rr(3, 5.5) * k, rr(2.6, 5.5), col, col, 0.5, { drag: 1.3, g: -0.05, wind: 0.5, fade: 0.06 });
+}
+
+// The lowest pair of flights. The landing between them hangs by its bars. Returns what is needed to bring it down.
+export function lowest(st, h, gone) {
+  const C = '#5d5952',
+    g = new Geo().at(0, 0, 0),
+    cs = [],
+    k = 9,
+    L = -6.3,
+    H = FH / 2,
+    solid = (x, y, z, w, hh, d) => cs.push(st.solid(...h.w(x, y, z), w, hh, d, h.yaw));
+  const fl = (x, za, ya, zb, yb) => {
+    for (let i = 0; i < k; i++) g.box(x, ya + ((yb - ya) * (i + 1)) / k - 0.14 - H, za + ((zb - za) * (i + 0.5)) / k, 1.9, 0.28, Math.abs(zb - za) / k + 0.01, i % 2 ? C : '#55514a');
+    if (!gone) for (let i = 0; i < 4; i++) solid(x, Math.max(0, ya + ((yb - ya) * (i + 0.5)) / 4 - 0.35), za + ((zb - za) * (i + 0.5)) / 4, 1.9, 0.62, Math.abs(zb - za) / 4);
+  };
+  fl(-2.95, WELL, FH, L, H);
+  fl(2.95, L, H, WELL, 0);
+  g.box(0, -0.1, (-ZI + L) / 2, 7.84, 0.2, L + ZI, '#6a655c');
+  if (!gone) solid(0, H - 0.2, (-ZI + L) / 2, 7.84, 0.2, L + ZI);
+  // the crack, and the bars it hangs by
+  g.box(-0.4, 0.012, -6.95, 0.12, 0.02, 1.3, '#0f0d0c');
+  g.box(0.5, 0.012, -7.2, 1.6, 0.02, 0.09, '#0f0d0c');
+  for (const x of [-1.7, -0.6, 0.6, 1.7]) g.cyl(x, 0.75, -7.55, 0.035, 1.5, '#8a3f22', 6);
+  const m = st.mesh(g, [...h.w(0, H, 0), h.yaw]);
+  const heap = () => {
+    const q = new Geo().at(0, 0, 0),
+      R = rng(8);
+    for (let i = 0; i < 46; i++) {
+      const a = 0.2 + R() * 0.9;
+      q.box(R() * 6.6 - 3.3, 0.1 + R() * R() * 1.3, -7.4 + R() * 4.6, a * 1.5, a * 0.35, a, i % 3 ? C : '#6a655c', 1, 1, a * (R() - 0.5), a * (R() - 0.5));
+    }
+    st.mesh(q, [...h.w(0, 0, 0), h.yaw]);
+    st.solid(...h.w(0, 0, -5.4), 5.6, 0.9, 3.6, h.yaw);
+  };
+  if (gone) {
+    m.visible = false;
+    heap();
+    return null;
+  }
+  return () => {
+    st.drop(...cs);
+    let t = 0;
+    const y = m.position.y;
+    st.moves.push((dt) => {
+      t += dt;
+      m.position.y = y - 4.9 * t * t;
+      m.rotation.z = t * 0.5;
+      m.rotation.x = t * 0.25;
+      for (let i = 0; i < 2; i++) puff(st, h, rr(-3, 3), rr(0, 2.4), rr(-7, -2.5), 0.6);
+      if (t < 0.6) return false;
+      m.visible = false;
+      heap();
+      return true;
+    });
+  };
 }
 
 // ---- the yard ----

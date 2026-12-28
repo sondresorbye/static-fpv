@@ -5,13 +5,12 @@ import { clamp, Geo } from '../util.js';
 import { SQUAD, CREW, word } from './crew.js';
 import { LINES } from '../lines.js';
 import { rr, R, pick } from './stage.js';
-import { house, raise, yard, fall, puff, FH, LAMP } from './block9house.js';
+import { house, raise, yard, fall, puff, lowest, FH, LAMP } from './block9house.js';
 const DAY = { top: [0.06, 0.13, 0.3], hor: [0.62, 0.5, 0.38], air: [0.42, 0.38, 0.34], sun: [1, 0.8, 0.56], sky: [0.74, 0.84, 1], i: 5.4, h: 1.05, fog: 0.0011, cov: 0.1, cum: 0.5, wisp: 1, cl: [0.35, 0.3], az: -2.0, el: 0.48, wind: 2.4, turb: 0.25, exp: 1.3, sat: 1.02 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   flat = (a, b) => Math.hypot(a.x - (b.x ?? b[0]), a.z - (b.z ?? b[2])),
-  alive = (S) => S.foes.filter((a) => a.alive),
-  few = (S, n) => Math.max(1, Math.round(n / (1 + S.tries * 0.3)));
+  alive = (S) => S.foes.filter((a) => a.alive);
 
 // ---- moving about in the house ----
 // Walks through points [x, y, z] in the frame of the house, up and down stairs too. y null: on the ground outside.
@@ -53,10 +52,10 @@ const DOWN = (f) => [[-2.6, f * FH, -1.6], [-2.95, f * FH, -2.9], [-2.95, (f - 0
 const POST = {
   fourth: { f: 3, at: [[-16.4, 3.1, 120], [-19.4, 6.9, 60], [-18.8, 5, 100], [-15.6, 5.1, 170], [-14.5, 6.6, 190], [-19.4, 3.2, 90], [-16.2, 7, 150], [-20.1, 4.6, 80], [-17.9, 3, 110]] },
   stairs: { f: 3, at: [[-6.6, -0.8, 90], [-8.4, 1, 80], [-10.8, -1, 90], [-6.9, 0.7, 90], [-12, 0.9, 270], [-8, -1, 95], [-9.4, -0.6, 90], [-10, 0.8, 85], [-13, -0.7, 270]] },
-  third: { f: 2, at: [[-1.4, -0.9, 270], [-1.9, 1.1, 280], [1.6, -1.1, 90], [-0.2, 0.2, 270], [2.8, 0.9, 90], [3.2, -0.7, 90], [1.1, 1.1, 0], [0.5, -2.2, 0], [-0.8, -2.3, 0]] },
+  third: { f: 2, at: [[-1.2, -2.2, 330], [-3.2, -2.3, 350], [2, -2.2, 0], [0.6, -2.3, 330], [3, 0.9, 90], [3.4, -0.8, 90], [1.6, 0.9, 80], [3.1, -2.3, 20], [2.2, -0.5, 90]] },
   stack: { f: 2, at: [[5.5, 1.15, 60], [2.2, 1.15, 40], [0.8, -0.6, 270], [4.5, 1.15, 80], [-0.4, 0.6, 270], [3.5, 1.15, 80], [2.9, -0.4, 80], [1.6, -1, 90], [-1.2, -0.7, 270]] },
-  land: { f: 2, at: [[-1.2, -2.2, 0], [1, -2.2, 0], [2.6, 0.6, 90], [-2.3, -2.4, 90], [-3.2, 0.5, 270], [0, -0.4, 90], [-1.2, 0.7, 270], [1.4, 0.6, 90], [-2.4, -0.6, 270]] },
-  hall: { f: 1, at: [[0.8, 5.9, 0], [-3.1, 6.6, 20], [3.4, 3, 0], [6, 5.6, 0], [-1.6, 3.2, 0], [8, 3.4, 0], [-3, 4, 0], [4.2, 5.7, 0], [1.6, 3.4, 0]] },
+  land: { f: 2, at: [[-1.2, -2.2, 0], [1, -2.2, 0], [2.6, 0.6, 90], [-2.3, -2.4, 90], [-3.2, 0.5, 270], [0, -0.4, 90], [-1.2, 0.7, 270], [1.4, 0.6, 90], [-2.4, -0.6, 270], [3.1, -2.4, 0]] },
+  hall: { f: 1, at: [[0.8, 5.9, 0], [-3.1, 6.6, 20], [3.4, 3, 0], [6, 5.6, 0], [-1.6, 3.2, 0], [8, 3.4, 0], [-3, 4, 0], [4.2, 5.7, 0], [1.6, 3.4, 0], [5.2, 2.5, 0]] },
 };
 // ---- the squad ----
 class Squad {
@@ -64,7 +63,8 @@ class Squad {
     this.S = S;
     this.q = {};
     for (const id of SQUAD) if (S.mem.alive(id, 'blokk') && !S.m.lost[id]) this.q[id] = { id, i: SQUAD.indexOf(id), state: S.m.hurt[id] ? 'patched' : 'ok' };
-    this.fits = 0;
+    // the man they came for, once they have him
+    if (S.m.guest) this.q.kart = { id: 'kart', i: 9, state: 'ok', guest: 1 };
   }
   has(id) {
     const q = this.q[id];
@@ -74,7 +74,7 @@ class Squad {
     return Object.values(this.q).filter((q) => q.a && q.a.alive && q.state !== 'dead');
   }
   get fit() {
-    return this.men.filter((q) => q.state === 'ok');
+    return this.men.filter((q) => q.state === 'ok' && !q.guest);
   }
   spot(q) {
     const P = POST[this.post],
@@ -90,7 +90,7 @@ class Squad {
       const [x, y, z, a] = this.spot(q),
         w = h.w(x, y, z);
       q.a = S.stage.man(w[0], w[2], { own: 1, yaw: turn(h, a), id: q.id });
-      Object.assign(q.a.m, { y: w[1], floor: w[1], name: CREW[q.id].name });
+      Object.assign(q.a.m, { y: w[1], floor: w[1], name: q.guest ? 'The mapmaker' : CREW[q.id].name });
       q.yaw = a;
       this.guard(q);
       this.limp(q);
@@ -100,12 +100,12 @@ class Squad {
     q.a.slow = q.state !== 'ok' ? 0.62 : q.id === 'berg' && this.S.mem.d.done.daggry ? 0.78 : 1;
   }
   // everybody goes somewhere else, one after the other through way: points in the house
-  move(post, way = [], sp = 3.3) {
+  move(post, way = [], sp = 3.3, gap = 0.42) {
     this.post = post;
     let k = 0;
     for (const q of this.men.sort((a, b) => (a.a.slow === b.a.slow ? a.i - b.i : b.a.slow - a.a.slow))) {
       const [x, y, z, a] = this.spot(q);
-      q.a.stop().wait(k++ * 0.42, 'aim');
+      q.a.stop().wait(k++ * gap, 'aim');
       walk(q.a, this.S.h, [...way.map((p) => [p[0] + rr(-0.2, 0.2), p[1], p[2] + rr(-0.15, 0.15)]), [x, y, z]], sp);
       q.yaw = a;
     }
@@ -124,6 +124,7 @@ class Squad {
         m.pose = m.s = 'kneel';
         return;
       }
+      if (q.guest) return void (m.pose = m.s = 'kneel');
       const t = S.fight && !(q.i % 3 === 2 && q.id === 'siv') ? S.fight(q) : null;
       if (t) {
         m.pose = m.s = q.i % 2 ? 'kneel' : 'aim';
@@ -131,7 +132,7 @@ class Squad {
         return;
       }
       m.tgt = null;
-      m.pose = m.s = q.state === 'patched' ? 'kneel' : S.ph === 'listen' && q.i % 2 ? 'kneel' : q.i % 4 === 3 ? 'kneel' : 'aim';
+      m.pose = m.s = q.state === 'patched' ? 'kneel' : S.ph === 'third' && q.i % 2 ? 'kneel' : q.i % 4 === 3 ? 'kneel' : 'aim';
       m.yaw += clamp(wrap(turn(S.h, q.yaw + Math.sin(S.t * 0.5 + q.i * 2) * 0.22) - m.yaw), -3 * dt, 3 * dt);
     };
   }
@@ -194,13 +195,18 @@ class Squad {
   // the pilot's own load
   watch() {
     const S = this.S;
+    if (S.failing) return;
     for (const q of Object.values(this.q))
       if (q.a && !q.a.m.alive && q.state !== 'dead') {
         q.state = 'dead';
+        if (q.guest) {
+          fail(S, 'man');
+          return;
+        }
         S.m.lost[q.id] = 1;
         S.m.own = (S.m.own || 0) + 1;
         S.note('own man ' + q.id);
-        if (q.id === 'eik') S.retry('db.tullydown');
+        if (q.id === 'eik') fail(S, 'own');
         else if (LINES['db.ours.' + CREW[q.id].by]) S.say('db.ours.' + CREW[q.id].by, { now: 1, gap: 2 });
         else S.say('bl.gone.' + CREW[q.id].by, { now: 1, gap: 2 });
       }
@@ -212,24 +218,90 @@ class Squad {
 function press(S, dt) {
   S.sq.watch();
   const n = (S.near = S.over || S.again || !S.contact ? 0 : S.contact()),
-    d = S.G.set.danger === 2 ? 1.35 : S.G.set.danger === 1 ? 1 : 0.65,
-    r = n > 0 ? -0.0125 * n * d * (S.sq.fit.length < 5 ? 1.15 : 1) / (1 + S.tries * 0.3) : 0.03;
+    d = [0.5, 1, 1.3][S.G.set.danger] ?? 1,
+    r = n > 0 ? -(RATE[S.ph] || 0.0125) * n * d : 0.02;
   const old = S.hold;
   S.hold = clamp(S.hold + r * dt, 0, 1);
   S.trend = clamp((S.trend || 0) + (clamp(r * 26, -1, 0.5) - (S.trend || 0)) * Math.min(1, dt * 1.5), -1, 1);
   if (old > 0.3 && S.hold <= 0.3) S.say(S.ph === 'cross' ? 'bl.shot' : 'bl.close', { old: 3 });
   if (S.hold > 0) return;
   // somebody pays for it
-  const l = S.sq.men.filter((q) => q.id !== 'eik' && q.state !== 'hurt' && !(q.id === 'siv' && S.sq.fit.length > 4));
+  const l = S.sq.men.filter((q) => !q.guest && q.id !== 'eik' && q.state !== 'hurt' && !(q.id === 'siv' && S.sq.fit.length > 4));
   S.backs++;
+  const left = Object.values(S.sq.q).filter((q) => q.state !== 'dead' && !q.guest).length;
   S.note('fall back');
-  if (S.backs >= 3 || S.sq.men.length < 4 || !l.length) return S.retry(S.ph === 'cross' ? 'bl.yardlost' : 'bl.lose');
-  S.hold = 0.6;
-  S.sq.hit(pick(l).id);
-  if (S.backs === 2 && S.ph !== 'cross') S.say('bl.back1', { old: 5 });
+  // the first time it costs one of them. The second time they are through
+  if (S.backs >= 2 || !l.length) return fail(S, WHY[S.ph] ? S.ph : 'many');
+  S.hold = AGAIN;
+  S.sq.hit(l[(S.i * 5 + S.backs) % l.length].id);
+  if (left - 1 < S.need) return fail(S, 'many');
+  if (S.ph !== 'cross') S.say('bl.back1', { old: 5 });
   S.onBack && S.onBack();
 }
-const NEAR = { door: 'At the door', stairs: 'On the stairs', listen: 'Behind the wall', noise: 'Next room', gun: 'Pinned on the stairs', open: 'Above and below', cross: 'In the open' };
+// how fast each part goes wrong for every one of them who is on the squad, per second. AGAIN: what is left after somebody was hit
+const RATE = { door: 0.0175, stairs: 0.027, third: 0.017, gun: 0.015, open: 0.0205, cross: 0.02 },
+  AGAIN = 0.45,
+  // the reason, straight to the pilot, and what may help if it goes the same way twice
+  // the reason, straight to the pilot, and what may help if it goes the same way twice
+  WHY = {
+    door: ["You let them break down the squad's door.", 'Take the two at the cupboard first.'],
+    charge: ['The man with the charge reached the door.', 'He comes from the far end. Take him before the stairs.'],
+    stairs: ['They got up the stairs to the squad.', 'More come until the lowest landing is down.'],
+    third: ['They found the squad before you found him.', 'He is behind the second window from the right. Make noise there.'],
+    man: ['You killed the man they came for.', 'Be heard outside his window. The squad takes the room.'],
+    gun: ['The machine gun cut the squad off.', 'Hit the gun itself. Another man takes over if you only hit the gunner.'],
+    open: ['You left the squad alone on the rubble.', 'Those who hear you turn away from the squad.'],
+    cross: ['The tank reached the squad.', 'Hit it from behind before it is round the shed.'],
+    many: ['You lost too many of the squad.', 'Be quicker from the start of every part.'],
+    own: ['You killed Tully.', 'Ours have blue bands.'],
+    empty: ['You ran out of drones.', 'Wait until two of them stand close together.'],
+  };
+// It is lost. Seen from the helmet of somebody in the squad, until that picture dies too. The screen after it is the campaign's
+// (S.fail). Without that: the reason in words, and back to the checkpoint.
+function fail(S, id) {
+  if (S.failing || S.again || S.over) return;
+  S.failing = id;
+  S.note('fail ' + id);
+  S.contact = S.fight = null;
+  S.wait = true;
+  S.q.length = 0;
+  const men = S.sq.men,
+    who = id === 'empty' || id === 'own' ? null : (men.find((q) => q.id === 'eik') || men[0] || {}).a,
+    c = who ? who.m : men[0] ? men[0].a.m : null,
+    at = c ? [c.x, c.y + 1.2, c.z] : [...S.G.q.p],
+    t = S.ph === 'cross' && S.tank && S.tank.alive ? S.tank : c && alive(S).sort((a, b) => flat(a.m, c) + 4 * Math.abs(a.m.y - c.y) - flat(b.m, c) - 4 * Math.abs(b.m.y - c.y)).map((a) => a.m)[0],
+    cam = who && t ? { on: who.m, offset: [0, 1.72, 0], look: t } : null;
+  const [text, hint] = WHY[id];
+  const f = { at, cam, text, hint };
+  if (id === 'cross' && t && t.alive) S.go((function* () { yield 0.9; boom(S, t, at[0], at[1] - 0.6, at[2], 1.6); })(), true);
+  if (cam)
+    S.go(
+      (function* () {
+        for (let i = 0; i < 9; i++) {
+          if (id !== 'cross') S.stage.shot(t.x, t.y + 1.4, t.z, at[0] + rr(-0.8, 0.8), at[1] + rr(-0.6, 0.8), at[2] + rr(-0.8, 0.8), 0), S.stage.flash(t.x, t.y + 1.4, t.z, 0.6);
+          yield 0.11;
+        }
+      })(),
+      true,
+    );
+  if (S.fail) return void S.fail(id, f);
+  S.go(
+    (function* () {
+      if (cam) S.shot({ len: 1.5, min: 9, fov: 0.95, from: at.map((v, i) => (i === 1 ? v + 0.5 : v)), to: () => [t.x, t.y + 1.3, t.z], shake: 0.3 });
+      yield 1.1;
+      S.place('Mission failed', text);
+      S.retry();
+    })(),
+    true,
+  );
+}
+// a new part: they have all they had again
+function part(S, ph) {
+  S.ph = ph;
+  S.hold = 1;
+  S.backs = 0;
+}
+const NEAR = { door: 'At the door', stairs: 'On the stairs', third: 'Behind the wall', gun: 'Pinned on the stairs', open: 'Above and below', cross: 'In the open' };
 
 // ---- them ----
 function foe(S, x, f, z, yaw = 0, o = {}) {
@@ -336,7 +408,6 @@ function cupboard(S) {
     x = -15.2,
     y = 3 * FH,
     w = h.w(x, y, 2.15),
-    g = new Geo().at(0, 0, 0),
     q = { parts: [], n: 0 };
   // shut as long as they hold it
   q.col = S.stage.solid(...h.w(x, y, 1.68), 1.6, 2.5, 0.2, h.yaw);
@@ -355,12 +426,11 @@ function cupboard(S) {
     puff(S.stage, h, x, y + 1.3, 1.2, 0.25);
     S.snd.snap(...w);
   };
-  void g;
   return q;
 }
 
 // ---- the tank ----
-const TANK = [[46, 25.5], [30, 26], [21, 26.5], [15, 27]];
+const TANK = [[46, 25.5], [32, 26], [20, 27.5], [8, 30], [2, 33]];
 function tank(S, i = 0) {
   const h = S.h,
     P = TANK.slice(i).map(([x, z]) => {
@@ -434,10 +504,14 @@ export const BLOCK9 = {
     S.sky.start(DAY, LIGHT);
     S.snd.ambience({ birds: 0.25, wind: 0.5, muffle: 0.2 });
     S.houses = house(G.world);
+    const n = this.beats.findIndex((b) => b.id === id);
+    if (n > 2) m.guest = 1; // they have him
+    if (n > 1) m.cut = 1; // and the stairs are gone at the bottom
     const open = ['open', 'cross', 'cellar'].includes(id);
     S.h = open ? S.houses.torn : S.houses.shut;
     S.down = raise(S.stage, S.h);
     yard(S.stage, S.h);
+    S.cut = open ? null : lowest(S.stage, S.h, m.cut);
     const w = S.h.w(0, 0, 0);
     if (!G.world.block9) {
       G.world.block9 = 1;
@@ -449,10 +523,13 @@ export const BLOCK9 = {
     S.trend = 0;
     S.near = 0;
     S.backs = 0;
+    S.failing = null;
     S.ph = '';
     S.contact = S.fight = S.onBack = S.tank = S.tankHit = null;
     S.center = () => null;
     S.sq = new Squad(S);
+    // three can be lost, or fewer if there were not many to begin with
+    S.need = Math.max(2, SQUAD.filter((i) => S.mem.alive(i, 'blokk')).length - 3);
     S.go(wear(S), true);
   },
   tick(S, dt) {
@@ -462,11 +539,17 @@ export const BLOCK9 = {
       if (S.trail.length > 200) S.trail.shift();
     } else if (G.q.dead) S.trail.length = 0;
     press(S, dt);
+    // the last drone is gone. If the part is already won, there is one more to look with
+    if (G.left <= 0 && G.lost && !S.failing) {
+      if (!S.contact) G.left = 1;
+      else if (G.lost.t > 0.9) fail(S, 'empty');
+    }
     torches(S);
     // the lamp over the cellar door
     const l = S.h.w(LAMP[0], LAMP[1] - 0.15, LAMP[2] - 0.95);
     S.sky.glow.add(l[0], l[1] + (S.h.gy(LAMP[0], LAMP[2]) || 0), l[2], S.ph === 'cross' ? 0.9 : 0.5, [0.5, 1.1, 3.2], 0.2);
   },
+  rate: RATE,
   // what can be lost, for stake.js
   stake(S) {
     if (!S.sq || !S.ph || S.ph === 'end') return null;
@@ -477,25 +560,35 @@ export const BLOCK9 = {
       id: 'fourth',
       name: 'the fourth floor',
       cp: true,
-      drones: 8,
+      drones: 6,
       set: (S) => S.sq.put('fourth'),
       *run(S) {
         const h = S.h;
-        S.ph = 'door';
+        part(S, 'door');
         S.place('Block 9', 'Day thirteen, 07:20. Tarn.');
         S.snd.music('pulse');
-        S.launch = () => from(S, -9, 58, 15, -7.5, 8);
+        S.launch = () => from(S, -7.5, 58, 15, -6.8, 8);
         S.shut = cupboard(S);
         const door = { x: at(S, -15.2, 3, 1.9)[0], y: at(S, 0, 3, 0)[1], z: at(S, -15.2, 3, 1.9)[2] },
           aim = () => door;
-        const a = [foe(S, -11.4, 3, 0.7, 270, { at: aim }), foe(S, -12.2, 3, -1, 280, { at: aim }), foe(S, -10.4, 3, -0.4, 275, { at: aim })],
-          w = foe(S, 1.6, 3, 5.6, 0); // the one at the window in the next room
-        w.look = 10;
-        a[1].slow = 1;
+        const a = [foe(S, -11.4, 3, 0.7, 270, { at: aim }), foe(S, -12.2, 3, -1, 280, { at: aim }), foe(S, -6.2, 3, -4.6, 0)]; // the last one covers the way in, from the room across
+        foe(S, 1.6, 3, 5.6, 10); // and one at the window in the next room
         S.fight = (q) => (a.some((e) => e.alive) && (q.i === 0 || q.i === 3 || q.i === 8) ? a.find((e) => e.alive).m : null);
         S.contact = () => alive(S).filter((e) => e.close || a.includes(e)).length;
         S.mark(mark(S, a, 'At their door'), spot(S, -15.2, 3 * FH + 1.6, 8.3, 'Ours', { side: 1, own: 1 }));
-        S.goal('Get them away from the door');
+        // Two guns in the yard hold the whole front. The window beside the squad is the way in.
+        for (const [x, z, y] of [[-27, 17, 150], [27, 19, 210]]) {
+          const e = foe(S, x, 0, z, y, {});
+          e.yard = 1;
+          e.m.floor = undefined;
+          e.m.y = S.stage.h(e.m.x, e.m.z);
+          yardGun(S, e);
+        }
+        if (S.gaps) {
+          const w = at(S, -6.6, 3, 8);
+          S.gaps([{ id: 'window', x: w[0], y: w[1] + 1.71, z: w[2], yaw: h.yaw, w: 2, h: 1.82, kind: 'window' }], { deny: { from: S.foes.filter((e) => e.yard).map((e) => e.m), half: 26 }, line: 'bl.onlyway' });
+        }
+        S.goal('Hold them off the door');
         S.say('bl.blue');
         S.say('bl.beside');
         S.go(
@@ -513,21 +606,35 @@ export const BLOCK9 = {
         S.G.fx.blast(g[0], g[1] + 1.5, g[2], 0.6);
         S.say('bl.door');
         if (S.sq.has('myr')) S.go((function* () { yield [() => S.shut.n > 2, 40]; if (S.shut.n > 2) S.say('bl.cupboard', { old: 6 }); })());
-        yield () => !a.some((e) => e.alive);
-        // more of them, from the other end
-        const b = [];
-        for (let i = 0; i < few(S, 3); i++) {
-          const e = foe(S, 9 + i * 1.6, 3, i % 2 ? 0.8 : -0.7, 270, {});
-          b.push(e);
-          e.at = null;
-          walk(e, h, [[1, 3 * FH, i % 2 ? 0.8 : -0.8]], 2.6, 'sneak');
-          walk(e, h, [[-5.6 - i * 1.3, 3 * FH, i % 2 ? 0.7 : -0.7]], 3);
-          e.then(() => ((e.close = 1), (e.at = aim)));
-        }
-        S.mark(mark(S, b, 'In the corridor'), spot(S, -15.2, 3 * FH + 1.6, 8.3, 'Ours', { side: 1, own: 1 }));
-        S.fight = (q) => (q.i === 0 || q.i === 3 ? (b.find((e) => e.alive && e.close) || {}).m : null);
-        S.say('bl.more', { now: 1 });
-        yield () => !b.some((e) => e.alive);
+        yield 9.8;
+        // one with a charge for the door, and one in front of him. They come whether the others are dead or not
+        const b = [foe(S, 16, 3, -0.6, 270), foe(S, 19.4, 3, 0.4, 270)];
+        walk(b[0], h, [[-9.4, 3 * FH, -0.7]], 1.75, 'sneak');
+        b[0].then(() => ((b[0].close = 1), (b[0].at = aim)));
+        b[1].hold(new Geo().at(0, 0, 0).box(0, 0, 0, 0.5, 0.36, 0.3, '#6a5a2e').box(0, 0.2, 0, 0.14, 0.06, 0.32, '#b8332a'));
+        walk(b[1], h, [[-14.4, 3 * FH, 0.5]], 1.62, 'carry');
+        b[1].then((e) => {
+          const p = at(S, -15.2, 3, 1.4);
+          S.G.fx.blast(p[0], p[1] + 1, p[2], 1.8);
+          while (S.shut.n < S.shut.parts.length) S.shut.break();
+          e.m.gone = true;
+          fail(S, 'charge');
+        });
+        S.mark(mark(S, [b[1]], 'Charge'), mark(S, a, 'At their door'), spot(S, -15.2, 3 * FH + 1.6, 8.3, 'Ours', { side: 1, own: 1 }));
+        S.goal('Stop the charge before it reaches the door');
+        S.say('bl.charge', { now: 1 });
+        let went = 0;
+        yield () => {
+          const c = b[1];
+          if (!c.alive && !went && !c.m.gone) {
+            // what he carried goes with him
+            went = 1;
+            if (c.box) c.box.visible = false;
+            S.G.fx.blast(c.m.x, c.m.y + 0.6, c.m.z, 1.5);
+            for (const e of alive(S)) if (flat(e.m, c.m) < 8 && Math.abs(e.m.y - c.m.y) < 1) e.m.alive = false;
+          }
+          return !a.concat(b).some((e) => e.alive);
+        };
         S.contact = null;
         S.fight = null;
         S.marks = [];
@@ -536,6 +643,7 @@ export const BLOCK9 = {
         while (S.shut.n < S.shut.parts.length) S.shut.break();
         S.stage.drop(S.shut.col);
         S.sq.move('stairs', [[-15.2, 3 * FH, 2.6], [-15.2, 3 * FH, 0.4]], 3.8);
+        for (const e of S.foes) if (e.yard && e.alive) e.m.gone = true;
         yield 2.4;
       },
     },
@@ -543,34 +651,65 @@ export const BLOCK9 = {
       id: 'stairs',
       name: 'the stairwell',
       cp: true,
-      drones: 8,
+      drones: 5,
       set: (S) => S.sq.put('stairs'),
       *run(S) {
-        S.ph = 'stairs';
+        part(S, 'stairs');
         S.snd.music('tense');
         S.launch = () => from(S, 0, -56, 12, 0, -8);
         const l = [];
-        S.goal('Stop them on the stairs');
-        S.contact = () => alive(S).reduce((n, a) => n + (a.top ? 2.2 : a.m.floor > at(S, 0, 2, 0)[1] ? 1 : 0.35), 0);
+        S.goal('Bring down the lowest landing');
+        S.contact = () => alive(S).reduce((n, a) => n + (a.top ? 2.2 : a.m.floor > at(S, 0, 2, 0)[1] - 0.2 ? 1 : 0.3), 0);
         S.fight = (q) => (q.i % 3 ? null : (l.find((a) => a.alive && a.m.floor > at(S, 0, 2, 0)[1] + 1) || {}).m);
-        for (let i = 0; i < few(S, 5); i++) {
-          const a = foe(S, 2.4 - i * 0.5, 0, -1.2 + (i % 2) * 1.4, 0);
+        const climb = (i, f0) => {
+          const s = i % 2 ? 0.4 : -0.4,
+            a = foe(S, f0 ? 2.6 + s : 1 + s * 2, f0, f0 ? -1.4 : 0.4 + s, 0);
           l.push(a);
-          a.stop().wait(i * 1.1);
-          for (const f of [0, 1, 2]) {
-            walk(a, S.h, UP(f).map((p) => [p[0] + (i % 2 ? 0.35 : -0.35), p[1], p[2]]), 2.05);
-            if (f < 2) a.wait(rr(1.2, 2.4), 'aim');
+          a.stop().wait(f0 ? 1.5 + (i % 2) * 1.2 : (i % 2) * 1.3);
+          for (let f = f0; f < 3; f++) {
+            walk(a, S.h, UP(f).map((p) => [p[0] + s * 0.8, p[1], p[2]]), 2.0);
+            if (f < 2) a.wait(1.8, 'aim');
           }
           a.then(() => ((a.top = 1), (a.at = squadNear(S)(a)), (a.look = 270)));
-        }
-        S.mark(mark(S, l, 'On the stairs'));
+        };
+        // two of them are past it already. The others come two by two, for as long as there is a way up
+        climb(0, 1);
+        climb(1, 1);
+        climb(2, 0);
+        S.go(
+          (function* () {
+            for (let i = 3; !S.m.cut; i++) {
+              if (l.filter((a) => a.alive).length < 9) climb(i, 0);
+              yield i % 2 ? 6.6 : 0.1;
+            }
+          })(),
+        );
+        const c = at(S, 0, 0, -7);
+        S.stage.prop({
+          x: c[0],
+          y: c[1] + 2,
+          z: c[2],
+          r: 2.7,
+          hit() {
+            S.m.cut = 1;
+            S.note('cut');
+            S.cut();
+            S.snd.thunk(...c);
+            // whoever was on it goes down with it
+            for (const a of l) if (a.alive && a.m.floor < at(S, 0, 1, 0)[1] - 0.1) a.m.alive = false;
+            S.say('bl.cut', { now: 1 });
+            S.goal('Stop the ones who are already past it');
+            S.mark(mark(S, l, 'On the stairs'));
+          },
+        });
+        S.mark(spot(S, 0, 2, -7, 'Cracked landing'), mark(S, l, 'On the stairs'));
         sayEar(S, 'boots', { now: 1 });
         S.say('bl.back');
-        S.go((function* () { yield 9; if (l.filter((a) => a.alive).length > 2) S.say('bl.shaft', { old: 5 }); })());
+        S.say('bl.landing');
         // they stop on the stairs and look out when they hear it
         S.go(
           (function* () {
-            while (l.some((a) => a.alive)) {
+            while (!S.m.cut || l.some((a) => a.alive)) {
               for (const a of l) {
                 const q = S.G.q;
                 if (!a.alive || q.dead || a.top || Math.hypot(a.m.x - q.p[0], a.m.y - q.p[1], a.m.z - q.p[2]) > 16) continue;
@@ -586,7 +725,7 @@ export const BLOCK9 = {
             }
           })(),
         );
-        yield () => !l.some((a) => a.alive);
+        yield () => S.m.cut && !l.some((a) => a.alive);
         S.contact = S.fight = null;
         S.marks = [];
         S.goal('');
@@ -599,102 +738,126 @@ export const BLOCK9 = {
       id: 'third',
       name: 'the third floor',
       cp: true,
-      drones: 8,
+      drones: 5,
       set: (S) => S.sq.put('third'),
       *run(S) {
         const f = 2;
-        S.ph = 'listen';
+        part(S, 'third');
         S.snd.music('low');
-        S.launch = () => (S.ph === 'noise' ? from(S, 9, 58, 11, 8.7, 8) : S.G.sent % 2 ? from(S, -10, 58, 11, -9.6, 8) : from(S, -66, 0.5, 8.6, -20, 0));
-        const l = [];
-        for (const [x, z, y] of [[-7.4, 4.4, 200], [-9.6, 3.2, 330], [-11.6, 5, 20]]) l.push(foe(S, x, f, z, y, { torch: 1, lag: 1.0, spin: 2.2 }));
-        if (S.mem.d.facts.tarn === 1) l.push(foe(S, -8.6, f, 6.6, 0, { torch: 1 }));
-        S.say('bl.due', { gap: 0.8 });
-        S.say('bl.late', { gap: 1.1 });
-        S.say('bl.known', { gap: 1.9 });
-        S.say('bl.since', { gap: 1.3 });
-        yield [() => S.said() || l.some((a) => !a.alive), 22];
-        const at0 = S.G.q.p;
-        sayEar(S, 'quiet', { now: 1, gap: 0.8 });
-        S.snd.creak(...at(S, -7, f, 3), 0.8);
-        S.contact = () => 0.55 * l.filter((a) => a.alive).length;
-        S.mark(mark(S, l, 'Behind the wall'));
-        S.goal('Come in where they are not looking');
+        S.launch = () => from(S, -20, 58, 11, -13, 8);
+        const A = [],
+          e = [];
+        // said once. Whoever is back from the checkpoint has heard it
+        if (!S.tries) {
+          S.say('bl.due', { gap: 0.8 });
+          S.say('bl.late', { gap: 1.1 });
+          S.say('bl.known', { gap: 1.9 });
+          S.say('bl.since', { gap: 1.3 });
+        } else yield 1.2;
+        yield S.said;
+        // the man they came for sits on the floor of one of the rooms, with three of them round him. Two more in another room
+        for (const [x, z, y] of [[-6.6, 5.4, 200], [-10.6, 3.6, 30]]) A.push(foe(S, x, f, z, y, { torch: 1 }));
+        for (const [x, z, y] of [[6, 5.2, 180], [8.4, 3.4, 200], [11.4, 5.8, 215]]) e.push(foe(S, x, f, z, y, { torch: 1, lag: 0.7, spin: 2.6 }));
+        const w = at(S, 11.6, f, 2.7),
+          man = S.stage.man(w[0], w[2], { own: 1, yaw: turn(S.h, -0.6), id: 'kart' });
+        Object.assign(man.m, { y: w[1], floor: w[1], name: 'The mapmaker' });
+        man.rest = 'sit';
+        sayEar(S, 'quiet', { now: 1, gap: 0.5 });
+        S.say('bl.find');
+        S.goal('Find the man they came for. Look in through the windows');
+        S.mark(spot(S, 0, f * FH + 1.8, 8.3, 'Third floor'));
+        let out = 0;
+        S.contact = () => (S.free ? 0 : 0.5 + A.filter((a) => a.alive).length * (out ? 1.3 : 0.12));
+        S.free = 0;
+        // if somebody blows him up, that is the end of it
+        S.stage.moves.push(() => {
+          if (!man.m.alive && !S.failing) fail(S, 'man');
+          return S.free || !!S.failing;
+        });
+        // the two in the other room go out to look after a while, and then they have the squad from behind
         S.go(
           (function* () {
-            let was = 0,
-              n = 0;
-            while (l.some((a) => a.alive) && n < 3) {
-              const k = l.some((a) => a.alive && a.hears) ? 1 : 0;
-              if (k !== was && !S.G.q.dead && S.talk <= 0) {
-                if (k ? S.say(ear(S, 'heard'), { old: 1.5 }) : S.sq.has('lo') && S.say('bl.other', { old: 1.2 })) n++;
-                was = k;
-                yield 3;
-              }
-              yield 0.3;
+            yield 25;
+            if (S.free) return;
+            for (const [i, a] of A.entries()) {
+              if (!a.alive) continue;
+              a.stop();
+              walk(a, S.h, [[-6.6, f * FH, 2.6], [-6.6, f * FH, 0.4], [-5.2 - i * 1.6, f * FH, i ? 0.7 : -0.5]], 1.7, 'sneak');
+              a.then(() => ((a.at = squadNear(S)(a)), (a.look = 90)));
+            }
+            yield 4.5;
+            if (S.free) return;
+            out = 1;
+            if (A.some((a) => a.alive)) {
+              S.say('bl.behind', { now: 1 });
+              S.mark(...S.marks, mark(S, A, 'Behind the squad'));
             }
           })(),
         );
-        void at0;
-        yield () => !l.some((a) => a.alive);
-        // ---- the room across: together ----
-        S.contact = null;
-        S.marks = [];
-        S.goal('');
-        S.say('bl.good', { now: 1 });
-        S.sq.move('stack', [], 2.2);
-        S.ph = 'noise';
-        const e = [];
-        for (const [x, z, y] of [[6.2, 5.2, 180], [8.6, 4, 200], [11, 5.6, 210]]) e.push(foe(S, x, f, z, y, { torch: 1, lag: 0.7, spin: 2.6 }));
-        yield 2.5;
-        if (e.some((a) => a.alive)) S.say('bl.keep');
-        S.goal('Hang outside their window. Be heard');
-        S.mark(spot(S, 8.7, f * FH + 1.8, 9.5, 'Their window'));
-        S.contact = () => 0.45 * e.filter((a) => a.alive).length;
+        const c = at(S, 8.7, f, 7.5),
+          win = [[6.6, 7.9], [10.8, 7.9]].map(([x, z]) => S.h.w(x, f * FH + 1.7, z));
+        let look = 0;
+        yield () => {
+          const q = S.G.q;
+          if (q.dead || S.G.ops.launch.hold) return false;
+          const d = win.some((p) => Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) < 14) && S.G.threats.clear(man.m.x, man.m.y + 1, man.m.z);
+          look = d ? look + 1 / 60 : 0;
+          return look > 0.5;
+        };
+        S.note('found');
+        S.say('bl.him', { now: 1 });
+        S.say('bl.keep');
+        S.sq.move('stack', [], 2.6);
+        S.goal('Do not hit that room. Be heard outside his window');
+        S.marks = [spot(S, 8.7, f * FH + 1.8, 9.5, 'His window'), ...S.marks.slice(1)];
         let n = 0,
           told = 0;
-        const c = at(S, 8.7, f, 7.5);
-        S.turned = 0;
         yield () => {
           const q = S.G.q;
           if (!e.some((a) => a.alive)) return true;
-          if (q.dead) return false;
+          if (q.dead) return void (n = Math.max(0, n - 0.12 / 60)); // they keep looking that way for a while
           const d = Math.hypot(q.p[0] - c[0], q.p[1] - c[1] - 1.5, q.p[2] - c[2]),
-            on = e.filter((a) => a.alive && Math.cos(a.m.yaw - S.h.yaw) > 0.3).length;
-          if (d < 17 && on * 2 >= e.filter((a) => a.alive).length) n += 1 / 60;
-          else n = Math.max(0, n - 0.3 / 60);
-          S.turned = n;
-          if (n > 0.7 && !told) (told = 1), S.say('bl.turned', { now: 1 });
-          return n > 2.7;
+            on = e.every((a) => !a.alive || Math.cos(a.m.yaw - S.h.yaw) > 0.2);
+          n = d < 20 && on ? n + 1 / 60 : Math.max(0, n - 0.12 / 60);
+          if (n > 0.6 && !told) (told = 1), S.say('bl.turned', { now: 1 });
+          return n > 2.4 && S.sq.still;
         };
+        S.free = 1;
+        S.contact = null;
         S.marks = [];
-        if (e.some((a) => a.alive)) {
-          S.note('together');
-          S.m.together = 1;
-          S.say('bl.now', { now: 1 });
-          S.contact = null;
-          yield 0.35;
-          // through the door, and it is over in a second and a half
-          const go = S.sq.fit.filter((q) => ['eik', 'myr', 'rim', 'tinde', 'vik'].includes(q.id)).slice(0, 3);
-          go.forEach((q, i) => {
-            q.a.stop();
-            walk(q.a, S.h, [[6.6, f * FH, 1.2], [6.4 + i * 0.9, f * FH, 2.6 + (i % 2) * 0.5]], 5);
-          });
-          S.fight = () => (e.find((a) => a.alive) || {}).m;
-          yield 0.7;
-          for (const a of e.filter((a) => a.alive)) {
-            yield 0.38;
-            const s = go[0] ? go[0].a.m : S.sq.men[0].a.m;
-            for (let i = 0; i < 3; i++) S.stage.shot(s.x, s.y + 1.4, s.z, a.m.x + rr(-0.3, 0.3), a.m.y + rr(0.8, 1.4), a.m.z + rr(-0.3, 0.3), 1);
-            S.stage.flash(s.x, s.y + 1.4, s.z, 0.5);
-            a.m.alive = false;
-            a.m.by = 'own';
-            S.note('ours');
-          }
-          S.fight = null;
-          yield 0.5;
-          S.say('bl.together');
-        } else S.say('bl.alone', { now: 1 });
+        S.goal('');
+        S.note('together');
+        S.m.together = 1;
+        S.say('bl.now', { now: 1 });
+        yield 0.35;
+        // through the door, and it is over in a second and a half
+        const go = S.sq.fit.filter((q) => ['eik', 'myr', 'rim', 'tinde', 'vik'].includes(q.id)).slice(0, 3);
+        go.forEach((q, i) => {
+          q.a.stop();
+          walk(q.a, S.h, [[6.6, f * FH, 1.2], [6.4 + i * 0.9, f * FH, 2.6 + (i % 2) * 0.5]], 5);
+        });
+        S.fight = () => (e.find((a) => a.alive) || {}).m;
+        yield 0.7;
+        for (const a of e.filter((a) => a.alive)) {
+          yield 0.38;
+          const s = go[0] ? go[0].a.m : S.sq.men[0].a.m;
+          for (let i = 0; i < 3; i++) S.stage.shot(s.x, s.y + 1.4, s.z, a.m.x + rr(-0.3, 0.3), a.m.y + rr(0.8, 1.4), a.m.z + rr(-0.3, 0.3), 1);
+          S.stage.flash(s.x, s.y + 1.4, s.z, 0.5);
+          a.m.alive = false;
+          a.m.by = 'own';
+          S.note('ours');
+        }
+        for (const a of A) if (a.alive) (a.m.alive = false), (a.m.by = 'own');
+        S.fight = null;
+        yield 0.5;
+        S.say('bl.together');
+        S.say('bl.cellar');
+        // and he comes along
+        S.m.guest = 1;
+        S.sq.q.kart = { id: 'kart', i: 9, state: 'ok', guest: 1, a: man, yaw: 0 };
+        man.rest = 'idle';
+        S.sq.guard(S.sq.q.kart);
+        man.stop();
         S.goal('');
         S.contact = null;
         yield 1.4;
@@ -707,48 +870,85 @@ export const BLOCK9 = {
       id: 'gun',
       name: 'the gun',
       cp: true,
-      drones: 8,
+      drones: 6,
       set: (S) => S.sq.put('land'),
       *run(S) {
         const f = 1,
           h = S.h;
-        S.ph = 'gun';
+        part(S, 'gun');
         S.snd.music('pulse');
         S.launch = () => (S.G.sent % 3 === 2 ? from(S, 66, 0.5, 5.4, 20, 0) : from(S, 17, 58, 8.5, 15.4, 8));
         // sandbags across the corridor, and the gun behind them
         const g = new Geo().at(0, 0, 0);
         for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) g.box((i - 1.5) * 0.52 + (r % 2) * 0.12, 0.15 + r * 0.26, 0, 0.5, 0.25, 0.34, ['#8a7d5e', '#7d7152', '#93866a'][(i + r) % 3]);
         S.stage.mesh(g, [...at(S, 15.4, f, 0), h.yaw + Math.PI / 2]);
+        const tube = S.stage.mesh(new Geo().at(0, 0, 0).cyl(-0.1, 0, 0, 0.045, 1.3, '#23231f', 8, 'x').box(0.35, 0, 0, 0.5, 0.16, 0.12, '#2b2b26').box(0.3, -0.16, 0.2, 0.2, 0.2, 0.24, '#4a5136'), [...h.w(15.5, FH + 1.02, 0), h.yaw]);
         S.stage.solid(...at(S, 15.4, f, 0), 2.1, 0.85, 0.4, h.yaw + Math.PI / 2);
-        const n = foe(S, 16.6, f, 0, 270, { lag: 1.5, spin: 1.5 }),
-          k = [n, foe(S, 18.4, f, 0.9, 80, { lag: 1.3 })];
-        n.idle = null;
-        const own = sentryGun(S, n);
-        n.idle = own;
-        S.contact = () => (n.alive ? 1.7 : 0.6 * alive(S).length);
-        S.mark(mark(S, [n], 'Machine gun'));
-        S.goal('Take the gun from behind');
+        // one in the room at the back, one at the front window, and whoever has the gun
+        const k = [foe(S, 20.4, f, -4.6, 60, { lag: 1.3 }), foe(S, 18.8, f, 5, 340, { lag: 0.8 })],
+          gun = { on: null, out: 0 };
+        const man = (a) => {
+          gun.on = a;
+          a.gun = 1;
+          Object.assign(a, { lag: 1.5, spin: 1.5 });
+          a.idle = sentryGun(S, a);
+        };
+        man(foe(S, 16.7, f, 0, 270));
+        // The gun itself can be broken: that takes a hit right beside it. If only the man is gone, another one takes over.
+        const w = at(S, 15.4, f, 0);
+        S.stage.prop({
+          x: w[0],
+          y: w[1] + 0.9,
+          z: w[2],
+          r: 2.1,
+          hit() {
+            gun.out = 1;
+            tube.visible = false;
+            S.note('gun');
+            puff(S.stage, h, 15.4, FH + 1, 0, 0.8);
+            S.say('bl.gunout', { now: 1 });
+          },
+        });
+        S.go(
+          (function* () {
+            for (const [x, z] of [[19.4, -4], [15.2, 5], [19.4, -4]]) {
+              yield () => gun.out || !gun.on.alive;
+              yield 4.6;
+              if (gun.out) return;
+              const a = foe(S, x, f, z, 270);
+              k.push(a);
+              walk(a, h, [[x, FH, z > 0 ? 0.8 : -0.8], [17, FH, 0]], 2.6);
+              a.then(() => !gun.out && man(a));
+              gun.on = a;
+              if (x === 19.4) S.say('bl.gunnext', { old: 3 });
+            }
+          })(),
+        );
+        S.contact = () => (gun.out ? 0 : gun.on.gun && gun.on.alive ? 1.7 : 0.4) + (S.sq.men.some((q) => q.a.q.length) && !gun.out && gun.on.gun && gun.on.alive ? 3 : 0);
+        S.mark(() => (gun.out ? null : spot(S, 15.4, f * FH + 1.4, 0, 'Machine gun')));
+        S.goal('Silence the gun');
         S.say('bl.gun', { now: 1 });
         yield 1.4;
         S.say('bl.gable');
         if (S.sq.has('myr')) S.say('bl.cross', { old: 9 });
-        if (S.sq.has('rim') && S.sq.has('tinde')) S.go((function* () { yield 9; if (n.alive && S.said()) S.say('bl.debt', { gap: 0.2 }), S.say('bl.debt2'); })());
-        S.go((function* () { yield 17; if (n.alive) S.say('bl.gable2', { old: 5 }); })());
-        yield () => !n.alive;
-        S.mark(mark(S, k, ''));
+        if (S.sq.has('rim') && S.sq.has('tinde')) S.go((function* () { yield 9; if (!gun.out && S.said()) S.say('bl.debt', { gap: 0.2 }), S.say('bl.debt2'); })());
+        S.go((function* () { yield 13; if (!gun.out) S.say('bl.gable2', { old: 5 }); })());
+        // They wait for it to be quiet, and go one at a time. If somebody mans it again they are caught in the corridor.
+        yield () => gun.out || !gun.on.alive;
+        S.say('bl.across', { now: 1 });
+        S.goal(gun.out ? '' : 'Keep the gun silent while they cross');
+        S.sq.move('hall', [...DOWN(2), [2.1, f * FH, 0.2], [2.1, f * FH, 2.6]], 3.5, 1.1);
+        yield () => S.sq.still;
         S.contact = null;
         S.goal('');
-        S.say('bl.across', { now: 1 });
-        S.sq.move('hall', [...DOWN(2), [2.1, f * FH, 0.2], [2.1, f * FH, 2.6]], 3.5);
-        yield 5.5;
         S.marks = [];
+        yield 1.5;
       },
     },
     {
-      id: 'wall',
+      id: 'wall', // nothing can go wrong here, so the next checkpoint is when the front has come down
       name: 'the yard',
-      cp: true,
-      drones: 8,
+      drones: 6,
       set: (S) => S.sq.put('hall'),
       *run(S) {
         S.ph = 'wall';
@@ -790,53 +990,78 @@ export const BLOCK9 = {
       id: 'open',
       name: 'the open house',
       cp: true,
-      drones: 8,
+      drones: 7,
       set: (S) => {
         S.sq.put('hall');
         tank(S, 1);
       },
       *run(S) {
-        S.ph = 'open';
+        part(S, 'open');
         S.snd.music('rise');
         S.launch = () => from(S, 4, 54, 9, 3, 8, 12);
         if (!S.tank) tank(S, 1);
         const up = [],
           dn = [];
+        for (const q of S.sq.men) q.a.m.dug = 0.6; // flat on the floor
         if (!S.held9) {
           for (const [x, z, y] of [[-2.4, 4.6, 0], [3.2, 3.2, 10], [8.4, 4.2, 350]]) up.push(foe(S, x, 2, z, y, { lag: 0.8 }));
-          for (const [x, z, y] of [[-3, 3.6, 0], [1.6, 3, 0], [6.6, 3.4, 340], [9.6, 2.6, 300]].slice(0, few(S, 4))) dn.push(foe(S, x, 0, z, y, { lag: 0.8 }));
+          for (const [x, z, y] of [[-3, 3.6, 0], [1.6, 3, 0], [6.6, 3.4, 340], [9.6, 2.6, 300]]) dn.push(foe(S, x, 0, z, y, { lag: 0.8 }));
         } else for (const a of alive(S)) (a.f === 2 ? up : dn).push(a);
         S.held9 = null;
         sayEar(S, 'above', { now: 1 });
         S.say('bl.stairs');
-        S.goal('Clear the floor above and the floor below');
+        S.goal('Everybody can see everybody');
         S.mark(mark(S, up, 'Above them'), () => {
           const m = mark(S, dn, 'Below them')();
           return m && { ...m, side: 1 };
         });
         yield 1.2;
-        // they collect themselves, and then they start
-        for (const a of [...up, ...dn]) (a.at = squadNear(S)(a)), (a.wide = 1.6);
-        S.contact = () => 0.62 * up.concat(dn).filter((a) => a.alive).length;
+        // they collect themselves, and then they start on whoever is out on the rubble
+        const all = [...up, ...dn],
+          bare = () => S.sq.men.filter((q) => q.out === 1);
+        for (const a of all) (a.at = () => (bare()[0] ? bare()[0].a.m : squadNear(S)(a)())), (a.wide = 1.2);
+        // those who hear the drone turn to it, and leave the squad alone for as long as it is there
+        S.contact = () => all.filter((a) => a.alive && !a.hears).length * (bare().length ? 0.75 : 0.25);
         S.fight = (q) => (q.i % 2 ? null : (alive(S)[(q.i >> 1) % Math.max(1, alive(S).length)] || {}).m);
-        yield () => !up.concat(dn).some((a) => a.alive);
+        S.go(
+          (function* () {
+            yield 15;
+            // two more come out on the floor above those
+            for (const [x, z, y] of [[-2.2, 4.4, 0], [8, 4.4, 0]]) {
+              const a = foe(S, x, 3, z - 2.6, y, { lag: 0.8, at: all[0].at, wide: 1.2 });
+              walk(a, S.h, [[x, 3 * FH, z]], 1.6, 'sneak');
+              all.push(a);
+              up.push(a);
+            }
+            S.say('bl.top', { now: 1 });
+          })(),
+        );
+        yield 2.6;
+        // one after the other down the rubble, those who limp last
+        S.say('bl.climb');
+        S.goal('Cover them down the rubble');
+        const l = S.sq.men.sort((a, b) => b.a.slow - a.a.slow || a.i - b.i);
+        for (const q of l) {
+          if (!q.a.alive) continue;
+          down(S, q);
+          yield 3.1;
+        }
+        yield [() => S.sq.men.every((q) => q.out === 2), 14];
         S.contact = S.fight = null;
         S.marks = [];
         S.goal('');
-        S.say('bl.climb', { now: 1 });
-        yard2(S);
-        yield 4.2;
+        yield 1.6;
       },
     },
     {
       id: 'cross',
       name: 'the crossing',
       cp: true,
-      drones: 9,
+      drones: 5,
       set: (S) => {
         S.sq.put('hall');
         tank(S, 1);
-        yard2(S, true);
+        for (const q of S.sq.men) down(S, q, true);
       },
       *run(S) {
         yield* crossing(S);
@@ -883,11 +1108,11 @@ export const BLOCK9 = {
     for (const id in D.lost) if (D.lost[id] === 'blokk') delete D.lost[id];
     for (const id in S.m.lost) D.lost[id] = 'blokk';
     D.facts.tank = S.m.tank ? 1 : 0;
-    D.facts.block9 = S.sq ? S.sq.men.length : 0;
+    D.facts.block9 = S.sq ? S.sq.men.filter((q) => !q.guest).length : 0;
   },
   report(S) {
     const n = Object.keys(S.m.lost).length,
-      k = S.sq.men.length;
+      k = S.sq.men.filter((q) => !q.guest).length;
     return {
       text: n ? `The front of the block is lying in the yard. ${k === 1 ? 'One' : word(k)[0].toUpperCase() + word(k).slice(1)} of them made it to the cellar.` : 'The front of the block is lying in the yard, and all of them are in the cellar on the other side.',
       top: [
@@ -949,6 +1174,26 @@ function sentryGun(S, a) {
     }
   };
 }
+// Covers the front of the house from the side of the yard. Straight in towards the window he has the bus and the trees in the way.
+function yardGun(S, a) {
+  const m = a.m,
+    G = S.G;
+  let t = 0,
+    see = false;
+  a.idle = (dt, drone) => {
+    m.pose = m.s = 'kneel';
+    if (!drone.active) return;
+    const p = drone.p,
+      d = Math.hypot(p[0] - m.x, p[1] - m.y - 1.2, p[2] - m.z),
+      l = S.h.w(-6.6, 0, 0),
+      c = Math.cos(S.h.yaw),
+      s = Math.sin(S.h.yaw),
+      off = Math.abs((p[0] - l[0]) * c - (p[2] - l[2]) * s);
+    if ((t -= dt) < 0) (t = 0.15), (see = d < 75 && off > 6.5 && G.threats.clear(m.x, m.y + 1.2, m.z));
+    m.yaw += clamp(wrap(Math.atan2(p[0] - m.x, p[2] - m.z) - m.yaw), -2 * dt, 2 * dt);
+    if (d < 75 && off > 6.5) m.burst += G.threats.engage(m, 'mg', m.x + Math.sin(m.yaw), m.y + 1.15, m.z + Math.cos(m.yaw), see, dt) || 0;
+  };
+}
 // splinters and dust in the corridor as long as somebody shoots
 function* wear(S) {
   for (;;) {
@@ -978,7 +1223,7 @@ function* collapse(S, v) {
   for (let i = 0; i < 26; i++) puff(S.stage, S.h, rr(-10, 15), rr(0, 13), rr(7, 9.5), 1.1);
   // those who stand on the floors above and below
   for (const [x, z, y] of [[-2.4, 4.6, 0], [3.2, 3.2, 10], [8.4, 4.2, 350]]) foe(S, x, 2, z, y, { lag: 0.8 });
-  for (const [x, z, y] of [[-3, 3.6, 0], [1.6, 3, 0], [6.6, 3.4, 340], [9.6, 2.6, 300]].slice(0, few(S, 4))) foe(S, x, 0, z, y, { lag: 0.8 });
+  for (const [x, z, y] of [[-3, 3.6, 0], [1.6, 3, 0], [6.6, 3.4, 340], [9.6, 2.6, 300]]) foe(S, x, 0, z, y, { lag: 0.8 });
   S.held9 = 1;
   // everybody stands still and looks out
   for (const a of S.foes) a.stop().pose('kneel', 0.9).pose('idle', 5.2);
@@ -1013,28 +1258,29 @@ const place = (k, i) => {
   const c = COVER[k];
   return [c.at[0] + (((i * 7) % 9) / 4 - 1) * c.s[0], c.at[1] + (i / 4 - 1) * c.s[1]];
 };
-// down the rubble to the first cover. now: they are already there
-function yard2(S, now) {
-  S.sq.men.forEach((q, n) => {
-    const p = place(0, q.i),
-      a = q.a.stop();
-    if (now) {
-      const w = S.h.w(p[0], 0, p[1]);
-      Object.assign(a.m, { x: w[0], z: w[2], floor: undefined, y: S.stage.h(w[0], w[2]) });
-    } else {
-      a.wait(n * 0.4, 'aim');
-      walk(a, S.h, [[1.2, FH, 5], [1.4, FH + 0.2, 8.2], [0.6, 2.3, 11.6], [-1.5, null, 15], [-6.5, null, 14.6], [p[0], null, p[1]]], 3.9);
-    }
-    q.yaw = Math.PI / 3;
-    q.a.idle = () => (a.m.pose = a.m.s = q.i % 3 ? 'kneel' : 'prone');
-    a.m.dug = 0.7;
-  });
+// down the rubble to the first cover. now: he is already there
+function down(S, q, now) {
+  const p = place(0, q.i),
+    a = q.a.stop();
+  q.out = 1;
+  a.m.dug = 0.6;
+  if (now) {
+    const w = S.h.w(p[0], 0, p[1]);
+    Object.assign(a.m, { x: w[0], z: w[2], floor: undefined, y: S.stage.h(w[0], w[2]) });
+    q.out = 2;
+  } else {
+    walk(a, S.h, [[1.2, FH, 5], [1.4, FH + 0.2, 8.2], [0.6, 2.3, 11.6], [-1.5, null, 15], [-6.5, null, 14.6], [p[0], null, p[1]]], 3.6);
+    a.then(() => (q.out = 2));
+  }
+  q.yaw = Math.PI / 3;
+  a.idle = () => (a.m.pose = a.m.s = q.i % 3 ? 'kneel' : 'prone');
 }
+const CREEP = 0.95; // metres per second. This is the time they have
 function* crossing(S) {
   const sq = S.sq,
     h = S.h,
     G = S.G;
-  S.ph = 'cross';
+  part(S, 'cross');
   S.snd.music('rise');
   const T = { v: S.tank, D: S.tank.driver },
     v = T.v;
@@ -1049,7 +1295,7 @@ function* crossing(S) {
   // its own people walk behind it
   const f = [];
   const R0 = () => v.driver && v.alive;
-  for (let i = 0; i < few(S, 4); i++) {
+  for (let i = 0; i < 4; i++) {
     const a = S.stage.man(v.x, v.z, {});
     S.foes.push(a);
     f.push(a);
@@ -1070,17 +1316,18 @@ function* crossing(S) {
       stand(dt, dr);
     };
   }
-  S.goal('Get behind the tank, or keep its eyes on you');
+  S.goal('Get behind the tank before it is round the shed');
   S.mark({ u: v, label: 'Tank', up: 3.4 }, spot(S, LAMP[0], 3.6, LAMP[2], 'Cellar', { side: 1, own: 1 }));
   S.say('bl.lamp', { now: 1 });
   S.say('bl.cage');
   S.say('bl.eyes');
-  T.D.want = 1.3;
+  T.D.want = CREEP;
+  S.warned = 0;
   let run = 0, // seconds left of a run
     load = 7, // until it can fire again
     sit = 0,
     told = 0;
-  const hp = COVER.map((c) => c.hp + (S.tries > 1 ? 1 : 0));
+  const hp = COVER.map((c) => c.hp);
   S.contact = () => {
     const n = v.alive ? (v.eyes === 'you' || v.off > 0.5 ? 0 : run > 0 ? 5 : 1.1) : 0;
     return n + (v.alive ? 0 : f.filter((a) => a.alive).length * 0.8);
@@ -1100,7 +1347,12 @@ function* crossing(S) {
   let first = true;
   while (S.k < 4) {
     yield 0.1;
-    if (S.again) continue;
+    if (S.again || S.failing) continue;
+    // round the shed, and there is nothing between it and them
+    if (v.alive && T.D.done) {
+      fail(S, 'cross');
+      continue;
+    }
     if (S.tankHit) {
       const z = S.tankHit;
       S.tankHit = null;
@@ -1114,6 +1366,7 @@ function* crossing(S) {
       S.goal('Cover them the last stretch');
       load = 1e9;
     }
+    if (v.alive && !G.q.dead && T.D.at > T.D.len * 0.6 && !S.warned) (S.warned = 1), S.say('bl.round', { now: 1 });
     run -= 0.1;
     load -= 0.1;
     if (sq.men.some((q) => q.a.q.length)) continue;
@@ -1136,9 +1389,10 @@ function* crossing(S) {
       if (hp[S.k] === 1) S.say('bl.shot', { old: 2 });
       for (const q of sq.men) q.a.T.down = 1;
       // it takes a while to load, so that is a chance too
-      if (sit > 5) yield 0.7, go();
+      if (sit > 5 && S.k < 3) yield 0.7, go();
       continue;
     }
+    if (S.k === 3 && v.alive) continue; // the last stretch is open ground
     if (first ? sit > 3.2 && (you || !v.alive || sit > 13) : sit > 1.6 && (you || !v.alive)) (first = false), go();
   }
   yield [() => sq.men.every((q) => !q.a.q.length), 9];
