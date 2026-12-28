@@ -2,7 +2,7 @@
 
 This is the script and the direction. The code is in `src/campaign.js` (the framework) and `src/story/` (the missions). Everything that is said over the radio is in `src/lines.js`. How to make a new mission: the comment at the top of `src/campaign.js` explains the building blocks, and `src/story/tur.js` is a complete example.
 
-Missions 1 and 2 are described here the way they play in the game. Missions 3 to 5 are not made yet: what is written about them is the plan. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
+Missions 1, 2 and 5 are described here the way they play in the game. For the others that are not made yet, what is written is the plan. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
 
 ## What the player should be left with
 You are the pilot, call sign **Magpie**. You never meet the people you help, you hear them and see them from above. The squad is nine. The squad leader has promised that all nine will get home. After every mission you know how many they are.
@@ -116,3 +116,40 @@ If you do not point in time, Odell does it for you.
 If it goes badly: Joss is taken, and from then on Odell has to listen in his place, and she is worse at telling where the sounds are. If too many get in, the squad pulls back to the second position, and the assault is met from there. If they hold it, they go back and take the trench in the morning. If that one falls too, you are back at the checkpoint. The same happens if the last tank gets all the way through.
 
 Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and whoever is standing where the pressure is greatest. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
+
+## 5. The Bridge
+
+Day thirteen, storm. Five to six minutes. Low cloud, hard wind across the valley, rain on the lens. The river has gone over its banks and stands brown between the piers.
+
+### First draft, and what was wrong with it
+Hit the first vehicle, hit the last one, hit three crosses on the bridge, watch it fall.
+
+Criticism, as a picky player:
+- *It is a shooting gallery.* They stand in a row on a deck, and I pick them off. **New:** they do not stand. They drive, and every one that gets over is counted out loud. The first hit is a race against the far bank, and the second against somebody who has understood and is backing out.
+- *The bridge is scenery.* **New:** it is my cover. Their guns cannot shoot down through the deck. Low over the water I am safe, over the parapet I am not. And the wind stops under the arches, so that is where I line up.
+- *The wind is just annoying.* **New:** it comes in gusts, and it tells me first. The rain leans over and the sound rises a second before it takes me. Between two gusts there is room for one good run.
+- *Then the plan works, and I wait for the next cross.* **New:** the plan works, and then it does not. A tank puts its nose against the wreck I am proud of and pushes it over the edge. It is a long way down. Everything I stopped starts to roll again.
+- *Why do I know where the bridge is weak?* **New:** because Odell measured it nine years ago, and painted three white rings on it so that nobody would forget. They are still there. She does not say how she knows her way around here. Bram says it.
+- *Three hits and a film.* **New:** each hit changes the bridge. The deck sags, and I see it in the headlights. An arch goes, and the way I flew in is gone. They slow down, stop, and start again. The film is the last step of something I have watched all the way.
+- *The big drone is the same drone with a bigger number.* **New:** Bram has saved four. They are heavy, they answer late, and it takes him time to get one ready. In the meantime I have the small ones, and the column must not get over.
+- *What would I tell a friend?* That one truck was left hanging on the edge with its lights on, and that nobody said anything until it let go.
+
+### Beat by beat
+| Time | Beat | You see | You hear | You do | Feeling |
+|---|---|---|---|---|---|
+| 0:00 | **The first one** (checkpoint) | Rain on the glass. Brown water close below. Then the sky lights up, and there is a bridge in front of you with a row of headlights on it | Rain, wind. Thunder two seconds late. Odell: there's your bridge. And there's all of them | Get up there and stop the one in front | They are already on their way |
+| 0:10 | | The first carrier rolls towards the far bank. The rain leans over, and then the wind takes hold | Odell: once they're over, they're in the trees, and I can't count them anymore | Come up between the arches, over the parapet, down on the first one | A race |
+| 0:35 | **The last one** (checkpoint) | It burns across the whole width of the deck. The ones behind close up, bumper to bumper | Hollis: now they can only go back. Odell: the last one has worked that out | From the other side, before he has backed out | The trap closes |
+| 1:10 | **The banks** (checkpoint) | They stand still. Men jump down and lie behind the parapet. A machine gun on the south bank, a missile on the north | Bram: I've been saving something. Four of them. They're heavy and they're slow. Hollis: then clear the way for them | The gun and the missile, with the piers as cover | The plan works |
+| 1:50 | | A tank puts its nose against the wreck. The parapet gives. It tips, hangs, and falls twenty meters into the river, with its lights on | Steel against stone. Odell: no. No, no. Then: they're moving | Nothing you do stops it now | **Turning point** |
+| 2:05 | **The rings** (checkpoint) | Three white rings under the bridge, painted long ago. The column rolls above your head | Hollis: can you take the bridge itself? Odell: three places. I painted them myself. Bram: first one's ready | The heavy one. Slow, in under the arch, between two gusts | It is about the bridge now |
+| 2:40 | | The first ring: a side of the pier slides into the river, and the deck sinks a meter. The headlights tilt. They stop. They go on, slower | Stone. Odell: it moved. Everybody saw that. They're still coming | Small ones to hold the first one back, heavy ones for the rings | The bridge answers |
+| 3:20 | | The second ring: an arch comes down and closes the opening you used | Bram: next one's up. Mind the left motor | Another way in | Nothing stays the same |
+| 4:00 | **The fall** | The third. For a second nothing happens. Then the middle goes, and it takes the next one with it, and the next. Trucks slide backwards with their lights on. Towers of water, one after the other. Lightning, and you see all of it at once | A sound from underneath. Then all the others | Watch | **The peak** |
+| 4:15 | | One truck is left on the edge, half of it over nothing. It rocks. Its lights shine down in the rain | Rain. Nobody says anything. Then it lets go | | |
+| 4:30 | **The house** (checkpoint) | It eases. A strip of light under the cloud in the west. A white house on the hill behind what is left | Hollis: how many got over? Odell: two. Bram: that house up there, Odell. The white one. Odell: yes. Bram: isn't that yours? Odell: the light's still on. | Fly quietly | It lands |
+| 5:00 | | | Hollis: two is what we meet tomorrow, then. Odell: tomorrow they'll come on foot. All of them | | Onwards |
+
+If it goes badly: every vehicle that gets over or backs out is counted, on the screen and by Odell, and those that are carriers stop on the south bank and shoot from there. Six, and there is nothing left to stop: back to the checkpoint. A ring takes less than a perfect hit: a heavy one a few meters off does half the work, and an ordinary one does a little. If Bram's hand was hurt on day eleven he has three big ones instead of four, and needs longer for each. If they are used up, he straps two small ones together. That takes time as well, and the column does not wait.
+
+What is used from before: how many vehicles were missing after Colver (the column is nine to twelve), Bram's hand, and who is alive. What is passed on: how many got over (`facts.over`), for The Front Line.
