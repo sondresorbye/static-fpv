@@ -23,6 +23,7 @@ const R = Math.random,
 const HIT = 0.17, // a round closer than this plus the drone's own radius goes through it
   LOOK = 0.4, // s ahead, for judging whether the drone keeps its course
   ORANGE = [3.4, 0.95, 0.16],
+  HOT = [2.1, 0.36, 0.02], // the wall of fire around a gap: red enough to be seen against a white sky
   MOTORS = ['rr', 'fr', 'rl', 'fl']; // rear right, front right ... the lines dmg.rr and so on
 
 // the machine-gun nest is a vehicle that stands still: sandbags, and a gun with a limited arc
@@ -417,36 +418,48 @@ export class Threats {
       u = q.v.map((c) => c / sp),
       never = this.L.never,
       n = Math.ceil((this.L.hp + 1) / 2); // two hits, whatever the setting
+    const G = this.G,
+      cp = G.cam.position,
+      up = p[1] - G.world.height(p[0], p[2]);
     for (const g of guns) {
-      const s = (g.s = g.s && g.s.down === down ? g.s : { down, aim: true, who: g.who, warn: !down, hurt: n, hit: 0, i: 0 });
+      const s = (g.s = g.s && g.s.down === down ? g.s : { down, aim: true, who: g.who, warn: !down, hurt: n, hit: 0, i: 0, t: 0 });
+      s.t += dt;
       g.gap -= dt;
       while (g.gap <= 0) {
-        g.gap += down ? 0.03 : 0.07;
+        g.gap += down ? 0.02 : 0.03;
         const d = Math.hypot(p[0] - g.x, p[1] - g.y, p[2] - g.z) || 1,
-          t = d / V,
+          i = s.i++,
           aim = [0, 0, 0];
-        if (down) {
-          // every other round is for him, the rest fill the air around him, so that he sees what he flew into
-          const e = never || s.i % 2 ? 2.6 + d * 0.004 : 0.22 + d * 0.0022;
+        // Two rounds for him in every five, and only after a moment: first he sees it close around him, then it hits.
+        // The rest are slow, heavy tracers that fill the air around him and tear up the ground in front.
+        const hit = down && s.t > 0.2 && i % 5 < 2,
+          v = hit ? V : 175,
+          t = d / v;
+        if (hit) {
+          const e = never ? 2.6 : 0.22 + d * 0.0022;
           for (let i = 0; i < 3; i++) {
             const a = clamp((q.v[i] - o.v[i]) / s0, -60, 60);
             aim[i] = p[i] + q.v[i] * t + 0.5 * a * t * t + gauss() * e;
           }
           if (never && Math.hypot(...aim.map((c, i) => c - p[i] - q.v[i] * t)) < 1.5) aim[1] += 3;
         } else {
-          // ahead of him, far enough that he sees it cross, at the height he flies
-          const a = Math.max(7, sp * 0.45) + rr(0, 5);
+          // a row from side to side across his way (the warning), or all around where he is going
+          // those for the ground land so far ahead that the camera sees it
+          const dirt = up < 30 && i % 3 > 0,
+            a = down ? (dirt ? up * 1.7 + rr(3, 24) : rr(2, 16)) : Math.max(8, sp * 0.45, dirt ? up * 2 + 3 : 0) + rr(0, 2),
+            w = down ? rr(1.6, dirt ? 12 : 6) * (R() < 0.5 ? -1 : 1) : ((i * 3) % 8) * 2.2 - 7.7,
+            h = Math.hypot(u[0], u[2]) || 1;
           for (let i = 0; i < 3; i++) aim[i] = p[i] + q.v[i] * t + u[i] * a;
-          aim[1] += rr(-0.9, 1.1);
-          // a gun straight ahead fires past him, not through him
-          const k = ((s.i % 2) * 2 - 1) * 2.4;
-          aim[0] += u[2] * k;
-          aim[2] -= u[0] * k;
+          aim[0] -= (u[2] / h) * w;
+          aim[2] += (u[0] / h) * w;
+          aim[1] += down ? rr(-1.5, 2.5) : rr(-0.8, 0.8);
+          if (dirt) aim[1] = G.world.height(aim[0], aim[2]); // into the ground there
         }
-        s.i++;
-        this.bullet(g.x, g.y, g.z, aim, V, 0.042, s, true);
-        this.fx.flash(g.x, g.y, g.z, 1.3);
-        if (s.i % 2) this.G.units.shots.push([g.x, g.y, g.z]); // it is one roar, not a hundred shots
+        this.bullet(g.x, g.y, g.z, aim, v, 0.055, s, true, true);
+        if (i % 2) {
+          this.fx.flash(g.x, g.y, g.z, rr(2, 3.2));
+          this.snd.gun((clamp((g.x - cp.x) * this.right[0] + (g.z - cp.z) * this.right[2], -d, d) / d) * 0.8, d); // one heavy roar
+        }
       }
     }
     if (down && guns[0]) this.mark('fire', guns[0].who, 0.55);
@@ -498,7 +511,7 @@ export class Threats {
     this.G.units.shots.push([x, y, z]);
   }
   // A single round on its way. show: a tracer, otherwise it is only heard and felt.
-  bullet(x, y, z, aim, v, r, s, show = true) {
+  bullet(x, y, z, aim, v, r, s, show = true, hot = false) {
     const b = this.free.pop() || {},
       d = Math.hypot(aim[0] - x, aim[1] - y, aim[2] - z) || 1;
     b.x = x;
@@ -511,6 +524,7 @@ export class Threats {
     b.r = r;
     b.s = s;
     b.show = show;
+    b.hot = hot;
     b.d = 0;
     b.max = this.cast(x, y, z, b.ux, b.uy, b.uz, Math.min(420, d + 170));
     b.what = this.what;
@@ -526,7 +540,8 @@ export class Threats {
       L = this.live,
       rad = HIT + q.f.radius;
     let k = 0,
-      dust = 3;
+      dust = 3,
+      hot = 4;
     for (let i = 0; i < L.length; i++) {
       const b = L[i],
         x = b.x + b.ux * b.d,
@@ -558,14 +573,15 @@ export class Threats {
       b.d += st;
       if (b.show) {
         const len = Math.min(b.d, Math.max(9, b.v * dt * 1.15));
-        F.streak(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d, b.x + b.ux * (b.d - len), b.y + b.uy * (b.d - len), b.z + b.uz * (b.d - len), b.r, 0.85, ORANGE, 1);
+        F.streak(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d, b.x + b.ux * (b.d - len), b.y + b.uy * (b.d - len), b.z + b.uz * (b.d - len), b.r, b.hot ? 1.9 : 0.85, b.hot ? HOT : ORANGE, 1);
       }
       if (gone || b.d >= b.max - 0.01) {
-        if (!gone && b.what && dust > 0 && this.far(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d) < 120) {
-          dust--;
+        if (!gone && b.what && (b.hot ? hot : dust) > 0 && this.far(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d) < 120) {
+          b.hot ? hot-- : dust--;
           F.strike(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d, b.what);
+          if (b.hot && b.what === 'ground' && (this.dug = !this.dug)) F.spout(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d);
         }
-        if (b.show) this.traces.push({ x: b.x, y: b.y, z: b.z, ux: b.ux, uy: b.uy, uz: b.uz, d: b.d, r: b.r, t: 0 });
+        if (b.show) this.traces.push({ x: b.x, y: b.y, z: b.z, ux: b.ux, uy: b.uy, uz: b.uz, d: b.d, r: b.r, t: 0, k: b.hot ? 0.35 : 0.2 });
         this.free.push(b);
       } else L[k++] = b;
     }
@@ -576,7 +592,7 @@ export class Threats {
       if (t.t > 0.16) continue;
       this.traces[k++] = t;
       const a = Math.max(0.5, t.d * 0.12);
-      F.streak(t.x + t.ux * t.d, t.y + t.uy * t.d, t.z + t.uz * t.d, t.x + t.ux * a, t.y + t.uy * a, t.z + t.uz * a, t.r * 0.5, 0.6, [1.6, 0.7, 0.3], 0.2 * (1 - t.t / 0.16));
+      F.streak(t.x + t.ux * t.d, t.y + t.uy * t.d, t.z + t.uz * t.d, t.x + t.ux * a, t.y + t.uy * a, t.z + t.uz * a, t.r * 0.5, 0.6, [1.6, 0.7, 0.3], t.k * (1 - t.t / 0.16));
     }
     this.traces.length = k;
   }
@@ -733,6 +749,7 @@ export class Threats {
       d = Math.round(Math.hypot(o.x - q.p[0], o.z - q.p[2]) / 10) * 10,
       why = q.speed < 5 ? 'You stood still.' : this.agl > 12 ? `You were ${Math.round(this.agl)} m up, in full view.` : this.even > 1.2 ? `You flew straight for ${Math.round(this.even)} s.` : '';
     G.lost.by = by;
+    if (G.lost.gap !== undefined) return; // gaps.js has given the reason
     G.log(`Shot down by ${by}, ${d > 9 ? d + ' m, ' : ''}from ${side}. ${why}`.trim());
   }
   mark(kind, src, life) {

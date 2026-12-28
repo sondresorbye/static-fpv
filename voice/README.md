@@ -1,14 +1,14 @@
 # The voices
 
-Everything that is said over the radio is in `src/lines.js`: 645 lines, 16 speakers, 21,932 characters. Each line can be recorded once and shipped as a sound file. So far only the sample scene is made, and no clip is in the game. Where there is no recording, the game uses the browser's own English voice, or text only, depending on the setting "Radio voices".
+Everything that is said over the radio is in `src/lines.js`: 645 lines, 16 speakers, 21,932 characters. Each line can be recorded once and shipped as a sound file. So far only the sample scene is made, once with each set of voices, and three lines with Dylan. No clip is in the game. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
 
 This file has the cast and the direction first, then how the files work, then the tool that makes them. The story behind the people is in `docs/campaign.md`.
 
-**The sample scene is made and waits for the owner's verdict on the cast. Do not record the rest before that.**
+**The owner has approved the cast, Dylan as East included, and wants everything recorded as soon as the lines are final. They are not: missions 1 to 5 are being rewritten. Do not record anything until they are.**
 
 ## For every voice
 - This is radio traffic between people who know each other. Nobody performs. The more serious it gets, the less they put into it.
-- Record clean and dry, close to the microphone, one voice, no music, no room, no noise. **Do not add a radio effect.** The game does that while it plays (`src/voice.js`): narrow band, a little distortion, hiss, and the click of the key. It also evens out the level, so a whisper can be a real whisper.
+- Record clean and dry, close to the microphone, one voice, no music, no room, no noise. **Do not add a radio effect.** The game does that while it plays, see "The radio sound" below. It also evens out the level, so a whisper can be a real whisper.
 - Many messages are put together from two or three lines: "Good hit." and "Three down." Where the direction says "end open", the voice must not fall as if it were finished.
 - All the lines of one person must sound like the same person on the same day. Record one speaker at a time.
 - Colver is said COL-ver. The pilot is called Magpie and never speaks.
@@ -118,7 +118,22 @@ All three: calls for help are clear and loud over noise. When it is over the noi
 - An id never changes. A recording belongs to it. If a line is rewritten so that the old recording is wrong, it must be recorded again under the same id, or get a new one.
 - `node build.mjs` packs every clip into the HTML file, so the game is still one file. It prints how many lines are recorded, and warns about a file with a name that is not in the catalogue and leaves it out. Clips from another folder: `VOICE=some/folder node build.mjs`.
 - A clip is read when it is needed, so the clips cost nothing at start-up, but they make the file a third bigger than they are themselves. Keep them small. The tool makes mono mp3 at 32 kbps, about 4 kB a second.
-- If one part of a joined message has no recording, the whole message falls back to the browser's voice. "Recorded voices only" in the settings turns that off.
+- If one part of a joined message has no recording, the whole message is text only (or the browser's voice, if the player has chosen that).
+
+## The radio sound
+`src/voice.js` makes it while the game plays. In order: a headset microphone without bass, a compressor that brings whispers and shouts to one level, clipping, fading with short dropouts, a faint second copy of the signal (the warble), receiver noise that ducks a little under the speech, and a steep band from about 400 to 2700 Hz with a hump at 1400. When the key is let go there is a rush of noise, and the squelch shuts. After that nothing runs.
+
+**How rough it is** is one number from 0 to 1, `RADIO` near the top of `src/voice.js`. There are three versions: A (0.3), B (0.55) and C (0.85). **The owner chose A.** To change, replace the last letter in `RADIO = VERSIONS.A`. The numbers are measured on the sample scene:
+
+| | Before | A | B | C |
+|---|---|---|---|---|
+| Speech above the noise | 47 dB | 19 dB | 14 dB | 7 dB |
+| Dropouts in 58 s | 0 | 5 | 9 | 29 |
+| Wrong words of 113, by a speech recogniser | 0 | 3 | 12 | 35 |
+
+- Who talks changes it a little (`PLACES`, chosen by speaker, tag and direction): command is cleanest, then observer and workshop, then the trench. Whispers from the listening post, and lines with "over noise", are the roughest.
+- In flight it gets worse only when the control link of the drone is nearly lost, by distance, hills or jammers: from the moment the picture says WEAK SIGNAL it moves from A towards a point between B and C.
+- `node voice/tool/radio.mjs` mixes the sample scene in all three, to `voice/tool/sample/radio-A.mp3`, `-B` and `-C`. Free, but it needs the clips of the sample.
 
 ## The list
 `lines.csv` is made from `src/lines.js`. Do not edit it by hand. After a change in the lines:
@@ -129,21 +144,29 @@ All three: calls for help are clear and loud over noise. When it is over the noi
 `spoken` is what is said, `subtitle` is what stands on the screen, and `spoken_with_tags` has the audio tag for the voice service in front.
 
 ## Making them with ElevenLabs
-The tool is `voice/tool/generate.mjs`. It needs Node 22 and ffmpeg (`brew install ffmpeg` on a Mac). It is tested against a stand-in (`node voice/tool/test.mjs`, free, about 40 seconds). It has been used once with the real service, on 28 December 2026: the 19 lines of the sample scene, 745 characters, on the free plan, with `--set default`. All came out at the first try.
+The tool is `voice/tool/generate.mjs`. It needs Node 22 and ffmpeg (`brew install ffmpeg` on a Mac). It is tested against a stand-in (`node voice/tool/test.mjs`, free, about 40 seconds). It has been used twice with the real service, on 28 December 2026, both times for the 19 lines of the sample scene: with `--set default` on the free plan, and with `--set infinity` on Starter. All came out at the first try.
 
 **The key** lives in `.env` in the top folder of the project, as `ELEVENLABS_API_KEY=...`. Git ignores that file. Never commit the key, print it, or build it into the game. The tool looks in this order: the variable `ELEVENLABS_API_KEY`, the file named by the variable `ELEVENLABS_ENV`, then `.env`. The key is only sent to `https://api.elevenlabs.io`. It must be allowed to read the account and the voices, not only to make speech.
 
 ### The two sets of voices
-Each person in `cast.json` has two voices, seen from the account on 28 December 2026, on the free plan:
+Each person in `cast.json` has two voices:
 
-| Set | On the account | Good to know |
+| Set | Where | Good to know |
 |---|---|---|
-| `default` | all 16 | Used for the sample, with `--set default`. **Reported to stop working after 31 December 2026.** That is from ElevenLabs' help pages as a search showed them, the pages themselves were not read. Do not plan the full recording with them |
-| `infinity` (chosen in `cast.json`) | none | The voices that replace them. They are in the voice library, and library voices do not work through the API on the free plan. Never tried |
+| `infinity` (chosen in `cast.json`) | in the voice library | For the full recording. **They work on a paid plan without being added to the account**, and they take none of the 10 voice slots. After the first use a voice shows up in the list of the account by itself. `/v1/voices/<id>` says "not found" for a library voice that has not been used, so the tool looks in the library too. They cost nothing extra, and are to be kept for 4,015 days after a notice. Not for the free plan |
+| `default` | on the account, all 16 | Used for the first sample, with `--set default`. **Reported to stop working after 31 December 2026.** That is from ElevenLabs' help pages as a search showed them, the pages themselves were not read |
 
-So the plan is: the owner's verdict on the sample, then a paid plan, then `check`, then the sample again with `--set infinity`, since those are the voices the full recording will have, and they must be approved too.
+East was Callum. That voice is gone from the service, so on 28 December East got **Dylan** (`kWjdIkuzqBCnHbyAOYlF`): the library calls him anxious and richly textured, New York. In the voice samples he is by far the highest of the men, about 196 Hz against 99 to 129 for the other ten that were measured, so he cannot be taken for West or Center. East has no line in the sample scene, so three of his lines were made for the owner, who approved him.
 
-**Settle the license before paying.** The free plan is not for commercial use, so do not ship clips that were made on it. Which paid plan includes a commercial license is contradictory in the sources, and the API does not tell. Find out from ElevenLabs which plan has it before one is bought.
+### The plan and the cost
+- The plan is Starter, bought 28 December 2026: 35,808 characters a month, 35,507 left after the sample, and three lines with Dylan took 74 more. New ones come on 28 January.
+- After the sample 626 lines were missing, 25,854 characters of text. Count again when the rewritten lines are final (`node voice/tool/generate.mjs`). That fits in what is left even at the full price, with about 9,500 over for retakes.
+- On Starter the sample took **299 characters for 745 characters of text**, 0.4 for each. The answers said so, and the account agreed. On the free plan it was 745. We found no explanation, so do not count on it. At that price the rest would take about 10,300. The limits below are checked against the full price before a run.
+
+### The license
+- The price page lists "Commercial License" under Starter. The help page says that all paid plans have it, **except for what is made with Beta Services**, which may not be used commercially.
+- We found nothing on elevenlabs.io that marks `eleven_v4` as beta: the changelog of 28 September 2026 and the launch post say that it is available, and the API says `requires_alpha_access: false`. This is from a web search, since the pages could not be opened from here, and their list of beta services was not read. Look at elevenlabs.io/bsa before the game is released.
+- Clips made on the free plan (the set `default`) are not for commercial use. Do not ship them.
 
 ### Commands
 All of them start with `node voice/tool/generate.mjs`.
@@ -169,7 +192,7 @@ All of them start with `node voice/tool/generate.mjs`.
 
 ### What keeps it from wasting money
 - An unknown, misspelled or incomplete option stops the run before anything is sent.
-- One run stops at 5,000 characters unless `--max` says more. All runs together stop at 40,000. One full take of everything is about 26,600 characters: tags and the space between lines are paid for too. Tell the owner before the credits run out.
+- One run stops at 5,000 characters unless `--max` says more. All runs together stop at 40,000. One full take of everything is about 26,600 characters of text: tags and the space between lines are paid for too. What the service takes for it can be less, see "The plan and the cost". Tell the owner before the credits run out.
 - Before the first paid request it checks the credits left and that every voice can be used.
 - Each request is written in `log/ledger.jsonl` before it is sent and after the answer. If the answer never came, or the sound is no good, the line may be paid for all the same. Then it is **held back**: the tool says so and does not ask again until you add `--again`. Look in the history on elevenlabs.io first.
 - What is made is kept in `raw/` and `log/`, in `voice/tool/`. Git ignores them. **Back them up, and do not delete them:** without them the tool does not know what is paid for. The clips in `voice/` are the ones that go into the game and into git.
@@ -181,18 +204,18 @@ At the end it lists clips that look wrong: too slow, too short, silent, a long p
 The finished clips go to `voice/`, where `build.mjs` finds them.
 
 ### First: the sample scene
-The owner approves the cast from this **before** the full recording. It is a night in Daybreak, 19 lines, 9 voices, 745 characters in all, 58 s. It was made on 28 December 2026 with the set `default` and waits for his verdict. The lines and the pauses are in `voice/tool/sample.json`. After a change in the pauses or the radio, the last command below mixes it again for free, as long as `raw/` and `log/` are there. They are lines from the game, so they are not paid for again in the full recording, as long as the voice, the settings and the tag stay the same. If the set is changed, they are.
+The owner approved the cast from this. It is a night in Daybreak, 19 lines, 9 voices, 745 characters in all, 58 s. It was made on 28 December 2026 with the set `default`, and again the same day with the set `infinity`, `sample-infinity.mp3`. That is the cast he approved. The lines and the pauses are in `voice/tool/sample.json`. After a change in the pauses or the radio, the last command below mixes it again for free, as long as `raw/` and `log/` are there. They are lines from the game, so they are not paid for again in the full recording, as long as the voice, the settings and the tag stay the same. If the set is changed, they are.
 
-    node voice/tool/generate.mjs check --set default
-    node voice/tool/generate.mjs sample --set default
-    node voice/tool/generate.mjs sample --set default --go
+    node voice/tool/generate.mjs check
+    node voice/tool/generate.mjs sample
+    node voice/tool/generate.mjs sample --go
 
-The radio sound in the file is worked out in `voice/tool/radio.mjs`, the same way as `src/voice.js` does it. If one is changed, change the other: `python3 voice/tool/radio_test.py` plays both (in Chrome, with Playwright) and fails if they are not the same. The hiss between the lines is only in the sample.
+The radio sound in the file is worked out in `voice/tool/radio.mjs`, the same way as `src/voice.js` does it. The settings and the curves for noise and fading are read from the game, the filters are written twice. If one is changed, change the other: `python3 voice/tool/radio_test.py` plays both (in Chrome, with Playwright) and fails if they are not the same. Between the messages it is silent, as in the game.
 
-### Known from the first real run
-- `eleven_v4` took the values of `stability` in `cast.json` for the set `default`, for the 9 voices in the scene. The other 7 voices and the set `infinity` are not tried.
-- It gives letter times (`with-timestamps`), for all 19 lines.
+### Known from the real runs
+- `eleven_v4` took the values of `stability` in `cast.json` for the 9 voices in the scene, in both sets. The other voices are not tried.
+- It gives letter times (`with-timestamps`), for all lines.
+- The first time a library voice is used, the service adds it to its list, and answers HTTP 409 `already_running` to another request for the same voice in the meantime. It costs nothing. The tool waits and asks again.
 
 ### Not known yet
 - How well several short lines in one request are cut apart with real voices: the sample is made one line at a time. Look at the first groups before the rest is made.
-- Whether the voices in the set `infinity` work on a paid plan, and which plan has the license.

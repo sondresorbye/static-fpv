@@ -42,8 +42,8 @@ const DEF = {
   weather: 'summer',
   vol: 60,
   fov: 140,
-  tiltfive: 28,
-  tiltseven: 22,
+  tiltfive: 30,
+  tiltseven: 30,
   tiltbomber: 12,
   danger: 1,
   nav: 1,
@@ -67,6 +67,12 @@ if (set.feel !== 2) {
   // the old throttle curve was the default for a while. A curve he chose himself stays.
   if (set.thrMid === 12 && set.thrExpo === 25) Object.assign(set, { thrMid: DEF.thrMid, thrExpo: DEF.thrExpo });
   set.feel = 2;
+}
+if (set.cam !== 1) {
+  // the standard camera angle became 30. The old standards move with it, an angle he chose himself stays.
+  if (set.tiltfive === 28) set.tiltfive = DEF.tiltfive;
+  if (set.tiltseven === 22) set.tiltseven = DEF.tiltseven;
+  set.cam = 1;
 }
 const saveSet = () => store.set('set', set);
 const RK = ['r', 'p', 'y', 't']; // sticks glide between frames
@@ -256,6 +262,7 @@ class Game {
     this.equip();
     this.bomb.start();
     this.lost = null;
+    this.lean = this.camT = null;
     this.ops.reset();
     this.bus.emit('start', { mission: id });
     if (!m.story) this.log(m.pick ? 'Ready for takeoff.' : 'Follow the arrow to the target.');
@@ -292,7 +299,10 @@ class Game {
     if (this.ops.fast) this.ops.launch.spawn(this.sent === 1);
     else this.ops.launch.ground();
     this.link.reset();
-    if (this.lost) this.link.v = 0.15; // the new picture tunes in
+    if (this.lost) {
+      this.link.v = 0.15; // the new picture tunes in
+      this.ops.tv.tune();
+    }
     this.lost = null;
     this.loadLive = false;
     this.vidHit = 0;
@@ -339,16 +349,18 @@ class Game {
       dir = q.v.map((v) => v / sp);
     this.lost = { why, t: 0, p, dir, boom: false };
     let hit = false,
-      r = {};
+      r = {},
+      hp = null;
     if (q.f.payload && this.loadLive && why !== 'link' && why !== 'reset') {
       this.lost.boom = true;
+      hp = this.ops.tv.open();
       r = this.units.blast(p, dir, direct, q.f.payload, this.fit.x);
       this.bus.emit('boom', { p, frame: this.frame });
       hit = this.ops.tally(r, p, direct || r.who.some((m) => Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < 1.8) ? 'direct' : 'blast');
       if (hit || r.hurt) this.hits++;
     } else this.snd.crash();
+    this.ops.tv.judge(r, this.lost, direct, hp); // sends 'strike'
     this.bus.emit('lost', { why, hit, hurt: !!r.hurt && !hit, zone: r.zone, own: r.own || 0 });
-    this.obs = this.lost.at;
   }
   end(win, why) {
     if (this.result) return;
@@ -468,10 +480,12 @@ class Game {
     if (I.hitKey('KeyR') || (c.reset && !this._rs)) {
       if (!this.lost) {
         if (this.flown > 1) this.lose('reset');
-      } else this.lost.t = 99;
+      } else this.ops.tv.hurry();
     }
     this._rs = c.reset;
     this.stick = c.r;
+    if (this.lost) this.ops.tv.input(c);
+    else this.angle(dt, c);
     if (this.ops.fast) this.ops.support.input(c);
     if (!q.dead) {
       const low = mode === 'assist' ? thr < 0.6 : thr < 0.06;
@@ -721,13 +735,44 @@ class Game {
   }
   // Slow missions indoors use a flatter camera, or the picture is mostly ceiling.
   tilt() {
-    return Math.min(set['tilt' + cfg(this.frame)], this.m.tilt ?? 90);
+    const s = set['tilt' + cfg(this.frame)],
+      cap = this.m.tilt ?? 90;
+    return cap < s ? Math.min(this.lean ?? cap, cap) : s;
+  }
+  // Tilts the camera in flight: the arrows when the sticks are on a radio, Page Up and Page Down always. A degree for each press,
+  // and faster while it is held. Where the mission has a limit under his own angle, only this flight is changed and nothing is saved.
+  angle(dt, c) {
+    const I = this.input,
+      K = I.keys,
+      key = 'tilt' + cfg(this.frame),
+      on = (a) => (a ? 1 : 0),
+      dir = (f) => (c.keys ? 0 : on(f('ArrowUp')) - on(f('ArrowDown'))) + on(f('PageUp')) - on(f('PageDown')),
+      held = clamp(dir((k) => K[k]), -1, 1);
+    let n = clamp(dir((k) => I.hitKey(k)), -1, 1);
+    if (this.camT && (this.camT.t -= dt) < 0) this.camT = null;
+    this.camH = held ? (this.camH || 0) + dt : 0;
+    while (this.camH > 0.35) {
+      this.camH -= 1 / 14;
+      n += held;
+    }
+    if (!n) return;
+    const cap = Math.floor(this.m.tilt ?? 90),
+      own = cap >= set[key],
+      want = Math.round(this.tilt()) + n,
+      v = clamp(want, 0, Math.min(60, cap));
+    if (own) {
+      set[key] = v;
+      this.lean = null;
+      saveSet();
+    } else this.lean = v;
+    this.camT = { t: 1.8, s: `CAM ${v}\u00b0` + (want > cap ? ', MISSION MAX' : want > 60 ? ', MAX' : '') };
   }
   camera(dt) {
     const q = this.q,
       c = this.cam,
       L = this.lost;
     this.obsOn = false;
+    this.fx.u.thin.value = 1;
     const Q = new T.Quaternion(q.q[1], q.q[2], q.q[3], q.q[0]),
       P = V(...q.p),
       M = this.models[this.frame];
@@ -742,10 +787,11 @@ class Game {
       this.obsOn = true;
       return;
     }
-    if (L && L.boom && this.ops.watch(L)) {
+    if (L && L.at && this.ops.tv.obs) {
       this.obsOn = true;
-      this.ops.cut.at = this.obs;
-      this.ops.cut.aim(c, L.p, L.t);
+      this.ops.cut.at = L.at;
+      this.fx.u.thin.value = this.ops.tv.haze; // or the smoke would hide what he wants to know
+      this.ops.cut.aim(c, this.ops.tv.seen(this.ops.tv.V), L.t);
       return;
     }
     if (this.chase) {
@@ -789,6 +835,8 @@ class Game {
     if (!fly) {
       // the camera at the farm, with a good signal and nothing that jumps: only the logo may slip
       if (u.burst) u.burst.value = 0;
+      u.air.value.set(0, 0, 0, 0);
+      u.card.value = 0;
       u.mode.value = 0;
       u.an.value = 0.5;
       u.q.value = 1;
@@ -807,7 +855,7 @@ class Game {
     if (ui.cur) osdOn = 0; // behind a page only the picture, without the camera's text
     if (this.chase || this.obsOn) {
       mode = 2;
-      diag = this.obsOn ? (this.story ? this.story.diag : 0.44) : 0.8;
+      diag = this.obsOn ? (this.story && this.ops.tv.view ? this.story.diag : this.ops.tv.diag(this.cam)) : 0.8;
       curve = 0;
       osdOn = 0;
     }
@@ -823,8 +871,22 @@ class Game {
     u.an.value = set.noise * X.grain * (this.m.grain || 1);
     u.q.value = mode === 2 ? 1 : sig;
     u.osdA.value = osdOn;
-    u.dark.value = L && !this.obsOn && L.boom && L.t < 0.06 ? 0.9 : L && !this.obsOn && this.ops.fast ? 0.4 : 0; // it happens often, so the noise is dimmed
-    if (osdOn) {
+    const tv = this.ops.tv,
+      air = tv.now,
+      card = ui.cur ? null : tv.card; // the result, in the camera's letters
+    u.air.value.set(air.n, air.s, air.roll, air.k);
+    u.calm.value = CALM ? 1 : 0;
+    u.card.value = card ? 1 : 0;
+    u.dark.value = L && ui.cur && !this.obsOn ? 0.4 : 0; // static behind a page is dimmed
+    if (this.cardWas !== card) this.osd.k = 0; // at once, not at the next turn
+    this.cardWas = card;
+    const snow = air.n > 0.4;
+    if (snow !== this.snowOn) $('#hud').classList.toggle('snow', (this.snowOn = snow)); // nothing lies over the static but what is said
+    if (card) {
+      osdOn = u.osdA.value = 1;
+      this.osd.card(dt, card);
+    } else if (L) osdOn = u.osdA.value = 0;
+    if (osdOn && !card) {
       const f = V(0, 0, -1).applyQuaternion(this.cam.quaternion),
         dx = this.base.x - q.p[0],
         dz = this.base.z - q.p[2],
@@ -833,8 +895,7 @@ class Game {
         W = [];
       const cell = q.vbat / q.f.cells;
       this.gaps.warn(W);
-      if (L) W.push([L.why === 'reset' ? 'NEW DRONE' : 'NO SIGNAL', 0]);
-      else if (this.ops.launch.hold) W.push([this.ops.launch.hold === 'arm' ? 'FLIP THE ARM SWITCH' : 'THROTTLE UP TO START', 1]);
+      if (this.ops.launch.hold) W.push([this.ops.launch.hold === 'arm' ? 'FLIP THE ARM SWITCH' : 'THROTTLE UP TO START', 1]);
       else {
         if (this.link.failsafe) W.push(['FAILSAFE', 1]);
         else if (!q.armed)
@@ -872,6 +933,8 @@ class Game {
         thr: this.thr || 0,
         warn: ((this.warnN = W.length), W), // the markers keep clear of them
         hz: horizon(this.cam, diag),
+        cam: this.camT && this.camT.s,
+        note: tv.note,
         extra: L ? null : (o) => this.threats.osd(o),
       });
     }
@@ -883,7 +946,7 @@ class Game {
     this.view = { diag, curve };
     this.cam.updateMatrixWorld();
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
-    $('#map').hidden = !(nav || (this.ops.fast && L && set.nav && !this.obsOn)); // stays put through a quick change of drone
+    $('#map').hidden = !nav;
     this.nav.draw(dt, nav ? this.bomb.targets(this.m.targets(this)) : null);
     if (!ui.cur) this.gaps.draw(dt);
     if (!ui.cur) this.ops.draw(dt);

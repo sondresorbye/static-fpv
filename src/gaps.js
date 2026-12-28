@@ -9,8 +9,7 @@
 //           machine gun nest, and a soldier when it has a y, the height of the floor he stands on. Without from, three nests are placed
 //           where they see most. half: how far to each side of the opening they cover (150). deep: how far behind it (120).
 //           deny: false: nobody shoots.
-//           by: function(gap, p, dt), instead of guns: called every step from the line on, until it has taken the drone. took: what the
-//           picture says then.
+//           by: function(gap, p, dt), instead of guns: called every step from the line on, until it has taken the drone.
 //   o.line  what is said on the radio when the first one comes near. '' for nothing. Left out: a line from the pool gap.only.
 //   o.start {x, z, yaw, v, h} or a function: where the next drone starts after a miss. Left out: the mission's own place when that is
 //           before the opening, otherwise 5 seconds before it.
@@ -343,7 +342,8 @@ export class Row {
     this.tries++;
     L.note = 'You missed the gap.'; // the reason, for whoever writes it on the picture
     L.gap = g.id;
-    L.took = this.deny.took;
+    const V = this.G.ops.tv.V; // the card SHOT DOWN, see strike.js
+    if (V && V.L === L) V.sub = [V.sub, 'YOU MISSED THE GAP'].filter(Boolean).join(', ');
     if (this.tries < 3 && typeof this.o.miss !== 'function') this.M.say(pick('gap.missed'));
     this.M.told('gap', { id: g.id, ok: false, n: 0, of: this.list.length, row: this });
     const S = this.G.story;
@@ -455,7 +455,7 @@ export class Gaps {
   // ---- on the picture ----
   warn(W) {
     const L = this.G.lost;
-    if (L) return void (L.note && W.push(['YOU MISSED THE GAP', 0], [L.took || 'SHOT DOWN', 0]));
+    if (L) return; // the reason is on the card, see fell()
     if (this.textT > 0) W.push([this.text, 0]);
     if (this.rows.some((r) => r.warnT > 0 && !r.doom)) W.push(['ALL COVERED, TURN BACK', 1]);
   }

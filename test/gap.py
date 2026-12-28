@@ -77,6 +77,9 @@ def rules(p):
     # round the far end of the line, and in behind it: 170 m to the side, then back
     r=g.evaluate("""(()=>{G.start('gapbarn');const q=G.row.list[0];put([q.x+170,q.y+20,q.z+30],[0,0,-20]);let t=0;for(;t<9&&!G.lost;t+=1/60)fly1(1/60,G.q.p[2]>q.z-50?[0,0,-20]:[-20,0,0],30);return [!!G.lost,G.lost&&G.lost.why,Math.round(G.q.p[0]-q.x),G.lost&&G.lost.note]})()""")
     ok('round the far end of the line',r[0] and r[1]=='shot' and r[2]>120,r)
+    # why, in words: on the card under SHOT DOWN, once, and no other explanation
+    r=g.evaluate("""(()=>{G.start('gapbarn');G.msgs.length=0;const L=[],o=G.log;G.log=function(t){L.push(t);return o.apply(this,arguments)};trial('beside',20,1/60);const V=G.ops.tv.V,W=[];G.gaps.warn(W);G.log=o;return [V&&V.title,V&&V.sub,W.length,L.filter(t=>/Shot down by/.test(t)).length,!!G.lost]})()""")
+    ok('the reason stands once, on the card',r==['SHOT DOWN','YOU MISSED THE GAP',0,0,True],r)
     # three in a row, where the guns found their own places
     r=g.evaluate("""(()=>{G.start('gaprow');const R=G.row,b=R.blind(),L=R.list,out={blind:b.blind.length+' of '+b.of,guns:R.guns.length};
       const go=(P,v)=>{let i=0;for(let t=0;t<20&&i<P.length&&!G.lost;t+=1/60){const p=P[i],d=p.map((c,k)=>c-G.q.p[k]),l=Math.hypot(...d);if(l<1.1){i++;continue}fly1(1/60,d.map(c=>c/l*v),50)}};

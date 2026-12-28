@@ -82,7 +82,7 @@ function kvern(S) {
   }));
   K.net = [net(s, [90.8, 736.5], [90.8, 748.8]), net(s, [90.8, 748.8], [108.6, 748.8])];
   K.shed = shed(s, 100, 742, 0, 14.5, 9.5, 4.6);
-  s.prop({ x: 71, y: W.height(71, 742) + 1, z: 742, r: 5, need: 0.6, hit() {
+  s.prop({ name: 'Fuel pump', x: 71, y: W.height(71, 742) + 1, z: 742, r: 5, need: 0.6, hit() {
     // the two that are filling stand in it
     s.fireball(71, W.height(71, 742) + 1, 742, 1.6);
     s.burn(71, 742, 1.6, W.height(71, 742) + 0.6, 1e9, 9);

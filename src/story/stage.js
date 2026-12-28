@@ -79,6 +79,7 @@ export class Stage {
     return this.W.height(x, z);
   }
   // A thing that reacts to blasts. o: x, y, z, r (metres), need (blast size), hit(k, d)
+  // name: what it is called when the pilot has hit it ("Fuel tank"). Without one it is scenery, and a strike on it alone is a miss.
   prop(o) {
     const p = { need: 0.5, live: true, ...o };
     this.props.push(p);
@@ -90,6 +91,7 @@ export class Stage {
       const d = Math.hypot(p.x - x, (p.y ?? y) - y, p.z - z);
       if (d < p.r * Math.max(1, Math.sqrt(k)) && k >= p.need) {
         p.live = false;
+        if (p.name) this.G.ops.tv.prop = p.name;
         p.hit(k, d);
       }
     }

@@ -248,12 +248,11 @@ export class Story {
     }
     return { x: b ? b.x : f.x, z: b ? b.z : f.z, y: b ? b.y : W.height(f.x, f.z) + f.h + 6, yaw: f.yaw, v: f.v };
   }
-  // seconds from a loss to the next drone
+  // seconds from a loss to the next drone, at least. The picture takes its own time, see strike.js
   gap(L) {
     if (this.wait || this.over || this.failed) return 1e9;
     if (this.G.left <= 0) return 1e9;
-    const o = this.G.ops;
-    return Math.max(this.gapMin, !L.boom ? 0.55 : o.full ? 1.5 : 0.75);
+    return Math.max(this.gapMin, 0.3);
   }
   // It is lost. id: a reason in def.fails: {text, hint, say}. o: what the picture shows, see story/fail.js: {at, cam: {on, offset, look}}.
   // Everything the mission was doing stops here. Called more than once, only the first one counts. Returns whether it did.
@@ -325,6 +324,7 @@ export class Story {
     G.lost = null;
     G.obsOn = false;
     G.spawn();
+    G.ops.tv.tune();
     if (a && a.line) this.q.unshift({ ids: [a.line], t: 0 });
   }
 
@@ -339,7 +339,7 @@ export class Story {
   shoot(c, dt) {
     if (this.failed) return this.failed.shoot(c), true;
     const v = this.view;
-    if (!v) return false;
+    if (!v || this.G.ops.tv.busy) return false; // first what the strike did
     v.t += dt;
     const p = (a) => (typeof a === 'function' ? a(v.t) : a);
     c.position.set(...p(v.from));

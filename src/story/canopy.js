@@ -1290,7 +1290,7 @@ export const CANOPY = {
         G.obj = [['Go through the gaps. It cannot', () => S.shook + ' of 3']];
         const row = (S.row = S.gaps(
           GAPS.map((k) => ({ id: k.id, x: k.x, y: k.y + k.h / 2, z: k.z, yaw: k.yaw + Math.PI, w: k.w, h: k.h, name: 'Gap' })),
-          { keep: true, line: '', start: S.launch, deny: { by: () => {}, took: 'THE HUNTER TOOK YOU' }, miss: (g, L) => fail(S, 'gap', { ...wreckCam(S, L), say: 'uc.around' }) },
+          { keep: true, line: '', start: S.launch, deny: { by: () => {} }, miss: (g, L) => fail(S, 'gap', { ...wreckCam(S, L), say: 'uc.around' }) },
         ));
         let died = 0,
           told = 0;

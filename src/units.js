@@ -731,8 +731,8 @@ export class Units {
       if (o.hurt) n *= o.hurt(u);
       if (u.own) n > 0 && u.damage(n, p) && (res.own += 2);
       else if (n > 0 && u.damage(n, p)) res.kills.push(u);
-      else if (direct && direct.u === u) res.hurt = u;
-      if (direct && direct.u === u) res.zone = zone;
+      else if ((direct && direct.u === u) || (n > u.d.hp * 0.25 && !res.hurt)) res.hurt = u; // struck, or badly hurt from close by
+      if ((direct && direct.u === u) || res.hurt === u) res.zone = zone;
     }
     for (const m of this.men)
       if (m.alive && !m.gone && Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < (o.reach ? o.reach(m) : o.men || 6) * (m.dug || 1) && // dug: how well he has dug himself in, 1 is not at all
