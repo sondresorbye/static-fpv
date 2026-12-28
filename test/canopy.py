@@ -4,11 +4,10 @@
 #   start  a new drone never starts closer to what it is after than the first one of the part did, and the gaps start again from none.
 import os,sys,json
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
+import simlib;simlib.nodraw()
 exec(open('camp.py').read().split("if __name__=='__main__'")[0])
 ok=lambda n,c,x='':print(('OK   ' if c else 'FAIL ')+n,x,flush=True)
 FROM=lambda b:"G.camp.from={id:'kroner',beat:'%s',m:{stop:%d,wreck:null,told:0}};G.start('kroner');lastS=G.story;0;"%(b,{'road':0,'still':1,'hunter':2,'bridge':2}[b])
-# Nothing is looked at here, so the page's own frames are stopped: on a busy machine the software renderer takes minutes for them
-QUIET='window.requestAnimationFrame=()=>0;0'
 HIGH=r"""window.fly1=(line,i,agl,sec)=>{ // from point i of a way, along it, at a height
  const S=G.story,q=G.q,W=G.world,a=line[i],b=line[Math.min(line.length-1,i+4)],T=G.threats;stand([a[0],agl,a[1]],b);T.fresh();T.live.length=0;S.watch.quiet();S.watch.t=0;G.ops.launch.guard=0;
  const r={over:null,fire:null,lost:null,why:'',by:'',sub:'',n:0,far:0,agl:0};
@@ -48,7 +47,7 @@ window.free=(l)=>{let n=0;for(let s=0;s<40;s+=.5){const p=[l.x-Math.sin(l.yaw)*s
 if __name__=='__main__':
     a=sys.argv[1:] or ['high','bike','start']
     with sync_playwright() as p:
-        b,g=boot(p,320,200);g.evaluate(QUIET)
+        b,g=boot(p,320,200)
         if 'high' in a:
             g.evaluate(HIGH)
             for dg in (.5,1,2):

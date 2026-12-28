@@ -1401,7 +1401,7 @@ export const CANOPY = {
         S.goal('');
         S.shook = 0;
         // Every drone starts here and has all three gaps before it. A gap is not a checkpoint
-        const RUN = GAPS[0].s - 62;
+        const RUN = GAPS[0].s - 126; // from here the first gap is right ahead and in the open. Closer in, the path bends away from it
         S.launch = () => {
           const l = onPath(RUN),
             m = onPath(RUN + 18);
