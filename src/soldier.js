@@ -69,7 +69,7 @@ const PAL = [
   ['#756a4c', '#5f6d50'],
   ['#574e37', '#46503f'],
   ['#b98d6f', '#b98d6f'],
-  ['#e0301c', '#1f6cf0'],
+  ['#b23a2a', '#3468bd'],
   ['#2a2a27', '#2a2a27'],
   ['#3c3428', '#312d26'],
   ['#6f6549', '#5a684d'],
@@ -891,13 +891,13 @@ function skinMaterial(U, detail) {
  { int sd=int(aI.z+.5)*${PAL.length}, mt=int(aA.w+.5); float t=fract(aI.y*7.13);
   if(mt==${SKIN} && position.y<1.638 && fract(aI.y*3.7)<.55) mt=${GAIT};
   vec3 c=uPal[sd+mt]; vec3 tint=mix(vec3(.86,.88,.92),vec3(1.12,1.08,1.),t);
-  float fd=smoothstep(.45,1.5,distance((modelMatrix*instanceMatrix*vec4(0.,1.,0.,1.)).xyz,cameraPosition)*uFar);
+  float fd=smoothstep(.8,2.2,distance((modelMatrix*instanceMatrix*vec4(0.,1.,0.,1.)).xyz,cameraPosition)*uFar);
   if(mt==${SKIN}) c*=mix(.62,1.08,fract(aI.y*5.31)); else if(mt!=${TAPE}) c*=tint;
   bool cam = mt==${CLOTH}||mt==${HELM}||(mt==${PACK}&&fract(aI.y*11.7)<.4); vC1=c*aC.x; vC2=(cam?uPal[sd+13]*tint:c*.8)*aC.x; vC3=(cam?uPal[sd+14]*tint:c*1.12)*aC.x;
    // far away the tape would be thinner than a pixel, so the side colour spreads over helmet, shoulders and pack
   float sp = mt==${HELM}?1.: (mt==${PACK}||mt==${STRAP})&&position.y>1.1?.75: mt==${CLOTH}?(position.y>1.15?.8:.22): mt==${VEST}&&position.y>1.1?.4: 0.;
   sp*=fd; vec3 tc=uPal[sd+${TAPE}]*mix(1.,aC.x,.5); vC1=mix(vC1,tc,sp); vC2=mix(vC2,tc,sp); vC3=mix(vC3,tc,sp);
-  vS=vec4(mt==${TAPE}?1.+1.6*fd: sp*1.4, aC.z, mt==${LENS}?1.: mt==${DARK}?.35: mt==${SOLE}?.3: mt==${BOOT}?.12: 0., cam?1.: (mt==${SKIN}||mt==${EYE})?0.: mt==${VEST}?.6:.35); vU=aU+vec2(aI.y*3.7,aI.y*9.1); vR=position; if(aA.x>${GUN}.-.5) vR.y=9.; }`,
+  vS=vec4(mt==${TAPE}?.5+1.2*fd: sp*.9, aC.z, mt==${LENS}?1.: mt==${DARK}?.35: mt==${SOLE}?.3: mt==${BOOT}?.12: 0., cam?1.: (mt==${SKIN}||mt==${EYE})?0.: mt==${VEST}?.6:.35); vU=aU+vec2(aI.y*3.7,aI.y*9.1); vR=position; if(aA.x>${GUN}.-.5) vR.y=9.; }`,
       )
       .replace('#include <begin_vertex>', 'vec3 transformed=bend(position,normal);');
     s.fragmentShader = s.fragmentShader

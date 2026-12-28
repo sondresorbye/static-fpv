@@ -1080,7 +1080,7 @@ export class World {
           sun: [1, 0.93, 0.82],
           sky: [0.76, 0.86, 1],
           i: 5.3,
-          h: 1.15,
+          h: 1.55,
           fog: 0.00052,
           cum: 0.37,
           wisp: 0.55,
@@ -1115,7 +1115,7 @@ export class World {
           sun: [1, 0.71, 0.44],
           sky: [0.78, 0.84, 1],
           i: 5.4,
-          h: 0.85,
+          h: 1.15,
           fog: 0.0008,
           cov: 0,
           cum: 0.36,
@@ -1150,7 +1150,7 @@ export class World {
           sun: [1, 0.94, 0.84],
           sky: [0.78, 0.87, 1],
           i: 4.7,
-          h: 1.3,
+          h: 1.6,
           fog: 0.0006,
           cov: 0.3,
           cum: 0.56,
@@ -1170,7 +1170,7 @@ export class World {
     B.top.value.setRGB(...W.top);
     B.hor.value.setRGB(...W.hor);
     B.sunC.value.setRGB(...W.sun).multiplyScalar(W.i * 0.23);
-    B.amb.value.setRGB(...W.sky).multiplyScalar(0.16 + W.h * 0.2);
+    B.amb.value.setRGB(...W.sky).multiplyScalar(0.16 + (W.cov > 0.5 ? W.h : W.h * 0.75) * 0.2);
     B.sunD.value.copy(d);
     B.cum.value = W.cum || 0;
     B.cov.value = W.cov || 0;
