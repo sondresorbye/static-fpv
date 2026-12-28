@@ -747,11 +747,15 @@ class Game {
       }
     L.pp = p.slice();
   }
+  // the least the mission tilts the camera. Not in assist, which does not lean far: there his own angle is right
+  get up() {
+    return (this.mode !== 'assist' && this.m.up) || 0;
+  }
   // Slow missions indoors use a flatter camera, or the picture is mostly ceiling.
   tilt() {
     const s = set['tilt' + cfg(this.frame)],
       cap = this.m.tilt ?? 90,
-      up = this.mode === 'assist' ? 0 : this.m.up; // assist does not lean far, and there his own angle is right
+      up = this.up;
     if (up > s) return this.lean ?? up; // a drone that hunts in the air has its camera turned up, or it only sees the ground at speed
     return cap < s ? Math.min(this.lean ?? cap, cap) : s;
   }
@@ -773,7 +777,7 @@ class Game {
     }
     if (!n) return;
     const cap = Math.floor(this.m.tilt ?? 90),
-      own = cap >= set[key] && !(this.m.up > set[key]),
+      own = cap >= set[key] && !(this.up > set[key]),
       want = Math.round(this.tilt()) + n,
       v = clamp(want, 0, Math.min(60, cap));
     if (own) {
