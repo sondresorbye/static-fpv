@@ -11,12 +11,13 @@ import { store } from './input.js';
 import { headline, setHead } from './brand.js';
 import { TONE, Memory } from './story/crew.js';
 import { LINES, SPEAKERS, textOf } from './lines.js';
-import { Stage } from './story/stage.js';
+import { deal, Stage } from './story/stage.js';
 import { Sky } from './story/sky.js';
 import { StorySound } from './story/sound.js';
 import { TUR } from './story/tur.js';
 import { DAGGRY } from './story/daggry.js';
 import { CANOPY } from './story/canopy.js';
+import { Failed, tail, chime } from './story/fail.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -32,6 +33,9 @@ export class Story {
     this.m = {}; // what this run remembers. Copied at every checkpoint, so it must be plain data
     this.log = []; // [t, beat, what] for the test that measures how long nothing happens
     this.tries = 0;
+    this.fails = {}; // how many times it has gone wrong, by reason
+    this.failed = null; // the MISSION FAILED sequence, while it runs. See story/fail.js
+    this.shut = 9;
     this.cp = null;
     this.over = false;
     this.id = def.id;
@@ -75,10 +79,13 @@ export class Story {
     this.note('beat ' + b.id);
     this.cpT = this.t;
     if (b.cp && !again) {
-      this.cp = { id: b.id, m: JSON.parse(JSON.stringify(this.m)) };
+      // the true state, and never fewer drones than the part can be done with
+      const left = Math.max(b.drones || 0, this.G.left || 0);
+      this.cp = { id: b.id, m: JSON.parse(JSON.stringify(this.m)), left, sum: sums(this.G) };
       this.tries = 0;
-      this.mem.d.at = { id: this.def.id, beat: b.id, m: this.cp.m };
+      this.mem.d.at = { id: this.def.id, beat: b.id, m: this.cp.m, left };
       this.mem.save();
+      if (i && !b.still) this.c.reached(b.name); // still: a quiet moment that no letters should break
     }
     if (b.drones) this.G.left = Math.max(b.drones, this.G.left || 0);
     if (b.run) this.go(b.run(this));
@@ -87,6 +94,7 @@ export class Story {
   set(id) {
     const b = (this.beat = this.def.beats.find((b) => b.id === id) || this.def.beats[0]);
     this.zero();
+    deal(4711 + b.id.length * 31 + b.id.charCodeAt(0));
     this.stage.strike();
     this.stage.open();
     this.def.build(this, b.id);
@@ -241,10 +249,45 @@ export class Story {
   }
   // seconds from a loss to the next drone
   gap(L) {
-    if (this.wait || this.over) return 1e9;
+    if (this.wait || this.over || this.failed) return 1e9;
     if (this.G.left <= 0) return 1e9;
     const o = this.G.ops;
     return Math.max(this.gapMin, !L.boom ? 0.55 : o.full ? 1.5 : 0.75);
+  }
+  // It is lost. id: a reason in def.fails: {text, hint, say}. o: what the picture shows, see story/fail.js: {at, cam: {on, offset, look}}.
+  // Everything the mission was doing stops here. Called more than once, only the first one counts. Returns whether it did.
+  fail(id, o = {}) {
+    if (this.failed || this.again || this.over) return false;
+    const G = this.G,
+      F = (this.def.fails || {})[id] || {},
+      n = (this.fails[id] = (this.fails[id] || 0) + 1),
+      p = G.q.p.slice();
+    this.note('fail ' + id);
+    this.threads = this.threads.filter((t) => t.keep);
+    this.next = null;
+    this.q.length = 0;
+    this.talk = 0;
+    this.goal('');
+    this.marks = [];
+    this.hint('');
+    this.place('');
+    this.view = null;
+    $('#hud').classList.remove('cut');
+    this.snd.music('hush');
+    G.ops.radio.clear();
+    G.ops.cut.stop();
+    G.msgs.length = 0;
+    G.showMsgs();
+    // his drone is out of it, and none comes after it
+    G.q.dead = true;
+    G.q.armed = false;
+    this.held = G.lost = { why: 'fail', t: 0, p, dir: [0, 0, 0], boom: false };
+    this.failed = new Failed(this, { text: F.text || (LINES[id] ? textOf([id]) : 'The mission failed.'), at: p, ...o, id, hint: n > 1 ? o.hint || F.hint : '', say: o.say || F.say });
+    return true;
+  }
+  // how fast the world moves: slower only while a failure is shown
+  get rate() {
+    return this.failed ? this.failed.rate : 1;
   }
   // Back to the checkpoint. Quick: the picture is gone for a moment, a voice says why, and you are flying.
   retry(line) {
@@ -257,7 +300,11 @@ export class Story {
       c = this.cp || { id: this.def.beats[0].id, m: {} },
       a = this.again;
     this.again = null;
+    if (this.failed) this.failed.end();
+    this.failed = null;
+    this.shut = 9;
     this.tries++;
+    back(G, c.sum);
     G.ops.radio.clear();
     G.ops.cut.stop();
     G.ops.support.reset();
@@ -271,7 +318,7 @@ export class Story {
     this.m = JSON.parse(JSON.stringify(c.m));
     this.set(c.id);
     G.threats.start();
-    G.left = 0;
+    G.left = c.left || 0;
     this.begin(c.id, true);
     this.pump(0);
     G.lost = null;
@@ -289,6 +336,7 @@ export class Story {
     return () => !this.view;
   }
   shoot(c, dt) {
+    if (this.failed) return this.failed.shoot(c), true;
     const v = this.view;
     if (!v) return false;
     v.t += dt;
@@ -319,7 +367,27 @@ export class Story {
   // ---- one step ----
   update(dt) {
     const G = this.G,
-      hold = !!G.ops.launch.hold;
+      hold = !this.failed && !!G.ops.launch.hold;
+    this.shut += dt;
+    if (this.failed) {
+      const F = this.failed;
+      F.update(dt / F.rate);
+      if (F.home) return this.c.leave();
+      if (F.go) {
+        this.again = { t: 0, line: F.o.say };
+        this.rewind();
+        this.shut = 0;
+        return;
+      }
+      this.stage.held = false;
+      if (!F.full) this.pump(dt);
+      this.sky.update(dt);
+      this.stage.update(dt);
+      if (this.def.tick) this.def.tick(this, dt);
+      if (!F.full) this.snd.update(dt, G.units.vehicles);
+      this.sky.glow.end();
+      return;
+    }
     this.stage.held = hold;
     if (!hold && !this.over) {
       this.t += dt;
@@ -335,7 +403,7 @@ export class Story {
             this.onLost && this.onLost(G.lost);
           }
         }
-        if (G.left <= 0 && G.lost && G.lost.t > 1.6 && !this.wait && !this.next) this.retry(this.def.empty || 'any.empty');
+        if (G.left <= 0 && G.lost && G.lost.t > 1.6 && !this.wait && !this.next) this.fail('empty', this.def.noDrones ? this.def.noDrones(this) : {});
         this.pump(dt);
         if (this.next && !this.over) {
           const n = this.next;
@@ -382,11 +450,12 @@ export const story = (def) => ({
       f = G.camp.take(def.id);
     S.m = f ? JSON.parse(JSON.stringify(f.m)) : def.start ? def.start(S) : {};
     const id = f ? f.beat : def.beats[0].id;
-    G.left = 0;
+    G.left = (f && f.left) || 0;
     S.set(id);
     S.begin(id);
     S.pump(0); // so that the beat has said where the first drone comes from
-    if (f) S.cp = { id, m: JSON.parse(JSON.stringify(f.m)) };
+    if (f) S.cp = { id, m: JSON.parse(JSON.stringify(f.m)), left: f.left || 0 };
+    if (S.cp) S.cp.sum = null; // nothing is counted yet
     // the search drone does not fly in the stories: people tell you where to look
     G.uav.told = true;
   },
@@ -400,9 +469,10 @@ export const story = (def) => ({
   targets: (G) => G.story.targets(),
   // what is at stake, for those missions that say it. See src/stake.js
   stake: (G) => (G.story && def.stake ? def.stake(G.story) : null),
-  check: (G) => (G.story.over ? 'win' : G.story.failed || null), // failed: a mission can be lost, and says why
+  check: (G) => (G.story.over ? 'win' : null),
   close(G) {
     if (!G.story) return;
+    if (G.story.failed) G.story.failed.end();
     G.story.stage.strike();
     G.story.sky.stop();
     G.story.snd.music('off');
@@ -411,6 +481,16 @@ export const story = (def) => ({
     G.story = null;
   },
 });
+// What the report and the career count. A new attempt starts from the numbers at the checkpoint, or the same men could be hit for ever.
+const copy = (o) => JSON.parse(JSON.stringify(o)),
+  sums = (G) => ({ score: G.score || 0, men: G.men || 0, hits: G.hits || 0, own: G.ownLost || 0, st: copy(G.ops.st), tally: copy(G.tally || {}) }),
+  back = (G, s) => {
+    if (!s) return G.ops.reset(), Object.assign(G, { score: 0, men: 0, hits: 0, ownLost: 0 }), void (G.tally && Object.assign(G.tally, { hit: 0, row: 0, best: 0, seen: 0, lit: false }));
+    Object.assign(G, { score: s.score, men: s.men, hits: s.hits, ownLost: s.own });
+    G.ops.st = copy(s.st);
+    if (G.tally) Object.assign(G.tally, copy(s.tally));
+  };
+export { tail };
 export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY) };
 
 // the six, in order. id: the mission. soon: not made yet.
@@ -438,9 +518,9 @@ export class Campaign {
       q();
       this.snd.hush();
     };
-    $('#hud').insertAdjacentHTML('beforeend', '<div id="h-place"></div><div id="h-hint" hidden></div>');
+    $('#hud').insertAdjacentHTML('beforeend', '<div id="h-cp" role="status"></div><div id="h-place"></div><div id="h-hint" hidden></div>');
     const R = $('#p-restart');
-    R.insertAdjacentHTML('beforebegin', '<button id="p-cp" hidden>From last checkpoint</button><button id="p-skip" hidden>Skip this part</button>');
+    R.insertAdjacentHTML('beforebegin', '<button id="p-cp" hidden>Back to the last checkpoint</button><button id="p-skip" hidden>Skip this part</button>');
     $('#p-cp').onclick = () => {
       G.resume();
       if (G.story) G.story.rewind();
@@ -470,7 +550,21 @@ export class Campaign {
     document.querySelector('#hud').classList.add('story');
     return f && f.id === id ? f : null;
   }
+  // from the failure page to the menu
+  leave() {
+    setTimeout(() => this.G.story && this.G.toMenu(), 0);
+  }
+  // CHECKPOINT, in the camera's own letters
+  reached(name) {
+    const e = $('#h-cp');
+    e.innerHTML = 'CHECKPOINT' + (name ? `<i>${name.toUpperCase()}</i>` : '');
+    e.classList.add('on');
+    clearTimeout(this.ct);
+    this.ct = setTimeout(() => e.classList.remove('on'), 3200);
+    chime(this.G.snd);
+  }
   clear() {
+    $('#h-cp').classList.remove('on');
     document.querySelector('#hud').classList.remove('story', 'cut');
     this.hint('');
     this.place('');
@@ -497,7 +591,7 @@ export class Campaign {
     const n = S.def.beats.slice(S.i + 1).find((b) => b.cp);
     if (!n) return S.jump();
     if (S.def.skip) S.def.skip(S, n.id);
-    S.cp = { id: n.id, m: JSON.parse(JSON.stringify(S.m)) };
+    S.cp = { id: n.id, m: JSON.parse(JSON.stringify(S.m)), sum: sums(this.G) };
     S.mem.d.at = { id: S.id, beat: n.id, m: S.cp.m };
     S.mem.save();
     S.rewind();
@@ -507,7 +601,10 @@ export class Campaign {
   // ---- progress ----
   get at() {
     const a = this.mem.d.at;
-    return a && STORIES[a.id] && STORIES_BEATS[a.id].includes(a.beat) ? a : null;
+    if (!a || !STORIES[a.id]) return null;
+    // a part that is no checkpoint any more: the one it became a part of
+    const beat = (PARTS[a.id].was || {})[a.beat] || a.beat;
+    return STORIES_BEATS[a.id].includes(beat) ? { ...a, beat } : null;
   }
   open(i) {
     const m = LIST[i];
@@ -595,8 +692,10 @@ export class Campaign {
     const a = this.at,
       c = $('#b-cp');
     c.hidden = !(a && a.id === id);
-    if (!c.hidden) c.textContent = 'From ' + STORIES_NAMES[id][a.beat];
-    $('#b-start').textContent = c.hidden ? 'Start' : 'From the beginning';
+    if (!c.hidden) c.textContent = 'Continue from checkpoint: ' + STORIES_NAMES[id][a.beat];
+    c.classList.toggle('go', !c.hidden); // the one light button
+    $('#b-start').classList.toggle('go', c.hidden);
+    $('#b-start').textContent = c.hidden ? 'Start' : 'Start over';
   }
   paused() {
     const S = this.G.story;
@@ -630,6 +729,7 @@ export class Campaign {
     }
   }
 }
-const STORIES_BEATS = { tur: TUR.beats.filter((b) => b.cp).map((b) => b.id), daggry: DAGGRY.beats.filter((b) => b.cp).map((b) => b.id), kroner: CANOPY.beats.filter((b) => b.cp).map((b) => b.id) },
+const PARTS = { tur: TUR, daggry: DAGGRY, kroner: CANOPY },
+  STORIES_BEATS = { tur: TUR.beats.filter((b) => b.cp).map((b) => b.id), daggry: DAGGRY.beats.filter((b) => b.cp).map((b) => b.id), kroner: CANOPY.beats.filter((b) => b.cp).map((b) => b.id) },
   STORIES_NAMES = Object.fromEntries([TUR, DAGGRY, CANOPY].map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
 export { store, T };

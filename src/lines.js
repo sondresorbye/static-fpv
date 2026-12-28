@@ -105,6 +105,35 @@ add('tully', 'Last Light. Tully is in the trench, a long way off.', [
   ['ll.fog', "Fog's coming in down here.", 'looks up from something. Uneasy, does not say so'],
 ]);
 
+// Last Light, the parts that can be lost (28 December). New lines, not recorded.
+add('bram', 'Last Light. The jeep behind him is shooting his pickup to pieces. He gets more and more pressed, and never asks for help.', [
+  ['ll.glass', "There goes the back window.", 'dry, but he ducked. Engine noise, bouncing', { ctx: 'The first damage to his pickup.' }],
+  ['ll.smoking', "Something's smoking, and I gave it up in March.", 'tighter now, eyes on the mirror', { ctx: 'The engine has been hit.' }],
+  ['ll.tire', "Tire's on fire. I can't shake him, Magpie.", 'the first time he sounds afraid. No joke', { ctx: 'Seconds from the end. The pilot has to act now.' }],
+]);
+add('tully', 'Daybreak. It went wrong, and the pilot is back at the checkpoint.', [
+  ['db.again.joss', "Once more. He's still out there. Please.", 'whispers. He has never said please on the radio', { ctx: 'The scouts found Joss, the youngest in his squad.' }],
+  ['db.again.pit', "Once more. They're still in that hole.", 'tight, keeps it short', { ctx: 'The machine gun got the two in the crater.' }],
+  ['db.bags2', "That went into the sandbags. You have to get in behind it.", 'loud, over the machine gun', { ctx: 'The pilot hit the front of the machine-gun nest. It does nothing there.' }],
+  ['db.cage', "They've welded a scrapyard on it. The back's still bare.", 'quick, almost admires it', { ctx: 'The last tank has a cage over the roof and the front.' }],
+  ['db.again.ours', 'Once more. And not so close to us.', 'level, he does not blame the pilot', { ctx: 'The pilot hit his own side.' }],
+]);
+add('odell', 'Daybreak. The line of tanks. The battery has one salvo.', [
+  ['db.again.line', "Again. One salvo. Pick the place, and take the rest yourself.", 'low, even', { ctx: 'A tank reached the trench.' }],
+  ['db.rest4', "That's all they had. The rest are yours, Magpie.", 'level, quick', { ctx: 'The salvo has landed and stopped some of the tanks. The others still come.' }],
+]);
+add('bram', 'Last Light. He drives for the barn. Machine guns on both sides of the field open up.', [
+  ['ll.covered', "They've got the whole field covered. Barn's the only way in.", 'quick and clear, he is about to do it himself', { ctx: 'The pilot has to fly through the barn too.' }],
+]);
+add('odell', 'Last Light. It went wrong, and the pilot is back at the checkpoint.', [
+  ['ll.again.jeep', 'Again. The jeep first, Magpie.', 'low, even. No reproach', { ctx: 'The jeep destroyed the pickup.' }],
+  ['ll.again.house', 'Again. Straight through the barn, then the first truck.', 'low, even, quick', { ctx: 'The trucks got to the house where Bram hides.' }],
+  ['ll.again.warned', 'Again. Get up beside it this time.', 'low, even', { ctx: 'The truck got home to Colver.' }],
+  ['ll.again.tank', "Again. The net first. They won't wait for us.", 'low, even', { ctx: 'The tank drove away from Colver before the fuel burned.' }],
+  ['ll.net', "They've hung a net over our side of it. One drone to open it, one to burn it. Or go all the way around.", 'practical, reads what she sees', { ctx: 'The fuel tanks at Colver.' }],
+  ['ll.again.own', 'Again. Blue roof is ours.', 'low, even', { ctx: 'The pilot hit the pickup himself.' }],
+]);
+
 // ==== 2. DAYBREAK ====
 add('joss', 'Daybreak. He lies alone in a hole in the fog, the enemy a few meters away.', [
   ['db.dont', "Don't answer. They're walking right past me.", 'whispering, scared but precise', { tag: '[whispers]', ctx: 'The first line of the mission.' }],

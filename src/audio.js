@@ -3,6 +3,7 @@ export class Sound {
   constructor() {
     this.vol = 0.6;
     this.on = false;
+    this.slow = 0; // the speed of time while a failure is shown, 0 is normal. Everything is then deeper, longer and duller
   }
   start() {
     if (this.on) {
@@ -22,7 +23,10 @@ export class Sound {
     const lim = X.createDynamicsCompressor();
     lim.threshold.value = -14;
     lim.ratio.value = 8;
-    M.connect(lim).connect(X.destination);
+    const dull = (this.dull = X.createBiquadFilter());
+    dull.type = 'lowpass';
+    dull.frequency.value = 20000;
+    M.connect(dull).connect(lim).connect(X.destination);
     const n = X.sampleRate * 3,
       B = (this.nb = X.createBuffer(1, n, X.sampleRate)),
       d = B.getChannelData(0);
@@ -103,8 +107,20 @@ export class Sound {
     for (const m of this.mo) m.g.gain.setTargetAtTime(0, t, 0.04);
     for (const k of [this.air, this.prop, this.hiss]) k.g.gain.setTargetAtTime(0, t, 0.05);
   }
+  mute(on) {
+    if (this.on) this.m.gain.setTargetAtTime(on ? 0 : this.vol, this.x.currentTime, on ? 0.004 : 0.06);
+  }
+  set slow(v) {
+    if (this._slow === v) return;
+    this._slow = v;
+    if (this.on) this.dull.frequency.setTargetAtTime(v && v < 0.9 ? 700 : 20000, this.x.currentTime, 0.05);
+  }
+  get slow() {
+    return this._slow;
+  }
   burst(dist, k, f0, dur, vol, type = 'lowpass') {
     if (!this.on) return;
+    if (this.slow) (f0 *= 0.45), (dur *= 2.2);
     const X = this.x,
       t = X.currentTime + dist / 343,
       s = X.createBufferSource(),
