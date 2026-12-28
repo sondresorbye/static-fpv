@@ -70,7 +70,8 @@ fly.blokk=(S)=>{const h=S.h,q=G.q,L=inh({x:q.p[0],y:q.p[1],z:q.p[2]}),A=S.foes.f
  const t=tm?inh(tm):[0,0,0],T=[t[0],t[1]+1.1,t[2]],f=Math.round(t[1]/3.6),y=f*3.6;
  if(ph==='door'){if(t[0]>-4&&t[2]>2)return thread([[1.9,12.5,13,2.5,9],[1.9,12.5,8.5],T],{v});return thread([[-6.6,12.6,13,2.2,9],[-6.6,12.6,8.4],[-6.6,12.3,2.6],...(t[2]<-1.5?[]:[[-6.7,12.2,.3]]),T],{v})}
  // over the roof, when the part before ended on the wrong side of the house
- if(ph==='stairs'&&(L[2]>8||window.ro===G.sent)&&L[2]>-13){ro=G.sent;return thread([[L[0],21,Math.max(L[2],10),3],[0,21,0,4],[0,16,-15,2]],{v:12,fast:1,key:'r'})}
+ if(L[2]<-12)window.ro=-1;
+ if(ph==='stairs'&&(L[2]>8||window.ro===G.sent)){ro=G.sent;return thread([[L[0],21,Math.max(L[2],10),3],[0,22,-2,4],[0,21.5,-13,3],[0,14,-19,3]],{v:12,fast:1,key:'r'})}
  if(ph==='stairs'){if(!S.m.cut&&(!SK.naive||G.sent-pn>1)&&!SK.over)return thread([[0,3.5,-15,2.5,9],[0,3.45,-9.4,.8],[0,1.9,-6.9]],{v,key:'c'});const g=cl(Math.round((t[1]-.6)/3.6),0,3),Y=g*3.6+3.45;return thread([[0,Y,-15,2.5,9],[0,Y,-8.6],T],{v,key:g})}
  if(ph==='third'){if(SK.over)return thread([[6.6,8.95,13,2.2,9],[6.6,8.95,8.4],T],{v});const seen=S.log.some(l=>l[2]==='found'&&S.t-l[0]<90),X=seen||!SK.naive||S.t-rt>rr0+5?8.7:-8.7;return thread([[X+1.5*Math.sin(S.t*2),9.2,SK.naive?18:15]],{v:9,stay:1,key:X,look:[X,8.8,5]})}
  if(ph==='gun'){const east=!SK.naive&&window.gx===G.sent||L[0]>30;if(east){gx=G.sent;return thread([[29,5.3,0,2,9],[21.8,5.3,0],T],{v})}

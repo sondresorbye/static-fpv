@@ -13,6 +13,8 @@ with sync_playwright() as p:
         g.evaluate(f"{skill('blokk',k)};G.set.danger={D};0")
         # RATE=door:1.2,gun:0.8 tries other numbers than those in the mission
         if os.environ.get('RATE') and k==sk[0]: g.evaluate("(l)=>{G.start('blokk');for(const x of l.split(',')){const [k,v]=x.split(':');G.story.def.rate[k]*=v}}",os.environ['RATE'])
+        # FIRE=door.aim:1.2,open.rest:2 the same for how they take turns at the drone
+        if os.environ.get('FIRE') and k==sk[0]: g.evaluate("(l)=>{G.start('blokk');for(const x of l.split(',')){const [k,v]=x.split(':'),[a,b]=k.split('.');G.story.def.fire[a][b]=+v}}",os.environ['FIRE'])
         for x in pt:
             r=[g.evaluate(f"({RUN})('{x}')") for i in range(N)];o=[q for q in r if q['ok']];m=lambda f,l:sum(q[f] or 0 for q in l)/max(1,len(l));W=Counter()
             for q in r: W.update(q['D'])
