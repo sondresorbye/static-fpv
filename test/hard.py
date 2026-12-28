@@ -21,7 +21,7 @@ window.fire=(u,o={})=>{ // at something, with this drone's error, ahead of it wh
   if(o.run)return bot(a,{v:pi.straight?22:33,agl:3.5,dive:o.run,tv:pi.straight?0:v});
   return bot(a,{v:HAND.v+(o.fast||0),agl:o.agl||6,dive:o.dive||32})};
 // with test/pilots.js there: low, from side to side, breaks away when a round cracks past. B also picks the way in with the fewest eyes on it
-window.weave=(a)=>{if(pi.hs!==G.sent){pi.hs=G.sent;window.vi=0;pi.h={style:{...STYLES[pi.straight?'level 5 m':pi.know?'low cover weave':'low weave']},t:0}}
+window.weave=(a)=>{if(pi.hs!==G.sent){pi.hs=G.sent;window.vi=0;pi.h={style:{...STYLES[pi.straight?'level 5 m':pi.know&&G.mid==='tur'?'low cover weave':'low weave']},t:0}}
   pi.h.t+=1/60;if(pi.last>(pi.h.t0||0))pi.h.last=pi.h.t,pi.h.t0=pi.last;
   if(pi.hg&&Math.hypot(pi.hg[0]-a[0],pi.hg[2]-a[2])>25)pi.h.way=null;pi.hg=a;return hand(pi.h,a)};
 window.route=(w,o={})=>{ // waypoints for this drone. true when flown
@@ -48,14 +48,15 @@ window.PIL={
 };
 PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).map(a=>a.m),V=G.units.vehicles.filter(v=>v.alive&&!v.old&&!v.own&&v.type!=='nest'),q=G.q.p,
   idle=()=>bot([24+10*Math.sin(S.t*.2),0,q[2]-60],{hold:Math.abs(q[2]-458)<4?99:q[2]<458?99:0,agl:7,dive:0,v:8});
- if(b==='lytteposten'){const L=S.sq.q.lo.a.m,l=E.filter(m=>D2(m,L)>5);if(!l.length)return idle();return fire(pi.know?l.slice().sort((x,y)=>D2(x,L)-D2(y,L))[0]:near(l),{agl:5})}
+ if(b==='lytteposten'){if(pi.know&&s<2)return idle();
+  const L=S.sq.q.lo.a.m,l=E.filter(m=>D2(m,L)>5);if(!l.length)return idle();return fire(near(l),{agl:5})}
  if(b==='royken'){const c=V.filter(v=>v.driver&&!v.driver.done);if(pi.know&&c.length)return fire(near(c),{agl:5});const l=V.concat(E);if(!l.length)return idle();return fire(pi.know&&E.length?E.slice().sort((x,y)=>y.z-x.z)[0]:near(l),{agl:5})}
  if(b==='krateret'){const n=S.nest;if(n&&n.alive&&(pi.know||s>6)){if((pi.know||S.sand&&!pi.straight)&&!route([[-120,436,5,14],[-142,372,5,14],[-128,322,5,12]],{id:'n'}))return;return fire(n,{agl:5})}return E.length?fire(near(E),{agl:5}):idle()}
  if(b==='lettingen'){const l=V.filter(v=>/tank|ifv/.test(v.type)),U=G.ops.support;if(S.cease)return idle();
   if(U.stock.arty&&!pi.straight){window.k3=(window.k3||0)+1;const ok=pi.know?s>0:1;G.input.keys.Digit3=ok&&k3%90>10&&k3%90<60;if(ok&&k3%90===11)G.input.edge.Digit3=1}else G.input.keys.Digit3=false;
-  const o=l.slice().sort((x,y)=>(S.sq.line(x.x)-x.z)-(S.sq.line(y.x)-y.z));return l.length?fire(pi.know?o[0]:near(l),{agl:7,dive:36}):idle()}
+  const o=l.slice().sort((x,y)=>(S.sq.line(x.x)-x.z)-(S.sq.line(y.x)-y.z));return l.length?fire(near(l),{agl:7,dive:36}):idle()}
  if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();
-  if(pi.know||S.caged&&!pi.straight){const e=pi.sd2===G.sent?pi.sx:(pi.sd2=G.sent,pi.sx=q[0]>v.x?1:-1);if(!route([[v.x+e*17,v.z+4,6,10],[v.x+e*13,v.z-24,6,8,13],[v.x+e*2,v.z-27,5,8,9]],{id:'l',tight:1}))return}return fire(v,{agl:pi.know?4:5,dive:pi.know?18:32})}
+  if(pi.know||S.caged&&!pi.straight){const e=pi.sd2===G.sent?pi.sx:(pi.sd2=G.sent,pi.sx=q[0]>v.x?1:-1);if(!route([[v.x+e*52,v.z+26,4,12,24],[v.x+e*46,v.z-22,4,12,24],[v.x+e*14,v.z-34,4,9,16],[v.x+e*2,v.z-27,5,8,9]],{id:'l',tight:1}))return}return fire(v,{agl:pi.know?4:5,dive:pi.know?18:32})}
  return idle()};
 window.mayD=()=>{ // outside the barn, on the far side of the door line: the guns have it
   const S=G.story;if(!S||S.gate||S.beat.id!=='veien'||G.q.dead||S.thru===G.sent||S.failed)return;const B=G.world.ruins['Farm'],q=G.q.p,x=q[0]-B.x,z=q[2]-B.z,u=x*Math.cos(B.yaw)-z*Math.sin(B.yaw),v=x*Math.sin(B.yaw)+z*Math.cos(B.yaw);

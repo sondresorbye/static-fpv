@@ -6,33 +6,21 @@ import { TYPES } from './units.js';
 import { ThreatFX } from './threatfx.js';
 import { ThreatSound } from './threatsnd.js';
 import { Air } from './airthreats.js';
+import { LEVEL, WEAPON, EYES, HEAT, RANGE, HEARD, GRACE } from './danger.js';
 // Everything that is fired at the drone. Nothing here is decided by dice: a round hurts only if it goes through the drone.
 //
 // You dodge the aim, not the bullet. A gun needs a firing solution: where the drone will be if it keeps its course. The first
 // rounds snap past, then the stream walks onto that point. Break hard, change height or speed, or get behind something, and
 // the solution is gone: the stream goes on to where you would have been, and the gunner needs a while to find you again.
 // Few guns may aim at the same time (the tokens), the rest only fire in your direction.
+//
+// Height is what gives you away. EYES says how far they notice you, as a factor on every range in the game: down in the grass a
+// rifleman has you at 70 m, at 30 m height at over 200, and then more guns are allowed to aim as well. Before the first shot of a
+// drone somebody sees it, points and whistles. Those who climb and stay up get a missile (airthreats.js).
 const R = Math.random,
   rr = (a, b) => a + R() * (b - a),
   gauss = () => (R() + R() + R() + R() - 2) * 1.73; // standard deviation 1
-// The setting "Fiendens treffsikkerhet".
-// react: s before the first round. walk: s for the stream to close in. lose: m the drone must be off its course for the gun to
-// lose it. find: s to find it again. tight: spread of a settled stream, m per m. tok: aimed streams at once. rest: s between them.
-// hp: hits before the drone is lost. The m.. values are for the missile, the h.. values for the hunter drone.
-const LEVEL = {
-  0.5: { react: 0.75, walk: [1.2, 1.7], lose: 0.7, find: [2.4, 4], tight: 0.015, tok: 1, rest: 1.7, hp: 6, mturn: 0.85, mslow: 0.6, mgap: 26, hturn: 0.8, hgap: 70 },
-  1: { react: 0.45, walk: [0.85, 1.25], lose: 0.9, find: [1.6, 3], tight: 0.008, tok: 2, rest: 0.3, hp: 4, mturn: 1, mslow: 0.5, mgap: 18, hturn: 1, hgap: 48 },
-  2: { react: 0.3, walk: [0.7, 1], lose: 1.2, find: [1.1, 2.1], tight: 0.0075, tok: 3, rest: 0.5, hp: 3, mturn: 1.2, mslow: 0.42, mgap: 12, hturn: 1.15, hgap: 34 },
-};
-LEVEL[0] = { ...LEVEL[1], never: true };
-// v: m/s. gap: s between rounds. n: rounds in an aimed stream. pause: s after it. belt: the pause can be heard.
-const WEAPON = {
-  rifle: { v: 640, gap: 0.1, n: 17, pause: [1.2, 2], r: 0.022 },
-  mg: { v: 700, gap: 0.075, n: 30, pause: [2.2, 3], r: 0.026, belt: 1, walk: 1.6 },
-  cannon: { v: 740, gap: 0.12, n: 19, pause: [2, 3], r: 0.034, belt: 1, walk: 1.6 },
-};
 const HIT = 0.17, // a round closer than this plus the drone's own radius goes through it
-  GRACE = 0.34, // s between hits that count
   LOOK = 0.4, // s ahead, for judging whether the drone keeps its course
   ORANGE = [3.4, 0.95, 0.16],
   MOTORS = ['rr', 'fr', 'rl', 'fl']; // rear right, front right ... the lines dmg.rr and so on
@@ -87,19 +75,19 @@ const town = (x, z) => {
   FRONT = [
     [-128, -26, 0.15],
     [172, -20, -0.15],
-  ];
+  ].map((n) => [...n, { range: 120 }]); // the crossing has gaps between their arcs
 // What waits where. hit: under 1 makes the whole mission calmer. nests: x, z, heading (0 is south), other numbers than the usual. team: where the two missile men are. when: not before this is true.
 const PLAN = {
-  forest: { hit: 0.6, hunter: { first: 55 } },
+  forest: { hunter: { first: 55 } },
   ruins: {
     nests: [
-      // they cover the streets, not the air over the roofs
-      [...town(38, 3), Math.PI / 2 + RUINS.town.yaw, { range: 80, steep: 0.4 }],
-      [...town(-20, -66), Math.PI + RUINS.town.yaw, { range: 80, steep: 0.4 }],
+      // they cover the streets, and a drone that comes in just over the roofs
+      [...town(38, 3), Math.PI / 2 + RUINS.town.yaw, { range: 125, steep: 0.6 }],
+      [...town(-20, -66), Math.PI + RUINS.town.yaw, { range: 110, steep: 0.6 }],
     ],
+    guards: [town(66, 1), town(40, -7), town(20, -3), town(8, -30)], // men in the street, who look up
   },
   convoy: {
-    hit: 1.3,
     nests: [...FRONT, [roadX(-430) - 26, -430, 0.3]],
     missile: { first: 9, by: 'ifv' },
   },
@@ -120,6 +108,7 @@ export class Threats {
     this.hist = [];
     this.t = 0;
     this.agl = 9;
+    this.eye = 1;
     this.right = [1, 0, 0];
     this.marks = []; // directions shown at the edge of the picture
     this.told = {};
@@ -145,6 +134,8 @@ export class Threats {
       v.crew = U.man(x - Math.sin(yaw) * 0.55, z - Math.cos(yaw) * 0.55, { nest: v });
       v.crew.yaw = yaw;
     }
+    if (RANGE[G.mid]) U.range *= RANGE[G.mid];
+    for (const p of P.guards || []) U.man(p[0], p[1]);
     if (P.shotgun) U.man(...P.shotgun).shotgun = 1;
     this.air.start(P);
   }
@@ -174,6 +165,8 @@ export class Threats {
     this.dodgeT = 0;
     this.pp = null;
     this.marks.length = 0;
+    this.spotT = this.seenT = -99; // when somebody first pointed at this drone, and when anybody last saw it
+    this.even = 0; // seconds it has held its course
     this.air.fresh();
   }
   // the crew at home has repaired the drone
@@ -214,6 +207,44 @@ export class Threats {
       d = Math.min(LOOK, this.t - o.t);
     this.err = Math.hypot(q.p[0] - o.p[0] - o.v[0] * d, q.p[1] - o.p[1] - o.v[1] * d, q.p[2] - o.p[2] - o.v[2] * d);
     this.agl = q.p[1] - this.G.world.height(q.p[0], q.p[2]);
+    let k = 1;
+    while (k < EYES.length - 1 && EYES[k][0] < this.agl) k++;
+    const [a, b] = [EYES[k - 1], EYES[k]];
+    this.eye = a[1] + (b[1] - a[1]) * clamp((this.agl - a[0]) / (b[0] - a[0]), 0, 1);
+    this.even = this.err < this.L.lose ? this.even + (this.t - (this.evenT ?? this.t)) : 0;
+    this.evenT = this.t;
+  }
+  // The first one to see the drone points at it, and nobody fires until the others have looked up.
+  spotted(who, x, y, z) {
+    if (this.t - this.seenT > 7) {
+      this.spotT = this.t;
+      // a gun or a vehicle saw it: the nearest man points, so that there is somebody to see
+      let m = who;
+      if (!who.brave) {
+        let n = 45;
+        for (const o of this.G.units.men) {
+          const d = o.alive && !o.own && !o.gone && !o.yields ? Math.hypot(o.x - x, o.z - z) : n;
+          if (d < n) (n = d), (m = o);
+        }
+      }
+      m.point = this.t + this.L.spot + 0.5;
+      this.snd.whistle(this.pan(x, y, z), this.far(x, y, z));
+    }
+    this.seenT = this.t;
+    return this.t - this.spotT > this.L.spot;
+  }
+  // In fog they hear it coming long before they see it, and stand ready.
+  listen(dt) {
+    this.ear = (this.ear || 0) - dt;
+    if (this.ear > 0 || this.calm) return;
+    this.ear = 0.3;
+    const p = this.G.q.p;
+    for (const m of this.G.units.men)
+      if (m.alive && !m.own && !m.gone && !m.yields && Math.hypot(m.x - p[0], m.z - p[2]) < HEARD * this.G.units.hear) {
+        if (this.t - this.seenT > 7) this.spotT = this.t;
+        this.seenT = this.t;
+        return;
+      }
   }
   // First thing a straight line meets. u is a unit vector. Returns the distance, and this.what says what it was.
   cast(x, y, z, ux, uy, uz, max) {
@@ -319,25 +350,27 @@ export class Threats {
       g.seen = 0;
       g.warm = Math.max(0, g.warm - away * 0.25);
     }
+    const up = see && this.spotted(who, x, y, z);
     if (this.t < this.quiet) return 0;
-    g.seen = see ? g.seen + dt : 0;
+    g.seen = up ? g.seen + dt : 0;
     let s = g.s;
     if (!s) {
       g.t -= dt;
       if (g.t > 0 || g.seen < L.react / this.ease) return 0;
-      const a = !L.never && !this.calm && this.aimed.size < Math.max(1, Math.round(L.tok * this.ease)) && this.t > this.nextAim && this.err < L.lose;
+      const a = !L.never && !this.calm && this.aimed.size < Math.max(1, Math.round((L.tok + (L.tok > 1 && this.eye > 1.2 ? (this.eye > 1.7 ? 2 : 1) : 0)) * this.ease)) && this.t > this.nextAim && this.err < L.lose;
       if (a) {
         this.aimed.add(g);
-        this.nextAim = this.t + L.rest / this.ease + 0.4;
+        this.nextAim = this.t + L.rest / this.ease + 0.25;
         this.stat.streams++;
       }
+      this.dist = Math.hypot(this.G.q.p[0] - x, this.G.q.p[1] - y, this.G.q.p[2] - z);
       // the first rounds go wide by this much, in a direction across the line of fire
       const d = R() * 6.28;
       s = g.s = {
         aim: a,
         n: a ? W.n : 3 + ((R() * 3) | 0),
         k: a ? g.warm : 0,
-        walk: (rr(...L.walk) * (W.walk || 1)) / this.ease,
+        walk: (rr(...L.walk) * (W.walk || 1) * clamp(this.dist / 75, 0.55, 1)) / this.ease, // quicker when it is close
         cx: Math.cos(d),
         cy: Math.sin(d) * 0.8,
         off: a ? rr(3, 4.6) : rr(3, 8),
@@ -346,10 +379,12 @@ export class Threats {
         hit: 0,
         gap: 0,
         who,
+        hurt: W.hurt,
       };
       if (kind === 'mg') this.say('mg');
     }
     s.t += dt;
+    if (s.aim && !s.lost) this.mark('aim', who, 0.3).k = s.k;
     if (s.aim && !s.lost) {
       // err is measured against the course the drone had, so a hard break shows here after about a third of a second
       if (this.calm || (s.t > 0.2 && this.err > L.lose * (0.6 + 0.4 * this.ease)) || (!see && (s.blind = (s.blind || 0) + dt) > 0.12)) {
@@ -444,7 +479,7 @@ export class Threats {
     }
     // walking in: wide at first, on the drone at the end
     const w = s.aim ? s.off * Math.pow(1 - s.k, 1.15) : s.off,
-      sp = (0.1 + d * L.tight * (1 + 0.6 * clamp(1 - this.agl / 4, 0, 1))) * (s.aim ? 1 : 1.6) * (2 - this.ease),
+      sp = (0.1 + d * L.tight * (1 + 0.3 * clamp(1 - this.agl / 4, 0, 1))) * (s.aim ? 1 : 1.6) * (2 - this.ease),
       hx = (q.p[2] - z) / d,
       hz = -(q.p[0] - x) / d;
     let a = s.cx * w + gauss() * sp,
@@ -552,7 +587,7 @@ export class Threats {
       b.s.cloud.at = [cx, cy, cz, b];
       return true;
     }
-    const ok = this.hurt({ x: b.x, z: b.z, n: b.s && b.s.hurt, off: [cx, cy, cz], dir: [b.ux, b.uy, b.uz] });
+    const ok = this.hurt({ x: b.x, z: b.z, who: b.s ? b.s.who : null, n: b.s && b.s.hurt, off: [cx, cy, cz], dir: [b.ux, b.uy, b.uz] });
     if (ok && b.s) b.s.hit++;
     return ok;
   }
@@ -658,6 +693,7 @@ export class Threats {
     for (let i = 0; i < 3; i++) q.w[i] += clamp((b[(i + 1) % 3] * d[(i + 2) % 3] - b[(i + 2) % 3] * d[(i + 1) % 3]) * 32, -6, 6) + (R() - 0.5) * 3;
     if (this.hits >= max) {
       G.lose('shot');
+      this.explain(o);
       G.bus.emit('hurt', { part: 'frame', fatal: true });
       return true;
     }
@@ -685,6 +721,20 @@ export class Threats {
   }
 
   // ---- what the pilot is told ----
+  // Why it went down, in one line: what fired, from how far and which side, and what he did that made it easy.
+  explain(o) {
+    const G = this.G,
+      q = G.q,
+      w = o.who,
+      f = q.rotate(0, 0, -1, []),
+      a = Math.atan2(o.x - q.p[0], -(o.z - q.p[2])) - Math.atan2(f[0], -f[2]),
+      side = ['ahead', 'the right', 'behind', 'the left'][Math.round((Math.atan2(Math.sin(a), Math.cos(a)) / Math.PI) * 2 + 4) % 4],
+      by = o.by || (!w ? 'air defense' : w.shotgun ? 'a shotgun' : !w.d ? 'rifle fire' : w.type === 'nest' ? 'a machine gun' : w.type === 'tank' ? 'a tank' : 'an armored carrier'),
+      d = Math.round(Math.hypot(o.x - q.p[0], o.z - q.p[2]) / 10) * 10,
+      why = q.speed < 5 ? 'You stood still.' : this.agl > 12 ? `You were ${Math.round(this.agl)} m up, in full view.` : this.even > 1.2 ? `You flew straight for ${Math.round(this.even)} s.` : '';
+    G.lost.by = by;
+    G.log(`Shot down by ${by}, ${d > 9 ? d + ' m, ' : ''}from ${side}. ${why}`.trim());
+  }
   mark(kind, src, life) {
     let m = this.marks.find((e) => e.kind === kind && e.src === src);
     if (!m) {
@@ -692,6 +742,7 @@ export class Threats {
       this.marks.push((m = { kind, src }));
     }
     m.t = m.life = life;
+    return m;
   }
   far(x, y, z) {
     const c = this.G.cam.position;
@@ -762,7 +813,9 @@ export class Threats {
     for (const m of this.marks) {
       if (m.t <= 0) continue;
       const a = Math.min(1, (m.t / m.life) * 1.6);
-      if (m.kind === 'hit') arc(ang(m.src), 0.2, '#ff5434', 7, a);
+      // aim: a gun has a solution and is closing in. It grows until the stream is on you, and goes when you have shaken it off
+      if (m.kind === 'aim') arc(ang(m.src), 0.03 + 0.09 * m.k, m.k > 0.7 ? '#ffb347' : '#ffe9c4', 2 + 2.5 * m.k, 0.35 + 0.5 * m.k);
+      else if (m.kind === 'hit') arc(ang(m.src), 0.2, '#ff5434', 7, a);
       else arc(ang(m.src), 0.1, '#ffd9a0', 3, a * 0.75);
     }
     for (const s of this.air.show()) {
@@ -820,12 +873,12 @@ export class Threats {
     this.L = LEVEL[G.set.danger] || LEVEL[1];
     // the grenade drone is slow, heavy and has to fly level to aim: the guns are given less to work with, and it takes more
     const heavy = G.frame === 'bomber',
-      k = (this.plan.hit ?? G.m.hit ?? 1) * (heavy ? 0.5 : 1);
-    if (k !== 1) this.L = { ...this.L, tight: this.L.tight / k ** 0.5, rest: this.L.rest / k, react: this.L.react / k, ...(heavy && { lose: this.L.lose * 0.75, hp: this.L.hp + 2, mgap: this.L.mgap * 1.7, hgap: this.L.hgap * 1.7, mturn: this.L.mturn * 0.85 }) }; // calmer missions
+      k = (G.mid === 'front' ? HEAT.front * clamp((G.m.hit ?? 0.7) / 0.7, 0.7, 1.3) : (HEAT[G.mid] ?? this.plan.hit ?? G.m.hit ?? 1)) * (heavy ? 0.5 : 1);
+    if (k !== 1) this.L = { ...this.L, tight: this.L.tight / k ** 0.5, rest: this.L.rest / k, react: this.L.react / k, lose: this.L.lose * clamp(k, 0.7, 1), tok: Math.max(1, Math.round(this.L.tok * Math.min(1, k + 0.2))), ...(heavy && { lose: this.L.lose * 0.6, hp: this.L.hp + 2, mgap: this.L.mgap * 1.7, hgap: this.L.hgap * 1.7, mturn: this.L.mturn * 0.85 }) }; // calmer missions
     this.ease = G.mode === 'assist' ? 0.62 : G.mode === 'angle' ? 0.9 : 1; // fewer chances to break hard, so more time
     const S = G.ops.launch;
     this.active = !q.dead && q.armed && !S.hold;
-    if (S.guard > 0) this.quiet = Math.max(this.quiet, this.t + S.guard + 0.6); // nobody fires at a drone that has just been handed over
+    if (S.guard > 0) this.quiet = Math.max(this.quiet, this.t + S.guard + 0.1); // nobody fires at a drone that has just been handed over, but they may look up
     const e = G.cam.matrixWorld.elements;
     this.right[0] = e[0];
     this.right[1] = e[1];
@@ -833,6 +886,7 @@ export class Threats {
     this.calm = !!(G.story && G.story.cease); // a pause in a story: they only fire in your direction
     this.fx.begin();
     if (this.active) this.watch();
+    if (this.active && G.world.murk < 200) this.listen(dt);
     for (const g of this.aimed) if (this.t - g.last > 0.35) this.aimed.delete(g); // he turned away or fell
   }
   // After them: the rounds fly, and so do the missile and the hunter.
@@ -846,7 +900,7 @@ export class Threats {
       if (c.hit) {
         const a = c.at;
         this.hurtT = -9;
-        this.hurt({ x: m.x, z: m.z, off: a.slice(0, 3), dir: [a[3].ux, a[3].uy, a[3].uz], n: c.hit > 3 ? 3 : c.hit > 1 ? 2 : 1 });
+        this.hurt({ x: m.x, z: m.z, who: m, off: a.slice(0, 3), dir: [a[3].ux, a[3].uy, a[3].uz], n: c.hit > 3 ? 3 : c.hit > 1 ? 2 : 1 });
       } else if (!q.dead && !this.L.never) this.dodged('shotgun');
     }
     this.air.update(dt);

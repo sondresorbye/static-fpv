@@ -115,6 +115,7 @@ export class Story {
     this.threads = this.threads.filter((q) => q !== t);
   }
   pump(dt) {
+    const lost = this.failed; // a part that ends with S.fail() does not lead on to the next one
     for (const t of this.threads.slice()) {
       if (!this.threads.includes(t)) continue;
       for (let k = 0; k < 20; k++) {
@@ -131,13 +132,13 @@ export class Story {
         const r = t.g.next(v);
         if (r.done) {
           this.stop(t);
-          if (t.main && !this.next) this.jump(r.value);
+          if (t.main && !this.next && !this.failed) this.jump(r.value);
           break;
         }
         t.w = r.value ?? 0;
         if (typeof t.w === 'number') break;
       }
-      if (this.next || this.over) break;
+      if (this.next || this.over || this.failed !== lost) break;
     }
   }
 

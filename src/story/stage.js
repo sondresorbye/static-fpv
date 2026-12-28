@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { clamp, lerp, rng, Geo, matte } from '../util.js';
 import { Vehicle } from '../units.js';
+import { FOOT } from '../danger.js';
 let dice = rng(4711);
 export const deal = (n) => void (dice = rng(n)); // the same start each time a part is flown again
 export const R = () => dice(),
@@ -308,9 +309,10 @@ export class Actor {
   }
   // ---- the drone ----
   // Fires at the drone if he can see it. Returns true while he is busy with that.
-  air(dt, drone, reach = 120) {
+  air(dt, drone, near = 120) {
     const m = this.m,
-      T = this.st.G.threats;
+      T = this.st.G.threats,
+      reach = near * T.eye;
     if (!drone.active) return false;
     const dx = drone.p[0] - m.x,
       dy = drone.p[1] - m.y - 1.5,
@@ -327,7 +329,8 @@ export class Actor {
       return true;
     }
     m.tgt = null;
-    m.pose = m.s = 'aim';
+    m.pose = m.point > T.t && !this.on ? 'point' : 'aim';
+    m.s = 'aim';
     m.yaw = Math.atan2(dx, dz);
     m.burst += T.engage(m, 'rifle', m.x + Math.sin(m.yaw) * 0.7, m.y + (m.trench ? 2.05 : 1.45), m.z + Math.cos(m.yaw) * 0.7, m.sees, dt) || 0;
     return true;
@@ -403,18 +406,20 @@ export function attack(a, o) {
     const d = Math.hypot(o.to[0] - m.x, o.to[1] - m.z);
     if (B.air > 0) {
       B.air -= dt;
-      if (a.air(dt, drone, o.reach || 85)) return;
+      if (a.air(dt, drone, (o.reach || 85) * FOOT.far)) return;
       B.air = 0;
     }
     B.look = (B.look || 0) - dt;
     if (B.look < 0 && drone.active) {
       B.look = rr(0.3, 0.6);
       const e = Math.hypot(drone.p[0] - m.x, drone.p[1] - m.y - 1, drone.p[2] - m.z);
-      if (e > 60) B.sp = 0;
-      if (e < (o.reach || 85) * 0.7 && !B.sp && S.G.threats.clear(m.x, m.y + 1.5, m.z)) {
+      if (e > 60 || (B.rest = (B.rest || 0) - 0.45) < -4) (B.sp = 0), (B.rest = 0);
+      if (e < (o.reach || 85) * FOOT.far * S.G.threats.eye && !B.sp && S.G.threats.clear(m.x, m.y + 1.5, m.z)) {
         B.sp = 1;
-        if (m.brave < (o.nerve ?? 0.45)) {
-          B.air = rr(1.6, 3.4);
+        if (m.brave < (o.nerve ?? 0.45) + FOOT.nerve) {
+          B.air = rr(...FOOT.burst);
+          m.sees = true; // he has just looked. Without this air() gave up at once, and he never fired
+          m.n = 0.4;
           return;
         }
         if (e < 24 && m.brave > 0.8) {
