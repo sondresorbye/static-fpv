@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, rng, noise, fbm, Geo, matte, sharedNoise } from './util.js';
 export const S = 2400,
   HALF = S / 2;
@@ -370,25 +371,53 @@ export class World {
       const k = Math.floor((c.x + HALF) / w) + '_' + Math.floor((c.z + HALF) / w);
       dens[k] = (dens[k] || 0) + c.r;
     }
-    for (let j = 0; j < C; j++)
-      for (let i = 0; i < C; i++) {
-        const k = i + '_' + j,
-          x = -HALF + i * w,
-          z = -HALF + j * w,
-          n = busy.has(k) ? 88 : dens[k] > 7 ? 48 : dens[k] ? 34 : 18;
-        if (n > 20) {
-          const l = new T.LOD(),
-            ox = x + w / 2,
-            oz = z + w / 2;
-          const hi = chunk(x, z, n),
-            lo = chunk(x, z, 20);
-          hi.position.set(-ox, 0, -oz);
-          lo.position.set(-ox, 0, -oz);
-          l.position.set(ox, 0, oz);
-          l.addLevel(hi, 0);
-          l.addLevel(lo, 230 * this.q.lod);
-          grp.add(l);
-        } else grp.add(chunk(x, z, n));
+    // Blocks of 4 x 4 chunks: one merged simple mesh far away, detail only close by. Keeps the number of draw calls low.
+    const B = 4,
+      merged = (list, ox, oz) => {
+        const o = new T.Mesh(mergeGeometries(list.map((c) => c.geometry)), mat);
+        list.forEach((c) => c.geometry.dispose());
+        o.receiveShadow = true;
+        o.position.set(-ox, 0, -oz);
+        return o;
+      };
+    for (let J = 0; J < C; J += B)
+      for (let I = 0; I < C; I += B) {
+        const bx = -HALF + (I + B / 2) * w,
+          bz = -HALF + (J + B / 2) * w,
+          near = new T.Group(),
+          plain = [],
+          all = [],
+          block = new T.LOD();
+        for (let j = J; j < J + B; j++)
+          for (let i = I; i < I + B; i++) {
+            const k = i + '_' + j,
+              x = -HALF + i * w,
+              z = -HALF + j * w,
+              n = busy.has(k) ? 88 : dens[k] > 7 ? 48 : dens[k] ? 34 : 18,
+              simple = chunk(x, z, 18);
+            all.push(simple);
+            if (n === 18) {
+              plain.push({ geometry: simple.geometry.clone() });
+              continue;
+            }
+            const l = new T.LOD(),
+              ox = x + w / 2,
+              oz = z + w / 2,
+              hi = chunk(x, z, n),
+              lo = new T.Mesh(simple.geometry.clone(), mat);
+            lo.receiveShadow = true;
+            hi.position.set(-ox, 0, -oz);
+            lo.position.set(-ox, 0, -oz);
+            l.position.set(ox - bx, 0, oz - bz);
+            l.addLevel(hi, 0);
+            l.addLevel(lo, 230 * this.q.lod);
+            near.add(l);
+          }
+        if (plain.length) near.add(merged(plain, bx, bz));
+        block.position.set(bx, 0, bz);
+        block.addLevel(near, 0);
+        block.addLevel(merged(all, bx, bz), 230 * this.q.lod + 160);
+        grp.add(block);
       }
     // land beyond the map edge
     const g = new T.PlaneGeometry(9600, 9600, 96, 96);
