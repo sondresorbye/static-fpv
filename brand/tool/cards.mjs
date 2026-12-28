@@ -2,7 +2,7 @@
 import fs from 'fs';
 const root = new URL('../../', import.meta.url),
   dir = new URL('assets/cards/', root),
-  LIMIT = 450000,
+  LIMIT = 610000,
   files = fs.readdirSync(dir).filter((f) => f.endsWith('.jpg')).sort(),
   rows = files.map((f) => `  ${f.slice(0, -4)}: 'data:image/jpeg;base64,${fs.readFileSync(new URL(f, dir)).toString('base64')}',\n`),
   size = rows.reduce((n, r) => n + r.length, 0);

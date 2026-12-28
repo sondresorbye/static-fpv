@@ -4,14 +4,14 @@ import * as T from 'three';
 import { clamp, lerp, Geo } from '../util.js';
 import { word } from './crew.js';
 import { R, rr, pick } from './stage.js';
-import { Bridge, X, Z, Z0, Z1, WATER, RAMP } from './span.js';
+import { Bridge, X, Z, Z0, Z1, L, WATER, RAMP } from './span.js';
 import { Storm } from './storm.js';
 
 // the light behind the cloud: low in the west, behind the bridge when you come up the river
 const DAY = { top: [0.03, 0.04, 0.052], hor: [0.24, 0.25, 0.24], air: [0.17, 0.2, 0.22], sun: [1, 0.86, 0.66], sky: [0.72, 0.84, 1], i: 0.8, h: 1.5, fog: 0.0022, cov: 0.93, cum: 0.4, wisp: 0.2, cl: [0.4, 0.5], az: 3.32, el: 0.16, wind: 6, turb: 0.8, exp: 1.5, sat: 0.95 };
 const SKY = {
-  storm: { sun: [1, 0.86, 0.68], i: 0.75, sky: [0.66, 0.8, 1], h: 0.95, fog: [0.085, 0.104, 0.12], d: 0.0034, mist: 0.62, exp: 1.25, murk: 260 },
-  worse: { i: 0.5, h: 0.78, fog: [0.066, 0.083, 0.098], d: 0.0042, mist: 0.72, murk: 220 },
+  storm: { sun: [1, 0.86, 0.68], i: 1.05, sky: [0.66, 0.8, 1], h: 1.2, fog: [0.074, 0.092, 0.108], d: 0.0027, mist: 0.5, exp: 1.0, murk: 260 },
+  worse: { i: 0.7, h: 1.05, fog: [0.056, 0.071, 0.085], d: 0.0033, mist: 0.6, exp: 1.0, murk: 220 },
   after: { sun: [1, 0.72, 0.44], i: 3.2, sky: [0.78, 0.86, 1], h: 0.85, fog: [0.34, 0.26, 0.19], d: 0.0019, mist: 0.12, exp: 1.35, murk: 1e9 },
 };
 const LIMIT = 3, // so many may get away. One more, and it is lost
@@ -137,13 +137,13 @@ class Column {
   want(c) {
     if (!c.d) return 0; // not on the road yet
     if (c.over) return c.park ? 3.5 : 6;
-    if (this.halt > 0 || c.back || c.hold) return 0;
+    if (this.halt > 0 || c.back || c.hold || (c.v.z > c.stay && c !== this.front)) return 0;
     if (c.nudge) return c.nudge;
     const f = this.ahead(c);
     let w = this.v * (this.B.broken && c.v.z > Z(2) && c.v.z < Z(8) ? 0.85 : 1);
     if (f) {
       const g = f.d.at - c.d.at - (f.len + c.len) / 2;
-      w = clamp((g - (f.v.alive && f.v.v > 0.5 ? this.gap : 2.4)) * 0.7, 0, w);
+      w = clamp((g - (!f.v.alive ? 2.4 : f.v.v > 0.5 ? this.gap : this.space || 2.4)) * 0.7, 0, w);
     }
     return w;
   }
@@ -157,7 +157,7 @@ class Column {
       const v = c.v;
       if (c.back && v.alive) {
         // out the way he came
-        const o = this.l.slice().reverse().find((q) => q !== c && !q.gone && q.d.at < c.d.at);
+        const o = this.l.find((q) => q !== c && !q.gone && q.d.at < c.d.at);
         c.bs = Math.min(this.vb || 2.3, (c.bs || 0) + dt * 0.7);
         if (!o || c.d.at - o.d.at > (c.len + o.len) / 2 + 1) c.d.at -= c.bs * dt;
         else c.bs = 0;
@@ -170,10 +170,36 @@ class Column {
       if (v.alive && !c.over && v.z > Z1 + 9) this.away(c);
       if (c.over && c.d.done && !c.park) this.clear(c);
     }
-    if (m.push) this.shove(dt);
+    if (this.B.down) this.slide(dt);
+    if (m.push && !this.B.down) this.shove(dt);
     this.falls = this.falls.filter((f) => !this.drop(f, dt));
     for (const a of this.men) this.foot(a);
     this.lamps();
+  }
+  // the road goes down under them: they go with it, and slide towards the lowest place
+  slide(dt) {
+    const B = this.B;
+    for (const c of this.l) {
+      const v = c.v,
+        i = Math.floor((v.z - Z0) / L);
+      if (c.gone || c.fell || c.over || c.hang || i < 3 || i > 6 || B.span[i].gone) continue;
+      if (!c.loose) {
+        c.loose = true;
+        c.slip = 0;
+        v.driver = null;
+        v.update = () => {};
+      }
+      const k = (B.off[i + 1] - B.off[i]) / L;
+      if (Math.abs(k) > 0.09) c.slip -= k * 8 * dt;
+      v.z += c.slip * dt;
+      const y = B.floor(X, v.z);
+      if (y < -90) continue;
+      v.y = y;
+      v.o.position.set(v.x, y, v.z);
+      v.o.quaternion.setFromEuler(E.set(-Math.atan(k), v.yaw, 0, 'YXZ'));
+      const f = c.d.wreck && c.d.wreck.f;
+      if (f) (f.y = y + 1.1), (f.z = v.z);
+    }
   }
   // over, or out: he is gone from here, and he is counted
   away(c, back) {
@@ -425,7 +451,7 @@ class Column {
   }
   // as it is now, for the checkpoint
   save() {
-    return this.l.filter((c) => !c.gone && !c.over && (c.v.alive || (c.v.z > Z0 - RAMP - 6 && c.v.z < Z1 + 4))).map((c) => [c.type, +c.d.at.toFixed(1), c.v.alive ? 0 : 1, c.first ? 1 : 0]);
+    return this.l.filter((c) => !c.gone && !c.over && (c.v.alive || (c.v.z > Z0 - RAMP - 6 && c.v.z < Z1 + 4))).map((c) => [c.type, +c.d.at.toFixed(1), c.v.alive ? 0 : 1, c.first ? 1 : 0, 0, c.stay || 0]);
   }
 }
 // Headlights in the rain: a cone of light in front of each of them, and the light it leaves on the road. One draw call.
@@ -568,6 +594,8 @@ function fail(S, id) {
   S.fails[id] = (S.fails[id] || 0) + 1;
   G.obj = [];
   if (!G.q.dead) G.lose('link');
+  G.threats.air.start({});
+  G.ops.radio.clear();
   let t = 0,
     shown = false;
   S.shot({ len: 1e9, min: 1e9, fov: 0.55, from: () => from, to: eye });
@@ -647,10 +675,10 @@ function setup(S, id) {
     return;
   }
   const late = id === 'marks' || id === 'ring',
-    l = (m.col || []).map(([t, at, dead, first, z]) => ({ t, at: z ? col.s(at) : at, dead, first })),
+    l = (m.col || []).map(([t, at, dead, first, z, stay]) => ({ t, at: z ? col.s(at) : at, dead, first, stay })),
     f = l.filter((c) => !c.dead).sort((a, b) => b.at - a.at)[0],
     far = f ? Math.max(0, f.at - col.s(late ? 178 : 262)) : 0; // never with the first one almost over
-  if (l.length && id !== 'house') for (const c of l) col.add(c.t, Math.max(4, c.at - far), { dead: c.dead, first: c.first, empty: id !== 'last' });
+  if (l.length && id !== 'house') for (const c of l) col.add(c.t, Math.max(4, c.at - far), { dead: c.dead, first: c.first, empty: id !== 'last' }).stay = c.stay || undefined;
 }
 // the men on the bridge when the scene is set up again in the middle
 function guards(S, n) {
@@ -724,6 +752,8 @@ function struck(S, L) {
   r.hp -= n;
   S.m.br[r.n] = r.hp;
   G.ops.full = true; // see what it did
+  G.ops.st.hit++;
+  G.ops.radio.clear(); // not a miss, though nobody was hit
   S.B.plume(...r.at, 10, 1.2);
   if (r.hp > 0) return void S.say(big || r.hp < 50 ? 'br.half' : 'br.chip', { old: 5, now: big });
   S.m.order.push(r.n);
@@ -778,7 +808,7 @@ export const BRIDGE = {
   base: { x: X + 126, z: 122, yaw: Math.PI / 2 },
   range: 90,
   hit: 0.85,
-  grain: 1.05,
+  grain: 0.62,
   tilt: 26,
   sortie,
   start(S) {
@@ -1034,7 +1064,10 @@ export const BRIDGE = {
         S.small = hurt(S) ? 4 : 6;
         G.left = S.small + S.m.big;
         c.v = S.v0 = level(S, 2.3, 2.7, 3);
-        c.gap = 7;
+        // the two at the back stop out on the steel. They do not dare to go on, and they cannot go back
+        if (c.living.length > 3) c.living.slice(-2).forEach((q, k) => (q.stay = Math.max(k ? 111 : 136, q.v.z)));
+        c.gap = 19;
+        c.space = 17; // nobody dares to stand close out here
         for (const q of c.l) q.back = false;
         Object.assign(S.storm.o, WIND.marks);
         if (!S.nest) banks(S);
@@ -1045,6 +1078,7 @@ export const BRIDGE = {
         S.readyAt = S.t + 5;
         S.say('br.itself', { gap: 0.2 });
         S.say('br.three', { old: 9 });
+        S.say('br.rest', { old: 14 });
         S.say('br.painted', { old: 13 });
         S.go(bench(S));
         S.go(more(S));
@@ -1087,7 +1121,8 @@ export const BRIDGE = {
         S.small = 4;
         G.left = S.small + S.m.big;
         c.v = S.v0 = level(S, 1.7, 2.1, 2.5);
-        c.gap = 6;
+        c.gap = 19;
+        c.space = 17;
         Object.assign(S.storm.o, WIND.ring);
         if (!S.nest) banks(S);
         team(S, 14);
@@ -1131,6 +1166,7 @@ export const BRIDGE = {
         goal(S, '');
         S.q.length = 0;
         G.threats.air.start({});
+        G.ops.radio.clear();
         S.snd.music('hush');
         c.halt = 1e9;
         S.storm.next = 1e9;
@@ -1140,9 +1176,11 @@ export const BRIDGE = {
         for (const q of late) (q.over = true), (q.d.want = () => 6);
         const y = B.top,
           m = Z(5);
-        S.shot({ len: 11.5, min: 4, fov: 0.6, shake: 0.0, from: (t) => [X + 84 - t * 1.3, WATER + 7.5 + t * 0.35, m + 44 - t * 1.1], to: (t) => [X, y - 6 - clamp(t - 2, 0, 4) * 0.9, m - 4] });
+        S.shot({ len: 12.5, min: 4, fov: 0.64, shake: 0.0, from: (t) => [X + 66 - t * 1.2, WATER + 3.2 + t * 0.4, m + 37 - t * 1.1], to: (t) => [X, y - 4 - clamp(t - 2, 0, 4) * 1.1, m + 6] });
         B.break(B.ring.findIndex((r) => r.o.visible));
-        yield 1.15;
+        yield 0.2;
+        G.ops.radio.clear();
+        yield 0.95;
         S.go(hang(S), true);
         B.collapse({
           span: (i) => {
@@ -1154,9 +1192,9 @@ export const BRIDGE = {
           },
         });
         S.note('collapse');
-        yield 1.7;
+        yield 2.5;
         S.storm.strike(1.1, [X - 250, m - 40], 900);
-        yield [() => !S.view, 9.6];
+        yield [() => !S.view, 10];
         // one is left on the edge
         if (S.hung) {
           const e = S.hung;

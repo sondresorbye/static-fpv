@@ -119,7 +119,7 @@ Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and 
 
 ## 5. The Bridge
 
-Day thirteen, storm. Five to six minutes. Low cloud, hard wind across the valley, rain on the lens. The river has gone over its banks and stands brown between the piers.
+Day thirteen, storm. Five to seven minutes. Low cloud, hard wind across the valley, rain on the lens. The river has gone over its banks and stands brown between the piers.
 
 ### First draft, and what was wrong with it
 Hit the first vehicle, hit the last one, hit three crosses on the bridge, watch it fall.
@@ -131,25 +131,40 @@ Criticism, as a picky player:
 - *Then the plan works, and I wait for the next cross.* **New:** the plan works, and then it does not. A tank puts its nose against the wreck I am proud of and pushes it over the edge. It is a long way down. Everything I stopped starts to roll again.
 - *Why do I know where the bridge is weak?* **New:** because Odell measured it nine years ago, and painted three white rings on it so that nobody would forget. They are still there. She does not say how she knows her way around here. Bram says it.
 - *Three hits and a film.* **New:** each hit changes the bridge. The deck sags, and I see it in the headlights. An arch goes, and the way I flew in is gone. They slow down, stop, and start again. The film is the last step of something I have watched all the way.
-- *The big drone is the same drone with a bigger number.* **New:** Bram has saved four. They are heavy, they answer late, and it takes him time to get one ready. In the meantime I have the small ones, and the column must not get over.
+- *The big drone is the same drone with a bigger number.* **New:** Bram has saved a few. They are heavy, they answer late, and it takes him time to get one ready. In the meantime I have the small ones, and the column must not get over.
 - *What would I tell a friend?* That one truck was left hanging on the edge with its lights on, and that nobody said anything until it let go.
 
-### Beat by beat
-| Time | Beat | You see | You hear | You do | Feeling |
-|---|---|---|---|---|---|
-| 0:00 | **The first one** (checkpoint) | Rain on the glass. Brown water close below. Then the sky lights up, and there is a bridge in front of you with a row of headlights on it | Rain, wind. Thunder two seconds late. Odell: there's your bridge. And there's all of them | Get up there and stop the one in front | They are already on their way |
-| 0:10 | | The first carrier rolls towards the far bank. The rain leans over, and then the wind takes hold | Odell: once they're over, they're in the trees, and I can't count them anymore | Come up between the arches, over the parapet, down on the first one | A race |
-| 0:35 | **The last one** (checkpoint) | It burns across the whole width of the deck. The ones behind close up, bumper to bumper | Hollis: now they can only go back. Odell: the last one has worked that out | From the other side, before he has backed out | The trap closes |
-| 1:10 | **The banks** (checkpoint) | They stand still. Men jump down and lie behind the parapet. A machine gun on the south bank, a missile on the north | Bram: I've been saving something. Four of them. They're heavy and they're slow. Hollis: then clear the way for them | The gun and the missile, with the piers as cover | The plan works |
-| 1:50 | | A tank puts its nose against the wreck. The parapet gives. It tips, hangs, and falls twenty meters into the river, with its lights on | Steel against stone. Odell: no. No, no. Then: they're moving | Nothing you do stops it now | **Turning point** |
-| 2:05 | **The rings** (checkpoint) | Three white rings under the bridge, painted long ago. The column rolls above your head | Hollis: can you take the bridge itself? Odell: three places. I painted them myself. Bram: first one's ready | The heavy one. Slow, in under the arch, between two gusts | It is about the bridge now |
-| 2:40 | | The first ring: a side of the pier slides into the river, and the deck sinks a meter. The headlights tilt. They stop. They go on, slower | Stone. Odell: it moved. Everybody saw that. They're still coming | Small ones to hold the first one back, heavy ones for the rings | The bridge answers |
-| 3:20 | | The second ring: an arch comes down and closes the opening you used | Bram: next one's up. Mind the left motor | Another way in | Nothing stays the same |
-| 4:00 | **The fall** | The third. For a second nothing happens. Then the middle goes, and it takes the next one with it, and the next. Trucks slide backwards with their lights on. Towers of water, one after the other. Lightning, and you see all of it at once | A sound from underneath. Then all the others | Watch | **The peak** |
-| 4:15 | | One truck is left on the edge, half of it over nothing. It rocks. Its lights shine down in the rain | Rain. Nobody says anything. Then it lets go | | |
-| 4:30 | **The house** (checkpoint) | It eases. A strip of light under the cloud in the west. A white house on the hill behind what is left | Hollis: how many got over? Odell: two. Bram: that house up there, Odell. The white one. Odell: yes. Bram: isn't that yours? Odell: the light's still on. | Fly quietly | It lands |
-| 5:00 | | | Hollis: two is what we meet tomorrow, then. Odell: tomorrow they'll come on foot. All of them | | Onwards |
+### After the owner's word: hard, in parts, and never "the nearest one"
+A chain of four parts with a checkpoint before each. No two in a row have the same verb, and in every part the nearest target is the wrong answer. Three vehicles may get away. One more, and the mission is failed at once.
 
-If it goes badly: every vehicle that gets over or backs out is counted, on the screen and by Odell, and those that are carriers stop on the south bank and shoot from there. Six, and there is nothing left to stop: back to the checkpoint. A ring takes less than a perfect hit: a heavy one a few meters off does half the work, and an ordinary one does a little. If Bram's hand was hurt on day eleven he has three big ones instead of four, and needs longer for each. If they are used up, he straps two small ones together. That takes time as well, and the column does not wait.
+| Part | Verb | Task | The choice, and what it costs | Failed when | What it changes |
+|---|---|---|---|---|---|
+| **The trap** (checkpoint, 65 s) | Lie in wait | Stop the first one when the rest are out on the bridge. Then close the way back | Wait under the arches. Too early, and those who are not on it turn round and are gone. Too late, and the first ones are over. When they back out: hit the last one, or the one before it and let one go | You stopped them before they were on the bridge. Too many vehicles crossed the bridge. Too many vehicles backed off the bridge. You ran out of drones | Both ends of the bridge burn |
+| **The wreck** (checkpoint, 55 s) | Hold off | A tank pushes the wreck towards the edge. Keep it there until Bram has his heavy drones ready | A hit makes the one that pushes stop for seven seconds, and two hits at once are one wasted. Take the machine gun first, and you fly in peace, one drone poorer | They opened the road before Bram was ready. You ran out of drones | The parapet is broken, and at the end the wreck goes over all the same |
+| **The piers** (checkpoint, 45 s) | Bring down | Three heavy drones, two rings. A ring takes a hit within four meters | Wait for the calm between two gusts, or go now, because the first one is nearly over. A small drone holds it back, and then the heavy one waits | You used up the heavy drones. Too many vehicles crossed the bridge | The deck sinks, and an arch comes down: that way through is closed |
+| **The last ring** (checkpoint, 30 s) | Get through | Under the bridge through the arch that still stands, out over the river, round, and back in against the wind | Which moment to turn. Two heavy drones, one if Bram's hand was hurt | The same as above, and shot down by going around the arch | Everything |
+| **The fall** and **The house** | Watch, then fly quietly | | | | The bridge is gone |
+
+What is lost stays lost, but a part never begins with less than two to spare. Gusts, missiles and the push come at the same time in each attempt. Each part gives the drones it can be done with.
+
+### Beat by beat
+| Time | Beat | You see | You hear | Feeling |
+|---|---|---|---|---|
+| 0:00 | **The first one** | Rain on the glass. Brown water close below. Then the sky lights up, and there is a bridge in front of you with a row of headlights on it | Odell: there's your bridge. And there's all of them. Not yet. If you stop the first one now, the rest just turn around | They are above you, and you wait |
+| 0:40 | | Nearly all of them are out on it | Odell: now. The one in front | A held breath |
+| 0:52 | **The way back** | It burns across the whole width of the deck. All the red lights turn white: they back out | Hollis: now they can only go back. Close that too | The trap closes |
+| 1:05 | **The wreck** | Men jump down and lie behind the parapet. A tank puts its nose against the wreck. Sparks | Bram: I've been saving something. I need forty seconds. Odell: every hit makes it stop for a while | Two clocks |
+| 1:50 | | Bram is ready. In the same second the wreck tips, hangs, and falls twenty meters into the river | Odell: no. No, no. Then: they're moving again | **Turning point** |
+| 2:05 | **The piers** | White rings under the bridge, painted long ago. The column rolls above your head | Hollis: can you take the bridge itself? Odell: three places. I painted them myself | It is about the bridge now |
+| 2:20 | | The first ring: a side of the pier slides into the river, and the deck sinks a meter. The headlights tilt. The two at the back stop out on the steel | Stone. Odell: it moved. Everybody on it felt that | The bridge answers |
+| 2:45 | | The second ring: an arch comes down and closes the opening | Bram: next one's up. Mind the left motor | Nothing stays the same |
+| 2:55 | **The last ring** | The far side of the stump in the middle | Odell: under the bridge, out over the river, and turn back in | One way through |
+| 3:25 | **The fall** | For a second nothing happens. Then the steel folds in the middle, and what stands on it slides down into the fold with its lights on. Lightning, and you see all of it at once. One arch goes on each side | A sound from underneath. Then all the others | **The peak** |
+| 3:40 | | One truck is left on the edge, half of it over nothing. It rocks. Then it lets go | Rain. Nobody says anything | |
+| 3:50 | **The house** (checkpoint) | It eases. A strip of light under the cloud. A white house on the hill behind what is left | Hollis: how many got away? Bram: that house up there. Odell: yes. Bram: isn't that yours? Odell: there's still a light on | It lands |
+
+A pilot who knows it needs four and a half to five minutes. With the tries it takes to learn it, six to seven.
+
+When it is lost, the picture comes from a camera that stands where it was lost: low on the road in the south, and the one that got over drives across it. For those who backed out, on the ramp in the north.
 
 What is used from before: how many vehicles were missing after Colver (the column is nine to twelve), Bram's hand, and who is alive. What is passed on: how many got over (`facts.over`), for The Front Line.

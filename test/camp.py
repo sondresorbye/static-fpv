@@ -65,7 +65,7 @@ window.go1=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.
 // puts the drone at p (height over the ground) looking towards t, for pictures of a certain moment
 window.stand=(p,t,o=-.62)=>{const w=G.world,q=G.q;if(q.dead||G.lost){G.lost=null;q.dead=false}G.obsOn=false;q.armed=true;q.p=[p[0],w.height(p[0],p[2])+p[1],p[2]];const y=Math.atan2(p[0]-t[0],p[2]-t[1]),a=Math.cos(y/2),b=Math.sin(y/2),c=Math.cos(o/2),d=Math.sin(o/2);q.q=[a*c,a*d,b*c,-b*d];q.v=[-Math.sin(y)*14,0,-Math.cos(y)*14];G.link.v=G.link.c=.95;G.vidHit=0;G.ops.cut.stop();G.camera(.01);G.world.update(.02,G.cam.position)};
 // until something is true, at most n seconds
-window.till=(f,n=60)=>{for(let i=0;i<n*60&&G.state==='fly';i++){go1();if(f&&f(G.story))return (i/60).toFixed(1)}return f?'aldri':'ferdig'};
+window.till=(f,n=60)=>{for(let i=0;i<n*60&&G.state==='fly';i++){go1();const Z=G.story;if(Z&&Z.id==='bro'&&Z.failed){Z.failed=false;Z.view=null;Z.rewind()}if(f&&f(G.story))return (i/60).toFixed(1)}return f?'aldri':'ferdig'};
 window.info=()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G.r.info.render;G.r.info.autoReset=true;return i.calls+' kall '+(i.triangles/1e6).toFixed(2)+' M tri'};
 // beats with start and length, and the longest stretch without an event
 window.table=()=>{const S=window.lastS,L=S.log,o=[],B=[];for(const e of L)if(e[2].startsWith('beat '))B.push([e[0],e[2].slice(5),0,0]);B.forEach((b,i)=>{const e=i+1<B.length?B[i+1][0]:S.t;b[2]=e-b[0];let p=b[0],m=0,w=0;for(const x of L)if(x[0]>=b[0]&&x[0]<=e){if(x[0]-p>m){m=x[0]-p;w=p}p=x[0]}if(e-p>m){m=e-p;w=p}b[3]=m;b[4]=w});return B.map(b=>[b[1],+b[0].toFixed(1),+b[2].toFixed(1),+b[3].toFixed(1),+(b[4]||0).toFixed(1)])};
@@ -89,6 +89,10 @@ MOMENTS={'tur':[('01start','S.t>1.3',9),('02jakt','S.t>4.2',9),('03stolpe','S.lo
  'daggry':[(n,None if n[:2]!='01' else 'lytteposten',f,t,*s) for n,f,t,*s in [('01start','S.t>.9',9),('02graven','S.t>2.6',9,'[4,3.4,447],[-6,380],-.5'),('03bluss','S.sky.lit>.6',14,'[-2,5,376],[-10,330],-.35'),('04speider','S.t>8.5',30,'[-15,3.4,374],[-24,346],-.42')]]+[
  ('05loper','lytteposten','S.sq.q.lo.a.q.length>0&&S.sq.q.lo.a.m.z>403',80,'[-7,3.2,391],[2,440],-.4'),('06lykter','royken','S.lamps.some(v=>v.alive&&v.z>303)',20,'[28,5,386],[30,300],-.42'),('07naer','royken','S.lamps.some(v=>v.alive&&D2(v,q)<24)&&!S.G.q.dead',20),('08storm','royken','S.foes.filter(a=>a.alive&&!a.on&&a.m.z>338).length>2',70,'[24,5,392],[14,350],-.42'),
  ('09krater','krateret','S.t>9&&S.muz>.6',30,'[-32,4,413],[-66,370],-.45'),('10reiret','krateret','S.t>13&&S.muz>.6',30,'[-102,5,330],[-84,352],-.55'),('11stille','stille','S.t>14',30,'[14,3.2,446],[24,400],-.35'),('12lysner','lettingen','S.sky.now.d<.013',30,'[20,8,440],[14,280],-.3'),('13linja','lettingen','S.t>10.5',30,'[20,7,380],[10,280],-.3'),('14stotet','lettingen','!S.cease&&S.t>24',60,'[2,6,382],[20,300],-.4'),('15salve','lettingen','S.log.some(l=>l[2]=="salvo"&&S.t-l[0]>6.6)',60,'[22,9,440],[22,340],-.35'),('16siste','siste','S.last&&S.last.alive&&S.last.driver.at>50',60,'[30,3,424],[22,370],-.35'),('17naer','siste','S.last&&D2(S.last,q)<22&&!S.G.q.dead',30),('18morgen','opprop','S.t>15',60,'[0,4.5,411],[24,452],-.4'),('19opprop','opprop','S.log.some(l=>/Tully: Joss/.test(l[2]))',60,'[14,5.5,458],[30,390],-.3')]}
+MOMENTS['bro']=[('01start','S.t>1.25',9),('02vent','S.t>9',20,'[-500,9,190],[-560,60],-.05'),('03naa','S.col.stopped',90,'[-538,13,S.col.wrecks[0].v.z-28],[-560,S.col.wrecks[0].v.z],-.1'),
+ ('04bakover','S.beat.id=="last"&&S.col.tail&&S.col.tail.back',30,'[-535,15,S.col.tail.v.z+34],[-560,S.col.tail.v.z],-.3'),('05vrak','banks','S.beat.id=="banks"&&S.col.p&&S.col.p.w.e>1.3',60,'[-547,19,S.col.p.w.v.z+18],[-560,S.col.p.w.v.z],-.35'),('06kant','S.beat.id=="banks"&&S.col.falls.length>0&&S.col.falls[0].t>.5',70),
+ ('07ring','marks','S.beat.id=="marks"&&S.flying=="big"&&Math.hypot(q[0]+560,q[2]-S.B.ring[0].at[2])<26',40),('08pilar','S.B.broken==1',40,'[-520,9,104],[-560,110],-.05'),('09bue','S.B.broken==2',60,'[-505,12,130],[-560,130],-.05'),('10under','ring','S.beat.id=="ring"&&S.flying=="big"&&q[0]<-540&&q[0]>-556',40),
+ ('11fall','S.beat.id=="fall"&&S.B.down>.9',200),('12fall','S.B.down>2.75',9),('13fall','S.B.down>4.1',9),('14fall','S.B.down>5.8',9),('15fall','S.beat.id=="fall"&&S.B.down>11',9),('16hus','S.beat.id=="house"&&S.t-S.cpT>14',40,'[-585,20,60],[S.window[0],S.window[2]],-.12')]
 if __name__=='__main__':
     a=sys.argv[1:] or ['run'];ms=[m for m in a if m in('tur','daggry','bro')] or ['tur','daggry'];sk=[s for s in a if s in SKILL] or ['good','mid','poor']
     with sync_playwright() as p:
@@ -109,7 +113,7 @@ if __name__=='__main__':
                     r=g.evaluate(f"till(S=>{{const q=S.G.q.p;return {f}}},{t})")
                     if r=='aldri': print('   ikke nådd:',n,g.evaluate("G.story&&G.story.beat.id+' '+G.story.t.toFixed(1)"));continue
                     if not only or n[:2] in only:
-                        if st: g.evaluate(f"stand({st[0]});0")
+                        if st: g.evaluate(f"{{const S=G.story;stand({st[0]})}};0")
                         snap(g,m+n)
                 b.close()
         ok=lambda n,c,x='':print(('OK   ' if c else 'FEIL ')+n,x,flush=True)

@@ -51,7 +51,7 @@ vec3 tone(vec3 c){ c=(c*smudge+veil)*vE.x; float l=dot(c,vec3(.25,.65,.1)); c=ma
 vec3 smp(vec2 v){ return tone(max(texture2D(t,lens(v)).rgb,0.)); }
 const mat3 Y=mat3(.299,-.147,.615,.587,-.289,-.515,.114,.436,-.1), Z=mat3(1.,1.,1.,0.,-.395,2.032,1.14,-.581,0.);
 void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
- if(rain>0.){ vec2 w=u*dim; v-=(drop(w,7.,0.)*.55+drop(w+.37,15.,40.)*.3+drop(w*vec2(1.,.9)+.7,29.,80.)*.16)/dim; }
+ if(rain>0.){ vec2 w=u*dim; v-=(drop(w,11.,0.)*.4+drop(w+.37,17.,40.)*.28+drop(w*vec2(1.,.9)+.7,29.,80.)*.16)/dim; }
  // dirt and grease on the glass, and stray light from the sun
  float d1=texture2D(uN,u*vec2(.9,.55)+.13).r, d2=texture2D(uN,u*vec2(2.7,1.3)+.4).g; float dirt=smoothstep(.5,.78,d1*.65+d2*.35); smudge=1.-.1*dirt; veil=vec3(0.);
  if(sun.z>0.){ vec2 sp=(lens(u)-sun.xy)*dim*2.; float sr=length(sp); veil=vec3(1.,.95,.86)*sun.z*vE.y*(.006+.022/(1.+sr*sr*6.)+.35*exp(-sr*7.)+.06*exp(-abs(sp.x)*30.)*exp(-abs(sp.y)*2.2))*(1.+2.*dirt); }

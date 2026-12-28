@@ -28,7 +28,11 @@ export class Storm {
     this.fallen = this.makeRain();
     this.river = this.makeWater();
     this.bolt = this.makeBolt();
-    S.stage.undo.push(() => this.stop());
+    // no sun through this cover
+    const sun = S.G.world.skyU.sunC.value,
+      was = sun.clone();
+    sun.setRGB(0, 0, 0);
+    S.stage.undo.push(() => (sun.copy(was), this.stop()));
   }
   stop() {
     this.G.post.u.rain.value = 0;

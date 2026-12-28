@@ -237,6 +237,7 @@ add('odell', 'The Bridge. Storm. She watches the old viaduct from a hill, and ha
   ['br.turned', 'Those behind are turning around.', 'level, a small cost'],
   ['br.early', 'Too early. They never came out on it.', 'flat, no blame'],
   ['br.road', "The road's open, and we have nothing ready.", 'flat, empty'],
+  ['br.rest', "The two at the back have stopped on the steel. They don't dare go on.", 'level, watching'],
   ['br.stopit', "It's pushing the wreck off the edge. Every hit makes it stop for a while.", 'fast, for her'],
   ['br.guns', 'Machine gun on the south bank. You can take it first, but that costs you a drone.', 'thinking aloud'],
   ['br.far', "The last ring's on the far side of the stump. Under the bridge, out over the river, and turn back in.", 'exact, she sees it in front of her'],
