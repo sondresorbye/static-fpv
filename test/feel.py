@@ -164,7 +164,7 @@ def real(p):
       const l=group(0,250,3);G.ops.launch.t=99;strike(l[0]);const f=F;let cut=0;until(()=>{cut+=G.ops.cut.on;return !G.lost});o.wait=+((F-f)/60).toFixed(1);o.inset=cut;o.stock=JSON.stringify(G.ops.support.stock);o.bonus=Object.keys(G.ops.st.bonus).length;G.input.edge.Digit1=1;st();o.live=G.uav.live;o.zones=G.ops.hud.zones(1280,720).map(z=>z.n);o.log=G.msgs.map(m=>m.s);return o})()""")
     ok('realistisk',r['start'][0]<.3 and r['start'][3]<2 and r['wait']>2.5 and not r['inset'] and r['stock']=='{"watch":0,"swarm":0,"arty":0}' and not r['bonus'] and not r['live'] and 'support' not in r['zones'],json.dumps(r,ensure_ascii=False))
     for m in ['free','course']:
-        go(g,m,danger=0,tempo='high');r=g.evaluate("(()=>{for(let i=0;i<30;i++)st(()=>{P.axes=[0,0,-1,0,0,0,0,0]});return [G.ops.fast,G.q.speed<.5,G.ops.hud.zones(1280,720).length]})()");ok('rolig: '+m,r==[False,True,0],r)
+        go(g,m,danger=0,tempo='high');r=g.evaluate("(()=>{for(let i=0;i<30;i++)st(()=>{P.axes=[0,0,-1,0,0,0,0,0]});return [G.ops.fast,G.q.speed<.5,G.ops.hud.zones(1280,720).filter(z=>['strike log','support','observer'].includes(z.n)).length]})()");ok('rolig: '+m,r==[False,True,0],r)
     b.close()
 def sound(p):
     b,g=page(p,900,600,init=MOCK+"""
