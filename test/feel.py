@@ -1,6 +1,7 @@
+import simlib;simlib.parts(logic='play starts support arm real',pictures='layout sound cost again',extra='pics views')
 from lib import *
 import json,os
-# The operation layer: events, support, respawn times, protected starts, layout, report. python3 feel.py [part ...]
+# The operation layer: events, support, respawn times, protected starts, layout, report. python3 feel.py [part ...] [all] [pics]
 P0=open('play.py').read();exec(P0.split('with sync_playwright')[0])
 nb='window.nb='+open('new.py').read().split('window.nb=')[1].split('"""')[0]
 D='/tmp/feel/';os.makedirs(D,exist_ok=True)
@@ -91,15 +92,19 @@ def pics(p,w=1440,h=800,tag=''):
 # Every piece of text on the picture with its box, from all layers.
 BOXES="""window.TB=[];{const o=CanvasRenderingContext2D.prototype.strokeText;CanvasRenderingContext2D.prototype.strokeText=function(s,x,y){const c=this.canvas,m=this.measureText(s),t=this.getTransform(),k=c===G.osd.c?innerHeight/500:c.id==='ops'?1:c.id==='nav'?1:0;
  if(k)TB.push({l:c===G.osd.c?'osd':c.id,s,x0:(x-m.actualBoundingBoxLeft)*k,x1:(x+m.actualBoundingBoxRight)*k,y0:(y-m.actualBoundingBoxAscent)*k,y1:(y+m.actualBoundingBoxDescent)*k,a:this.globalAlpha});return o.apply(this,arguments)}}
-window.boxes=()=>{TB.length=0;G.osd.k=0;G.ops.hud.was='';draw0.call(G,.06);ui.ht=0;ui.tick(.3);const b=TB.slice();
+// what lies over the picture is drawn, the picture itself is not: it takes nearly all the time and has no text in it
+window.flat=(f)=>{const R=G.post.render,Z=G.r.render;G.post.render=G.r.render=()=>{};try{f()}finally{G.post.render=R;G.r.render=Z}};
+window.boxes=()=>{TB.length=0;G.osd.k=0;G.ops.hud.was='';flat(()=>draw0.call(G,.06));ui.ht=0;ui.tick(.3);const b=TB.slice();
  for(const e of document.querySelectorAll('#h-top,#map,#log p,#h-obs')){const r=e.getBoundingClientRect();if(!r.width)continue;let x0=r.left,x1=r.right;b.push({l:'dom',s:e.id||e.textContent,x0,x1,y0:r.top+2,y1:r.bottom-2})}
  const c=G.ops.cut;if(c.on&&!G.obsOn){const r=c.rect(innerWidth,innerHeight);b.push({l:'inset',s:'inset',x0:r.x,x1:r.x+r.w,y0:r.y,y1:r.y+r.h})}
  const bad=[];b.forEach((p,i)=>b.slice(i+1).forEach(q=>{if(p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1&&!(p.l==='ops'&&q.l==='inset'&&(p.s==='OBSERVER DRONE'||p.s==='DROP CAM'))&&!(p.l==='osd'&&q.l==='osd'))bad.push(p.l+':'+p.s+' x '+q.l+':'+q.s)}));
  for(const p of b)if(p.x0<0||p.x1>innerWidth||p.y0<0||p.y1>innerHeight)bad.push('utenfor '+p.s);return bad};0"""
 LM=['storm','forest','ruins','convoy']
 def layout(p):
-    for w,h in [(1440,800),(1280,720)]:
-        b,g=page(p,w,h,init=MOCK);g.evaluate(SET);g.evaluate(CAM);g.evaluate(BOXES)
+    # the tightest size of window, or with all: both
+    b,g=page(p,1280,720,init=MOCK);g.evaluate(SET);g.evaluate(CAM);g.evaluate(BOXES)
+    for w,h in [(1280,720),(1440,800)] if 'all' in sys.argv else [(1280,720)]:
+        size(g,w,h)
         for m in LM:
             go(g,m,danger=0,tempo='high')
             r=g.evaluate("""(()=>{const S=G.ops.support,out=new Set();for(let i=0;i<200;i++)st(nb2);
@@ -111,8 +116,8 @@ def layout(p):
             r2=g.evaluate("(()=>{const n=boxes(),l={};TB.forEach(b=>l[b.l]=(l[b.l]||0)+1);const t=G.ops.hud.text;G.ops.hud.text=function(s,x,y,...a){return t.call(this,s,x,s==='Artillery'?innerHeight*.93:y,...a)};const o=G.ops.hud.state;G.obsOn=false;G.lost=null;G.ops.hud.state=function(S,W,H){this.text('PRØVE',66,innerHeight*.51,'20px Arial','#fff')};const c=boxes();G.ops.hud.state=o;G.ops.hud.text=t;return {l,c}})()")
             ok('  måleren virker',any('PRØVE' in x for x in r2['c']) and r2['l'].get('osd',0)+r2['l'].get('ops',0)>5,r2)
             ok(f'{w}x{h} {m}: ingen tekst over annen',not r,r[:12])
-            if m=='convoy':g.screenshot(path=f'{D}layout_{w}.png')
-        b.close()
+            if m=='convoy' and 'pics' in sys.argv:g.evaluate('draw0.call(G,.001);0');g.screenshot(path=f'{D}layout_{w}.png')
+    b.close()
 def support(p):
     b,g=page(p,1280,720,init=MOCK);g.evaluate(SET);g.evaluate(CAM)
     # earning: 3, 5, 8, then again every 8, and a wasted drone resets the row but not the stock
@@ -188,10 +193,10 @@ def cost(p):
     b.close()
 def again(p):
     # the ordinary game loop, keyboard only: start, fly, lose one, next one, report, Enter
-    b,g=page(p,900,560,test=False);g.click('#m-ms');g.click('#missions summary');g.click("[data-id=forest]");g.click('#b-start');g.wait_for_timeout(3000)
+    b,g=page(p,480,300,test=False);g.click('#m-ms');g.click('#missions summary');g.click("[data-id=forest]");g.click('#b-start');g.wait_for_function("G.state==='fly'&&G.t>1")
     g.evaluate("G.ops.launch.t=9;const m=G.units.man(G.q.p[0],G.q.p[2]-9,{goal:[20,430]});G.all.push(m);G.q.p[1]=m.y+1;G.loadLive=true;G.q.p[2]=m.z+1;G.lose('crash');0");g.wait_for_function("G.sent>=2",timeout=200000)
     r=g.evaluate("[G.state,G.sent,!!G.lost,G.q.armed,G.ops.launch.hold,G.ops.st.hit]");ok('vanlig løkke',r[1]>=2 and r[5]==1,r)
-    g.evaluate("G.end(false,'Prøve.');0");g.wait_for_selector('#debrief:not([hidden])');n=g.evaluate("document.activeElement.id");g.keyboard.press('Enter');g.wait_for_timeout(1500)
+    g.evaluate("G.end(false,'Prøve.');0");g.wait_for_selector('#debrief:not([hidden])');n=g.evaluate("document.activeElement.id");g.keyboard.press('Enter');g.wait_for_function("G.state==='fly'")
     r=g.evaluate("[G.state,G.sent,ui.cur,G.score]");ok('Enter starter igjen',r[0]=='fly' and r[1]==1 and n=='d-again',r);b.close()
 def views(p):
     b,g=page(p,1440,800,init=MOCK);g.evaluate(SET);g.evaluate(CAM)
@@ -202,5 +207,5 @@ def views(p):
 PARTS={'play':play,'starts':starts,'pics':pics,'layout':layout,'support':support,'arm':arm,'real':real,'sound':sound,'cost':cost,'again':again,'views':views}
 if __name__=='__main__':
     with sync_playwright() as p:
-        for n in sys.argv[1:] or PARTS:PARTS[n](p)
+        for n in [a for a in sys.argv[1:] if a not in ('all','pics')] or PARTS:PARTS[n](p)
     print('feil:',bad)

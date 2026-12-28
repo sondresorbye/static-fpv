@@ -1,10 +1,18 @@
-# The pages around the game: python3 menu.py [version]     pictures in /tmp/menu. Exit code 1 if something is wrong.
+# The pages around the game: python3 menu.py [version pages keys still loop] [all] [pics]
+# One size of window, the tightest one, or with all: every size. pics: pictures of the pages in /tmp/menu. Exit code 1 if something is wrong.
 # Fits without scrolling, everything can be reached, arrows, Enter and Esc, contrast of the text against the real picture, what the
 # logo does and does not do, and the picture behind: how heavy it is, and that it stands still for people who want less motion.
+import simlib;simlib.parts(pictures='version pages keys still loop')
 from lib import *
 import io,json,subprocess
 from PIL import Image
+ALL='all' in sys.argv;PICS='pics' in sys.argv
 OUT='/tmp/menu/';os.makedirs(OUT,exist_ok=True);bad=0
+# the picture behind the text, in half the sharpness unless somebody is to look at it: the contrast is measured in blocks of 8 points and
+# came out within 1.4 % for every text on every page, in 40 % of the time
+BEHIND='for(let i=0;i<4;i++)G.draw(.06);0' if PICS else 'G.post.scale=.5;for(let i=0;i<2;i++)G.draw(.06);0'
+# n whole frames where only the drawing itself is left out
+FLAT="window.flat=n=>{const R=G.post.render,Z=G.r.render;G.post.render=G.r.render=()=>{};for(let i=0;i<n;i++)G.frameStep(.033);G.post.render=R;G.r.render=Z};0"
 def ok(n,c,x=''):
     global bad;bad+=not c;print(('OK    ' if c else 'FAIL  ')+n,x,flush=True)
 FIT="(()=>{const m=document.querySelector('.panel:not([hidden])');return [m.scrollHeight<=m.clientHeight+1&&m.scrollWidth<=m.clientWidth+1,m.id,m.scrollHeight,m.clientHeight]})()"
@@ -27,23 +35,26 @@ def contrast(g,name):
 OVER="""(()=>{const v=document.querySelector('#m-ver'),a=v.getBoundingClientRect(),o=[];for(const e of document.querySelectorAll('#menu :is(button,p,canvas,span,.osd)')){const b=e.getBoundingClientRect();if(e!==v&&b.width&&b.left<a.right&&b.right>a.left&&b.top<a.bottom&&b.bottom>a.top)o.push(e.id||e.textContent)}return [o,a.width>0&&a.left>=0&&a.top>=0&&a.right<=innerWidth&&a.bottom<=innerHeight,v.tabIndex,getComputedStyle(v).userSelect,getComputedStyle(v).pointerEvents]})()"""
 def version(p):
     want=subprocess.run(['node',ROOT+'/version.mjs'],capture_output=True,text=True).stdout.strip()
-    for w,h in ((1280,745),(960,600),(1920,1080)):
-        b,g=page(p,w,h);g.evaluate("for(let i=0;i<4;i++)G.draw(.06);0");g.wait_for_timeout(120);g.screenshot(path=f'{OUT}version_{h}.png')
+    b,g=page(p,960,600)
+    for w,h in ((960,600),(1280,745),(1920,1080)) if ALL else ((960,600),):
+        size(g,w,h);g.evaluate("ui.turn('title');"+BEHIND);settle(g)
+        if PICS: g.screenshot(path=f'{OUT}version_{h}.png')
         t=g.evaluate("document.querySelector('#m-ver').innerText");ok('the version is the one of this source (if not: build again)',t==want!='',[t,want])
         f=g.evaluate(FIT);ok(f'title fits in {w}x{h}',f[0],f);o=g.evaluate(OVER);ok(f'the version is on the page, on top of nothing and never in the way, {w}x{h}',o==[[],True,-1,'none','none'],o);contrast(g,f'title {w}x{h}')
-        g.evaluate("ui.turn('missions')");ok('and only on the title',not g.evaluate("document.querySelector('#m-ver').offsetWidth"));b.close()
+        g.evaluate("ui.turn('missions')");ok('and only on the title',not g.evaluate("document.querySelector('#m-ver').offsetWidth"))
+    b.close()
 PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'missions_open':"document.querySelector('#camp details').open=true",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",'card_front':"ui.brief('front')",'card_forest':"ui.brief('forest')",'card_convoy':"ui.brief('convoy')",'card_ruins':"ui.brief('ruins')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"ui.show('pause')",'settings':"ui.show('settings')"}
-if __name__=='__main__':
-    with sync_playwright() as p:
-        version(p)
-        if 'version' in sys.argv: print('\nfaults:',bad);sys.exit(bad>0)
-        for w,h in ((1440,780),(1280,745),(1440,900)):
-            b,g=page(p,w,h)
+def pages(p):
+        b,g=page(p,1280,745)
+        for w,h in ((1280,745),(1440,780),(1440,900)) if ALL else ((1280,745),):
+            size(g,w,h)
             for n,js in PAGES.items():
-                g.evaluate(js+";for(let i=0;i<4;i++)G.draw(.06);0");g.wait_for_timeout(120);g.screenshot(path=f'{OUT}{n}_{h}.png');f=g.evaluate(FIT)
+                g.evaluate(js+";"+BEHIND);settle(g);f=g.evaluate(FIT)
+                if PICS: g.screenshot(path=f'{OUT}{n}_{h}.png')
                 if n!='settings': ok(f'{n} fits in {w}x{h}',f[0],f)
                 contrast(g,f'{n} {h}')
-            b.close()
+        b.close()
+def keys(p):
         b,g=page(p,1280,745);key=g.keyboard.press
         ok('starts on the title, with the way on in focus',g.evaluate(WHERE)=='menu title' and g.evaluate(AT)=='c-go',g.evaluate(AT))
         seen=[]
@@ -64,15 +75,21 @@ if __name__=='__main__':
         g.evaluate("G.start('free','five')");ok('and flies in it',g.evaluate("G.world.weatherId")=='summer');g.evaluate("G.toMenu()")
         g.evaluate("G.start('free','five');for(let k=0;k<30;k++){G.input.poll();G.fly(1/60)}G.draw(.06)");o=g.evaluate("G.post.u.osdA.value");g.evaluate("G.pause();G.draw(.06)");o=[o,g.evaluate("G.post.u.osdA.value")];g.evaluate("G.resume();G.end(true,'')");g.wait_for_function("ui.cur==='debrief'");g.evaluate("G.draw(.06)");o.append(g.evaluate("G.post.u.osdA.value"));ok('no camera text behind the pause and the report',o==[1,0,0],o);g.evaluate("G.toMenu()")
         # the logo: slips by itself, the readings go with it, the picture behind does not
-        ok('one camera, one place',g.evaluate("(()=>{const a=G.cam.position.toArray()+'';for(let i=0;i<90;i++)G.frameStep(.033);return a===G.cam.position.toArray()+''})()"))
+        g.evaluate(FLAT);ok('one camera, one place',g.evaluate("(()=>{const a=G.cam.position.toArray()+'';flat(90);return a===G.cam.position.toArray()+''})()"))
         u=g.evaluate("[G.post.u.mode.value,G.post.u.burst?G.post.u.burst.value:'missing']");ok('analog, and no bursts of noise',u[0]==0 and u[1]==0,u)
         g.evaluate("window.q=[];window.o=new MutationObserver(()=>q.push(document.querySelector('#m-lq').textContent));o.observe(document.querySelector('#m-lq'),{childList:true,characterData:true,subtree:true});ui.logo.slip()");g.wait_for_timeout(400);g.screenshot(path=OUT+'slip.png');g.wait_for_timeout(1500)
         q=g.evaluate("q");ok('the readings slip with it and come back',len(q)>2 and min(map(int,q))<70 and q[-1]=='98',q[:12])
         i=g.evaluate("(()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G.r.info.render;G.r.info.autoReset=true;return [i.calls,i.triangles]})()");g.evaluate("G.start('front');for(let k=0;k<60;k++){G.input.poll();G.fly(1/60)}")
         k=g.evaluate("(()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G.r.info.render;G.r.info.autoReset=true;return [i.calls,i.triangles]})()");ok('the picture behind costs no more than the game',i[0]<=max(k[0],200) and i[1]<1.5e6,f'menu {i}, The Front Line {k}');b.close()
+def still(p):
         # less motion: nothing moves
-        b,g=page(p,1280,745);g.emulate_media(reduced_motion='reduce');g.reload();g.wait_for_function('window.ready')
-        g.evaluate("for(let i=0;i<4;i++)G.frameStep(.033)");a=g.screenshot();g.evaluate("for(let i=0;i<30;i++)G.frameStep(.033);ui.logo.slip&&0");c=g.screenshot();ok('reduced motion: a still picture',Image.open(io.BytesIO(a)).tobytes()==Image.open(io.BytesIO(c)).tobytes());b.close()
+        b,g=page(p,1280,745);g.emulate_media(reduced_motion='reduce');g.reload();g.wait_for_function('window.ready');g.evaluate(FLAT)
+        g.evaluate("for(let i=0;i<4;i++)G.frameStep(.033)");a=g.screenshot();g.evaluate("flat(28);for(let i=0;i<2;i++)G.frameStep(.033);ui.logo.slip&&0");c=g.screenshot();ok('reduced motion: a still picture',Image.open(io.BytesIO(a)).tobytes()==Image.open(io.BytesIO(c)).tobytes());b.close()
+def loop(p):
         # the real loop does not draw more than about thirty pictures a second behind the menus
         b,g=page(p,480,300,test=False);n=g.evaluate("(async()=>{G.post.render=()=>{};let n=0;const d=G.draw.bind(G);G.draw=t=>{n++;d(t)};await new Promise(r=>setTimeout(r,3000));return n/3})()");ok('at most about thirty pictures a second',4<n<36,round(n,1));b.close()
+if __name__=='__main__':
+    with sync_playwright() as p:
+        for a in sys.argv[1:]:
+            if a not in ('all','pics'): globals()[a](p)
     print('\nfaults:',bad);sys.exit(bad>0)

@@ -46,7 +46,12 @@
       const f = new Map(Object.keys(o).map((k) => [k, o[k]])),
         l = [...f.values()].filter((v) => (Array.isArray(v) || ArrayBuffer.isView(v)) && v.length < 2000).map((v) => [v, v.slice()]);
       return () => {
-        for (const k of Object.keys(o)) if (!f.has(k)) delete o[k];
+        // not deleted if it can be avoided: that makes V8 slow with the thing from then on (a third more time for a flight)
+        for (const k of Object.keys(o))
+          if (!f.has(k)) {
+            if (k in Object.getPrototypeOf(o)) delete o[k];
+            else o[k] = undefined;
+          }
         for (const [k, v] of f) if (o[k] !== v) o[k] = v;
         for (const [v, c] of l)
           if (Array.isArray(v)) v.splice(0, v.length, ...c);
@@ -72,7 +77,7 @@
   globalThis.simKeep = () => {
     const l = parts().map(own),
       s = JSON.stringify([game.career.r, game.camp.mem.d]),
-      m = [...localStorage.m];
+      m = Object.entries(localStorage);
     back = () => {
       for (const f of l) f();
       for (const c of game.world.craters) delete c.who; // a man of the last battle stays noted in his crater
@@ -92,12 +97,22 @@
   };
   performance.now = () => clock.now;
   globalThis.simWatch = (G) => {
-    let deep = 0;
+    let deep = 0,
+      live = 0;
     game = G;
-    const { frameStep, fly, draw } = G;
+    const { frameStep, fly, draw, loop } = G;
+    // the page's own loop (no #test) follows the clock, so its frames may not push it on as well
+    G.loop = function (now) {
+      live++;
+      try {
+        return loop.call(this, now);
+      } finally {
+        live--;
+      }
+    };
     G.frameStep = function (dt) {
       deep++;
-      clock.now += dt * 1000;
+      if (!live) clock.now += dt * 1000;
       try {
         return frameStep.call(this, dt);
       } finally {
@@ -105,7 +120,7 @@
       }
     };
     G.fly = function (dt) {
-      if (!deep) clock.now += dt * 1000;
+      if (!deep && !live) clock.now += dt * 1000;
       this.cam.updateMatrixWorld(); // drawing does this, and a few things read it: which side a round passed on, leaves and fog ahead
       return fly.call(this, dt);
     };

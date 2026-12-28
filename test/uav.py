@@ -1,5 +1,8 @@
+import simlib,sys
+if 'pics' not in sys.argv: simlib.nodraw()
+else: sys.argv.remove('pics')
 from lib import *
-# The search drone: dots stand still, fade, and the soldiers' marker only moves at a sweep. Pictures at set times after a sweep.
+# The search drone: dots stand still, fade, and the soldiers' marker only moves at a sweep. python3 uav.py [storm forest] [pics]: with pictures at set times after a sweep, in /tmp/uav
 src=open('new.py').read();P0=open('play.py').read();exec(P0.split('with sync_playwright')[0])
 nb='window.nb='+src.split('window.nb=')[1].split('"""')[0]
 D='/tmp/uav/';os.makedirs(D,exist_ok=True)

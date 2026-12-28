@@ -1,5 +1,6 @@
 # What happens from the bang to the next drone (src/strike.js), and the camera angle keys.
 # python3 strike.py [ends choice skip grenade real story angle save look flash sound]   pictures: /tmp/p-hit
+import simlib;simlib.parts(logic='ends choice skip grenade real story angle save',pictures='texts flash calm sound',extra='look')
 from lib import *
 import json,os
 F0=open('feel.py').read().split("PARTS={")[0];exec(F0)
@@ -163,8 +164,8 @@ def turns(v):
         elif abs(x-ext)>=.1:d=1 if x>ext else -1;ext=x;o.append(i)
     return o
 # The picture as a whole must not flash: looked at whole and in four quarters, 30 pictures a second
-def flash(p):
-    for calm in (False,True):
+def flash(p,calms=(False,)):
+    for calm in calms:
         b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);c=b.new_context(viewport={'width':480,'height':270},reduced_motion='reduce' if calm else 'no-preference');g=c.new_page();g.set_default_timeout(280000);g.on('pageerror',lambda e:print('ERR',e));g.add_init_script(MOCK);g.goto(URL+'#test');g.wait_for_function('window.ready');g.evaluate(open(ROOT+'/test/legacy.js').read());g.evaluate(SET2);g.evaluate("G.set.danger=0;G.set.tempo='high';0")
         g.evaluate("window.lc=document.createElement('canvas');lc.width=32;lc.height=18;window.lx=lc.getContext('2d',{willReadFrequently:true});window.lum=()=>{lx.drawImage(G.r.domElement,0,0,32,18);const d=lx.getImageData(0,0,32,18).data,o=[0,0,0,0,0],f=v=>(v/255)**2.2;for(let y=0;y<18;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4,l=.2126*f(d[i])+.7152*f(d[i+1])+.0722*f(d[i+2]);o[0]+=l/576;o[1+(x>15)+2*(y>8)]+=l/144}return o};0")
         for n in ('hit','miss','shot'):
@@ -175,6 +176,7 @@ def flash(p):
             worst=max(max([sum(1 for t in l if i<=t<i+30) for i in l] or [0])/2 for l in T)
             ok(f"no strobing: {n}{', reduced motion' if calm else ''}",worst<3,f'flashes in the worst second {worst}, turns {[len(l) for l in T]}, brightness {[round(x[0],2) for x in r[::3]]}')
         b.close()
+def calm(p): flash(p,(True,))
 def sound(p):
     b,g=page(p,480,300,init=MOCK)
     r=g.evaluate("['jam','hill','wood','far'].map(k=>{const L=G.link;L.goneBy=k;const s=new Set();for(let i=0;i<60;i++)s.add(G.ops.link());return [k,[...s].sort().join()]})");ok('the radio blames the range only when it was the range',all(('link.3' in v)==(k=='far') and 'link.1' in v for k,v in r),r)
@@ -211,7 +213,7 @@ def texts(p):
               let back=0;for(let i=0;i<90;i++){st();draw0.call(G,1/60);back+=over()[0]}return [ready,[...bad],[...t],+(n/60).toFixed(1),back]}""",[f,sec,when!='at once'])
             ok(f'words: {n}, {when}',r[0]==0 and not r[1] and r[2] and ('MISS' in r[2][0] if n=='missed' else 1) and (r[4]>0 or when!='at once'),r)
     b.close()
-PARTS={'texts':texts,'ends':ends,'choice':choice,'skip':skip,'grenade':grenade,'real':real,'story':story,'angle':angle,'save':save,'flash':flash,'sound':sound,'look':look}
+PARTS={'texts':texts,'ends':ends,'choice':choice,'skip':skip,'grenade':grenade,'real':real,'story':story,'angle':angle,'save':save,'flash':flash,'calm':calm,'sound':sound,'look':look}
 if __name__=='__main__':
     a=sys.argv[1:]
     with sync_playwright() as p:

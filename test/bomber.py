@@ -1,10 +1,12 @@
 # The grenade drone: how close the drops land to the mark, and whole rounds flown by the bot. python3 bomber.py [rules] [mark] [storm] [supply] [convoy] [forest]
-# RUNS=5 flies more rounds, WEAVE=1 lets the pilot weave on the way in and home and break away from missiles, as a player under fire would
+# pics: in Chrome, with a picture of the last report in /tmp/bo. RUNS=5 flies more rounds, WEAVE=1 lets the pilot weave on the way in and home and break away from missiles, as a player under fire would
+import simlib,sys
+if sys.argv[0].endswith('bomber.py') and 'pics' not in sys.argv: simlib.nodraw()
 from lib import *
 import json,os,sys
 src=open('play.py').read();exec(src.split('with sync_playwright')[0])
 BOT=BOT.replace('Math.max(ahead+agl,0)','(ahead+agl)') # the forest's launch point lies below zero
-what=sys.argv[1:] or ['rules','mark','storm','supply']
+what=[a for a in sys.argv[1:] if a!='pics'] or ['rules','mark','storm','supply']
 os.makedirs('/tmp/bo',exist_ok=True)
 def sh(g,n):
     g.evaluate("G.draw(.06);G.draw(.06);ui.tick(.3)");g.screenshot(path=f'/tmp/bo/{n}.png')

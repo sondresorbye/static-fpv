@@ -91,6 +91,17 @@ class Storage {
   }
 }
 
+// localStorage['a'], Object.keys(localStorage), delete localStorage.a
+const storage = () =>
+  new Proxy(new Storage(), {
+    get: (t, k) => (k in t ? (typeof t[k] === 'function' ? t[k].bind(t) : t[k]) : (t.m.get(k) ?? undefined)),
+    set: (t, k, v) => (t.setItem(k, v), true),
+    has: (t, k) => k in t || t.m.has(k),
+    deleteProperty: (t, k) => (t.m.delete(k), true),
+    ownKeys: (t) => [...t.m.keys()],
+    getOwnPropertyDescriptor: (t, k) => (t.m.has(k) ? { value: t.m.get(k), writable: true, enumerable: true, configurable: true } : undefined),
+  });
+
 // timers on the simulated clock. They wait until the running piece of code is done, as in a browser
 export const timers = {
   l: new Map(),
@@ -138,8 +149,8 @@ export function install(o) {
   put('innerWidth', o.width || 1280);
   put('innerHeight', o.height || 800);
   put('devicePixelRatio', 1);
-  put('localStorage', new Storage());
-  put('sessionStorage', new Storage());
+  put('localStorage', storage());
+  put('sessionStorage', storage());
   for (const [k, v] of Object.entries(o.store || {})) g.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
   put('location', { hash: o.hash ?? '#test', href: 'file:///static.html', protocol: 'file:', search: '', pathname: '/static.html', reload: none });
   put('navigator', { userAgent: 'sim', language: 'en-US', platform: 'sim', getGamepads: () => [null, null, null, null], hardwareConcurrency: 4, clipboard: { writeText: async () => {} } });

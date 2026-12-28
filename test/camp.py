@@ -1,11 +1,14 @@
 # The campaign, flown by a scripted pilot. python3 camp.py [run|pics|menu|cp] [tur|daggry] [good|poor] ...
 # run: whole missions, prints when every beat began, what was said, and the longest time nothing happened.
 # pics: a picture through the pilot's camera at each named moment -> /tmp/camp. cp: checkpoints, restart, skipping, leaving. menu: the pages.
+import simlib;simlib.parts(logic='run cp',pictures='menu sound sound2',extra='pics')
 from lib import *
 import json
 exec(open('play.py').read().split('with sync_playwright')[0])
 OUT=os.environ.get('OUT','/tmp/camp/');os.makedirs(OUT,exist_ok=True)
 PILOT=r"""
+// the real time: in Node performance.now() follows the flight
+window.NOW=()=>window.simClock?simClock.real():performance.now();
 G.snd.start=()=>{};window.SK={v:22,miss:0,slow:0};
 window.D2=(a,b)=>Math.hypot(a.x-(b.x??b[0]),a.z-(b.z??b[2]));
 // aims ahead of something that moves
@@ -136,12 +139,12 @@ def boot(p,w=1280,h=720):
 def snap(g,n): g.evaluate("G.draw(.06);G.draw(.06);ui.ht=0;ui.tick(.3)");g.screenshot(path=OUT+n+'.png');print('   bilde',n,g.evaluate("[+(G.story?G.story.t:0).toFixed(1),G.story&&G.story.beat.id].join(' ')+' '+info()"),flush=True)
 def start(g,m,sk='good',beat=None): g.evaluate(f"{skill(m,sk)};G.set.danger={os.environ.get('DANGER','1')};G.camp.mem.d.at=null;G.start('{m}');lastS=G.story;0")
 def run(g,m,sk,say=False):
-    t0=time.time();start(g,m,sk);r=g.evaluate("till(null,%s)"%os.environ.get("SEC","900"));s=g.evaluate("({t:+G.story.t.toFixed(1),state:G.state,sent:G.sent,left:G.left,m:G.story.m,men:G.men,own:G.ownLost,back:G.story.log.filter(l=>l[2]==='fall back').length,breach:G.story.log.filter(l=>l[2]==='breach').length,retry:G.story.log.filter(l=>l[2]==='retry').length,lost:G.story.log.filter(l=>l[2].startsWith('lost')).map(l=>l[2].slice(5).split(" ")[0]).join(' ')})")
-    print(m,sk,r,json.dumps(s,ensure_ascii=False),'ekte tid',round(time.time()-t0))
-    for r in g.evaluate("table()"): print('   %-10s start %6.1f  varer %5.1f  lengste ro %4.1f (fra %.1f)'%tuple(r))
+    P=[];t0=time.time();start(g,m,sk);r=g.evaluate("till(null,%s)"%os.environ.get("SEC","900"));s=g.evaluate("({t:+G.story.t.toFixed(1),state:G.state,sent:G.sent,left:G.left,m:G.story.m,men:G.men,own:G.ownLost,back:G.story.log.filter(l=>l[2]==='fall back').length,breach:G.story.log.filter(l=>l[2]==='breach').length,retry:G.story.log.filter(l=>l[2]==='retry').length,lost:G.story.log.filter(l=>l[2].startsWith('lost')).map(l=>l[2].slice(5).split(" ")[0]).join(' ')})")
+    P.append((m,sk,r,json.dumps(s,ensure_ascii=False),'ekte tid',round(time.time()-t0)))
+    for r in g.evaluate("table()"): P.append(('   %-10s start %6.1f  varer %5.1f  lengste ro %4.1f (fra %.1f)'%tuple(r),))
     if say:
-        for l in g.evaluate("lastS.log.filter(l=>!/^(blast|nearmiss|radio|hurt|dodged)$/.test(l[2])).slice(0,150)"): print('   %6.1f %-9s %s'%tuple(l))
-    return s
+        for l in g.evaluate("lastS.log.filter(l=>!/^(blast|nearmiss|radio|hurt|dodged)$/.test(l[2])).slice(0,150)"): P.append(('   %6.1f %-9s %s'%tuple(l),))
+    return '\n'.join(' '.join(map(str,x)) for x in P)
 # name, how far to fly first (a condition on the story S, with q = the drone's place), at most so many seconds
 MOMENTS={'blokk':[('01out','fourth','S.t>2.6',9),('02stairs','stairs','S.t>3',20),('03third','third','S.log.some(l=>l[2]=="found")',60),('04gun','gun','S.t>7',20),('05fall','wall','S.log.some(l=>l[2]=="wall"&&S.t-l[0]>.9)',50),('06open','open','S.t>5',20),('07cross','cross','S.t>9',30),('08end',None,'S.beat.id=="cellar"&&S.view&&S.view.t>3',120)],
  'tur':[('01start','S.t>1.3',9),('02jakt','S.t>4.2',9),('03stolpe','S.log.some(l=>l[2]==="snap")',20),('04lave_inn','q[0]>118',25),('05lave','q[0]>146',9),('06tunet','S.beat.id=="tunet"&&q[0]>174',9),('07treff','S.G.lost&&S.G.obsOn&&S.G.lost.t>.5',12),
@@ -157,13 +160,10 @@ MOMENTS['kroner']=[('01start',None,'S.t>1.2',9),('02follow',None,NR+'30',30),('0
  ('12bridge','bridge','S.span.up&&D2(S.span.box,q)<30&&!S.G.q.dead',40),('13side','bridge','S.t>2',30,'[S.span.box.x-9,3.2,S.span.box.z+15],[S.span.box.x+1,S.span.box.z-3],-.45'),('14down','bridge','!S.span.up&&S.t>19',40,'[S.span.box.x-6,3,S.span.box.z+10],[S.span.box.x,S.span.box.z],-.55'),('15wade','bridge','S.r&&S.r.wade()',60,'[S.r.v.x-5,1.8,S.r.v.z+4],[S.r.v.x,S.r.v.z],-.5'),
  ('16map','map','S.view&&S.view.t>4',90),('17ring','map','S.view&&S.view.t>17',60)]
 if __name__=='__main__':
-    a=sys.argv[1:] or ['run'];ms=[m for m in a if m in('tur','daggry','kroner','blokk')] or ['tur','daggry','kroner','blokk'];sk=[s for s in a if s in SKILL or s in HOUSE] or ['good','mid','poor']
+    a=sys.argv[1:];ms=[m for m in a if m in('tur','daggry','kroner','blokk')] or ['tur','daggry','kroner','blokk'];sk=[s for s in a if s in SKILL or s in HOUSE] or ['good','mid','poor']
     with sync_playwright() as p:
         if 'run' in a:
-            b,g=boot(p,640,360)
-            for m in ms:
-                for s in sk: run(g,m,s,'say' in a)
-            b.close()
+            for t in simlib.pool(lambda p:boot(p,640,360),lambda g,j:run(g,*j,'say' in a),[(m,s) for m in ms for s in sk],p=p): print(t,flush=True)
         if 'pics' in a:
             only=[x for x in a if x[:2].isdigit()]
             for m in ms:
@@ -186,7 +186,7 @@ if __name__=='__main__':
             g.evaluate("G.start('tur');G.toMenu();G.camp.mem.d.at=null;ui.show('menu')");w0=g.evaluate(W);g.evaluate("SK={v:20,miss:0,slow:0};0")
             ok('Start',g.evaluate("document.querySelector('#c-go').textContent")=='Start: Last Light');g.click('#c-go');ok('  først kortet',g.evaluate("ui.cur+ui.mid")=='brieftur');g.click('#b-start');ok('knappen starter oppdrag 1',g.evaluate("G.state+G.mid+G.story.beat.id")=='flyturjordet')
             g.evaluate("for(let i=0;i<60;i++)go1();G.camp.skip();for(let i=0;i<60;i++)go1();0") # not flown: how hard it is to get there is not what is tested here
-            r=g.evaluate("(()=>{const t=performance.now(),S=G.story,b=S.beat.id;S.retry('any.empty');let n=0;while(S.again&&n<300){step();n++}return [b,S.beat.id,n/60,performance.now()-t,G.q.dead,G.ops.launch.hold,G.left]})()");ok('tilbake til sjekkpunktet på under to sekunder',r[0]==r[1]=='veien' and r[2]+r[3]/1000<2 and not r[4],r)
+            r=g.evaluate("(()=>{const t=NOW(),S=G.story,b=S.beat.id;S.retry('any.empty');let n=0;while(S.again&&n<300){step();n++}return [b,S.beat.id,n/60,NOW()-t,G.q.dead,G.ops.launch.hold,G.left]})()");ok('tilbake til sjekkpunktet på under to sekunder',r[0]==r[1]=='veien' and r[2]+r[3]/1000<2 and not r[4],r)
             g.evaluate("G.pause()");ok('pause viser sjekkpunkt',g.evaluate("!document.querySelector('#p-cp').hidden&&document.querySelector('#p-skip').hidden"));g.click('#p-cp');ok('fra pausen',g.evaluate("G.state+G.story.beat.id")=='flyveien')
             g.evaluate("for(let i=0;i<200;i++)go1();G.pause()");g.click('#p-quit');w1=g.evaluate(W);ok('menyen, og kartet er som før',g.evaluate("G.state")=='menu' and w0==w1,(w0,w1))
             ok('fortsett fra sjekkpunkt',g.evaluate("document.querySelector('#c-go').textContent")=='Continue: Last LightThe barn' and 'the barn' in g.evaluate("document.querySelector('#camp .now').textContent"),g.evaluate("document.querySelector('#c-go').textContent+' | '+document.querySelector('#camp .now').textContent"));g.click('#c-go');ok('  i samme del',g.evaluate("G.story.beat.id")=='veien')
@@ -204,7 +204,7 @@ if __name__=='__main__':
             g.click('#d-menu');g.wait_for_timeout(100);ok('menyen til slutt',g.evaluate("document.querySelector('#camp .now b').textContent")=='Under the Canopy' and g.evaluate(W)==w0,g.evaluate(W))
             # Under the Canopy: lost, back to the same part from the button, then one part at a time to the end
             g.evaluate("SK={v:17,none:1};G.start('kroner');lastS=G.story;till(S=>S.failed&&S.failed.open,90)");ok('Under the Canopy kan tapes',g.evaluate("!lastS.over&&document.querySelector('#fail p').textContent")=='You let the first rider get home.',g.evaluate("document.querySelector('#fail').textContent"))
-            r=g.evaluate("(()=>{const t=performance.now();document.querySelector('#fail .go').click();let n=0;do{step();n++}while(G.q.dead&&n<200);return [G.state,G.story.beat.id,n/60+(performance.now()-t)/1000]})()");ok('  og er tilbake på under to sekunder',r[0]=='fly' and r[1]=='road' and r[2]<2,r)
+            r=g.evaluate("(()=>{const t=NOW();document.querySelector('#fail .go').click();let n=0;do{step();n++}while(G.q.dead&&n<200);return [G.state,G.story.beat.id,n/60+(NOW()-t)/1000]})()");ok('  og er tilbake på under to sekunder',r[0]=='fly' and r[1]=='road' and r[2]<2,r)
             seen=[]
             for i in range(5):
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
@@ -215,7 +215,7 @@ if __name__=='__main__':
             g.evaluate("G.start('blokk');0");seen=[]
             for i in range(9):
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"))
-                r=g.evaluate("(()=>{const S=G.story,b=S.beat.id,t=performance.now();S.retry();let n=0;while(S.again&&n<300){step();n++}return [b,S.beat.id,+(n/60+(performance.now()-t)/1000).toFixed(2)]})()")
+                r=g.evaluate("(()=>{const S=G.story,b=S.beat.id,t=NOW();S.retry();let n=0;while(S.again&&n<300){step();n++}return [b,S.beat.id,+(n/60+(NOW()-t)/1000).toFixed(2)]})()")
                 if r[0]!='wall': ok('  '+r[0]+': tilbake på under to sekunder',r[0]==r[1] and r[2]<2,r)
                 g.evaluate("G.camp.skip();0")
                 if g.evaluate("G.story.beat.id")=='cellar' or seen[-1]=='cross':break
@@ -236,11 +236,11 @@ if __name__=='__main__':
                 b,g=page(p,w,h,init=MOCK);g.evaluate("ui.turn('missions');G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)
                 g.evaluate("Object.assign(G.camp.mem.d,{done:{tur:{n:1,t:192}},at:{id:'daggry',beat:'royken',m:{line:1,lost:{}}}});ui.show('menu');ui.turn('missions');document.querySelector('#camp details').open=true;G.draw(.06)");g.screenshot(path=OUT+f'meny2_{h}.png');g.evaluate("ui.brief('daggry');G.draw(.06)");g.screenshot(path=OUT+f'meny3_{h}.png');b.close()
 
-        if 'sound' in a:
+        for part in [x for x in a if x in ('sound','sound2')]:
             # the real loop with real sound: no errors, and levels that make sense
             b,g=page(p,480,300,test=False);g.click('#c-go');g.click('#b-start');g.evaluate('G.draw=()=>{}');g.keyboard.down('w');g.wait_for_timeout(1500)
             g.evaluate("(()=>{const X=G.snd.x,m=[G.snd.m,G.camp.snd.out,G.camp.snd.mus].map(n=>{const a=X.createAnalyser();a.fftSize=2048;n.connect(a);return a});const d=new Float32Array(2048);window.lev=()=>m.map(a=>{a.getFloatTimeDomainData(d);let s=0,p=0;for(const v of d){s+=v*v;p=Math.max(p,Math.abs(v))}return +Math.sqrt(s/2048).toFixed(3)})})()")
-            for m,bt in (('tur','jordet'),('tur','kvern'),('daggry','lytteposten'),('daggry','royken'),('daggry','stille'),('daggry','lettingen'),('daggry','opprop'),('kroner','road'),('kroner','still'),('kroner','hunter'),('kroner','bridge')):
+            for m,bt in (('tur','jordet'),('tur','kvern'),('daggry','lytteposten'),('daggry','royken'),('daggry','stille'),('daggry','lettingen'),('daggry','opprop'),('kroner','road'),('kroner','still'),('kroner','hunter'),('kroner','bridge'))[part=='sound2'::2]:
                 g.evaluate(f"G.camp.from={{id:'{m}',beat:'{bt}',m:{{line:1,lost:{{}},krok:0,barn:1,fled:0,stop:0,wreck:null,told:0}}}};G.set.danger=0;G.start('{m}')");L=[]
                 for i in range(14):
                     g.wait_for_timeout(700);L.append(g.evaluate("lev()"))

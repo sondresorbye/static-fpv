@@ -20,3 +20,11 @@ def page(p,w=1280,h=800,test=True,init=None,clock=None):
     if clock:g.evaluate('simWatch(G);0')
     if test:g.evaluate(open(ROOT+'/test/legacy.js').read())
     return b,g
+# waits until the page stands still: letters loaded, everything that slides or fades has arrived, and two pictures shown. Instead of a fixed time
+def settle(g,limit=2000):
+    g.evaluate("""async(limit)=>{const next=()=>new Promise(r=>requestAnimationFrame(r));await next();
+      const ends=document.getAnimations().filter(a=>a.playState==='running'&&isFinite(a.effect.getComputedTiming().endTime)).map(a=>a.finished.catch(()=>{}));
+      await Promise.race([Promise.all([document.fonts.ready,...ends]),new Promise(r=>setTimeout(r,limit))]);await next();await next()}""",limit)
+# the same page in another size, without starting the game again
+def size(g,w,h):
+    g.set_viewport_size({'width':w,'height':h});g.wait_for_function('([w,h])=>innerWidth===w&&innerHeight===h',arg=[w,h]);settle(g)
