@@ -1,0 +1,34 @@
+// The quick check, for use while working: node test/quick.mjs     under a minute, no Chrome, no built page needed, nothing is drawn.
+// Language, physics, build, every mission starts and flies, a drone lost and the next one, MISSION FAILED and back to the checkpoint,
+// the report, the menu, and old saves. Exit code 1 if anything is wrong. node test/quick.mjs tur blokk: only these missions.
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { bundle, ROOT } from './sim/bundle.mjs';
+import { run } from './sim/run.mjs';
+import { SAVES } from './sim/saves.mjs';
+const only = process.argv.slice(2),
+  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'quick-')),
+  pack = tmp + '/sim.json',
+  node = process.execPath;
+let bad = 1;
+try {
+  const code = await bundle();
+  fs.writeFileSync(pack, JSON.stringify(code));
+  const jobs = [],
+    sim = (name, ...a) => ({ name, cmd: [node, 'sim/smoke.mjs', ...a], env: { SIMPACK: pack } }),
+    N = Math.min(4, only.length || 4);
+  if (!only.length)
+    jobs.push(
+      { name: 'language', cmd: ['python3', 'english.py', 'static'] },
+      { name: 'physics', cmd: [node, 'physics.mjs'] },
+      { name: 'build', cmd: [node, 'build.mjs'], cwd: ROOT, env: { OUT: tmp } },
+    );
+  // the missions in four heaps, each heap one start of the game. smoke.mjs takes them from the game itself, so a new one is here at once
+  for (let i = 0; i < N; i++) jobs.push(sim(only.length ? only.filter((m, j) => j % N === i).join(' ') : `missions, part ${i + 1} of ${N}`, ...only, `heap=${i}/${N}`));
+  if (!only.length) jobs.push(...Object.keys(SAVES).map((s) => sim('save: ' + s, 'saves', s)));
+  bad = (await run(jobs)).bad;
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+process.exit(bad ? 1 : 0);
