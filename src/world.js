@@ -99,6 +99,7 @@ export class World {
     this.time = 0;
     this.uni = { uTime: { value: 0 }, uWind: { value: new T.Vector2(1, 0) }, uCam: { value: new T.Vector3() } };
     this.trenches = [];
+    this.ways = WAYS; // through the south-western wood
     this.murk = 1e9; // how far anybody can see, metres. Only fog in a story changes it.
     this.features();
     // veg.js needs the corners of the fields: they are the first random numbers ground() draws

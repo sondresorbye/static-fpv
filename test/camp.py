@@ -37,6 +37,20 @@ fly.daggry=(S)=>{if(SK.none)return bot([G.q.p[0],0,440],{hold:200,agl:14,dive:0}
  if(b==='krateret'&&S.nest&&S.nest.alive){if(window.wk!==G.sent){window.wk=G.sent;window.way=SK.direct?[]:[[-60,430],[-112,372]]}const w=way[0];if(w){if(Math.hypot(w[0]-q[0],w[1]-q[2])<15)way.shift();return bot([w[0],0,w[1]],{v:19,agl:6,dive:0})}return hit(S.nest,o)}
  if(b==='lettingen'){const l=V.filter(v=>/tank|ifv/.test(v.type));const U=G.ops.support;if(U.stock.arty&&!SK.over){window.k3=(window.k3||0)+1;G.input.keys.Digit3=k3%90>10&&k3%90<60;if(k3%90===11)G.input.edge.Digit3=1}else G.input.keys.Digit3=false;return S.cease?idle():l.length?hit(near(l),{...o,dive:40}):idle()}
  const h=V.filter(v=>v.v>0||v.type==='ifv'||v.type==='tank'),l=h.length?h:E;return l.length?hit(near(l),o):idle()};
+const cl=(v,a,b)=>v<a?a:v>b?b:v;
+// Under the Canopy: along the way the rider takes, low, between the trunks, and straight at him when he is close
+window.free=(x,y,z)=>{const q=G.q.p,d=Math.hypot(x-q[0],z-q[2])||1,n=Math.min(d,17);for(let s=1.2;s<n;s+=.6){const t=G.world.tree([q[0]+(x-q[0])*s/d,q[1]+(y-q[1])*s/d,q[2]+(z-q[2])*s/d],.42);if(t&&(t.trunk||s<9))return false}return true};
+window.thread=(x,y,z,o)=>{const q=G.q.p,d=Math.hypot(x-q[0],z-q[2])||1,nx=-(z-q[2])/d,nz=(x-q[0])/d;let e=0;for(const k of [0,.8,-.8,1.6,-1.6,2.5,-2.5,3.6,-3.6,5,-5,7,-7])if(free(x+nx*k,y,z+nz*k)){e=k;break}
+ const X=x+nx*e,Z=z+nz*e,g=d<(o.dive||0)?1:Math.max(1,45/d);bot([q[0]+(X-q[0])*g,y,q[2]+(Z-q[2])*g],g>1?{...o,dive:999,hold:.01}:o);const f=G.q.rotate(0,0,-1,[]),a=Math.atan2(X-q[0],-(Z-q[2]))-Math.atan2(f[0],-f[2]),A=Math.atan2(Math.sin(a),Math.cos(a));P.axes[0]=cl(P.axes[0]+A*(SK.over?.5:1.5),-.8,.8);P.axes[3]=cl(A*1.6,-.8,.8)};
+window.along=(L,v,agl,look=4)=>{const q=G.q.p;let i=0,b=1e9;L.forEach((p,k)=>{const d=Math.hypot(p[0]-q[0],p[1]-q[2]);if(d<b)b=d,i=k});const n=L.length-1,p=L[Math.min(n,i+look)],w=L[Math.min(n,i+look*2)],c=L[i],a=Math.atan2(p[0]-c[0],p[1]-c[1]),e=Math.atan2(w[0]-p[0],w[1]-p[1]),k=Math.abs(Math.atan2(Math.sin(a-e),Math.cos(a-e)));
+ thread(p[0],G.world.height(...p)+agl,p[1],{v:Math.min(v,v*1.12-k*9),agl,dive:0});return i};
+fly.kroner=(S)=>{const q=G.q.p,r=S.r;if(SK.none)return bot([q[0],0,q[2]-30],{hold:200,agl:14,dive:0});
+ const PL=G.world.ways.path.line;if(S.beat.id==='jegeren')return SK.over?bot([q[0]+20,0,q[2]-40],{v:15,agl:7,dive:0}):along(PL,SK.v-5,1.7);
+ if(!r)return bot([q[0],0,q[2]-20],{hold:200,agl:4,dive:0});
+ const d=D2(r.v,q),e=SK.miss?SK.miss*Math.sin(G.sent*2.3+S.t*.4):0;
+ if(r.sit)return d>26?along(r.way.line,SK.v-9,2.4):thread(r.v.x,r.v.y+.8,r.v.z,{v:14,agl:2,dive:20});
+ if(d<(SK.over?40:15)){const t=d/Math.max(10,G.q.speed)*(SK.over?.4:.9);return thread(r.v.x+Math.sin(r.v.yaw)*r.sp*t+e*.55,r.v.y+.7,r.v.z+Math.cos(r.v.yaw)*r.sp*t+e*.4,{v:SK.v+2,agl:1.6,dive:SK.over?30:14})}
+ return SK.over?thread(r.v.x,r.v.y+3,r.v.z,{v:SK.v,agl:4,dive:20}):along(r.way.line,(S.beat.id==='motoren'?SK.v-5:SK.v)+(d>40?1:-1),1.9)};
 window.go1=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S)}else P.axes=[0,0,-.2,0,0,0,0,0];step()};
 // puts the drone at p (height over the ground) looking towards t, for pictures of a certain moment
 window.stand=(p,t,o=-.62)=>{const w=G.world,q=G.q;if(q.dead||G.lost){G.lost=null;q.dead=false}G.obsOn=false;q.armed=true;q.p=[p[0],w.height(p[0],p[2])+p[1],p[2]];const y=Math.atan2(p[0]-t[0],p[2]-t[1]),a=Math.cos(y/2),b=Math.sin(y/2),c=Math.cos(o/2),d=Math.sin(o/2);q.q=[a*c,a*d,b*c,-b*d];q.v=[-Math.sin(y)*14,0,-Math.cos(y)*14];G.link.v=G.link.c=.95;G.vidHit=0;G.ops.cut.stop();G.camera(.01);G.world.update(.02,G.cam.position)};
@@ -66,7 +80,7 @@ MOMENTS={'tur':[('01start','S.t>1.3',9),('02jakt','S.t>4.2',9),('03stolpe','S.lo
  ('05loper','lytteposten','S.sq.q.lo.a.q.length>0&&S.sq.q.lo.a.m.z>403',80,'[-7,3.2,391],[2,440],-.4'),('06lykter','royken','S.lamps.some(v=>v.alive&&v.z>303)',20,'[28,5,386],[30,300],-.42'),('07naer','royken','S.lamps.some(v=>v.alive&&D2(v,q)<24)&&!S.G.q.dead',20),('08storm','royken','S.foes.filter(a=>a.alive&&!a.on&&a.m.z>338).length>2',70,'[24,5,392],[14,350],-.42'),
  ('09krater','krateret','S.t>9&&S.muz>.6',30,'[-32,4,413],[-66,370],-.45'),('10reiret','krateret','S.t>13&&S.muz>.6',30,'[-102,5,330],[-84,352],-.55'),('11stille','stille','S.t>14',30,'[14,3.2,446],[24,400],-.35'),('12lysner','lettingen','S.sky.now.d<.013',30,'[20,8,440],[14,280],-.3'),('13linja','lettingen','S.t>10.5',30,'[20,7,380],[10,280],-.3'),('14stotet','lettingen','!S.cease&&S.t>24',60,'[2,6,382],[20,300],-.4'),('15salve','lettingen','S.log.some(l=>l[2]=="salvo"&&S.t-l[0]>6.6)',60,'[22,9,440],[22,340],-.35'),('16siste','siste','S.last&&S.last.alive&&S.last.driver.at>50',60,'[30,3,424],[22,370],-.35'),('17naer','siste','S.last&&D2(S.last,q)<22&&!S.G.q.dead',30),('18morgen','opprop','S.t>15',60,'[0,4.5,411],[24,452],-.4'),('19opprop','opprop','S.log.some(l=>/Tully: Joss/.test(l[2]))',60,'[14,5.5,458],[30,390],-.3')]}
 if __name__=='__main__':
-    a=sys.argv[1:] or ['run'];ms=[m for m in a if m in('tur','daggry')] or ['tur','daggry'];sk=[s for s in a if s in SKILL] or ['good','mid','poor']
+    a=sys.argv[1:] or ['run'];ms=[m for m in a if m in('tur','daggry','kroner')] or ['tur','daggry','kroner'];sk=[s for s in a if s in SKILL] or ['good','mid','poor']
     with sync_playwright() as p:
         if 'run' in a:
             b,g=boot(p,640,360)

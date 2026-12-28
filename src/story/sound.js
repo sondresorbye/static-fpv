@@ -10,6 +10,7 @@ const ENG = {
   lorry: { f: [26, 60], v: 0.85, low: 900 },
   uaz: { f: [38, 96], v: 0.62, low: 1400 },
   pickup: { f: [40, 104], v: 0.62, low: 1500 },
+  moto: { f: [34, 168], v: 0.62, low: 2300 },
   ifv: { f: [24, 50], v: 1, low: 700, track: 0.8 },
   tank: { f: [19, 41], v: 1.35, low: 520, track: 1.2 },
 };

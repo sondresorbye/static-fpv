@@ -16,6 +16,7 @@ import { Sky } from './story/sky.js';
 import { StorySound } from './story/sound.js';
 import { TUR } from './story/tur.js';
 import { DAGGRY } from './story/daggry.js';
+import { CANOPY } from './story/canopy.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -392,7 +393,9 @@ export const story = (def) => ({
   from: (G) => G.story.from(),
   cast: (rank) => (window.G.story ? window.G.story.cast(rank) : true),
   targets: (G) => G.story.targets(),
-  check: (G) => (G.story.over ? 'win' : null),
+  // what is at stake, for those missions that say it. See src/stake.js
+  stake: (G) => (G.story && def.stake ? def.stake(G.story) : null),
+  check: (G) => (G.story.over ? 'win' : G.story.failed || null), // failed: a mission can be lost, and says why
   close(G) {
     if (!G.story) return;
     G.story.stage.strike();
@@ -403,13 +406,13 @@ export const story = (def) => ({
     G.story = null;
   },
 });
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY) };
 
 // the six, in order. id: the mission. soon: not made yet.
 export const LIST = [
   { id: 'tur', name: 'Last Light', line: 'A pickup coming home over the fields, and somebody behind it.', sky: 'Low sun', cap: 'Day 11, evening', intro: 'Evening, day eleven. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.' },
   { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.', sky: 'Fog', cap: 'Day 12, before sunrise', intro: 'Day twelve, half an hour before sunrise. Fog lies thick over the line, and the listening post has stopped answering.' },
-  { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', soon: 1 },
+  { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', sky: 'High sun', cap: 'Day 12, midday', intro: 'Midday, day twelve. Three motorcycles have been behind us since before the fog. They have drawn everything they saw, and they are on their way home through the woods.' },
   { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', soon: 1 },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', soon: 1 },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
@@ -442,7 +445,7 @@ export class Campaign {
       this.skip();
     };
     $('#d-again').insertAdjacentHTML('beforebegin', '<button class="go big" id="c-next" hidden></button>');
-    $('#c-next').onclick = () => this.play(this.after);
+    $('#c-next').onclick = () => this.play(this.after, this.back);
     $('#b-start').insertAdjacentHTML('beforebegin', '<button id="b-cp" hidden></button>');
     $('#b-cp').onclick = () => this.play(this.at.id, true);
     const st = $('[data-set=vol]').closest('label');
@@ -609,6 +612,11 @@ export class Campaign {
       r = S.def.report ? S.def.report(S) : null;
     this.after = n.id;
     b.innerHTML = `Next: ${n.name} <kbd>Enter</kbd>`;
+    this.back = !!(S.failed && this.at);
+    if (this.back) {
+      this.after = S.id;
+      b.innerHTML = `From ${STORIES_NAMES[S.id][this.at.beat]} <kbd>Enter</kbd>`;
+    }
     setHead($('#d-name'), S.def.name);
     if (r) {
       $('#d-why').textContent = r.text;
@@ -617,6 +625,6 @@ export class Campaign {
     }
   }
 }
-const STORIES_BEATS = { tur: TUR.beats.filter((b) => b.cp).map((b) => b.id), daggry: DAGGRY.beats.filter((b) => b.cp).map((b) => b.id) },
-  STORIES_NAMES = Object.fromEntries([TUR, DAGGRY].map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
+const STORIES_BEATS = { tur: TUR.beats.filter((b) => b.cp).map((b) => b.id), daggry: DAGGRY.beats.filter((b) => b.cp).map((b) => b.id), kroner: CANOPY.beats.filter((b) => b.cp).map((b) => b.id) },
+  STORIES_NAMES = Object.fromEntries([TUR, DAGGRY, CANOPY].map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
 export { store, T };
