@@ -1,0 +1,69 @@
+# The Last Bus
+
+A small town between the lines falls this evening. One bus is left in it, with the wounded and Sabine, the medic. The driver cannot see round the corners. You can. **He drives the street you lead him into.**
+
+## The rule of the bus
+- Fly low along a street and he follows, about ten metres behind the point you showed him. Stop, and he stops.
+- Above the roofs he waits. Climb to look for the way, but up there you are seen and shot at.
+- Out of his sight he drives to where he last saw you, then waits and flashes his lights.
+- Lead him out of a blocked street and he backs to the last crossing. It is slow, and it costs the time you have.
+- One line on the screen always says what he does: FOLLOWING, WAITING, LOST YOU, BACKING.
+
+## Stake
+Eleven wounded, a medic and a driver. If the bus is lost, the mission is lost. How badly it is hit decides who gets out alive.
+
+## The parts
+| | What you do | What hunts you | The choice | The price |
+|---|---|---|---|---|
+| 1. Find a way | Lead the bus from the depot to the square | An enemy carrier comes down behind it, street by street | Which street, and whether to spend a drone on the carrier | A wrong street must be backed out of. The carrier fires when it sees the bus |
+| 2. The bell | Kill the sniper in the bell tower, through the belfry from behind | The sniper. He hears you, unless the bell rings | Which ring to go on, and which roofs to hide behind | Miss the opening and he shoots you down. Bus in the square too early: lost |
+| 3. Market street | Get past two ambush teams | One team on each side of the covered market | Take one team, or lead the bus through the market hall | Hall: slow and tight. Street: the other team gets its shot |
+| 4. The hunter | Shake off an enemy drone | It goes for the bus, and for you | Lose it round corners and under arches, or make it hit a wall | Your last drones |
+| 5. The gate | One exact hit to open the way out | Everything behind you | None. One drone | Miss, and the town closes |
+
+**Finish:** the bus goes over the hill in the last light. The bell rings once more. The town goes dark behind it.
+
+**Failure:** the camera is inside the bus, looking out. A flash, static, MISSION FAILED, and one sentence that says why.
+
+## Checkpoints
+At the start of every part, and in part 1 also when the bus is past the first crossing. The state of the bus is kept.
+
+## The town
+About 250 by 250 m, centre at x -325, z 562. North is up. Streets are 5 to 9 m wide.
+
+```
+      N   own trench, 150 m
+                                   [DEPOT]
+     .------ Mill Street ---X------+  J1
+     |       (house fell)          |
+     |                        Kiln |
+     |      Tanner's Row           |
+     |     +--------------J3-------+  J2
+     |     |               |low    |
+   +-+-----+--+            |arch   | School Lane
+   |  SQUARE  |            |       | (enemy carrier)
+   |          |            +---X---+
+   |[CHURCH]  |
+   +--+-------+
+      | Market Street
+  J8 -+=[ MARKET HALL ]
+   |
+ [PETROL]     [SCHOOL]
+   |
+ [ GATE ]
+   |
+   '---- road over the hill, south
+```
+
+- **Mill Street** looks best from the depot: wide and straight. A house lies across it round the bend.
+- **Tanner's Row** is the way: narrow and crooked, with washing lines over it.
+- **School Lane** has an enemy carrier parked in it.
+- **The arch** is high enough for a drone, too low for a bus.
+
+Every opening that looks flyable is flyable, and what you see is what you hit. Evening, low sun from the west, light in one or two windows.
+
+## Limits
+Made only when the mission starts, then kept. At most 150 draw calls and 1.3 million triangles from the worst view. Nothing is compiled or uploaded in flight.
+
+## Difficulty on Normal
+Beginner under 15 %, good pilot 40 to 60 %, flying straight 0. Measured part by part.
