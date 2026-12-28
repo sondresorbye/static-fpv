@@ -26,16 +26,17 @@ class Trace {
 }
 // A jammer is a bubble. Everything about it is told as shares of its edge, so that a smaller one on a moving vehicle feels the same:
 // at 1 the snow begins, from hard to core the picture is hard to fly on, inside core it is gone, inside hold the controls go too.
-export const JAM = { edge: 220, hard: 0.6, core: 0.22, hold: 0.1, mast: 6.5 };
+export const JAM = { edge: 220, hard: 0.6, core: 0.16, hold: 0.07, mast: 6.5 };
 // metres from this jammer to the edge in the open. k: how well the drone stands up to it, from its build (parts.js, x.jam)
 export const jamEdge = (u, k = 1) => (u.reach || JAM.edge) * Math.pow(k, 0.6);
-// How much of the reach gets past what stands between: 1 in the open, about a third behind a hill, half behind a house, a little less through trees.
+// How much of the reach gets past what stands between: 1 high in the open, under a third behind a hill, half behind a house, a little less through trees.
 export function jamPast(w, u, x, y, z) {
   const ay = u.y + JAM.mast,
     b = w.block(u.x, ay, u.z, x, y, z, clamp((Math.hypot(x - u.x, z - u.z) / 12) | 0, 6, 22));
-  let s = 1 - 0.66 * smooth(-1, 4, b.m);
-  if (s > 0.5 && b.m < 0 && !w.sees(u.x, ay, u.z, x, y, z)) s = 0.5;
-  return s * (1 - 0.25 * Math.min(1, b.w / 10));
+  let s = 1 - 0.7 * smooth(-3.2, 1.6, b.m); // ground that nearly touches the line already takes some
+  if (s > 0.5 && !w.sees(u.x, ay, u.z, x, y, z)) s = 0.5;
+  // Close to the ground grass, folds and clutter eat it. That is what makes low worth it in a land as flat as this: at 4 m the bubble is a third smaller.
+  return s * (1 - 0.25 * Math.min(1, b.w / 10)) * lerp(0.6, 1, smooth(2, 16, y - w.base(x, z)));
 }
 // The picture and the controls at a, the distance as a share of the edge. The first snow comes in one clear step.
 export const jamPic = (a) => (a > 1 ? lerp(0.84, 1, clamp((a - 1) / 0.05, 0, 1)) : a > JAM.hard ? lerp(0.5, 0.84, (a - JAM.hard) / (1 - JAM.hard)) : lerp(0, 0.5, clamp((a - JAM.core) / (JAM.hard - JAM.core), 0, 1)));

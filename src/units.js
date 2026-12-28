@@ -260,6 +260,7 @@ export class Vehicle {
       if (!p) {
         this.arrived = true;
         this.want = 0;
+        if (this.type === 'jammer') this.v = Math.max(0, this.v - 5 * dt); // stands where it was sent, the others roll on
       } else {
         const dx = p[0] - this.x,
           dz = p[1] - this.z,

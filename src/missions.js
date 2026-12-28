@@ -220,7 +220,8 @@ export const MISSIONS = {
   },
   free: {
     map: {
-      view: [-470, 180, 900],
+      view: [-590, 90, 1060],
+      jams: [{ x: -330, z: 330, label: 'Practice jammer' }],
       marks: [
         { x: 260, z: 760, r: 85, label: 'Gates' },
         { x: -230, z: 700, r: 30, label: 'Concrete frame' },
@@ -242,13 +243,14 @@ export const MISSIONS = {
     pick: true,
     base: { ...BASE, yaw: 0 },
     pad: { x: 20, z: 474 },
-    brief: 'No objective. Fly the gates east of the base, train in the concrete building northwest of it, or find the targets in no man\'s land. Press L to practice shaking off a missile.',
+    brief: 'No objective. Fly the gates east of the base, train in the concrete building northwest of it, or find the targets in no man\'s land. A jammer stands in the fields to the west, off your way: learn there how close you can go. Press L to practice shaking off a missile.',
     setup(G) {
       const { units: U, world: W } = G;
       U.vehicle('truck', -30, 610, 0.6, { tag: 'target' });
       U.vehicle('tank', 70, 300, 2.4, { tag: 'target' });
       U.vehicle('ifv', -120, 240, 1.1, { tag: 'target' });
       U.vehicle('uaz', 140, 560, 1.9, { tag: 'target' });
+      U.vehicle('jammer', -330, 330, 0.8).known = true;
       U.vehicle('crates', 40, 640, 0.3);
       garrison(U, W, G.R, { line: 8, village: 6 });
       G.obj = [

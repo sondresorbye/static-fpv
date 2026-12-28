@@ -40,7 +40,9 @@ window.PILOTS={
  around:F=>{const u=F.u;return sortie(F,F.t,route(far(F),[F.t.x,F.t.z],(x,z)=>{const a=edge(u,x,z);return a>1?1:1+(1-a)*(1-a)*14+2}),14)},
  low:F=>{const u=F.u,W=G.world;return sortie(F,F.t,route(far(F),[F.t.x,F.t.z],(x,z)=>{const a=edge(u,x,z);if(a>1.05)return 1+wood(x,z);const p=a/jamT.jamPast(W,u,x,W.base(x,z)+5,z);return (p>1?1:1+(1-p)*(1-p)*14+2)+(W.solids.get(x,z)?20:0)+wood(x,z)}),4.5,{v:18})},
  dive:(F,h=36,short=3)=>sortie(F,F.u,[far(F)],h,{dive:h*3.4,v:25,short}),
- first:F=>{const a=PILOTS.dive(F);const b=PILOTS.straight(F);return{...b,one:a,ok2:b.ok}}};
+ // at the jammer itself, low all the way: the picture lasts longer down there
+ under:F=>sortie(F,F.u,[far(F)],5,{v:22}),
+ first:F=>{const a=PILOTS.under(F);const b=PILOTS.straight(F);return{...b,one:a,ok2:b.ok}}};
 window.many=(k,n,o)=>{const a=[];for(let i=0;i<n;i++){const F=field(o);G.link.jamK=o&&o.k||1;G.link.db=o&&o.db||0;a.push(PILOTS[k](F))}return a};0"""
 pc=lambda a:f'{100*sum(a)/max(1,len(a)):4.0f} %'
 av=lambda a:sum(a)/max(1,len(a))
@@ -55,8 +57,8 @@ def size(g):
      const c={x:flat[1].x+Math.sin(flat[2])*18,z:flat[1].z+Math.cos(flat[2])*18},w=W.solid(null,c.x,W.base(c.x,c.z)-2,c.z,22,12,1,flat[2]);run('open land, a house 18 m from it',flat[1],flat[2],6,1);w.y0=w.y1=-999;
      const v={...flat[1],reach:130};run('on the move in a column',v,flat[2],10,1);Math.random=R;return o.join('\\n')})()"""))
 def fly(g,n,o='{}',tag=''):
-    for k in ['straight','around','low','first']:
-        a=g.evaluate(f"many({k!r},{n},{o})");x=''
+    for k in ['straight','around','low','dive','first']:
+        a=[q for _ in range(n) for q in g.evaluate(f"many({k!r},1,{o})")];x=''
         if k=='first':x=f"the jammer itself: {pc([q['one']['ok'] for q in a])} of dives, {av([q['one']['blind'] for q in a]):.1f} s blind. Then straight in, jammer dead {pc([q['ok'] for q in a if q['one']['ok']])}, still on {pc([q['ok'] for q in a if not q['one']['ok']])}. Hits for each drone sent: {sum(q['ok']+q['one']['ok'] for q in a)/2/n*100:.0f} %"
         print(f"{tag}{k:9s} through {pc([q['ok'] for q in a])}   no picture {av([q['blind'] for q in a]):4.1f} s   snow {av([q['snow'] for q in a]):4.1f} s   link lost {pc([q['link'] for q in a])}   flight {av([q['t'] for q in a]):4.1f} s   {x}",flush=True)
 # In the real missions, on Normal, with everybody shooting. Two ways to the jammer: high and straight at it, and low where the map shows holes in the zone, clear of the guns.
@@ -92,7 +94,9 @@ def car(g):
     for d in [16,60,150]:
         g.evaluate(f"(()=>{{const u=F.u;for(let i=0;i<200;i++){{u.update(1/30,{{}});G.fx.update(1/30,G.cam.position)}}const c=G.cam,W=G.world;c.fov=30;c.position.set(u.x-{d}*.8,W.base(u.x,u.z)+{d}*.12+3,u.z-{d}*.6);c.lookAt(u.x,u.y+3.5,u.z);G.post.u.mode.value=2;G.post.u.osdA.value=0;G.post.u.jam;jamT.jamU.jam.value.set(0,0,0,0);G.post.held=false;c.updateMatrixWorld();for(let i=0;i<4;i++){{G.post.u.time.value+=.1;G.post.render(G.scene,c,{.42 if d<100 else .3},0)}}}})()");g.screenshot(path=f'{O}car_{d}.png')
 def brief(g):
-    g.evaluate("G.toMenu();ui.brief('convoy');0");g.wait_for_timeout(200);g.screenshot(path=O+'brief_convoy.png')
+    g.evaluate("G.toMenu();0")
+    for m in ['convoy','free']:
+        g.evaluate(f"ui.brief('{m}');0");g.wait_for_timeout(300);g.locator('#b-map').screenshot(path=f'{O}brief_{m}.png')
 if __name__=='__main__':
     A=sys.argv[1:] or ['size','fly'];num=lambda k,d:int(A[A.index(k)+1]) if k in A and A.index(k)+1<len(A) and A[A.index(k)+1].isdigit() else d
     with sync_playwright() as p:

@@ -307,7 +307,7 @@ export function jamBrief(g, W, l, X, Z, k) {
   }
 }
 
-// How many of twelve directions have a low way in: behind something both halfway and close by, and not within `far` metres of anybody in avoid.
+// The directions, of twelve, that can be flown low with a picture to steer by down to a third of the edge, and not within `far` metres of anybody in avoid.
 export function jamWays(W, u, avoid = [], far = 70) {
   const E = jamEdge(u),
     o = [];
@@ -317,7 +317,7 @@ export function jamWays(W, u, avoid = [], far = 70) {
     for (const r of [0.75, 0.55, 0.36]) {
       const x = u.x + Math.sin(a) * E * r,
         z = u.z + Math.cos(a) * E * r;
-      if (jamPast(W, u, x, W.base(x, z) + LOW, z) > r || avoid.some((q) => Math.hypot(q[0] - x, q[1] - z) < far)) {
+      if (r < 0.5 * jamPast(W, u, x, W.base(x, z) + LOW, z) || avoid.some((q) => Math.hypot(q[0] - x, q[1] - z) < far)) {
         ok = false;
         break;
       }

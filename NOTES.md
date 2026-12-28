@@ -66,6 +66,16 @@ Static (a working title, see src/title.js): a single-file FPV drone war game (th
 - Time: `loop()` keeps real time down to 10 pictures a second, `frameStep()` flies long frames in steps of at most 34 ms.
 - awake.js keeps the screen on (Screen Wake Lock): always while flying or calibrating, otherwise for 5 minutes after the last input, sticks and switches included. It looks four times a second, not every frame. Test: awake.py.
 
+## Jammers
+A jammer is a bubble round a vehicle (signal.js has the rules, jam.js the picture, the sound, the maps and the radio). All of it is told as shares of the edge, 220 m in the open: snow from the edge, hard from 0.6, no picture inside 0.16, no controls inside 0.07. So a drone that is lined up early still arrives. High up you get all of it. At 4 m over the ground the bubble is a third smaller, and hills, houses and woods take more. The parts change the edge (`jamEdge`): Anti-jam 154 m, Long range 263 m.
+- Place one: `const v = U.vehicle('jammer', x, z, yaw, { reach: 130, path, speed })`. `reach` is the edge in metres, leave it out for 220. Nothing else is needed.
+- Tell the player: `v.known = true` puts the zone on the small map. Without it the map learns it after one second inside. On the briefing map: `map: { jams: [{ x, z, reach, label }] }`. Say in the brief that it is there and what to do about it.
+- Find a fair place: `jamSpot(W, R, [x0, x1, z0, z1], avoid, reach, far)`, avoid = [[x, z], ...] of the guns. `jamWays(W, v, avoid)` counts the low ways in, of twelve, that keep 70 m from all of them. Want three or more. If only the main target lies inside the bubble there must be another way to win than through it.
+- New drones start outside every live bubble (`G.jams.room`, launch.js). Do not put one closer than 300 m to a base.
+- Used in The Front Line (`go_jammer`, frontplan.js), The Convoy (last in the column) and Free Flight (practice). Never in Last Light.
+- Reduced motion: no torn lines and no freezes, only snow.
+- test/jam.py [size] [fly N] [parts N] [front N] [convoy N] [look]: size of the bubble, scripted pilots, builds, the real missions, pictures in /tmp/jam. The pilots see what the player sees: noise in the snow, nothing in the dark.
+
 ## How it looks: Static
 - docs/static.md has the rules, the colours and what every page is meant to be. src/brand.css is the only style sheet and build.mjs puts it in the page. src/brand.js is generated (brand/tool), never edited. Headings go through `setHead()` or `dress()`, not `textContent`.
 - `#menu` holds two pages, `data-page` title and missions. `ui.page` says which one is open, `ui.turn(page)` changes it, and `ui.show('menu')` comes back to the same one. `ui.go(page)` remembers where it came from, `ui.back()` goes there: that is every Back button and Esc. Arrow keys (`ui.arrow`) go to the nearest thing to press. Service record and workshop have their own keys (service.js).
