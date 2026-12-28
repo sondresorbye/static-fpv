@@ -16,7 +16,10 @@ const NUM = {
   drones: [4, 3, 3],
   full: 0.55, // what is in the battery: they charge from the van
   eye: { time: [80, 62, 52], sees: [165, 215, 250], sun: [24, 18, 14], belly: [42, 35, 30], sure: [1.2, 0.8, 0.6], dodge: [0.75, 1, 1.15] },
-  wing: { time: [95, 74, 62], hears: [50, 75, 90], flee: [25, 31, 31], ahead: [0.9, 1.6, 2], feels: [1, 1.45, 1.6], sure: [1, 0.6, 0.4], back: [120, 140, 150] },
+  wing: { time: [95, 74, 62], hears: [50, 75, 90], flee: [23, 25.5, 28], ahead: [0.6, 0.9, 1.5], feels: [0.7, 0.95, 1.05], // it breaks away at 8 m, and this many s earlier the faster you come
+    slow: [3.8, 3.1, 2.6], // s after a break before it can do it again. It has no speed left: this is your moment
+    stay: [26, 16, 15], // m: this close to it through the turn, or it gets away with it
+    sure: [1, 0.6, 0.4], back: [120, 140, 150] },
 };
 const HOME = 440, // their side: an observer drone that gets this far north is gone
   NORTH = 170, // and the plane, which is faster, needs a little more
@@ -342,14 +345,23 @@ class Wing extends Hunt {
     o.bank = 9;
     // height is speed: it puts the nose down and lets go of forty meters
     o.climb = clamp((y - 42 * (1 - soft(S)) - p[1]) * 0.02, this.st < 1.2 ? 0 : -0.13, 0.12);
-    // you are right behind it: it throws itself over to one side, then to the other
-    this.jink = (this.jink || 0) - dt;
-    if (this.live && this.st > 2 && this.jink < -0.35 && soft(S) < 0.5 && this.closing > 1.5 && this.d / this.closing < num(S, N.feels)) {
-      this.jink = 1.25;
-      this.way = -this.way;
+    // You are right behind it: it stands on its wing and is gone from in front of you. It pays for that with speed. Fly straight and you
+    // go past it. Follow the turn and it hangs there, slow, right ahead of you
+    this.jink = (this.jink ?? -9) - dt;
+    const nose = ((q.p[0] - p[0]) * a.v[0] + (q.p[1] - p[1]) * a.v[1] + (q.p[2] - p[2]) * a.v[2]) / ((this.d || 1) * Math.hypot(...a.v)); // -1: right behind it
+    if (this.live && this.st > 2 && this.jink < -(this.lag || 0) && nose < -0.35 && soft(S) < 0.5 && this.closing > 1 && this.d < 8 + this.closing * num(S, N.feels)) {
+      this.jink = 1.2;
+      this.lag = num(S, N.slow);
+      // away from the side he comes from
+      const f = a.fm.yaw;
+      this.way = (q.p[0] - p[0]) * Math.cos(f) - (q.p[2] - p[2]) * Math.sin(f) > 0 ? -1 : 1;
       S.note('jink');
     }
-    if (this.jink > 0) o.yaw = a.fm.yaw + this.way * 1.4;
+    o.hard = this.jink > 0;
+    // whoever was thrown out of the turn gets nothing for it: it puts its nose down and is off
+    if (!o.hard && this.jink > -1 && this.d > num(S, N.stay)) this.lag = 0.4;
+    if (o.hard) o.yaw = a.fm.yaw + this.way * 1.5;
+    else if (this.jink > -(this.lag || 0)) (o.v = 17), (o.bank = 0.3); // the engine needs time to get it back
     a.fly(dt, o);
     if (p[2] < NORTH) return S.fail('away', { at: p.slice(), cam: { on: () => [p[0] + 7, p[1] + 5, p[2] + 34], offset: [0, 0, 0], look: () => p, fov: 0.32 }, bang: null, hit: 1.7 });
     if (this.st > 3 && (this.d > num(S, N.back) * (1 - 0.55 * soft(S)) || !this.live)) this.to('lap');
@@ -433,11 +445,11 @@ export const BLIND = {
   brief: 'Early afternoon, day thirteen. Since this morning their guns have hit everything that moves on the road, with the first shell. Something up there is telling them where. Odell and Bram are at the farm with the last of the drones, and they are next on the list.',
   base: { x: 214, z: 1064, yaw: 0 },
   range: 110,
-  up: 50,
+  up: 60,
   hit: 0.8,
   grain: 0.75,
   empty: 'any.empty',
-  plan: { team: [60, 150] },
+  plan: { team: [60, 40] },
   fails: {
     found: { text: 'They found Odell.', hint: 'Watch their picture. When you see our roof, there is not much time.', say: 'bt.again.found' },
     away: { text: 'It got away with everything it saw.', hint: 'Come out of the sun, from right below, or from behind.', say: 'bt.again.away' },
@@ -472,7 +484,10 @@ export const BLIND = {
       cp: true,
       drones: 3,
       set(S) {
-        S.launch = { x: 150, z: 985, yaw: 0, v: 16, h: 14 };
+        // The first time you come over the farm with a flat camera and see who it is about. Then Bram tilts it up for the hunt
+        const first = !S.tries && !S.fails.found && !S.fails.away;
+        S.launch = first ? { x: 206, z: 1118, yaw: 0.12, v: 16, h: 15 } : { x: 150, z: 985, yaw: 0, v: 16, h: 14 };
+        if (first) S.tilt = 14;
         S.hunt = new Eye(S);
       },
       *run(S) {
@@ -481,8 +496,16 @@ export const BLIND = {
         S.snd.music('low');
         if (!S.tries) S.quiet = S.t + 5; // after the title, which stands in the same corner
         if (!S.tries) S.place('Blind Them', 'Early afternoon, day thirteen. Above the farm.');
-        H.on = true;
         lost(S, H);
+        if (S.tilt) {
+          S.say('bt.farm');
+          yield () => H.live || S.G.flown > 0.6;
+          yield 3.4;
+          S.launch = { x: 150, z: 985, yaw: 0, v: 16, h: 14 };
+          S.turn = 24;
+          S.tilt = 90;
+        }
+        H.on = true;
         S.goal('Take down the spotter quad');
         S.mark(H.mark('Spotter quad'));
         S.go(shell(S));

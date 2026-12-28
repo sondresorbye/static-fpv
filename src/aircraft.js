@@ -19,7 +19,7 @@ let mat = null,
 
 // ---- models ----
 // Nose towards +z, y up, metres. Parts that can come off are meshes of their own. Made up shapes, no real aircraft.
-const GRAY = '#4b5054',
+const GRAY = '#3a3f43',
   DARK = '#24282b',
   PALE = '#6d7274';
 // A wing from the root to the tip, with a real section: thick in front, thin behind. s: side, -1 or 1
@@ -347,7 +347,7 @@ export class Aircraft {
     if (this.look && this.alive) this.aim();
     if (this.prop) this.prop.rotation.z += dt * 37;
     for (const p of this.parts) if (p.m.disc) p.m.disc.rotation.z += dt * 31;
-    if (this.alive) this.sound(), this.glint();
+    if (this.alive) this.sound(), this.glint(), this.wing && this.exhaust(dt);
   }
   // its camera turns towards what it looks at
   aim() {
@@ -370,6 +370,22 @@ export class Aircraft {
       if (R() < 0.55) F.emit(p[0] + v[0] * s, p[1] + v[1] * s, p[2] + v[2] * s, v[0] * 0.55, v[1] * 0.5 + 0.6, v[2] * 0.55, 0.16 * k, 0.42 * k, 0.16 + R() * 0.2, [5.5, 2.4, 0.6], [1.6, 0.35, 0.05], 0.9, { add: 0.9, drag: 1.2, wind: 0, fade: 0 });
     }
   }
+  // A small two stroke smokes a little, more when it works hard. A thin line behind it, that shows where it is and which way it went
+  exhaust(dt) {
+    const p = this.p,
+      c = this.G.cam.position,
+      v = this.v,
+      R = this.R,
+      big = this.kind === 'big' ? 1.7 : 1;
+    if (Math.hypot(c.x - p[0], c.y - p[1], c.z - p[2]) > 420) return;
+    this.puff = (this.puff || 0) + dt * 26;
+    while (this.puff > 1) {
+      this.puff--;
+      const s = -0.05 - R() / 26,
+        a = 0.1 + 0.2 * this.fm.thr;
+      this.G.fx.emit(p[0] + v[0] * s, p[1] + v[1] * s, p[2] + v[2] * s, v[0] * 0.1, 0.1, v[2] * 0.1, 0.1 * big, (0.5 + R() * 0.35) * big, 1.5 + R(), [0.2, 0.21, 0.23], [0.3, 0.32, 0.35], a, { drag: 2, wind: 0.9 });
+    }
+  }
   // The sun in the skin of a wing or in the glass of the camera, for a moment, when the angles are right
   glint() {
     if (!this.glow) return;
@@ -384,7 +400,7 @@ export class Aircraft {
       h = Math.hypot(hx, hy, hz) || 1;
     // flat skin: the mirror angle has to be nearly right. Round glass: a small steady spark
     const n = Math.abs(hx * e[4] + hy * e[5] + hz * e[6]) / h / this.k,
-      k = Math.max(n ** 60 * 1.1, this.wing ? 0 : 0.16 + 0.12 * Math.sin(this.t * 2.3)) * clamp(d / 40 - 0.6, 0, 1);
+      k = Math.max(n ** 26 * 1.2, this.wing ? 0 : 0.16 + 0.12 * Math.sin(this.t * 2.3)) * clamp(d / 40 - 0.6, 0, 1);
     if (k < 0.03 || (this.G.world.w.cov || 0) > 0.6) return;
     this.glow.add(p[0], p[1] + 0.1, p[2], 0.35 + d * 0.0075, [7 * k, 6.6 * k, 5.6 * k], 0.5);
   }

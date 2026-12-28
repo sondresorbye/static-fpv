@@ -473,6 +473,7 @@ add('odell', 'The Bridge. Too many got over, and it starts again from the checkp
 
 // ==== 5. BLIND THEM ====
 add('odell', 'Blind Them. Day, high sun. She stands in the farmyard and looks up. Enemy aircraft are looking for her.', [
+  ['bt.farm', "That's us down there. Two people and a pickup. Keep it that way.", 'dry, warm underneath. She is one of the two', { ctx: 'The drone flies over the farm where Odell and Bram stand.' }],
   ['bt.look', "Look up. North, over the trees. A dot that doesn't move.", 'low, calm. She has been watching it for a while'],
   ['bt.blind', "It sees what's in front of it. Not what's under it. Not what's in the sun.", 'practical, unhurried. This is how it is done'],
   ['bt.runs.1', "It's seen you. It's running.", 'quick, level'],

@@ -100,6 +100,7 @@
       if (st < 1 && a.p[2] > z + 15 && a.v[0] < 0 && a.p[0] > q[0] + 10 && H.d < PI.near) st = 1;
       if (st === 1 && a.p[0] < q[0] - 45) st = 0; // it is past him: back to the middle
       if (st < 1) return go([x, a.p[1], z - 4], PI.v, a.p, 1);
+      if (a.p[0] < q[0] - 8 || H.d < PI.side) return go(L, PI.v, L); // it has not heard him: then he takes it
       return go([a.p[0] + a.v[0] * 1.6, a.p[1], a.p[2] - PI.side], PI.v, a.p, 1); // beside it on the inside and a little ahead, until it turns into him
     }
     if (PI.way === 'know' && S.beat.id === 'eye' && st < 1 && H.s !== 'run') {
@@ -115,7 +116,37 @@
       if (Math.hypot(g[0] - q[0], g[1] - q[1], g[2] - q[2]) < 26) st = 1;
       return go(g, PI.v, a.p);
     }
+    if (PI.turns && S.beat.id === 'wing' && H.s === 'turn' && H.st > 2) {
+      // He sees which way it leans and turns with it, inside it. While it breaks he only keeps his place, and then he goes
+      const o = hist[0],
+        n0 = hist[Math.min(hist.length - 1, 6)],
+        yw = (v) => Math.atan2(v[0], v[2]),
+        w = cl(Math.atan2(Math.sin(yw(n0[1]) - yw(o[1])), Math.cos(yw(n0[1]) - yw(o[1]))) * 10, -1.4, 1.4),
+        brk = H.jink > -PI.late,
+        T = PI.late + (brk ? 0.55 : Math.min(1.6, H.d / 13)),
+        P = o[0].slice();
+      let y = yw(o[1]);
+      const sp = Math.hypot(o[1][0], o[1][2]);
+      for (let k = 0; k < 8; k++) (y += (w * T) / 8), (P[0] += (Math.sin(y) * sp * T) / 8), (P[1] += (o[1][1] * T) / 8), (P[2] += (Math.cos(y) * sp * T) / 8);
+      return go([0, 1, 2].map((i) => P[i] + n[i]), brk ? sp + 1 : PI.v, a.p);
+    }
     go(L, PI.v, L);
+  };
+  // Where the hunted thing is in the picture, as the player sees it through the lens (post.js): -1 to 1 across and up. null: behind him
+  window.framed = (p) => {
+    const c = G.cam,
+      e = c.matrixWorld.elements,
+      d = [p[0] - c.position.x, p[1] - c.position.y, p[2] - c.position.z],
+      l = Math.hypot(...d) || 1,
+      on = (i) => (d[0] * e[i] + d[1] * e[i + 1] + d[2] * e[i + 2]) / l,
+      x = on(0),
+      y = on(4),
+      a = Math.acos(cl(-on(8), -1, 1)),
+      r = a / ((G.set.fov / 2) * (Math.PI / 180)),
+      h = Math.hypot(x, y) || 1,
+      W = 16 / Math.hypot(16, 9),
+      H = 9 / Math.hypot(16, 9);
+    return a > 1.5 ? null : [(r * x) / h / W, (r * y) / h / H, l];
   };
   // the whole mission or one part, without drawing. Gives what happened
   window.sim = (o, sec) => {
@@ -133,6 +164,7 @@
     const S = G.story;
     let i = 0,
       top = 0;
+    const see = [];
     for (; i < sec * 60; i++) {
       G.input.poll();
       pilot();
@@ -140,9 +172,17 @@
       if (G.flown > 5 && !G.q.dead) top = Math.max(top, Math.hypot(G.q.v[0], G.q.v[2]));
       G.world.time += 1 / 60;
       G.fx.update(1 / 60, G.cam.position);
+      if (S.hunt && S.hunt.a.alive && !G.q.dead) {
+        G.cam.updateMatrixWorld();
+        see.push(framed(S.hunt.a.p));
+      }
       if (S.failed || S.over || (o.beat && S.beat.id !== o.beat)) break;
     }
-    return { win: !S.failed && i < sec * 60, why: Object.keys(S.fails).join(), t: Math.round(S.t), sent: G.sent, top: Math.round(top * 3.6), log: S.log.map((l) => l[0].toFixed(1) + ' ' + l[2]).filter((l) => !/: |blast|radio/.test(l)) };
+    // the last 6 s before the hit: how much of it the thing was inside the middle half of the picture, and in the picture at all
+    const last = see.slice(-360),
+      part = (m) => Math.round((100 * last.filter((f) => f && Math.abs(f[0]) < m && Math.abs(f[1]) < m).length) / (last.length || 1)),
+      mid = (k) => last.map((f) => (f ? f[k] : 9)).sort((a, b) => a - b)[last.length >> 1];
+    return { mid: part(0.5), pic: part(1), x: +mid(0).toFixed(2), y: +mid(1).toFixed(2), win: !S.failed && i < sec * 60, why: Object.keys(S.fails).join(), t: Math.round(S.t), sent: G.sent, top: Math.round(top * 3.6), log: S.log.map((l) => l[0].toFixed(1) + ' ' + l[2]).filter((l) => !/: |blast|radio/.test(l)) };
   };
   window.PI = { near: 85, side: 38, way: 'straight', late: 0.22, off: 0.8, v: 27 };
   P.on = true;

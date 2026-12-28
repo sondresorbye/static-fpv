@@ -6,7 +6,7 @@ import * as T from 'three';
 import { clamp } from '../util.js';
 const W = 288,
   H = 180,
-  FPS = 6,
+  FPS = 10,
   GONE = 1.7; // s of static after they have lost it
 export class Feed {
   constructor(S) {
@@ -84,6 +84,7 @@ export class Feed {
       l = S.lod,
       n = G.nose.visible;
     c.fov = this.fov;
+    c.far = this.at.distanceTo(this.to) * 1.35 + 60; // it looks down at one place, and what is far behind that is only cost
     c.updateProjectionMatrix();
     c.position.copy(this.at);
     // a small gimbal is never quite still
@@ -136,7 +137,7 @@ void main(){ vec2 p=(u-.5)*vec2(asp,1.); float px=full>.5?.0016:.0062;
  if(full>.5){ float v=smoothstep(.45,1.05,length(p)); gl_FragColor=vec4(mix(vec3(0.),vec3(.93,.95,.9),k),max(k*.8,v*.55)*a); return; }
  vec3 c=max(texture2D(t,u).rgb,0.)*vE; c=c*c/(c+.007)*1.02; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); c=pow(clamp(c,0.,1.),vec3(1./2.2));
  // an ordinary cheap camera: nearly without colour, with blocks where it has too little to send
- c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.35); c=(c-.5)*1.18+.5; c+=(h(floor(u*vec2(72.,45.))+floor(time*6.)*7.)-.5)*.035;
+ c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.35); c=(c-.5)*1.18+.5; c+=(h(floor(u*vec2(72.,45.))+floor(time*10.)*7.)-.5)*.035;
  c=mix(c,vec3(.95,.96,.9),k*.85);
  float n=h(floor(u*vec2(144.,90.))+floor(time*30.)*13.); c=mix(c,vec3(n*.75+.05),gone);
  vec2 l=vec2(u.x,(u.y-1.+.1333)/.1333); if(l.y>0.){ c*=.5; c=mix(c,vec3(.95,.94,.97),texture2D(w,l).a*(1.-gone*.6)); }

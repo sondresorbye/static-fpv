@@ -7,10 +7,10 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Fixed wing. mass kg, S wing area m2, cl0 most lift it can make, cd0 and k the drag, power W at the propeller, pull N standing still,
-// bank the steepest it banks (rad), roll how fast (rad/s), rollT how long it takes to start and stop a roll, g the most it is built for.
+// bank the steepest it banks (rad), snap: when it breaks away, which costs it speed, roll how fast (rad/s), rollT how long it takes to start and stop a roll, g the most it is built for.
 export const WINGS = {
-  scout: { mass: 3.4, S: 0.52, span: 2.6, clmax: 1.25, cd0: 0.05, k: 0.062, power: 275, pull: 17, bank: 0.96, roll: 1.9, rollT: 0.18, g: 3 },
-  big: { mass: 17, S: 1.6, span: 5.6, clmax: 1.35, cd0: 0.045, k: 0.045, power: 1050, pull: 70, bank: 0.52, roll: 0.5, rollT: 0.45, g: 2.2 },
+  scout: { mass: 3.4, S: 0.52, span: 2.6, clmax: 1.25, cd0: 0.05, k: 0.062, power: 275, pull: 17, bank: 0.96, snap: 1.2, roll: 1.9, rollT: 0.18, g: 3 },
+  big: { mass: 17, S: 1.6, span: 5.6, clmax: 1.35, cd0: 0.045, k: 0.045, power: 1050, pull: 70, bank: 0.52, snap: 0.7, roll: 0.5, rollT: 0.45, g: 2.2 },
 };
 export class WingModel {
   constructor(id, x, y, z, yaw, v) {
@@ -39,16 +39,16 @@ export class WingModel {
     const n = Math.min((V / this.stall()) ** 2, 1 / Math.cos(this.f.bank), this.f.g);
     return n > 1.01 ? (V * V) / (G * Math.sqrt(n * n - 1)) : 1e9;
   }
-  // o: {yaw, climb (rad), v (m/s), bank: at most, roll: asks for this bank itself}
+  // o: {yaw, climb (rad), v (m/s), bank: at most, hard: breaks away, roll: asks for this bank itself}
   step(dt, o, wind = [0, 0, 0]) {
     const f = this.f,
       V = Math.max(4, this.V),
       q = 0.5 * RHO * V * V * f.S * this.lift,
       e = wrap(o.yaw - this.yaw),
-      max = Math.min(f.bank, o.bank ?? 9),
+      max = Math.min(o.hard ? f.snap : f.bank, o.bank ?? 9),
       want = o.roll !== undefined ? o.roll : clamp(Math.atan((V * e * 1.5) / G), -max, max);
     // the ailerons need time to start and stop the roll, and air over them
-    const wr = clamp((want - this.bank) * 4.2, -f.roll, f.roll) * clamp(V / 14, 0.4, 1.15);
+    const wr = clamp((want - this.bank) * 4.2, -f.roll, f.roll) * (o.hard ? 1.5 : 1) * clamp(V / 14, 0.4, 1.15);
     this.w += (wr - this.w) * Math.min(1, dt / f.rollT);
     this.bank += this.w * dt;
     // enough lift for the turn, and what the climb asks for

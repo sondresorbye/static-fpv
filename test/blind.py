@@ -3,7 +3,7 @@
 import simlib;simlib.nodraw()
 from lib import *
 MOCK=open('radio.py').read().split('MOCK="""')[1].split('"""')[0]
-KIND={'none':"way:'none',late:.2,off:1,v:20",'straight':"way:'straight',late:.22,off:.9,v:27",'A':"way:'know',late:.24,off:1.3,v:25",'B':"way:'know',late:.18,off:.7,v:29",
+KIND={'none':"way:'none',late:.2,off:1,v:20",'straight':"way:'straight',late:.22,off:.9,v:27",'A':"way:'know',late:.24,off:1.3,v:25",'B':"way:'know',late:.18,off:.7,v:30,turns:1",
  'K':"way:'know',late:.24,off:1,v:12,keys:1",'KS':"way:'straight',late:.24,off:1,v:12,keys:1"}
 a=sys.argv[1:];V=[x[2:] for x in a if x[:2]=='v='];N=int(([x[2:] for x in a if x[:2]=='n=']or['4'])[0]);D=.5 if 'low' in a else 2 if 'high' in a else 1
 NEAR=''.join(',near:'+x[5:] for x in a if x[:5]=='near=')+''.join(',side:'+x[5:] for x in a if x[:5]=='side=')
@@ -13,9 +13,9 @@ def start(p):
 def fly(g,j):
     pt,k,i=j
     g.evaluate("(n)=>{simSeed(n);0}",i+1)
-    return g.evaluate("([o,s])=>sim(eval('({keys:0,'+o+'})'),s)",[KIND[k]+(',v:'+V[0] if V else '')+NEAR+(",beat:'%s'"%pt if pt!='whole' else ',beat:0'),200])
+    return g.evaluate("([o,s])=>sim(eval('({keys:0,turns:0,'+o+'})'),s)",[KIND[k]+(',v:'+V[0] if V else '')+NEAR+(",beat:'%s'"%pt if pt!='whole' else ',beat:0'),200])
 todo=[(pt,k,i) for pt in parts for k in kinds for i in range(N)];out=simlib.pool(start,fly,todo)
 for i in range(0,len(todo),N):
-    r=out[i:i+N];print(*todo[i][:2],*V,'won',sum(x['win'] for x in r),'of',N,'| time',[x['t'] for x in r],'drones',[x['sent'] for x in r],'top km/h',max(x['top'] for x in r),[x['why'] for x in r],flush=True)
+    r=out[i:i+N];print(*todo[i][:2],*V,'won',sum(x['win'] for x in r),'of',N,'| time',[x['t'] for x in r],'drones',[x['sent'] for x in r],'middle %',[x['mid'] for x in r if x['win']],'in picture %',[x['pic'] for x in r if x['win']],'height in it',[x['y'] for x in r if x['win']],'top km/h',max(x['top'] for x in r),[x['why'] for x in r],flush=True)
     if 'log' in a:
         for x in r[:2]: print('   ',x['log'])
