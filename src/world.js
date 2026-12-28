@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, rng, noise, fbm, Geo, matte, sharedNoise } from './util.js';
 import { groundDetail, groundShader, farShader, cloudU, cloudScene, SkyBake, SKY_LOW } from './look.js';
 import { Veg, hash2 } from './veg.js';
+import { POSTS } from './frontpos.js';
 import { RUIN_FLATS, ruinClear, paintRuins, buildRuins } from './ruins.js';
 export const S = 2400,
   HALF = S / 2;
@@ -170,6 +171,8 @@ export class World {
         this.addTrench(pts);
       }
     }
+    this.posts = POSTS;
+    for (const p of POSTS.flat()) this.addTrench(p, 1); // short trenches in no man's land, see frontpos.js
     const cr = (x, z, r) => {
       if (Math.abs(x - roadX(z)) < r + 5 || ruinClear(x, z)) return;
       const c = { x, z, r };
@@ -188,14 +191,24 @@ export class World {
     }
     for (let i = 0; i < 90; i++) cr((R() - 0.5) * 2100, (R() - 0.5) * 2100 - 100, 1 + R() * 3);
   }
-  addTrench(pts) {
+  // is this in one of the short trenches in no man's land?
+  post(x, z, r) {
+    for (const t of this.feat.get(x, z) || []) {
+      if (!t.post) continue;
+      const k = clamp(((x - t.ax) * t.dx + (z - t.az) * t.dz) / t.l2, 0, 1);
+      if (Math.hypot(x - t.ax - t.dx * k, z - t.az - t.dz * k) < r) return true;
+    }
+    return false;
+  }
+  // post: trees are not moved for it, so the rest of the map keeps its trees
+  addTrench(pts, post) {
     this.trenches.push(pts);
     for (let i = 1; i < pts.length; i++) {
       const [ax, az] = pts[i - 1],
         [bx, bz] = pts[i],
         dx = bx - ax,
         dz = bz - az;
-      this.feat.add({ ax, az, dx, dz, l2: dx * dx + dz * dz, trench: 1 }, (ax + bx) / 2, (az + bz) / 2, Math.hypot(dx, dz) / 2 + 3.6);
+      this.feat.add({ ax, az, dx, dz, l2: dx * dx + dz * dz, trench: post ? 0 : 1, post }, (ax + bx) / 2, (az + bz) / 2, Math.hypot(dx, dz) / 2 + 3.6);
     }
   }
 
@@ -699,7 +712,7 @@ export class World {
         const y = this.height(x, z);
         s = [8 + R() * 5.5, 7 + R() * 4, 1.4 + R() * 1.8, 10 + R() * 8, 5 + R() * 4.5][k];
         const an = R() * 6.28;
-        if (ruinClear(x, z)) return; // after the random numbers, so the rest of the map keeps its trees and houses
+        if (ruinClear(x, z) || this.post(x, z, k === 2 ? 2.5 : 4)) return; // after the random numbers, so the rest of the map keeps its trees and houses
         this.treeCount++;
         const wood = woodAt(x, z) > 0.3 || Math.hypot(x - WOODS[1].x, z - WOODS[1].z) < WOODS[1].r ? WOODS.reduce((b, w, i) => (Math.hypot(x - w.x, z - w.z) / w.r < Math.hypot(x - WOODS[b].x, z - WOODS[b].z) / WOODS[b].r ? i : b), 0) : -1;
         // the big wood is flown at head height: low growth stays under 0.9 m

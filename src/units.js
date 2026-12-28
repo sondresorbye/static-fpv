@@ -291,7 +291,7 @@ export class Vehicle {
     }
     if (this.type === 'jammer' && this.tur) this.tur.rotation.y += dt * 0.4;
     if (this.crew && !this.crew.alive) return void ((this.alive = false), (this.quiet = this.crew.by !== 'drone')); // nobody left at the gun. quiet: not the player's doing
-    if (this.d.gun && drone && drone.active) {
+    if (this.d.gun && drone && drone.active && !this.own) {
       const dx = drone.p[0] - this.x,
         dy = drone.p[1] - this.y - 2,
         dz = drone.p[2] - this.z,
@@ -372,6 +372,7 @@ export class Units {
     this.vehicles = [];
     this.men = [];
     this.range = 130;
+    this.front = null; // the battle in front.js, when that mission runs
   }
   vehicle(type, x, z, yaw, o) {
     const v = new Vehicle(this, type, x, z, yaw, o);
@@ -443,10 +444,14 @@ export class Units {
   update(dt, drone) {
     for (const v of this.vehicles) v.update(dt, drone);
     const w = this.world;
-    this.crossfire(dt);
+    if (!this.front) this.crossfire(dt);
     const chargers = this.men.filter((m) => m.alive && m.goal && !m.gone);
     for (const m of this.men) {
       if (m.gone) continue;
+      if (m.squad && this.front) {
+        this.front.man(m, dt, drone); // squads think for themselves
+        continue;
+      }
       let pose = 'idle'; // read by soldier.js
       m.t -= dt;
       if (!m.alive) pose = 'down';
@@ -677,7 +682,8 @@ export class Units {
       const zone = lz < -u.box.hz * 0.55 ? 'bakfra' : p[1] > u.box.y1 - 0.5 || dir[1] < -0.75 ? 'ovenfra' : lz > u.box.hz * 0.6 ? 'forfra' : 'siden';
       n *= { bakfra: 1.55, ovenfra: 1.4, siden: 1, forfra: 0.75 }[zone];
       if (o.hurt) n *= o.hurt(u);
-      if (n > 0 && u.damage(n, p)) res.kills.push(u);
+      if (u.own) n > 0 && u.damage(n, p) && (res.own += 2);
+      else if (n > 0 && u.damage(n, p)) res.kills.push(u);
       else if (direct && direct.u === u) res.hurt = u;
       if (direct && direct.u === u) res.zone = zone;
     }

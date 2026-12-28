@@ -1,7 +1,7 @@
 // How the next drone comes into play. High tempo: it is already in the air, low, with speed, on its way to the target.
 // Only stick values are touched here, never the flight model.
 import { clamp } from './util.js';
-export const NEAR = { storm: 105, forest: 95, ruins: 80, convoy: 330, jammer: 300 }; // metres from the target with a forward start
+export const NEAR = { storm: 105, forest: 95, ruins: 80, convoy: 330, jammer: 300, front: 170 }; // metres from the target with a forward start
 const HOW = {
   // speed m/s and height above the highest ground on the way
   storm: [17, 6],
@@ -9,9 +9,10 @@ const HOW = {
   ruins: [12, 7],
   convoy: [22, 9],
   jammer: [20, 9],
+  front: [18, 8],
 };
 const GUARD = 1.5; // seconds nothing can take the drone
-export const nearDefault = (id) => id === 'storm' || id === 'forest';
+export const nearDefault = (id) => id === 'storm' || id === 'forest' || id === 'front';
 export class Launch {
   constructor(G) {
     this.G = G;

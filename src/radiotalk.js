@@ -14,6 +14,8 @@ export const LINES = {
   ifv: ['Panservognen er ute.', 'Treff bekreftet. Panservognen brenner.'],
   jammer: ['Støysenderen er borte.', 'Treff bekreftet. Støysenderen er ute.'],
   gun: ['Kanonen er ute.', 'Treff bekreftet. Kanonen er ødelagt.'],
+  nest: ['Maskingeværet er ute.', 'Treff bekreftet. Reiret er stille.'],
+  mortar: ['Bombekasteren er ute.', 'Treff bekreftet. Bombekasteren er borte.'],
   crates: ['Lageret går i lufta.', 'Treff bekreftet. Lageret er borte.'],
   hurt: ['Treff @, men den holder ut.', 'Treff @. Den er skadet, ikke ute.', 'Treff @. Den må ha ett til.'],
   miss: ['Bom, @.', 'Ikke treff. @.', 'Bom. @.'],
@@ -55,20 +57,28 @@ export class Radio {
   }
   clear() {
     this.want = null;
+    this.calm = 0;
     if (this.S) this.S.cancel();
   }
   // who: Observatør, Ledelsen. o.wait: seconds before it is said. o.low: only when nobody is talking. o.quiet: text only.
+  // o.rank: 2 a call for help, 1 news from the front, 0 everything else. A line never pushes aside one of higher rank, and
+  // small talk is dropped for a moment after a call for help. Returns whether it will be said.
   say(who, s, o = {}) {
-    if (this.want && o.low) return;
+    const k = o.rank || 0;
+    if (this.want && (o.low || (this.want.rank || 0) > k)) return false;
+    if (k < 1 && this.calm > 0) return false;
     this.want = { who, s, t: o.wait ?? 0.3, ...o };
+    return true;
   }
   update(dt) {
+    this.calm = Math.max(0, (this.calm || 0) - dt);
     const w = this.want;
     if (!w || (w.t -= dt) > 0) return;
     this.want = null;
     const G = this.G;
-    G.msgs.push({ who: w.who, s: w.s, t: 4.5 });
-    while (G.msgs.length > (G.ops.fast ? 2 : 3)) G.msgs.shift();
+    if (w.rank) this.calm = w.rank > 1 ? 2.6 : 1.4;
+    G.msgs.push({ who: w.who, s: w.s, t: w.rank > 1 ? 6 : 4.5, rank: w.rank || 0 });
+    G.trim();
     G.showMsgs();
     play(G.snd, 'open');
     if (w.quiet || G.set.voice === 'off' || !this.voice || (w.low && this.S.speaking)) return play(G.snd, 'close', 0, 0.13);

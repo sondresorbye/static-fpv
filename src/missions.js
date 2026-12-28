@@ -1,6 +1,7 @@
 import { SITES, BASE, WOODS, roadX, crossZ, woodAt } from './world.js';
 import { RUINS } from './ruins.js';
 import { supply } from './supply.js';
+import { FRONT } from './frontplan.js';
 const near = (R, s, r) => {
   const a = R() * 6.283,
     d = Math.sqrt(R()) * r;
@@ -42,6 +43,7 @@ const inTown = (x, z) => ({
 const TOWN = RUINS.town,
   ruinBase = (d) => ({ x: TOWN.x + d * Math.cos(TOWN.yaw), z: TOWN.z - d * Math.sin(TOWN.yaw), yaw: Math.PI / 2 + TOWN.yaw });
 export const MISSIONS = {
+  front: FRONT,
   storm: {
     name: 'Stormen',
     sub: 'De løper mot skyttergraven vår. Stopp dem.',

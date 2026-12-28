@@ -197,7 +197,7 @@ export class Bomber {
     });
     store(G.world, G.scene);
     G.world.clearing(STORE.x, STORE.z, 6.5);
-    for (const m of Object.values(MISSIONS)) if (m.bomber || m.frame === 'bomber' || m.pick) for (const p of [m.base, m.pad]) p && G.world.clearing(p.x, p.z, 3.4);
+    for (const m of Object.values(MISSIONS)) if (m.bomber || m.frame === 'bomber' || m.pick || m.own) for (const p of [m.base, m.pad, ...(m.sites || [])]) p && G.world.clearing(p.x, p.z, 3.4);
     this.live = [];
     this.later = [];
     this.pads = [];
@@ -222,8 +222,17 @@ export class Bomber {
       W = G.world;
     this.clear();
     this.stats = { drop: 0, trips: 0 };
-    if (!this.on) return;
-    this.pads = [G.base, G.m.pad].filter(Boolean).map((p) => ({ x: p.x, z: p.z, y: W.height(p.x, p.z) }));
+    this.told = false;
+    if (this.on || G.m.own) this.site();
+  }
+  // lays out the places to reload
+  site() {
+    const G = this.G,
+      W = G.world,
+      b = G.base,
+      l = [b, G.m.pad].filter((p, i) => p && (!i || Math.hypot(p.x - b.x, p.z - b.z) > 12));
+    for (const o of this.mats) o.visible = false;
+    this.pads = l.map((p) => ({ x: p.x, z: p.z, y: W.height(p.x, p.z) }));
     this.pads.forEach((p, i) => {
       const o = this.mats[i],
         n = W.slope(p.x, p.z, new T.Vector3());
@@ -231,7 +240,6 @@ export class Bomber {
       o.quaternion.setFromUnitVectors(UP, n);
       o.visible = true;
     });
-    this.told = false;
   }
   clear() {
     for (const g of this.live) g.o.visible = false;
@@ -245,6 +253,7 @@ export class Bomber {
   }
   // a fresh drone at the launch point
   spawn() {
+    if (this.G.m.own && (!this.pads[0] || Math.hypot(this.pads[0].x - this.G.base.x, this.pads[0].z - this.G.base.z) > 1)) this.site(); // the base has moved
     this.load(N);
     this.ring = 0;
     this.sw = undefined;

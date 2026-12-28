@@ -120,6 +120,7 @@ const PLAN = {
     missile: { first: 8 },
     hunter: { first: 50 },
   },
+  front: { missile: { first: 70, by: 'ifv' }, hunter: { first: 150 } }, // the nests come from frontplan.js
   free: { nests: [[-40, 236, 0.1]], team: [96, 262], missile: { first: 0, call: true } },
 };
 

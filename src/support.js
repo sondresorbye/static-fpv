@@ -122,7 +122,7 @@ export class Support {
         Z = f.z / l;
       let b = null,
         bd = 260;
-      for (const m of [...G.units.enemies(), ...G.units.vehicles.filter((v) => v.alive)]) {
+      for (const m of [...G.units.enemies(), ...G.units.vehicles.filter((v) => v.alive && !v.own)]) {
         const x = m.x - c.x,
           z = m.z - c.z,
           on = x * X + z * Z;
@@ -185,7 +185,7 @@ export class Support {
     const G = this.G,
       others = this.drones.filter((e) => e !== d && e.tgt).map((e) => e.tgt),
       free = (m) => !others.some((o) => o === m || Math.hypot(o.x - m.x, o.z - m.z) < 5.5) && this.clear(m.x, m.z, 9) && this.reach(m),
-      l = [...G.units.enemies(), ...G.units.vehicles.filter((v) => v.alive)].filter(free);
+      l = [...G.units.enemies(), ...G.units.vehicles.filter((v) => v.alive && !v.own)].filter(free);
     let b = null,
       bd = 300;
     for (const m of l) {

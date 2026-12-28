@@ -49,6 +49,7 @@ export const itemName = (k) => {
   const [a, b] = k.split('.');
   return GROUP[a] ? `${GROUP[a][0].toLowerCase()} «${GROUP[a][1][b].name}»` : `${PARTS[a].name.toLowerCase()} «${PARTS[a].opts[b].name}»`;
 };
+const SAME = { mortarpit: 'mortar', mgpost: 'nest' };
 const KINDS = { tank: 40, ifv: 30, jammer: 40, gun: 20, truck: 15, uaz: 10, crates: 15, nest: 20, flatbed: 15, mortar: 20 };
 const NUM = ['xp', 'missions', 'won', 'sec', 'dist', 'sent', 'lost', 'home', 'attacks', 'hits', 'men', 'inside', 'longest', 'requests', 'dodged', 'marked', 'laps', 'lap'];
 const num = (v, hi = 1e9) => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(v, hi) : 0),
@@ -92,7 +93,7 @@ export class Career {
     ev('kill', (t, e) => {
       const n = num(e.n) || 1;
       if (e.what === 'man') t.men += n;
-      else if (e.what) t.kinds[e.what] = (t.kinds[e.what] || 0) + n;
+      else if (e.what) t.kinds[SAME[e.what] || e.what] = (t.kinds[SAME[e.what] || e.what] || 0) + n;
       if (e.window) t.inside += n;
       this.far(e.p);
     });
@@ -230,7 +231,7 @@ export class Career {
       inside = Math.max(U.men.filter((m) => m.by === 'drone' && !m.own && m.floor !== undefined).length, t.ev.inside),
       kinds = { ...t.ev.kinds };
     for (const u of U.vehicles)
-      if (!u.alive && !u.quiet) {
+      if (!u.alive && !u.quiet && !u.own && !u.old && !G.front) {
         kinds['.' + u.type] = (kinds['.' + u.type] || 0) + 1;
         if (t.booms) this.farIn(t, u);
       }

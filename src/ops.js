@@ -1,4 +1,4 @@
-import { Radio, num } from './radiotalk.js';
+import { Radio, num, LINES } from './radiotalk.js';
 import { Support } from './support.js';
 import { Launch } from './launch.js';
 import { CutIn } from './cutin.js';
@@ -6,7 +6,7 @@ import { OpsHud } from './opshud.js';
 import { play } from './hitsound.js';
 import { clamp } from './util.js';
 // The course of an operation: who was hit and how, what the observer says about it, what comes next, and the numbers for the report.
-const COMBAT = ['storm', 'forest', 'ruins', 'convoy', 'jammer', 'supply'],
+const COMBAT = ['storm', 'forest', 'ruins', 'convoy', 'jammer', 'supply', 'front'],
   LONG = { storm: 275, forest: 255, ruins: 225, convoy: 1150 }, // metres from the base that count as long range
   WEIGHT = { uaz: 2, truck: 2, crates: 2, gun: 3, ifv: 3, jammer: 3, tank: 4 }; // a vehicle counts as this many hits in a row
 export const BONUS = {
@@ -255,7 +255,7 @@ export class Ops {
       R = this.radio;
     let b = null,
       bd = 1e9;
-    for (const m of [...G.units.enemies(), ...G.units.vehicles.filter((v) => v.alive)]) {
+    for (const m of [...G.units.enemies(), ...G.units.vehicles.filter((v) => v.alive && !v.own)]) {
       const d = Math.hypot(m.x - p[0], m.y - p[1], m.z - p[2]);
       if (d < bd) {
         bd = d;
@@ -285,6 +285,7 @@ export class Ops {
       L = G.lost;
     if (!this.fast) return G.m.quick ? (L.boom ? 2.7 : 1.6) : L.boom ? 5.2 : 2.6;
     if (G.left <= 0) return this.support.busy ? 1e9 : 2.4;
+    if (G.m.choice) return 1.3 + (G.front.held || 0); // time to choose the next drone
     return this.full ? (G.m.quick ? 0.92 : 1.6) : G.m.quick ? 0.5 : 0.8;
   }
   get last() {
@@ -312,4 +313,5 @@ export class Ops {
     this.hud.draw(dt);
   }
 }
-const LINEOF = (t) => (t in { truck: 1, uaz: 1, tank: 1, ifv: 1, jammer: 1, gun: 1, crates: 1 } ? t : 'men1');
+const ALIAS = { flatbed: 'truck', pickup: 'truck', mortarpit: 'mortar', mgpost: 'nest' },
+  LINEOF = (t) => (LINES[ALIAS[t] || t] ? ALIAS[t] || t : 'truck');

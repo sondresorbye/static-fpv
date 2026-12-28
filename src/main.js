@@ -202,6 +202,7 @@ class Game {
     this.career.begin(id);
     this.snd.start();
     this.mid = id;
+    this.leave();
     const m = (this.m = MISSIONS[id]);
     this.units.clear();
     this.fx.clear();
@@ -240,7 +241,14 @@ class Game {
     this.state = 'fly';
     $('#hud').hidden = false;
   }
+  // the last mission may have changed the weather or put things on the map
+  leave() {
+    if (this.m && this.m.close) this.m.close(this);
+    if (this.wx) this.world.weather(set.weather);
+    this.wx = this.front = null;
+  }
   spawn() {
+    if (this.m.sortie) this.m.sortie(this); // the mission says which drone is next
     const b = this.base;
     if (this.fit.id !== this.frame) this.equip(); // a mission that changes drone on the way
     this.q.setFrame(this.frame, this.fit.f, this.fit.hover);
@@ -273,9 +281,17 @@ class Game {
   }
   log(s) {
     this.msgs.push({ s, t: 7 });
-    if (this.msgs.length > 3) this.msgs.shift();
+    this.trim();
     this.snd.beep(620, 0.05, 0.05, 2);
     ui.msgs(this.msgs);
+  }
+  // the oldest line goes, but a call for help stays the longest
+  trim() {
+    const L = this.msgs;
+    while (L.length > (this.ops.fast ? 2 : 3)) {
+      const i = L.slice(0, -1).findIndex((m) => !(m.rank > 1));
+      L.splice(Math.max(0, i), 1);
+    }
   }
   showMsgs() {
     ui.msgs(this.msgs);
@@ -332,6 +348,7 @@ class Game {
     this.career.close(false);
     this.state = 'menu';
     this.snd.quiet();
+    this.leave();
     this.units.clear();
     this.bomb.clear();
     this.uav.stop();
@@ -422,6 +439,7 @@ class Game {
       } else this.lost.t = 99;
     }
     this._rs = c.reset;
+    this.stick = c.r;
     if (this.ops.fast) this.ops.support.input(c);
     if (!q.dead) {
       const low = mode === 'assist' ? thr < 0.6 : thr < 0.06;
@@ -955,9 +973,10 @@ const ui = {
     $('#b-text').textContent = m.brief;
     $('#b-pick').hidden = !m.pick;
     this.alt(m);
-    $('#b-info').textContent = m.pick || m.bomber
-      ? ''
+    $('#b-info').textContent = m.info || m.pick || m.bomber
+      ? m.info || ''
       : `Drone: ${FRAMES[m.frame].name}. Antall: ${m.drones === Infinity ? 'ubegrenset' : supply(id, m, set.tempo)}.${m.tilt ? ` Kameravinkelen er høyst ${m.tilt}° her, så du ser fremover innendørs.` : ''}`;
+    this.levels(m);
     const k = G.input.hasRadio;
     $('#b-ctl').innerHTML = k
       ? G.input.cal && G.input.cal.done
@@ -990,6 +1009,21 @@ const ui = {
   launch() {
     const s = (set.launch || {})[this.mid] || (nearDefault(this.mid) ? 'near' : 'base');
     $$('#b-launch button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.l === s));
+  },
+  // difficulty, for missions that have it
+  levels(m) {
+    const e = $('#b-level');
+    e.hidden = !m.levels;
+    $('#b-map').classList.toggle('sm', !!m.levels);
+    if (!m.levels) return;
+    e.innerHTML = m.levels.map((n, i) => `<button aria-pressed="${i === m.level}">${n}</button>`).join('');
+    [...e.children].forEach((b, i) => {
+      b.onclick = () => {
+        m.level = i;
+        $('#b-info').textContent = m.info || '';
+        this.levels(m);
+      };
+    });
   },
   msgs(l) {
     $('#log').innerHTML = '';
@@ -1111,6 +1145,9 @@ const ui = {
       $('#h-left').textContent = G.left === Infinity ? '' : 'Droner igjen: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
       $('#h-obs').hidden = !G.obsOn;
+      const c = G.front && G.m.choice && G.front.show && G.state === 'fly' && G.front.keys;
+      $('#h-pick').hidden = !c;
+      if (c) $('#h-pick').innerHTML = (G.input.hasRadio ? '<span>Neste drone, velg med rull</span>' : '<span>Neste drone</span>') + c.map((q) => `<b class="${q.on ? 'on' : ''}${q.n ? '' : ' no'}"><kbd>${q.k}</kbd> ${q.name} <i>${q.n}</i></b>`).join('');
     }
   },
   settings() {

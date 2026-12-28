@@ -1619,7 +1619,7 @@ Object.assign(Veg.prototype, {
       w = this.w;
     if (Math.abs(x) > e.S / 2 - 5 || Math.abs(z) > e.S / 2 - 5 || Math.abs(x - e.roadX(z)) < road || Math.abs(z - e.crossZ(x)) < road - 1) return false;
     for (const s of e.sites) if (!s.clear && Math.hypot(x - s.x, z - s.z) < s.r * (s.r > 200 ? 0.05 : 0.8)) return false;
-    for (const t of w.feat.get(x, z) || []) if (t.trench) return false;
+    for (const t of w.feat.get(x, z) || []) if (t.trench || t.post) return false;
     return !e.ruinClear(x, z);
   },
   // scrub under the tree lines, stumps and fallen trees in the woods, tree lines beyond the edge of the map

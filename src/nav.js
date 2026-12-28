@@ -42,6 +42,7 @@ export class Nav {
     g.lineJoin = 'round';
     g.textAlign = 'center';
     this.pings(g, W, H, targets);
+    const lab = []; // labels already written, so two marks close together can both be read
     for (const t of targets) {
       const p = this.proj(t.x, t.y, t.z),
         col = t.own ? BLUE : RED,
@@ -117,6 +118,8 @@ export class Nav {
               ? (G.ops.cut.on && ty > 268 * u && ty < 405 * u ? 225 : ty > 272 * u && ty < 402 * u ? 0 : 145) * u
               : 0, // the numbers at both sides
           tx = clamp(x, tw + Math.max(14, e), W - tw - Math.max(side(W, ty) || side(W, y) ? 246 : 14, e));
+        while (lab.some((q) => Math.abs(q[0] - tx) < q[2] + tw + 6 && Math.abs(q[1] - ty) < 18)) ty -= 18;
+        lab.push([tx, ty, tw]);
         g.lineWidth = 4;
         g.strokeStyle = 'rgba(0,0,0,.8)';
         g.strokeText(s, tx, ty);
@@ -229,8 +232,20 @@ export class Nav {
     };
     const road = this.road || (this.road = Array.from({ length: 60 }, (_, i) => [roadX(-HALF + i * 40), -HALF + i * 40]));
     line(road, 'rgba(200,190,165,.45)', 3);
-    line(G.world.enemyLine, RED, 5);
-    line(G.world.ownLine, BLUE, 5);
+    const live = G.m.lines && G.m.lines(G); // a front that moves
+    line(live ? live.enemy : G.world.enemyLine, RED, 5);
+    line(live ? live.own : G.world.ownLine, BLUE, 5);
+    if (G.m.nodes)
+      for (const [x, z, own] of G.m.nodes(G)) {
+        const s = P(x, z);
+        g.fillStyle = own ? BLUE : RED;
+        g.strokeStyle = 'rgba(0,0,0,.7)';
+        g.lineWidth = 3;
+        g.beginPath();
+        own ? g.rect(s[0] - 7, s[1] - 7, 14, 14) : g.arc(s[0], s[1], 8, 0, 7);
+        g.stroke();
+        g.fill();
+      }
     const b = P(G.base.x, G.base.z);
     g.fillStyle = BLUE;
     g.fillRect(b[0] - 5, b[1] - 5, 10, 10);
@@ -353,8 +368,13 @@ export function briefMap(c, W, b) {
     g.strokeStyle = col;
     g.stroke();
   };
-  line(W.enemyLine, RED);
-  line(W.ownLine, BLUE);
+  if (b.draw) {
+    b.draw(g, X, Z, k); // the mission draws its own lines
+    g.setLineDash([]);
+  } else {
+    line(W.enemyLine, RED);
+    line(W.ownLine, BLUE);
+  }
   const txt = (s, x, y, col) => {
     g.font = '600 21px "Avenir Next","Helvetica Neue",Arial,sans-serif';
     g.textAlign = 'center';
@@ -367,6 +387,7 @@ export function briefMap(c, W, b) {
     g.fillStyle = col;
     g.fillText(s, x, y);
   };
+  if (!b.start) return;
   const s = [X(b.start.x), Z(b.start.z)];
   for (const t of b.marks) {
     const e = [X(t.x), Z(t.z)],
@@ -392,6 +413,7 @@ export function briefMap(c, W, b) {
   g.fillStyle = BLUE;
   g.fillRect(s[0] - 9, s[1] - 9, 18, 18);
   txt('Start', s[0], s[1] + 32, '#fff');
+  if (b.draw) return;
   const el = W.enemyLine[3],
     ol = W.ownLine[3];
   // names of the lines, when they are inside this map
