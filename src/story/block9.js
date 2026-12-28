@@ -594,7 +594,7 @@ export const BLOCK9 = {
         S.place('Block 9', 'Day thirteen, 07:20. Tarn.');
         S.snd.music('pulse');
         S.launch = () => from(S, -7.5, 58, 15, -6.8, 8);
-        S.shut = cupboard(S);
+        S.cupb = cupboard(S);
         const door = { x: at(S, -15.2, 3, 1.9)[0], y: at(S, 0, 3, 0)[1], z: at(S, -15.2, 3, 1.9)[2] },
           aim = () => door;
         const a = [foe(S, -11.4, 3, 0.7, 270, { at: aim }), foe(S, -12.2, 3, -1, 280, { at: aim }), foe(S, -6.2, 3, -4.6, 0)]; // the last one covers the way in, from the room across
@@ -623,7 +623,7 @@ export const BLOCK9 = {
           (function* () {
             // the cupboard goes to pieces as they lose it
             while (S.ph === 'door') {
-              if (S.near > 0 && S.shut.n < (1 - S.hold) * 9) S.shut.break();
+              if (S.near > 0 && S.cupb.n < (1 - S.hold) * 9) S.cupb.break();
               yield 0.4;
             }
           })(),
@@ -633,7 +633,7 @@ export const BLOCK9 = {
         const g = at(S, 4, 3, 7.6);
         S.G.fx.blast(g[0], g[1] + 1.5, g[2], 0.6);
         S.say('bl.door');
-        if (S.sq.has('myr')) S.go((function* () { yield [() => S.shut.n > 2, 40]; if (S.shut.n > 2) S.say('bl.cupboard', { old: 6 }); })());
+        if (S.sq.has('myr')) S.go((function* () { yield [() => S.cupb.n > 2, 40]; if (S.cupb.n > 2) S.say('bl.cupboard', { old: 6 }); })());
         yield 9.8;
         // one with a charge for the door, and one in front of him. They come whether the others are dead or not
         const b = [foe(S, 16, 3, -0.6, 270), foe(S, 19.4, 3, 0.4, 270)];
@@ -644,7 +644,7 @@ export const BLOCK9 = {
         b[1].then((e) => {
           const p = at(S, -15.2, 3, 1.4);
           S.G.fx.blast(p[0], p[1] + 1, p[2], 1.8);
-          while (S.shut.n < S.shut.parts.length) S.shut.break();
+          while (S.cupb.n < S.cupb.parts.length) S.cupb.break();
           e.m.gone = true;
           fail(S, 'charge');
         });
@@ -668,8 +668,8 @@ export const BLOCK9 = {
         S.marks = [];
         S.goal('');
         S.say('bl.clear', { now: 1 });
-        while (S.shut.n < S.shut.parts.length) S.shut.break();
-        S.stage.drop(S.shut.col);
+        while (S.cupb.n < S.cupb.parts.length) S.cupb.break();
+        S.stage.drop(S.cupb.col);
         S.sq.move('stairs', [[-15.2, 3 * FH, 2.6], [-15.2, 3 * FH, 0.4]], 3.8);
         for (const e of S.foes) if (e.yard && e.alive) e.m.gone = true;
         yield 2.4;
