@@ -1,15 +1,15 @@
 node_modules
 dist
-build_dev.mjs
-__pycache__
-
-node_modules
-dist
-.env
+.env*
 *.env
+*.env.*
+# recordings, accounts and trials of the voice tool. The finished clips in voice/ are kept in git
 voice/tool/raw
+voice/tool/out
 voice/tool/takes
 voice/tool/auditions
 voice/tool/log
+voice/tool/sample/
+voice/**/*.part*
 __pycache__
 .DS_Store
