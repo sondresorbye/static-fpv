@@ -219,7 +219,7 @@ class Squad {
 function press(S, dt) {
   S.sq.watch();
   const n = (S.near = S.over || S.again || !S.contact ? 0 : S.contact()),
-    d = [0.5, 1, 1.3][S.G.set.danger] ?? 1,
+    d = [0.34, 1, 1.25][S.G.set.danger] ?? 1,
     r = n > 0 ? -(RATE[S.ph] || 0.0125) * n * d : 0.02;
   const old = S.hold;
   S.hold = clamp(S.hold + r * dt, 0, 1);
@@ -240,7 +240,7 @@ function press(S, dt) {
   S.onBack && S.onBack();
 }
 // how fast each part goes wrong for every one of them who is on the squad, per second. AGAIN: what is left after somebody was hit
-const RATE = { door: 0.0175, stairs: 0.027, third: 0.017, gun: 0.015, open: 0.025, cross: 0.02 },
+const RATE = { door: 0.0175, stairs: 0.021, third: 0.02, gun: 0.015, open: 0.028, cross: 0.02 },
   AGAIN = 0.45,
   // the reason, straight to the pilot, and what may help if it goes the same way twice
   // the reason, straight to the pilot, and what may help if it goes the same way twice
@@ -297,11 +297,17 @@ function fail(S, id) {
   );
 }
 // a new part: they have all they had again
+// The part before is over, and the drone may be on the wrong side of the house. Time to get round, or to let it go.
+function* breather(S, sec) {
+  if (!S.tries && S.t > 3) yield [() => S.G.q.dead || S.G.ops.launch.hold, sec];
+}
 function part(S, ph) {
   S.ph = ph;
   S.hold = 1;
   S.backs = 0;
 }
+// what comes on its own legs or tracks is slower on Low
+const pace = (S) => [0.68, 1, 1.08][S.G.set.danger] ?? 1;
 const NEAR = { door: 'At the door', stairs: 'On the stairs', third: 'Behind the wall', gun: 'Pinned on the stairs', open: 'Above and below', cross: 'In the open' };
 
 // ---- them ----
@@ -341,7 +347,7 @@ function sentry(S, a, o = {}) {
       t = 0.12;
       see = d < (o.reach || 34) && G.threats.clear(m.x, m.y + 1.5, m.z);
     }
-    const e = d < (see ? 30 : o.ear ?? 13) ? heard(S, a.lag ?? 0.9) : null;
+    const e = d < (see ? 30 : a.ear ?? o.ear ?? 13) ? heard(S, a.lag ?? 0.9) : null;
     ear = e ? 1.6 : ear - dt;
     a.hears = ear > 0;
     if (e) a.last = Math.atan2(e[0] - m.x, e[2] - m.z);
@@ -611,10 +617,10 @@ export const BLOCK9 = {
         yield 9.8;
         // one with a charge for the door, and one in front of him. They come whether the others are dead or not
         const b = [foe(S, 16, 3, -0.6, 270), foe(S, 19.4, 3, 0.4, 270)];
-        walk(b[0], h, [[-9.4, 3 * FH, -0.7]], 1.75, 'sneak');
+        walk(b[0], h, [[-9.4, 3 * FH, -0.7]], 1.75 * pace(S), 'sneak');
         b[0].then(() => ((b[0].close = 1), (b[0].at = aim)));
         b[1].hold(new Geo().at(0, 0, 0).box(0, 0, 0, 0.5, 0.36, 0.3, '#6a5a2e').box(0, 0.2, 0, 0.14, 0.06, 0.32, '#b8332a'));
-        walk(b[1], h, [[-14.4, 3 * FH, 0.5]], 1.62, 'carry');
+        walk(b[1], h, [[-14.4, 3 * FH, 0.5]], 1.62 * pace(S), 'carry');
         b[1].then((e) => {
           const p = at(S, -15.2, 3, 1.4);
           S.G.fx.blast(p[0], p[1] + 1, p[2], 1.8);
@@ -661,6 +667,11 @@ export const BLOCK9 = {
         S.launch = () => from(S, 0, -56, 12, 0, -8);
         const l = [];
         S.goal('Bring down the lowest landing');
+        sayEar(S, 'boots', { now: 1 });
+        S.say('bl.back');
+        S.say('bl.landing');
+        S.mark(spot(S, 0, 2, -7, 'Cracked landing'));
+        yield* breather(S, 7);
         S.contact = () => alive(S).reduce((n, a) => n + (a.top ? 2.2 : a.m.floor > at(S, 0, 2, 0)[1] - 0.2 ? 1 : 0.3), 0);
         S.fight = (q) => (q.i % 3 ? null : (l.find((a) => a.alive && a.m.floor > at(S, 0, 2, 0)[1] + 1) || {}).m);
         const climb = (i, f0) => {
@@ -669,7 +680,7 @@ export const BLOCK9 = {
           l.push(a);
           a.stop().wait(f0 ? 1.5 + (i % 2) * 1.2 : (i % 2) * 1.3);
           for (let f = f0; f < 3; f++) {
-            walk(a, S.h, UP(f).map((p) => [p[0] + s * 0.8, p[1], p[2]]), 2.0);
+            walk(a, S.h, UP(f).map((p) => [p[0] + s * 0.8, p[1], p[2]]), 2.0 * pace(S));
             if (f < 2) a.wait(1.8, 'aim');
           }
           a.then(() => ((a.top = 1), (a.at = squadNear(S)(a)), (a.look = 270)));
@@ -705,9 +716,6 @@ export const BLOCK9 = {
           },
         });
         S.mark(spot(S, 0, 2, -7, 'Cracked landing'), mark(S, l, 'On the stairs'));
-        sayEar(S, 'boots', { now: 1 });
-        S.say('bl.back');
-        S.say('bl.landing');
         // they stop on the stairs and look out when they hear it
         S.go(
           (function* () {
@@ -759,7 +767,8 @@ export const BLOCK9 = {
         yield S.said;
         // the man they came for sits on the floor of one of the rooms, with three of them round him. Two more in another room
         for (const [x, z, y] of [[-6.6, 5.4, 200], [-10.6, 3.6, 30]]) A.push(foe(S, x, f, z, y, { torch: 1 }));
-        for (const [x, z, y] of [[6, 5.2, 180], [8.4, 3.4, 200], [11.4, 5.8, 215]]) e.push(foe(S, x, f, z, y, { torch: 1, lag: 0.7, spin: 2.6 }));
+        if (S.mem.d.facts.home) A.push(foe(S, -8.6, f, 6.4, 0, { torch: 1 })); // a messenger got home from the woods: they were warned
+        for (const [x, z, y] of [[6, 5.2, 180], [8.4, 3.4, 200], [11.4, 5.8, 215]]) e.push(foe(S, x, f, z, y, { torch: 1, lag: 0.7, spin: 2.6, ear: 16.5 }));
         const w = at(S, 11.6, f, 2.7),
           man = S.stage.man(w[0], w[2], { own: 1, yaw: turn(S.h, -0.6), id: 'kart' });
         Object.assign(man.m, { y: w[1], floor: w[1], name: 'The mapmaker' });
@@ -813,6 +822,7 @@ export const BLOCK9 = {
         S.goal('Do not hit that room. Be heard outside his window');
         S.marks = [spot(S, 8.7, f * FH + 1.8, 9.5, 'His window'), ...S.marks.slice(1)];
         let n = 0,
+          slow = 0,
           told = 0;
         yield () => {
           const q = S.G.q;
@@ -821,6 +831,7 @@ export const BLOCK9 = {
           const d = Math.hypot(q.p[0] - c[0], q.p[1] - c[1] - 1.5, q.p[2] - c[2]),
             on = e.every((a) => !a.alive || Math.cos(a.m.yaw - S.h.yaw) > 0.2);
           n = d < 20 && on ? n + 1 / 60 : Math.max(0, n - 0.12 / 60);
+          if (d < 24 && !on && (slow += 1 / 60) > 6) (slow = -9), S.say('bl.closer', { now: 1 });
           if (n > 0.6 && !told) (told = 1), S.say('bl.turned', { now: 1 });
           return n > 2.4 && S.sq.still;
         };
@@ -926,6 +937,7 @@ export const BLOCK9 = {
             }
           })(),
         );
+        yield* breather(S, 5);
         S.contact = () => (gun.out ? 0 : gun.on.gun && gun.on.alive ? 1.7 : 0.4) + (S.sq.men.some((q) => q.a.q.length) && !gun.out && gun.on.gun && gun.on.alive ? 3 : 0);
         S.mark(() => (gun.out ? null : spot(S, 15.4, f * FH + 1.4, 0, 'Machine gun')));
         S.goal('Silence the gun');
@@ -962,7 +974,8 @@ export const BLOCK9 = {
         S.say('bl.look');
         S.goal('Look in the yard');
         S.mark(spot(S, 6, 3.5, 21, 'The yard'));
-        T.D.want = (D) => (D.at < 13.2 ? 7 : 0); // it stops at the corner of the yard
+        // stops at the corner of the yard, where the crossing starts from the checkpoint too
+        T.D.want = (D) => Math.min(7, Math.sqrt(4.4 * Math.max(0, 14 - D.at)));
         for (let i = 0; i < 4; i++) S.snd.clank(...at(S, 30, 0, 24), 0.7);
         // when the pilot hangs in front of the house and sees it
         const see = () => {
@@ -1279,7 +1292,7 @@ function down(S, q, now) {
   q.yaw = Math.PI / 3;
   a.idle = () => (a.m.pose = a.m.s = q.i % 3 ? 'kneel' : 'prone');
 }
-const CREEP = 1.03; // metres per second. This is the time they have
+const CREEP = 0.98; // metres per second. This is the time they have
 function* crossing(S) {
   const sq = S.sq,
     h = S.h,
@@ -1326,7 +1339,8 @@ function* crossing(S) {
   S.say('bl.lamp', { now: 1 });
   S.say('bl.cage');
   S.say('bl.eyes');
-  T.D.want = CREEP;
+  yield* breather(S, 3);
+  T.D.want = CREEP * pace(S);
   S.warned = 0;
   let run = 0, // seconds left of a run
     load = 7, // until it can fire again

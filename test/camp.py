@@ -39,7 +39,7 @@ fly.daggry=(S)=>{if(SK.none)return bot([G.q.p[0],0,440],{hold:200,agl:14,dive:0}
  const h=V.filter(v=>v.v>0||v.type==='ifv'||v.type==='tank'),l=h.length?h:E;return l.length?hit(near(l),o):idle()};
 
 // Indoors: through a line of points in the frame of the house, with sticks only. Slows down before a corner.
-window.cl=(v,a,b)=>v<a?a:v>b?b:v;window.tq=window.tm=window.gx=window.pk=window.pn=window.rk=window.rt=window.rr0=null;window.wob=0;
+window.cl=(v,a,b)=>v<a?a:v>b?b:v;window.tq=window.tm=window.gx=window.pk=window.pn=window.rk=window.rt=window.rr0=null;window.wob=0;window.ro=0;
 window.thread=(pts,o={})=>{const S=G.story,h=S.h,q=G.q,key=G.sent+S.beat.id+S.ph+(o.key||'');if(window.tk!==key){window.tk=key;window.ti=0;window.vi=0}
  const l=q.p,W=pts.map(p=>h.w(...p));const D=(w)=>Math.hypot(w[0]-l[0],w[1]-l[1],w[2]-l[2]);
  while(ti<W.length-1&&D(W[ti])<(pts[ti][3]||1.1))ti++;
@@ -67,6 +67,8 @@ fly.blokk=(S)=>{const h=S.h,q=G.q,L=inh({x:q.p[0],y:q.p[1],z:q.p[2]}),A=S.foes.f
    tm=(rank&&!SK.naive?(A.slice().sort((a,b)=>rank(a)-rank(b)||d(a.m)-d(b.m))[0]||{}).m:E.sort((a,b)=>d(a)-d(b))[0])||null}
  const t=tm?inh(tm):[0,0,0],T=[t[0],t[1]+1.1,t[2]],f=Math.round(t[1]/3.6),y=f*3.6;
  if(ph==='door'){if(t[0]>-4&&t[2]>2)return thread([[1.9,12.5,13,2.5,9],[1.9,12.5,8.5],T],{v});return thread([[-6.6,12.6,13,2.2,9],[-6.6,12.6,8.4],[-6.6,12.3,2.6],...(t[2]<-1.5?[]:[[-6.7,12.2,.3]]),T],{v})}
+ // over the roof, when the part before ended on the wrong side of the house
+ if(ph==='stairs'&&(L[2]>8||window.ro===G.sent)&&L[2]>-13){ro=G.sent;return thread([[L[0],21,Math.max(L[2],10),3],[0,21,0,4],[0,16,-15,2]],{v:12,fast:1,key:'r'})}
  if(ph==='stairs'){if(!S.m.cut&&(!SK.naive||G.sent-pn>1)&&!SK.over)return thread([[0,3.5,-15,2.5,9],[0,3.45,-9.4,.8],[0,1.9,-6.9]],{v,key:'c'});const g=cl(Math.round((t[1]-.6)/3.6),0,3),Y=g*3.6+3.45;return thread([[0,Y,-15,2.5,9],[0,Y,-8.6],T],{v,key:g})}
  if(ph==='third'){if(SK.over)return thread([[6.6,8.95,13,2.2,9],[6.6,8.95,8.4],T],{v});const seen=S.log.some(l=>l[2]==='found'&&S.t-l[0]<90),X=seen||!SK.naive||S.t-rt>rr0+5?8.7:-8.7;return thread([[X+1.5*Math.sin(S.t*2),9.2,SK.naive?18:15]],{v:9,stay:1,key:X,look:[X,8.8,5]})}
  if(ph==='gun'){const east=!SK.naive&&window.gx===G.sent||L[0]>30;if(east){gx=G.sent;return thread([[29,5.3,0,2,9],[21.8,5.3,0],T],{v})}
@@ -150,9 +152,19 @@ if __name__=='__main__':
                 if g.evaluate("G.state")!='fly':break
             ok('hele Daggry kan hoppes gjennom','opprop' in seen,seen)
             g.evaluate("till(null,90)");g.wait_for_timeout(300);g.screenshot(path=OUT+'side_slutt2.png');ok('ferdig',g.evaluate("G.state")=='end',g.evaluate("document.querySelector('#d-why').textContent+' neste: '+G.camp.after"))
-            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen til slutt',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,g.evaluate(W))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen til slutt',g.evaluate("document.querySelector('#camp .now b').textContent")=='Block 9' and g.evaluate(W)==w0,g.evaluate(W))
+            # Block 9: every part starts from its checkpoint in no time, can be lost there, and the map is the same when it is over
+            g.evaluate("G.start('blokk');0");seen=[]
+            for i in range(9):
+                g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"))
+                r=g.evaluate("(()=>{const S=G.story,b=S.beat.id,t=performance.now();S.retry();let n=0;while(S.again&&n<300){step();n++}return [b,S.beat.id,+(n/60+(performance.now()-t)/1000).toFixed(2)]})()")
+                if r[0]!='wall': ok('  '+r[0]+': tilbake på under to sekunder',r[0]==r[1] and r[2]<2,r)
+                g.evaluate("G.camp.skip();0")
+                if g.evaluate("G.story.beat.id")=='cellar' or seen[-1]=='cross':break
+            ok('hele Block 9 kan hoppes gjennom','cross' in seen,seen);g.evaluate("till(null,120)");g.wait_for_timeout(200);ok('ferdig',g.evaluate("G.state")=='end',g.evaluate("document.querySelector('#d-why').textContent+' | '+document.querySelector('#d-top').textContent"));g.screenshot(path=OUT+'side_slutt4.png')
+            g.click('#d-menu');g.wait_for_timeout(100);w9=g.evaluate(W);ok('kartet er som før etter Block 9',w9==w0,(w0,w9))
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
-            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry');b.close()
+            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,blokk');b.close()
         if 'menu' in a:
             for w,h in ((1440,780),(1280,745)):
                 b,g=page(p,w,h,init=MOCK);g.evaluate("ui.turn('missions');G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)

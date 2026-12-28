@@ -13,6 +13,7 @@ ALLOW=[
  (('tur','daggry','blokk'),('src/campaign.js','src/story/*.js'),'mission ids. Saved games use them, the menu shows LIST[].name'),
  (('jordet','tunet','veien','kvern','brannen','tallet'),('src/story/tur.js',),'ids of the parts of a story, saved at a checkpoint. The menu shows name, and a part without a name has no checkpoint'),
  (('lytteposten','royken','krateret','stille','lettingen','siste','opprop'),('src/story/daggry.js',),'the same'),
+ (('kart',),('src/story/block9.js',),'id of the man they come for in Block 9, his name on the screen is The mapmaker'),
  (('./story/tur.js','./story/daggry.js'),('src/campaign.js',),'file names'),
  (('frontlinje.','frontlinje.got'),('src/input.js','src/career.js','src/service.js'),'localStorage keys, from before the game was in English'),
  (('FRONTLINJE-TJENESTE-1',),('src/career.js',),'first line of service records that were saved to a file by the Norwegian version. New files get HEAD'),

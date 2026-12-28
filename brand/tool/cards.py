@@ -83,6 +83,10 @@ CARDS = {
     'daggry': ("""begin('daggry'); G.story.cp = { id: 'royken', m: G.story.m }; G.story.rewind(); park(20, 40, 560);
         run(10, [23, 3, 388]); G.story.sky.flare(2, 340, { up: 30 }); run(8, [23, 3, 388]);""",
         "[21,1.5,387],[24,4.2,358],{fov:108,roll:-6,expo:.8}"),
+    # the front of the block has just come down, and they stand there and look out
+    'blokk': ("""begin('blokk'); G.story.cp = { id: 'wall', m: G.story.m }; G.story.rewind(); const h = () => [...G.story.h.w(-4, 6, 21), 'abs'];
+        for (let i = 0; i < 40 && !G.story.fell; i++) run(1, h()); run(6.4, h());""",
+        "[...G.story.h.w(-5.5,4.6,19.5),'abs'],[...G.story.h.w(3.2,6.3,4),'abs'],{fov:104,roll:-5,expo:.85}"),
     # our squad goes forward behind smoke, wrecks and a shell in front of them
     'front': ("""begin('front'); G.wx = 1; G.world.weather('wind'); run(40, [43, 2, 258]);
         for (const [t, x, z] of [['tank', 21, 214], ['tank', -6, 200], ['ifv', 66, 190]]) { const v = G.units.vehicle(t, x, z, .9); v.damage(1e3, [v.x, v.y, v.z]); }

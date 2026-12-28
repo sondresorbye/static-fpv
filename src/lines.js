@@ -264,6 +264,7 @@ add('tully', 'Block 9. He and his squad are shut in on the fourth floor.', [
   ['bl.top', 'Two more. Top floor.', 'fast'],
   ['bl.keep', "Hang outside the window and make some noise. When they all look at you, we take the door.", 'whispers, he has just thought of it and likes it'],
   ['bl.turned', "They've turned round. A bit more.", 'whispers'],
+  ['bl.closer', "One of them isn't looking. Closer.", 'whispers, urgent'],
   ['bl.now', 'Now. Go, go.', 'shouts'],
   ['bl.together', 'All of them. They never looked at us.', 'out of breath, almost laughing'],
   ['bl.gun', "Machine gun at the end of the corridor. We can't get off the stairs.", 'shouting over the gun'],
