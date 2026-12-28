@@ -20,6 +20,38 @@ const noise = (X, out, t, dur, vol, type, f, q = 0.7) => {
   s.start(t, Math.random() * 0.3);
   s.stop(t + dur + 0.01);
 };
+// noise as a radio lets it through: level all the way, then gone at once
+const rush = (X, out, t, dur, vol) => {
+  const s = X.createBufferSource(),
+    a = X.createBiquadFilter(),
+    b = X.createBiquadFilter(),
+    g = X.createGain();
+  s.buffer = X._nb || (X._nb = noiseBuf(X));
+  a.type = 'highpass';
+  a.frequency.value = 450;
+  b.type = 'lowpass';
+  b.frequency.value = 2600;
+  a.Q.value = b.Q.value = 0.7;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.002);
+  g.gain.setValueAtTime(vol, t + dur - 0.002);
+  g.gain.linearRampToValueAtTime(0, t + dur);
+  s.connect(a).connect(b).connect(g).connect(out);
+  s.start(t, Math.random() * 0.2);
+  s.stop(t + dur + 0.01);
+};
+// the switch itself. The pitch stands still
+const tick = (X, out, t, dur, vol, f) => {
+  const o = X.createOscillator(),
+    g = X.createGain();
+  o.type = 'triangle';
+  o.frequency.value = f;
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+  o.connect(g).connect(out);
+  o.start(t);
+  o.stop(t + dur);
+};
 const tone = (X, out, t, dur, vol, f0, f1 = f0, type = 'sine') => {
   const o = X.createOscillator(),
     g = X.createGain();
@@ -62,13 +94,17 @@ export const SOUNDS = {
     noise(X, o, t, 0.03, 0.28, 'bandpass', 1500, 1);
     tone(X, o, t, 0.08, 0.34, 240, 130, 'triangle');
   },
+  // The key of a field radio goes down: a switch, then the channel is open
   open(X, o, t) {
-    noise(X, o, t, 0.014, 0.16, 'highpass', 2600);
-    noise(X, o, t + 0.016, 0.085, 0.11, 'bandpass', 1900, 0.9);
+    noise(X, o, t, 0.012, 0.9, 'bandpass', 1900, 0.8);
+    tick(X, o, t, 0.02, 0.35, 720);
+    rush(X, o, t + 0.02, 0.07, 0.42);
   },
+  // and up again: the switch, a rush of noise with nobody in it, and the squelch shuts
   close(X, o, t) {
-    noise(X, o, t, 0.11, 0.12, 'bandpass', 1500, 0.8);
-    noise(X, o, t + 0.1, 0.012, 0.13, 'highpass', 2600);
+    tick(X, o, t, 0.018, 0.3, 560);
+    rush(X, o, t + 0.006, 0.17, 0.5);
+    noise(X, o, t + 0.178, 0.012, 0.7, 'bandpass', 1500, 0.8);
   },
   // support is available: two low, short tones like a field radio
   ready(X, o, t) {
