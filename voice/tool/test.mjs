@@ -67,7 +67,7 @@ const COUNT = { 'down.n2': 'Two down.', 'down.n3': 'Three down.', 'down.n4': 'Fo
 // ---- options ----
 await fresh();
 let r = await run([]);
-ok('without --go nothing is sent', r.code === 0 && !M.seen.length && /929 lines/.test(r.out), r.out);
+ok('without --go nothing is sent', r.code === 0 && !M.seen.length && /894 lines/.test(r.out), r.out);
 for (const a of [['--go', '--max'], ['--go', '--max', 'abc'], ['--go', '--max=-1'], ['--go', '--max', '99999999'], ['--go', '--max', '1e4'], ['--go', '--max', '--post'], ['--go', '--onyl', 'Odell'], ['--go', '--only'], ['--go', '--only='], ['--Go'], ['--go=yes'], ['go'], ['--go', 'sample'], ['--go', '--only', 'Odel'], ['--go', '--only', 'Kemp,ll.pictur'], ['--go', '--takes', '9'], ['--go', '--at-once', '0'], ['--go', '--voice', 'Odell'], ['--go', '--voice', 'Odel=abcdefghijk'], ['--go', '--set', 'nope'], ['--go', '--go'], ['--go', '--post'], ['check', '--go'], ['sample', '--go', '--only', 'Odell'], ['--pick', 'll.picture=2'], ['--pick', 'll.picture']]) {
   r = await run(a);
   ok('stops: ' + a.join(' '), r.code === 1 && !M.seen.length && !/ at .*\.mjs:\d/.test(r.out), r.out);
