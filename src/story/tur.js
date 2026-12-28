@@ -303,7 +303,7 @@ export const TUR = {
         S.go(home(S), true);
       },
       *run(S) {
-        S.launch = { x: 112, z: 1002, yaw: -1.82, v: 17, h: 5 };
+        S.launch = { x: 74, z: 1001, yaw: -1.7, v: 17, h: 5 };
         const gun = S.go(shootAt(S), true);
         S.mark({ u: S.uaz, label: 'Jeep' }, { u: S.pick, label: '', own: true, side: 1 });
         // the lorries leave the hill while there is still something to do here
@@ -516,9 +516,19 @@ function* shootAt(S) {
     m = g.m,
     s = S.stage;
   g.on && (g.on.pose = 'aim');
-  let n = 0;
+  let n = 0,
+    turn = S.t + 4.2; // he has eyes only for the pickup at first. Then he notices who is behind him
   while (g.alive && S.uaz.alive) {
-    const p = S.pick;
+    const p = S.pick,
+      q = S.G.q;
+    if (g.on && S.t > turn && !q.dead && S.G.flown > 2 && Math.hypot(q.p[0] - m.x, q.p[2] - m.z) < 80) {
+      // seat() lets him fire at the drone while he stands like this
+      g.on.pose = 'aim';
+      g.on.reach = 85;
+      yield 2.9;
+      turn = S.t + rr(1.6, 2.6);
+      if (!g.on) continue;
+    }
     if (g.on) {
       g.on.pose = 'kneel';
       g.on.yaw = Math.atan2(p.x - m.x, p.z - m.z) - S.uaz.yaw;
