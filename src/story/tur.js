@@ -34,11 +34,15 @@ const NUM = {
     top: [44, 34, 30], // the truck is at Colver
     weave: [1.5, 2.8, 3.4], // metres to each side, always in the same rhythm
     start: 85, // metres behind it
+    fire: [1.8, 2.2, 2.6], // the men at the back fire for so long, then duck to load, always in the same rhythm
+    load: [3.4, 2.8, 2.4],
     drones: [5, 4, 3],
   },
   colver: {
     away: [105, 76, 64], // the tank is over the hill. The others leave before it, at these parts of that time:
     order: { truck: 0.42, ifv: 0.55, load: 0.67, tank: 0.8 },
+    guns: [58, 70, 80], // how far the two machine guns reach
+    watch: [30, 40, 52], // and the three men in front
     net: 4.6, // a drone has to go off closer than this to a fuel tank. The net hangs further out
     drones: [7, 5, 5],
   },
@@ -87,7 +91,7 @@ function kvern(S) {
   } });
   K.drums = [drums(s, 91, 731, 9), drums(s, 63.5, 722.5, 6, { hit: () => K.drums[1].go() }), drums(s, 111.5, 752, 6)];
   K.tower = waterTower(s, 58, 714);
-  const veh = (id, type, x, z, yaw) => ((K.v[id] = U.vehicle(type, x, z, yaw)), (K.v[id].off = true), K.v[id]);
+  const veh = (id, type, x, z, yaw) => ((K.v[id] = U.vehicle(type, x, z, yaw)), rest(K.v[id]), K.v[id]);
   veh('tank', 'tank', 63.5, 737.5, 0.1);
   veh('ifv', 'ifv', 62, 749.5, 0.05);
   veh('load', 'flatbed', 93, 723, 1.9);
@@ -120,22 +124,25 @@ function kvern(S) {
   // those who watch the slope
   for (const [x, z] of [[52, 757], [70, 766], [84, 763]]) {
     const a = s.man(x, z, { yaw: 0 });
-    a.idle = (dt, dr) => (S.beat.id === 'kvern' && a.air(dt, dr, 78)) || (a.m.pose = a.m.s = 'idle');
+    a.idle = (dt, dr) => (S.beat.id === 'kvern' && a.air(dt, dr, num(S, NUM.colver.watch))) || (a.m.pose = a.m.s = 'idle');
     K.men.push(a);
   }
   // the machine gun by the sign. It sees the road and the west side, nothing behind the building
   const n = U.vehicle('nest', 57, 763, -0.5);
-  n.d = { ...n.d, range: 135, arc: 0.95 };
+  n.d = { ...n.d, range: num(S, NUM.colver.guns), arc: 0.95 };
   n.crew = U.man(57, 762.4, { nest: n });
   K.nest = n;
   // and one that sees the east side. Nobody watches the north
   const e = U.vehicle('nest', 124, 752, 1.25);
-  e.d = { ...e.d, range: 120, arc: 0.95 };
+  e.d = { ...e.d, range: num(S, NUM.colver.guns), arc: 0.95 };
   e.crew = U.man(123.5, 752, { nest: e });
   K.east = e;
   bags(s, 98, 757, 107, 756, 3);
   hulk(s, 'truck', roadX(835) - 7, 835, 0.5, 0.5);
 }
+// engine off and nobody at the gun, until they get in and start it
+const rest = (v) => ((v.off = true), (v.was = v.d), (v.d = { ...v.d, range: 0 }));
+const wake = (v) => ((v.off = false), v.was && (v.d = v.was));
 // a net against drones, hung on poles. The first one that hits it goes off there and takes it down
 function net(s, a, b) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
@@ -454,6 +461,8 @@ export const TUR = {
           T = num(S, N.top),
           t0 = S.t;
         G.left = Math.min(G.left, num(S, N.drones));
+        for (const n of S.guns || []) rest(n); // nobody is coming that way any more
+        S.go(reload(S, l));
         l.d.want = () => clamp((l.d.len - l.d.at) / Math.max(0.5, T - (S.t - t0)), 5, 21);
         const set = l.v.place;
         l.v.place = () => {
@@ -875,6 +884,17 @@ function house(S, l) {
     bang: () => S.stage.fireball(x, W.height(x, z) + 1.6, z - 8, 1.3),
   });
 }
+// They load at the same time, down behind the tailgate. That is when to close in.
+function* reload(S, l) {
+  const N = NUM.hill,
+    all = (pose) => l.men.forEach((a, i) => i > 1 && a.on && (a.on.pose = pose));
+  while (l.v.alive) {
+    all('kneel');
+    yield num(S, N.load);
+    all('aim');
+    yield num(S, N.fire);
+  }
+}
 function* outback(S, l) {
   yield () => !l.v.alive || (!S.G.q.dead && dist(l.v, S.G.q.p) < 70 && S.G.flown > 1);
   if (l.v.alive) S.say('ll.outback', { old: 3 });
@@ -913,11 +933,12 @@ function* leave(S) {
     at = (t) => () => S.t - t0 > t;
   yield at(T * 0.36);
   S.say('ll.engines', { old: 4 });
-  for (const v of Object.values(K.v)) v.off = false;
+  for (const v of Object.values(K.v)) v.off = false; // engines first, and the guns are manned when each of them drives
   for (const id of ['truck', 'ifv', 'load', 'tank']) {
     yield at(T * N.order[id]);
     const v = K.v[id];
     if (!v.alive || K.lit) continue;
+    wake(v);
     const p = id === 'load' ? [[82, 716], [66, 703]] : id === 'truck' ? [[50, 722]] : [[54, v.z - 12]];
     for (let z = 700; z > 560; z -= 28) p.push([roadX(z), z]);
     const d = s.drive(v, [[v.x, v.z], [v.x + Math.sin(v.yaw + Math.PI) * -1, v.z - 4], ...p], { sp: 0, want: 10, acc: 2.4, loose: true, end: () => {
