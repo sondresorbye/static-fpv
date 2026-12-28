@@ -162,6 +162,9 @@ await refused('402: stops at once', { always: no(402, 'payment_required', 'Pay f
 await refused('429 with the quota used up: not asked again', { always: no(429, 'quota_exceeded', 'Quota is used up') }, (r) => posts() === 1 && /Stopped/.test(r.out));
 await refused('422: stops at once', { always: ({ res }) => (res.writeHead(422), res.end('{"detail":[{"loc":["body","voice_settings"],"msg":"bad stability"}]}')) }, (r) => posts() === 1 && /bad stability/.test(r.out));
 await refused('429, 429, then fine', { next: [no(429, 'too_many_concurrent_requests', 'Slow', { 'retry-after': '3' }), no(429, 'system_busy', 'Busy')] }, (r) => r.code === 0 && posts() === 3 && /again in 3 s/.test(r.out) && book().length === 2, ['--only', 'll.picture']);
+const twice = 'Multiple voice additions/deletions for the same voice were called at the same time. Please retry shortly.';
+await refused('409 already_running, a voice that is new to the account: waits and asks again', { next: [no(409, 'already_running', twice), no(409, 'already_running', twice)] }, (r) => r.code === 0 && posts() === 3 && /still getting this voice ready/.test(r.out) && !/Stopped/.test(r.out) && book().length === 2 && files('out').length === 1, ['--only', 'll.picture']);
+await refused('any other 409 stops at once', { always: no(409, 'conflict', 'Something else') }, (r) => posts() === 1 && /Stopped/.test(r.out));
 await refused('500 all the time: five tries, free, stops', { always: no(500, 'x', 'Oops') }, (r) => posts() === 5 && r.code === 2 && /all runs: 0/.test(r.out));
 await refused('404 for one voice: the others go on', { next: [no(404, 'voice_not_found', 'Voice not found')] }, (r) => posts() === 2 && files('out').join() === 'll.pickup.mp3', ['--only', 'll.picture,ll.pickup']);
 await refused('the plan has too little left', { used: 29990 }, (r) => r.code === 1 && !posts() && /has 10 left/.test(r.out));

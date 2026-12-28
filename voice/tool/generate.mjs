@@ -141,11 +141,13 @@ function explain(status, body) {
         ? [voice ? 'voice' : 'quota', 'this needs a paid plan, or more credits']
         : status === 403 || status === 404
           ? [voice ? 'voice' : 'request', status === 403 ? 'not allowed for this key or plan' : 'no such voice or address']
-          : status === 429
-            ? ['busy', 'too many requests at once']
-            : status >= 500
-              ? ['busy', 'the service has a problem']
-              : ['request', 'the request is not valid'];
+          : status === 409 && /already_running/.test(all)
+            ? ['busy', 'the service is still getting this voice ready'] // the first time a library voice is used, and two requests at once
+            : status === 429
+              ? ['busy', 'too many requests at once']
+              : status >= 500
+                ? ['busy', 'the service has a problem']
+                : ['request', 'the request is not valid'];
   // a gateway that gave up does not know whether the voice was made
   return new Refused(kind, `HTTP ${status}, ${say}: ${msg}${code && !msg.includes(code) ? ` (${code})` : ''}`, status === 408 || status === 502 || status === 504 || status >= 520);
 }
