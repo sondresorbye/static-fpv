@@ -138,9 +138,18 @@ if __name__=='__main__':
                 if g.evaluate("G.state")!='fly':break
             ok('hele Daggry kan hoppes gjennom','opprop' in seen,seen)
             g.evaluate("till(null,90)");g.wait_for_timeout(300);g.screenshot(path=OUT+'side_slutt2.png');ok('ferdig',g.evaluate("G.state")=='end',g.evaluate("document.querySelector('#d-why').textContent+' neste: '+G.camp.after"))
-            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen til slutt',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,g.evaluate(W))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('neste er The Bridge',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Bridge' and g.evaluate(W)==w0,g.evaluate(W))
+            # The Bridge: lost, back in under two seconds, skipped through, and the map as it was
+            g.evaluate("SK={v:22,miss:0,slow:0,kind:'S'};G.start('bro');for(let i=0;i<5400&&!G.story.failed;i++)go1();0");ok('for tidlig er tapt',g.evaluate("!!G.story.failed&&G.story.lostIt")=='early')
+            g.evaluate("for(let i=0;i<300;i++)go1();0");r=g.evaluate("(()=>{const h=G.input.hitKey;G.input.hitKey=()=>true;let n=0;while(G.story.failed&&n<300){go1();n++}G.input.hitKey=h;while(G.story.again&&n<300){go1();n++}return [n/60,G.story.beat.id,G.q.dead]})()");ok('tilbake',r[0]<2 and r[1]=='first' and not r[2],r)
+            seen=[]
+            for i in range(9):
+                g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
+                if g.evaluate("G.state")!='fly':break
+            ok('hele The Bridge kan hoppes gjennom','house' in seen,seen);g.evaluate("till(null,90)");g.wait_for_timeout(300);g.screenshot(path=OUT+'side_slutt5.png');ok('ferdig, tallet er husket',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.over>=0&&G.camp.mem.d.facts.bridge==1"),g.evaluate("JSON.stringify(G.camp.mem.d.facts)"))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen til slutt',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
-            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry');b.close()
+            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,bro');b.close()
         if 'menu' in a:
             for w,h in ((1440,780),(1280,745)):
                 b,g=page(p,w,h,init=MOCK);g.evaluate("ui.turn('missions');G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)

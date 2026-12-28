@@ -625,7 +625,7 @@ function fail(S, id) {
 // n: which arch. One that has come down is never used. src/gaps.js marks it and lets the guns take those who go around it.
 const open = (S, ...l) => l.find((i) => S.B.span[i].arch && S.B.span[i].arch.visible) ?? l[0];
 function gap(S, n, line, from) {
-  const p = { id: 'arch' + n, x: X, y: WATER + 6.5, z: (Z(n) + Z(n + 1)) / 2, yaw: Math.PI / 2, w: 17, h: 10, kind: 'arch' };
+  const p = { id: 'arch' + n, x: X, y: WATER + 6.5, z: (Z(n) + Z(n + 1)) / 2, yaw: Math.PI / 2, w: 17, h: 10, name: 'Arch' };
   if (S.gaps) return S.gaps([p], { deny: { from, half: 130 }, line });
   S.say(line, { old: 8 });
   return null;
@@ -728,7 +728,7 @@ function struck(S, L) {
     big = S.flying === 'big';
   // a bang close to the one that pushes: he waits a little before he goes on
   const p = S.col.p;
-  if (L.boom && p && Math.hypot(L.p[0] - p.c.v.x, L.p[1] - p.c.v.y - 1, L.p[2] - p.c.v.z) < 6.5) p.c.stun = level(S, 8, 7.5, 6.8);
+  if (L.boom && p && Math.hypot(L.p[0] - p.c.v.x, L.p[1] - p.c.v.y - 1, L.p[2] - p.c.v.z) < 6.5) p.c.stun = level(S, 6.5, 7.5, 7);
   if (!heavyPart(S)) return;
   if (big) {
     S.m.big = Math.max(0, S.m.big - 1);
@@ -890,7 +890,7 @@ export const BRIDGE = {
         const c = S.col,
           n = S.m.n;
         S.cap = LIMIT;
-        c.v = level(S, 3.7, 4.1, 4.4);
+        c.v = level(S, 4.1, 4.1, 4.3);
         S.snd.music('tense');
         S.place('The Viaduct', 'Day 13, 16:20');
         S.mark(() => c.front && !c.stopped && { u: c.front.v, label: 'First', up: 3.4 });
@@ -974,7 +974,7 @@ export const BRIDGE = {
       *run(S) {
         const c = S.col,
           G = S.G,
-          until = S.t + level(S, 45, 46, 49);
+          until = S.t + level(S, 47, 46, 47);
         allow(S);
         S.sky.to(SKY.worse, 14);
         S.snd.music('tense');
@@ -993,7 +993,7 @@ export const BRIDGE = {
         yield 7;
         // it takes its time: 3 meters in about twenty seconds when nobody stops it
         S.m.push = 1;
-        S.hard = level(S, 0.132, 0.128, 0.138);
+        S.hard = level(S, 0.17, 0.128, 0.132);
         S.say('br.doing', { old: 6 });
         S.say('br.stopit', { old: 9 });
         const w = () => S.log.some((l) => l[2] === 'over the edge' && l[0] > S.cpT);
@@ -1133,7 +1133,7 @@ export const BRIDGE = {
         S.readyAt = S.t + 3;
         S.say('br.far', { old: 8 });
         // the arch that still stands. The other one lies in the river
-        gap(S, open(S, 3, 6), 'br.gap', () => [S.nest, ...(S.crew || []), ...c.living.map((q) => q.v)].filter((u) => u && u.alive));
+gap(S, open(S, 3, 6), 'br.gap', [[X - 34, 252], [X + 30, 246], [X - 34, 18]]);
         S.go(bench(S));
         S.go(more(S));
         S.go(
