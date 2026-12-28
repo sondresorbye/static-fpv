@@ -1,4 +1,5 @@
-// The campaign: what a mission is made of, what is remembered, and the pages around it. How to write a mission: NOTES.md.
+// The campaign: what a mission is made of, what is remembered, and the pages around it. How to write a mission: the lines below, with
+// story/tur.js as a complete example. The script and the direction for all six missions are in docs/campaign.md.
 // Story runs one mission. A mission is a list of beats, a beat is a generator that says what happens and waits in between:
 //   *run(S) { S.say('ll.picture'); yield 2; yield () => truck.gone; S.goal('Stop the truck'); ... }
 // What people say is in lines.js, and is said by id. What stands on the screen is written here.

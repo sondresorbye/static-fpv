@@ -1,5 +1,6 @@
-# Frontlinje FPV
-Bygg: `npm install`, så `node build.mjs`. Resultatet er `dist/frontlinje-fpv.html`.
-- `src/quad.js` fysikk og flight controller, `src/input.js` radio og kalibrering, `src/world.js` kart, `src/units.js` kjøretøy og soldater
-- `src/fx.js` eksplosjoner, `src/signal.js` radiolink, `src/post.js` video og OSD, `src/audio.js` lyd, `src/missions.js` oppdrag, `src/main.js` spillet
-- Tester: `node test/phys.mjs` og Python-skriptene i `test/` (Playwright)
+# Frontline FPV
+Build: `npm install`, then `node build.mjs`. The result is `dist/frontline-fpv.html`, one file that you open in Chrome.
+- `src/quad.js` physics and flight controller, `src/input.js` radio and calibration, `src/world.js` map, `src/units.js` vehicles and soldiers
+- `src/fx.js` explosions, `src/signal.js` radio link, `src/post.js` video and OSD, `src/audio.js` sound, `src/missions.js` missions, `src/campaign.js` and `src/story/` the campaign, `src/lines.js` everything that is said, `src/main.js` the game
+- Tests: `node test/feel_phys.mjs` and the Python scripts in `test/` (Playwright, run from the test folder)
+- More: `NOTES.md` how the code works, `HANDOFF.md` where the work stands, `docs/campaign.md` the script, `voice/README.md` the voices
