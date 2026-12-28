@@ -308,6 +308,7 @@ export class Threats {
   // ---- guns ----
   // Called every step by a gun that has the drone in its sights. Returns the number of rounds fired in this step.
   engage(who, kind, x, y, z, see, dt) {
+    if (who.gap) return 0; // laid on the ground around a gap, see barrage()
     const W = WEAPON[kind],
       L = this.L,
       g = who.gun || (who.gun = { t: rr(0.1, 0.7), seen: 0, last: -9, warm: 0, s: null }),
@@ -367,6 +368,53 @@ export class Threats {
     }
     if (s.n <= 0) this.done(g, W, x, y, z);
     return n;
+  }
+  // Guns that have been laid on a piece of ground before anybody came (gaps.js). They need no solution and no token: all of them fire
+  // at once, straight at him, until he is down. down false: a warning. The same guns fire across his way, and nobody is hit.
+  // guns: [{who, x, y, z, gap}], the muzzles.
+  barrage(guns, down, dt) {
+    const q = this.G.q,
+      p = this.pp || q.p,
+      V = WEAPON.mg.v,
+      o = this.past(0.05),
+      s0 = Math.max(0.02, this.t - o.t),
+      sp = q.speed || 1,
+      u = q.v.map((c) => c / sp),
+      never = this.L.never,
+      n = Math.ceil((this.L.hp + 1) / 2); // two hits, whatever the setting
+    for (const g of guns) {
+      const s = (g.s = g.s && g.s.down === down ? g.s : { down, aim: true, who: g.who, warn: !down, hurt: n, hit: 0, i: 0 });
+      g.gap -= dt;
+      while (g.gap <= 0) {
+        g.gap += down ? 0.03 : 0.07;
+        const d = Math.hypot(p[0] - g.x, p[1] - g.y, p[2] - g.z) || 1,
+          t = d / V,
+          aim = [0, 0, 0];
+        if (down) {
+          // every other round is for him, the rest fill the air around him, so that he sees what he flew into
+          const e = never || s.i % 2 ? 2.6 + d * 0.004 : 0.22 + d * 0.0022;
+          for (let i = 0; i < 3; i++) {
+            const a = clamp((q.v[i] - o.v[i]) / s0, -60, 60);
+            aim[i] = p[i] + q.v[i] * t + 0.5 * a * t * t + gauss() * e;
+          }
+          if (never && Math.hypot(...aim.map((c, i) => c - p[i] - q.v[i] * t)) < 1.5) aim[1] += 3;
+        } else {
+          // ahead of him, far enough that he sees it cross, at the height he flies
+          const a = Math.max(7, sp * 0.45) + rr(0, 5);
+          for (let i = 0; i < 3; i++) aim[i] = p[i] + q.v[i] * t + u[i] * a;
+          aim[1] += rr(-0.9, 1.1);
+          // a gun straight ahead fires past him, not through him
+          const k = ((s.i % 2) * 2 - 1) * 2.4;
+          aim[0] += u[2] * k;
+          aim[2] -= u[0] * k;
+        }
+        s.i++;
+        this.bullet(g.x, g.y, g.z, aim, V, 0.042, s, true);
+        this.fx.flash(g.x, g.y, g.z, 1.3);
+        if (s.i % 2) this.G.units.shots.push([g.x, g.y, g.z]); // it is one roar, not a hundred shots
+      }
+    }
+    if (down && guns[0]) this.mark('fire', guns[0].who, 0.55);
   }
   done(g, W, x, y, z) {
     const s = g.s,
@@ -498,13 +546,13 @@ export class Threats {
     this.traces.length = k;
   }
   strike(b, cx, cy, cz) {
-    if (this.L.never) return false;
+    if (this.L.never || (b.s && b.s.warn)) return false;
     if (b.s && b.s.cloud) {
       b.s.cloud.hit++;
       b.s.cloud.at = [cx, cy, cz, b];
       return true;
     }
-    const ok = this.hurt({ x: b.x, z: b.z, off: [cx, cy, cz], dir: [b.ux, b.uy, b.uz] });
+    const ok = this.hurt({ x: b.x, z: b.z, n: b.s && b.s.hurt, off: [cx, cy, cz], dir: [b.ux, b.uy, b.uz] });
     if (ok && b.s) b.s.hit++;
     return ok;
   }

@@ -17,7 +17,7 @@ Static (a working title, see src/title.js): a single-file FPV drone war game (th
 - Say something on the radio: `G.ops.radio.say('sup.watch')`, one id from lines.js or a list of ids that are played as one message. `radio.pick('hit')` takes one from a pool. A new line replaces one that waits. `G.line(id)` is for warnings and reports about the drone: on the screen at once, and heard if the net is free. `G.log(text)` is plain text for mission messages that nobody says.
 - A new combat mission: set `ops: true`, and if needed `near` (metres from the target with a forward start), `fly: [speed, height]`, `long` (metres that count as long range).
 - test/feel.py [play starts pics layout support arm real sound cost]: pictures go to /tmp/feel.
-- Mission field `gates: (G) => [...]` replaces the training gates when `pick` is set.
+- Mission field `gates: (G) => [...]` replaces the training gates when `pick` is set. With `race: true` nobody draws those rings: Ruin Run has real frames, see Gaps.
 - Ruin tests: ruins_look.py (pictures), ruins_routes.py (are the flying lines open, no tunnelling at 40 m/s), ruins_play.py (scripted pilot wins "The Ruins" and flies a lap of "Ruin Run"), ruins_perf.py.
 - Tests: Python + Playwright in test/ (run from the test folder). lib.py `page(p,w,h,test=True)` opens the built file with `#test`, which stops the real-time loop. Then drive it by hand: `G.start('storm')`, `G.input.poll(); G.fly(1/60)`, `G.draw(.06)`, then g.screenshot. Set `G.snd.start=()=>{}` when simulating faster than real time. play.py defines MOCK (simulated radio) and BOT (`bot(target,opts)`, `step()`, `shot(g,name)` -> /tmp/p_name.png); new.py and forest.py show missions played by the bot. See units.py/look.py for close-up renders.
 - `g.evaluate("...;0")`: end with `;0`, otherwise a function value gets called.
@@ -65,6 +65,29 @@ Static (a working title, see src/title.js): a single-file FPV drone war game (th
 - `q.drag` is the player's setting "Air resistance" (Low 0.7, Normal 1, High 1.4), 1 everywhere else. The throttle curve is off by default (`thrExpo` 0), `set.feel` marks saves that have been moved over.
 - Time: `loop()` keeps real time down to 10 pictures a second, `frameStep()` flies long frames in steps of at most 34 ms.
 - awake.js keeps the screen on (Screen Wake Lock): always while flying or calibrating, otherwise for 5 minutes after the last input, sticks and switches included. It looks four times a second, not every frame. Test: awake.py.
+
+## Gaps
+
+An opening the player must fly through (src/gaps.js). Whoever goes around it is shot down by guns that stand there. A gap is a real opening: a window, a barn door, two trunks. No rings in the air. One to three places in a mission.
+
+```js
+const R = S.gaps([{ id: 'door', x, y, z, yaw, w: 3.2, h: 3 }], {   // in a story. Elsewhere: G.gaps.add(list, o)
+  deny: { from: [nest, [x, z]], half: 150 },   // guns that exist, or places that get a nest. Left out: three places are found
+  line: 'gap.only.1',                          // said once. '' for nothing
+  miss: 'checkpoint',                          // a miss takes the story back. Left out: only the drone is lost
+});
+// R.next, R.passed, R.done, and G.bus 'gap' { id, ok }
+```
+
+- x, y, z is the middle of the opening, yaw the heading he flies through with (0 is towards -z), w and h the free opening. Measure the hole, the brackets lie on exactly this.
+- Several in the list are a row, taken in order. A loss starts the row again unless `keep: true`. `deny: false`: marked and counted, nobody shoots. All other options stand at the top of gaps.js.
+- Leave room: seen 3 s before at normal speed, and nothing solid in the first 60 m before it. The next drone starts about 95 m before the gap; `start` moves it.
+- The covered area is `half` metres to each side and `deep` (120) behind the line, at any height. It only counts for a drone that has been in front of the gap. `R.blind()` lists the places in it that no gun sees: keep it at 0.
+- A gun given to a gap does not fire on its own until 4 s after the row is done. If all of them are destroyed the way is open and the row reports `ok: true, open: true`. With enemy accuracy "Never hits" they fire wide, and the gap then counts.
+- The rounds are fired by `threats.barrage()`. Two hits are enough. The warning is real rounds that cannot hurt.
+- `G.gaps.wall(gap, { w, h, lift })` puts up a board wall with the opening in it, for tests.
+- Example to copy: test/gaprange.js. Test: `gap.py [table rules turn race pics down]`, RUNS=n for more flights.
+- Ruin Run is `Race` in the same file: the clock runs from gate 1 to gate 1, a missed gate does not count until he has gone back through it, a crash starts a new run. Splits are saved under `course`, the best lap still in `career.r.lap`.
 
 ## How it looks: Static
 - docs/static.md has the rules, the colours and what every page is meant to be. src/brand.css is the only style sheet and build.mjs puts it in the page. src/brand.js is generated (brand/tool), never edited. Headings go through `setHead()` or `dress()`, not `textContent`.

@@ -40,6 +40,7 @@ export class Story {
   // everything that belongs to the scene now on
   zero() {
     $('#hud').classList.remove('cut');
+    this.G.gaps.clear();
     this.threads = [];
     this.q = [];
     this.now = null;
@@ -211,6 +212,10 @@ export class Story {
   }
   place(a, b) {
     this.c.place(a, b);
+  }
+  // openings he has to go through, see gaps.js. Gone when the scene is set up again
+  gaps(list, o) {
+    return this.G.gaps.add(list, o);
   }
 
   // ---- the drones ----

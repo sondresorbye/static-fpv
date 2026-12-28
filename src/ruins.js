@@ -3014,26 +3014,30 @@ const COURSE = [
   ['Block 3', -1.72, 4.5, -6.55, 'z', 1.7],
   ['Block 3', -1.72, 4.5, 6.55, 'z', 1.7],
 ];
+// The gates are built by gaps.js the first time somebody flies there. Here is what the building decides. back: the way through is
+// against the direction above. near: metres to the side of the wall that he comes from. w, t, up: the opening, where it is not a square.
+// side: no room over the beam, so the number hangs beside the post.
+const GATE = {
+  4: { near: 0.62, w: 1.4, t: 2.28, up: -0.24 },
+  6: { back: 1, near: 0.55, w: 1.56, t: 1.78 },
+  7: { back: 1, w: 1.98, t: 2.32 },
+  8: { back: 1, near: 0.55 },
+  10: { near: 0.55, t: 3.05, up: -0.2, side: -1 },
+  11: { back: 1 },
+  12: { back: 1, near: 0.55, t: 2.95, up: -0.2, side: -1 },
+};
 function course(W) {
-  const B = new Buf(),
-    F = new Frame(W, 0, 0, 0, 5, 0);
-  F.sh = B;
   W.ruinCourse = COURSE.map(([n, x, y, z, d, h], i) => {
     const b = W.ruins[n],
       p = b.w(x, y, z),
-      yaw = b.yaw + (d === 'z' ? 0 : d === 'x' ? Math.PI / 2 : d),
-      c = Math.cos(yaw),
-      s = Math.sin(yaw),
-      o = { shell: 1, ao: 1, sh: 1, yaw };
-    // painted frame around the opening, only for show
-    for (const q of [-1, 1]) {
-      F.box(p[0] + q * h * c, p[1], p[2] - q * h * s, 0.12, 2 * h + 0.12, 0.14, '#ff6a2c', o);
-      F.box(p[0], p[1] + q * h, p[2], 2 * h, 0.12, 0.14, i ? '#ff6a2c' : '#f4efe0', o);
-    }
-    return { x: p[0], y: p[1], z: p[2], yaw, nx: s, nz: c };
+      a = b.yaw + (d === 'z' ? 0 : d === 'x' ? Math.PI / 2 : d),
+      o = { near: 0, w: 2 * h, t: 2 * h, up: 0, ...GATE[i + 1] },
+      yaw = o.back ? a + Math.PI : a, // the heading he flies through with
+      nx = Math.sin(yaw),
+      nz = Math.cos(yaw);
+    return { x: p[0] + nx * o.near, y: p[1] + o.up, z: p[2] + nz * o.near, yaw, nx, nz, w: o.w, h: o.t, side: o.side };
   });
-  const m = B.mesh(new T.MeshBasicMaterial({ vertexColors: true }), false);
-  m.visible = false;
-  W.scene.add(m);
-  W.ruinGates = m;
+  W.ruinGates = new T.Group();
+  W.ruinGates.visible = false;
+  W.scene.add(W.ruinGates);
 }

@@ -63,6 +63,7 @@ export class Nav {
         big = t.main;
       let x = p.x * W,
         y = p.y * H;
+      if (t.gap || G.gaps.covers(x, y)) continue; // gaps.js marks the opening
       const mx = 70,
         my = 60,
         out = x < mx || x > W - mx || y < my || y > H - my,
