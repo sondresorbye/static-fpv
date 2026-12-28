@@ -1760,10 +1760,10 @@ Object.assign(Veg.prototype, {
     mask.needsUpdate = true;
     const common = (s) => {
       this.common(s);
-      Object.assign(s.uniforms, { ht: { value: ht }, lt: { value: w.ltex }, gt: { value: w.gtex }, uM: { value: mask } });
+      Object.assign(s.uniforms, { uBare: (this.bare ||= { value: new T.Vector3(0, 0, -9) }), ht: { value: ht }, lt: { value: w.ltex }, gt: { value: w.gtex }, uM: { value: mask } });
       s.vertexShader = s.vertexShader.replace(
         '#include <common>',
-        `#include <common>\nuniform sampler2D ht,lt,gt,uM; uniform float uTime; uniform vec3 uCam,uWind,uSun; varying vec3 vT; varying vec4 vG; varying float vO; ${PLANT_CELL}
+        `#include <common>\nuniform sampler2D ht,lt,gt,uM; uniform float uTime; uniform vec3 uCam,uWind,uSun,uBare; varying vec3 vT; varying vec4 vG; varying float vO; ${PLANT_CELL}
          float ground(vec2 p){ return texture2D(ht,p/${S}.+.5).r; }`,
       );
       s.fragmentShader = s.fragmentShader
@@ -1777,8 +1777,8 @@ Object.assign(Veg.prototype, {
         s.vertexShader = s.vertexShader
           .replace('#include <common>', '#include <common>\nattribute vec4 off,iP,iS;')
           .replace('#include <uv_vertex>', '')
-          .replace('#include <begin_vertex>', 'vec3 transformed=vec3(0.); vec3 wp=vec3(0.); float cellN=0.,big=0.; vT=vec3(1.); vG=vec4(0.); vO=1.;' + body)
-          .replace('#include <project_vertex>', 'vMapUv=pcell(cellN,uv); vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=big>0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);')
+          .replace('#include <begin_vertex>', 'vec3 transformed=vec3(0.); vec3 wp=vec3(0.); float cellN=0.,big=0.; vT=vec3(1.); vG=vec4(0.); vO=1.; float bare=1.;' + body.replace('p+=uCam.xz;', 'p+=uCam.xz; bare=step(uBare.z,distance(p,uBare.xy));'))
+          .replace('#include <project_vertex>', 'vMapUv=pcell(cellN,uv); vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=big*bare>0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);')
           .replace('#include <worldpos_vertex>', '#ifdef USE_SHADOWMAP\n vec4 worldPosition=vec4(wp,1.);\n#endif');
       };
       m.customProgramCacheKey = () => 'plant' + key;

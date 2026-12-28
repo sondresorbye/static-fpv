@@ -253,6 +253,14 @@ export class Air {
       E = T.L.hturn * (0.25 + 0.75 * T.ease),
       sp = q.speed;
     h.t += dt;
+    if (h.led) {
+      // a story flies it
+      const v0 = h.v.slice();
+      h.led(h, dt);
+      if (this.h !== h) return;
+      if (dt) for (let i = 0; i < 3; i++) h.a[i] += ((h.v[i] - v0[i]) / dt - h.a[i]) * Math.min(1, dt / 0.13);
+      return this.pose(h, len(sub(q.p, h.p)));
+    }
     const o = T.past(0.16),
       r = sub(q.p, h.p),
       d = len(r),
@@ -387,6 +395,14 @@ export class Air {
         return;
       }
     }
+    this.pose(h, d);
+  }
+  // the picture and the sound of it
+  pose(h, d) {
+    const T = this.T,
+      q = T.G.q,
+      v = len(h.v),
+      r = sub(q.p, h.p);
     h.d = d;
     const M = T.fx.hunter;
     M.visible = true;
@@ -423,7 +439,7 @@ export class Air {
   // an explosion near the hunter takes it down
   blast(x, y, z, k) {
     const h = this.h;
-    if (!h || Math.hypot(h.p[0] - x, h.p[1] - y, h.p[2] - z) > 5 * Math.sqrt(k)) return;
+    if (!h || h.led || Math.hypot(h.p[0] - x, h.p[1] - y, h.p[2] - z) > 5 * Math.sqrt(k)) return;
     this.bust();
     this.T.G.line('th.hgone');
     this.T.G.bus.emit('dodged', { kind: 'hunter', kill: true });

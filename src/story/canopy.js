@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { clamp, lerp, rng, Geo } from '../util.js';
 import { TYPES } from '../units.js';
-import { WAYS, BROOK, near } from '../woodway.js';
+import { WAYS, DASH, BROOK, near } from '../woodway.js';
 import { Driver, rr, R } from './stage.js';
 import { bags, boxes } from './sets.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
@@ -104,15 +104,25 @@ class Rider extends Driver {
       d = Math.hypot(q.p[0] - this.v.x, q.p[2] - this.v.z);
     let w = this.top;
     // as fast as the next bends allow
-    for (const s of [3, 9, 16]) w = Math.min(w, Math.sqrt((this.grip || 9.5) / Math.max(0.004, Math.abs(wrap(this.dir(this.at + s + 3) - this.dir(this.at + s - 3))) / 6)) + s * 0.12);
+    const u = this.off();
+    for (const s of u && this.at < u.from ? [2] : [3, 9, 16]) w = Math.min(w, Math.sqrt((u ? 15 : this.grip || 9.5) / Math.max(0.004, Math.abs(wrap(this.dir(this.at + s + 3) - this.dir(this.at + s - 3))) / 6)) + s * 0.12);
     // he opens up when he hears it close, and takes less of a chance when he does not
-    const k = q.dead ? 0.8 : d < 26 ? 1.05 : lerp(1, 0.76, clamp((d - 26) / 60, 0, 1));
+    const k = this.cuts ? 1 : q.dead ? 0.8 : d < 26 ? 1.05 : lerp(1, 0.76, clamp((d - 26) / 60, 0, 1));
     w *= k * level(S);
     if (this.brake > 0) w *= 0.4;
+    // off the road between the trunks, and slowly over the edge when he comes back
+    if (u) {
+      const c = this.at < u.from ? 10.5 + (u.from - this.at) * 1.2 : this.at > u.to - 9 && this.at < u.to + 3 ? 7 : 12;
+      w = this.at < u.from + 3 ? Math.max(10.5, Math.min(w, c)) : Math.min(w, c);
+    }
     if (this.wade()) return 3;
     // no bridge any more: he sees it, and slows down for the bank
     if (this.floor && !S.span.up && this.at < SPAN.s - 5) w = Math.min(w, 2.4 + Math.sqrt(9 * (SPAN.s - 5 - this.at)));
     return Math.max(5, w);
+  }
+  // the place where he leaves the road, when he is there. The same every time.
+  off() {
+    return this.cuts && this.cuts.find((c) => this.at > c.from - 22 && this.at < c.to + 11);
   }
   // through the brook on foot beside it, where the bridge was
   wade() {
@@ -132,6 +142,18 @@ class Rider extends Driver {
       cl = q.v[0] * s + q.v[2] * c - this.sp; // how fast it gains on him
     this.brake = (this.brake || 0) - dt;
     this.cool = (this.cool ?? 1.5) - dt;
+    this.peek = false;
+    const u = this.off();
+    if (u) {
+      // first he looks back. Then he needs both eyes for the trunks, and for the road when he comes out on it
+      this.peek = this.at < u.from - 4;
+      if (this.at > u.from - 9) {
+        this.look = this.toT = this.to = 0;
+        this.cool = 0.1;
+        this.sideV = 0;
+        return void (this.side = lerp(this.side || 0, 0, Math.min(1, dt * 5)));
+      }
+    }
     if (this.look > 0) {
       this.look -= dt;
       if (this.look <= 0) {
@@ -168,8 +190,9 @@ class Rider extends Driver {
     }
     const m = this.m,
       e = Math.min(1, dt * 7);
-    m.tuck = lerp(m.tuck || 0, clamp((this.sp - 9) / 8, 0, 0.45) * (this.brake > 0 ? 0 : 1), e);
-    m.back = lerp(m.back || 0, this.look > 0 ? 1 : 0, Math.min(1, dt * 11));
+    const low = this.cuts && LOW.some((k) => Math.abs(k.at - 2 - this.at) < 7);
+    m.tuck = lerp(m.tuck || 0, low ? 1 : clamp((this.sp - 9) / 8, 0, 0.45) * (this.brake > 0 ? 0 : 1), e);
+    m.back = lerp(m.back || 0, this.look > 0 || this.peek ? 1 : 0, Math.min(1, dt * 11));
     this.du = 0; // the four wheels of a car do not throw dust here
     super.move(dt);
     this.trail(dt);
@@ -455,7 +478,8 @@ function scenery(S) {
     s.solid(x, h, z, 2.4, 1.2, 5.4, y);
   }
   s.mesh(g);
-  fallen(S);
+  fallen(S, GAPS, 41);
+  fallen(S, LOW, 43);
   water(S);
   shafts(S);
   S.floor = (x, z) => (S.span.up && onBridge(x, z) ? S.top : -999);
@@ -644,7 +668,7 @@ function drop(S, x, z, yaw, map) {
 // Why, straight to the player, and what to do about it when it happens a second time in the same way.
 const WHY = {
   r3: ['You let the rider with the map get home.', 'Bring the bridge down before he gets there. Then he has to walk.'],
-  r1: ['You let the first rider get home.', 'He looks back, then he swerves. Hit him right after the swerve.'],
+  r1: ['You let the first rider get home.', 'He leaves the road in the same places every time. Stay on the road, and be there when he comes out.'],
   r2: ['You let the second rider get home.', 'Fly slowly while his engine is off. He hears you coming.'],
   hunter: ['The hunters took all your drones.', 'Keep your speed up, and stay low on the footpath.'],
   gap: ['You missed the gap.', 'Line up early, and go under the fallen tree. Not over it, not around it.'],
@@ -657,25 +681,38 @@ function fail(S, id, o = {}) {
   S.live = false;
   S.marks = [];
   S.goal('');
-  S.note('fail ' + id);
   const [text, hint] = WHY[id];
-  S.why = text;
-  if (S.fail) return S.fail(id, { text, hint, bang: null, ...o }); // the shared sequence, see story/fail.js
-  S.snd.music('hush');
-  S.go(
-    (function* () {
-      const c = o.cam;
-      let end = null;
-      if (c) {
-        end = S.shot({ len: 9, min: 9, fov: 0.62, from: [c.on.x + c.offset[0], c.on.y + c.offset[1], c.on.z + c.offset[2]], to: c.look });
-        yield [() => !c.until || c.until(), 5];
-      } else yield 0.5;
-      S.G.vidHit = 1;
-      S.failed = text;
-    })(),
-    true,
-  );
+  S.fail(id, { text, hint, bang: null, ...o }); // see story/fail.js
 }
+// What your own drone sees where it lies: the hunter comes down to look at it.
+const wreckCam = (S, L) => {
+  const A = S.G.threats.air,
+    W = S.G.world,
+    [x, , z] = L.p,
+    y = W.height(x, z) + 0.22;
+  if (!A.h) return {};
+  const h = A.h,
+    l = Math.hypot(L.dir[0], L.dir[2]) || 1,
+    fx = L.dir[0] / l,
+    fz = L.dir[2] / l,
+    from = h.p.slice(),
+    v0 = h.v.slice();
+  let t = 0;
+  // it shoots past, turns, and hangs in front of the lens
+  h.led = (h, dt) => {
+    t += dt;
+    const k = clamp(t / 1.1, 0, 1),
+      e = k * k * (3 - 2 * k),
+      b = clamp((t - 1.1) / 0.7, 0, 1),
+      to = [x + fx * lerp(4.2, 0.9, b * b), y + lerp(1.9, 0.35, b * b), z + fz * lerp(4.2, 0.9, b * b)];
+    for (let i = 0; i < 3; i++) {
+      const p = lerp(from[i], to[i], e);
+      h.v[i] = dt ? (p - h.p[i]) / dt : v0[i];
+      h.p[i] = p;
+    }
+  };
+  return { hit: 1.8, cut: 0.05, cam: { on: { x, y, z, yaw: 0 }, offset: [0, 0, 0], fov: 0.8, shake: 0.004, look: () => h.p } };
+};
 // A camera on a stick at the end of the wood. He rides out of the trees, straight at it, and over it.
 const leaving = (S, r) => {
   const W = S.G.world,
@@ -686,14 +723,14 @@ const leaving = (S, r) => {
 // the hunter flies into what lies across the path
 function* into(S, h, k) {
   const A = S.G.threats.air;
-  for (let t = 0; t < 1.5 && A.h === h; t += 1 / 60) {
+  for (let t = 0; t < 1.5 && A.h === h && !h.led; t += 1 / 60) {
     const d = [k.x - h.p[0], k.y + k.h + 0.4 - h.p[1], k.z - h.p[2]],
       l = Math.hypot(...d) || 1;
     if (l < 1.6) break;
     for (let i = 0; i < 3; i++) h.v[i] = (d[i] / l) * 27;
     yield 0;
   }
-  if (A.h !== h) return;
+  if (A.h !== h || h.led) return;
   A.bust();
   S.note('shaken');
 }
@@ -739,6 +776,39 @@ function behind(S, r, gap) {
     return { x, z, yaw, v: 16, h: 2.3 };
   };
 }
+// The same place on the road, for a rider who is somewhere between the trunks beside it: what a drone on the road is measured by
+const ROAD = (() => {
+  const c = new T.CatmullRomCurve3(WAYS.road.line.map((p) => new T.Vector3(p[0], 0, p[1])), false, 'centripetal'),
+    at = (p) => spot(WAYS.road.pts, (x, z) => Math.hypot(x - p[0], z - p[1]) < 1.2).s;
+  c.arcLengthDivisions = 1500;
+  const len = c.getLength(),
+    k = [[0, 0]];
+  for (const u of DASH.cuts) k.push([u.from, at(u.a)], [u.to, at(u.b)]);
+  k.push([k.at(-1)[0] + len - k.at(-1)[1], len]);
+  return {
+    c,
+    len,
+    k,
+    dir(s) {
+      c.getTangentAt(clamp(s / len, 0, 0.9999), V);
+      return Math.atan2(V.x, V.z);
+    },
+    of(s) {
+      const i = Math.max(1, k.findIndex((e) => e[0] >= s)),
+        [a, b] = k[i - 1],
+        [d, e] = k[i];
+      return lerp(b, e, clamp((s - a) / (d - a), 0, 1));
+    },
+  };
+})();
+const onRoad = (r) => ({
+  c: ROAD.c,
+  len: ROAD.len,
+  dir: ROAD.dir,
+  get at() {
+    return ROAD.of(r.at);
+  },
+});
 // ---- the gaps on the footpath ----
 // Three openings the path goes through, where trees have come down across it. The hunter cannot get through them. Outside them it
 // has room, and there it takes you.
@@ -772,13 +842,24 @@ for (const g of GAPS) {
   }
   Object.assign(g, onPath(s0), { s: s0 });
 }
-function fallen(S) {
+// Beside the forest road he rides under trees that lie so low that he has to put his chin on the tank. Nothing that flies behind him at
+// his height gets through there.
+const LOW = DASH.cuts.flatMap((u, i) =>
+  [i ? 11 : (u.to - u.from) * 0.5].map((m, j) => {
+    const c = DASH.pts;
+    let a = 0,
+      n = 1;
+    for (; n < c.length - 2; n++) if ((a += Math.hypot(c[n][0] - c[n - 1][0], c[n][1] - c[n - 1][1])) >= u.from + m) break;
+    return { id: 'low' + i + j, at: a, x: c[n][0], z: c[n][1], yaw: Math.atan2(c[n + 1][0] - c[n - 1][0], c[n + 1][1] - c[n - 1][1]), w: 3, h: 2, thick: 1 };
+  }),
+);
+function fallen(S, list, seed) {
   const W = S.G.world,
     st = S.stage,
     g = new Geo(),
-    Q = rng(41),
+    Q = rng(seed),
     bark = ['#5a4a39', '#4d3f31', '#66543f'];
-  GAPS.forEach((k, n) => {
+  list.forEach((k, n) => {
     const c = Math.cos(k.yaw),
       s = Math.sin(k.yaw),
       at = (a, f = 0) => [k.x + c * a + s * f, k.z - s * a + c * f],
@@ -811,6 +892,16 @@ function fallen(S) {
       py += Math.sin(t) * len;
     }
     st.solid(k.x, top - 0.4, k.z, 16, 0.85, 0.85, k.yaw);
+    // its own crown came down with it: closed above the trunk too
+    if (k.thick) {
+      st.solid(k.x, top, k.z, 9, 2.1, 1.1, k.yaw);
+      for (let i = 0; i < 60; i++) {
+        const [bx, bz] = at((Q() - 0.5) * 9.4, (Q() - 0.5) * 1.7),
+          y = top + 0.3 + Q() * 1.7;
+        g.at(bx, y, bz, Q() * 6.28, (Q() - 0.5) * 1.9, (Q() - 0.5) * 1.9).box(0, 0, 0, 0.05 + Q() * 0.05, 1 + Q() * 1.4, 0.05, bark[i % 3]);
+        for (let q = 0; q < 9; q++) g.at(bx + (Q() - 0.5) * 1.4, y + (Q() - 0.5) * 1.2, bz + (Q() - 0.5) * 1.2, Q() * 6.28, Q() * 3, Q() * 3).box(0, 0, 0, 0.2 + Q() * 0.18, 0.012, 0.16 + Q() * 0.12, ['#5d7030', '#66783a', '#7d7a3e', '#43552a'][(Q() * 4) | 0]);
+      }
+    }
     // what holds it up on each side: a standing trunk, and the root plate
     for (const d of [-1, 1]) {
       const [x, z] = at(d * (H + 0.36), 0.1),
@@ -843,23 +934,61 @@ function fallen(S) {
   });
   st.mesh(g);
 }
-// Which side of the opening the pilot passes on. Calls back with the gap and true, or false for around it or over it.
-function* watchGaps(S, done) {
-  const G = S.G;
-  let was = null,
-    sent = 0;
-  while (S.shook < GAPS.length) {
-    yield 0;
-    const k = GAPS[S.shook],
-      q = G.q.p,
-      dx = q[0] - k.x,
-      dz = q[2] - k.z,
-      f = dx * Math.sin(k.yaw) + dz * Math.cos(k.yaw),
-      a = dx * Math.cos(k.yaw) - dz * Math.sin(k.yaw),
-      y = q[1] - k.y;
-    if (sent !== G.sent) (sent = G.sent), (was = null), (S.missed = false);
-    if (!G.q.dead && was !== null && was < 0 && f >= 0 && Math.abs(a) < 60) done(k, Math.abs(a) < k.w / 2 + 0.3 && y < k.h + 0.4), (was = null);
-    else was = f;
+// He is on his way to pass outside the opening. The hunter has seen it before he has: it comes down in front of him, and is there just
+// after the line. If he turns back in time and gets through, it is the hunter that meets the birch.
+function dive(S, row, dt) {
+  const A = S.G.threats.air,
+    q = S.G.q,
+    g = row.next;
+  if (q.dead || (!g && !row.doom)) return void (S.dive = null);
+  let D = S.dive;
+  const k = row.doom ? row.doom.gap : g,
+    [a, u, f] = row.at(k, q.p),
+    v = q.v[0] * k.fx + q.v[2] * k.fz,
+    t = f < 0 ? -f / Math.max(v, 1) : 0,
+    s = q.v[0] * k.rx + q.v[2] * k.rz,
+    out = Math.max(Math.abs(a + s * t) - k.w / 2, Math.abs(u + q.v[1] * t) - k.h / 2);
+  if (!D) {
+    if (!row.doom && !(v > 3 && t < 0.75 && out > 0.7 + t)) return;
+    // from ahead and above, on the open side
+    const e = Math.sign(a + s * t) || 1,
+      l = Math.max(3, Math.hypot(q.v[0], q.v[2])),
+      dx = q.v[0] / l,
+      dz = q.v[2] / l,
+      n = l * 0.7 + 13;
+    if (!A.h) A.rise(q.p[0], q.p[2]);
+    const h = A.h;
+    h.p = [q.p[0] + dx * n + k.rx * e * 5, q.p[1] + 6.5, q.p[2] + dz * n + k.rz * e * 5];
+    h.v = [0, 0, 0];
+    D = S.dive = { t: 0, left: Math.max(0.42, t + 0.22), h };
+    h.led = (h, dt) => {
+      if (!dt) return;
+      D.left -= dt;
+      const w = Math.min(1, dt / Math.max(dt, D.left));
+      for (let i = 0; i < 3; i++) {
+        const p = h.p[i] + (q.p[i] + q.v[i] * Math.max(0, D.left) - h.p[i]) * w;
+        h.v[i] = (p - h.p[i]) / dt;
+        h.p[i] = p;
+      }
+    };
+    S.note('dive');
+    S.G.snd.whoosh?.(0, 0.6);
+  }
+  if (row.doom) {
+    if (D.left > 0) return;
+    if (S.G.threats.L.never) return void (A.bust(), (S.dive = null)); // the setting says that nothing hits
+    const T = S.G.threats;
+    D.h.led = null;
+    T.stat.hits++;
+    T.stat.ram = (T.stat.ram || 0) + 1;
+    S.note('taken');
+    S.G.bus.emit('hurt', { part: 'frame', fatal: true, kind: 'hunter' });
+    S.G.lose('shot');
+    S.dive = null;
+  } else if (D.left < t + 0.2) {
+    D.left = t + 0.2;
+    // he has found the opening after all
+    if (out < 0.1 && t < 0.25) (D.h.led = null), (S.dive = null), S.go(into(S, D.h, { ...k, y: k.y - k.h / 2 }), true);
   }
 }
 // from now until he is stopped or gone. o.say: { close, half, edge, stop, gone }
@@ -880,7 +1009,7 @@ function* chase(S, r, o) {
     yield 0;
     if (G.lost && G.lost !== lost) {
       S.lostNow++;
-      if (!r.down && !hint && S.lostNow > 1 && S.m.told < 1) (hint = true), (S.m.told = 1), S.say('uc.back', { old: 5 });
+      if (!r.down && !r.cuts && !hint && S.lostNow > 1 && S.m.told < 1) (hint = true), (S.m.told = 1), S.say('uc.back', { old: 5 });
     }
     lost = G.lost;
     if (r.down) {
@@ -937,7 +1066,8 @@ export const CANOPY = {
     S.guns = [];
     S.fresh = true; // the part starts with a new drone anyway
     S.hunted = false;
-    S.failed = null;
+    S.row = S.dive = null;
+    S.G.world.veg.bare?.value.set(0, 0, -9);
     S.failing = S.live = S.warned = false;
     S.wait = false;
     S.lostNow = 0;
@@ -962,12 +1092,14 @@ export const CANOPY = {
     S.fresh = false;
     const L = S.G.lost;
     if (S.stock && !S.G.q.dead && !L) (S.G.left = S.stock - 1), (S.stock = 0); // one of them is in the air
+    if (L) S.place(''); // the title does not lie over a picture from somewhere else
+    if (S.row && S.hunted && !S.failing) dive(S, S.row, dt);
     if (S.hunted && !S.G.q.dead) {
       const A = S.G.threats.air;
       A.pace = Math.max(A.pace || 0, 19); // it does not wait for you
       // hang around in front of a gap, and it has you
       S.slow = S.G.q.speed < 9 && S.G.flown > 3 ? (S.slow || 0) + dt : 0;
-      if (S.missed || S.slow > 1.6) pounce(S);
+      if (S.slow > 1.6 && !S.dive) pounce(S);
     }
     if (L && L.boom && !L.span && S.span) {
       L.span = 1;
@@ -976,7 +1108,8 @@ export const CANOPY = {
     // the last drone is gone, and it did not stop him
     if (S.live && !S.failing && S.G.left <= 0 && L && L.t > 1.1 && !(S.r && S.r.down)) {
       const r = S.r;
-      fail(S, S.hunted ? (S.missed ? 'gap' : 'hunter') : 'out', { at: r ? r.v : { x: L.p[0], y: L.p[1], z: L.p[2] } });
+      if (S.hunted && L.why === 'shot') fail(S, 'hunter', wreckCam(S, L));
+      else fail(S, 'out', { at: r ? r.v : { x: L.p[0], y: L.p[1], z: L.p[2] } });
     }
     // leaves in the air, so that you can feel how fast you fly
     const q = S.G.q;
@@ -997,7 +1130,7 @@ export const CANOPY = {
       cp: true,
       drones: 3,
       set(S) {
-        S.first = new Rider(S, 1, WAYS.road, { at: 66, sp: 12, top: 14.5, swerve: 3.4, brakes: 0.6, rest: [0.7, 1.1], warn: 0.4 });
+        S.first = new Rider(S, 1, DASH, { at: 66, sp: 12, top: 15.7, swerve: 3.4, brakes: 0.7, rest: [0.1, 0.3], warn: 0.3, cuts: DASH.cuts });
       },
       *run(S) {
         S.wait = false;
@@ -1018,7 +1151,19 @@ export const CANOPY = {
             S.say('uc.none', { old: 12 });
           })(),
         );
-        yield* chase(S, r, { way: 'road', first: 66 });
+        // what Odell sees of it. The second time she has understood it
+        S.go(
+          (function* () {
+            for (const [i, l] of [[0, 'uc.off'], [1, 'uc.on']]) {
+              yield () => r.at > r.cuts[i][i ? 'to' : 'from'] + 2 || r.down;
+              if (r.down) return;
+              S.note(l);
+              S.say(l, { now: 1 });
+            }
+          })(),
+        );
+        const p = onRoad(r);
+        yield* chase(S, r, { way: 'road', launch: behind(S, p, (n) => (n ? 44 : 50)) });
         S.marks = [];
         S.goal('');
         S.snd.music('low');
@@ -1119,42 +1264,38 @@ export const CANOPY = {
         S.snd.ambience({ birds: 0, wind: 0.6 });
         S.sky.to(F.hunted, 4);
         S.goal('');
-S.shook = 0;
-        S.missed = false;
+        S.shook = 0;
         // a new drone starts on the path, with room to line up for the gap that is next
         S.launch = () => {
           const l = onPath(GAPS[Math.min(2, S.shook)].s - (S.shook ? 88 : 112)),
             m = onPath(GAPS[Math.min(2, S.shook)].s - (S.shook ? 70 : 94));
           return { x: l.x, z: l.z, yaw: Math.atan2(l.x - m.x, l.z - m.z), v: 14, h: 2.2 };
         };
-        S.mark(() => {
-          const k = GAPS[S.shook];
-          return S.hunted && k && !S.gaps ? { x: k.x, y: k.y + k.h / 2, z: k.z, label: 'Gap' } : null;
-        });
         relay(S);
         yield () => G.flown > 0.8 && !G.q.dead;
         S.say('uc.up');
         S.live = S.hunted = true;
         G.obj = [['Go through the gaps. It cannot', () => S.shook + ' of 3']];
-        if (S.gaps) S.gaps(GAPS.map((k) => ({ id: k.id, x: k.x, y: k.y + k.h / 2, z: k.z, yaw: k.yaw + Math.PI, w: k.w, h: k.h, name: 'Gap' })), { deny: false, keep: true, line: '' }); // marks them. The hunter does the rest
+        const row = (S.row = S.gaps(
+          GAPS.map((k) => ({ id: k.id, x: k.x, y: k.y + k.h / 2, z: k.z, yaw: k.yaw + Math.PI, w: k.w, h: k.h, name: 'Gap' })),
+          { keep: true, line: '', start: S.launch, deny: { by: () => {}, took: 'THE HUNTER TOOK YOU' }, miss: (g, L) => fail(S, 'gap', { ...wreckCam(S, L), say: 'uc.around' }) },
+        ));
         let died = 0,
           told = 0;
         S.go(
-          watchGaps(S, (k, ok) => {
-            S.note((ok ? 'gap ' : 'missed ') + k.id);
-            if (!ok) {
-              S.missed = true;
-              S.fast = 0;
-              return;
+          (function* () {
+            while (S.shook < 3) {
+              yield () => row.passed > S.shook;
+              const k = GAPS[S.shook++];
+              S.note('gap ' + k.id);
+              S.snd.whoosh?.(0, 0.5);
+              // the one behind you does not get through
+              const h = A.h;
+              if (h && h.d < 60 && !h.led) S.go(into(S, h, k), true);
+              if (S.shook === 1) S.say('uc.wide', { old: 3 });
+              if (S.shook === 2) S.say('uc.last', { old: 3 });
             }
-            S.shook++;
-            S.snd.whoosh?.(0, 0.5);
-            // the one behind you does not get through
-            const h = A.h;
-            if (h && h.d < 60) S.go(into(S, h, k), true);
-            if (S.shook === 1) S.say('uc.wide', { old: 3 });
-            if (S.shook === 2) S.say('uc.last', { old: 3 });
-          }),
+          })(),
         );
         const start = (n, e) => {
           const q = G.q,
@@ -1173,7 +1314,7 @@ S.shook = 0;
           yield () => G.q.dead || !A.h || S.shook > 2;
           if (S.failing) yield () => false;
           if (G.q.dead) {
-            if (++died === 1) S.say(S.missed ? 'uc.around' : 'uc.behind', { old: 4 });
+            if (++died === 1 && G.lost.why === 'shot') S.say('uc.behind', { old: 4 });
             yield () => !G.q.dead;
           } else yield 1.1;
         }
@@ -1255,6 +1396,7 @@ S.shook = 0;
           z = o[1],
           m = drop(S, x, z, 0.35, true),
           p = m.position;
+        G.world.veg.bare?.value.set(p.x, p.z, 1.9);
         S.snd.ambience({ birds: 0.8, wind: 0.3 });
         const e = (t, a, b) => {
           const k = clamp((t - a) / (b - a), 0, 1);
@@ -1304,7 +1446,6 @@ S.shook = 0;
     D.facts.canopyDrones = S.G.sent;
   },
   report(S) {
-    if (S.failed) return { text: S.why };
     return {
       text: 'All three were stopped. Nobody got home with what they had drawn.',
       top: [['The first had drawn our gun positions'], ['The second had seen how you fly'], ['The third had a map of Tarn in his bag']],

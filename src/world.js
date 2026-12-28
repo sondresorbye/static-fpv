@@ -4,7 +4,7 @@ import { clamp, lerp, smooth, rng, noise, fbm, Geo, matte, sharedNoise } from '.
 import { groundDetail, groundShader, farShader, cloudU, cloudScene, SkyBake, SKY_LOW } from './look.js';
 import { Veg, hash2 } from './veg.js';
 import { POSTS } from './frontpos.js';
-import { WAYS, BROOK, brookAt, wayClear } from './woodway.js';
+import { WAYS, CUTS, BROOK, brookAt, wayClear } from './woodway.js';
 import { RUIN_FLATS, ruinClear, paintRuins, buildRuins } from './ruins.js';
 export const S = 2400,
   HALF = S / 2;
@@ -462,7 +462,7 @@ export class World {
     wg.putImageData(wi, 0, 0);
     g.drawImage(wc, 0, 0, N, N);
     // the ways through the wood, painted on top of the litter, see woodway.js
-    for (const [w, b] of [[WAYS.road, 1], [WAYS.ride, 0.8], [WAYS.path, 0.5]]) {
+    for (const [w, b] of [[WAYS.road, 1], [WAYS.ride, 0.8], [WAYS.path, 0.5], ...CUTS.map((c) => [c, 0.45])]) {
       st(w.line, w.w * 1.5, `rgba(112,94,68,${0.5 * b})`);
       st(w.line, w.w * 0.75, `rgba(150,128,96,${0.75 * b})`);
       churn(w.line, w.w * 0.8, 0.3 * b);

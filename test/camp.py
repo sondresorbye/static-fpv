@@ -58,12 +58,19 @@ fly.kroner=(S)=>{const q=G.q.p,r=S.r,ph=SK.ph||0;if(SK.none)return bot([q[0],0,q
  if(r.sit&&r.n===2)return d>(k?11:26)?along(r.way.line,k?(d<95?7.6:15):SK.v-9,2.4):thread(v.x,v.y+.8,v.z,{v:k?7.6:14,agl:1.4,dive:20});
  if(r.sit)return along(r.way.line,SK.v-6,2.6);
  if(SK.over)return d<40?thread(v.x+X*r.sp*d/25+e*.55,v.y+.7,v.z+Z*r.sp*d/25+e*.4,{v:SK.v+2,agl:1.6,dive:30}):thread(v.x,v.y+3,v.z,{v:SK.v,agl:4,dive:20});
+ // the first one leaves the road in the same places: stay on it, stop short of where he comes out, and take him there
+ if(k&&S.beat.id==='road'){const u=r.cuts.find(c=>r.at<c.to+12);if(u){const R=G.world.ways.road.line,e=Math.hypot(u.b[0]-q[0],u.b[1]-q[2]);
+  if(r.at>u.to-9&&d<30){const t=Math.min(1.4,d/Math.max(6,G.q.speed));return thread(v.x+X*r.sp*t*.9+window.er(),v.y+.75,v.z+Z*r.sp*t*.9+window.er(1),{v:SK.v,agl:1.4,dive:18})}
+  if(r.at>u.from)return e<19?bot([u.b[0],0,u.b[1]],{hold:40,agl:3.2,dive:.01}):along(R,Math.min(SK.v,2+e*.33),2.8,3);
+  return along(R,d>30?SK.v+1:r.sp+(d-20)*.3,2.4,3)}}
  // the moment: right after he has moved over
  const go=k?(r.wade()||r.toT>0&&r.toT<1.15)||r.brake>0||window.sk1===G.sent:true;
  if(d<(k?13:16)&&go&&G.flown>(SK.react||0)){window.sk1=G.sent;const cs=Math.max(4,G.q.speed-r.sp),t=Math.min(1.2,d/cs),sv=k?(r.sideV||0)*Math.min(t,.35):0;
   return thread(v.x+X*r.sp*t*.9+Math.cos(v.yaw)*sv+e*.5,v.y+.75,v.z+Z*r.sp*t*.9-Math.sin(v.yaw)*sv+e*.4,{v:SK.v+4,agl:1.2,dive:16})}
  if(d>16)window.sk1=0;
- return along(r.way.line,d>30?SK.v+1:d>13?r.sp+4:r.sp+.5,2.1,3)};
+ // who does not know goes where he went, and on the road when he sees him there
+ return along(r.cuts&&!r.cuts.some(c=>r.at>c.from&&r.at<c.to)?G.world.ways.road.line:r.way.line,d>30?SK.v+1:d>13?r.sp+4:r.sp+.5,2.1,3)};
+window.er=(i)=>SK.miss*.55*Math.sin(G.sent*2.3+G.story.t*.9+(SK.ph||0)+(i?1.3:0));
 window.GP=()=>G.story.def.gaps;
 window.go1=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S);if(SK.react){const t=S.t,p=SK.ph||0,w=(a,b)=>(SK.shake||.08)*(Math.sin(t*a+p*3)+Math.sin(t*b+p*5));P.axes[0]+=w(2.1,5.3);P.axes[1]+=w(1.7,4.1);P.axes[3]+=w(1.3,3.7)}}else P.axes=[0,0,-.2,0,0,0,0,0];step()};
 // puts the drone at p (height over the ground) looking towards t, for pictures of a certain moment

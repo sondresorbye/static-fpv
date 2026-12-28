@@ -15,9 +15,37 @@ export const WAYS = {
   ride: { w: 3.4, pts: [[-676, 772], [-690, 728], [-728, 696], [-742, 654], [-714, 620], [-684, 588], [-694, 550], [-732, 522], [-734, 486], [-706, 458], [-702, 428], [-716, 396], [-746, 366], [-742, 330], [-706, 306], [-694, 270], [-704, 232], [-706, 200]] },
 };
 for (const k in WAYS) WAYS[k].line = line(WAYS[k].pts);
+// Where the first rider leaves the forest road: out between the trunks, around, and back on the road farther up. The road is the shorter
+// way each time. from, to: the numbers of the points on the line of the road. DASH is the whole way he rides, cuts: where on it, in metres.
+const OFF = [
+  { from: 47, to: 68, pts: [[-826, 645], [-845, 631], [-852, 608]] },
+  { from: 94, to: 111, pts: [[-769, 527], [-752, 508], [-751, 484]] },
+  { from: 139, to: 158, pts: [[-846, 400], [-857, 380], [-848, 357]] },
+];
+export const CUTS = OFF.map((o) => {
+  const l = WAYS.road.line;
+  return { w: 1.5, line: line([l[o.from], ...o.pts, l[o.to]]) };
+});
+export const DASH = (() => {
+  const l = WAYS.road.line,
+    pts = [],
+    cuts = [];
+  let i = 0;
+  OFF.forEach((o, k) => {
+    for (; i <= o.from; i++) pts.push(l[i]);
+    cuts.push({ i: pts.length - 1, a: l[o.from], b: l[o.to] });
+    pts.push(...CUTS[k].line.slice(1, -1));
+    cuts[k].j = pts.length;
+    i = o.to;
+  });
+  for (; i < l.length; i++) pts.push(l[i]);
+  const at = [0];
+  for (let n = 1; n < pts.length; n++) at.push(at[n - 1] + Math.hypot(pts[n][0] - pts[n - 1][0], pts[n][1] - pts[n - 1][1]));
+  return { w: WAYS.road.w, pts, line: pts, cuts: cuts.map((c) => ({ from: at[c.i], to: at[c.j], a: c.a, b: c.b })) };
+})();
 export const BROOK = line([[-772, 456], [-738, 434], [-702, 428], [-668, 418], [-638, 404], [-614, 378], [-598, 344], [-588, 304], [-584, 262]], 4);
 const DEEP = 1.3,
-  X0 = -870,
+  X0 = -885,
   X1 = -530,
   Z0 = 205,
   Z1 = 785;
@@ -46,6 +74,7 @@ const SIGHT = [
 export function wayClear(x, z, room = 0) {
   if (x < X0 || x > X1 || z < Z0 || z > Z1) return false;
   for (const k in WAYS) if (near(WAYS[k].line, x, z)[0] < WAYS[k].w + room) return true;
+  for (const c of CUTS) if (near(c.line, x, z)[0] < c.w + Math.min(room, 1)) return true;
   for (const l of SIGHT) if (near(l, x, z)[0] < 1.9 + room) return true;
   return near(BROOK, x, z)[0] < 2.2 + room;
 }

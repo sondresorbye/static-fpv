@@ -264,6 +264,8 @@ add('odell', 'Under the Canopy. She sees the wood from above, and the riders onl
   ['uc.three', "Three of them. They've been behind us since before the fog.", 'she has thought about it all morning, and does not like it'],
   ['uc.draw', 'No. They draw.', 'three words. Worse than shooting', { ctx: 'Hollis asks if they shoot.' }],
   ['uc.back', 'He looks over his shoulder before he turns. Wait for it.', 'she has seen the pattern, passes it on'],
+  ['uc.off', "He's off the road! In between the trunks.", 'surprised, quick'],
+  ['uc.on', "Back on the road, farther up. He goes around. You don't have to.", 'works it out while she says it'],
   ['uc.edge1', 'Two hundred meters to the edge.', 'reads off a number, a little faster than usual'],
   ['uc.edge2', "Two hundred meters left. It's getting lighter.", 'tight'],
   ['uc.edge3', 'Two hundred meters. This is the last of the wood.', 'tight, almost sharp'],
