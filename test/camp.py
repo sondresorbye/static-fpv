@@ -37,6 +37,50 @@ fly.daggry=(S)=>{if(SK.none)return bot([G.q.p[0],0,440],{hold:200,agl:14,dive:0}
  if(b==='krateret'&&S.nest&&S.nest.alive){if(window.wk!==G.sent){window.wk=G.sent;window.way=SK.direct?[]:[[-60,430],[-112,372]]}const w=way[0];if(w){if(Math.hypot(w[0]-q[0],w[1]-q[2])<15)way.shift();return bot([w[0],0,w[1]],{v:19,agl:6,dive:0})}return hit(S.nest,o)}
  if(b==='lettingen'){const l=V.filter(v=>/tank|ifv/.test(v.type));const U=G.ops.support;if(U.stock.arty&&!SK.over){window.k3=(window.k3||0)+1;G.input.keys.Digit3=k3%90>10&&k3%90<60;if(k3%90===11)G.input.edge.Digit3=1}else G.input.keys.Digit3=false;return S.cease?idle():l.length?hit(near(l),{...o,dive:40}):idle()}
  const h=V.filter(v=>v.v>0||v.type==='ifv'||v.type==='tank'),l=h.length?h:E;return l.length?hit(near(l),o):idle()};
+
+// Indoors: through a line of points in the frame of the house, with sticks only. Slows down before a corner.
+window.cl=(v,a,b)=>v<a?a:v>b?b:v;window.tq=window.tm=window.gx=window.pk=window.pn=window.rk=window.rt=window.rr0=null;window.wob=0;window.ro=0;
+window.thread=(pts,o={})=>{const S=G.story,h=S.h,q=G.q,key=G.sent+S.beat.id+S.ph+(o.key||'');if(window.tk!==key){window.tk=key;window.ti=0;window.vi=0}
+ const l=q.p,W=pts.map(p=>h.w(...p));const D=(w)=>Math.hypot(w[0]-l[0],w[1]-l[1],w[2]-l[2]);
+ while(ti<W.length-1&&D(W[ti])<(pts[ti][3]||1.1))ti++;
+ let w=W[ti];const e=SK.miss?SK.miss*.28*Math.sin((window.wob||0)+G.sent*2.3+ti*1.7):0;w=[w[0]+e,w[1]+e*.4,w[2]+e*.5];
+ const d=D(w)||.01,last=ti===W.length-1,a=ti?W[ti-1]:l,n=W[ti+1];let v=pts[ti][4]||o.v||7;
+ if(n&&!o.fast){const c=((w[0]-l[0])*(n[0]-w[0])+(w[2]-l[2])*(n[2]-w[2]))/(Math.hypot(w[0]-l[0],w[2]-l[2])*Math.hypot(n[0]-w[0],n[2]-w[2])+.01);v=Math.min(v,Math.sqrt(12+5*Math.max(0,d-1))*(c<.6?.75:1.6))}
+ if(o.stay&&last)v=Math.min(v,d*.7);
+ // back onto the line between the two points, so that it does not cut the corner
+ let ux=(w[0]-l[0])/d,uy=(w[1]-l[1])/d,uz=(w[2]-l[2])/d;
+ const f=q.rotate(0,0,-1,[]),hd=Math.atan2(f[0],-f[2]),F=[Math.sin(hd),-Math.cos(hd)],R=[Math.cos(hd),Math.sin(hd)];
+ const look=o.look?h.w(...o.look):w,wa=Math.atan2(look[0]-l[0],-(look[2]-l[2]));let y=Math.atan2(Math.sin(wa-hd),Math.cos(wa-hd));if(Math.hypot(look[0]-l[0],look[2]-l[2])<.6)y=0;
+ const vf=q.v[0]*F[0]+q.v[2]*F[1],vs=q.v[0]*R[0]+q.v[2]*R[1],df=(ux*F[0]+uz*F[1])*v,ds=(ux*R[0]+uz*R[1])*v;
+ const tl=q.rotate(0,1,0,[])[1],vy=cl(uy*v,-5,5);vi=cl(vi+(vy-q.v[1])*.0012,-.2,.25);
+ P.axes=[cl((ds-vs)*.13,-.7,.7),cl((df-vf)*.12+df*.012,-.8,.8),(!q.armed&&!q.dead&&!G.link.failsafe?0:cl(q.hover/Math.max(.5,tl)+(vy-q.v[1])*.07+vi,0,1))*2-1,cl(y*1.5,-.9,.9),0,0,0,0]};
+// a place in the world, in the frame of the house
+window.inh=(m)=>{const h=G.story.h,x=m.x-h.x,z=m.z-h.z;return [x*h.c-z*h.s,m.y-h.y,x*h.s+z*h.c]};
+fly.blokk=(S)=>{const h=S.h,q=G.q,L=inh({x:q.p[0],y:q.p[1],z:q.p[2]}),A=S.foes.filter(a=>a.alive&&!a.yard),E=A.map(a=>a.m),ph=S.ph,v=SK.v>21?8:SK.v>18?6.5:5.5;
+ const wait=()=>thread([[cl(L[0],-26,26),Math.max(L[1],9),L[2]>20?30:L[2]<-20?-34:L[2]]],{stay:1,key:'w'});
+ // straight: from where it starts, at full speed, straight at whoever is nearest. Walls or not
+ if(SK.straight){const T=(E.length?E:S.tank&&S.tank.alive?[S.tank]:[]).sort((a,b)=>Math.hypot(a.x-q.p[0],a.y-q.p[1],a.z-q.p[2])-Math.hypot(b.x-q.p[0],b.y-q.p[1],b.z-q.p[2]))[0],p=T?inh(T):[0,5,0];return thread([[p[0],p[1]+1.1,p[2]]],{v:20,fast:1,key:'s'})}
+ // naive: does not know what is coming. Looks around first, longer the first time in a new part, and takes whoever is nearest
+ if(window.pk!==ph+S.tries+S.id){pk=ph+S.tries+S.id;pn=G.sent}
+ const k0=G.sent+ph+(E.length?1:0);if(window.rk!==k0){rk=k0;rt=S.t;rr0=(SK.react||0)*(.8+Math.random()*.5)+(SK.naive&&pn===G.sent?1.5+Math.random()*2.5:0);wob=Math.random()*6.28}
+ if(SK.none||!E.length&&!/third|wall|cross|gun/.test(ph)&&!(ph==='stairs'&&!S.m.cut)||S.t-rt<rr0)return wait();
+ if(window.tq!==G.sent+ph||!window.tm||!tm.alive){tq=G.sent+ph;const d=(a)=>{const p=inh(a);return Math.hypot(p[0]-L[0],(p[1]-L[1])*1.5,p[2]-L[2])},
+   rank={door:(a)=>a.yard?999:a.look===10?99:a.box?(inh(a.m)[0]<9?-1:1):a.at?0:2,stairs:(a)=>-a.m.y,open:(a)=>a.f===2?0:1,gun:(a)=>a.lag===1.5?0:1}[ph];
+   tm=(rank&&!SK.naive?(A.slice().sort((a,b)=>rank(a)-rank(b)||d(a.m)-d(b.m))[0]||{}).m:E.sort((a,b)=>d(a)-d(b))[0])||null}
+ const t=tm?inh(tm):[0,0,0],T=[t[0],t[1]+1.1,t[2]],f=Math.round(t[1]/3.6),y=f*3.6;
+ if(ph==='door'){if(t[0]>-4&&t[2]>2)return thread([[1.9,12.5,13,2.5,9],[1.9,12.5,8.5],T],{v});return thread([[-6.6,12.6,13,2.2,9],[-6.6,12.6,8.4],[-6.6,12.3,2.6],...(t[2]<-1.5?[]:[[-6.7,12.2,.3]]),T],{v})}
+ // over the roof, when the part before ended on the wrong side of the house
+ if(ph==='stairs'&&(L[2]>8||window.ro===G.sent)&&L[2]>-13){ro=G.sent;return thread([[L[0],21,Math.max(L[2],10),3],[0,21,0,4],[0,16,-15,2]],{v:12,fast:1,key:'r'})}
+ if(ph==='stairs'){if(!S.m.cut&&(!SK.naive||G.sent-pn>1)&&!SK.over)return thread([[0,3.5,-15,2.5,9],[0,3.45,-9.4,.8],[0,1.9,-6.9]],{v,key:'c'});const g=cl(Math.round((t[1]-.6)/3.6),0,3),Y=g*3.6+3.45;return thread([[0,Y,-15,2.5,9],[0,Y,-8.6],T],{v,key:g})}
+ if(ph==='third'){if(SK.over)return thread([[6.6,8.95,13,2.2,9],[6.6,8.95,8.4],T],{v});const seen=S.log.some(l=>l[2]==='found'&&S.t-l[0]<90),X=seen||!SK.naive||S.t-rt>rr0+5?8.7:-8.7;return thread([[X+1.5*Math.sin(S.t*2),9.2,SK.naive?18:15]],{v:9,stay:1,key:X,look:[X,8.8,5]})}
+ if(ph==='gun'){const east=!SK.naive&&window.gx===G.sent||L[0]>30;if(east){gx=G.sent;return thread([[29,5.3,0,2,9],[21.8,5.3,0],T],{v})}
+  // who knows it goes for the gun itself, through the room beside it. Who does not goes for the nearest man
+  if(!SK.naive||G.sent-pn>1)return thread([[15.2,5.35,13.5,2.2,9],[15.2,5.35,8.4],[15.2,5.2,2],[15.4,4.7,.1]],{v,key:'g'});
+  return thread(t[2]>2?[[15.2,5.35,13.5,2.2,9],[15.2,5.35,8.4],T]:[[15.2,5.35,13.5,2.2,9],[15.2,5.35,8.4],[15.2,5.2,2],...(t[2]<-1.5?[[19.3,5.2,.2],[19.4,5.2,-2]]:[]),T],{v})}
+ if(ph==='wall')return thread([[3,8,31]],{stay:1,v:9,look:[3,6,8]});
+ if(ph==='open')return thread([[t[0],y+1.7,15,2.5,10],[t[0],y+1.4,8.5,1.6],T],{v:9,fast:1});
+ if(ph==='cross'){const k=S.tank;if(k&&k.alive){const p=inh(k);if(SK.over||SK.naive&&G.sent-pn<2)return thread([[p[0]-3,1.6,p[2]]],{v:14,fast:1});return thread([[p[0]-22,13,p[2]+9,5,14],[p[0]+2,13,p[2]+11,4,14],[p[0]+15,7,p[2]+5,3.5,11],[p[0]+13,2.4,p[2],2.5,8],[p[0]+2.4,1.5,p[2]]],{v:12,fast:1})}return E.length?thread([[T[0],T[1]+1,T[2]]],{v:11,fast:1}):wait()}
+ return wait()};
 window.go1=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S)}else P.axes=[0,0,-.2,0,0,0,0,0];step()};
 // puts the drone at p (height over the ground) looking towards t, for pictures of a certain moment
 window.stand=(p,t,o=-.62)=>{const w=G.world,q=G.q;if(q.dead||G.lost){G.lost=null;q.dead=false}G.obsOn=false;q.armed=true;q.p=[p[0],w.height(p[0],p[2])+p[1],p[2]];const y=Math.atan2(p[0]-t[0],p[2]-t[1]),a=Math.cos(y/2),b=Math.sin(y/2),c=Math.cos(o/2),d=Math.sin(o/2);q.q=[a*c,a*d,b*c,-b*d];q.v=[-Math.sin(y)*14,0,-Math.cos(y)*14];G.link.v=G.link.c=.95;G.vidHit=0;G.ops.cut.stop();G.camera(.01);G.world.update(.02,G.cam.position)};
@@ -46,11 +90,13 @@ window.info=()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G
 // beats with start and length, and the longest stretch without an event
 window.table=()=>{const S=window.lastS,L=S.log,o=[],B=[];for(const e of L)if(e[2].startsWith('beat '))B.push([e[0],e[2].slice(5),0,0]);B.forEach((b,i)=>{const e=i+1<B.length?B[i+1][0]:S.t;b[2]=e-b[0];let p=b[0],m=0,w=0;for(const x of L)if(x[0]>=b[0]&&x[0]<=e){if(x[0]-p>m){m=x[0]-p;w=p}p=x[0]}if(e-p>m){m=e-p;w=p}b[3]=m;b[4]=w});return B.map(b=>[b[1],+b[0].toFixed(1),+b[2].toFixed(1),+b[3].toFixed(1),+(b[4]||0).toFixed(1)])};
 0"""
-SKILL={'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}",'none':"SK={v:17,miss:0,slow:0,none:1}"}
+SKILL={'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}",'A':"SK={v:20,miss:1.9,slow:0,react:1.9,naive:1}",'B':"SK={v:20,miss:1.9,slow:0,react:.8}",'none':"SK={v:17,miss:0,slow:0,none:1}",'straight':"SK={v:20,miss:0,slow:0,naive:1,straight:1}"}
+# the fastest pilot is too fast for doors
+for_=lambda m,k:'B' if m=='blokk' and k=='good' else k
 def boot(p,w=1280,h=720):
     b,g=page(p,w,h,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);return b,g
 def snap(g,n): g.evaluate("G.draw(.06);G.draw(.06);ui.ht=0;ui.tick(.3)");g.screenshot(path=OUT+n+'.png');print('   bilde',n,g.evaluate("[+(G.story?G.story.t:0).toFixed(1),G.story&&G.story.beat.id].join(' ')+' '+info()"),flush=True)
-def start(g,m,sk='good',beat=None): g.evaluate(f"{SKILL[sk]};G.set.danger={os.environ.get('DANGER','1')};G.camp.mem.d.at=null;G.start('{m}');lastS=G.story;0")
+def start(g,m,sk='good',beat=None): g.evaluate(f"{SKILL[for_(m,sk)]};G.set.danger={os.environ.get('DANGER','1')};G.camp.mem.d.at=null;G.start('{m}');lastS=G.story;0")
 def run(g,m,sk,say=False):
     t0=time.time();start(g,m,sk);r=g.evaluate("till(null,%s)"%os.environ.get("SEC","900"));s=g.evaluate("({t:+G.story.t.toFixed(1),state:G.state,sent:G.sent,left:G.left,m:G.story.m,men:G.men,own:G.ownLost,back:G.story.log.filter(l=>l[2]==='fall back').length,breach:G.story.log.filter(l=>l[2]==='breach').length,retry:G.story.log.filter(l=>l[2]==='retry').length,lost:G.story.log.filter(l=>l[2].startsWith('lost')).map(l=>l[2].slice(5).split(" ")[0]).join(' ')})")
     print(m,sk,r,json.dumps(s,ensure_ascii=False),'ekte tid',round(time.time()-t0))
@@ -59,14 +105,15 @@ def run(g,m,sk,say=False):
         for l in g.evaluate("lastS.log.filter(l=>!/^(blast|nearmiss|radio|hurt|dodged)$/.test(l[2])).slice(0,150)"): print('   %6.1f %-9s %s'%tuple(l))
     return s
 # name, how far to fly first (a condition on the story S, with q = the drone's place), at most so many seconds
-MOMENTS={'tur':[('01start','S.t>1.3',9),('02jakt','S.t>4.2',9),('03stolpe','S.log.some(l=>l[2]==="snap")',20),('04lave_inn','q[0]>118',25),('05lave','q[0]>146',9),('06tunet','S.beat.id=="tunet"&&q[0]>174',9),('07treff','S.G.lost&&S.G.obsOn&&S.G.lost.t>.5',12),
+MOMENTS={'blokk':[('01out','fourth','S.t>2.6',9),('02stairs','stairs','S.t>3',20),('03third','third','S.log.some(l=>l[2]=="found")',60),('04gun','gun','S.t>7',20),('05fall','wall','S.log.some(l=>l[2]=="wall"&&S.t-l[0]>.9)',50),('06open','open','S.t>5',20),('07cross','cross','S.t>9',30),('08end',None,'S.beat.id=="cellar"&&S.view&&S.view.t>3',120)],
+ 'tur':[('01start','S.t>1.3',9),('02jakt','S.t>4.2',9),('03stolpe','S.log.some(l=>l[2]==="snap")',20),('04lave_inn','q[0]>118',25),('05lave','q[0]>146',9),('06tunet','S.beat.id=="tunet"&&q[0]>174',9),('07treff','S.G.lost&&S.G.obsOn&&S.G.lost.t>.5',12),
  ('08veien','S.beat.id=="veien"&&S.G.flown>1.4',40),('09naer','S.beat.id=="veien"&&S.l.some(l=>l.v.alive&&D2(l.v,q)<30)',30),('10snur','S.l.some(l=>l.turned&&l.v.alive&&l.d.at>22)&&!S.G.q.dead',30),('11jakt','S.l.some(l=>l.turned&&l.v.alive&&D2(l.v,q)<26)&&!S.G.q.dead',30),('12kvern','S.beat.id=="kvern"&&S.G.flown>3.2',40),('13topp','S.beat.id=="kvern"&&q[1]>1.5&&q[2]<800',30),('14tank','S.beat.id=="kvern"&&D2({x:100,z:742},q)<24',40),
  ('15brann','S.beat.id=="brannen"&&S.view&&S.view.t>.75',40),('16brann2','S.view&&S.view.t>2.6',9),('17taarn','S.k.tower.a>.7',12),('18vann','S.log.some(l=>l[2]=="tower")&&S.view.t>7',12),('19tall','S.beat.id=="tallet"&&S.view&&S.view.t>7',30)],
  'daggry':[(n,None if n[:2]!='01' else 'lytteposten',f,t,*s) for n,f,t,*s in [('01start','S.t>.9',9),('02graven','S.t>2.6',9,'[4,3.4,447],[-6,380],-.5'),('03bluss','S.sky.lit>.6',14,'[-2,5,376],[-10,330],-.35'),('04speider','S.t>8.5',30,'[-15,3.4,374],[-24,346],-.42')]]+[
  ('05loper','lytteposten','S.sq.q.lo.a.q.length>0&&S.sq.q.lo.a.m.z>403',80,'[-7,3.2,391],[2,440],-.4'),('06lykter','royken','S.lamps.some(v=>v.alive&&v.z>303)',20,'[28,5,386],[30,300],-.42'),('07naer','royken','S.lamps.some(v=>v.alive&&D2(v,q)<24)&&!S.G.q.dead',20),('08storm','royken','S.foes.filter(a=>a.alive&&!a.on&&a.m.z>338).length>2',70,'[24,5,392],[14,350],-.42'),
  ('09krater','krateret','S.t>9&&S.muz>.6',30,'[-32,4,413],[-66,370],-.45'),('10reiret','krateret','S.t>13&&S.muz>.6',30,'[-102,5,330],[-84,352],-.55'),('11stille','stille','S.t>14',30,'[14,3.2,446],[24,400],-.35'),('12lysner','lettingen','S.sky.now.d<.013',30,'[20,8,440],[14,280],-.3'),('13linja','lettingen','S.t>10.5',30,'[20,7,380],[10,280],-.3'),('14stotet','lettingen','!S.cease&&S.t>24',60,'[2,6,382],[20,300],-.4'),('15salve','lettingen','S.log.some(l=>l[2]=="salvo"&&S.t-l[0]>6.6)',60,'[22,9,440],[22,340],-.35'),('16siste','siste','S.last&&S.last.alive&&S.last.driver.at>50',60,'[30,3,424],[22,370],-.35'),('17naer','siste','S.last&&D2(S.last,q)<22&&!S.G.q.dead',30),('18morgen','opprop','S.t>15',60,'[0,4.5,411],[24,452],-.4'),('19opprop','opprop','S.log.some(l=>/Tully: Joss/.test(l[2]))',60,'[14,5.5,458],[30,390],-.3')]}
 if __name__=='__main__':
-    a=sys.argv[1:] or ['run'];ms=[m for m in a if m in('tur','daggry')] or ['tur','daggry'];sk=[s for s in a if s in SKILL] or ['good','mid','poor']
+    a=sys.argv[1:] or ['run'];ms=[m for m in a if m in('tur','daggry','blokk')] or ['tur','daggry','blokk'];sk=[s for s in a if s in SKILL] or ['good','mid','poor']
     with sync_playwright() as p:
         if 'run' in a:
             b,g=boot(p,640,360)
@@ -81,7 +128,7 @@ if __name__=='__main__':
                     # a beat after the name: starts from that checkpoint
                     n,bt,f,t,*st=x if x[1] is None or x[1].isalpha() else (x[0],None,*x[1:])
                     if only and n[:2] not in only and bt: continue
-                    if bt: g.evaluate(f"{SKILL[sk[0]]};G.camp.from={{id:'{m}',beat:'{bt}',m:{{line:1,lost:{{}},krater:1,krok:0,barn:1,fled:0}}}};G.start('{m}');lastS=G.story;window.wk=0;0")
+                    if bt: g.evaluate(f"{SKILL[for_(m,sk[0])]};G.camp.from={{id:'{m}',beat:'{bt}',m:{{line:1,lost:{{}},hurt:{{}},own:0,tank:0,krater:1,krok:0,barn:1,fled:0}}}};G.start('{m}');lastS=G.story;window.wk=0;0")
                     r=g.evaluate(f"till(S=>{{const q=S.G.q.p;return {f}}},{t})")
                     if r=='aldri': print('   ikke nådd:',n,g.evaluate("G.story&&G.story.beat.id+' '+G.story.t.toFixed(1)"));continue
                     if not only or n[:2] in only:
@@ -110,9 +157,19 @@ if __name__=='__main__':
                 if g.evaluate("G.state")!='fly':break
             ok('hele Daggry kan hoppes gjennom','opprop' in seen,seen)
             g.evaluate("till(null,90)");g.wait_for_timeout(300);g.screenshot(path=OUT+'side_slutt2.png');ok('ferdig',g.evaluate("G.state")=='end',g.evaluate("document.querySelector('#d-why').textContent+' neste: '+G.camp.after"))
-            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen til slutt',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,g.evaluate(W))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen til slutt',g.evaluate("document.querySelector('#camp .now b').textContent")=='Block 9' and g.evaluate(W)==w0,g.evaluate(W))
+            # Block 9: every part starts from its checkpoint in no time, can be lost there, and the map is the same when it is over
+            g.evaluate("G.start('blokk');0");seen=[]
+            for i in range(9):
+                g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"))
+                r=g.evaluate("(()=>{const S=G.story,b=S.beat.id,t=performance.now();S.retry();let n=0;while(S.again&&n<300){step();n++}return [b,S.beat.id,+(n/60+(performance.now()-t)/1000).toFixed(2)]})()")
+                if r[0]!='wall': ok('  '+r[0]+': tilbake på under to sekunder',r[0]==r[1] and r[2]<2,r)
+                g.evaluate("G.camp.skip();0")
+                if g.evaluate("G.story.beat.id")=='cellar' or seen[-1]=='cross':break
+            ok('hele Block 9 kan hoppes gjennom','cross' in seen,seen);g.evaluate("till(null,120)");g.wait_for_timeout(200);ok('ferdig',g.evaluate("G.state")=='end',g.evaluate("document.querySelector('#d-why').textContent+' | '+document.querySelector('#d-top').textContent"));g.screenshot(path=OUT+'side_slutt4.png')
+            g.click('#d-menu');g.wait_for_timeout(100);w9=g.evaluate(W);ok('kartet er som før etter Block 9',w9==w0,(w0,w9))
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
-            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry');b.close()
+            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,blokk');b.close()
         if 'menu' in a:
             for w,h in ((1440,780),(1280,745)):
                 b,g=page(p,w,h,init=MOCK);g.evaluate("ui.turn('missions');G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)

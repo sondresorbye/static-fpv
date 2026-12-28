@@ -16,6 +16,7 @@ import { Sky } from './story/sky.js';
 import { StorySound } from './story/sound.js';
 import { TUR } from './story/tur.js';
 import { DAGGRY } from './story/daggry.js';
+import { BLOCK9 } from './story/block9.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -398,6 +399,8 @@ export const story = (def) => ({
   cast: (rank) => (window.G.story ? window.G.story.cast(rank) : true),
   targets: (G) => G.story.targets(),
   check: (G) => (G.story.over ? 'win' : null),
+  // what can be lost now, see stake.js. A mission that answers this has stake(S)
+  stake: (G) => (def.stake && G.story && !G.story.over ? def.stake(G.story) : null),
   close(G) {
     if (!G.story) return;
     G.story.stage.strike();
@@ -408,14 +411,14 @@ export const story = (def) => ({
     G.story = null;
   },
 });
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), blokk: story(BLOCK9) };
 
 // the six, in order. id: the mission. soon: not made yet.
 export const LIST = [
   { id: 'tur', name: 'Last Light', line: 'A pickup coming home over the fields, and somebody behind it.', sky: 'Low sun', cap: 'Day 11, evening', intro: 'Evening, day eleven. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.' },
   { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.', sky: 'Fog', cap: 'Day 12, before sunrise', intro: 'Day twelve, half an hour before sunrise. Fog lies thick over the line, and the listening post has stopped answering.' },
   { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', soon: 1 },
-  { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', soon: 1 },
+  { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', sky: 'Low sun', cap: 'Day 13, morning', intro: 'Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor.' },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', soon: 1 },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
 ];
@@ -509,7 +512,8 @@ export class Campaign {
   open(i) {
     const m = LIST[i];
     if (m.id === 'front' || this.mem.d.open || !i) return true;
-    return !!this.mem.d.done[LIST[i - 1].id];
+    const p = LIST.slice(0, i).filter((l) => !l.soon).pop(); // the one before that is made
+    return !p || !!this.mem.d.done[p.id];
   }
   // the first one that is made, open and not finished. When all that exist are done: the front.
   get next() {
@@ -622,6 +626,6 @@ export class Campaign {
     }
   }
 }
-const STORIES_BEATS = { tur: TUR.beats.filter((b) => b.cp).map((b) => b.id), daggry: DAGGRY.beats.filter((b) => b.cp).map((b) => b.id) },
-  STORIES_NAMES = Object.fromEntries([TUR, DAGGRY].map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
+const STORIES_BEATS = { tur: TUR.beats.filter((b) => b.cp).map((b) => b.id), daggry: DAGGRY.beats.filter((b) => b.cp).map((b) => b.id), blokk: BLOCK9.beats.filter((b) => b.cp).map((b) => b.id) },
+  STORIES_NAMES = Object.fromEntries([TUR, DAGGRY, BLOCK9].map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
 export { store, T };
