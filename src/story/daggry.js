@@ -80,7 +80,7 @@ class Squad {
     m.trench = this.S.m.line !== 2 ? 1 : undefined;
     a.idle = (dt) => {
       // up on the step when he fires, down on the floor when he does not
-      if (m.trench) m.y += (S.stage.h(m.x, m.z) + (q.sup > 1.1 || q.state === 'hurt' ? 0 : 0.62) - m.y) * Math.min(1, dt * 6);
+      if (m.trench) m.y += (S.stage.h(m.x, m.z) + (q.sup > 1.1 || q.state === "hurt" ? 0 : 0.85) - m.y) * Math.min(1, dt * 6);
       if (q.state === 'hurt') {
         m.pose = m.s = 'hurt';
         return;

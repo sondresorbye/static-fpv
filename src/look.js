@@ -171,7 +171,7 @@ export function groundShader(m, u, summer) {
         '#include <map_fragment>',
         `
  vec2 P=vW.xz; vec3 V3=cameraPosition-vW; float vd=length(V3); V3/=vd;
- vec2 Q=P+.32*sin(vW.y*vec2(5.3,4.1)+P.yx*.7); // steep walls get structure too
+ vec3 Ng=normalize(cross(dFdx(vW),dFdy(vW))); vec2 Q=abs(Ng.y)<.74?vec2(abs(Ng.x)>abs(Ng.z)?P.y:P.x,vW.y*.9+P.x*.13):P; // steep walls are seen from the side, not from above
  vec4 t0=texture2D(uD,mat2(.8,.6,-.6,.8)*P*.0019+.37), t1=texture2D(uD,mat2(.96,-.28,.28,.96)*P*.0113), t2=texture2D(uD,mat2(.6,.8,-.8,.6)*Q*.067+.2), t3=texture2D(uD,mat2(.28,.96,-.96,.28)*Q*.43);
  // ragged edges: the painted map is looked up a little off
  vec2 wa=(t2.rb-.5)*2.6+(t3.rg-.5)*.7; vec2 uvw=vMapUv+vec2(wa.x,-wa.y)/2400.;
