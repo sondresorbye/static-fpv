@@ -6,6 +6,7 @@ import { TYPES } from '../units.js';
 import { WAYS, DASH, BROOK, near } from '../woodway.js';
 import { Driver, rr, R } from './stage.js';
 import { bags, boxes } from './sets.js';
+import { Watch } from './watch.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   EDGE = 45, // the ways go on for this many metres after the last trees
   E = new T.Euler(),
@@ -63,6 +64,15 @@ TYPES.moto = {
     h.at(0, 0.98, -0.66).cyl(0, 0, 0, 0.085, 0.42, '#6b6a4b', 8, 'x');
   },
 };
+// Glades with a machine gun and two rifles each. Together they see nearly everything over the crowns around the ways, and nothing that
+// is under them. Found by measuring, see test/canopy.py. HIGH: metres over the ground, the crowns end at 9 to 13.
+const POSTS = [[-714, 338], [-682, 618], [-746, 426], [-778, 610], [-674, 722], [-722, 290], [-546, 506], [-834, 650], [-570, 634], [-690, 402]].map((p) => {
+    // faces the nearest way
+    let b = [1e9];
+    for (const k in WAYS) for (const [x, z] of WAYS[k].line) b[0] > Math.hypot(x - p[0], z - p[1]) && (b = [Math.hypot(x - p[0], z - p[1]), x, z]);
+    return [...p, Math.atan2(b[1] - p[0], b[2] - p[1])];
+  }),
+  HIGH = 12;
 // how hard it is, from the setting for how well they shoot
 const level = (S) => ({ 0: 0.78, 0.5: 0.78, 2: 1.01 })[S.G.set.danger] ?? 1;
 // drives it: leans into the bends, rides two wheels in one track, jumps, hears the drone and does something about it
@@ -672,6 +682,7 @@ const WHY = {
   r2: ['You let the second rider get home.', 'Fly slowly while his engine is off. He hears you coming.'],
   hunter: ['The hunters took all your drones.', 'Keep your speed up, and stay low on the footpath.'],
   gap: ['You missed the gap.', 'Line up early, and go under the fallen tree. Not over it, not around it.'],
+  high: ['They shot your last drone down above the trees.', 'Stay under the crowns. The soldiers in the glades cannot see you down there.'],
   out: ['You ran out of drones.', 'Stay behind him until you have the shot.'],
 };
 // o: { at, cam: { on, offset, look } }, places as [x, y, z] or functions. until: when the camera is gone.
@@ -1084,6 +1095,16 @@ export const CANOPY = {
     S.wait = false;
     S.lostNow = 0;
     scenery(S);
+    S.watch = new Watch(S, POSTS, HIGH);
+    S.watch.seen = () => {
+      if (S.heights) return;
+      S.heights = 1;
+      // there is no time to let her finish what she was saying
+      S.G.ops.radio.clear();
+      S.talk = 0;
+      S.say('uc.high', { now: 1 });
+    };
+    S.warn = (W) => S.watch.warn(W);
   },
   // what is at stake: how much of the wood he has left, and for a moment your own drone
   stake(S) {
@@ -1104,7 +1125,16 @@ export const CANOPY = {
     S.fresh = false;
     const L = S.G.lost;
     if (S.stock && !S.G.q.dead && !L) (S.G.left = S.stock - 1), (S.stock = 0); // one of them is in the air
-    if (L) S.place(''); // the title does not lie over a picture from somewhere else
+    if (L && !L.seen) {
+      L.seen = true;
+      L.high = S.watch.took(L);
+      const V = S.G.ops.tv.V; // the card, see strike.js
+      if (L.high && V && V.L === L) V.sub = (L.why === 'shot' ? '' : 'HIT ') + 'ABOVE THE TREES';
+      if (L.high && S.heights === 1) (S.heights = 2), S.say('uc.crowns', { old: 5 });
+    }
+    if (S.failing) S.watch.quiet();
+    else S.watch.update(dt);
+    if (L || S.watch.over) S.place(''); // the title does not lie over a picture from somewhere else
     if (S.row && S.hunted && !S.failing) dive(S, S.row, dt);
     if (S.hunted && !S.G.q.dead) {
       const A = S.G.threats.air;
@@ -1120,7 +1150,8 @@ export const CANOPY = {
     // the last drone is gone, and it did not stop him
     if (S.live && !S.failing && S.G.left <= 0 && L && L.t > 1.1 && !(S.r && S.r.down)) {
       const r = S.r;
-      if (S.hunted && L.why === 'shot') fail(S, 'hunter', wreckCam(S, L));
+      if (L.high) fail(S, 'high', { at: { x: L.p[0], y: L.p[1], z: L.p[2] } });
+      else if (S.hunted && L.why === 'shot') fail(S, 'hunter', wreckCam(S, L));
       else fail(S, 'out', { at: r ? r.v : { x: L.p[0], y: L.p[1], z: L.p[2] } });
     }
     // leaves in the air, so that you can feel how fast you fly

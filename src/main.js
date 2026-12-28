@@ -930,6 +930,7 @@ class Game {
         if (this.link.jam > 6) W.push(['JAMMING', 1]);
         else if (this.link.c < 0.45) W.push(['WEAK SIGNAL', 1]);
         this.threats.warn(W);
+        if (this.story && this.story.warn) this.story.warn(W);
         if (this.m.ceiling) {
           if (this.high > 0.05) W.push([this.high > 2.5 ? 'AIR DEFENSE, GET DOWN' : 'TOO HIGH, GET DOWN', 1]);
           W.push(['ALTITUDE ' + Math.max(0, this.agl || 0).toFixed(0) + ' / ' + this.m.ceiling + ' m', 0]);
