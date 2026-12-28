@@ -1,5 +1,6 @@
 # How hard is a story, part by part? The scripted pilots of camp.py, each part N times from its checkpoint, to the next part or to MISSION FAILED.
-# python3 rate.py bro|blokk [A] [B] [n=12] [part ...]    DANGER=1. DRAG=1: the plain air resistance, to compare
+# SK.ph gives each of the N flights its own aim and timing.
+# python3 rate.py bro|blokk|kroner|tur|daggry [A] [B] [n=12] [part ...]    DANGER=1. DRAG=1: the plain air resistance, to compare
 import simlib;simlib.nodraw()
 exec(open('camp.py').read().split("if __name__=='__main__'")[0])
 from collections import Counter
@@ -15,7 +16,7 @@ def opened(p):
 if __name__=='__main__':
     b,g=opened(simlib.Sim());ps=pt or g.evaluate(f"(()=>{{G.start('{m}');const r=G.story.def.beats.filter(b=>b.cp&&!b.still).map(b=>b.id);G.toMenu();return r}})()");f=g.evaluate(f"(()=>{{G.start('{m}');const r=G.story.def.beats[0].id;G.toMenu();return r}})()");g.close()
     for k in sk:
-        def work(g,j): g.evaluate(f"{skill(m,k)};window.first='{f}';simSeed({j[1]*7+1});0");return j[0],g.evaluate(RUN,[m,j[0],j[1]])
+        def work(g,j): g.evaluate(f"{skill(m,k)};window.first='{f}';simSeed({j[1]*7+1});if({j[1]})SK.ph={j[1]*6.2832/N:.3f};0");return j[0],g.evaluate(RUN,[m,j[0],j[1]])
         R=simlib.pool(opened,work,[(x,i) for x in ps for i in range(N)])
         for x in ps:
             r=[q for y,q in R if y==x];o=[q for q in r if q['ok']];W=Counter(d for q in r for d in q['D'])
