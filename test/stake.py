@@ -53,12 +53,13 @@ if __name__=='__main__':
         if os.environ.get('SET'):g.evaluate(os.environ['SET']+';0')
         if os.environ.get('TRIES'):
             # how often each part of The Front Line is flown before it is done, going on from the checkpoint
-            for i in range(RUNS):g.evaluate("G.set.mode='angle';WHO='"+KIND[0]+"';0");print('tries',KIND[0],g.evaluate(TRIES),flush=True);[print('   ',x) for x in g.evaluate('LOG.splice(0)')];g.evaluate("G.toMenu();0")
+            for i in range(RUNS):g.evaluate("MISSIONS.front.another();G.set.mode='angle';WHO='"+KIND[0]+"';0");print('tries',KIND[0],g.evaluate(TRIES),flush=True);[print('   ',x) for x in g.evaluate('LOG.splice(0)')];g.evaluate("G.toMenu();0")
             b.close();sys.exit()
         for k in KIND:
             for m in M:
                 R=[]
                 for i in range(RUNS):
+                    if m=='front':g.evaluate('MISSIONS.front.another();0')
                     if k=='idle':g.evaluate("window.po=window.po||G.input.poll;0");g.evaluate(f"idle('{m}',660)");r=g.evaluate("sheet()");g.evaluate("G.input.poll=po;0")
                     else:
                         g.evaluate(f"WHO='{k}';G.set.mode='{m}'==='ruins'?mode0:'angle';0");g.evaluate(f"whole('{m}','','high',{780 if m=='front' else 600})");r=g.evaluate("sheet()")

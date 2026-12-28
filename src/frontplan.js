@@ -16,7 +16,7 @@ export const LEVELS = [
   // adv: the balance without help. pool: our reserves. cap: most enemies at once. air: how many shoot at the drone at once.
   // time: factor on the time limits. back: seconds before the enemy fills a gap. stock: drones to start with.
   { name: 'Calm', adv: -0.24, pool: 80, cap: 36, air: 3, time: 1.3, back: 32, stock: { strike: 9, seven: 3, bomber: 1 }, hit: 0.5, wave: 0 },
-  { name: 'Normal', adv: -0.38, pool: 62, cap: 42, air: 5, time: 1, back: 24, stock: { strike: 5, seven: 2, bomber: 1 }, hit: 0.7, wave: 0.35 },
+  { name: 'Normal', adv: -0.38, pool: 62, cap: 42, air: 5, time: 1, back: 24, stock: { strike: 6, seven: 2, bomber: 1 }, hit: 0.7, wave: 0.35 },
   { name: 'Hard', adv: -0.52, pool: 50, cap: 48, air: 7, time: 0.85, back: 18, stock: { strike: 4, seven: 2, bomber: 1 }, hit: 0.9, wave: 0.7 },
 ];
 export const LENGTH = 600;
@@ -372,6 +372,7 @@ export class Director {
     if (s === null) return;
     r.over = true;
     r.won = s;
+    if (r.id0 && s) this.freed = this.act; // the squad that was pinned is free, for the rest of this part
     this.note((s ? 'OK ' : 'LOST ') + r.type + ' ' + LANES[r.l].id + ' ' + Math.round(r.t) + ' s');
     if (!r.told) return;
     this.tally[s ? 'ok' : 'no']++;
@@ -508,9 +509,8 @@ export class Director {
       const s = A.filter((q) => q.alive && q.order === 'attack').sort((a, b) => b.cz - a.cz)[0];
       return s ? [this.mark(s.cx, s.cz, undefined, 'Attack on ' + place(r.l, r.d).the, { r: 16 })] : [];
     };
-    const need = r.needs && this.req.find((q) => q.id0 === r.needs);
     // Where our people are free to fight, or the men from the carrier are, they stop it without help when it gets close
-    const free = () => (need && need.won) || (r.l === 1 && F.garr);
+    const free = () => (r.needs && this.freed === this.act) || (r.l === 1 && F.garr);
     r.run = () => {
       const on = A.filter((s) => s.fierce && s.alive > 1);
       if (free() && !r.free) for (const s of on) if (s.stage === 'fight' || s.stage === 'assault') (s.fierce = false), (s.broken = 3), (r.free = true), F.barrage(1, s.cx, s.cz, 2, 9, 0.5);
@@ -606,7 +606,7 @@ export class Director {
       else path.push([roadX(-50) + (X - roadX(-50)) * 0.35, -34], [X, 30], [X + this.rr(-14, 14), 110], [X, stop]);
     }
     r.what = tank ? 'tank' : 'ifv';
-    const g = F.car(r.what, roadX(zs - 6), zs - 6, 0, 0, { path, speed: tank ? 7.5 : 8.5, l: r.l });
+    const g = F.car(r.what, roadX(zs - 6), zs - 6, 0, 0, { path, speed: tank ? 7.5 : r.load ? 6 : 8.5, l: r.l });
     r.g = g;
     r.wait = 3;
     r.T = 400;
@@ -1173,6 +1173,9 @@ export const FRONT = {
   },
   voice: { by: 'hollis' },
   // drones come with the checkpoint in every breather
+  another() {
+    P = null; // a new battle next time, for the tests
+  },
   due(G) {
     const d = G.front;
     return !!(ACTS[d.act] && ACTS[d.act].rest && d.done !== d.act);
