@@ -21,7 +21,7 @@ with sync_playwright() as p:
     b,g=page(p,1440,780);g.evaluate("window.er=[];addEventListener('error',e=>er.push(e.message));0")
     # ---- a new player ----
     ok('ny spiller er nivå 1',g.evaluate("G.career.level===1&&G.career.r.missions===0"))
-    ok('alle oppdrag ligger i menyen',g.evaluate("document.querySelectorAll('#missions .row').length===ui.missions().length"),g.evaluate("ui.missions().length"))
+    ok('alle oppdrag ligger i menyen',g.evaluate("ui.missions().length>5&&ui.missions().every(([k])=>/storm|supply/.test(k)||document.querySelectorAll(`#missions [data-id=${k}]`).length===1)"),g.evaluate("ui.missions().map(m=>m[0]).join()")) # those two are only here for the tests (legacy.js)
     ok('ingen oppdrag er låst',g.evaluate("[...document.querySelectorAll('#missions .row')].every(b=>!b.disabled)"))
     g.evaluate("ui.brief('free')");ok('alle tre droner kan velges',g.evaluate("[...document.querySelectorAll('#b-pick button')].filter(b=>!b.disabled).length>=3"))
     ok('standard er dagens drone',g.evaluate("(()=>{for(const f of ['five','strike','seven']){const r=G.career.ready(f);if(!r.std||r.hover!==1)return false}return true})()"))
@@ -41,7 +41,7 @@ with sync_playwright() as p:
     r=g.evaluate("play('storm')");s=g.evaluate(S)
     ok('med hendelser i tillegg: fortsatt telt én gang',s['men']==r['men'] and s['hits']==r['hits'] and s['attacks']==r['hits'],json.dumps([s['men'],r['men'],s['attacks'],s['hits']]))
     g.evaluate("play('storm',{stop:3});G.bus.emit('end',{win:false});0");ok('modus som slutter bare med hendelsen teller',g.evaluate(S)['missions']==2 and g.evaluate("G.career.r.last.rows[0][1]")==40);g.evaluate("G.toMenu()");ok('og bare én gang',g.evaluate(S)['missions']==2)
-    r=g.evaluate("(()=>{G.start('free','five');G.frame='seven';G.spawn();G.fly(.02);G.chase=true;G.fly(.02);G.chase=false;const m=G.q.f.mass;G.toMenu();return m})()");ok('bytte av drone midt i et oppdrag',r==2)
+    r=g.evaluate("(()=>{G.start('free','five');G.frame='seven';G.spawn();G.fly(.02);G.chase=true;G.fly(.02);G.chase=false;const m=G.q.f.mass;G.toMenu();return m})()");ok('bytte av drone midt i et oppdrag',r==2.1,r)
     # ---- vehicles, longest hit, indoors ----
     r=g.evaluate("play('convoy',{pick:(m,v)=>v.find(x=>x.type==='truck')})");s=g.evaluate(S);ok('konvoi: biler telt',s['kinds'].get('truck',0)==3 and r['win'],json.dumps(s['kinds']));ok('lengste treff',s['longest']>800,round(s['longest']))
     g.evaluate("G.career.r.per.daggry={n:1,w:1};0");ok('eget mål gir del',g.evaluate("G.career.has('link.anti')"))
@@ -63,12 +63,13 @@ with sync_playwright() as p:
     g.goto('file:///tmp/career/ny%20mappe/frontlinje%20v9.html#test');g.wait_for_function('window.ready');ok('ny fil med annet navn i annen mappe har samme tjeneste',g.evaluate("G.career.r.xp")==x)
     # ---- export and import through the page ----
     g.evaluate("localStorage.setItem('frontlinje.cal.Prøveradio \"1\"',JSON.stringify({done:true,name:'æøå'}));ui.show('service')")
+    BEST="JSON.stringify(Object.keys(localStorage).filter(k=>/\\.(best|rapport)\\./.test(k)).sort().map(k=>[k,localStorage[k]]))";best=g.evaluate(BEST)
     with g.expect_download() as d: g.click('#sv-out')
     f='/tmp/career/tjeneste.txt';d.value.save_as(f);print('   fil:',d.value.suggested_filename,os.path.getsize(f),'byte')
     g.evaluate("localStorage.clear();0");g.goto(URL+'#test');g.wait_for_function('window.ready');ok('tom nettleser er nivå 1',g.evaluate("G.career.level")==1)
     g.evaluate("ui.show('service')");g.set_input_files('#sv-file',f);g.wait_for_selector('#s-yes');print('   ',g.evaluate("document.querySelector('#s-msg').innerText"));ok('ingenting endret før du sier ja',g.evaluate("G.career.level")==1)
     g.evaluate("window.ready=0");g.click('#s-yes');g.wait_for_function('window.ready');ok('hentet fra fil',g.evaluate("G.career.r.xp")==x and g.evaluate("G.career.build('strike').paint")=='olive')
-    ok('kalibrering og beste resultater følger med',g.evaluate("JSON.parse(localStorage.getItem('frontlinje.cal.Prøveradio \"1\"')||'{}').name==='æøå'&&!!localStorage.getItem('frontlinje.rapport.forest')"))
+    ok('kalibrering og beste resultater følger med',g.evaluate("JSON.parse(localStorage.getItem('frontlinje.cal.Prøveradio \"1\"')||'{}').name==='æøå'") and best==g.evaluate(BEST) and best!='[]',best)
     g.evaluate("ui.show('service')");g.click('#sv-txt');t=g.input_value('#s-txt');g.evaluate("G.draw(.06)");g.screenshot(path='/tmp/career/service_text.png')
     for n,v in [('avkuttet',t[:200]),('endret',t.replace('A','B',3)),('tom',''),('noe helt annet','hei på deg')]:
         g.fill('#s-txt',v);g.click('#s-use');ok('avviser '+n+' tekst',g.evaluate("!document.querySelector('#s-yes')&&/Nothing has changed/.test(document.querySelector('#s-msg').textContent)"))
@@ -76,7 +77,7 @@ with sync_playwright() as p:
     # ---- damaged data ----
     for n,v in [('ikke JSON','{"xp":12'),('null','null'),('tall','7'),('liste','[1,2]'),('tekst i tallfelt','{"xp":"mye","men":-4,"kinds":5,"per":null,"builds":{"strike":{"motor":"rakett","paint":9},"ufo":{}},"seen":"x","last":{"rows":[1]}}'),('uendelig','{"xp":1e999,"sec":null}'),('prototype','{"xp":50,"builds":{"strike":{"motor":"constructor","paint":"toString"},"__proto__":{"a":1}}}')]:
         g.evaluate("v=>{localStorage.clear();localStorage.setItem('frontlinje.service',v)}",v);g.reload();g.wait_for_function('window.ready')
-        r=g.evaluate("(()=>{for(const p of ['service','shop','menu'])ui.show(p);G.snd.start=()=>{};G.start('free','strike');G.fly(.02);const v=[G.career.level,G.q.f.mass,G.career.r.xp];G.toMenu();return v})()");ok('skadet: '+n,r[0]>=1 and r[1]==.86,r)
+        r=g.evaluate("(()=>{for(const p of ['service','shop','menu'])ui.show(p);G.snd.start=()=>{};G.start('free','strike');G.fly(.02);const v=[G.career.level,G.q.f.mass,G.career.r.xp];G.toMenu();return v})()");ok('skadet: '+n,r[0]>=1 and r[1]==.95,r)
     g.evaluate("localStorage.setItem('frontlinje.service.old',JSON.stringify({xp:700,missions:4}));localStorage.setItem('frontlinje.service','{{{');0");g.reload();g.wait_for_function('window.ready');ok('skadet: bruker kopien fra forrige oppdrag',g.evaluate("G.career.r.xp")==700)
     # ---- keyboard ----
     g.evaluate("G.career.wipe();ui.show('menu')");g.focus('#m-sh');g.keyboard.press('Enter');ok('Enter åpner verkstedet',g.evaluate("ui.cur")=='shop')

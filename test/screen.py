@@ -14,14 +14,14 @@ window.extra=()=>{const b=TB.slice(),bad=[],H=innerHeight,u=H/500,add=(s,r)=>r.w
 window.crowd=()=>{const S=G.ops.support,A=G.threats.air,p=G.q.p;S.stock={watch:2,swarm:1,arty:1};S.row=7;G.ops.log=[];for(const s of ['12 soldiers','2 Armored carrier','Machine gun nest','14 of ours'])G.ops.note(s,0,'');
  G.msgs.length=0;G.ops.radio.clear();G.ops.radio.say(['hit.2','veh.tank.2','down.all'],{wait:0});G.ops.radio.update(.1);G.ops.radio.say(['fr.ar.ask.t.tank','fr.ar.ask.c.v3'],{wait:0,rank:2});G.ops.radio.update(.1);
  if(!A.m)A.m={p:[p[0]+30,p[1]+8,p[2]-60],v:[-8,0,20],a:[0,0,0],t:1,guided:true,blind:0,look:1,puff:0,min:1e9,beep:1,d:68};if(!A.h){A.rise(p[0]-20,p[2]-40);A.h.s='chase';A.h.d=44;A.h.p=[p[0]-14,p[1]+4,p[2]-34]}
- const e=G.units.enemies()[0];G.threats.mark('fire',e,9);G.threats.mark('hit',{x:p[0]+40,z:p[2]+5},9);G.thr=1;G.q.amps=120;G.osd.k=0;G.link.c=.4};0"""
+ const e=G.units.enemies()[0]||{x:p[0],z:p[2]-60};G.threats.mark('fire',e,9);G.threats.mark('hit',{x:p[0]+40,z:p[2]+5},9);G.thr=1;G.q.amps=120;G.osd.k=0;G.link.c=.4};0"""
 if __name__=='__main__':
     bad=0
     with sync_playwright() as p:
         for w,h in [(1440,780),(1280,720)]:
             b,g=W.ready(p,w,h,0)
             g.evaluate("window.draw0=G.draw;0");g.evaluate(feel.BOXES);g.evaluate(MORE)
-            for m,k in [('front',''),('storm','bomber'),('storm',''),('forest','bomber'),('supply','bomber'),('convoy',''),('jammer','')]:
+            for m,k in [('front',''),('storm','bomber'),('storm',''),('forest','bomber'),('supply','bomber'),('convoy',''),('ruins','')]:
                 r=g.evaluate(f"""(()=>{{G.set.tempo='high';G.start('{m}','{k}');window.S={{}};window.job=null;window.vi=0;for(let i=0;i<60*22&&!(i>60*14&&!G.lost&&G.agl>4);i++){{brain();step()}}
                   const out=new Set();crowd();boxes();extra().forEach(s=>out.add('fly '+s));return [...out]}})()""")
                 g.screenshot(path=f'{O}{m}{k}_{w}.png');bad+=len(r);print('FEIL' if r else 'OK  ',w,m,k,r[:9],flush=True)
