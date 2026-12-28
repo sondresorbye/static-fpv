@@ -444,6 +444,7 @@ many('odell', 'The drone ran out of battery.', 'batt', 'level', ['Battery empty.
 many('hollis', 'The pilot gives up this drone and asks for a new one.', 'reset', 'short', ['Understood. New drone.', 'Copy. New drone.', 'Fine. Take another.']);
 many('odell', 'The next drone is already flying. Comes right after "Drone down."', 'next', 'level, moves on', ['Next one is in the air.', 'Next one is on its way in.', 'New drone in the air.', 'Next one is yours.', 'Another one coming up.']);
 add('odell', 'The search drone is in the air and shows where the enemy is on the map.', [['uav.up', "Search drone is up. It marks them on your map every few seconds.", 'calm, practical']]);
+add('odell', 'The first time in the campaign that her search drone finds somebody and marks him in the picture.', [['uav.pulse', "I'm sweeping the ground for you. Red is where they stood when I saw them.", 'calm, practical. The last part matters: they may have moved']]);
 
 // ==== SUPPORT ====
 add('hollis', 'Support that the pilot has earned and calls in.', [

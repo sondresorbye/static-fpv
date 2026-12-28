@@ -1060,6 +1060,7 @@ function relay(S) {
 }
 export const CANOPY = {
   id: 'kroner',
+  pulse: { road: 'weak', bridge: 'weak' }, // leaves in the way. Off while you look for the one who sits still, and while you are hunted
   gaps: GAPS,
   name: 'Under the Canopy',
   line: 'Three motorcycles in the woods, and something hunting you.',
