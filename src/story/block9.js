@@ -8,7 +8,7 @@ import { rr, R, pick } from './stage.js';
 import { house, raise, yard, fall, puff, lowest, FH, LAMP } from './block9house.js';
 const DAY = { top: [0.06, 0.13, 0.3], hor: [0.62, 0.5, 0.38], air: [0.42, 0.38, 0.34], sun: [1, 0.8, 0.56], sky: [0.74, 0.84, 1], i: 5.4, h: 1.05, fog: 0.0011, cov: 0.1, cum: 0.5, wisp: 1, cl: [0.35, 0.3], az: -2.0, el: 0.48, wind: 2.4, turb: 0.25, exp: 1.3, sat: 1.02 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
-const INDOOR = [0.17, 0.155, 0.135]; // dust in the shade
+const INDOOR = [0.09, 0.082, 0.072]; // dust in the shade
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   flat = (a, b) => Math.hypot(a.x - (b.x ?? b[0]), a.z - (b.z ?? b[2])),
   alive = (S) => S.foes.filter((a) => a.alive);
@@ -240,7 +240,7 @@ function press(S, dt) {
   S.onBack && S.onBack();
 }
 // how fast each part goes wrong for every one of them who is on the squad, per second. AGAIN: what is left after somebody was hit
-const RATE = { door: 0.0175, stairs: 0.021, third: 0.02, gun: 0.015, open: 0.028, cross: 0.02 },
+const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, gun: 0.015, open: 0.0358, cross: 0.02 },
   AGAIN = 0.45,
   // the reason, straight to the pilot, and what may help if it goes the same way twice
   // the reason, straight to the pilot, and what may help if it goes the same way twice
@@ -257,6 +257,9 @@ const RATE = { door: 0.0175, stairs: 0.021, third: 0.02, gun: 0.015, open: 0.028
     own: ['You killed Tully.', 'Ours have blue bands.'],
     empty: ['You ran out of drones.', 'Wait until two of them stand close together.'],
   };
+// where that is seen from and what it looks at, in the house's own metres
+const DOOR = [[-19.9, 3 * FH + 2, 6.9], [-15.2, 3 * FH + 1.2, 1.9]],
+  FROM = { door: DOOR, charge: DOOR, stairs: [[-13.6, 3 * FH + 2.1, 1.1], [0, 3 * FH + 0.7, -1.4]], third: [[4.6, 2 * FH + 2.1, -1.2], [-3, 2 * FH + 1, 1]], open: [[6.5, 4.6, 15.5], [0.8, FH + 1, 5]] };
 // It is lost. Seen from the helmet of somebody in the squad, until that picture dies too. The screen after it is the campaign's
 // (S.fail). Without that: the reason in words, and back to the checkpoint.
 function fail(S, id) {
@@ -269,9 +272,23 @@ function fail(S, id) {
   const men = S.sq.men,
     who = id === 'empty' || id === 'own' ? null : (men.find((q) => q.id === 'eik') || men[0] || {}).a,
     c = who ? who.m : men[0] ? men[0].a.m : null,
-    at = c ? [c.x, c.y + 1.2, c.z] : [...S.G.q.p],
-    t = S.ph === 'cross' && S.tank && S.tank.alive ? S.tank : c && alive(S).sort((a, b) => flat(a.m, c) + 4 * Math.abs(a.m.y - c.y) - flat(b.m, c) - 4 * Math.abs(b.m.y - c.y)).map((a) => a.m)[0],
-    cam = who && t ? { on: who.m, offset: [0, 1.72, 0], look: t } : null;
+    W = S.G.world,
+    sees = (m) => (W.sees(c.x, c.y + 1.7, c.z, m.x, m.y + 1.3, m.z) ? 0 : 40),
+    far = (m) => flat(m, c) + 4 * Math.abs(m.y - c.y) + sees(m),
+    t = S.ph === 'cross' && S.tank && S.tank.alive ? S.tank : c && alive(S).map((a) => a.m).sort((a, b) => far(a) - far(b))[0];
+  // from behind them in the room they hold, otherwise from his helmet, just in front of it
+  let at = c ? [c.x, c.y + 1.7, c.z] : [...S.G.q.p],
+    look = t && { x: t.x, y: t.y + 1.3, z: t.z };
+  if (FROM[id]) {
+    const [a, b] = FROM[id].map((p) => S.h.w(...p));
+    at = a;
+    look = { x: b[0], y: b[1], z: b[2] };
+  } else if (who && t) {
+    const d = flat(t, c) || 1;
+    for (const [i, k] of [[0, 'x'], [2, 'z']]) at[i] += ((t[k] - c[k]) / d) * 0.42;
+    if (S.ph === 'cross') for (const q of men) if (q.a !== who && flat(q.a.m, { x: at[0], z: at[2] }) < 0.8) at[1] += 0.25;
+  }
+  const cam = who && t ? { on: { x: at[0], y: at[1], z: at[2], yaw: 0 }, offset: [0, 0, 0], look } : null;
   const [text, hint] = WHY[id];
   const f = { at, cam, text, hint };
   if (id === 'cross' && t && t.alive) S.go((function* () { yield 0.9; boom(S, t, at[0], at[1] - 0.6, at[2], 1.6); })(), true);
@@ -288,7 +305,7 @@ function fail(S, id) {
   if (S.fail) return void S.fail(id, f);
   S.go(
     (function* () {
-      if (cam) S.shot({ len: 1.5, min: 9, fov: 0.95, from: at.map((v, i) => (i === 1 ? v + 0.5 : v)), to: () => [t.x, t.y + 1.3, t.z], shake: 0.3 });
+      if (cam) S.shot({ len: 1.5, min: 9, fov: 0.95, from: at, to: [look.x, look.y, look.z], shake: 0.3 });
       yield 1.1;
       S.place('Mission failed', text);
       S.retry();
@@ -379,7 +396,7 @@ function torches(S) {
     const m = a.m,
       s = Math.sin(m.A ? m.A.yaw : m.yaw),
       c = Math.cos(m.A ? m.A.yaw : m.yaw);
-    g.add(m.x + s * 0.75, m.y + 1.42, m.z + c * 0.75, 0.09, [1.7, 1.6, 1.3], 0.3);
+    g.add(m.x + s * 0.75, m.y + 1.42, m.z + c * 0.75, 0.05, [1.7, 1.6, 1.3], 0.3);
     for (let i = 1; i < 6; i++) g.add(m.x + s * (0.7 + i * 0.7), m.y + 1.42 - i * 0.1, m.z + c * (0.7 + i * 0.7), 0.16 + i * 0.12, [0.045 / i, 0.043 / i, 0.036 / i], 0.3);
   }
 }
@@ -558,6 +575,7 @@ export const BLOCK9 = {
     S.sky.glow.add(l[0], l[1] + (S.h.gy(LAMP[0], LAMP[2]) || 0), l[2], S.ph === 'cross' ? 0.9 : 0.5, [0.5, 1.1, 3.2], 0.2);
   },
   rate: RATE,
+  lose: fail,
   // what can be lost, for stake.js
   stake(S) {
     if (!S.sq || !S.ph || S.ph === 'end') return null;
@@ -1292,7 +1310,7 @@ function down(S, q, now) {
   q.yaw = Math.PI / 3;
   a.idle = () => (a.m.pose = a.m.s = q.i % 3 ? 'kneel' : 'prone');
 }
-const CREEP = 0.98; // metres per second. This is the time they have
+const CREEP = 1.02; // metres per second. This is the time they have
 function* crossing(S) {
   const sq = S.sq,
     h = S.h,

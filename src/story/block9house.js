@@ -8,7 +8,7 @@
 //   you can see before you are there.
 import * as T from 'three';
 import { Bld, PAT as K } from '../ruins.js';
-import { rng, Geo } from '../util.js';
+import { rng, noise, Geo } from '../util.js';
 import { rr } from './stage.js';
 import { bags } from './sets.js';
 export const FH = 3.6,
@@ -59,7 +59,7 @@ class House extends Bld {
   }
   // darker inside than in the other ruins: here most of the windows are boarded up
   ao(...a) {
-    return Math.min(1, Math.max(0.3, (super.ao(...a) - 0.6) * 2.1 + (this.open ? 0.3 : 0.36)));
+    return Math.min(1, Math.max(0.3, (super.ao(...a) - 0.6) * 2.1 + (this.open ? 0.36 : 0.46)));
   }
   finish(mat) {
     this.meshes = [this.sh.mesh(mat), this.dt.mesh(mat, false)];
@@ -420,6 +420,18 @@ class House extends Bld {
       if (z < 7.4 || (Math.abs(x - 0.9) < 0.9 && i % 3)) continue;
       this.box(x, Math.max(0, this.gy(x, z)) + hh * (1 - k) + 0.1, z, w, this.rr(0.1, 0.26), w * this.rr(0.5, 0.9), ['#a59f92', '#8f8b81', '#b4ac9b', '#7d7466', '#a9b08e', '#b98f7c'][(this.R() * 6) | 0], { yaw: this.R() * 6, pitch: this.rr(-0.7, 0.7), roll: this.rr(-0.6, 0.6), ao: 0.95 });
     }
+    // and all over the high one, lying on it, where they climb down
+    for (let i = 0; i < 90; i++) {
+      const a = this.R() * 6.28,
+        q = 0.16 + 0.76 * Math.sqrt(this.R()),
+        x = 2.4 + Math.cos(a) * 6.5 * q,
+        z = 9.6 + Math.sin(a) * 5.2 * q,
+        w = this.rr(0.5, 1.6),
+        // the height of the heap here, see Bld.heap()
+        y = this.gy(2.4, 9.6) - 0.15 + 3.9 * Math.pow(1 - q, 1.25) * (0.4 + 1.2 * noise(Math.cos(a) * q * 5.6 + this.seed + 2.4, Math.sin(a) * q * 5.6 + 9.6));
+      if (z < 7) continue;
+      this.box(x, y + 0.04, z, w, this.rr(0.08, 0.22), w * this.rr(0.5, 1), ['#a59f92', '#8f8b81', '#b4ac9b', '#7d7466', '#9c968a', '#a08474'][(this.R() * 6) | 0], { yaw: this.R() * 6, pitch: this.rr(-0.6, 0.6), roll: this.rr(-0.6, 0.6), ao: 0.95 });
+    }
     // wallpaper and furniture that came with it
     for (const [x, z, c] of [[0, 13.4, '#7a4a40'], [6.4, 13, '#8fa6a8'], [-3.4, 12.6, '#b98f7c'], [9, 13.4, '#a9b08e'], [3.6, 14.4, '#8a7253']]) this.box(x, this.gy(x, z) + 0.4, z, 1.5, 0.12, 1.1, c, { yaw: this.R() * 3, pitch: this.rr(-0.5, 0.5), roll: 0.3, ao: 1 });
   }
@@ -525,7 +537,7 @@ export function lowest(st, h, gone) {
   // the crack, and the bars it hangs by
   g.box(-0.4, 0.012, -6.95, 0.12, 0.02, 1.3, '#0f0d0c');
   g.box(0.5, 0.012, -7.2, 1.6, 0.02, 0.09, '#0f0d0c');
-  for (const x of [-1.7, -0.6, 0.6, 1.7]) g.cyl(x, 0.75, -7.55, 0.035, 1.5, '#8a3f22', 6);
+  for (const x of [-1.7, -0.6, 0.6, 1.7]) g.cyl(x, 0.75, -7.55, 0.016, 1.5, '#5a3322', 6);
   const m = st.mesh(g, [...h.w(0, H, 0), h.yaw]);
   const heap = () => {
     const q = new Geo().at(0, 0, 0),
@@ -551,7 +563,7 @@ export function lowest(st, h, gone) {
       m.position.y = y - 4.9 * t * t;
       m.rotation.z = t * 0.5;
       m.rotation.x = t * 0.25;
-      for (let i = 0; i < 2; i++) puff(st, h, rr(-3, 3), rr(0, 2.4), rr(-7, -2.5), 0.5, [0.2, 0.18, 0.155]);
+      for (let i = 0; i < 2; i++) puff(st, h, rr(-3, 3), rr(0, 2.4), rr(-7, -2.5), 0.45, [0.07, 0.064, 0.055]);
       if (t < 0.6) return false;
       m.visible = false;
       heap();

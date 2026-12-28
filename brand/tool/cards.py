@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 TMP = '/tmp/s-cards/'
 OUT = ROOT + '/assets/cards/'
 SIZE = (1000, 563)
-MAX = 41000  # bytes for each picture: eight of them are at most 450 kB as base64
+MAX = 41000  # bytes for each picture: eleven of them are at most 610 kB as base64
 W, H = 1280, 720  # what the camera sees. the files are SIZE
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
