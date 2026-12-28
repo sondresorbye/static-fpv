@@ -1,4 +1,5 @@
 import { SITES, BASE, WOODS, roadX, crossZ, woodAt } from './world.js';
+import { RUINS } from './ruins.js';
 const near = (R, s, r) => {
   const a = R() * 6.283,
     d = Math.sqrt(R()) * r;
@@ -27,6 +28,16 @@ const front = (x) => ({ x, z: 478, yaw: 0 }),
 const ownZ = (x) => 430 + 26 * Math.sin(x * 0.006),
   FX = 585,
   FW = WOODS[1];
+// a point in the ruined town's own frame, and the middle of a building there
+const inTown = (x, z) => ({
+    x: RUINS.town.x + x * Math.cos(RUINS.town.yaw) + z * Math.sin(RUINS.town.yaw),
+    z: RUINS.town.z - x * Math.sin(RUINS.town.yaw) + z * Math.cos(RUINS.town.yaw),
+  }),
+  hideMark = (n) =>
+    inTown(...{ 'Blokk 1': [7, 16], 'Blokk 2': [-54, 16], 'Blokk 3': [50, 29], Skolen: [-70, -42], Butikkene: [7, -17], Kulturhuset: [55, -46] }[n]);
+// start on the road east of the ruined town, facing it
+const TOWN = RUINS.town,
+  ruinBase = (d) => ({ x: TOWN.x + d * Math.cos(TOWN.yaw), z: TOWN.z - d * Math.sin(TOWN.yaw), yaw: Math.PI / 2 + TOWN.yaw });
 export const MISSIONS = {
   storm: {
     name: 'Stormen',
@@ -156,6 +167,121 @@ export const MISSIONS = {
     },
     check(G) {
       return G.all.filter((m) => !m.alive).length >= G.need ? 'win' : G.t > G.m.limit ? 'Tiden gikk ut.' : null;
+    },
+  },
+  ruins: {
+    name: 'Ruinene',
+    sub: 'Presisjonsflyging, 5". Fly inn gjennom vinduer og ganger og finn dem.',
+    frame: 'strike',
+    drones: 14,
+    quick: true,
+    base: ruinBase(165),
+    limit: 420,
+    range: 45,
+    hit: 0.4,
+    brief:
+      'Fienden gjemmer seg i seks bygninger i den utbombede byen rett frem. Ta minst fem av skjulestedene før tiden går ut. Merket viser bygning og etasje, og når du er nær, viser et blått merke veien inn. Vegger og gulv stopper sprengladningen, så du må inn i riktig rom.',
+    map: {
+      view: [-590, 750, 370],
+      marks: ['Blokk 1', 'Blokk 2', 'Blokk 3', 'Skolen', 'Butikkene', 'Kulturhuset'].map((n) => ({ ...hideMark(n), r: 7, label: n })),
+    },
+    setup(G) {
+      const { units: U, world: W, R } = G;
+      W.ruinGates.visible = false;
+      garrison(U, W, R, { line: 6, own: 6, village: 0 });
+      G.hides = W.ruinHides.map((h) => {
+        const m = [];
+        for (let i = 0; i < h.n; i++) m.push(U.man(h.x + (R() - 0.5) * h.r, h.z + (R() - 0.5) * h.r, { floor: h.y, room: h.r * 0.8 }));
+        return { ...h, m };
+      });
+      for (let i = 0; i < 3; i++) U.man(G.m.base.x + 3 + i * 1.5, G.m.base.z + 4 + i, { own: 1 });
+      G.need = 5;
+      G.aimed = null;
+      G.obj = [
+        ['Skjulesteder tatt', () => G.hides.filter((h) => h.m.every((m) => !m.alive)).length + ' av ' + G.need],
+        ['Tid igjen', () => clock(G.m.limit - G.t)],
+      ];
+    },
+    tick(G) {
+      for (const h of G.hides)
+        if (!h.done && h.m.every((m) => !m.alive)) {
+          h.done = true;
+          G.log(h.name + ' er ryddet.');
+        }
+    },
+    targets(G) {
+      const p = G.q.p,
+        o = [];
+      let b = null,
+        bd = 1e9;
+      for (const h of G.hides) {
+        if (h.done) continue;
+        // stick to the one you are after unless another is clearly closer
+        const d = Math.hypot(h.x - p[0], h.y - p[1], h.z - p[2]) - (h === G.aimed ? 30 : 0);
+        if (d < bd) {
+          bd = d;
+          b = h;
+        }
+      }
+      if (b && b === G.aimed) bd += 30;
+      G.aimed = b;
+      for (const h of G.hides) if (!h.done && h !== b) o.push({ x: h.x, y: h.y + 1, z: h.z, label: '' });
+      if (b) {
+        const l = b.m.filter((m) => m.alive),
+          t = bd < 14 && l[0] ? l[0] : b,
+          e = b.door,
+          text = b.name + ', ' + b.label,
+          // close by, but still outside: point at the way in instead
+          out = bd < 95 && Math.hypot(e.x - p[0], e.y - p[1], e.z - p[2]) > 3 && bd > Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) - 1;
+        o.push({ x: t.x, y: t.y + 1.2, z: t.z, label: text, main: !out });
+        if (out) o.push({ x: e.x, y: e.y, z: e.z, label: 'Inn her: ' + text, main: true, own: true });
+      }
+      return o;
+    },
+    check(G) {
+      return G.hides.filter((h) => h.m.every((m) => !m.alive)).length >= G.need ? 'win' : G.t > G.m.limit ? 'Tiden gikk ut.' : null;
+    },
+  },
+  course: {
+    name: 'Ruinløypa',
+    sub: 'Øvelse. Tolv porter gjennom buss, butikk, sykehus og boligblokker. Rundetid.',
+    drones: Infinity,
+    pick: true,
+    base: ruinBase(150),
+    brief:
+      'Ingen fiender. Fly gjennom de oransje portene i rekkefølge: gjennom bussen, butikken, sykehuskorridoren, kulturhuset og to boligblokker. Pilen viser neste port. Krasjer du, starter runden på nytt.',
+    map: {
+      view: [-590, 750, 370],
+      marks: [
+        { ...inTown(74, 2.5), r: 6, label: 'Bussen' },
+        { ...inTown(4, -16), r: 8, label: 'Butikken' },
+        { ...inTown(8, -58), r: 9, label: 'Sykehuset' },
+        { ...inTown(66, -46), r: 9, label: 'Kulturhuset' },
+        { ...inTown(0, 17), r: 8, label: 'Blokk 1' },
+        { ...inTown(50, 36), r: 8, label: 'Blokk 3' },
+      ],
+    },
+    gates: (G) => G.world.ruinCourse,
+    setup(G) {
+      G.world.ruinGates.visible = true;
+      G.laps = 0;
+      G.obj = [
+        ['Port', () => (G.lap && G.lap.i >= 0 ? G.lap.i + 1 : 1) + ' av ' + G.world.ruinCourse.length],
+        ['Rundetid', () => (G.lap && G.lap.i >= 0 ? (G.t - G.lap.t).toFixed(1) + ' s' : 'starter i første port')],
+        ['Beste runde', () => (G.lap && G.lap.best ? G.lap.best.toFixed(1) + ' s' : 'ingen ennå')],
+      ];
+    },
+    tick(G) {
+      const l = G.lap;
+      if (l && l.i >= 0 && G.lost) {
+        l.i = -1;
+        G.log('Runden starter på nytt i første port.');
+      }
+    },
+    targets(G) {
+      const i = Math.max(0, G.lap ? G.lap.i : 0),
+        g = G.world.ruinCourse[i];
+      return [{ x: g.x, y: g.y, z: g.z, label: 'Port ' + (i + 1), main: true, own: true }];
     },
   },
   free: {

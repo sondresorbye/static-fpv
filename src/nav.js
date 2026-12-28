@@ -100,9 +100,10 @@ export class Nav {
       }
       if (big) {
         const s = (t.label ? t.label + '  ' : '') + Math.round(p.d) + ' m',
-          ty = clamp(y + 32, 20, H - 12),
-          tx = clamp(x, 110, W - 110);
+          ty = clamp(y + 32, 20, H - 12);
         g.font = '600 15px "Avenir Next","Helvetica Neue",Arial,sans-serif';
+        const hw = Math.max(110, g.measureText(s).width / 2 + 14),
+          tx = clamp(x, hw, W - hw);
         g.lineWidth = 4;
         g.strokeStyle = 'rgba(0,0,0,.8)';
         g.strokeText(s, tx, ty);
@@ -275,6 +276,7 @@ export function briefMap(c, W, b) {
   txt('Start', s[0], s[1] + 32, '#fff');
   const el = W.enemyLine[3],
     ol = W.ownLine[3];
-  txt('Fiendens linje', X(Math.max(el[0], x0 + w * 0.16)), Z(el[1]) - 14, RED);
-  txt('Vår linje', X(Math.max(ol[0], x0 + w * 0.13)), Z(ol[1]) - 14, BLUE);
+  // names of the lines, when they are inside this map
+  if (el[1] > z0) txt('Fiendens linje', X(Math.max(el[0], x0 + w * 0.16)), Z(el[1]) - 14, RED);
+  if (ol[1] > z0) txt('Vår linje', X(Math.max(ol[0], x0 + w * 0.13)), Z(ol[1]) - 14, BLUE);
 }

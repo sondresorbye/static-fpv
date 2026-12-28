@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clamp, lerp, smooth, rng, noise, fbm, Geo, matte, sharedNoise } from './util.js';
+import { RUIN_FLATS, ruinClear, paintRuins, buildRuins } from './ruins.js';
 export const S = 2400,
   HALF = S / 2;
 export const BASE = { x: 30, z: 860 };
@@ -13,6 +14,7 @@ const FLAT = [
   { x: 260, z: 760, r: 110 },
   { x: -560, z: -380, r: 45 },
   { x: 430, z: -840, r: 60 },
+  ...RUIN_FLATS,
 ];
 export const SITES = { village: FLAT[1], silo: FLAT[2], battery: FLAT[3], bando: FLAT[4], gates: FLAT[5], jammer: FLAT[6], depot: FLAT[7] };
 export const roadX = (z) => 46 * Math.sin(z * 0.0031) + 14 * Math.sin(z * 0.011 + 1),
@@ -41,8 +43,12 @@ for (const f of FLAT) f.h = raw(f.x, f.z);
 const base = (x, z) => {
   let h = raw(x, z);
   for (const f of FLAT) {
-    const d = Math.hypot(x - f.x, z - f.z);
-    if (d < f.r * 1.7) h = lerp(h, f.h + (fbm(x * 0.03, z * 0.03, 2) - 0.37) * 0.9, 1 - smooth(f.r * 0.75, f.r * 1.7, d));
+    const dx = x - f.x,
+      dz = z - f.z,
+      m = f.r * 1.7;
+    if (dx > m || dx < -m || dz > m || dz < -m) continue;
+    const d = Math.sqrt(dx * dx + dz * dz);
+    if (d < m) h = lerp(h, f.h + (fbm(x * 0.03, z * 0.03, 2) - 0.37) * 0.9, 1 - smooth(f.r * 0.75, f.r * 1.7, d));
   }
   return h;
 };
@@ -60,6 +66,14 @@ class Hash {
         let a = this.m.get(k);
         if (!a) this.m.set(k, (a = []));
         a.push(o);
+      }
+  }
+  addBox(o, x0, x1, z0, z1) {
+    for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++)
+      for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j++) {
+        const k = key(i, j),
+          a = this.m.get(k);
+        a ? a.push(o) : this.m.set(k, [o]);
       }
   }
   get(x, z) {
@@ -83,6 +97,7 @@ export class World {
     this.terrain();
     this.plants();
     this.buildings();
+    buildRuins(this);
     this.sky();
     this.grass();
   }
@@ -140,7 +155,7 @@ export class World {
       }
     }
     const cr = (x, z, r) => {
-      if (Math.abs(x - roadX(z)) < r + 5) return;
+      if (Math.abs(x - roadX(z)) < r + 5 || ruinClear(x, z)) return;
       const c = { x, z, r };
       this.craters.push(c);
       this.feat.add(c, x, z, r * 1.6);
@@ -264,6 +279,10 @@ export class World {
       blob(q.x, q.z, q.r * 2.6, 'rgba(48,37,25,', 0.62);
       blob(q.x, q.z, q.r * 1.05, 'rgba(28,21,14,', 0.8);
     }
+    g.save();
+    g.setTransform(k, 0, 0, k, HALF * k, HALF * k);
+    paintRuins(g, roadX);
+    g.restore();
     // alpha = how much grass grows here
     const im = g.getImageData(0, 0, N, N),
       d = im.data;
@@ -507,11 +526,13 @@ export class World {
       L = [[], [], [], [], []],
       put = (k, x, z, s) => {
         if (Math.abs(x) > HALF - 5 || Math.abs(z) > HALF - 5 || Math.abs(x - roadX(z)) < 7 || Math.abs(z - crossZ(x)) < 6) return;
-        for (const f of FLAT) if (Math.hypot(x - f.x, z - f.z) < f.r * (f.r > 200 ? 0.05 : 0.8)) return;
+        for (const f of FLAT) if (!f.clear && Math.hypot(x - f.x, z - f.z) < f.r * (f.r > 200 ? 0.05 : 0.8)) return;
         for (const t of this.feat.get(x, z) || []) if (t.trench && k !== 4) return;
         const y = this.height(x, z);
         s = [8 + R() * 5.5, 7 + R() * 4, 1.4 + R() * 1.8, 10 + R() * 8, 5 + R() * 4.5][k];
-        L[k].push([x, y, z, s, R() * 6.28]);
+        const an = R() * 6.28;
+        if (ruinClear(x, z)) return; // after the random numbers, so the rest of the map keeps its trees and houses
+        L[k].push([x, y, z, s, an]);
         if (k !== 2)
           this.trunks.add(
             {
@@ -1161,25 +1182,72 @@ export class World {
   base(x, z) {
     return base(x, z);
   }
+  // Line of sight. The ground is sampled, walls are tested exactly, so nobody sees through a thin wall.
   sees(ax, ay, az, bx, by, bz) {
-    const n = Math.min(40, (4 + Math.hypot(bx - ax, bz - az) / 6) | 0);
+    const dx = bx - ax,
+      dy = by - ay,
+      dz = bz - az,
+      n = Math.min(40, (4 + Math.hypot(dx, dz) / 6) | 0);
     for (let i = 1; i < n; i++) {
-      const t = i / n,
-        x = lerp(ax, bx, t),
-        z = lerp(az, bz, t),
-        y = lerp(ay, by, t);
-      if (base(x, z) > y) return false;
-      const s = this.solids.get(x, z);
-      if (s)
-        for (const c of s) {
-          if (y < c.y0 || y > c.y1) continue;
-          const dx = x - c.x,
-            dz = z - c.z;
-          if (Math.abs(dx * c.c - dz * c.s) < c.hx && Math.abs(dx * c.s + dz * c.c) < c.hz) return false;
-        }
+      const t = i / n;
+      if (base(ax + dx * t, az + dz * t) > ay + dy * t) return false;
+    }
+    // walk the cells the line passes through
+    let i = Math.floor(ax / CELL),
+      j = Math.floor(az / CELL),
+      tx = dx ? ((dx > 0 ? i + 1 : i) * CELL - ax) / dx : 9,
+      tz = dz ? ((dz > 0 ? j + 1 : j) * CELL - az) / dz : 9;
+    const sx = dx > 0 ? 1 : -1,
+      sz = dz > 0 ? 1 : -1,
+      ux = dx ? CELL / Math.abs(dx) : 9,
+      uz = dz ? CELL / Math.abs(dz) : 9;
+    for (let g = 0; g < 400; g++) {
+      const s = this.solids.m.get(key(i, j));
+      if (s) for (let k = 0; k < s.length; k++) if (cuts(s[k], ax, ay, az, dx, dy, dz)) return false;
+      if (tx > 1 && tz > 1) break;
+      if (tx < tz) {
+        i += sx;
+        tx += ux;
+      } else {
+        j += sz;
+        tz += uz;
+      }
     }
     return true;
   }
+}
+// Does the segment p + t*d, 0 < t < 1, pass through the box? Thin posts do not count as cover.
+function cuts(c, ax, ay, az, dx, dy, dz) {
+  let a = 0,
+    b = 1;
+  if (dy) {
+    const p = (c.y0 - ay) / dy,
+      q = (c.y1 - ay) / dy;
+    a = Math.max(a, Math.min(p, q));
+    b = Math.min(b, Math.max(p, q));
+    if (a >= b) return false;
+  } else if (ay < c.y0 || ay > c.y1) return false;
+  if (c.hx < 0.2 && c.hz < 0.2) return false;
+  const ox = ax - c.x,
+    oz = az - c.z,
+    lx = ox * c.c - oz * c.s,
+    lz = ox * c.s + oz * c.c,
+    ex = dx * c.c - dz * c.s,
+    ez = dx * c.s + dz * c.c;
+  if (Math.abs(ex) > 1e-9) {
+    const p = (-c.hx - lx) / ex,
+      q = (c.hx - lx) / ex;
+    a = Math.max(a, Math.min(p, q));
+    b = Math.min(b, Math.max(p, q));
+  } else if (Math.abs(lx) > c.hx) return false;
+  if (a >= b) return false;
+  if (Math.abs(ez) > 1e-9) {
+    const p = (-c.hz - lz) / ez,
+      q = (c.hz - lz) / ez;
+    a = Math.max(a, Math.min(p, q));
+    b = Math.min(b, Math.max(p, q));
+  } else if (Math.abs(lz) > c.hz) return false;
+  return a < b;
 }
 export function boxHit(c, p, v, r) {
   if (p[1] < c.y0 - r || p[1] > c.y1 + r) return 0;
