@@ -20,7 +20,7 @@ const A = (i, inv = false, min = -1, mid = 0, max = 1) => ({ i, inv, min, mid, m
 // EdgeTX sends channel 1 to 8 as X Y Z Rx Ry Rz Slider Dial, and the usual channel order is roll, pitch, throttle, yaw.
 export const presetFor = (id, std) =>
   std
-    ? { name: 'Gamepad', r: A(2), p: A(3, true), t: A(1, true), y: A(0), arm: null, load: null, reset: { k: 'b', i: 9, on: 1, off: 0 }, pad: true }
+    ? { name: 'Gamepad', r: A(2), p: A(3, true), t: A(1, true), y: A(0), arm: null, load: null, reset: { k: 'b', i: 9, on: 1, off: 0 }, drop: { k: 'b', i: 0, on: 1, off: 0, mom: true }, pad: true }
     : { name: isRadio(id) ? 'EdgeTX' : 'Standard', r: A(0), p: A(1), t: A(2), y: A(3), arm: null, load: null, reset: null };
 
 // ---- HID report parsing ----
@@ -108,6 +108,9 @@ export class Input {
     });
     addEventListener('keyup', (e) => {
       this.keys[e.code] = 0;
+    });
+    addEventListener('mousedown', (e) => {
+      if (!e.button) this.edge.Mouse0 = 1;
     });
     addEventListener('blur', () => {
       this.keys = {};
@@ -233,6 +236,7 @@ export class Input {
         arm: this.sw(c.arm),
         load: this.sw(c.load),
         reset: this.sw(c.reset),
+        drop: this.sw(c.drop),
       };
     }
     const K = this.keys,
@@ -248,7 +252,7 @@ export class Input {
     k.t = clamp(k.t + tw * dt * 0.8, 0, 1);
     to('v', 0.5 + tw * 0.4, 3);
     if (!(k.v >= 0)) k.v = 0.5;
-    return { r: k.r, p: k.p, y: k.y, t: k.t, tFull: k.v, arm: null, load: null, reset: null, keys: true };
+    return { r: k.r, p: k.p, y: k.y, t: k.t, tFull: k.v, arm: null, load: null, reset: null, drop: null, keys: true };
   }
   hitKey(c) {
     const v = this.edge[c];
@@ -282,6 +286,7 @@ export class Wizard {
     ['Vipp bryteren du vil arme med', 'Fra av til på. Valgfritt: hopper du over, armer dronen seg når gassen er nede.'],
     ['Vipp bryteren som sikrer lasten', 'Fra sikret til skarp. Valgfritt: hopper du over, blir lasten skarp 40 meter fra basen.'],
     ['Vipp eller trykk for ny drone', 'Valgfritt. R på tastaturet virker alltid.'],
+    ['Bryter for slipp', 'Trykk kort eller vipp. Slipper én granat hver gang. Valgfritt: E og venstre museknapp virker alltid.'],
   ];
   get text() {
     return Wizard.STEPS[this.step] || ['Ferdig', ''];
@@ -354,7 +359,7 @@ export class Wizard {
       this.snap = { a: a.slice(), b: b.slice() };
     }
     this.progress = 0;
-    const key = ['arm', 'load', 'reset'][this.step - 6];
+    const key = ['arm', 'load', 'reset', 'drop'][this.step - 6];
     a.forEach((v, i) => {
       if (!this.used.has(i) && Math.abs(v - this.snap.a[i]) > 0.6) {
         this.f = { k: 'a', i, on: v, off: this.snap.a[i] };
@@ -365,8 +370,11 @@ export class Wizard {
     });
     if (this.f) {
       this.hold += dt;
-      if (this.hold > 0.25) {
-        if (this.f.k === 'a') this.f.on = a[this.f.i];
+      const now = (this.f.k === 'a' ? a : b)[this.f.i] || 0,
+        back = key === 'drop' && Math.abs(now - this.f.off) < 0.3; // let go again: a spring switch, where only the press counts
+      if (back) this.f.mom = true;
+      if (key === 'drop' ? back || this.hold > 0.9 : this.hold > 0.25) {
+        if (!back && this.f.k === 'a') this.f.on = a[this.f.i];
         this.res[key] = this.f;
         this.used.add(this.f.k === 'a' ? this.f.i : 'b' + this.f.i);
         this.f = null;
@@ -377,7 +385,7 @@ export class Wizard {
   finish() {
     this.done = true;
     const r = this.res;
-    this.in.cal = { name: 'Kalibrert', ...r, arm: r.arm || null, load: r.load || null, reset: r.reset || null, pad: false, done: true };
+    this.in.cal = { name: 'Kalibrert', ...r, arm: r.arm || null, load: r.load || null, reset: r.reset || null, drop: r.drop || null, pad: false, done: true };
     this.in.save();
   }
 }

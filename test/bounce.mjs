@@ -38,6 +38,7 @@ if (process.argv[1].endsWith('bounce.mjs')) {
     ['five', 0.2],
     ['strike', 0.22],
     ['seven', 0.3],
+    ['bomber', 0.23],
   ])
     for (const ax of ['p', 'r', 'y'])
       for (const [amp, hold, ramp] of [

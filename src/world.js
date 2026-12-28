@@ -483,6 +483,15 @@ export class World {
     l.minFilter = T.LinearFilter;
     l.needsUpdate = true;
   }
+  // no plants on this spot. For floors and pads that are placed after the ground is painted.
+  clearing(x, z, r) {
+    const N = Math.sqrt(this.lush.length / 4),
+      k = N / S,
+      X = (v) => Math.round((v + HALF) * k);
+    for (let j = X(z - r); j <= X(z + r); j++)
+      for (let i = X(x - r); i <= X(x + r); i++) if (Math.hypot((i + 0.5) / k - HALF - x, (j + 0.5) / k - HALF - z) < r) this.lush[(j * N + i) * 4] = 0;
+    this.ltex.needsUpdate = true;
+  }
   groundMat() {
     const m = new T.MeshLambertMaterial({ map: this.gtex });
     this.detail = groundDetail();
@@ -1307,7 +1316,7 @@ export class World {
   }
 }
 // Does the segment p + t*d, 0 < t < 1, pass through the box? Thin posts do not count as cover.
-function cuts(c, ax, ay, az, dx, dy, dz) {
+export function cuts(c, ax, ay, az, dx, dy, dz) {
   let a = 0,
     b = 1;
   if (dy) {

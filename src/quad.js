@@ -82,12 +82,41 @@ export const FRAMES = {
     level: 4.5,
     payload: 1,
   },
+  // Carries four small grenades and comes home again. mass and inertia are without them, load is what each one adds.
+  bomber: {
+    name: 'Granatdrone, 7"',
+    mass: 1.06,
+    load: { n: 4, mass: 0.095, inertia: [0.0004, 0.0009, 0.0007] },
+    hover: [0.186, 0.231],
+    arm: 0.112,
+    inertia: [0.0078, 0.0122, 0.0068],
+    kv: 1350,
+    R: 0.085,
+    propD: 0.178,
+    kT: 4.55e-6,
+    kQ: 6.5e-8,
+    J0: 1.05,
+    Jr: 2.1e-5,
+    cda: [0.019, 0.03, 0.017],
+    cells: 6,
+    capacity: 3.4,
+    cellR: 0.002,
+    ilim: 90,
+    kH: 4.6e-5,
+    pid: { r: [115, 21, 95, 125], p: [120, 20, 110, 130], y: [150, 32, 0, 170] },
+    idle: 0.055,
+    tilt: 12,
+    radius: 0.17,
+    level: 5.5,
+    payload: 0,
+  },
 };
 
 export const DEFAULT_RATES = {
   five: { type: 'actual', roll: [70, 670, 0], pitch: [70, 670, 0], yaw: [70, 670, 0] },
   strike: { type: 'actual', roll: [70, 670, 0], pitch: [70, 670, 0], yaw: [70, 670, 0] },
   seven: { type: 'actual', roll: [70, 480, 0], pitch: [70, 480, 0], yaw: [70, 400, 0] },
+  bomber: { type: 'actual', roll: [70, 670, 0], pitch: [70, 670, 0], yaw: [70, 670, 0] },
 };
 // Stick -1..1 to deg/s, the same formulas as Betaflight.
 export function rateCurve(type, v, x) {
@@ -139,8 +168,17 @@ export class Quad {
   setFrame(id) {
     this.id = id;
     this.f = FRAMES[id];
+    this.carry(this.f.load ? this.f.load.n : 0);
     this.rates = DEFAULT_RATES[id];
     this.reset(0, 0, 0, 0);
+  }
+  // Frames with a load: this drone now carries n pieces. It gets its own copy of the frame, so no other drone changes.
+  carry(n) {
+    const b = FRAMES[this.id],
+      l = b.load;
+    if (!l) return;
+    this.f = { ...b, mass: b.mass + n * l.mass, inertia: b.inertia.map((v, i) => v + n * l.inertia[i]) };
+    this.hover = b.hover[0] + ((b.hover[1] - b.hover[0]) * n) / l.n; // for assist mode
   }
   reset(x, y, z, yaw) {
     this.p = [x, y, z];

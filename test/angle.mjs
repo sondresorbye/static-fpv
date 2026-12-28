@@ -1,5 +1,5 @@
 import { Quad, DEG } from '../src/quad.js';
-const HOVER = { five: 0.16, strike: 0.18, seven: 0.26 }; // same values as spawn() in main.js
+const HOVER = { five: 0.16, strike: 0.18, seven: 0.26, bomber: 0.23 }; // same values as spawn() in main.js
 const dt = 1 / 4000,
   env = { wind: [0, 0, 0], turb: 0, ground: null, groundY: -999 };
 const pit = (q) => {
@@ -12,7 +12,7 @@ const pit = (q) => {
   return Math.atan2(r12, Math.hypot(r10, r11)) / DEG;
 };
 for (const mode of ['angle', 'assist'])
-  for (const id of ['five', 'strike', 'seven']) {
+  for (const id of ['five', 'strike', 'seven', 'bomber']) {
     const q = new Quad(id);
     q.reset(0, 100, 0, 0);
     q.armed = true;
@@ -34,7 +34,7 @@ for (const mode of ['angle', 'assist'])
     console.log(mode, id, 'mål', tg.toFixed(1), 'topp', mx.toFixed(1), 'laveste etterpå', mn.toFixed(1), 'forbi null ved slipp', mr.toFixed(1));
   }
 // forward flight at speed, acro, small corrections, and noise from wind
-for (const id of ['five', 'strike', 'seven']) {
+for (const id of ['five', 'strike', 'seven', 'bomber']) {
   const q = new Quad(id);
   q.reset(0, 300, 0, 0);
   q.armed = true;
@@ -45,7 +45,7 @@ for (const id of ['five', 'strike', 'seven']) {
     const t = i * dt,
       s = (a, b) => (t < a ? 0 : t < a + 0.06 ? (t - a) / 0.06 : t < b ? 1 : t < b + 0.06 ? 1 - (t - b) / 0.06 : 0);
     const p = s(0.3, 0.75) * 0.5 - s(3.5, 3.6) * 0.45;
-    q.step(dt, { r: 0, p, y: 0, t: id === 'seven' ? 0.5 : 0.45, mode: 'acro' }, env);
+    q.step(dt, { r: 0, p, y: 0, t: id === 'seven' || id === 'bomber' ? 0.5 : 0.45, mode: 'acro' }, env);
     const w = -q.w[0] / DEG;
     if (t > 3.4) ang += w * dt;
     if (t > 3.4) pk = Math.min(pk, ang);
