@@ -64,7 +64,7 @@ TYPES.moto = {
   },
 };
 // how hard it is, from the setting for how well they shoot
-const level = (S) => ({ 0: 0.86, 0.5: 0.88, 2: 1.07 })[S.G.set.danger] ?? 1;
+const level = (S) => ({ 0: 0.78, 0.5: 0.78, 2: 1.03 })[S.G.set.danger] ?? 1;
 // drives it: leans into the bends, rides two wheels in one track, jumps, hears the drone and does something about it
 class Rider extends Driver {
   constructor(S, n, way, o) {
@@ -151,7 +151,7 @@ class Rider extends Driver {
     } else if (!q.dead && this.cool < 0 && d < 18 && back > -1 && cl > -2) this.look = (this.warn ?? 0.42) / level(S);
     this.toT = (this.toT || 0) - dt;
     if (this.toT < 0) this.to = 0;
-    this.sideV = lerp(this.sideV || 0, clamp(((this.to || 0) - (this.side || 0)) * 3.4, -5.4, 5.4), Math.min(1, dt * 6));
+    this.sideV = lerp(this.sideV || 0, clamp(((this.to || 0) - (this.side || 0)) * 3.4, -5.4 * level(S), 5.4 * level(S)), Math.min(1, dt * 6));
     this.side = clamp((this.side || 0) + this.sideV * dt, -this.way.w + 0.6, this.way.w - 0.6);
   }
   move(dt) {
@@ -168,7 +168,7 @@ class Rider extends Driver {
     }
     const m = this.m,
       e = Math.min(1, dt * 7);
-    m.tuck = lerp(m.tuck || 0, clamp((this.sp - 9) / 8, 0, 1) * (this.brake > 0 ? 0 : 1), e);
+    m.tuck = lerp(m.tuck || 0, clamp((this.sp - 9) / 8, 0, 0.45) * (this.brake > 0 ? 0 : 1), e);
     m.back = lerp(m.back || 0, this.look > 0 ? 1 : 0, Math.min(1, dt * 11));
     this.du = 0; // the four wheels of a car do not throw dust here
     super.move(dt);
@@ -187,7 +187,7 @@ class Rider extends Driver {
       this.dd -= 1.1;
       const x = v.x - s * 0.8,
         z = v.z - c * 0.8;
-      F.emit(x, v.y + 0.2, z, rr(-0.5, 0.5) - s * 1.5, rr(0.4, 1.3), rr(-0.5, 0.5) - c * 1.5, 0.28, rr(1.3, 2.4), rr(1.1, 2.4), [0.36, 0.3, 0.21], [0.42, 0.37, 0.28], 0.26, { drag: 1.3, g: 0.04, wind: 0.6 });
+      F.emit(x, v.y + 0.2, z, rr(-0.5, 0.5) - s * 1.5, rr(0.4, 1.3), rr(-0.5, 0.5) - c * 1.5, 0.22, rr(0.9, 1.8), rr(0.8, 1.7), [0.27, 0.21, 0.13], [0.32, 0.26, 0.17], 0.17, { drag: 1.3, g: 0.04, wind: 0.6 });
       // earth and leaves off the back wheel
       if (hard || R() < 0.4) F.emit(x, v.y + 0.15, z, rr(-1.2, 1.2) - s * 3 + c * (this.bank || 0) * 4, rr(1.6, 4), rr(-1.2, 1.2) - c * 3 - s * (this.bank || 0) * 4, 0.05, 0.12, rr(0.5, 0.9), [0.12, 0.09, 0.05], [0.12, 0.09, 0.05], 1, { g: 9, drag: 0.6, fade: 0 });
     }
@@ -363,7 +363,7 @@ function shafts(S) {
     };
   for (const k in WAYS) {
     const l = WAYS[k].line;
-    for (let i = 3; i < l.length - 8; i += k === 'path' ? 3 : 4) if (Q() < 0.75) add(l[i][0] + (Q() - 0.5) * 16, l[i][1] + (Q() - 0.5) * 16, 0.5 + Q() * 1.5, 7 + Q() * 4);
+    for (let i = 3; i < l.length - 8; i += k === 'path' ? 3 : 4) if (Q() < 0.75) add(l[i][0] + (Q() - 0.5) * 16, l[i][1] + (Q() - 0.5) * 16, 0.7 + Q() * 1.8, 8 + Q() * 4);
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
@@ -377,7 +377,7 @@ function shafts(S) {
       side: T.DoubleSide,
       blending: T.AdditiveBlending,
       vertexShader: 'attribute vec3 uv3; varying vec3 u; varying float d; void main(){ u=uv3; vec4 p=modelViewMatrix*vec4(position,1.); d=-p.z; gl_Position=projectionMatrix*p; }',
-      fragmentShader: 'varying vec3 u; varying float d; void main(){ float a=1.-abs(u.x*2.-1.); a=a*a*(3.-2.*a)*smoothstep(0.,.12,u.y)*smoothstep(1.,.45,u.y); gl_FragColor=vec4(vec3(.17,.155,.1)*a*u.z*smoothstep(1.5,9.,d)*exp(-d*.011),1.); }',
+      fragmentShader: 'varying vec3 u; varying float d; void main(){ float a=1.-abs(u.x*2.-1.); a=a*a*(3.-2.*a)*smoothstep(0.,.55,u.y)*smoothstep(1.,.6,u.y); gl_FragColor=vec4(vec3(.085,.075,.045)*a*u.z*smoothstep(1.5,9.,d)*exp(-d*.011),1.); }',
     }),
   );
   o.renderOrder = 5;
@@ -416,7 +416,7 @@ function water(S) {
           float n(vec2 p){ return sin(p.x*3.1+sin(p.y*2.3+t*1.7)*1.3+t*2.)*sin(p.y*3.7-t*2.6+sin(p.x*1.9)); }
           void main(){ vec3 v=normalize(cameraPosition-w); float e=.05; vec2 p=w.xz; float a=n(p),b=n(p*2.3+4.);
           vec3 q=normalize(vec3((n(p+vec2(e,0.))-a)*.5+b*.05,1.,(n(p+vec2(0.,e))-a)*.5+b*.05)); float f=pow(1.-max(0.,dot(q,v)),3.);
-          vec3 c=mix(vec3(.035,.042,.03),vec3(.32,.42,.44),f*.85+.06); c+=vec3(6.,5.5,4.4)*pow(max(0.,dot(reflect(-sun,q),v)),180.);
+          vec3 c=mix(vec3(.022,.027,.018),vec3(.2,.26,.25),f*.75); c+=vec3(6.,5.5,4.4)*pow(max(0.,dot(reflect(-sun,q),v)),180.);
           gl_FragColor=vec4(mix(c,vec3(.3,.36,.29),1.-exp(-d*.0042)),.82+.15*f); }`,
       }),
     );
@@ -460,6 +460,14 @@ function scenery(S) {
   shafts(S);
   S.floor = (x, z) => (S.span.up && onBridge(x, z) ? S.top : -999);
 }
+// metres from the nearest part of the bridge
+const offSpan = (S, p) => {
+  const dx = p[0] - ALONG.x,
+    dz = p[2] - ALONG.z,
+    f = dx * Math.sin(SPAN.yaw) + dz * Math.cos(SPAN.yaw),
+    r = dx * Math.cos(SPAN.yaw) - dz * Math.sin(SPAN.yaw);
+  return Math.hypot(Math.max(0, Math.abs(f) - 4.6), Math.max(0, Math.abs(r) - 1.65), p[1] - S.top);
+};
 // The bridge comes down: broken logs in the brook, and he has to walk the bike through.
 function breakSpan(S) {
   const s = S.stage,
@@ -778,14 +786,40 @@ function fallen(S) {
       top = h + k.h + 0.42,
       H = k.w / 2;
     k.y = h;
-    // the trunk that lies across, thick at the root and rising a little towards the crown
-    g.at(k.x + c * e * 1.5, top + 0.12, k.z - s * e * 1.5, k.yaw, 0, 0.055 * e).cyl(0, 0, 0, 0.42, 15, bark[0], 11, 'x');
-    g.at(k.x - c * e * 5, top + 0.05, k.z + s * e * 5, k.yaw, 0, 0.09 * e).cyl(0, 0, 0, 0.27, 7, bark[2], 9, 'x');
+    // the trunk that lies across: roots up on one side, and rising to where another tree caught it
+    let px = -e * (H + 4.4),
+      py = top - 0.3;
+    for (let i = 0; i < 6; i++) {
+      const len = [4.4, 2.6, 2.4, 2.4, 2.6, 3][i],
+        t = [0.02, 0.05, 0.1, 0.13, 0.17, 0.24][i] + (Q() - 0.5) * 0.04,
+        rr0 = 0.46 - i * 0.055,
+        mx = px + (e * len) / 2,
+        my = py + (Math.sin(t) * len) / 2 + (i === 0 ? 0.24 : 0.24),
+        [x, z] = at(mx, (Q() - 0.5) * 0.12);
+      g.at(x, my, z, k.yaw + (Q() - 0.5) * 0.05, 0, t * e).cyl(0, 0, 0, rr0, len + 0.25, i ? ['#c9c2b1', '#d6d0c1', '#bcb4a2'][i % 3] : '#8d8371', 10, 'x');
+      for (let j = 0; j < 5; j++) g.at(x + Math.cos(k.yaw) * (Q() - 0.5) * len * 0.9, my, z - Math.sin(k.yaw) * (Q() - 0.5) * len * 0.9, k.yaw, 0, t * e).cyl(0, 0, 0, rr0 + 0.006, 0.05 + Q() * 0.1, '#2c2823', 10, 'x');
+      // dead branches, more of them towards the crown
+      for (let j = 0; j < 1 + i * 2; j++) {
+        const u = mx + (Q() - 0.5) * len,
+          [bx, bz] = at(u);
+        g.at(bx, my + 0.6 + Q() * 0.5, bz, Q() * 6.28, (Q() - 0.5) * 1.5, (Q() - 0.5) * 1.5).cyl(0, 0, 0, 0.035 + Q() * 0.03, 1.4 + Q() * 1.8, bark[2], 5, 'y');
+        // leaves that have not dried yet
+        if (i > 2) for (let q = 0; q < 16; q++) g.at(bx + (Q() - 0.5) * 1.9, my + 0.5 + Q() * 1.7, bz + (Q() - 0.5) * 1.9, Q() * 6.28, Q() * 3, Q() * 3).box(0, 0, 0, 0.2 + Q() * 0.16, 0.012, 0.16 + Q() * 0.1, ['#5d7030', '#70803a', '#8a8a3e', '#4b5f2a'][(Q() * 4) | 0]);
+      }
+      px += e * len;
+      py += Math.sin(t) * len;
+    }
     st.solid(k.x, top - 0.4, k.z, 16, 0.85, 0.85, k.yaw);
     // what holds it up on each side: a standing trunk, and the root plate
     for (const d of [-1, 1]) {
-      const [x, z] = at(d * (H + 0.32), 0.1);
-      g.at(x, h + k.h / 2 + (k.posts ? 2.2 : 0.1), z, Q() * 3).cyl(0, 0, 0, 0.32, k.h + (k.posts ? 5 : 0.7), bark[1], 10, 'y');
+      const [x, z] = at(d * (H + 0.36), 0.1),
+        tall = d === e || k.posts;
+      // a living tree with a little lean, or a broken one
+      if (tall) for (let i = 0; i < 4; i++) g.at(x + Math.cos(k.yaw) * d * i * i * 0.05, h + 1.1 + i * 2.5, z - Math.sin(k.yaw) * d * i * i * 0.05, Q() * 3, 0, -d * Math.cos(k.yaw) * i * 0.03).cyl(0, 0, 0, 0.33 - i * 0.045, 2.7, bark[1], 10, 'y');
+      else {
+        g.at(x, h + k.h / 2 - 0.1, z, Q() * 3, 0.05, 0.04).cyl(0, 0, 0, 0.36, k.h + 0.5, bark[1], 10, 'y');
+        for (let i = 0; i < 7; i++) g.at(x + (Q() - 0.5) * 0.4, h + k.h + 0.5 + Q() * 0.3, z + (Q() - 0.5) * 0.4, Q() * 3, (Q() - 0.5) * 0.3, (Q() - 0.5) * 0.3).box(0, 0, 0, 0.09, 0.8, 0.07, '#a58a5e');
+      }
       st.solid(x, h - 0.5, z, 0.6, k.h + 1, 0.6, k.yaw);
       // branches and brush: closed to the sides
       for (let i = 0; i < 34; i++) {
@@ -793,12 +827,18 @@ function fallen(S) {
           [bx, bz] = at(a, (Q() - 0.5) * 2.2),
           y = W.height(bx, bz);
         g.at(bx, y + 0.2 + Q() * (k.h - 0.3), bz, Q() * 6.28, (Q() - 0.5) * 1.9, (Q() - 0.5) * 1.9).box(0, 0, 0, 0.05 + Q() * 0.09, 1.2 + Q() * 2.6, 0.05 + Q() * 0.08, bark[i % 3]);
+        for (let q = 0; q < 7; q++) g.at(bx + (Q() - 0.5) * 1.3, y + 0.2 + Q() * (k.h - 0.2), bz + (Q() - 0.5) * 1.3, Q() * 6.28, Q() * 3, Q() * 3).box(0, 0, 0, 0.18 + Q() * 0.16, 0.012, 0.15 + Q() * 0.1, ['#5d7030', '#66783a', '#7d7a3e', '#43552a'][(Q() * 4) | 0]);
       }
       const [mx, mz] = at(d * (H + 3.6));
       st.solid(mx, h - 0.5, mz, 5.4, k.h + 0.6, 1.4, k.yaw);
     }
-    const [rx, rz] = at(e * (H + 2.6), -0.2);
-    for (let i = 0; i < 16; i++) g.at(rx + (Q() - 0.5) * 1.2, h + 1 + Q() * 1.6, rz + (Q() - 0.5) * 0.8, Q() * 6, Q() * 3, Q() * 3).box(0, 0, 0, 0.7, 0.5, 0.6, i % 2 ? '#3d3125' : '#4a3b2b', 0.6, 0.6);
+    // the root plate, stood on edge, with earth still in it
+    const [rx, rz] = at(-e * (H + 4.7));
+    for (let i = 0; i < 46; i++) {
+      const w = Q() * 6.28,
+        o = Math.sqrt(Q()) * 1.35;
+      g.at(rx + Math.sin(k.yaw) * Math.cos(w) * o + (Q() - 0.5) * 0.3, h + 1.5 + Math.sin(w) * o, rz + Math.cos(k.yaw) * Math.cos(w) * o + (Q() - 0.5) * 0.3, Q() * 6, Q() * 3, Q() * 3).box(0, 0, 0, i % 3 ? 0.5 : 1.2, i % 3 ? 0.36 : 0.07, i % 3 ? 0.44 : 0.07, ['#6a5338', '#3d3125', '#4a3b2b'][i % 3], 0.6, 0.6);
+    }
   });
   st.mesh(g);
 }
@@ -864,7 +904,7 @@ function* chase(S, r, o) {
 // every part starts with the same number of drones, whatever happened before
 function stock(S, n) {
   const G = S.G;
-  G.left = S.stock = n;
+  G.left = S.stock = n + (level(S) < 0.9 ? 2 : 0);
 }
 // a drone that is still in the air at the far end of the wood is no use: the next one takes over where it is needed
 function relay(S) {
@@ -928,7 +968,7 @@ export const CANOPY = {
     }
     if (L && L.boom && !L.span && S.span) {
       L.span = 1;
-      if (S.span.up && Math.hypot(L.p[0] - ALONG.x, (L.p[1] - S.top) * 1.4, L.p[2] - ALONG.z) < 4.2) breakSpan(S), S.say('uc.bridge', { old: 4 });
+      if (S.span.up && offSpan(S, L.p) < 1.9) breakSpan(S), S.say('uc.bridge', { old: 4 });
     }
     // the last drone is gone, and it did not stop him
     if (S.live && !S.failing && S.G.left <= 0 && L && L.t > 1.1 && !(S.r && S.r.down)) {
@@ -1030,7 +1070,7 @@ export const CANOPY = {
           if (r.down) break;
           const d = Math.hypot(G.q.p[0] - r.v.x, G.q.p[2] - r.v.z),
             n = G.q.dead ? 0 : clamp((G.q.speed - 8) / 9, 0, 1.4) * clamp((120 - d) / 45, 0, 1);
-          S.heard = clamp(S.heard + (n * 0.75 * level(S) - (n ? 0 : 0.04)) * (1 / 60), 0, 1);
+          S.heard = clamp(S.heard + (n * (level(S) < 0.9 ? 0.4 : 0.75) - (n ? 0 : 0.04)) * (1 / 60), 0, 1);
           r.m.back = clamp(S.heard * 2, 0, 1);
           if (S.heard > 0.3 && !S.warned) (S.warned = true), S.say('uc.slow', { now: 1 });
           if (S.heard >= 1 || S.t - T0 > 46 || (G.lost && G.lost.boom && Math.hypot(G.lost.p[0] - r.v.x, G.lost.p[2] - r.v.z) < 60)) {
@@ -1161,22 +1201,22 @@ S.shook = 0;
         S.sky.to(F.wood, 5);
         S.snd.ambience({ birds: 0.1, wind: 0.4 });
         S.snd.music('pulse');
-        const r = new Rider(S, 3, WAYS.ride, { at: 4, sp: 0, sit: true, off: true, top: 16.5, grip: 10.5, swerve: 2.6, brakes: 0.6, rest: [0.6, 1], warn: 0.34, floor: S.floor });
+        const r = new Rider(S, 3, WAYS.ride, { at: 60, sp: 0, sit: true, off: true, top: 16.5, grip: 10.5, swerve: 2.6, brakes: 0.6, rest: [0.6, 1], warn: 0.34, floor: S.floor });
         // He has not started yet. There is time to choose: the bridge, the gun, or a place on the other side.
-        const early = () => ({ x: -768, z: 610, yaw: Math.atan2(-768 - SPAN.x, 610 - SPAN.z), v: 15, h: 3 }),
+        const early = behind({ lostNow: 0 }, { ...r, at: 168, len: r.len, c: r.c, dir: (s) => r.dir(s) }, () => 0),
           late = behind(S, r, () => 58);
-        S.launch = () => (r.at < 90 ? early() : late());
+        S.launch = () => (r.at < 150 ? early() : late());
         S.r = r;
         S.live = true;
         const T0 = S.t,
           WAIT = 17;
-        S.G.obj = [['Stop him at the bridge', () => (r.sit ? 'he starts in ' + Math.max(0, Math.ceil(WAIT - S.t + T0)) + ' s' : '')]];
+        S.G.obj = [['Stop him at the bridge', () => (r.sit ? 'in ' + Math.max(0, Math.ceil(WAIT - S.t + T0)) + ' s' : '')]];
         S.mark(() => S.span.up && { x: ALONG.x, y: S.top + 1.6, z: ALONG.z, label: 'The bridge' });
         relay(S);
         S.say('uc.third');
         S.say('uc.friends');
         S.say('uc.round', { old: 14 });
-        yield WAIT;
+        yield [() => r.down || (!G.q.dead && Math.hypot(G.q.p[0] - r.v.x, G.q.p[2] - r.v.z) < 45), WAIT]; // he does not sit and wait for you
         r.sit = false;
         r.v.off = false;
         S.note('starts');
@@ -1204,11 +1244,12 @@ S.shook = 0;
         S.marks = [];
         S.goal('');
         if (G.threats.air.h) G.threats.air.leave(false);
+        // on the track beside him, where nothing grows, in a spot of sun
         const w = S.m.wreck || [-700, 560, 0],
-          // beside the last one who fell, in a spot of sun
-          a = w[2] + 1.9,
-          x = w[0] + Math.sin(a) * 2.6,
-          z = w[1] + Math.cos(a) * 2.6,
+          l = WAYS.ride.line,
+          o = l.reduce((a, b) => (Math.abs(Math.hypot(b[0] - w[0], b[1] - w[1]) - 3.2) < Math.abs(Math.hypot(a[0] - w[0], a[1] - w[1]) - 3.2) ? b : a)),
+          x = o[0],
+          z = o[1],
           m = drop(S, x, z, 0.35, true),
           p = m.position;
         S.snd.ambience({ birds: 0.8, wind: 0.3 });
@@ -1218,13 +1259,13 @@ S.shook = 0;
         };
         const end = S.shot({
           len: 34,
-          min: 5,
+          min: 13, // the sticks are still moving after the chase, and this is what it was all for
           fov: 0.5,
           from: (t) => {
             const k = e(t, 0.5, 10),
-              h = lerp(7.5, 1.32, k),
+              h = lerp(2.7, 1.32, k),
               b = 0.35 + lerp(1.2, 0, k);
-            return [p.x + Math.sin(b) * lerp(9, 0.42, k), p.y + h, p.z + Math.cos(b) * lerp(9, 0.42, k)];
+            return [p.x + Math.sin(b) * lerp(3, 0.42, k), p.y + h, p.z + Math.cos(b) * lerp(3, 0.42, k)];
           },
           to: (t) => {
             const k = e(t, 11, 15),

@@ -4,7 +4,7 @@
 from lib import *
 import json
 exec(open('play.py').read().split('with sync_playwright')[0])
-OUT='/tmp/camp/';os.makedirs(OUT,exist_ok=True)
+OUT=os.environ.get('OUT','/tmp/camp/');os.makedirs(OUT,exist_ok=True)
 PILOT=r"""
 G.snd.start=()=>{};window.SK={v:22,miss:0,slow:0};
 window.D2=(a,b)=>Math.hypot(a.x-(b.x??b[0]),a.z-(b.z??b[2]));
@@ -53,6 +53,7 @@ fly.kroner=(S)=>{const q=G.q.p,r=S.r,ph=SK.ph||0;if(SK.none)return bot([q[0],0,q
  if(!r)return bot([q[0],0,q[2]-20],{hold:200,agl:4,dive:0});
  const v=r.v,d=D2(v,q),e=SK.miss?SK.miss*Math.sin(G.sent*2.3+S.t*.9+ph):0,X=Math.sin(v.yaw),Z=Math.cos(v.yaw);
  if(k&&S.beat.id==='bekken'&&S.span.up){const c=S.span.box,D=D2(c,q);return D>40?along(r.way.line,SK.v+2,2.6):thread(c.x+e*.6,c.y1+.1,c.z+e*.4,{v:SK.v+4,agl:.6,dive:22})}
+ if(k&&S.beat.id==='bekken'&&!S.span.up){const c=S.span.box,D=D2(c,v);if(q[2]>c.z&&v.z>c.z+7&&D>8)return along(r.way.line,D2(c,q)<70?6:12,2.8)}
  if(k&&S.beat.id==='bekken'&&r.sit)return bot([q[0],0,q[2]-9],{hold:30,agl:5});
  if(r.sit&&r.n===2)return d>(k?11:26)?along(r.way.line,k?(d<95?7.6:15):SK.v-9,2.4):thread(v.x,v.y+.8,v.z,{v:k?7.6:14,agl:1.4,dive:20});
  if(r.sit)return along(r.way.line,SK.v-6,2.6);
@@ -92,6 +93,12 @@ MOMENTS={'tur':[('01start','S.t>1.3',9),('02jakt','S.t>4.2',9),('03stolpe','S.lo
  'daggry':[(n,None if n[:2]!='01' else 'lytteposten',f,t,*s) for n,f,t,*s in [('01start','S.t>.9',9),('02graven','S.t>2.6',9,'[4,3.4,447],[-6,380],-.5'),('03bluss','S.sky.lit>.6',14,'[-2,5,376],[-10,330],-.35'),('04speider','S.t>8.5',30,'[-15,3.4,374],[-24,346],-.42')]]+[
  ('05loper','lytteposten','S.sq.q.lo.a.q.length>0&&S.sq.q.lo.a.m.z>403',80,'[-7,3.2,391],[2,440],-.4'),('06lykter','royken','S.lamps.some(v=>v.alive&&v.z>303)',20,'[28,5,386],[30,300],-.42'),('07naer','royken','S.lamps.some(v=>v.alive&&D2(v,q)<24)&&!S.G.q.dead',20),('08storm','royken','S.foes.filter(a=>a.alive&&!a.on&&a.m.z>338).length>2',70,'[24,5,392],[14,350],-.42'),
  ('09krater','krateret','S.t>9&&S.muz>.6',30,'[-32,4,413],[-66,370],-.45'),('10reiret','krateret','S.t>13&&S.muz>.6',30,'[-102,5,330],[-84,352],-.55'),('11stille','stille','S.t>14',30,'[14,3.2,446],[24,400],-.35'),('12lysner','lettingen','S.sky.now.d<.013',30,'[20,8,440],[14,280],-.3'),('13linja','lettingen','S.t>10.5',30,'[20,7,380],[10,280],-.3'),('14stotet','lettingen','!S.cease&&S.t>24',60,'[2,6,382],[20,300],-.4'),('15salve','lettingen','S.log.some(l=>l[2]=="salvo"&&S.t-l[0]>6.6)',60,'[22,9,440],[22,340],-.35'),('16siste','siste','S.last&&S.last.alive&&S.last.driver.at>50',60,'[30,3,424],[22,370],-.35'),('17naer','siste','S.last&&D2(S.last,q)<22&&!S.G.q.dead',30),('18morgen','opprop','S.t>15',60,'[0,4.5,411],[24,452],-.4'),('19opprop','opprop','S.log.some(l=>/Tully: Joss/.test(l[2]))',60,'[14,5.5,458],[30,390],-.3')]}
+NR='S.r&&!S.G.q.dead&&!S.r.down&&D2(S.r.v,q)<'
+MOMENTS['kroner']=[('01start',None,'S.t>1.2',9),('02follow',None,NR+'30',30),('03swerve',None,NR+'14&&Math.abs(S.r.bank)>.3',30),('04side',None,NR+'99&&S.t>14',30,'[S.r.v.x+Math.cos(S.r.v.yaw)*4.2+Math.sin(S.r.v.yaw)*3,1.6,S.r.v.z-Math.sin(S.r.v.yaw)*4.2+Math.cos(S.r.v.yaw)*3],[S.r.v.x,S.r.v.z],-.5'),
+ ('05hit','veien','S.r&&S.G.lost&&S.G.obsOn&&S.G.lost.t>.5||!S.r&&S.t>9',60),('06listen','motoren',NR+'40&&S.r.sit',40),('07sits','motoren','S.t>3',40,'[S.r.v.x+3.4,1.5,S.r.v.z+3.4],[S.r.v.x,S.r.v.z],-.55'),
+ ('08gap1','jegeren','S.shook==0&&D2(S.def.gaps[0],q)<26&&!S.G.q.dead',40),('09hunter','jegeren','S.G.threats.air.h&&S.G.threats.air.h.t>1',40,'[S.def.gaps[0].x-Math.sin(S.def.gaps[0].yaw)*13+2,2.4,S.def.gaps[0].z-Math.cos(S.def.gaps[0].yaw)*13],[S.def.gaps[0].x,S.def.gaps[0].z],-.42'),('10gap2','jegeren','S.shook==1&&D2(S.def.gaps[1],q)<17&&!S.G.q.dead',40),('11gap3','jegeren','S.shook==2&&D2(S.def.gaps[2],q)<17&&!S.G.q.dead',60),
+ ('12bridge','bekken','S.span.up&&D2(S.span.box,q)<30&&!S.G.q.dead',40),('13side','bekken','S.t>2',30,'[S.span.box.x-9,3.2,S.span.box.z+15],[S.span.box.x+1,S.span.box.z-3],-.45'),('14down','bekken','!S.span.up&&S.t>19',40,'[S.span.box.x-6,3,S.span.box.z+10],[S.span.box.x,S.span.box.z],-.55'),('15wade','bekken','S.r&&S.r.wade()',60,'[S.r.v.x-5,1.8,S.r.v.z+4],[S.r.v.x,S.r.v.z],-.5'),
+ ('16map','kartet','S.view&&S.view.t>4',90),('17ring','kartet','S.view&&S.view.t>17',60)]
 if __name__=='__main__':
     a=sys.argv[1:] or ['run'];ms=[m for m in a if m in('tur','daggry','kroner')] or ['tur','daggry','kroner'];sk=[s for s in a if s in SKILL] or ['good','mid','poor']
     with sync_playwright() as p:
@@ -108,11 +115,11 @@ if __name__=='__main__':
                     # a beat after the name: starts from that checkpoint
                     n,bt,f,t,*st=x if x[1] is None or x[1].isalpha() else (x[0],None,*x[1:])
                     if only and n[:2] not in only and bt: continue
-                    if bt: g.evaluate(f"{SKILL[sk[0]]};G.camp.from={{id:'{m}',beat:'{bt}',m:{{line:1,lost:{{}},krater:1,krok:0,barn:1,fled:0}}}};G.start('{m}');lastS=G.story;window.wk=0;0")
+                    if bt: g.evaluate(f"{SKILL[sk[0]]};G.camp.from={{id:'{m}',beat:'{bt}',m:{{line:1,lost:{{}},krater:1,krok:0,barn:1,fled:0,stop:0,wreck:null,told:0}}}};G.start('{m}');lastS=G.story;window.wk=0;0")
                     r=g.evaluate(f"till(S=>{{const q=S.G.q.p;return {f}}},{t})")
                     if r=='aldri': print('   ikke nådd:',n,g.evaluate("G.story&&G.story.beat.id+' '+G.story.t.toFixed(1)"));continue
                     if not only or n[:2] in only:
-                        if st: g.evaluate(f"stand({st[0]});0")
+                        if st: g.evaluate(f"(S=>stand({st[0]}))(G.story);0")
                         snap(g,m+n)
                 b.close()
         ok=lambda n,c,x='':print(('OK   ' if c else 'FEIL ')+n,x,flush=True)
