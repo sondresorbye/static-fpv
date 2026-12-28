@@ -214,6 +214,7 @@ ol li { margin: 0.3rem 0; }
 /* ---- 5. on the picture ---- */
 #hud { position: fixed; inset: 0; pointer-events: none; }
 #h-top { position: absolute; top: 15.4vh; right: 1.3rem; max-width: 20rem; text-align: right; background: var(--veil); padding: 0.55rem 0.8rem; font-size: 0.88rem; }
+#h-top:not(:has(:not(:empty))) { display: none; } /* nothing to say yet */
 #h-name { font-weight: 700; font-size: 1rem; }
 #h-left { color: var(--dim); }
 #h-obj { list-style: none; margin: 0.2rem 0 0; }
@@ -245,6 +246,7 @@ ol li { margin: 0.3rem 0; }
 
 /* right under the arrow home, above where the targets are. dim: a marker is behind it */
 #h-cp { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; top: 16vh; text-align: center; font: 700 1.5rem/1.2 var(--mono); letter-spacing: 0.12em; color: #fff; text-shadow: var(--edge); opacity: 0; transition: opacity 0.35s; }
+#hud.stake #h-cp { top: calc(15.7vh + 58px); } /* under the bar that shows what is at stake */
 #h-cp.on { opacity: 1; }
 #h-cp.on.dim { opacity: 0.2; }
 #h-cp i { display: block; font-style: normal; font-size: 1rem; letter-spacing: 0.04em; }

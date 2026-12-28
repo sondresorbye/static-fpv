@@ -91,6 +91,10 @@ CARDS = {
     'blokk': ("""begin('blokk'); G.story.cp = { id: 'wall', m: G.story.m }; G.story.rewind(); const h = () => [...G.story.h.w(-4, 6, 21), 'abs'];
         for (let i = 0; i < 40 && !G.story.fell; i++) run(1, h()); run(6.4, h());""",
         "[...G.story.h.w(-5.5,4.6,19.5),'abs'],[...G.story.h.w(3.2,6.3,4),'abs'],{fov:104,roll:-5,expo:.85}"),
+    # the middle of the viaduct falls with the column on it, lightning behind
+    'bro': ("""begin('bro'); G.camp.from = { id: 'bro', beat: 'fall', m: { n: 10, over: 1, col: [['tank', 192, 0, 0, 'z'], ['truck', 171, 0, 0, 'z'], ['lorry', 149, 0, 0, 'z'], ['truck', 127, 0, 0, 'z'], ['ifv', 106, 0, 0, 'z'], ['lorry', 84, 0, 0, 'z']], br: [0, 0, 100], order: [0, 1] } }; G.start('bro'); park(-500, 20, 130);
+        run(12, [-500, 20, 130], (S) => S.B.down > 1.62); G.story.storm.strike(1, [-900, 60], 900); run(.12, [-500, 20, 130]);""",
+        "[-519,-17.8,150,'abs'],[-560,-9.5,133,'abs'],{fov:88,roll:-5,expo:.95}"),
     # our squad goes forward behind smoke, wrecks and a shell in front of them
     'front': ("""begin('front'); G.wx = 1; G.world.weather('wind'); run(40, [43, 2, 258]);
         for (const [t, x, z] of [['tank', 21, 214], ['tank', -6, 200], ['ifv', 66, 190]]) { const v = G.units.vehicle(t, x, z, .9); v.damage(1e3, [v.x, v.y, v.z]); }

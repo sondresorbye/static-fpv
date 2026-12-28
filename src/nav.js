@@ -120,9 +120,13 @@ export class Nav {
         }
       }
       if (big) {
-        const s = (t.label ? t.label + '  ' : '') + Math.round(p.d) + ' m';
+        const far = Math.round(p.d) + ' m';
+        let s = (t.label ? t.label + '  ' : '') + far;
         g.font = LABEL;
-        const at = this.spot(x, y, g.measureText(s).width / 2, n++);
+        let at = this.spot(x, y, g.measureText(s).width / 2, n);
+        // two of them in the same corner: no room for all of it, so the last one says how far, and at worst stands a little further in
+        for (let k = 0; !at && k < 5; k++) at = this.spot(x + ((W / 2 - x) * k) / 8, y + ((H / 2 - y) * k) / 8, g.measureText((s = far)).width / 2, n);
+        n++;
         if (!at) continue;
         g.lineWidth = 3.6;
         g.strokeStyle = EDGE;
@@ -296,6 +300,7 @@ export class Nav {
         g.stroke();
         g.fill();
       }
+    G.jams.reach(g, P, k, targets);
     G.jams.map(g, P, k, -a);
     const b = P(G.base.x, G.base.z);
     g.fillStyle = BLUE;

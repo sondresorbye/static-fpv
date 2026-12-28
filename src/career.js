@@ -223,13 +223,16 @@ export class Career {
       r = this.r;
     if (!t) return null;
     this.run = null;
-    const played = t.sec > 12 || t.booms || G.hits;
+    // from a checkpoint of The Front Line the numbers of the battle go on where they were, but those were counted then
+    const F = t.from || { men: 0, hits: 0, sent: 0 },
+      hit = Math.max(0, num(G.hits) - F.hits),
+      played = t.sec > 12 || t.booms || hit;
     if (!played && !win) return null;
     const lv = this.level,
       had = this.all().filter((k) => this.has(k)),
       U = G.units,
       done = !!G.result || !!win || !!t.done,
-      men = Math.max(U.men.filter((m) => m.by === 'drone' && !m.own).length, num(G.men), t.ev.men),
+      men = Math.max(U.men.filter((m) => m.by === 'drone' && !m.own).length, num(G.men) - F.men, t.ev.men),
       inside = Math.max(U.men.filter((m) => m.by === 'drone' && !m.own && m.floor !== undefined).length, t.ev.inside),
       kinds = { ...t.ev.kinds };
     for (const u of U.vehicles)
@@ -244,8 +247,8 @@ export class Career {
         delete kinds[k];
       }
     const nk = Object.values(kinds).reduce((a, b) => a + b, 0),
-      attacks = Math.max(t.booms, t.ev.booms, num(G.hits)),
-      hits = Math.min(attacks, num(G.hits)),
+      attacks = Math.max(t.booms, t.ev.booms, hit),
+      hits = Math.min(attacks, hit),
       marked = (G.marks || []).filter((m) => m.marked).length,
       laps = G.lap && G.lap.best ? Math.max(1, Math.round((G.lap.n || 0) || 1)) : 0;
     // experience
@@ -269,7 +272,7 @@ export class Career {
     if (win) r.won++;
     r.sec += t.sec;
     r.dist += t.dist;
-    r.sent += num(G.sent);
+    r.sent += Math.max(0, num(G.sent) - F.sent);
     r.lost += t.lost;
     r.home += t.home;
     r.attacks += attacks;

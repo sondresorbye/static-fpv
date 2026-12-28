@@ -67,11 +67,12 @@ def ends(p):
     # the last drone: the result stays on until the mission ends
     g.evaluate("arena({left:1});G.left=0;0")
     r=g.evaluate("(()=>{man(X0,Z0-1);put(X0,Z0);const o=[];G.lose('crash');let n=0;while(G.state==='fly'&&n++<600){st();if(n>12)o.push(G.obsOn&&!!G.ops.tv.card)}return [n/60,o.every(Boolean),G.result]})()")
-    ok('the last drone',2<r[0]<3 and r[1],r)
+    # a mission with something at stake shows how it ends for 4.6 s more
+    ok('the last drone',2<r[0]<8 and r[1],r)
     # the mission is won by the strike
     g.evaluate("arena();G.m.check=()=>G.units.enemies().length?null:'win';0")
     r=g.evaluate("(()=>{man(X0,Z0-1);put(X0,Z0);const o=[];G.lose('crash');let n=0;while(G.state==='fly'&&n++<600){st();if(n>12)o.push(G.obsOn&&!!G.ops.tv.card)}return [n/60,o.every(Boolean),G.result]})()")
-    ok('the strike that wins',1.9<r[0]<2.6 and r[1] and r[2]['win'],r)
+    ok('the strike that wins',1.9<r[0]<7 and r[1] and r[2]['win'],r)
     b.close()
 def skip(p):
     b,g=boot(p)

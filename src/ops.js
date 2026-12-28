@@ -4,6 +4,7 @@ import { Support } from './support.js';
 import { Launch } from './launch.js';
 import { CutIn } from './cutin.js';
 import { OpsHud } from './opshud.js';
+import { Stake } from './stake.js';
 import { play } from './hitsound.js';
 import { Strike } from './strike.js';
 import { clamp } from './util.js';
@@ -35,6 +36,7 @@ export class Ops {
     this.launch = new Launch(G);
     this.support = new Support(G);
     this.cut = new CutIn(G);
+    this.stake = new Stake(G);
     this.tv = new Strike(G); // what the strike did, and the static until the next picture
     this.hud = new OpsHud(G);
     const b = G.bus;
@@ -94,12 +96,14 @@ export class Ops {
     this.cut.stop();
     this.radio.clear();
     this.support.reset();
+    this.stake.reset();
   }
   stop() {
     this.radio.clear();
     this.tv.reset();
     this.cut.stop();
     this.support.reset();
+    this.stake.reset();
   }
   // Counts what a blast took, for any weapon. how: direct, blast, drop, swarm, arty. Returns true if anybody was hit.
   // o.window: through a roof. o.trench: into a trench.
@@ -224,6 +228,7 @@ export class Ops {
       L = G.lost,
       V = this.tv.V,
       R = this.radio;
+    if (L.why === 'fail') return; // the mission was lost, not the drone
     s.lost++;
     if (e.hit) s.hit++;
     else if (!e.hurt && G.frame !== 'bomber') {
@@ -333,6 +338,7 @@ export class Ops {
     this.radio.update(real);
     this.tv.update(real);
     this.support.update(dt, real);
+    this.stake.update(dt);
     for (const l of this.log) l.a += real;
   }
   draw(dt) {

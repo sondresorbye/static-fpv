@@ -22,11 +22,12 @@ const dir = process.env.VOICE || 'voice',
   files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(mp3|ogg|wav)$/.test(f)).sort() : [];
 let size = 0,
   sec = 0;
+const unused = [];
 const clips = files.map((f) => {
   const id = f.replace(/\.\w+$/, ''),
     b = fs.readFileSync(dir + '/' + f),
     d = seconds(b);
-  if (!LINES[id]) console.warn('no line with this name, left out: ' + f);
+  if (!LINES[id]) unused.push(id); // the line is gone from the game. The recording stays in voice/, but not in the page
   if (!LINES[id] || !d) return '';
   size += b.length;
   sec += d;
@@ -48,3 +49,4 @@ fs.writeFileSync(
     .replace('/*BUNDLE*/', () => js),
 );
 console.log(`${out}/${SLUG}.html: ${v}, ${(js.length / 1024) | 0} kB code, ${clips.filter(Boolean).length} of ${Object.keys(LINES).length} lines recorded (${sec.toFixed(0)} s, ${(size / 1024) | 0} kB)`);
+if (unused.length) console.log(`${unused.length} recordings without a line, left out: ${unused.join(' ')}`);

@@ -286,7 +286,7 @@ export class Strike {
   get out() {
     const V = this.V,
       L = this.G.lost;
-    if (this.G.story && this.G.story.failed) return false; // MISSION FAILED: no new drone until he asks for it
+    if (this.G.story ? this.G.story.failed : this.G.ops.stake.mute) return false; // MISSION FAILED: no new drone until he asks for it
     return !V || V.L !== L || !!V.out || (L.t > 8 && this.G.ops.wait(L) < 1e8);
   }
   // ---- what the picture is like now ----

@@ -27,6 +27,13 @@ export const HEAT = { tur: 1, daggry: 1, front: 1, forest: 1, ruins: 1, convoy: 
 export const RANGE = { forest: 1.4, ruins: 1.7, convoy: 0.7 };
 // Height over the ground in m, and how far they notice you from there.
 export const EYES = [[2, 0.75], [4, 0.82], [8, 1], [15, 1.3], [30, 1.8], [60, 2.2]];
+// The same number for a drone that flies at h m over the ground.
+export function eyeAt(h) {
+  let k = 1;
+  while (k < EYES.length - 1 && EYES[k][0] < h) k++;
+  const [a, b] = [EYES[k - 1], EYES[k]];
+  return a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (h - a[0]) / (b[0] - a[0])));
+}
 export const CLIMB = 34; // m over the ground: above this for LEVEL.climb seconds, and a missile comes
 export const HEARD = 95; // m, how far away the motors give the drone away in fog, when nobody can see it
 // People who attack on foot in a story: how much further than the mission says they fire at the drone, how many more of them do,

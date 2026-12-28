@@ -4,9 +4,9 @@ from lib import *
 import subprocess,lib,glob,json
 D='/tmp/voice/';os.makedirs(D+'clips',exist_ok=True)
 ok=lambda n,c,x='':print(('OK   ' if c else 'FEIL ')+n,x,flush=True)
-SAY={'ll.picture.mp3':"Magpie, your picture's in. She's all yours.",'ll.pickup.ogg':"That's me in the pickup. Stay close.",'ll.trucks.wav':"Two trucks coming down off the hill. Men in the back. They're headed for the farm.",'hit.1.mp3':'Good hit.','down.n3.mp3':'Three down.','sup.watch.mp3':'Eyes on. You have them for twenty seconds.','fr.act.peak.mp3':'Here they come. Help where it hurts most.'}
+SAY={'ll.picture.mp3':"Magpie, your picture's in. She's all yours.",'ll.pickup.ogg':"That's me in the pickup. Stay close.",'ll.trucks.wav':"Two trucks coming down off the hill. Men in the back. They're headed for the farm.",'hit.1.mp3':'Good hit.','down.n3.mp3':'Three down.','sup.watch.mp3':'Eyes on. You have them for twenty seconds.','fr.act.build.mp3':"We hold what we have. There's movement on the other side, so stay sharp."}
 # FULL: the clips of the game itself. NONE: a line without a recording. CALL: a call for help
-FULL=len(sys.argv)>1;NONE,TEXT,CALL=('fr.act.peak','Here they come. Help where it hurts most.','fr.act.build') if FULL else ('done.none','No effect.','fr.act.peak')
+FULL=len(sys.argv)>1;NONE,TEXT,CALL=('fr.part.gun','That gun decides this one. Take it out, and our own squad can stop the rest.','fr.act.build') if FULL else ('done.none','No effect.','fr.act.build')
 def build():
     src=os.path.abspath(sys.argv[1]) if len(sys.argv)>1 else D+'clips'
     if len(sys.argv)<2:
@@ -38,7 +38,7 @@ if __name__=='__main__':
           // 10.2 dB: how much of the white noise is stopped by the narrow band
           o.snr=+(20*Math.log10(mean(2,say)/mean(1,say))+10.2).toFixed(1);o.bed=+mean(3,t=>t[0]>-.045&&t[0]<-.01).toFixed(3);o.tail=+mean(3,t=>t[0]>.05&&t[0]<.17).toFixed(3);o.after=Math.max(...T.filter(t=>t[0]>.3).map(t=>t[3]));await w(200);o.line=V.line;return o})()""");ok('sus under talen, squelch og så helt stille',5<r['snr']<24 and .005<r['bed']<r['tail']<.5 and r['after']<1e-4 and r['line'] is None,r)
         # who sits where. As the owner chose it (A), until the link of the drone is nearly lost
-        r=g.evaluate("""(async()=>{const o=[],f=(id)=>+V.rough(id).toFixed(2);G.state='menu';for(const id of ['fr.act.peak','db.dont','ll.picture','ll.trucks','fr.mg.ask.a.w0'])o.push(f(id));G.state='fly';const c=G.link.c;for(const v of [1,.5,.25,0]){G.link.c=v;o.push(f('ll.picture'))}G.link.c=c;G.state='menu';return o})()""");ok('kommandoen renest, lytteposten og kampen verst, dårligere bare når linken svikter',r[0]<r[2]==r[3]<r[1]==r[4]<.4 and r[5]==r[6]==r[2] and r[2]<r[7]<r[8]<.75,r)
+        r=g.evaluate("""(async()=>{const o=[],f=(id)=>+V.rough(id).toFixed(2);G.state='menu';for(const id of ['fr.act.build','db.dont','ll.picture','ll.trucks','fr.mg.ask.a.w0'])o.push(f(id));G.state='fly';const c=G.link.c;for(const v of [1,.5,.25,0]){G.link.c=v;o.push(f('ll.picture'))}G.link.c=c;G.state='menu';return o})()""");ok('kommandoen renest, lytteposten og kampen verst, dårligere bare når linken svikter',r[0]<r[2]==r[3]<r[1]==r[4]<.4 and r[5]==r[6]==r[2] and r[2]<r[7]<r[8]<.75,r)
         # a line without a recording: text and a click, no computer voice unless it is chosen. An old save with "rec" is "on"
         r=g.evaluate("""(async([NONE])=>{const o=[],S=V.S,y=V.synth;V.stop();R.clear();V.S={speaking:false,pending:false,cancel(){},speak(u){o.push(u.text)}};V.synth={lang:'en-US'};window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};const c=R.click;let n=0;R.click=()=>{n++;c.call(R)};
           for(const m of ['on','synth']){G.set.voice=m;R.say(NONE,{wait:0});R.update(.01);o.push(m,n,G.msgs[G.msgs.length-1].s)}G.set.voice='rec';new V.constructor(G);o.push(G.set.voice,[...document.querySelector('[data-set=voice]').options].map(x=>x.value).join());G.set.voice='on';V.S=S;V.synth=y;R.click=c;R.clear();return o})""",[NONE]);ok('uten opptak: bare tekst og klikk',r==['on',1,TEXT,TEXT,'synth',1,TEXT,'on','on,synth,off'],r)
