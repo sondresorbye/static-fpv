@@ -23,7 +23,7 @@ PARTS={
    window.pilot=()=>{const S=G.story,r=S.r;SK.v=17;fly.kroner(S)}"""),
 }
 if __name__=='__main__':
-    want=sys.argv[1:] or list(PARTS);os.makedirs(D,exist_ok=True)
+    want=[k for k in sys.argv[1:] if k in PARTS] if sys.argv[1:] else list(PARTS);os.makedirs(D,exist_ok=True)
     for k in want: # one part again: the others are taken from the last time
         sec,go=PARTS[k];shutil.rmtree(D+k,ignore_errors=True);os.makedirs(D+k)
         with sync_playwright() as p:
@@ -39,12 +39,12 @@ if __name__=='__main__':
             print(k,n,'pictures, lost:',g.evaluate("window.LOSS||'no'"),g.evaluate("[G.uav.pings.length,G.m.targets(G).map(t=>t.label).join()].join(' ')"),flush=True);b.close()
     # together: the last one three times, with a small letter in the corner
     from PIL import Image,ImageDraw,ImageFont
-    font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf',26);A=D+'all/';shutil.rmtree(A,ignore_errors=True);os.makedirs(A);n=0;pcm=b''
+    font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf',26);A=D+'all/';shutil.rmtree(A,ignore_errors=True);os.makedirs(A);n=0;pcm=b'';CUT={'wood':54} # after that he is under the picture
     for k,pre,cap in [('front','',''),('block','',''),('wood','','A'),('wood','b','B'),('wood','y','A yellow')]:
-        for f in sorted(f for f in os.listdir(D+k) if len(f)==7+len(pre) and f.startswith(pre)):
+        for f in sorted(f for f in os.listdir(D+k) if len(f)==7+len(pre) and f.startswith(pre))[:CUT.get(k)]:
             im=Image.open(f'{D}{k}/{f}').convert('RGB')
             if cap: ImageDraw.Draw(im).text((50,96),cap,font=font,fill='white',stroke_width=3,stroke_fill=(10,9,14))
             im.save(f'{A}{n:04}.png');n+=1
-        pcm+=open(D+k+'.pcm','rb').read()
+        pcm+=open(D+k+'.pcm','rb').read()[:CUT[k]*6400 if k in CUT else None]
     open(D+'all.pcm','wb').write(pcm)
-    subprocess.run(['ffmpeg','-y','-loglevel','error','-framerate',str(FPS),'-i',A+'%04d.png','-f','s16le','-ar','48000','-ac','2','-i',D+'all.pcm','-pix_fmt','yuv420p','-c:v','libx264','-crf','18','-c:a','aac','-b:a','160k','-shortest','-movflags','+faststart',OUT+'pulse.mp4'],check=True);print('film',round(n/FPS,1),'s')
+    subprocess.run(['ffmpeg','-y','-loglevel','error','-framerate',str(FPS),'-i',A+'%04d.png','-f','s16le','-ar','48000','-ac','2','-i',D+'all.pcm','-pix_fmt','yuv420p','-c:v','libx264','-crf','23','-c:a','aac','-b:a','160k','-shortest','-movflags','+faststart',OUT+'pulse.mp4'],check=True);print('film',round(n/FPS,1),'s')
