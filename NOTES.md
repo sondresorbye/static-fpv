@@ -86,11 +86,13 @@ const R = S.gaps([{ id: 'door', x, y, z, yaw, w: 3.2, h: 3 }], {   // in a story
 
 - x, y, z is the middle of the opening, yaw the heading he flies through with (0 is towards -z), w and h the free opening. Measure the hole, the brackets lie on exactly this.
 - Several in the list are a row, taken in order. A loss starts the row again unless `keep: true`. `deny: false`: marked and counted, nobody shoots. All other options stand at the top of gaps.js.
-- Leave room: seen 3 s before at normal speed, and nothing solid in the first 60 m before it. The next drone starts about 95 m before the gap; `start` moves it.
+- Leave room: seen 3 s before at normal speed, and nothing solid in the first 60 m before it. The next drone starts 60 to 95 m before the gap, where the way is free; `start` moves it.
 - The covered area is `half` metres to each side and `deep` (120) behind the line, at any height. It only counts for a drone that has been in front of the gap. `R.blind()` lists the places in it that no gun sees: keep it at 0.
 - A gun given to a gap does not fire on its own until 4 s after the row is done. If all of them are destroyed the way is open and the row reports `ok: true, open: true`. With enemy accuracy "Never hits" they fire wide, and the gap then counts.
 - The rounds are fired by `threats.barrage()`. Two hits are enough. The warning is real rounds that cannot hurt.
 - `G.gaps.wall(gap, { w, h, lift })` puts up a board wall with the opening in it, for tests.
+- The reason stands on the SHOT DOWN card (strike.js), and `threats.explain()` is silent when `G.lost.gap` is set.
+- `gapfilm.py [km/h] [metres to the side]` films a miss to /tmp/gap/down.mp4.
 - Example to copy: test/gaprange.js. Test: `gap.py [table rules turn race pics down]`, RUNS=n for more flights.
 - Ruin Run is `Race` in the same file: the clock runs from gate 1 to gate 1, a missed gate does not count until he has gone back through it, a crash starts a new run. Splits are saved under `course`, the best lap still in `career.r.lap`.
 
