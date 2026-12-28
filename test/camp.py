@@ -39,7 +39,7 @@ fly.daggry=(S)=>{if(SK.none)return bot([G.q.p[0],0,440],{hold:200,agl:14,dive:0}
  const h=V.filter(v=>v.v>0||v.type==='ifv'||v.type==='tank'),l=h.length?h:E;return l.length?hit(near(l),o):idle()};
 // The Bridge. SK.kind: A does what the radio and the markers say, two seconds late, and flies straight at it. B knows the mission. S: straight at the first one at once.
 // w: a list of [x, height, z, speed] on the way, then u: a thing to hit
-window.leg=(id,w,o)=>{const k=id+G.sent;if(window.lk!==k){window.lk=k;window.lw=w.slice()}const q=G.q.p,n=lw[0];if(!n)return false;if(Math.hypot(n[0]-q[0],n[2]-q[2])<(o||9)){lw.shift();if(!lw.length)return false}const m=lw[0];bot([m[0],0,m[2]],{v:m[3]||20,agl:m[1]-Math.max(...[0,15,30].map(s=>G.world.height(q[0]+(m[0]-q[0])/(Math.hypot(m[0]-q[0],m[2]-q[2])||1)*s,q[2]+(m[2]-q[2])/(Math.hypot(m[0]-q[0],m[2]-q[2])||1)*s))),dive:0});return true};
+window.leg=(id,w,o,o3)=>{const k=id+G.sent;if(window.lk!==k){window.lk=k;window.lw=w.slice()}const q=G.q.p,n=lw[0];if(!n)return false;if(Math.hypot(n[0]-q[0],n[2]-q[2])<(o||9)){lw.shift();if(!lw.length)return false}const m=lw[0];if(o3)return bot([m[0],m[1],m[2]],{dive:999,v:m[3]}),true;bot([m[0],0,m[2]],{v:m[3]||20,agl:m[1]-Math.max(...[0,15,30].map(s=>G.world.height(q[0]+(m[0]-q[0])/(Math.hypot(m[0]-q[0],m[2]-q[2])||1)*s,q[2]+(m[2]-q[2])/(Math.hypot(m[0]-q[0],m[2]-q[2])||1)*s))),dive:0});return true};
 // flies to a point in the air, in a straight line
 window.to3=(p,v)=>bot(p,{dive:999,v});
 fly.bro=(S)=>{const b=S.beat.id,q=G.q.p,c=S.col,X=-560,K=SK.kind||'B',t=G.flown/18,n=S.m.n,N=G.sent+(window.sd||0)*5.3,up=(u)=>{const a=at(u,{});a[1]=u.y+1.3;return a};
@@ -58,7 +58,8 @@ fly.bro=(S)=>{const b=S.beat.id,q=G.q.p,c=S.col,X=-560,K=SK.kind||'B',t=G.flown/
  if(b==='marks'||b==='ring'){const f=c.front;if(S.flying!=='big'){if(f&&f.v.z>(K==='B'?225:185))return over(f.v);if(K==='B'&&f&&S.t<S.readyAt-8)return idle(X+45,170,9);if(K==='B')return over(f?f.v:{x:X,y:-5,z:100});const r=S.B.ring.find(r=>r.hp>0);return bot(r.at,{v:SK.v,agl:12,dive:60})}
   const r=S.B.ring.find(r=>r.hp>0),e=SK.miss*.9,aim=[r.at[0]+e*Math.sin(N*2.3),r.at[1]+e*.5*Math.cos(N*3.1),r.at[2]+e*Math.sin(N*1.7)];
   if(r.n<2){const z=r.n?137:124;if(leg('r'+r.n,K==='A'?[[X+40,-13,z,18]]:[[X+48,-14,z+(r.n?-4:4),17],[X+24,-14,z,12]],8))return;return bot([aim[0],aim[1],aim[2]],{dive:999})}
-  if(leg('r2',K==='A'?[[X+20,-14,115,17],[X-28,-14,112,15],[X-36,-14,122,9]]:[[X+30,-14.5,117,17],[X-6,-14.5,116,15],[X-30,-15,116,11],[X-34,-16,128,7]],7))return;return bot(aim,{dive:999})}
+  // through the arch that still stands, round on the far side, and back in
+  const zg=S.B.span[3].arch.visible?88.7:171.6,m=(zg+130)/2;if(leg('r2',K==='A'?[[X+34,-14,zg,16],[X-14,-14,zg,14],[X-34,-15,m,10],[X-35,-16,128,8]]:[[X+36,-14.5,zg,17],[X-10,-14.5,zg,14],[X-30,-15,m,10],[X-34,-16,129,7]],7,1))return;return bot(aim,{dive:999})}
  return idle(X+60,118,16)};
 window.Z0b=-8;
 window.go1=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S)}else P.axes=[0,0,-.2,0,0,0,0,0];step()};
