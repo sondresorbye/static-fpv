@@ -86,8 +86,8 @@
       "otherwise": "shouting over noise"
     },
     "East": {
-      "who": "man on the east side, husky",
-      "infinity": { "id": "fs2OqxduwXgp9foh2xjK", "name": "Callum" },
+      "who": "man on the east side, husky, tense. Higher and rougher than the others, New York",
+      "infinity": { "id": "kWjdIkuzqBCnHbyAOYlF", "name": "Dylan" },
       "default": { "id": "N2lVS1w4EtoT3dr4eOWO", "name": "Callum" },
       "otherwise": "shouting over noise"
     },

@@ -1,11 +1,103 @@
 import { SOUNDS, play } from './hitsound.js';
-import { textOf } from './lines.js';
+import { LINES, textOf } from './lines.js';
 // Plays recorded lines through a field radio. build.mjs packs voice/*.mp3 (or .ogg, .wav) into the page, one
 // <script type="text/voice" data-v="id" data-d="seconds"> each, after the game itself, so they cost nothing at start-up.
-// A clip is decoded when it is needed. If a line has no clip, the browser's own English voice says it, or nobody does.
-const GAP = 0.09, // seconds between the parts of one message
-  LEAD = 0.07, // the squelch opens first
-  KEEP = 24; // decoded clips to keep
+// A clip is decoded when it is needed. If a line has no clip it is text only,
+// unless the player has chosen the computer voice: the browser's own English voice, without the radio.
+
+// HOW ROUGH THE RADIO IS, from 0 (a good set close by) to 1 (barely there). A: rough, B: rougher, C: very rough, a weak signal.
+// A is what the owner chose. To choose another version, change the last letter. voice/tool/radio.mjs takes it from here.
+export const VERSIONS = { A: 0.3, B: 0.55, C: 0.85 },
+  RADIO = VERSIONS.A;
+
+export const LEAD = 0.13, // the channel opens first
+  GAP = 0.09, // seconds between the parts of one message
+  HOLD = 0.08, // from the last word until the key is let go
+  RATE = 400; // points a second in the curves for fading and noise
+const KEEP = 24, // decoded clips to keep
+  lin = (d) => 10 ** (d / 20),
+  unit = (v) => Math.min(1, Math.max(0, v));
+
+// Where somebody talks from. rough: added to the number above. drive: how much harder he hits the transmitter, in dB.
+// air: what the open microphone hears around him, in dB. low: where the bass ends, in Hz.
+// level: how strong he comes in, in dB
+export const PLACES = {
+  command: { rough: -0.2, drive: -2, air: -70, low: 380, level: 4.5 }, // a good set and a proper antenna
+  post: { rough: 0.08, drive: 3, air: -56, low: 420, level: 0.5 }, // whispers with the microphone at his lips, far out in front
+  base: { rough: -0.06, drive: 0, air: -64, low: 400, level: 2 }, // observer, workshop, radio operator
+  trench: { rough: 0.04, drive: 2, air: -52, low: 430, level: 0 },
+  noise: { rough: 0.08, drive: 3, air: -47, low: 450, level: 0 }, // a squad in a fight, or beside an engine
+};
+// The place, from what the catalogue says about the line
+export function placeOf(id) {
+  const l = LINES[id] || {};
+  if (/whisper/.test(l.tag)) return PLACES.post;
+  if (l.by === 'hollis') return PLACES.command;
+  if (l.by === 'driver' || /over noise/.test(l.dir)) return PLACES.noise;
+  return /^(odell|bram|vance)$/.test(l.by) ? PLACES.base : PLACES.trench;
+}
+// The settings of the radio for a roughness q
+export const dial = (q, p) => ({
+  low: p.low,
+  drive: lin(8.5 + 9 * q + p.drive),
+  air: lin(p.air + 10 * q),
+  level: lin(p.level + 4 - 5 * q),
+  key: lin(4 - p.level + 5 * q), // clicks and squelch are as loud in all of them
+  echo: 0.04 + 0.3 * q * q, // the same signal a moment later, by another way. The two cancel at some pitches: the warble of a weak signal
+});
+// The transmitter clips: straight in the middle, then a hard ceiling, a little lower on one side
+const bent = (v) => v / (1 + Math.abs(v / (v > 0 ? 0.75 : 1)) ** 6) ** (1 / 6);
+export const CLIP = Float32Array.from({ length: 1025 }, (_, i) => bent((i / 512 - 1) * 1.6 + 0.04) - bent(0.04));
+// How loud the talk is, from 0 to 1, in RATE points a second. parts: [{at, x, sr}]
+export function talk(parts, sec) {
+  const y = new Float32Array(Math.ceil(sec * RATE) + 1);
+  for (const { at, x, sr } of parts) {
+    const w = sr / RATE;
+    for (let i = 0; i * w < x.length; i++) {
+      let s = 0,
+        n = 0;
+      for (let k = Math.floor(i * w); k < (i + 1) * w && k < x.length; k += 3, n++) s += x[k] * x[k];
+      const j = Math.round(at * RATE) + i;
+      if (j < y.length) y[j] = unit(Math.sqrt(s / n) * 14);
+    }
+  }
+  for (let i = 1; i < y.length; i++) y[i] = y[i - 1] + (y[i] - y[i - 1]) * (y[i] > y[i - 1] ? 0.3 : 0.02);
+  return y;
+}
+// The weather between two radios while the key is down, as curves. When the signal sinks, the noise comes up.
+// voice, hiss: gain. late: seconds of delay of the second way. drops: [when, how long]
+export function weather(level, q, rnd) {
+  const n = level.length,
+    voice = new Float32Array(n),
+    hiss = new Float32Array(n),
+    late = new Float32Array(n),
+    hole = new Float32Array(n),
+    spit = new Float32Array(n),
+    drops = [],
+    wave = (f, k) => {
+      const w = (2 * Math.PI * f * (1 + k * rnd())) / RATE,
+        p = rnd() * 7;
+      return (i) => Math.sin(w * i + p);
+    },
+    [slow, slower, quick, quicker, turn] = [wave(0.5, 0.6), wave(0.17, 0.5), wave(5, 0.6), wave(9, 0.7), wave(0.3, 0.6)],
+    end = (n - 1) / RATE;
+  // never in the first word, and never in a message that is only a word
+  for (let t = LEAD + 0.35; (t += (5.5 - 5 * q) * (0.3 + rnd())) < end - 0.25; ) {
+    const d = 0.03 + 0.02 * rnd() + q * 0.06 * rnd();
+    drops.push([t, d]);
+    for (let i = Math.round(t * RATE); i <= (t + d) * RATE; i++) hole[i] = 1;
+  }
+  for (let t = 0; (t += (0.45 - 0.37 * q) * -Math.log(1 - rnd())) < end; ) spit[Math.round(t * RATE)] = 4 + 7 * rnd();
+  for (let i = 0; i < n; i++) {
+    const h = hole[i] * 0.7 + ((hole[i - 1] || 0) + (hole[i + 1] || 0)) * 0.15, // soft edges, no clicks
+      sink = q * (2 * slow(i) + 1.5 * slower(i) + 1.6 * quick(i) + 1.6 * quicker(i)), // dB
+      edge = Math.min(1, i / 3, (n - 1 - i) / 2);
+    voice[i] = lin(-Math.max(0, sink) - h * (10 + 24 * q));
+    hiss[i] = edge * lin(-15.5 + 21.5 * q + sink * 0.9 - 4 * level[i] + h * 6 + spit[i]);
+    late[i] = 0.0007 + 0.00045 * turn(i) + q * 0.00005 * quick(i);
+  }
+  return { voice, hiss, late, drops };
+}
 export class Voice {
   constructor(G) {
     this.G = G;
@@ -15,6 +107,7 @@ export class Voice {
     this.end = 0; // audio time when the clip now playing is over
     this.now = [];
     this.S = window.speechSynthesis || null;
+    if (G.set.voice === 'rec') G.set.voice = 'on'; // an old choice, which is what 'on' does now
     const find = () => {
       const v = this.S ? this.S.getVoices().filter((v) => /^en\b/i.test(v.lang.replace('_', '-'))) : [],
         // the better downloaded voices first, and none of the joke voices macOS comes with
@@ -33,7 +126,7 @@ export class Voice {
     return this.clips.get(id);
   }
   get mode() {
-    return this.G.set.voice; // on: recorded, or the browser's voice. rec: recorded or nothing. off
+    return this.G.set.voice; // on: recorded, or only text. synth: the browser's voice where there is no recording. off
   }
   // How long a message takes, or 0 if some of it is not recorded
   length(ids) {
@@ -44,7 +137,7 @@ export class Voice {
       if (!c) return 0;
       t += c.d + GAP;
     }
-    return t;
+    return t - GAP + HOLD;
   }
   get busy() {
     return !!(this.G.snd.on && this.G.snd.x.currentTime < this.end) || !!(this.S && this.S.speaking);
@@ -63,7 +156,7 @@ export class Voice {
       this.play(ids, this.job);
       return true;
     }
-    if (len || this.mode !== 'on' || !this.synth) return this.left && this.stop(), false;
+    if (len || this.mode !== 'synth' || !this.synth) return this.left && this.stop(), false;
     this.stop();
     play(this.G.snd, 'open');
     this.speak(textOf(ids), tone || {});
@@ -91,40 +184,65 @@ export class Voice {
       return;
     }
     if (job !== this.job) return; // something more important was said in the meantime
-    const R = this.rack();
-    let t = X.currentTime + 0.01;
+    const R = this.rack(),
+      from = X.currentTime + 0.01,
+      place = placeOf(ids[0]),
+      q = this.rough(ids[0]),
+      parts = [];
+    let at = LEAD;
+    for (const buf of b) {
+      parts.push({ at, buf, x: buf.getChannelData(0), sr: buf.sampleRate });
+      at += buf.duration + GAP;
+    }
+    at += HOLD - GAP;
+    const W = weather(talk(parts, at), q, Math.random),
+      sec = (W.hiss.length - 1) / RATE,
+      L = (this.line = this.wire(dial(q, place)));
     this.level();
-    SOUNDS.open(X, R.out, t);
-    R.hiss.gain.cancelScheduledValues(t);
-    R.hiss.gain.setTargetAtTime(0.011, t, 0.012);
-    t += LEAD;
-    this.now = b.map((buf) => {
+    L.voice.gain.setValueCurveAtTime(W.voice, from, sec);
+    L.hiss.gain.setValueCurveAtTime(W.hiss, from, sec);
+    L.late.delayTime.setValueCurveAtTime(W.late, from, sec);
+    L.noise.start(from, Math.floor(Math.random() * L.noise.buffer.length) / L.noise.buffer.sampleRate);
+    L.noise.stop(from + sec);
+    this.now = parts.map((p) => {
       const s = X.createBufferSource();
-      s.buffer = buf;
-      s.connect(R.in);
-      s.start(t);
-      t += buf.duration + GAP;
+      s.buffer = p.buf;
+      s.connect(L.in);
+      s.start(from + p.at);
       return s;
     });
-    this.end = t;
-    R.hiss.gain.setTargetAtTime(0, t - 0.03, 0.01);
-    this.tail = setTimeout(() => job === this.job && SOUNDS.close(X, R.out, X.currentTime), (t - X.currentTime - 0.05) * 1000);
+    SOUNDS.open(X, L.key, from);
+    SOUNDS.close(X, L.key, from + sec);
+    this.end = from + sec;
+    // when the squelch has shut there is nothing left that runs
+    const rest = X.createBufferSource();
+    rest.buffer = L.noise.buffer;
+    rest.connect(L.end);
+    rest.onended = () => {
+      L.out.disconnect();
+      if (this.line === L) this.line = null;
+    };
+    rest.start(from + sec);
+    rest.stop(from + sec + 0.4);
+    L.rest = rest;
+  }
+  // How rough a line is: as chosen, until the control link of the drone is nearly lost (signal.js, distance, hills and jammers).
+  // From the moment the picture says WEAK SIGNAL it goes from A towards C, and stops half-way between B and C
+  rough(id) {
+    const G = this.G,
+      weak = G.state === 'fly' && G.link && !(G.q && G.q.dead) ? unit((0.45 - G.link.c) / 0.4) : 0;
+    return unit(RADIO + placeOf(id).rough + weak * Math.max(0, (VERSIONS.B + VERSIONS.C) / 2 - RADIO));
   }
   stop() {
     this.job++;
-    clearTimeout(this.tail);
     if (this.S && (this.S.speaking || this.S.pending)) this.S.cancel();
-    const G = this.G;
-    if (this.now.length && this.left) {
+    const L = this.line;
+    if (L) {
       // cut off in the middle of a word, without a click
-      const t = G.snd.x.currentTime,
-        R = this.rack();
-      R.in.gain.cancelScheduledValues(t);
-      R.in.gain.setTargetAtTime(0, t, 0.006);
-      R.in.gain.setValueAtTime(1, t + 0.05);
-      R.hiss.gain.cancelScheduledValues(t);
-      R.hiss.gain.setTargetAtTime(0, t, 0.01);
-      for (const s of this.now) s.stop(t + 0.045);
+      const t = this.G.snd.x.currentTime;
+      L.out.gain.setTargetAtTime(0, t, 0.006);
+      for (const s of [...this.now, L.noise, L.rest]) s.stop(t + 0.045);
+      this.line = null;
     }
     this.now = [];
     this.end = 0;
@@ -154,10 +272,23 @@ export class Voice {
     R.out.gain.value = this.G.snd.vol * this.gain * 1.5;
     R.pan.pan.value = this.G.set.radioSide || 0;
   }
-  // The field radio: a narrow band, a little too loud for its small speaker, with a bed of noise under it.
-  // The bass is cut again after the distortion, which makes it anew.
+  // What all messages share: volume, side, and a limiter
   rack() {
     if (this.r) return this.r;
+    const X = this.G.snd.x,
+      limit = X.createDynamicsCompressor(),
+      R = (this.r = { out: X.createGain(), pan: X.createStereoPanner(), end: X.createGain() });
+    limit.threshold.value = -5;
+    limit.ratio.value = 14;
+    limit.attack.value = 0.001;
+    R.end.gain.value = 0.8; // the limiter lifts the level afterwards, over the top of what the computer can play
+    R.out.connect(R.pan).connect(limit).connect(R.end).connect(X.destination);
+    return R;
+  }
+  // The field radio, made anew for each message and thrown away after it.
+  // A transmitter: a headset microphone without bass or air, everything pressed to one level, and clipped.
+  // The way here: fading, a second path, noise. A receiver: a steep narrow band and a small speaker that honks.
+  wire(D) {
     const X = this.G.snd.x,
       gain = (v) => {
         const g = X.createGain();
@@ -173,25 +304,30 @@ export class Voice {
         return b;
       },
       chain = (...n) => n.reduce((a, b) => (a.connect(b), b)),
-      even = X.createDynamicsCompressor(),
-      bend = X.createWaveShaper(),
-      limit = X.createDynamicsCompressor(),
-      R = (this.r = { in: gain(1), out: gain(1), hiss: gain(0), pan: X.createStereoPanner() });
-    even.threshold.value = -26; // whispers and shouts come out nearly the same
-    even.ratio.value = 4;
-    even.attack.value = 0.004;
-    even.release.value = 0.12;
-    bend.curve = Float32Array.from({ length: 513 }, (_, i) => Math.tanh(((i - 256) / 256) * 2.6) / Math.tanh(2.6));
-    limit.threshold.value = -5;
-    limit.ratio.value = 14;
-    limit.attack.value = 0.001;
-    chain(R.in, eq('highpass', 330, 0.8), eq('highpass', 300, 0.6), even, gain(1.6), bend, eq('highpass', 330, 0.8), eq('highpass', 300, 0.6), eq('peaking', 1750, 0.9, 5), eq('lowpass', 3300, 0.8), eq('lowpass', 3600, 0.6), R.out);
-    const n = X.createBufferSource();
-    n.buffer = this.G.snd.nb;
-    n.loop = true;
-    chain(n, eq('bandpass', 1700, 0.5), R.hiss, R.out);
-    n.start();
-    chain(R.out, R.pan, limit, X.destination);
-    return R;
+      press = X.createDynamicsCompressor(),
+      clip = X.createWaveShaper(),
+      drive = gain(D.drive),
+      noise = X.createBufferSource(),
+      late = X.createDelay(0.01),
+      L = { in: gain(1), voice: gain(1), hiss: gain(0), mix: gain(1), key: gain(D.key), end: gain(0), out: gain(D.level), noise, late };
+    press.threshold.value = -42; // whispers and shouts come out nearly the same
+    press.knee.value = 10;
+    press.ratio.value = 12;
+    press.attack.value = 0.002;
+    press.release.value = 0.09;
+    drive.channelCount = 1; // the compressor makes two sides of one
+    drive.channelCountMode = 'explicit';
+    clip.curve = CLIP;
+    clip.oversample = '4x';
+    noise.buffer = this.G.snd.nb;
+    noise.loop = true;
+    chain(L.in, eq('highpass', D.low, -5.3), eq('highpass', D.low, 2.3), eq('peaking', 1700, 0.7, 7), eq('lowpass', 3000, 0), press, drive, clip, L.voice, L.mix);
+    chain(L.voice, late, gain(D.echo), L.mix);
+    chain(noise, L.hiss, L.mix);
+    L.key.connect(L.mix);
+    chain(noise, gain(D.air), press);
+    chain(L.mix, eq('highpass', D.low, -5.3), eq('highpass', D.low, 2.3), eq('lowpass', 2700, -5.7), eq('lowpass', 2700, -3), eq('lowpass', 2700, 5.7), eq('peaking', 1400, 1, 5), L.out, this.r.out);
+    L.end.connect(L.out);
+    return L;
   }
 }

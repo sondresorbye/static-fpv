@@ -13,7 +13,7 @@ window.extra=()=>{const b=TB.slice(),bad=[],H=innerHeight,u=H/500,add=(s,r)=>r.w
  // the small pictures have their own name inside them
  const c=G.ops.cut,own=(p,q)=>p.l==='ops'&&q.l==='inset'&&p.s===q.own;b.forEach(q=>{if(q.l==='inset')q.own='DROP CAM'});
  if(c.on&&!G.obsOn&&!b.some(q=>q.l==='inset')){const r=c.rect(innerWidth,H);b.push({l:'inset',s:'observer',own:'OBSERVER DRONE',x0:r.x,x1:r.x+r.w,y0:r.y,y1:r.y+r.h})}
- if(!G.obsOn)b.push({l:'sight',s:'sight',x0:innerWidth/2-22*u,x1:innerWidth/2+22*u,y0:H/2-13*u,y1:H/2+13*u});
+ if(!G.lost)b.push({l:'sight',s:'sight',x0:innerWidth/2-22*u,x1:innerWidth/2+22*u,y0:H/2-13*u,y1:H/2+13*u});
  for(const p of b)if(p.x0<0||p.x1>innerWidth||p.y0<0||p.y1>H)bad.push('outside: '+p.s);
  b.forEach((p,i)=>b.slice(i+1).forEach(q=>{if(p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1&&!own(p,q)&&!(p.l==='osd'&&q.l==='osd'))bad.push(p.l+':'+p.s+' x '+q.l+':'+q.s)}));
  const v=b.filter(p=>p.l==='osd');v.forEach((p,i)=>v.slice(i+1).forEach(q=>{if(p.s!==q.s&&p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1)bad.push('osd:'+p.s+' x '+q.s)}));return bad};
@@ -45,11 +45,11 @@ if __name__=='__main__':
                 for m,k in SHOW:
                     fly='idle' if m in STORY else 'brain'
                     r=g.evaluate(f"""(()=>{{G.set.tempo='high';G.start('{m}','{k}');window.S={{}};window.job=null;window.TT=null;window.vi=0;for(let i=0;i<60*22&&!(i>60*14&&!G.lost&&G.agl>4);i++){{{fly}();step()}}
-                      const out=new Set();crowd();boxes();extra().forEach(s=>out.add('fly '+s));return [...out]}})()""")
+                      G.camT={{t:9,s:'CAM 15\u00b0, MISSION MAX'}};if(G.frame==='bomber')G.ops.tv.note={{V:{{hit:'miss',title:'MISS, 10 M SHORT'}},t:0}};G.osd.k=0;const out=new Set();crowd();boxes();extra().forEach(s=>out.add('fly '+s));return [...out]}})()""")
                     g.screenshot(path=f'{O}{m}{k}_{w}.png');say(m,k,'',r)
-                    say(m,k,'round',g.evaluate("(()=>{for(let i=0;i<60*20&&(G.lost||G.ops.launch.hold);i++){%s();step()}return round()})()"%fly))
+                    say(m,k,'round',g.evaluate("(()=>{for(let i=0;i<60*20&&(G.lost||G.ops.launch.hold);i++){%s();step()}G.ops.tv.note=null;return round()})()"%fly))
                     if (m!='storm' or k) and m not in ('course','free',*STORY):
-                        r=g.evaluate("""(()=>{const out=new Set();if(!G.lost){G.ops.launch.t=99;G.ops.launch.hold='';G.loadLive=true;G.lose('crash')}for(let i=0;i<5;i++)step();if(!G.lost)return ['ikke tapt'];G.ops.full=false;crowd();boxes();extra().forEach(s=>out.add('tapt '+s));return [...out]})()""")
+                        r=g.evaluate("""(()=>{const out=new Set();if(!G.lost){G.ops.launch.t=99;G.ops.launch.hold='';G.loadLive=true;G.lose('crash')}for(let i=0;i<5;i++)step();if(!G.lost)return ['ikke tapt'];crowd();boxes();extra().forEach(s=>out.add('tapt '+s));return [...out]})()""")
                         g.screenshot(path=f'{O}{m}{k}_tapt_{w}.png');say(m,k,'tapt',r)
                 b.close()
             print('run',run+1,'feil:',bad-before,flush=True)
