@@ -21,6 +21,8 @@ import { Career } from './career.js';
 import { Pages } from './service.js';
 import { droneModel, droneMaterial, paintMaterial, noseMesh, leanNose } from './drone3d.js';
 import { X0 } from './parts.js';
+import { C, setHead, dress, liveLogo } from './brand.js';
+import { TITLE } from './title.js';
 import { Campaign } from './campaign.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
@@ -905,7 +907,7 @@ const drawSticks = (cv, c, raw) => {
     [c.y, c.tFull * 2 - 1, W / 2 - s - 14, 'YAW', 'THROTTLE'],
     [c.r, c.p, W / 2 + 14, 'ROLL', 'PITCH'],
   ].forEach(([x, y, ox, a]) => {
-    g.strokeStyle = 'rgba(230,225,211,.35)';
+    g.strokeStyle = C.panel;
     g.lineWidth = 2;
     g.strokeRect(ox, 12, s, s);
     g.beginPath();
@@ -913,9 +915,9 @@ const drawSticks = (cv, c, raw) => {
     g.lineTo(ox + s / 2, 12 + s);
     g.moveTo(ox, 12 + s / 2);
     g.lineTo(ox + s, 12 + s / 2);
-    g.strokeStyle = 'rgba(230,225,211,.13)';
+    g.strokeStyle = C.panel;
     g.stroke();
-    g.fillStyle = '#e2562b';
+    g.fillStyle = C.snow;
     g.beginPath();
     g.arc(ox + s / 2 + (x * s) / 2, 12 + s / 2 - (y * s) / 2, 9, 0, 7);
     g.fill();
@@ -957,7 +959,7 @@ const ui = {
   brief(id) {
     this.mid = id;
     const m = MISSIONS[id];
-    $('#b-name').textContent = m.name;
+    setHead($('#b-name'), m.name);
     $('#b-text').textContent = m.brief;
     $('#b-pick').hidden = !m.pick;
     this.alt(m);
@@ -1202,6 +1204,8 @@ const ui = {
     }
   },
   bind() {
+    dress();
+    this.logo = liveLogo($('#m-logo'), { title: TITLE });
     const on = (s, f) => {
       $(s).onclick = f;
     };

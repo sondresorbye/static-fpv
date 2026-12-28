@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 ARGS=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']
 import os,glob
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILE=glob.glob(ROOT+'/dist/*.html')[0] # named after TITLE in src/title.js
+FILE=max(glob.glob(ROOT+'/dist/*.html'),key=os.path.getmtime) # the newest, named after TITLE in src/title.js
 URL='file://'+FILE
 def page(p,w=1280,h=800,test=True,init=None):
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);g=b.new_page(viewport={'width':w,'height':h});g.set_default_timeout(280000)
