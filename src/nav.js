@@ -94,7 +94,7 @@ export class Nav {
       const kind = kindOf(t);
       if (kind === 'foe' || t.gap) continue; // the pulse shows him, and gaps.js marks the opening
       const m = t.u,
-        body = kind === 'goal' && m, // the frame lies round him. A place, and one of ours, are pointed at from above
+        body = kind === 'goal' && m && !t.pt, // the frame lies round him. A place, and one of ours, are pointed at from above
         p = this.proj(t.x, body ? m.y + (m.d ? m.d.size[1] * 0.55 : 0.9) : t.y, t.z),
         big = t.main;
       let x = p.x * W,
@@ -560,6 +560,7 @@ export class Nav {
         g.stroke();
         g.fill();
       }
+    G.jams.reach(g, P, k, targets);
     G.jams.map(g, P, k, -a);
     const b = P(G.base.x, G.base.z);
     g.fillStyle = C.own;
@@ -710,7 +711,7 @@ export function briefMap(c, W, b) {
     g.beginPath();
     g.arc(e[0], e[1], Math.max(9, r), 0, 7);
     g.lineWidth = 4;
-    g.strokeStyle = C.goal;
+    g.strokeStyle = t.own ? C.own : C.goal;
     g.stroke();
     txt(t.label, e[0], e[1] - Math.max(9, r) - 10, C.snow);
   }

@@ -985,6 +985,16 @@ export class Veg {
     };
     this.scene = scene;
   }
+  // Moves the borders between the models: a mission with more trees round the drone than the rest of the map asks for less of the full one.
+  // a: factor on R0 and B0, b: on R1 and B1
+  borders(a = 1, b = 1) {
+    if (this.bk === a + ' ' + b) return;
+    this.bk = a + ' ' + b;
+    const F = (this.R ||= [this.R0, this.R1, this.B0, this.B1]);
+    [this.R0, this.R1, this.B0, this.B1] = [F[0] * a, F[1] * b, F[2] * a, F[3] * b];
+    this.uRs.forEach((u, i) => u.value.set(i < 2 ? this.R0 : this.B0, i < 2 ? this.R1 : this.B1));
+    this.uR4.value.set(this.R0, this.R1, this.B0, this.B1);
+  }
   common(s) {
     s.uniforms.uTime = this.w.uni.uTime;
     s.uniforms.uCam = this.w.uni.uCam;
@@ -999,11 +1009,12 @@ export class Veg {
   // near and middle distance share these uniforms, so tests can move the borders
   mat3d(near, r0, r1) {
     const m = new T.MeshLambertMaterial({ map: this.leafTex, vertexColors: true, alphaTest: 0.4, side: T.DoubleSide, alphaToCoverage: this.q.msaa > 0 });
+    const uR = { value: new T.Vector2(r0, r1) };
+    (this.uRs ||= []).push(uR); // trees first, then bushes
     m.onBeforeCompile = (s) => {
       this.common(s);
       s.uniforms.uBark = { value: this.barkTex };
-      s.uniforms.uR = { value: new T.Vector2(r0, r1) };
-      (this.uRs = this.uRs || []).push(s.uniforms.uR);
+      s.uniforms.uR = uR;
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>\nattribute vec4 aV; uniform float uTime; uniform vec3 uCam,uWind,uSun; uniform vec2 uR; varying vec4 vA; varying vec2 vF;${SWAY}`)
         .replace(

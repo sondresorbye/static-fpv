@@ -4,6 +4,7 @@ import { roadX } from './world.js';
 import { LANES, nodeZ, curve, bend } from './frontpos.js';
 import './fronttypes.js';
 import { TYPES } from './units.js';
+import { TUNE } from './stake.js';
 // The battle in "The Front Line": squads on both sides, what they hold, and the line between them. It runs without the player.
 // frontplan.js decides what happens when (requests, phases), this file decides how it goes.
 //
@@ -75,6 +76,8 @@ export class Front {
     this.smokes = [];
     this.f = plan.start.slice();
     this.f0 = plan.start.slice();
+    this.tide = 0; // how hard they press in this part of the battle, on top of the level (stake.js)
+    this.force = 1;
     this.adv = [0, 1, 2].map(() => lv.adv);
     this.loss = [0, 0, 0];
     this.gain = [0, 0, 0];
@@ -100,6 +103,18 @@ export class Front {
   }
 
   // ---- the forces ----
+  // how far we are from losing: the trench is lost with the second lane, so the second worst lane counts most
+  safe() {
+    const v = [0, 1, 2]
+      .map((l) => {
+        // men who are close to the position weigh before they have taken anything, and so does the balance: every strike moves that
+        let near = 0;
+        for (const s of this.squads) if (!s.side && s.l === l && s.order === 'attack' && s.alive > 1) near += s.alive * clamp(1 - Math.abs(s.cz - nodeZ(l, this.f[l])) / 95, 0, 1);
+        return clamp((this.f[l] + 1 - Math.max(this.loss[l], Math.min(0.45, near * 0.045)) + this.gain[l] * 0.5 + 0.4 * clamp(this.adv[l], -1.2, 1)) / 2.2, 0, 1);
+      })
+      .sort((a, b) => a - b);
+    return v[1] * 0.68 + v[0] * 0.32;
+  }
   setup() {
     const W = this.W;
     // our six squads: 1 to 3 in front, 4 to 6 behind them
@@ -112,23 +127,48 @@ export class Front {
     }
     for (let l = 0; l < 3; l++) this.put(this.squad(0, l, this.f[l] + 1, 6));
     // what is left from the days before
-    const hulk = (type, x, z, s) => {
-      const v = this.U.vehicle(type, x, z, this.rr(0, 6));
-      v.alive = false;
-      v.old = 1;
-      v.hull.material = this.dead();
-      if (v.tur) {
-        v.tur.material = v.hull.material;
-        v.tur.rotation.y = this.rr(-1, 1);
-      }
-      if (s) this.fx.fires.push({ x, y: W.height(x, z) + 1, z, s: 0.7, rate: 3, life: 1e9, t: 0 });
-    };
-    hulk('tank', -46, 178 + this.rr(-10, 10), 1);
-    hulk('ifv', 96 + this.rr(-8, 8), 128, 0);
-    hulk('truck', roadX(326) + 9, 326, 0);
+    this.hulk('tank', -46, 178 + this.rr(-10, 10), 1);
+    this.hulk('ifv', 96 + this.rr(-8, 8), 128, 0);
+    this.hulk('truck', roadX(326) + 9, 326, 0);
     // fires further away, so the horizon shows where the war is
     for (const [x, z, s] of [[-290, 60, 0.9], [340, 40, 1], [-60, -235, 1.1], [150, -265, 0.9], [-380, 300, 0.8]]) this.fx.fires.push({ x: x + this.rr(-20, 20), y: W.base(x, z) + 0.5, z: z + this.rr(-12, 12), s, rate: 3.2, life: 1e9, t: 0 });
     this.ifv = this.car('ownifv', roadX(520) + 13, 520, Math.PI, 1);
+  }
+  // a wreck
+  hulk(type, x, z, s, yaw = this.rr(0, 6)) {
+    const v = this.U.vehicle(type, x, z, yaw);
+    v.alive = false;
+    v.old = 1;
+    v.hull.material = this.dead();
+    if (v.tur) {
+      v.tur.material = v.hull.material;
+      v.tur.rotation.y = this.rr(-1, 1);
+    }
+    if (s) this.fx.fires.push({ x, y: this.W.height(x, z) + 1, z, s: 0.7, rate: 3, life: 1e9, t: 0 });
+  }
+  // A breather: whoever is on his way goes back, and nobody shells for a while. Those who are close enough to fight may finish it, unless
+  // all is set.
+  rest(sec, all) {
+    for (const q of this.squads) if (!q.side && !q.kind && /attack|gather/.test(q.order) && !q.roll && (all || q.stage === 'bound' || q.order === 'gather')) this.give(q, 'back', Math.min(3, this.f[q.l] + 1));
+    this.arty[0] = Math.max(this.arty[0], sec);
+    this.rain = [];
+  }
+  // The breather is used to bring the reserve up. A trench of ours that was lost is empty by now, and our people take it back.
+  // done: the checkpoint is here, so what they have not reached yet counts as theirs. A checkpoint is never a battle that is lost already.
+  steady(done) {
+    for (let l = 0; l < 3; l++) {
+      if (this.f[l] < 0) {
+        for (const s of this.squads) {
+          if (s.l !== l || s.kind || !s.alive) continue;
+          if (!s.side && s.d < 1) this.give(s, 'back', 1);
+          if (s.side && s.order !== 'attack') this.give(s, 'attack', 0);
+        }
+        if (done) this.flip(l, 1);
+      }
+      if (done) this.adv[l] = Math.max(this.adv[l], TUNE.front.least);
+    }
+    // and one position in front of the trench is ours again, where the balance is best. That is what the next part is fought for
+    if (done && !this.f.some((f) => f > 0)) this.flip([0, 1, 2].sort((a, b) => this.adv[b] - this.adv[a])[0], 1);
   }
   dead() {
     // the material Vehicle uses for wrecks, taken from a wreck
@@ -321,7 +361,7 @@ export class Front {
       for (const m of s.men)
         if (m.alive && !m.gone && Math.abs(m.x - x) < 72 && Math.abs(m.z - z) < 24) {
           const k = m.sup > 1 ? 0.45 : 1;
-          s.side ? (o += k) : (e += k);
+          s.side ? (o += k) : (e += s.fierce ? TUNE.front.fierce : s.order === 'attack' ? k * this.force : k);
         }
     }
     for (const g of this.guns)
@@ -330,7 +370,7 @@ export class Front {
   }
   hold(dt) {
     for (let l = 0; l < 3; l++) {
-      this.adv[l] += (this.lv.adv - this.adv[l]) * (1 - Math.exp(-dt / 120));
+      this.adv[l] += (this.lv.adv + this.tide - this.adv[l]) * (1 - Math.exp(-dt / 120));
       this.pushT[l] += dt;
       const a = this.strength(l, this.f[l]),
         inside = this.squads.some((s) => !s.side && s.stage === 'assault' && s.l === l && Math.abs(s.cz - nodeZ(l, this.f[l])) < 34);
@@ -387,6 +427,13 @@ export class Front {
       this.find(s);
     }
     if (s.kind) return; // led by the plan
+    if (s.order === 'gather') {
+      // close together in dead ground, until it is time
+      for (const m of s.men) if (!m.dst) m.dst = { x: s.pack.x + m.ox * 0.24 + (s.pack.of.indexOf(s) - 1) * 3, z: s.pack.z + m.oz * 0.8 };
+      this.bounds(s, true, dt);
+      return;
+    }
+    if (s.broken && s.order === 'attack' && (s.broken += dt) > 8) return void this.give(s, 'back', Math.min(3, this.f[s.l] + 1)); // it lost its nerve
     const own = s.side,
       z = nodeZ(s.l, s.d),
       men = s.men;
@@ -402,7 +449,7 @@ export class Front {
           }
         } else if (s.pin) (s.pin = null), (s.pinZ = undefined);
         for (const m of men) if (!m.dst) m.dst = { x: s.sx + m.ox * 1.35, z: z + m.oz, stop };
-        this.bounds(s, s.closest > 205, dt); // out of range they just run
+        this.bounds(s, s.closest > (s.fierce ? 125 : 205), dt); // out of range they just run
         if (Math.abs(s.cz - z) < stop + 13) {
           s.stage = 'fight';
           s.ft = 0;
@@ -415,9 +462,10 @@ export class Front {
         for (const q of this.squads) if (q.side === own && q.l === s.l && q.order === 'attack' && Math.abs(q.cz - z) < 90) att += q.alive * (1 - q.sup * 0.6);
         for (const g of this.guns) if (g.side === own && g.v.alive && !g.quiet && g.l === s.l && Math.abs(g.v.z - z) < 170 && g.kind !== 'pickup') att += 3;
         if (own && this.shaken[s.l] > this.t) att *= 1.7;
-        const r = (att / Math.max(0.7, def)) * Math.exp((own ? 1 : -1) * this.adv[s.l]);
+        const r = (att / Math.max(0.7, def)) * Math.exp((own ? 1 : -1) * this.adv[s.l]) * (own ? 1 : this.force);
         s.ratio = r;
-        if (s.ft > 9 && (r > 1.15 || (s.ft > 32 && r > 0.85))) {
+        // an attack that the pilot has not hit goes in, always. One that he has hit depends on the numbers
+        if (s.ft > 9 && ((s.fierce && s.alive > 2) || r > 1.15 || (s.ft > 32 && r > 0.85))) {
           for (const q of this.squads) if (q.side === own && q.l === s.l && q.order === 'attack' && q.stage === 'fight') this.charge(q);
         } else if ((s.ft > 16 && r < 0.4) || s.ft > 62 || s.alive <= Math.max(1, s.size * 0.34)) this.give(s, 'back', own ? this.f[s.l] : Math.min(3, this.f[s.l] + 1));
       } else {
@@ -600,12 +648,12 @@ export class Front {
     const d = Math.hypot(t.x - m.x, t.z - m.z),
       l = t.squad ? t.squad.l : 1,
       k = Math.exp((m.own ? 1 : -1) * this.adv[l]) * (this.shaken[l] > this.t ? (m.own ? 1.5 : 0.22) : 1),
-      p = 0.042 * clamp(85 / d, 0.3, 2.6) * this.open(t) * k * (t.squad.pin ? 0.12 : 1);
+      p = 0.042 * clamp(85 / d, 0.3, 2.6) * this.open(t) * k * (t.squad.pin ? 0.12 : 1) * (t.squad.fierce ? TUNE.front.tough : 1);
     if (this.R() < p) this.kill(t);
     else if (this.R() < 0.5) this.press(t, this.rr(0.3, 1.1));
   }
   press(t, n) {
-    t.sup = Math.min(4.5, Math.max(t.sup, 0) + n * (t.trench ? 0.6 : 1));
+    t.sup = Math.min(4.5, Math.max(t.sup, 0) + n * (t.trench ? 0.6 : 1) * (t.squad && t.squad.fierce ? 0.45 : 1));
   }
   kill(t, how = 'rifle') {
     if (!t.alive) return;
@@ -796,7 +844,7 @@ export class Front {
     }
     if (g.b % n === 0) {
       const k = Math.exp((g.side ? 1 : -1) * this.adv[s.l]) * (!g.side && this.shaken[s.l] > this.t ? 0.3 : 1);
-      if (this.R() < 0.045 * this.open(m) * k * (mg ? 1 : 1.3) * (s.pin ? 0.6 : 1)) this.kill(m, 'mg');
+      if (this.R() < 0.045 * this.open(m) * k * (mg ? 1 : 1.3) * (s.pin ? 0.6 : 1) * (s.fierce ? TUNE.front.tough : 1)) this.kill(m, 'mg');
       for (const o of up) if (Math.hypot(o.x - m.x, o.z - m.z) < 16) o.sup = Math.max(o.sup, this.rr(1.6, 3.4) * (o.trench ? 0.7 : 1));
     }
   }
@@ -936,10 +984,10 @@ export class Front {
         this.give(s, 'hold', d);
       }
       // the trench is lost: the squads there and next door take it back
-      if (f[l] === -1 && s.alive >= 4 && this.pushT[l] > 16) this.give(s, 'attack', 0);
+      if (f[l] === -1 && s.alive >= 4 && this.pushT[l] > TUNE.front.retake) this.give(s, 'attack', 0);
     }
     for (let l = 0; l < 3; l++) {
-      if (f[l] === -1 && this.pushT[l] > 22) {
+      if (f[l] === -1 && this.pushT[l] > TUNE.front.retake + 6) {
         const s = this.squads.find((q) => q.side && q.n && q.l !== l && Math.abs(q.l - l) === 1 && q.order === 'hold' && q.d === 0 && q.alive >= 4 && f[q.l] >= 0);
         if (s && !this.squads.some((q) => q.side && q.l === l && q.order === 'attack')) {
           s.l = l;
@@ -963,7 +1011,7 @@ export class Front {
         }
         // too many after a failed attack: the rest goes to the rear
         if (n > 8) {
-          const s = G.filter((q) => q.d >= 2).sort((a, b) => a.alive - b.alive)[0];
+          const s = G.filter((q) => q.d >= 2 && q.order !== 'gather').sort((a, b) => a.alive - b.alive)[0];
           if (s && !s.leave) s.leave = 1;
         }
       }
@@ -991,16 +1039,57 @@ export class Front {
         const s = this.squads.find((q) => !q.side && !q.kind && q.l === l && q.order === 'hold' && q.alive >= 4 && !q.leave);
         if (!s) break;
         this.give(s, 'attack', this.f[l]);
+        s.fierce = true;
+        s.lost = 0;
         A.push(s);
         continue;
       }
-      const s = this.spawn(0, l, o.size || 6, { z: (this.f[l] >= 2 ? -215 : this.f[l] === 1 ? -92 : 40) - this.rr(0, 26) - i * 14, x: LANES[l].x + (i - (n - 1) / 2) * 34 + this.rr(-8, 8), sx: (i - (n - 1) / 2) * 30 });
+      const s = this.spawn(0, l, o.size || 6, o.at ? { x: o.at[0] + (i - (n - 1) / 2) * 7, z: o.at[1] } : { z: (this.f[l] >= 2 ? -190 : this.f[l] === 1 ? -46 : 90) - this.rr(0, 26) - i * 14, x: LANES[l].x + (i - (n - 1) / 2) * 34 + this.rr(-8, 8), sx: (i - (n - 1) / 2) * 30 });
       this.give(s, 'attack', this.f[l]);
       s.bt = i * 2;
       s.why = o.why;
+      s.fierce = true; // until the pilot has hit it
       A.push(s);
     }
     return A;
+  }
+  // An attack that gathers first: everybody together in a place our people cannot see into. Two men lost to the pilot there, and it is over
+  // before it began. After that the squads spread out, and each of them must be stopped on its own.
+  pack(l, n) {
+    const z0 = nodeZ(l, this.f[l]),
+      X = LANES[l].x,
+      W = this.W;
+    let b = null,
+      bs = -1e9;
+    for (let i = 0; i < 60; i++) {
+      const x = X + this.rr(-46, 46),
+        z = z0 - this.rr(150, 205);
+      if (W.solids.get(x, z) || W.tree([x, W.base(x, z) + 1, z], 3) || Math.abs(x - roadX(z)) < 8) continue;
+      let s = this.R() * 0.4 - W.base(x, z) * 0.05;
+      for (const e of [-20, 0, 20]) if (!W.sees(X + e, W.base(X + e, z0) + 1.2, z0, x, W.base(x, z) + 1, z)) s += 1;
+      if (s > bs) {
+        bs = s;
+        b = [x, z];
+      }
+    }
+    if (!b) b = [X, z0 - 175];
+    const P = { x: b[0], z: b[1], l, lost: 0, broken: false, of: [] };
+    P.of = this.assault(l, n, { at: [b[0], b[1] - 62] });
+    P.of.forEach((s, i) => {
+      this.give(s, 'gather', Math.min(3, this.f[l] + 1));
+      s.pack = P;
+      s.sx = X + (i - (P.of.length - 1) / 2) * 32;
+      for (const m of s.men) m.sup = 0;
+    });
+    return P.of.length ? P : null;
+  }
+  scatter(P) {
+    if (P.broken) return;
+    P.broken = true;
+    for (const s of P.of) {
+      s.fierce = false;
+      this.give(s, 'back', Math.min(3, this.f[P.l] + 1));
+    }
   }
   // Our own attack on the next position.
   push(l, both = true) {
@@ -1020,7 +1109,7 @@ export class Front {
   }
   // The player did something that counts in this lane.
   help(l, n) {
-    this.adv[l] = clamp(this.adv[l] + n * (n > 0 ? 1.4 : 1), -0.8, 1);
+    this.adv[l] = clamp(this.adv[l] + n * (n > 0 ? 1.4 * TUNE.front.help : 1), -0.8, 1);
   }
   clean() {
     // count the fallen, and let the oldest go when there are many and nobody is looking
@@ -1033,6 +1122,14 @@ export class Front {
           if (m.by === 'drone') {
             this.byDrone = (this.byDrone || 0) + 1;
             this.help(s.l, 0.055);
+            // the squad has lost its nerve: from now on our people can stop it themselves
+            s.lost = (s.lost || 0) + 1;
+            if (s.order === 'gather' && ++s.pack.lost >= TUNE.front.crowd) this.scatter(s.pack);
+            if (s.fierce && s.lost >= TUNE.front.nerve) {
+              s.fierce = false;
+              s.broken = 0.01;
+              for (const q of s.men) if (q.alive) this.press(q, this.rr(1.5, 3));
+            }
           }
         }
     const M = this.U.men,

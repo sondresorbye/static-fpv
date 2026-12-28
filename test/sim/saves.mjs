@@ -31,6 +31,17 @@ export const SAVES = {
       return r;
     },
   },
+  // air resistance was a setting, and the hill in Last Light had another name
+  'version 0.2: air resistance, the old hill': {
+    store: k({ set: { look: 4, feel: 2, cam: 1, drag: 0.7, vol: 41 }, camp: { v: 1, done: {}, lost: {}, facts: {}, at: { id: 'tur', beat: 'bakken', m: {} } }, 'front.cp': { v: 1, part: 3 } }),
+    check: () => {
+      const at = G.camp.at && G.camp.at.beat;
+      G.start('free', 'five');
+      const d = G.q.drag;
+      G.toMenu();
+      return is({ drag: d === 1.28 && !('drag' in G.set), vol: G.set.vol === 41, hill: at === 'hill', front: !MISSIONS.front.checkpoint() });
+    },
+  },
   'a mission and a part that are gone': {
     store: k({ camp: { v: 1, done: { tur: { n: 2, t: 180 }, gammel: { n: 1, t: 9 } }, lost: { lo: 'daggry' }, facts: {}, at: { id: 'daggry', beat: 'finnesikke', m: {} } } }),
     check: () => is({ next: G.camp.next.id === 'daggry', at: G.camp.at === null }),

@@ -44,7 +44,7 @@ if __name__=='__main__':
         for m in ['free','course','convoy','forest','ruins','front']:
             g.evaluate(f"G.start('{m}');o_quiet=true;hang([G.base.x,20,G.base.z-60],[G.base.x,0,G.base.z-160]);hold(3);0");k,o=g.evaluate("audit(G)");ok('kinds '+m,not o,[k,o])
         # ---- the stories: on where the table says, off everywhere else ----
-        WANT={'tur':['veien','bakken','kvern'],'daggry':['lettingen','siste'],'kroner':['road','bridge'],'blokk':['fourth','stairs','gun','open','cross']}
+        WANT={'tur':['veien','hill','kvern'],'daggry':['lettingen','siste'],'kroner':['road','bridge'],'blokk':['fourth','stairs','gun','open','cross'],'bro':['banks','marks','ring']}
         for m,w in WANT.items():
             g.evaluate(f"{skill(m,'good')};G.set.danger=.5;G.camp.mem.d.at=null;G.start('{m}');lastS=G.story;window.Q={{}};0")
             for i in range(14):

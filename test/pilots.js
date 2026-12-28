@@ -18,8 +18,8 @@
       wf = w[0] * fx + w[2] * fz,
       ws = -w[0] * fz + w[2] * fx,
       k = hard === 1 ? 0.5 : hard ? 0.3 : 0.15,
-      m = hard === 1 ? 1 : 0.85,
-      pit = cl((wf - vf) * k + wf * 0.026, -m, m),
+      m = Math.min(1, hard === 1 ? 1 : 0.85 + ((q.drag - 1) || 0) * 0.32),
+      pit = cl((wf - vf) * k + wf * (0.026 + ((q.drag - 1) || 0) * 0.0155), -m, m), // the last part: more lean for the air resistance above 1,
       rol = cl((ws - vs) * k + ws * 0.012, -m, m),
       tilt = Math.max(0.35, q.rotate(0, 1, 0, [])[1]);
     window.vi = cl((window.vi || 0) + (w[1] - q.v[1]) * 0.0006, -0.2, 0.25);

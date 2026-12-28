@@ -1,10 +1,11 @@
 # The voices
 
-Everything that is said over the radio is in `src/lines.js`: 645 lines, 16 speakers, 21,932 characters. Each line can be recorded once and shipped as a sound file. So far only the sample scene is made, once with each set of voices, and three lines with Dylan. No clip is in the game. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
+Everything that is said over the radio is in `src/lines.js`: 931 lines, 16 speakers, 33,652 characters. Each line can be recorded once and shipped as a sound file. 638 lines were recorded on 28 December 2026. 631 of them are in the game. The other seven (`fr.act.storm.*`, `fr.act.own.*`, `fr.act.foe`) belong to the old version of The Front Line: the files stay here, and build.mjs leaves them out of the page. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
 
 This file has the cast and the direction first, then how the files work, then the tool that makes them. The story behind the people is in `docs/campaign.md`.
 
-**The owner has approved the cast, Dylan as East included, and wants everything recorded as soon as the lines are final. They are not: missions 1 to 5 are being rewritten. Do not record anything until they are.**
+**The owner has approved the cast, Dylan as East included.** On 28 December 2026 he had the lines recorded that were the same in `main` and in the branches in progress. Lines that are new in those branches are not recorded yet: ask him first. Six lines in `main` were left out:
+- `clear.*`, six lines, are only said in The Ruins, which may be deleted.
 
 ## For every voice
 - This is radio traffic between people who know each other. Nobody performs. The more serious it gets, the less they put into it.
@@ -20,21 +21,21 @@ This file has the cast and the direction first, then how the files work, then th
 
 | Speaker | On the screen outside the story | Who | Age | Lines | Characters |
 |---|---|---|---|---|---|
-| Odell | Observer | Observer, once a surveyor, woman | 52 | 269 | 6,975 |
-| Tully | Squad leader | Squad leader, man | 24 | 72 | 1,971 |
-| Bram | Workshop | Mechanic, man | 58 | 44 | 1,616 |
-| Hollis | Command | Command, woman | 47 | 93 | 4,041 |
-| Joss | Listening post | Listener, man | 19 | 23 | 405 |
+| Odell | Observer | Observer, once a surveyor, woman | 52 | 402 | 12,843 |
+| Tully | Squad leader | Squad leader, man | 24 | 133 | 4,084 |
+| Bram | Workshop | Mechanic, man | 58 | 63 | 2,471 |
+| Hollis | Command | Command, woman | 47 | 126 | 5,509 |
+| Joss | Listening post | Listener, man | 19 | 28 | 630 |
 | Sabine | Medic | Medic, woman | (about 30) | 23 | 879 |
-| Duggan | Machine gun | Machine gunner, man | (40s) | 2 | 14 |
-| Kemp | Rifleman | The oldest in the squad, man | (60 or so) | 1 | 5 |
-| Rafferty | Rifleman | Rifleman, man | (20s) | 2 | 24 |
-| Pike | Rifleman | Rifleman, man | (30s) | 3 | 55 |
+| Duggan | Machine gun | Machine gunner, man | (40s) | 4 | 61 |
+| Kemp | Rifleman | The oldest in the squad, man | (60 or so) | 2 | 49 |
+| Rafferty | Rifleman | Rifleman, man | (20s) | 3 | 67 |
+| Pike | Rifleman | Rifleman, man | (30s) | 4 | 70 |
 | Linden | Marksman | Marksman, man | (30s) | 3 | 47 |
 | Vance | Radio operator | Radio operator, man | (20s) | 3 | 73 |
-| West | Squad number | Squad in the west of the front, man | (30s) | 35 | 1,908 |
+| West | Squad number | Squad in the west of the front, man | (30s) | 50 | 2,431 |
 | Center | Squad number | Squad in the center, man | (30s) | 35 | 1,912 |
-| East | Squad number | Squad in the east, man | (30s) | 35 | 1,884 |
+| East | Squad number | Squad in the east, man | (30s) | 50 | 2,403 |
 | Carrier | Carrier | Drives our armored carrier, man | (40s) | 2 | 123 |
 
 ### Odell
@@ -144,7 +145,7 @@ All three: calls for help are clear and loud over noise. When it is over the noi
 `spoken` is what is said, `subtitle` is what stands on the screen, and `spoken_with_tags` has the audio tag for the voice service in front.
 
 ## Making them with ElevenLabs
-The tool is `voice/tool/generate.mjs`. It needs Node 22 and ffmpeg (`brew install ffmpeg` on a Mac). It is tested against a stand-in (`node voice/tool/test.mjs`, free, about 40 seconds). It has been used twice with the real service, on 28 December 2026, both times for the 19 lines of the sample scene: with `--set default` on the free plan, and with `--set infinity` on Starter. All came out at the first try.
+The tool is `voice/tool/generate.mjs`. It needs Node 22 and ffmpeg (`brew install ffmpeg` on a Mac). It is tested against a stand-in (`node voice/tool/test.mjs`, free, a minute or two). On 28 December 2026 it made the sample scene twice with the real service, with `--set default` on the free plan and with `--set infinity` on Starter, and then the 616 lines that were missing.
 
 **The key** lives in `.env` in the top folder of the project, as `ELEVENLABS_API_KEY=...`. Git ignores that file. Never commit the key, print it, or build it into the game. The tool looks in this order: the variable `ELEVENLABS_API_KEY`, the file named by the variable `ELEVENLABS_ENV`, then `.env`. The key is only sent to `https://api.elevenlabs.io`. It must be allowed to read the account and the voices, not only to make speech.
 
@@ -160,8 +161,7 @@ East was Callum. That voice is gone from the service, so on 28 December East got
 
 ### The plan and the cost
 - The plan is Starter, bought 28 December 2026: 35,808 characters a month, 35,507 left after the sample, and three lines with Dylan took 74 more. New ones come on 28 January.
-- After the sample 626 lines were missing, 25,854 characters of text. Count again when the rewritten lines are final (`node voice/tool/generate.mjs`). That fits in what is left even at the full price, with about 9,500 over for retakes.
-- On Starter the sample took **299 characters for 745 characters of text**, 0.4 for each. The answers said so, and the account agreed. On the free plan it was 745. We found no explanation, so do not count on it. At that price the rest would take about 10,300. The limits below are checked against the full price before a run.
+- **What was paid: 0.4 for each character of text**, in all runs on Starter, both by the answers and by the account. The last 616 lines, 25,481 characters of text, took 10,194, and seven second versions 184. On 28 December the account said 10,753 used and 25,055 left. On the free plan it was 1 for each character. We found no explanation, so do not count on it: the limits below are checked against the full price before a run.
 
 ### The license
 - The price page lists "Commercial License" under Starter. The help page says that all paid plans have it, **except for what is made with Beta Services**, which may not be used commercially.
@@ -213,9 +213,8 @@ The owner approved the cast from this. It is a night in Daybreak, 19 lines, 9 vo
 The radio sound in the file is worked out in `voice/tool/radio.mjs`, the same way as `src/voice.js` does it. The settings and the curves for noise and fading are read from the game, the filters are written twice. If one is changed, change the other: `python3 voice/tool/radio_test.py` plays both (in Chrome, with Playwright) and fails if they are not the same. Between the messages it is silent, as in the game.
 
 ### Known from the real runs
-- `eleven_v4` took the values of `stability` in `cast.json` for the 9 voices in the scene, in both sets. The other voices are not tried.
 - It gives letter times (`with-timestamps`), for all lines.
 - The first time a library voice is used, the service adds it to its list, and answers HTTP 409 `already_running` to another request for the same voice in the meantime. It costs nothing. The tool waits and asks again.
-
-### Not known yet
-- How well several short lines in one request are cut apart with real voices: the sample is made one line at a time. Look at the first groups before the rest is made.
+- `eleven_v4` took the values of `stability` in `cast.json` for all 16 voices in `infinity`.
+- Several short lines in one request are cut apart well: 638 lines came from 369 recordings, none failed, and a speech recogniser found the right line in each clip.
+- A recogniser (Whisper small, on this machine) read all the clips without the radio, and 33 of 638 were not letter for letter the same. Most of them only sound alike ("wrecks" and "rex"). Six were made once more and version 2 was chosen: `db.one`, `ll.barn`, `fr.mg.no.b`, `fr.as.ok.a.east`, `fr.mg.ask.b.w0` and `fr.mg.ask.b.w1`. In `fr.mg.ask.b.w2` it hears "one done" for "one gun" in both versions, so version 1 is kept. Nobody has listened to them all.
