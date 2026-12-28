@@ -245,7 +245,7 @@ export class Stake {
     const s = this.seq,
       G = this.G;
     if (!s || !(s.go || s.home)) return false;
-    if (s.home) return G.toMenu(), true;
+    if (s.home) return this.reset(), G.toMenu(), true;
     if (G.m.checkpoint && G.m.checkpoint()) G.m.resume(G);
     else G.start(G.mid);
     this.shut = 0;
