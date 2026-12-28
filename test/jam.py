@@ -93,6 +93,9 @@ def car(g):
     g.evaluate("F=field({at:[20,250]});G.set.video=2;0")
     for d in [16,60,150]:
         g.evaluate(f"(()=>{{const u=F.u;for(let i=0;i<200;i++){{u.update(1/30,{{}});G.fx.update(1/30,G.cam.position)}}const c=G.cam,W=G.world;c.fov=30;c.position.set(u.x-{d}*.8,W.base(u.x,u.z)+{d}*.12+3,u.z-{d}*.6);c.lookAt(u.x,u.y+3.5,u.z);G.post.u.mode.value=2;G.post.u.osdA.value=0;G.post.u.jam;jamT.jamU.jam.value.set(0,0,0,0);G.post.held=false;c.updateMatrixWorld();for(let i=0;i<4;i++){{G.post.u.time.value+=.1;G.post.render(G.scene,c,{.42 if d<100 else .3},0)}}}})()");g.screenshot(path=f'{O}car_{d}.png')
+def request(g):
+    # the request as the player gets it: is it called, does it clear, what it says, and what the map shows
+    print(g.evaluate(r"""(()=>{const o=[];for(const kill of [1,0]){G.start('front');const said=[];const P=G.front,ra=P.say;P.say=function(r,k,...a){const o=ra.call(this,r,k,...a);if(r.type==='jammer')said.push(k+' '+JSON.stringify(o));return o};for(let i=0;i<300;i++){G.q.dead=true;G.input.poll();G.fly(1/60)}G.front.req.length=0;const h=G.front.F.adv.slice();const r=G.front.start('jammer',1,{});let t=0,k=0;while(!r.over&&t<200){G.q.dead=true;G.input.poll();G.fly(1/60);t+=1/60;if(r.told&&!k){k=t}if(kill&&k&&t>k+20)r.g.v.damage(1e3,[r.g.v.x,r.g.v.y,r.g.v.z])}o.push((kill?'killed':'left alone')+': told at '+k.toFixed(0)+' s, on the map '+r.g.v.known+', over at '+t.toFixed(0)+' s, said '+said.join(' ')+', asked as: '+r.text)}return o.join('\\n')})()"""))
 def brief(g):
     g.evaluate("G.toMenu();0")
     for m in ['convoy','free']:
@@ -109,5 +112,7 @@ if __name__=='__main__':
             for t,o in [('Anti-jam   ','{k:.55,db:-5}'),('Long range ','{k:1.35,db:7}')]:fly(g,num('parts',30),o,t)
         for m in ['front','convoy']:
             if m in A:mission(g,m,num(m,8))
-        if look:look_(g);car(g);brief(g)
+        if look or 'request' in A:request(g)
+        if look:look_(g);car(g)
+        if look or 'brief' in A:brief(g)
         b.close()

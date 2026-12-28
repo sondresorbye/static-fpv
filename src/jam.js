@@ -299,8 +299,9 @@ export function jamBrief(g, W, l, X, Z, k) {
     g.lineWidth = 5;
     g.strokeStyle = 'rgba(10,9,14,.85)';
     const w = g.measureText(j.label).width / 2 + 8,
-      tx = x + r + 2 * w > g.canvas.width ? x - r - w : x + r + w, // beside it: the middle belongs to the target
-      ty = clamp(y - r * 0.3, 22, g.canvas.height - 10);
+      wide = r > w, // inside a zone that has room for it, else beside it: the middle belongs to the target
+      tx = wide ? x : x + r + 2 * w > g.canvas.width ? x - r - w : x + r + w,
+      ty = clamp(y + (wide ? -24 : r * 0.3 + 26), 22, g.canvas.height - 10);
     g.strokeText(j.label, tx, ty);
     g.fillStyle = C.jam;
     g.fillText(j.label, tx, ty);

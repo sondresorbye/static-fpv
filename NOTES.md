@@ -72,7 +72,7 @@ A jammer is a bubble round a vehicle (signal.js has the rules, jam.js the pictur
 - Tell the player: `v.known = true` puts the zone on the small map. Without it the map learns it after one second inside. On the briefing map: `map: { jams: [{ x, z, reach, label }] }`. Say in the brief that it is there and what to do about it.
 - Find a fair place: `jamSpot(W, R, [x0, x1, z0, z1], avoid, reach, far)`, avoid = [[x, z], ...] of the guns. `jamWays(W, v, avoid)` counts the low ways in, of twelve, that keep 70 m from all of them. Want three or more. If only the main target lies inside the bubble there must be another way to win than through it.
 - New drones start outside every live bubble (`G.jams.room`, launch.js). Do not put one closer than 300 m to a base.
-- Used in The Front Line (`go_jammer`, frontplan.js), The Convoy (last in the column) and Free Flight (practice). Never in Last Light.
+- Used in The Front Line (`go_jammer`, frontplan.js, 170 m), The Convoy (last in the column) and Free Flight (practice). Never in Last Light.
 - Reduced motion: no torn lines and no freezes, only snow.
 - test/jam.py [size] [fly N] [parts N] [front N] [convoy N] [look]: size of the bubble, scripted pilots, builds, the real missions, pictures in /tmp/jam. The pilots see what the player sees: noise in the snow, nothing in the dark.
 
