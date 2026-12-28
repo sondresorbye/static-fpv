@@ -533,7 +533,8 @@ class Game {
     if (this.story) dt *= this.story.rate; // slow only while a failure is shown, and then nobody flies
     const q = this.q,
       w = this.world;
-    this.t += dt;
+    const film = this.story && this.story.film; // a clip from the observer drone: the mission and its clock stand still
+    if (!film) this.t += dt;
     if (this.later.length && !this.lost && this.ops.tv.now.n < 0.05) {
       this.msgs.push(...this.later.splice(0)); // the new drone's picture is up
       ui.msgs(this.msgs);
@@ -543,6 +544,7 @@ class Game {
       this.msgs.shift();
       ui.msgs(this.msgs);
     }
+    if (film) return this.story.play(dt);
     this.controls(dt);
     const jam = this.units.vehicles.filter((v) => v.type === 'jammer');
     if (!q.dead) this.link.update(dt, q.p, this.base, jam);
@@ -887,6 +889,7 @@ class Game {
     u.an.value = set.noise * X.grain * (this.m.grain || 1);
     u.q.value = mode === 2 ? 1 : sig;
     u.osdA.value = osdOn;
+    if (this.obsOn && this.story && this.story.film) this.story.film.look(u);
     const tv = this.ops.tv,
       air = tv.now,
       card = ui.cur ? null : tv.card; // the result, in the camera's letters
@@ -964,6 +967,7 @@ class Game {
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
     $('#map').hidden = !nav;
     this.nav.draw(dt, nav ? this.bomb.targets(this.m.targets(this)) : null);
+    if (!ui.cur && this.story) this.story.draw();
     if (!ui.cur) this.gaps.draw(dt);
     if (!ui.cur) this.ops.draw(dt);
     this.bomb.draw(dt);

@@ -884,10 +884,10 @@ function skinMaterial(U, detail) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', VP)
+      .replace('#include <common>', VP + '\nvarying float vOwn;')
       .replace(
         '#include <beginnormal_vertex>',
-        `skel(); vec3 objectNormal=vec3(dot(sk0.xyz,normal),dot(sk1.xyz,normal),dot(sk2.xyz,normal));
+        `skel(); vOwn=aI.z; vec3 objectNormal=vec3(dot(sk0.xyz,normal),dot(sk1.xyz,normal),dot(sk2.xyz,normal));
  { int sd=int(aI.z+.5)*${PAL.length}, mt=int(aA.w+.5); float t=fract(aI.y*7.13);
   if(mt==${SKIN} && position.y<1.638 && fract(aI.y*3.7)<.55) mt=${GAIT};
   vec3 c=uPal[sd+mt]; vec3 tint=mix(vec3(.86,.88,.92),vec3(1.12,1.08,1.),t);
@@ -904,7 +904,7 @@ function skinMaterial(U, detail) {
       .replace(
         '#include <common>',
         `#include <common>
-uniform sampler2D uN; varying vec2 vU; varying vec4 vS; varying vec3 vC1, vC2, vC3; varying vec3 vR;
+uniform sampler2D uN; uniform float uPlan; uniform vec3 uOwn, uFoe; varying float vOwn; varying vec2 vU; varying vec4 vS; varying vec3 vC1, vC2, vC3; varying vec3 vR;
 float fold(vec2 p){ return texture2D(uN,p*vec2(.55,1.5)).r*1.1+texture2D(uN,p*vec2(1.3,2.6)+.37).r*.45; }`,
       )
       .replace(
@@ -927,7 +927,8 @@ float fold(vec2 p){ return texture2D(uN,p*vec2(.55,1.5)).r*1.1+texture2D(uN,p*ve
       .replace(
         '#include <opaque_fragment>',
         `{ vec3 vd=normalize(vViewPosition); float fr=pow(1.-clamp(dot(normal,vd),0.,1.),4.); outgoingLight+=diffuseColor.rgb*vS.x*.22; outgoingLight+=(vS.z*(.05+.5*fr)+.03*fr)*reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.02))*.35; }
-#include <opaque_fragment>`,
+#include <opaque_fragment>
+ if(uPlan>0.) gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFoe,uOwn,vOwn)*(.62+.38*abs(normal.z)),uPlan); // on a plan, by side: story/clip.js`,
       );
   };
   return m;
@@ -1733,13 +1734,21 @@ const Q1 = new Float64Array(NP),
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Soldiers {
+  // everybody in one colour by side, on a plan or in a heat camera (story/clip.js). k: 0 as they are, 1 only that. mul: how bright
+  plan(k, foe, own, mul = 1) {
+    const U = this.U;
+    U.uPlan.value = k;
+    if (!foe) return;
+    U.uFoe.value.set(foe).multiplyScalar(mul);
+    U.uOwn.value.set(own).multiplyScalar(mul);
+  }
   constructor(scene, world) {
     this.world = world;
     const d = (this.data = new Float32Array(MAX * N * 3 * 4)),
       t = (this.tex = new T.DataTexture(d, N * 3, MAX, T.RGBAFormat, T.FloatType));
     t.minFilter = t.magFilter = T.NearestFilter;
     t.needsUpdate = true;
-    const U = { uB: { value: t }, uPal: { value: palette() }, uN: { value: sharedNoise() }, uFar: { value: 0.03 } },
+    const U = { uB: { value: t }, uPal: { value: palette() }, uN: { value: sharedNoise() }, uFar: { value: 0.03 }, uPlan: { value: 0 }, uOwn: { value: new T.Color() }, uFoe: { value: new T.Color() } },
       near = skinMaterial(U, true),
       far = skinMaterial((this.U = U), false),
       dep = depthMaterial(U);

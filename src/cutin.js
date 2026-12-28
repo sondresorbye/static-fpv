@@ -31,16 +31,27 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
   }
   stop() {
     this.t = -1;
+    this.film = null;
   }
   // p: what it looks at. at: where it stands.
   start(at, p) {
+    this.film = null;
     this.at = at.clone();
     this.p = p.slice();
     this.t = 0;
     this.k = 0;
   }
+  // something else than a strike: a clip from story/clip.js
+  play(film) {
+    this.film = film;
+    this.t = 0;
+    this.k = 0;
+  }
+  get len() {
+    return this.film ? this.film.len : 2.3;
+  }
   get on() {
-    return this.t >= 0 && this.t < 2.3;
+    return this.t >= 0 && this.t < this.len;
   }
   // Screen rectangle: left side, between the speed and the battery in the overlay.
   rect(w, h) {
@@ -99,7 +110,11 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
     if (this.k <= 0) {
       // a second picture is not free, so it is small and only comes a few times a second, with the shadows already made
       this.k = 1 / FPS;
-      this.aim(this.cam, this.p, this.t);
+      if (this.film) this.film.lens(this.cam);
+      else {
+        if (this.cam.fov !== 33) (this.cam.fov = 33), this.cam.updateProjectionMatrix();
+        this.aim(this.cam, this.p, this.t);
+      }
       this.cam.updateMatrixWorld();
       r.shadowMap.autoUpdate = false;
       G.world.veg.mute = true;
@@ -121,7 +136,7 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
     this.u.expo.value = G.world.exposure;
     this.u.sat.value = G.world.sat;
     this.u.time.value = this.t;
-    this.u.a.value = Math.min(1, this.t / 0.07, (2.3 - this.t) / 0.15);
+    this.u.a.value = Math.min(1, this.t / 0.07, (this.len - this.t) / 0.15);
     r.setViewport(q.x, innerHeight - q.y - q.h, q.w, q.h);
     r.render(this.s, this.o);
     r.setViewport(0, 0, innerWidth, innerHeight);
