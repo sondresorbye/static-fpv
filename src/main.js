@@ -26,6 +26,7 @@ import { TITLE } from './title.js';
 import { CARDS } from './cards.js';
 import { Campaign } from './campaign.js';
 import { keepAwake } from './awake.js';
+import { Gaps } from './gaps.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   TEST = location.hash.includes('test');
@@ -46,6 +47,7 @@ const DEF = {
   tiltbomber: 12,
   danger: 1,
   nav: 1,
+  gapmark: 1, // 0: no marks on the gaps when the enemy accuracy is High
   noise: 1,
   tempo: 'high', // high: next drone already flying, forward start, support. real: from the ground, longer wait, no support
   voice: 'on', // on: recorded, or the browser's voice where there is no recording. rec: only recorded. off
@@ -139,6 +141,7 @@ class Game {
     this.uav = new Uav(this);
     this.threats = new Threats(this);
     this.fx.listeners.push((x, y, z, k) => this.threats.air.blast(x, y, z, k));
+    this.gaps = new Gaps(this);
     this.view = { diag: 1.2, curve: 1 };
     this.rig();
     this.bomb = new Bomber(this);
@@ -225,6 +228,7 @@ class Game {
     this.leave();
     const m = (this.m = MISSIONS[id]);
     this.units.clear();
+    this.gaps.clear();
     this.fx.clear();
     this.scenery();
     this.msgs = [];
@@ -380,6 +384,7 @@ class Game {
     this.front = null;
     this.dusk();
     this.units.clear();
+    this.gaps.clear();
     this.bomb.clear();
     this.uav.stop();
     this.threats.stop();
@@ -620,6 +625,7 @@ class Game {
     this.vidHit = Math.max(0, this.vidHit - dt * 2.5);
     this.threats.before(dt);
     this.units.update(dt, { active: !q.dead && q.armed && !this.ops.launch.hold, p: q.p, v: q.v });
+    this.gaps.update(dt);
     const cp = this.cam.position;
     for (const s of this.units.shots.splice(0)) this.snd.shot(Math.hypot(s[0] - cp.x, s[1] - cp.y, s[2] - cp.z));
     this.bomb.update(dt);
@@ -628,7 +634,7 @@ class Game {
     this.ops.update(dt, dt);
     if (this.m.ceiling && !q.dead) this.ceiling(dt);
     this.threats.update(dt);
-    if (this.m.pick) this.gates();
+    if (this.m.pick && !this.m.race) this.gates();
     this.career.tick(dt);
     this.camera(dt);
     this.bomb.camera();
@@ -824,6 +830,7 @@ class Game {
         b = Math.atan2(dx, -dz),
         W = [];
       const cell = q.vbat / q.f.cells;
+      this.gaps.warn(W);
       if (L) W.push([L.why === 'reset' ? 'NEW DRONE' : 'NO SIGNAL', 0]);
       else if (this.ops.launch.hold) W.push([this.ops.launch.hold === 'arm' ? 'FLIP THE ARM SWITCH' : 'THROTTLE UP TO START', 1]);
       else {
@@ -872,6 +879,7 @@ class Game {
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
     $('#map').hidden = !(nav || (this.ops.fast && L && set.nav && !this.obsOn)); // stays put through a quick change of drone
     this.nav.draw(dt, nav ? this.bomb.targets(this.m.targets(this)) : null);
+    if (!ui.cur) this.gaps.draw(dt);
     if (!ui.cur) this.ops.draw(dt);
     this.bomb.draw(dt);
   }
