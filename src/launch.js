@@ -1,0 +1,168 @@
+// How the next drone comes into play. High tempo: it is already in the air, low, with speed, on its way to the target.
+// Only stick values are touched here, never the flight model.
+import { clamp } from './util.js';
+export const NEAR = { storm: 105, forest: 95, ruins: 80, convoy: 330, jammer: 300 }; // metres from the target with a forward start
+const HOW = {
+  // speed m/s and height above the highest ground on the way
+  storm: [17, 6],
+  forest: [11, 2.6],
+  ruins: [12, 7],
+  convoy: [22, 9],
+  jammer: [20, 9],
+};
+const GUARD = 1.5; // seconds nothing can take the drone
+export const nearDefault = (id) => id === 'storm' || id === 'forest';
+export class Launch {
+  constructor(G) {
+    this.G = G;
+    this.hold = '';
+    this.t = 99;
+    this.from = null;
+  }
+  get guard() {
+    return this.hold ? GUARD : GUARD - this.t;
+  }
+  near() {
+    const G = this.G,
+      s = (G.set.launch || {})[G.mid];
+    return !!(G.m.near ?? NEAR[G.mid]) && (s ? s === 'near' : nearDefault(G.mid));
+  }
+  // What the next drone should fly towards.
+  goal() {
+    const G = this.G,
+      p = this.last || [G.base.x, 0, G.base.z],
+      d = (e) => Math.hypot(e.x - p[0], e.z - p[2]),
+      by = (l) => l.reduce((a, b) => (d(b) < d(a) ? b : a));
+    if (G.mid === 'storm') {
+      const l = G.all.filter((m) => m.alive && !m.gone);
+      return l.length ? l.reduce((a, b) => (b.z > a.z ? b : a)) : { x: 20, z: 200 };
+    }
+    if (G.mid === 'forest') {
+      const l = G.all.filter((m) => m.alive && !m.gone);
+      if (l.length) return by(l);
+    }
+    const t = G.m.targets ? G.m.targets(G).filter((t) => !t.own) : [];
+    return t.find((t) => t.main) || t[0] || { x: G.base.x - Math.sin(G.base.yaw) * 300, z: G.base.z - Math.cos(G.base.yaw) * 300 };
+  }
+  // Is the way ahead open? Returns the start height and a cost, or null.
+  lane(x, z, yaw, v, h) {
+    const W = this.G.world,
+      fx = -Math.sin(yaw),
+      fz = -Math.cos(yaw),
+      L = v * (GUARD + 0.4) + 4,
+      cap = this.G.m.ceiling ? this.G.m.ceiling - 6 : 99;
+    let top = -99,
+      cost = 0;
+    if (Math.max(Math.abs(x), Math.abs(z)) > 1150) return null;
+    for (let s = 0; s <= L; s += 2) top = Math.max(top, W.height(x + fx * s, z + fz * s));
+    const y = top + h;
+    if (y - W.height(x, z) > cap) return null;
+    for (let s = -1; s <= L; s += 0.8)
+      for (const e of [-0.8, 0, 0.8]) {
+        const p = [x + fx * s - fz * e, y, z + fz * s + fx * e];
+        if (W.collide(p, [0, 0, 0], 0.7)) return null;
+        const t = W.tree(p, 0.55);
+        if (t && t.trunk) return null;
+        if (t) cost += s < v ? 3 : 1;
+      }
+    // not under a roof, not on top of anyone
+    for (const c of W.solids.get(x, z) || []) if (c.y0 > y && Math.hypot(c.x - x, c.z - z) < Math.max(c.hx, c.hz)) return null;
+    for (const m of this.G.units.men)
+      if (m.alive && !m.own && !m.gone) {
+        const d = Math.hypot(m.x - x, m.z - z);
+        if (d < 40) cost += 40 - d;
+      }
+    return { y, cost };
+  }
+  place() {
+    const G = this.G,
+      b = G.base,
+      t = this.goal(),
+      heavy = G.frame === 'bomber', // comes in high and slow, further out
+      [v, h] = heavy ? [12, Math.min(14, (G.m.ceiling || 99) - 7)] : G.m.fly || HOW[G.mid] || [14, 6],
+      all = Math.hypot(b.x - t.x, b.z - t.z),
+      dist = this.near() ? Math.min((G.m.near ?? NEAR[G.mid]) * (heavy ? 1.4 : 1), all) : all,
+      a0 = Math.atan2(b.x - t.x, b.z - t.z);
+    let best = null;
+    // over the roofs only when there is no open way between them
+    for (const up of [1, 2.1, 3.2]) {
+      if (best && Math.hypot(best.x - t.x, best.z - t.z) < dist * 1.15) break;
+      for (const k of [1, 1.12, 0.9, 1.25, 1.4])
+        for (const a of [0, 0.12, -0.12, 0.25, -0.25, 0.4, -0.4, 0.6, -0.6, 0.85, -0.85]) {
+          // at the base the whole launch area is moved sideways instead
+          const r = dist * k,
+            far = dist === all,
+            x = far ? b.x + a * 60 : t.x + Math.sin(a0 + a) * r,
+            z = far ? b.z + (k - 1) * 40 : t.z + Math.cos(a0 + a) * r,
+            to = Math.atan2(x - t.x, z - t.z);
+          for (const o of [0, 0.1, -0.1, 0.2, -0.2, 0.32, -0.32]) {
+            const l = this.lane(x, z, to + o, v, h * up);
+            if (!l) continue;
+            const c = l.cost + Math.abs(a) * 8 + Math.abs(k - 1) * 30 + Math.abs(o) * 16 + (up - 1) * 6;
+            if (!best || c < best.c) best = { c, x, y: l.y, z, yaw: to + o, v };
+          }
+          if (best && best.c < Math.abs(a) * 8 + Math.abs(k - 1) * 30 + 1 + (up - 1) * 6) return best;
+        }
+    }
+    if (best) return best;
+    // nothing open near the target: over the base, above the trees
+    return { x: b.x, y: G.world.height(b.x, b.z) + (G.m.ceiling ? 9 : 22), z: b.z, yaw: b.yaw, v: 8 };
+  }
+  spawn(first) {
+    const G = this.G,
+      q = G.q,
+      s = (this.from = this.place()),
+      fx = -Math.sin(s.yaw),
+      fz = -Math.cos(s.yaw),
+      f = q.f,
+      om = Math.sqrt((f.mass * 9.81) / (4 * f.kT));
+    q.reset(s.x, s.y, s.z, s.yaw);
+    q.v = [fx * s.v, 0, fz * s.v];
+    q.om = [om, om, om, om];
+    // lean into the wind so that it neither brakes nor jumps
+    const drag = 4 * f.kH * om * s.v + 0.6 * f.cda[2] * s.v * s.v,
+      a = -Math.atan(drag / (f.mass * 9.81)),
+      c = Math.cos(s.yaw / 2),
+      n = Math.sin(s.yaw / 2),
+      u = Math.cos(a / 2),
+      w = Math.sin(a / 2);
+    q.q = [c * u, c * w, n * u, -n * w];
+    q.armed = true;
+    this.t = 0;
+    this.first = first;
+    // The first drone waits for the pilot, the next ones only if the arm switch is off.
+    this.hold = first ? 'gas' : '';
+  }
+  ground() {
+    this.hold = '';
+    this.t = 99;
+    this.from = null;
+  }
+  // After the game has worked out this frame's sticks.
+  control(c, thr, mode, dt) {
+    const G = this.G,
+      q = G.q;
+    if (this.t > 20 || q.dead) return;
+    if (!this.t && !this.hold && c.arm === false) this.hold = 'arm';
+    if (this.hold) {
+      const arm = c.arm !== false;
+      this.hold = !arm ? 'arm' : this.first && mode !== 'assist' && thr < 0.1 ? 'gas' : '';
+      q.armed = arm;
+      if (this.hold) return;
+      this.first = false;
+    }
+    // Low throttle at the hand-over must not drop it: hold hover for 0.6 s, then let go over half a second.
+    const k = clamp(1.1 - this.t, 0, 0.5) / 0.5;
+    this.t += dt;
+    if (!k || !q.armed) return;
+    const rc = G.rc;
+    if (mode === 'assist') rc.t = Math.max(rc.t, 0.5 * k);
+    else rc.t = Math.max(rc.t, (q.hover / Math.max(0.6, q.rotate(0, 1, 0, [])[1])) * 1.04 * k);
+  }
+  // Nothing takes the drone in the first moment, unless it hits what it came for.
+  saves(why, direct) {
+    const G = this.G;
+    if (this.guard <= 0 || !/crash|tree|shot/.test(why)) return false;
+    return !(G.loadLive && (direct || G.units.close(G.q.p, 2.4)));
+  }
+}

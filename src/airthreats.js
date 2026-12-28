@@ -31,8 +31,14 @@ export class Air {
   }
   fresh() {
     this.lock = null;
-    if (this.m) this.m.guided = false;
-    if (this.h && this.h.s !== 'home') this.leave(false);
+    // nothing that was after the last drone stays for the next one
+    if (this.m) {
+      this.T.fx.pop(...this.m.p, 1.1);
+      this.m = null;
+      this.T.fx.missile.visible = false;
+      this.mt = this.T.L.mgap / this.T.ease;
+    }
+    if (this.h) this.end();
     this.mt = Math.max(this.mt || 0, 5);
     this.ht = Math.max(this.ht || 0, 8);
   }

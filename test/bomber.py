@@ -51,7 +51,7 @@ with sync_playwright() as p:
         ST="const S=G.store,H=G.world.height(S.x,S.z);for(let i=0;i<3;i++)G.units.man(S.x+i*.8-.8,S.z+.5,{floor:H-.04,room:1})"
         print('gjennom hullet:',g.evaluate(R%(ST,"[S.x,H+.1,S.z]")),' på taket:',g.evaluate(R%(ST,"[S.x+3.6,H+3.4,S.z]")))
         print('treff rett på til det er ødelagt:',g.evaluate("(()=>{const o={};for(const t of ['crates','flatbed','mortar','truck','uaz','ifv','tank']){fresh(100,-300);G.units.clear();const u=G.units.vehicle(t,-20,-230,0);let n=0;while(u.alive&&n<20){n++;G.bomb.bang([u.x,u.y+u.d.size[1],u.z],{u,h:9},{o:G.bomb.pool[0],v:[0,-9,0]})}o[t]=n}return JSON.stringify(o)})()"))
-        r=g.evaluate("(()=>{G.start('storm','bomber');G.start(G.mid,G.frame);const a=G.frame+G.left;G.start('storm');const b=G.frame+G.left+' '+G.bomb.n;G.start('recon','bomber');return a+' '+b+' '+G.frame})()");ok('fly igjen med samme drone',r=='bomber5 strike15 0 five',r)
+        r=g.evaluate("(()=>{G.start('storm','bomber');G.start(G.mid,G.frame);const a=G.frame+G.left;G.start('storm');const b=G.frame+G.left+' '+G.bomb.n;G.start('recon','bomber');return a+' '+b+' '+G.frame})()");ok('fly igjen med samme drone',r=='bomber5 strike22 0 five',r)
     if 'mark' in what:
         print('avstand fra merket til nedslaget, 6 slipp hver, meter (snitt / størst)')
         g.evaluate("P.on=false;G.input.poll();G.start('supply');G.set.danger=0;G.set.mode='assist';G.input.keys={};0")

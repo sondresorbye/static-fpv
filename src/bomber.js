@@ -417,46 +417,17 @@ export class Bomber {
     this.see = { p, t: 0.7 };
     return true;
   }
-  // One bang and what it took: score, log and events.
+  // One bang and what it took. Points, the strike log, the observer and the kill events all come from ops.tally().
   burst(p, dir, direct, k, o) {
     const G = this.G,
-      U = G.units,
-      q = G.q,
-      near = U.men.filter((m) => m.alive && !m.gone && Math.hypot(m.x - p[0], m.z - p[2]) < 12),
-      r = U.blast(p, dir, direct, k, o),
-      dead = near.filter((m) => !m.alive && !m.own),
-      dist = Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]),
-      inside = dead.filter((m) => m.floor !== undefined).length,
-      dug = dead.filter((m) => m.trench).length,
-      say = [];
-    G.men += r.men;
-    if (r.men) {
-      const pts = r.men * 50 + (inside + dug) * 50;
-      G.score += pts;
-      G.bus.emit('kill', { what: 'man', n: r.men, points: pts, p, dist, how: 'drop', window: inside > 0, trench: dug > 0 });
-      say.push((inside ? 'gjennom taket, ' : dug ? 'rett i graven, ' : '') + (r.men === 1 ? 'én soldat' : r.men + ' soldater') + ' tatt');
-    }
-    const by = {};
-    for (const u of r.kills) (by[u.type] ||= []).push(u);
-    for (const [t, l] of Object.entries(by)) {
-      const pts = l.reduce((s, u) => s + u.d.pts * (u.roof ? 1.5 : 1), 0);
-      G.score += pts;
-      G.bus.emit('kill', { what: t, n: l.length, points: pts, p, dist, how: 'drop', window: l.some((u) => u.roof), trench: false });
-      say.push(l[0].d.name.toLowerCase() + ' er ødelagt');
-      if (t === 'crates') for (const u of l) this.later.push({ t: 0.22, p: [u.x, u.y + 1, u.z] });
-    }
-    if (r.own) {
-      G.ownLost += r.own;
-      G.score -= r.own * 100;
-      G.log('Du traff våre egne!');
-    }
-    if (r.kills.length || r.men || r.hurt) G.hits++;
-    if (say.length) G.log('Observatør: ' + say.join(', ') + '.');
-    else if (r.hurt) G.log('Observatør: treff, men ' + r.hurt.d.name.toLowerCase() + ' holder ut.');
-    else if (!r.own && !o.chain) {
-      const d = Math.min(...U.enemies().map((m) => Math.hypot(m.x - p[0], m.z - p[2])));
-      G.log(d < 25 ? `Observatør: bom, ${Math.round(d)} meter unna.` : 'Observatør: bom.');
-    }
+      O = G.ops,
+      r = G.units.blast(p, dir, direct, k, o);
+    if (O.tally(r, p, 'drop', { trench: o.trench })) G.hits++;
+    else if (r.hurt) {
+      G.hits++;
+      O.mark = { t: 0 };
+      O.radio.say('Observatør', O.radio.pick('hurt', undefined, r.zone));
+    } else if (!r.own && !o.chain) O.radio.say('Observatør', O.missed({ p, dir }), { low: true });
   }
 
   // ---- one step ----

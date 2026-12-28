@@ -607,7 +607,7 @@ export class Threats {
     const G = this.G,
       q = G.q,
       L = this.L;
-    if (L.never || q.dead || G.state !== 'fly' || this.t - this.hurtT < GRACE) return false;
+    if (L.never || q.dead || G.state !== 'fly' || G.ops.launch.guard > 0 || this.t - this.hurtT < GRACE) return false;
     this.hurtT = this.t;
     this.stat.hits++;
     this.hits += o.n || 1;
@@ -789,7 +789,9 @@ export class Threats {
       k = (this.plan.hit ?? G.m.hit ?? 1) * (heavy ? 0.5 : 1);
     if (k !== 1) this.L = { ...this.L, tight: this.L.tight / k ** 0.5, rest: this.L.rest / k, react: this.L.react / k, ...(heavy && { lose: this.L.lose * 0.75, hp: this.L.hp + 2, mgap: this.L.mgap * 1.7, hgap: this.L.hgap * 1.7, mturn: this.L.mturn * 0.85 }) }; // calmer missions
     this.ease = G.mode === 'assist' ? 0.62 : G.mode === 'angle' ? 0.9 : 1; // fewer chances to break hard, so more time
-    this.active = !q.dead && q.armed;
+    const S = G.ops.launch;
+    this.active = !q.dead && q.armed && !S.hold;
+    if (S.guard > 0) this.quiet = Math.max(this.quiet, this.t + S.guard + 0.6); // nobody fires at a drone that has just been handed over
     const e = G.cam.matrixWorld.elements;
     this.right[0] = e[0];
     this.right[1] = e[1];

@@ -657,7 +657,7 @@ export class Units {
   // Payload detonation. Damage falls off with distance, and rear and roof hits count for more.
   // o.reach(man): how far away he is still hit. o.hurt(vehicle): factor on the damage.
   blast(p, dir, direct, k = 1, o = {}) {
-    const res = { kills: [], hurt: null, men: 0, own: 0 };
+    const res = { kills: [], hurt: null, men: 0, own: 0, who: [] };
     this.fx.blast(p[0], p[1], p[2], 1.05 * Math.sqrt(k));
     this.soldiers.blast(p);
     for (const u of this.vehicles) {
@@ -686,6 +686,7 @@ export class Units {
         else {
           m.by = 'drone';
           res.men++;
+          res.who.push(m);
         }
       }
     return res;

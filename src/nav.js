@@ -108,9 +108,15 @@ export class Nav {
         let ty = off ? (y > H - 130 ? y - 26 : y + 32) : y < 90 ? y + 32 : y - 24; // above the mark, so the man under it stays in view
         if (warn && ty > H * 0.66 && ty < H * 0.82) ty = Math.max(H * 0.82, y + 32);
         if (warn && ty < H * 0.19) ty = H * 0.19;
+        if (Math.abs(x - W / 2) < 300 && ty > H - 88) ty = H - 92; // the radio messages
         g.font = '600 15px "Avenir Next","Helvetica Neue",Arial,sans-serif';
         const tw = g.measureText(s).width / 2,
-          tx = clamp(x, tw + 14, W - tw - (side(W, ty) || side(W, y) ? 246 : 14));
+          u = H / 500,
+          e =
+            (ty > 218 * u && ty < 400 * u) || ty > 402 * u || ty < 84 * u
+              ? (G.ops.cut.on && ty > 268 * u && ty < 405 * u ? 225 : ty > 272 * u && ty < 402 * u ? 0 : 145) * u
+              : 0, // the numbers at both sides
+          tx = clamp(x, tw + Math.max(14, e), W - tw - Math.max(side(W, ty) || side(W, y) ? 246 : 14, e));
         g.lineWidth = 4;
         g.strokeStyle = 'rgba(0,0,0,.8)';
         g.strokeText(s, tx, ty);
@@ -129,6 +135,7 @@ export class Nav {
       v = y / u,
       e = Math.min(x, W - x) / u;
     return (
+      this.G.ops.hud.busy(x, y, W, H) ||
       (x > W - 250 && ((y > H - 345 && y < H - 80) || (y > 85 && y < 295))) || // map and mission box
       (e < 145 && (v < 84 || v > 405 || (v > 230 && v < 268))) || // the numbers at both sides
       (Math.abs(x - W / 2) / u < 45 && v < 90) || // home arrow
