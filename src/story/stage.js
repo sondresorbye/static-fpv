@@ -34,6 +34,7 @@ export class Stage {
     this.props = [];
     this.moves = []; // things that change every step: fn(dt) returns true when it is over
     this.rounds = [];
+    this.undo = []; // what a scene has changed in the world, put back by strike()
     this.on = false;
   }
   open() {
@@ -43,6 +44,7 @@ export class Stage {
   }
   strike() {
     if (!this.g) return;
+    for (const f of this.undo) f();
     this.G.scene.remove(this.g);
     this.g.traverse((o) => o.geometry && !o.geometry.keep && o.geometry.dispose());
     if (this.cols.length) {
