@@ -35,7 +35,7 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **3. Under the Canopy** (day 12, midday). The motorcycles are messengers: they do not shoot, they draw maps. Three of them have to be stopped before they are through the woods. Halfway through, you are hunted by a hunter drone yourself, and have to fly the way they ride. The last one has a map of Tarn in his bag. Tully's squad is already on its way there.
 
-**4. Block 9** (day 13). The squad is stuck in an apartment block in Tarn. Room by room ahead of them, floor by floor down. Hollis has to say that the relief is late. Then a tank shoots the whole front of the building open, and you look straight in at them, and they look straight out at you. They have to cross the courtyard, and you are the only thing they have between them and the tank.
+**4. Block 9** (day 13). The squad sleeps in the block with the ring around it, and the warning comes too late. At 05:30 they are cut off on the fourth floor. Room by room ahead of them, floor by floor down. Hollis has to say that the relief is late. Then a tank shoots the whole front of the building open, and you look straight in at them, and they look straight out at you. They have to cross the courtyard, and you are the only thing they have between them and the tank.
 
 **5. The Bridge** (day 13, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
 
@@ -119,14 +119,18 @@ Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and 
 
 ## 4. Block 9
 
-Morning, day 13. Low sun, broken cloud, wind. Six to seven minutes when it goes well, and it does not go well the first time. The squad went into Tarn in the night for the man who drew the map, and has been on the fourth floor of an apartment block since before dawn. The house is `src/story/block9house.js`, the mission `src/story/block9.js`. In the code the floors count from 0, so the fourth floor is 3.
+Morning, day 13. Low sun, broken cloud, wind. Six to seven minutes when it goes well, and it does not go well the first time. The house is `src/story/block9house.js`, the mission `src/story/block9.js`. In the code the floors count from 0, so the fourth floor is 3.
+
+**Before it begins.** The squad came to Tarn on the evening of day 12, and the caretaker of number nine let them in. Then the bag in Under the Canopy was opened: a map of Tarn, a ring around number nine, 05:30. The warning reached them, but the streets round the block were already full, and there was no way out that was not watched. At 05:30 the others came in through every door at once. When we get there, at 07:20, they have the building, and Tully has one room on the fourth floor. He says so himself in the first line. If the map was never found, he says that they knew which block.
+
+The caretaker is why nobody simply runs: he was on his way down for water when they came, they have him on the third floor, and Tully will not leave the man who took them in. He is also the way out, for he has the key to the cellar across the yard.
 
 ### First draft, and what was wrong with it
 Fly in, clear a room, clear the next, down the stairs, clear a room, out. A tank at the end.
 
 Criticism, as a picky player:
 - *It is the same room six times.* **New:** each part has its own verb. Hold off, bring down, lure, break, cover, get behind. Only the first one is about shooting those who stand there, and even there the order decides.
-- *Why do they need me? They have rifles.* **New:** I can do one thing they cannot: be heard. The people in the rooms turn towards the opening where they hear me. That is a danger for me and a chance for the squad. The room with the man they came for I am not allowed to hit at all.
+- *Why do they need me? They have rifles.* **New:** I can do one thing they cannot: be heard. The people in the rooms turn towards the opening where they hear me. That is a danger for me and a chance for the squad. The room where they hold the caretaker I am not allowed to hit at all.
 - *I do not know which window is which.* **New:** a blue blanket hangs in the window that is ours. The holes I can use are open, those I cannot use are boarded up. Torches show where they are looking.
 - *I cannot see that they are losing.* **New:** the cupboard in front of the door breaks piece by piece. Then somebody is hit, and has a name. The next time it is over.
 - *They just keep coming up the stairs.* **New:** yes, until I take the stairs away.
@@ -142,7 +146,7 @@ Every part ends at a checkpoint, except the yard, where nothing can go wrong. Wh
 |---|---|---|---|---|
 | **The fourth floor** | Hold off | In through the window beside theirs while two guns in the yard hold the rest of the front. Two are breaking down the door, one covers the way in. At twelve seconds a man with a charge starts down the corridor | The two at the door cost time every second. The one with the charge costs everything, but not yet | They are through the door. Or the charge reaches it |
 | **The stairwell** | Bring down | People come up two by two. The lowest landing hangs by its bars: hit it and nobody else gets up. The stairs are gone afterwards | Those who are already past it are the nearest danger. For every one of them you take first, two more get past | They reach the top |
-| **The third floor** | Lure | Tully and Hollis about the relief. Then find the man who drew the map, through the windows. Hang outside and be heard until all three have turned, and the squad takes the room behind their backs | How close, and for how long: near enough to be heard is near enough to be shot. Two more in the next room get behind the squad if it takes time | They find the squad. Or you blow up the man you came for |
+| **The third floor** | Lure | Tully and Hollis about the relief. Then find the caretaker, through the windows. Hang outside and be heard until all three have turned, and the squad takes the room behind their backs | How close, and for how long: near enough to be heard is near enough to be shot. Two more in the next room get behind the squad if it takes time | They find the squad. Or you blow up the caretaker |
 | **The gun** | Break | A machine gun owns the corridor. Through the room beside it, or in from the east end behind it | The gunner is easy to hit, and another man takes over. The gun itself is a small target, and then it is quiet | They are cut off on the stairs |
 | *The yard* | Look | A tank. **The front falls.** Dust, silence, light. "We can see you, Magpie." | | |
 | **The open house** | Cover | They climb down the rubble one by one, shot at from the floor above and the floor below. Two more come out on the top floor | Take them out, or hang in front of them so that they turn to you and leave the squad alone | They are shot at for too long |
@@ -153,4 +157,4 @@ How it is lost: `S.hold` falls for as long as somebody is on them. The first tim
 
 Who lives: everybody who came out of the earlier missions is in the house. Kemp limps after the crater, and is the last one down. If Joss is gone, it is Tully who has to listen.
 
-What is passed on: who was lost here, how many were left (`facts.block9`), and that the tank was stopped (`facts.tank`). From Under the Canopy: if a messenger got home (`facts.home`), they were warned, and there is one more man on the third floor.
+What is passed on: who was lost here, how many were left (`facts.block9`), and that the tank was stopped (`facts.tank`). What it takes from Under the Canopy is only whether the map was found (`facts.canopy`), and it works without.

@@ -413,7 +413,7 @@ export const LIST = [
   { id: 'tur', name: 'Last Light', line: 'A pickup coming home over the fields, and somebody behind it.', sky: 'Low sun', cap: 'Day 11, evening', intro: 'Evening, day eleven. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.' },
   { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.', sky: 'Fog', cap: 'Day 12, before sunrise', intro: 'Day twelve, half an hour before sunrise. Fog lies thick over the line, and the listening post has stopped answering.' },
   { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', soon: 1 },
-  { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', sky: 'Low sun', cap: 'Day 13, morning', intro: 'Morning, day thirteen. The squad went into Tarn for the man with the map, and has not come out again. They are on the fourth floor of an apartment block, and the others have the rest of it.' },
+  { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', sky: 'Low sun', cap: 'Day 13, morning', intro: 'Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor.' },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', soon: 1 },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
 ];

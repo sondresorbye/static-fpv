@@ -91,7 +91,7 @@ class Squad {
       const [x, y, z, a] = this.spot(q),
         w = h.w(x, y, z);
       q.a = S.stage.man(w[0], w[2], { own: 1, yaw: turn(h, a), id: q.id });
-      Object.assign(q.a.m, { y: w[1], floor: w[1], name: q.guest ? 'The mapmaker' : CREW[q.id].name });
+      Object.assign(q.a.m, { y: w[1], floor: w[1], name: q.guest ? 'The caretaker' : CREW[q.id].name });
       q.yaw = a;
       this.guard(q);
       this.limp(q);
@@ -219,7 +219,7 @@ class Squad {
 function press(S, dt) {
   S.sq.watch();
   const n = (S.near = S.over || S.again || !S.contact ? 0 : S.contact()),
-    d = [0.34, 1, 1.25][S.G.set.danger] ?? 1,
+    d = [0.42, 1, 1.18][S.G.set.danger] ?? 1,
     r = n > 0 ? -(RATE[S.ph] || 0.0125) * n * d : 0.02;
   const old = S.hold;
   S.hold = clamp(S.hold + r * dt, 0, 1);
@@ -248,8 +248,8 @@ const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, gun: 0.015, open: 0.03
     door: ["You let them break down the squad's door.", 'Take the two at the cupboard first.'],
     charge: ['The man with the charge reached the door.', 'He comes from the far end. Take him before the stairs.'],
     stairs: ['They got up the stairs to the squad.', 'More come until the lowest landing is down.'],
-    third: ['They found the squad before you found him.', 'He is behind the second window from the right. Make noise there.'],
-    man: ['You killed the man they came for.', 'Be heard outside his window. The squad takes the room.'],
+    third: ['They found the squad before you found the man.', 'He is behind the second window from the right. Make noise there.'],
+    man: ['You killed the caretaker.', 'Be heard outside his window. The squad takes the room.'],
     gun: ['The machine gun cut the squad off.', 'Hit the gun itself. Another man takes over if you only hit the gunner.'],
     open: ['You left the squad alone on the rubble.', 'Those who hear you turn away from the squad.'],
     cross: ['The tank reached the squad.', 'Hit it from behind before it is round the shed.'],
@@ -513,7 +513,7 @@ export const BLOCK9 = {
   id: 'blokk',
   name: 'Block 9',
   line: 'The squad is stuck on the fourth floor.',
-  brief: "Morning, day thirteen. Tully's squad went into Tarn in the night for the man with the map, and never came out. They are on the fourth floor of an apartment block, behind a cupboard. The rest of the building belongs to the others. You go through the rooms ahead of them, floor by floor, and get them down.",
+  brief: "Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor. You go through the house ahead of them, floor by floor, and get them down.",
   base: { x: -330, z: 1060, yaw: 0 },
   range: 40,
   hit: 0.8,
@@ -615,6 +615,8 @@ export const BLOCK9 = {
           S.gaps([{ id: 'window', x: w[0], y: w[1] + 1.71, z: w[2], yaw: h.yaw, w: 2, h: 1.82, kind: 'window' }], { deny: { from: S.foes.filter((e) => e.yard).map((e) => e.m), half: 26 }, line: 'bl.onlyway' });
         }
         S.goal('Hold them off the door');
+        // whoever has been Under the Canopy knows about the time on the map
+        if (!S.tries) S.say(S.mem.d.facts.canopy ? 'bl.came' : 'bl.came2');
         S.say('bl.blue');
         S.say('bl.beside');
         S.go(
@@ -717,6 +719,7 @@ export const BLOCK9 = {
         );
         const c = at(S, 0, 0, -7);
         S.stage.prop({
+          name: 'Landing',
           x: c[0],
           y: c[1] + 2,
           z: c[2],
@@ -783,17 +786,16 @@ export const BLOCK9 = {
           S.say('bl.since', { gap: 1.3 });
         } else yield 1.2;
         yield S.said;
-        // the man they came for sits on the floor of one of the rooms, with three of them round him. Two more in another room
+        // the caretaker, who let them in last night, sits on the floor of one of the rooms, with three of them round him. Two more in another room
         for (const [x, z, y] of [[-6.6, 5.4, 200], [-10.6, 3.6, 30]]) A.push(foe(S, x, f, z, y, { torch: 1 }));
-        if (S.mem.d.facts.home) A.push(foe(S, -8.6, f, 6.4, 0, { torch: 1 })); // a messenger got home from the woods: they were warned
         for (const [x, z, y] of [[6, 5.2, 180], [8.4, 3.4, 200], [11.4, 5.8, 215]]) e.push(foe(S, x, f, z, y, { torch: 1, lag: 0.7, spin: 2.6, ear: 16.5 }));
         const w = at(S, 11.6, f, 2.7),
           man = S.stage.man(w[0], w[2], { own: 1, yaw: turn(S.h, -0.6), id: 'kart' });
-        Object.assign(man.m, { y: w[1], floor: w[1], name: 'The mapmaker' });
+        Object.assign(man.m, { y: w[1], floor: w[1], name: 'The caretaker' });
         man.rest = 'sit';
         sayEar(S, 'quiet', { now: 1, gap: 0.5 });
         S.say('bl.find');
-        S.goal('Find the man they came for. Look in through the windows');
+        S.goal('Find the caretaker. Look in through the windows');
         S.mark(spot(S, 0, f * FH + 1.8, 8.3, 'Third floor'));
         let out = 0;
         S.contact = () => (S.free ? 0 : 0.5 + A.filter((a) => a.alive).length * (out ? 1.3 : 0.12));
@@ -928,6 +930,7 @@ export const BLOCK9 = {
         // The gun itself can be broken: that takes a hit right beside it. If only the man is gone, another one takes over.
         const w = at(S, 15.4, f, 0);
         S.stage.prop({
+          name: 'Machine gun',
           x: w[0],
           y: w[1] + 0.9,
           z: w[2],
