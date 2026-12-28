@@ -474,7 +474,8 @@ class Game {
         agl = q.p[1] - w.height(q.p[0], q.p[2]),
         low = agl < 2 + q.speed * dt * 1.5,
         k = clamp(0.35 + agl / 40, 0.35, 1.5),
-        env = { wind: w.wind.map((v) => v * k), turb: w.turb * k, ground: null, groundY: -999 };
+        air = k * w.shelter(q.p),
+        env = { wind: w.wind.map((v) => v * air), turb: w.turb * air, ground: null, groundY: -999 };
       const rc = this.rc,
         r0 = this.rcOld || rc,
         rs = this.rcNow || (this.rcNow = {});
@@ -585,7 +586,7 @@ class Game {
     this.uav.update(dt);
     if (this.m.ceiling && !q.dead) this.ceiling(dt);
     if (this.m.scan && !q.dead) this.scan(dt);
-    if (this.m.pick) this.gates(dt);
+    if (this.m.pick) this.gates();
     this.camera(dt);
     this.snd.drone(q, this.link, !q.dead && !this.obsOn);
     if (this.state !== 'fly') return;
@@ -662,12 +663,13 @@ class Game {
     } else this.scanT = Math.max(0, this.scanT - dt * 1.5);
   }
   gates() {
-    const G = this.world.gates,
+    const G = this.m.gates ? this.m.gates(this) : this.world.gates,
+      n = G.length,
       p = this.q.p,
       L = this.lap || (this.lap = { i: -1, t: 0, best: null, pp: null });
     if (L.pp && !this.q.dead)
-      for (let k = 0; k < 8; k++) {
-        if (L.i >= 0 && k !== L.i) continue;
+      for (let k = 0; k < n; k++) {
+        if (L.i >= 0 ? k !== L.i : this.m.gates && k) continue;
         const g = G[k],
           a = (L.pp[0] - g.x) * g.nx + (L.pp[2] - g.z) * g.nz,
           b = (p[0] - g.x) * g.nx + (p[2] - g.z) * g.nz;
@@ -677,7 +679,7 @@ class Game {
         if (s < 1.6 && h < 1.6) {
           this.snd.beep(1000, 0.06, 0.1);
           if (L.i < 0) {
-            L.i = (k + 1) % 8;
+            L.i = (k + 1) % n;
             L.s = k;
             L.t = this.t;
           } else {
@@ -687,12 +689,16 @@ class Game {
               this.log('Runde: ' + lt.toFixed(1) + ' s');
               L.t = this.t;
             }
-            L.i = (L.i + 1) % 8;
+            L.i = (L.i + 1) % n;
           }
           break;
         }
       }
     L.pp = p.slice();
+  }
+  // Slow missions indoors use a flatter camera, or the picture is mostly ceiling.
+  tilt() {
+    return Math.min(set['tilt' + cfg(this.frame)], this.m.tilt ?? 90);
   }
   camera(dt) {
     const q = this.q,
@@ -733,9 +739,9 @@ class Game {
         .applyQuaternion(Q)
         .add(P),
     );
-    c.quaternion.copy(Q).multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), set['tilt' + cfg(this.frame)] * DEG));
+    c.quaternion.copy(Q).multiply(new T.Quaternion().setFromAxisAngle(V(1, 0, 0), this.tilt() * DEG));
     this.nose.visible = !!q.f.payload;
-    this.nose.rotation.x = -set['tilt' + cfg(this.frame)] * DEG;
+    this.nose.rotation.x = -this.tilt() * DEG;
     this.nose.scale.setScalar(this.frame === 'strike' ? 0.8 : 1);
   }
   draw(dt) {
@@ -929,7 +935,7 @@ const ui = {
     $('#b-name').textContent = m.name;
     $('#b-text').textContent = m.brief;
     $('#b-pick').hidden = !m.pick;
-    $('#b-info').textContent = m.pick ? '' : `Drone: ${FRAMES[m.frame].name}. Antall: ${m.drones}.`;
+    $('#b-info').textContent = m.pick ? '' : `Drone: ${FRAMES[m.frame].name}. Antall: ${m.drones === Infinity ? 'ubegrenset' : m.drones}.${m.tilt ? ` Kameravinkelen er høyst ${m.tilt}° her, så du ser fremover innendørs.` : ''}`;
     const k = G.input.hasRadio;
     $('#b-ctl').innerHTML = k
       ? G.input.cal && G.input.cal.done

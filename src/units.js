@@ -400,7 +400,10 @@ export class Units {
       dive: rr(4, 11),
       g: o.g,
       lead: o.lead,
+      floor: o.floor, // stands on a floor inside a building, at this height
+      room: o.room, // and stays within this many metres of where it was put
     };
+    if (o.floor !== undefined) m.y = o.floor;
     if (m.lead) {
       m.sp = m.lead.sp;
       m.dive = m.lead.dive + rr(-0.3, 0.3);
@@ -523,7 +526,7 @@ export class Units {
           m.yaw += clamp(a, -7 * dt, 7 * dt);
           m.x += Math.sin(m.yaw) * sp * dt;
           m.z += Math.cos(m.yaw) * sp * dt;
-          m.y = w.height(m.x, m.z);
+          m.y = m.floor ?? w.height(m.x, m.z);
           m.ph += sp * dt * 0.62;
           return false;
         };
@@ -612,8 +615,8 @@ export class Units {
             if (m.s === 'idle' || m.s === 'walk') {
               m.s = m.brave > 0.42 ? 'aim' : d < 60 ? 'prone' : 'run';
               m.t = rr(2, 5);
-              m.tx = m.hx + rr(-22, 22) * (m.trench ? 0.2 : 1);
-              m.tz = m.hz + rr(-22, 22) * (m.trench ? 0.1 : 1);
+              m.tx = m.hx + rr(-22, 22) * (m.room ? m.room / 22 : m.trench ? 0.2 : 1);
+              m.tz = m.hz + rr(-22, 22) * (m.room ? m.room / 22 : m.trench ? 0.1 : 1);
             }
             if (m.s === 'aim') {
               aim();
@@ -629,8 +632,8 @@ export class Units {
           if (m.s === 'idle' && m.t < 0 && !m.trench) {
             m.s = 'walk';
             m.t = rr(3, 7);
-            m.tx = m.hx + rr(-9, 9);
-            m.tz = m.hz + rr(-9, 9);
+            m.tx = m.hx + rr(-9, 9) * (m.room ? m.room / 9 : 1);
+            m.tz = m.hz + rr(-9, 9) * (m.room ? m.room / 9 : 1);
           }
           if ((m.s === 'run' || m.s === 'walk') && go(m.tx, m.tz, m.s === 'run' ? 4.6 : 1.3)) {
             m.s = m.s === 'run' ? 'prone' : 'idle';
@@ -652,6 +655,12 @@ export class Units {
     }
     return null;
   }
+  // Indoors, walls and floors stop the fuse and the blast.
+  covered(m, p) {
+    if (m.floor === undefined) return false;
+    for (const h of m.s === 'prone' ? [0.3] : [1.5, 0.9, 0.3]) if (this.world.sees(p[0], p[1], p[2], m.x, m.y + h, m.z)) return false;
+    return true;
+  }
   // An enemy soldier within reach of an armed drone.
   close(p, r) {
     for (const m of this.men) {
@@ -659,7 +668,7 @@ export class Units {
       const dx = p[0] - m.x,
         dz = p[2] - m.z,
         dy = p[1] - m.y - (m.s === 'prone' ? 0.3 : 1);
-      if (dx * dx + dz * dz + dy * dy < r * r) return m;
+      if (dx * dx + dz * dz + dy * dy < r * r && !this.covered(m, p)) return m;
     }
     return null;
   }
@@ -687,7 +696,7 @@ export class Units {
       if (direct && direct.u === u) res.zone = zone;
     }
     for (const m of this.men)
-      if (m.alive && !m.gone && Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < 6) {
+      if (m.alive && !m.gone && Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < 6 && !this.covered(m, p)) {
         m.alive = false;
         if (m.own) res.own++;
         else {

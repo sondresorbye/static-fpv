@@ -387,6 +387,7 @@ export function briefMap(c, W, b) {
   txt('Start', s[0], s[1] + 32, '#fff');
   const el = W.enemyLine[3],
     ol = W.ownLine[3];
-  txt('Fiendens linje', X(Math.max(el[0], x0 + w * 0.16)), Z(el[1]) - 14, RED);
-  txt('Vår linje', X(Math.max(ol[0], x0 + w * 0.13)), Z(ol[1]) - 14, BLUE);
+  // names of the lines, when they are inside this map
+  if (el[1] > z0) txt('Fiendens linje', X(Math.max(el[0], x0 + w * 0.16)), Z(el[1]) - 14, RED);
+  if (ol[1] > z0) txt('Vår linje', X(Math.max(ol[0], x0 + w * 0.13)), Z(ol[1]) - 14, BLUE);
 }
