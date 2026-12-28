@@ -1,5 +1,7 @@
 import { clamp, lerp } from './util.js';
 import { C, FONT } from './brand.js';
+import { Failed, tail } from './story/fail.js';
+const TEST = location.hash.includes('test'); // there the end goes straight to the report, unless `film` is set
 // What can be lost right now, and how it is going. A mission answers with stake(G) => null or
 //   { name, hold, trend, near, left, at }
 //   name   two or three words, "The trench"        hold  1 safe to 0 lost
@@ -54,10 +56,15 @@ export class Stake {
       this.cp = { t: 0, name: (e.name || '').toUpperCase() };
       G.snd.beep(1320, 0.07, 0.09, 2);
     });
+    this.film = !TEST;
+    this.shut = 9; // seconds since the way back in
     this.fails = {}; // how many times in a row he has failed each way
     this.reset();
   }
   reset() {
+    if (this.seq) this.seq.end();
+    if (this.scene) this.scene.end();
+    this.seq = this.scene = null; // the MISSION FAILED sequence and what it shows
     this.now = null; // what the mission said last
     this.h = null; // the same, moving smoothly, for the picture
     this.trend = 0;
@@ -78,6 +85,7 @@ export class Stake {
     const G = this.G,
       m = G.m;
     this.burn(dt);
+    this.shut += dt;
     if (this.cp && (this.cp.t += dt) > 2.6) this.cp = null;
     if (this.fin) return this.ending(dt);
     const s = m.stake ? m.stake(G) : null;
@@ -192,7 +200,7 @@ export class Stake {
   // Stands between the mission's own check and the report. r: null, 'win' or why it was lost.
   verdict(r) {
     const m = this.G.m;
-    if (this.fin) return this.fin.t > TUNE.end ? this.fin.r : null;
+    if (this.fin) return !this.seq && this.fin.t > TUNE.end ? this.fin.r : null;
     if (!r || m.story || !m.stake) return r;
     this.finish(r);
     return null;
@@ -214,12 +222,48 @@ export class Stake {
     G.m.finish && G.m.finish(G, win);
     this.struck = null;
   }
+  // MISSION FAILED (story/fail.js) for a mission that is not a story and has a picture of its own: G.m.film(G) => { end(), film }
+  failing() {
+    const f = this.fin,
+      G = this.G,
+      p = G.q.p.slice();
+    this.scene = G.m.film(G);
+    G.ops.radio.clear();
+    G.ops.cut.stop();
+    G.msgs.length = 0;
+    G.showMsgs();
+    G.q.dead = true;
+    G.q.armed = false;
+    G.lost = { why: 'fail', t: 0, p, dir: [0, 0, 0], boom: false };
+    this.seq = new Failed({ G, snd: { hush() {} } }, { text: f.r, hint: f.hint, back: G.m.checkpoint && G.m.checkpoint() ? '' : 'Try again', ...this.scene.film });
+  }
+  get rate() {
+    return this.seq ? this.seq.rate : 1;
+  }
+  // the pilot has chosen: again from the checkpoint, or the menu. True when the mission has been left
+  chosen() {
+    const s = this.seq,
+      G = this.G;
+    if (!s || !(s.go || s.home)) return false;
+    if (s.home) return G.toMenu(), true;
+    if (G.m.checkpoint && G.m.checkpoint()) G.m.resume(G);
+    else G.start(G.mid);
+    this.shut = 0;
+    return true;
+  }
+  // after the picture is drawn: the static, or what is left of it
+  over() {
+    if (this.seq) this.seq.draw();
+    else if (this.shut < 1) tail(this.G, this.shut);
+  }
   ending(dt) {
     const f = this.fin,
       G = this.G;
+    if (this.seq) return this.seq.update(dt / this.seq.rate);
     if (f.wait > 0) {
       f.wait -= dt;
       if (f.wait > 0) return;
+      if (!f.win && this.film && G.m.film) return this.failing();
       this.say(f.win ? 'win' : 'lost', 2);
       if (f.at) {
         const [x, z] = f.at;
@@ -265,6 +309,7 @@ export class Stake {
   }
   // The observer drone looks at what was won or lost. main.js asks before it places the pilot's own camera.
   shoot(c) {
+    if (this.seq) return this.seq.shoot(c), true;
     const f = this.fin;
     if (!f || !f.eye) return false;
     const e = f.eye,

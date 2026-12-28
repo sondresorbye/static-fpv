@@ -64,6 +64,7 @@ if __name__=='__main__':
                         g.evaluate(f"WHO='{k}';G.set.mode='{m}'==='ruins'?mode0:'angle';0");g.evaluate(f"whole('{m}','','high',{780 if m=='front' else 600})");r=g.evaluate("sheet()")
                     R.append(r)
                     if os.environ.get('CURVES','1')=='1':print(f"   {'won ' if r['win'] else 'LOST'} {r['t']:4d} s  {' '.join(map(str,r['n']))}",flush=True)
+                    if os.environ.get('TRACE') and m=='front':print('     ',' | '.join(g.evaluate("(G.front||{line:[]}).line.filter(x=>/ACT|TOOK|LOST|OK|CHECK/.test(x[1])&&!/probe/.test(x[1])).map(x=>x.join(' ')).concat(G.front?JSON.stringify(G.front.stock)+' '+G.sent+' drones, '+G.men+' men':'')")),r['why'],flush=True)
                     g.evaluate("(document.querySelector('#d-menu')&&G.state==='end'?document.querySelector('#d-menu').click():G.toMenu());0")
                 w=sum(r['win'] for r in R);av=lambda f:round(sum(r[f] for r in R)/RUNS,1)
                 print(f"{k:5s}{m:7s} won {w}/{RUNS}  time {min(r['t'] for r in R)}-{max(r['t'] for r in R)} s  drones {av('sent')}  men {av('men')}  lowest {av('low')}  under pressure {av('press')} %  came back {av('up')} times  turning points {av('turns')}",flush=True)

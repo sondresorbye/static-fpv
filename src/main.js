@@ -436,7 +436,7 @@ class Game {
     ui.tick(dt);
     if (this.state !== 'pause') {
       if (this.state === 'menu' && CALM) dt = 0; // a still picture
-      const k = dt * (this.story ? this.story.rate : 1);
+      const k = dt * (this.story || this.ops.stake).rate;
       this.artillery(k);
       this.world.update(k, this.cam.position);
       this.fx.update(k, this.cam.position);
@@ -520,7 +520,7 @@ class Game {
     this.ops.launch.control(c, thr, mode, dt);
   }
   fly(dt) {
-    if (this.story) dt *= this.story.rate; // slow only while a failure is shown, and then nobody flies
+    dt *= (this.story || this.ops.stake).rate; // slow only while a failure is shown, and then nobody flies
     const q = this.q,
       w = this.world;
     this.t += dt;
@@ -655,7 +655,7 @@ class Game {
     this.camera(dt);
     this.bomb.camera();
     this.snd.drone(q, this.link, !q.dead && !this.obsOn);
-    if (this.state !== 'fly') return;
+    if (this.state !== 'fly' || this.ops.stake.chosen()) return;
     const K = this.ops.stake,
       r = K.verdict(this.m.check && this.m.check(this)), // it waits until you have seen how it ends
       L = this.lost;
@@ -669,6 +669,8 @@ class Game {
       if (L.t > this.ops.next && !(r && this.ops.fast) && !K.fin) {
         if (this.left > 0) {
           this.spawn();
+        } else if (this.m.due && this.m.due(this)) {
+          // more are on the way
         } else if (this.m.stake && !this.m.story) K.finish('You ran out of drones.');
         else this.end(false, 'You are out of drones.');
       }
@@ -941,11 +943,12 @@ class Game {
         extra: L ? null : (o) => this.threats.osd(o),
       });
     }
-    const F = this.story && this.story.failed;
+    const F = this.story ? this.story.failed : this.ops.stake.seq;
     if (F) diag = F.look(u);
     if (!F || !F.full) p.render(this.scene, this.cam, diag, curve);
-    if (F) F.draw();
-    else if (this.story && this.story.shut < 1) tail(this, this.story.shut);
+    if (!this.story) this.ops.stake.over();
+    else if (F) F.draw();
+    else if (this.story.shut < 1) tail(this, this.story.shut);
     this.view = { diag, curve };
     this.cam.updateMatrixWorld();
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;

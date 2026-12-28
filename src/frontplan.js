@@ -8,6 +8,7 @@ import { Dressing } from './fronttypes.js';
 import { frontMap } from './frontmap.js';
 import { TUNE } from './stake.js';
 import { save, load, saved, forget, numbers } from './frontsave.js';
+import { TrenchEnd } from './trench.js';
 import { LINES, spot, LANEVOICE, textOf } from './lines.js';
 // "The Front Line": about ten minutes on a front that lives. front.js runs the battle, this file is the director: it keeps
 // something that matters going on, asks for help on the radio, and lets the answer (or the silence) have consequences.
@@ -1171,6 +1172,17 @@ export const FRONT = {
     G.start('front');
   },
   voice: { by: 'hollis' },
+  // drones come with the checkpoint in every breather
+  due(G) {
+    const d = G.front;
+    return !!(ACTS[d.act] && ACTS[d.act].rest && d.done !== d.act);
+  },
+  // the last picture when the trench is lost: where they broke through
+  film(G) {
+    const F = G.front.F,
+      l = [0, 1, 2].sort((a, b) => F.f[a] - F.loss[a] - (F.f[b] - F.loss[b]))[0];
+    return new TrenchEnd(G, l);
+  },
   // after two equal failures: what decided the part he failed
   get hint() {
     return (window.G.front && window.G.front.keyHint()) || '';
