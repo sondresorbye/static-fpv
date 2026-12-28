@@ -7,7 +7,8 @@ import { POSTS } from './frontpos.js';
 import { RUIN_FLATS, ruinClear, paintRuins, buildRuins } from './ruins.js';
 export const S = 2400,
   HALF = S / 2;
-export const BASE = { x: 30, z: 860 };
+export const BASE = { x: 30, z: 860 },
+  GATEWAY = { x: -166, z: 1088, r: 9.5 }; // an opening in the tree belt, for the first mission
 const FLAT = [
   // sites that are levelled
   { x: BASE.x, z: BASE.z, r: 70 },
@@ -97,6 +98,7 @@ export class World {
     this.time = 0;
     this.uni = { uTime: { value: 0 }, uWind: { value: new T.Vector2(1, 0) }, uCam: { value: new T.Vector3() } };
     this.trenches = [];
+    this.murk = 1e9; // how far anybody can see, metres. Only fog in a story changes it.
     this.features();
     // veg.js needs the corners of the fields: they are the first random numbers ground() draws
     const R0 = this.R,
@@ -712,7 +714,7 @@ export class World {
         const y = this.height(x, z);
         s = [8 + R() * 5.5, 7 + R() * 4, 1.4 + R() * 1.8, 10 + R() * 8, 5 + R() * 4.5][k];
         const an = R() * 6.28;
-        if (ruinClear(x, z) || this.post(x, z, k === 2 ? 2.5 : 4)) return; // after the random numbers, so the rest of the map keeps its trees and houses
+        if (ruinClear(x, z) || this.post(x, z, k === 2 ? 2.5 : 4) || Math.hypot(x - GATEWAY.x, z - GATEWAY.z) < GATEWAY.r) return; // after the random numbers, so the rest of the map keeps its trees and houses
         this.treeCount++;
         const wood = woodAt(x, z) > 0.3 || Math.hypot(x - WOODS[1].x, z - WOODS[1].z) < WOODS[1].r ? WOODS.reduce((b, w, i) => (Math.hypot(x - w.x, z - w.z) / w.r < Math.hypot(x - WOODS[b].x, z - WOODS[b].z) / WOODS[b].r ? i : b), 0) : -1;
         // the big wood is flown at head height: low growth stays under 0.9 m
@@ -1066,6 +1068,7 @@ export class World {
       map: { value: this.skyB.rt.texture },
       sunC: { value: new T.Color() },
       sunD: { value: new T.Vector3() },
+      mist: { value: new T.Vector4(0, 0, 0, 0) }, // fog that hides the sky, and how much of it. See story/sky.js.
     };
     const m = new T.ShaderMaterial({
       side: T.BackSide,
@@ -1074,7 +1077,7 @@ export class World {
       uniforms: this.skyU,
       vertexShader:
         'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform vec3 sunC,sunD; uniform sampler2D map; void main(){ vec3 n=normalize(d); float el=asin(clamp(n.y,-1.,1.)), v=sqrt(clamp((el-(${SKY_LOW.toFixed(3)}))/(1.5708-(${SKY_LOW.toFixed(3)})),0.,1.)); vec4 c=texture2D(map,vec2(atan(n.z,n.x)/6.28319,v)); float s=max(dot(n,sunD),0.); gl_FragColor=vec4(c.rgb+sunC*c.a*(smoothstep(.99985,.99995,s)*60.+pow(s,1500.)*5.),1.); }`,
+      fragmentShader: `varying vec3 d; uniform vec3 sunC,sunD; uniform vec4 mist; uniform sampler2D map; void main(){ vec3 n=normalize(d); float el=asin(clamp(n.y,-1.,1.)), v=sqrt(clamp((el-(${SKY_LOW.toFixed(3)}))/(1.5708-(${SKY_LOW.toFixed(3)})),0.,1.)); vec4 c=texture2D(map,vec2(atan(n.z,n.x)/6.28319,v)); float s=max(dot(n,sunD),0.); gl_FragColor=vec4(c.rgb+sunC*c.a*(smoothstep(.99985,.99995,s)*60.+pow(s,1500.)*5.),1.); gl_FragColor.rgb=mix(gl_FragColor.rgb,mist.rgb,clamp(mist.a*(1.75-1.1*n.y)-(1.-mist.a)*.35,0.,1.)); }`,
     });
     const o = new T.Mesh(new T.SphereGeometry(10, 32, 20), m);
     o.frustumCulled = false;
@@ -1084,8 +1087,9 @@ export class World {
   }
   weather(k) {
     // Colours of the light are linear. i = sun, h = light from the sky, cl = cloud shadows [darkness, share of the ground]
+    // k is one of these names, or an object with the same fields
     const W =
-      {
+      (typeof k === 'object' && k) || {
         summer: {
           top: [0.05, 0.145, 0.41],
           hor: [0.38, 0.51, 0.66],
@@ -1178,6 +1182,7 @@ export class World {
       }[k] || {};
     this.w = W;
     this.weatherId = k;
+    this.skyU.mist.value.w = 0;
     const d = this.skyU.sunD.value.set(Math.cos(W.az) * Math.cos(W.el), Math.sin(W.el), Math.sin(W.az) * Math.cos(W.el)),
       B = this.skyB.u;
     B.top.value.setRGB(...W.top);

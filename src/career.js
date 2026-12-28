@@ -36,7 +36,7 @@ export const AT = ['prop.soft', 'paint.olive', 'batt.light', 'motor.quick', 'cam
 // and these come from what you do
 export const GOALS = [
   { id: 'inside', text: 'Ta fem mål inne i bygninger', n: 5, get: (r) => r.inside, gives: 'paint.ruin' },
-  { id: 'jam', text: 'Slå ut en støysender', n: 1, get: (r) => r.kinds.jammer || 0, gives: 'link.anti' },
+  { id: 'jam', text: 'Fullfør Daggry', n: 1, get: (r) => Math.max(r.kinds.jammer || 0, r.per.daggry ? r.per.daggry.w : 0), gives: 'link.anti' },
   { id: 'home', text: 'Få med deg dronen hjem tre ganger', n: 3, get: (r) => r.home, gives: 'batt.long' },
   { id: 'forest', text: 'Fullfør Skogen', n: 1, get: (r) => (r.per.forest ? r.per.forest.w : 0), gives: 'paint.leaf' },
   { id: 'heavy', text: 'Ødelegg tre pansrede kjøretøy', n: 3, get: (r) => (r.kinds.tank || 0) + (r.kinds.ifv || 0), gives: 'paint.rust' },
@@ -76,7 +76,7 @@ const hash = (s) => {
   return (h >>> 0).toString(36);
 };
 const HEAD = 'FRONTLINJE-TJENESTE-1',
-  KEY = /^(service|set|alt|(best|rapport)\.[a-z0-9_]{1,20}|cal\..{1,120})$/i;
+  KEY = /^(service|set|alt|camp|(best|rapport)\.[a-z0-9_]{1,20}|cal\..{1,120})$/i;
 
 export class Career {
   constructor(G) {
@@ -246,7 +246,6 @@ export class Career {
       hits = Math.min(attacks, num(G.hits)),
       marked = (G.marks || []).filter((m) => m.marked).length,
       laps = G.lap && G.lap.best ? Math.max(1, Math.round((G.lap.n || 0) || 1)) : 0;
-    if (win && G.m && G.m.scan && !G.lost) this.homedAs(t);
     // experience
     const rows = [],
       add = (n, v) => (v = Math.round(v)) > 0 && rows.push([n, v]);
@@ -298,11 +297,6 @@ export class Career {
   farIn(t, m) {
     const b = this.G.base;
     if (b) t.far = Math.max(t.far, Math.hypot(m.x - b.x, m.z - b.z));
-  }
-  homedAs(t) {
-    if (t.homeAt === this.G.sent) return;
-    t.homeAt = this.G.sent;
-    t.home++;
   }
 
   // ---- moving to another copy, browser or machine ----

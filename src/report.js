@@ -21,7 +21,7 @@ export function settle(G, win) {
   if (S.dodge[0]) rows.push(['Unnamanøvrer', S.dodge[0], S.dodge[1]]);
   if (S.own) rows.push(['Egne truffet', S.own, -100 * S.own]);
   const rest = Math.round(G.score - rows.reduce((s, r) => s + r[2], 0));
-  if (rest) rows.push([G.m.scan ? 'Mål merket' : G.m.own ? 'Hjelp til lagene' : 'Annet', '', rest]);
+  if (rest) rows.push([G.m.own ? 'Hjelp til lagene' : 'Annet', '', rest]);
   if (time) rows.push(['Tid til overs', '', time]);
   if (left) rows.push(['Droner til overs', G.left, left]);
   const s = Math.round(G.score) + time + left;

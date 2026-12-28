@@ -272,17 +272,6 @@ export class Osd {
       g.stroke();
     }
     g.lineCap = 'butt';
-    if (o.scan > 0)
-      for (const [w, s] of [
-        [6, 'rgba(0,0,0,.6)'],
-        [3, '#fff'],
-      ]) {
-        g.lineWidth = w;
-        g.strokeStyle = s;
-        g.beginPath();
-        g.arc(W / 2, H / 2, 30, -1.57, -1.57 + 6.283 * o.scan);
-        g.stroke();
-      }
     if (o.extra) o.extra(this);
     let y = H - 118;
     for (const w of o.warn) {

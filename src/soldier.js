@@ -1491,6 +1491,134 @@ function cower(P, A, t) {
   set(P, GR, 40, -52, 0);
   P[EO] = P[EO + 1] = 0.15;
 }
+// What people do besides fighting: m.pose is one of these names. Arm targets are in chest space, metres (x to his left, z ahead).
+const both = (P, l, r) => {
+  P[LW] = P[RW] = P[GW] = 1; // empty hands. The rifle is left on the ground, or out of sight.
+  set(P, LH, ...l);
+  set(P, RH, ...r);
+};
+const sway = (A, t, f = 1.9) => Math.sin(t * f + A.k1 * 9);
+export const GESTURE = {
+  wave(P, A, t) {
+    idle(P, A, t);
+    P[LW] = 1;
+    const s = Math.sin(t * 7 + A.k1 * 6);
+    set(P, LH, 0.3 + 0.13 * s, 0.5 - 0.03 * Math.abs(s), 0.1);
+    set(P, SP, 2, 4, -3 * s);
+    set(P, HD, -12, 6, 0);
+    P[EO] = 0.9;
+  },
+  // over here: the whole arm, and he leans into it
+  call(P, A, t) {
+    idle(P, A, t);
+    const s = Math.sin(t * 6 + A.k1 * 6);
+    P[LW] = 1;
+    set(P, LH, 0.2 - 0.1 * s, 0.2 + 0.24 * s, 0.42 - 0.12 * s);
+    set(P, SP, 12 + 4 * s, 10 * s, 0);
+    P[PX + 1] = 0.86;
+    P[EO] = 0.8;
+  },
+  point(P, A, t) {
+    idle(P, A, t);
+    P[LW] = 1;
+    set(P, LH, 0.12, 0.13 + 0.008 * sway(A, t), 0.6);
+    set(P, SP, 7, -14, 0);
+    set(P, HD, 2, 6, 0);
+    P[EO] = 0.4;
+  },
+  cheer(P, A, t) {
+    idle(P, A, t);
+    const s = Math.max(0, Math.sin(t * 5 + A.k1 * 6));
+    P[LW] = 1;
+    set(P, LH, 0.24, 0.36 + 0.2 * s, 0.12);
+    set(P, SP, -4 - 4 * s, 0, 3);
+    set(P, HD, -16, 0, 0);
+    P[PX + 1] = 0.91 + 0.03 * s;
+    P[EO] = 0.7;
+  },
+  surrender(P, A, t) {
+    base(P);
+    const s = sway(A, t, 2.6);
+    both(P, [0.3, 0.42 + 0.01 * s, 0.05], [-0.3, 0.43 - 0.01 * s, 0.05]);
+    set(P, GG, -0.55, 0.03, 0.55, 65);
+    set(P, SP, 3 + s, 0, 0);
+    set(P, HD, 8, 5 * s, 0);
+    P[EO] = P[EO + 1] = 1.2;
+  },
+  // both arms around something in front of him. The stage draws what it is.
+  carry(P, A, t) {
+    A.v > 0.4 ? move(P, A, clamp(A.v, 0.6, 5)) : idle(P, A, t);
+    both(P, [0.17, -0.16, 0.36], [-0.17, -0.16, 0.36]);
+    set(P, GG, 0, -4, 0, 0);
+    P[SP] -= 5;
+    P[EO] = P[EO + 1] = 0.35;
+  },
+  // on one knee, hands busy low in front: the medic, or a man at a hose
+  tend(P, A, t) {
+    base(P);
+    const s = sway(A, t, 3.1),
+      q = sway(A, t, 2.3);
+    set(P, PX, 0, 0.47, -0.05);
+    set(P, PR, 12, -6, 0);
+    set(P, SP, 32 + 2 * s, 5 * q, 0);
+    set(P, HD, 38, 6 * q, 0);
+    set(P, F[0], 0.17, 0, 0.3, 0, 14, 0);
+    set(P, F[1], -0.16, 0.02, -0.3, 52, -8, 44);
+    P[KS] = 0.3;
+    P[KS + 1] = 0.35;
+    both(P, [0.12 + 0.05 * q, -0.3 + 0.04 * s, 0.36], [-0.12 + 0.05 * s, -0.3 - 0.04 * s, 0.36]);
+    set(P, GG, -0.5, 0.03, -0.1, 20);
+    P[EO] = P[EO + 1] = 0.4;
+  },
+  // on one knee, weapon ready
+  kneel(P, A, t) {
+    aim(P, A, t);
+    P[PX + 1] = 0.52;
+    set(P, F[0], 0.14, 0, 0.32, 0, 10, 0);
+    set(P, F[1], -0.17, 0.02, -0.28, 52, -12, 44);
+  },
+  // on a bench or a load bed
+  sit(P, A, t) {
+    base(P);
+    const s = sway(A, t);
+    set(P, PX, 0, 0.44, -0.1);
+    set(P, PR, -6, 0, 2 * s);
+    set(P, SP, 16 + s, 0, 0);
+    set(P, HD, 8 + A.lookP, A.look * 0.6, 0);
+    set(P, F[0], 0.15, 0, 0.36, 0, 10, 0);
+    set(P, F[1], -0.15, 0, 0.32, 0, -10, 0);
+    P[KS] = P[KS + 1] = 0.3;
+    set(P, GP, -0.02, -0.2, 0.26);
+    set(P, GR, 6, -74, 0);
+  },
+  // wounded: sits against the wall and holds himself
+  hurt(P, A, t) {
+    base(P);
+    const s = sway(A, t, 2.9);
+    set(P, PX, 0, 0.15, -0.22);
+    set(P, PR, -22, 6, 4);
+    set(P, SP, 20 + 2.5 * s, 4, 6);
+    set(P, HD, 6 + 3 * s, -10, 12);
+    set(P, F[0], 0.16, 0.06, 0.62, -40, 14, 0);
+    set(P, F[1], -0.17, 0.02, 0.3, 0, -10, 0);
+    P[KS] = 0.3;
+    P[KS + 1] = 0.5;
+    both(P, [0.03, -0.24, 0.2], [-0.04, -0.2, 0.2]);
+    set(P, GG, -0.5, 0.03, 0.15, 10);
+    P[EO] = P[EO + 1] = 0.7;
+  },
+  // bent low, weapon up, slow steps
+  sneak(P, A, t) {
+    A.v > 0.3 ? walk(P, A, clamp(A.v, 0.6, 2.4)) : idle(P, A, t);
+    P[PX + 1] -= 0.17;
+    P[SP] += 20;
+    P[HD] -= 2;
+    P[KS] += 0.12;
+    P[KS + 1] += 0.12;
+    set(P, GP, -0.09, 0.02, 0.27);
+    set(P, GR, 14, 4, 0);
+  },
+};
 // 0 back, 1 forwards, 2 left side, 3 right side
 function buckle(P, A) {
   base(P);
@@ -1769,10 +1897,10 @@ export class Soldiers {
     }
     const s = m.alive ? m.pose || m.s : 'dead',
       mv = s === 'charge' || s === 'dash' || s === 'run' || s === 'walk',
-      key = s === 'dead' ? 'dead' : mv && A.v > 0.25 ? 'move' : mv ? (A.key === 'move' ? 'move' : 'idle') : s === 'prone' && m.trench ? 'cower' : s;
+      key = s === 'dead' ? 'dead' : GESTURE[s] ? s : mv && A.v > 0.25 ? 'move' : mv ? (A.key === 'move' ? 'move' : 'idle') : s === 'prone' && m.trench ? 'cower' : s;
     // body turns smoothly, whatever the game does with the heading
     const dy = wrap(m.yaw - A.yaw),
-      rate = key === 'aim' ? 9 : 12;
+      rate = key === 'aim' || key === 'kneel' ? 9 : 12;
     if (m.alive) {
       const st = clamp(dy * Math.min(1, dt * rate), -dt * 9, dt * 9);
       A.yaw = wrap(A.yaw + st);
@@ -1784,7 +1912,7 @@ export class Soldiers {
       n = Math.sin(A.yaw);
     A.gx = A.nx * c - A.nz * n;
     A.gz = A.nx * n + A.nz * c;
-    if (key === 'move') A.g = (A.g + Math.min(dist, 2) / A.h / stride(clamp(A.v, 0.6, 6.4))) % 1;
+    if (key === 'move' || key === 'carry' || key === 'sneak') A.g = (A.g + Math.min(dist, 2) / A.h / stride(clamp(A.v, 0.6, 6.4))) % 1;
     // eyes wander, faster when alert
     A.lookT -= dt;
     if (A.lookT < 0) {
@@ -1795,8 +1923,8 @@ export class Soldiers {
     A.look += (A.lookW - A.look) * Math.min(1, dt * 3.5);
     A.lookP += (A.lookQ - A.lookP) * Math.min(1, dt * 3.5);
     // aim direction
-    if (key === 'aim' || key === 'prone') {
-      const t = m.tgt && (m.own || m.squad) ? [m.tgt.x, m.tgt.y + 1, m.tgt.z] : this.aimAt,
+    if (key === 'aim' || key === 'prone' || key === 'kneel') {
+      const t = m.tgt && (m.own || m.squad || m.act) ? [m.tgt.x, m.tgt.y + 1, m.tgt.z] : this.aimAt,
         dx = t[0] - m.x,
         dz = t[2] - m.z,
         p = Math.atan2(t[1] - m.y - 1.42, Math.hypot(dx, dz)),
@@ -1858,6 +1986,7 @@ export class Soldiers {
       else if (key === 'aim') aim(Q1, A, t);
       else if (key === 'prone') prone(Q1, A, t);
       else if (key === 'cower') cower(Q1, A, t);
+      else if (GESTURE[key]) GESTURE[key](Q1, A, t);
       else idle(Q1, A, t);
       if (A.b < 1) {
         A.b = Math.min(1, A.b + dt / A.bd);
@@ -1875,7 +2004,7 @@ export class Soldiers {
         P.set(Q1);
         A.last = key;
       }
-      A.lie = smooth(0.6, 0.25, P[PX + 1]) * (key === 'cower' || A.last === 'cower' ? 0 : 1);
+      A.lie = smooth(0.6, 0.25, P[PX + 1]) * (key === 'cower' || A.last === 'cower' || GESTURE[key] ? 0 : 1);
     }
     A.yawR = A.yawA || 0;
   }

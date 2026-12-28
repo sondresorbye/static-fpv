@@ -1,0 +1,583 @@
+// The campaign: what a mission is made of, what is remembered, and the pages around it. How to write a mission: NOTES.md.
+// Story runs one mission. A mission is a list of beats, a beat is a generator that says what happens and waits in between:
+//   *run(S) { S.say('orre', 'Bildet er inne.'); yield 2; yield () => truck.gone; S.goal('Ta lastebilen'); ... }
+// yield number: wait that many seconds. yield () => bool: wait until true. yield [() => bool, 20]: the same, but at most 20 s; the
+// value of the yield is true if it happened and false if the time ran out.
+import * as T from 'three';
+import { clamp } from './util.js';
+import { store } from './input.js';
+import { CREW, Memory } from './story/crew.js';
+import { Stage } from './story/stage.js';
+import { Sky } from './story/sky.js';
+import { StorySound } from './story/sound.js';
+import { TUR } from './story/tur.js';
+import { DAGGRY } from './story/daggry.js';
+const $ = (s, e = document) => e.querySelector(s);
+
+export class Story {
+  constructor(G, def) {
+    this.G = G;
+    this.def = def;
+    this.c = G.camp;
+    this.mem = this.c.mem;
+    this.stage = this.c.stage;
+    this.sky = this.c.sky;
+    this.snd = this.c.snd;
+    this.t = 0;
+    this.m = {}; // what this run remembers. Copied at every checkpoint, so it must be plain data
+    this.log = []; // [t, beat, what] for the test that measures how long nothing happens
+    this.tries = 0;
+    this.cp = null;
+    this.over = false;
+    this.id = def.id;
+    this.zero();
+  }
+  // everything that belongs to the scene now on
+  zero() {
+    $('#hud').classList.remove('cut');
+    this.threads = [];
+    this.q = [];
+    this.now = null;
+    this.talk = 0;
+    this.chat = 0;
+    this.marks = [];
+    this.view = null;
+    this.next = null;
+    this.held = null;
+    this.launch = null;
+    this.black = 0;
+    this.onLost = this.onKill = null;
+    this.gapMin = 0;
+    this.wait = false;
+    this.hush = false;
+    this.tilt = this.def.tilt;
+  }
+  note(what) {
+    this.log.push([this.t, this.beat ? this.beat.id : '', what]);
+  }
+  get U() {
+    return this.G.units;
+  }
+
+  // ---- beats ----
+  begin(id, again) {
+    const i = Math.max(0, this.def.beats.findIndex((b) => b.id === id)),
+      b = (this.beat = this.def.beats[i]);
+    this.i = i;
+    this.threads = this.threads.filter((t) => t.keep);
+    this.note('beat ' + b.id);
+    this.cpT = this.t;
+    if (b.cp && !again) {
+      this.cp = { id: b.id, m: JSON.parse(JSON.stringify(this.m)) };
+      this.tries = 0;
+      this.mem.d.at = { id: this.def.id, beat: b.id, m: this.cp.m };
+      this.mem.save();
+    }
+    if (b.drones) this.G.left = Math.max(b.drones, this.G.left || 0);
+    if (b.run) this.go(b.run(this));
+  }
+  // Set the scene for a beat from nothing: at the start of a mission and when it is flown again from a checkpoint.
+  set(id) {
+    const b = this.def.beats.find((b) => b.id === id) || this.def.beats[0];
+    this.zero();
+    this.stage.strike();
+    this.stage.open();
+    this.def.build(this, b.id);
+    if (b.set) b.set(this);
+  }
+  // end this beat and go on, to the next one or to the one named
+  jump(id) {
+    this.next = id || (this.def.beats[this.i + 1] || {}).id || null;
+    if (!this.next) this.over = true;
+  }
+  // A second line of events beside the beat. keep: it goes on when the beat is over.
+  go(gen, keep) {
+    const t = { g: gen, w: 0, keep, main: this.threads.every((q) => !q.main) && !keep };
+    this.threads.push(t);
+    return t;
+  }
+  stop(t) {
+    this.threads = this.threads.filter((q) => q !== t);
+  }
+  pump(dt) {
+    for (const t of this.threads.slice()) {
+      if (!this.threads.includes(t)) continue;
+      for (let k = 0; k < 20; k++) {
+        let v = true;
+        const w = t.w;
+        if (typeof w === 'number') {
+          if ((t.w -= dt) > 0) break;
+        } else if (typeof w === 'function') {
+          if (!w()) break;
+        } else if (Array.isArray(w)) {
+          v = !!w[0]();
+          if (!v && (w[1] -= dt) > 0) break;
+        }
+        const r = t.g.next(v);
+        if (r.done) {
+          this.stop(t);
+          if (t.main && !this.next) this.jump(r.value);
+          break;
+        }
+        t.w = r.value ?? 0;
+        if (typeof t.w === 'number') break;
+      }
+      if (this.next || this.over) break;
+    }
+  }
+
+  // ---- what people say ----
+  // Lines wait for each other. o.now: cuts in, and what waited is dropped. o.old: not said if it has waited longer than this.
+  say(who, text, o = {}) {
+    if (o.now) this.q.length = 0;
+    const e = { who, text, t: 0, ...o };
+    this.q.push(e);
+    return e;
+  }
+  // yield S.said: until everybody has finished talking
+  get said() {
+    return () => !this.q.length && this.talk <= 0;
+  }
+  // a line that only makes sense now and then: at most once every few seconds, and never on top of others
+  aside(who, text, gap = 9) {
+    if (this.q.length || this.talk > 0 || this.t - (this.lastAside ?? -99) < gap) return false;
+    this.lastAside = this.t;
+    this.say(who, text, { old: 1.5 });
+    return true;
+  }
+  speak(dt) {
+    this.talk -= dt;
+    for (const e of this.q) e.t += dt;
+    this.q = this.q.filter((e) => !(e.old && e.t > e.old));
+    if (this.talk > 0 || !this.q.length) return;
+    const e = this.q.shift(),
+      p = CREW[e.who] || { name: e.who },
+      d = e.stay || clamp(0.75 + e.text.length / 16.5, 1.3, 5.4);
+    this.talk = d + (e.gap ?? 0.25);
+    this.G.ops.radio.say(p.name, e.text, { rank: 3, wait: 0, hold: d, stay: d + 1.1, voice: p });
+    this.note(p.name + ': ' + e.text);
+  }
+  // The operation layer talks too ("Bom, tre meter til venstre"). Here its voices get the names people have, and wait their turn.
+  cast(who, rank) {
+    if (rank > 2) return who;
+    if (this.hush || this.talk > 0.4 || this.q.length || this.t - this.chat < 4.5) return null;
+    this.chat = this.t;
+    this.note('radio');
+    return who === 'Ledelsen' ? 'Hald' : who === 'Observatør' ? 'Orre' : who;
+  }
+
+  // ---- what the pilot is told on the screen ----
+  goal(text) {
+    this.G.obj = text ? [[text, () => '']] : [];
+  }
+  // where to go. A list of {u: unit} or {x, y, z}, with label. The first one is the main one.
+  mark(...l) {
+    this.marks = l;
+  }
+  targets() {
+    const o = [];
+    for (const m of this.marks) {
+      const e = typeof m === 'function' ? m() : m;
+      if (!e) continue;
+      if (e.u) {
+        if (!e.u.alive || e.u.gone) continue;
+        o.push({ x: e.u.x, y: e.u.y + (e.up ?? 2.4), z: e.u.z, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u });
+      } else o.push({ main: !o.length && !e.side, label: '', ...e });
+    }
+    return o;
+  }
+  // one short line about the controls, only for somebody who hesitates
+  hint(text, sec = 6) {
+    this.c.hint(text, sec);
+  }
+  place(a, b) {
+    this.c.place(a, b);
+  }
+
+  // ---- the drones ----
+  // where the next one comes from: {x, z, yaw, v, h} with h over the ground, or a function that gives it
+  from() {
+    const l = typeof this.launch === 'function' ? this.launch() : this.launch;
+    if (!l) return null;
+    const W = this.G.world,
+      f = { v: 16, h: 6, ...l },
+      to = (a) => {
+        const x = f.x + a * Math.cos(f.yaw),
+          z = f.z - a * Math.sin(f.yaw);
+        return [x, z, this.G.ops.launch.lane(x, z, f.yaw, f.v, f.h)];
+      };
+    // a few metres to the side if something is in the way
+    let b = null;
+    for (const a of [0, 4, -4, 8, -8, 13, -13, 20, -20]) {
+      const [x, z, q] = to(a);
+      if (q && (!b || q.cost + Math.abs(a) < b.c)) b = { x, z, y: q.y, c: q.cost + Math.abs(a) };
+      if (b && b.c < 2) break;
+    }
+    return { x: b ? b.x : f.x, z: b ? b.z : f.z, y: b ? b.y : W.height(f.x, f.z) + f.h + 6, yaw: f.yaw, v: f.v };
+  }
+  // seconds from a loss to the next drone
+  gap(L) {
+    if (this.wait || this.over) return 1e9;
+    if (this.G.left <= 0) return 1e9;
+    const o = this.G.ops;
+    return Math.max(this.gapMin, !L.boom ? 0.55 : o.full ? 1.5 : 0.75);
+  }
+  // Back to the checkpoint. Quick: the picture is gone for a moment, a voice says why, and you are flying.
+  retry(who, text) {
+    if (this.again || this.over) return;
+    this.again = { t: 0, who, text };
+    this.note('retry');
+  }
+  rewind() {
+    const G = this.G,
+      c = this.cp || { id: this.def.beats[0].id, m: {} },
+      a = this.again;
+    this.again = null;
+    this.tries++;
+    G.ops.radio.clear();
+    G.ops.cut.stop();
+    G.ops.support.reset();
+    G.ops.log.length = 0;
+    G.msgs.length = 0;
+    G.showMsgs();
+    G.units.clear();
+    G.units.range = this.def.range || 120;
+    G.fx.clear();
+    G.scenery();
+    this.m = JSON.parse(JSON.stringify(c.m));
+    this.set(c.id);
+    G.threats.start();
+    G.left = 0;
+    this.begin(c.id, true);
+    this.pump(0);
+    G.lost = null;
+    G.obsOn = false;
+    G.spawn();
+    if (a && a.text) this.q.unshift({ who: a.who, text: a.text, t: 0 });
+  }
+
+  // ---- pictures from the observer drone ----
+  // Only when there is no drone to fly. from, to: [x, y, z] or functions of the time. Any movement on the sticks ends it.
+  shot(o) {
+    this.view = { t: 0, len: 4, fov: 0.44, ...o };
+    $('#hud').classList.add('cut'); // nothing but what is said
+    this.sticks = null;
+    return () => !this.view;
+  }
+  shoot(c, dt) {
+    const v = this.view;
+    if (!v) return false;
+    v.t += dt;
+    const p = (a) => (typeof a === 'function' ? a(v.t) : a);
+    c.position.set(...p(v.from));
+    const y = this.G.world.height(c.position.x, c.position.z) + 1.2;
+    if (c.position.y < y) c.position.y = y;
+    const s = Math.max(0, (v.shake || 0) * Math.exp(-v.t * 0.7)),
+      a = p(v.to);
+    c.lookAt(a[0] + Math.sin(v.t * 41) * s, a[1] + Math.cos(v.t * 53) * s, a[2]);
+    // a new push on the sticks, or a key, moves on
+    const I = this.G.input,
+      r = this.G.rc || {},
+      n = [this.G.stick || 0, r.p || 0, r.y || 0];
+    this.sticks = this.sticks || n;
+    const key = ['Space', 'Enter'].some((k) => I.hitKey(k)) || n.some((q, i) => Math.abs(q - this.sticks[i]) > 0.55);
+    if (v.t > v.len || (v.t > (v.min ?? 1) && key)) {
+      this.skipped = v.t <= v.len;
+      this.view = null;
+      $('#hud').classList.remove('cut');
+    }
+    return true;
+  }
+  get diag() {
+    return this.view ? this.view.fov : 0.44;
+  }
+
+  // ---- one step ----
+  update(dt) {
+    const G = this.G,
+      hold = !!G.ops.launch.hold;
+    this.stage.held = hold;
+    if (!hold && !this.over) {
+      this.t += dt;
+      if (this.again) {
+        this.again.t += dt;
+        if (this.again.t > 0.75) return this.rewind();
+      } else {
+        // what happened in this step, once each
+        if (G.lost !== this.held) {
+          this.held = G.lost;
+          if (G.lost) {
+            this.note('lost ' + G.lost.why + ' ' + G.lost.p.map(Math.round));
+            this.onLost && this.onLost(G.lost);
+          }
+        }
+        if (G.left <= 0 && G.lost && G.lost.t > 1.6 && !this.wait && !this.next) this.retry(...(this.def.empty || ['krok', 'Tomt. Jeg henter flere.']));
+        this.pump(dt);
+        if (this.next && !this.over) {
+          const n = this.next;
+          this.next = null;
+          this.begin(n);
+        }
+      }
+      this.speak(dt);
+    }
+    this.lens = this.tilt === undefined ? undefined : (this.lens ?? this.tilt) + clamp(this.tilt - (this.lens ?? this.tilt), -7 * dt, 7 * dt);
+    this.sky.update(dt);
+    this.stage.update(dt);
+    if (this.def.tick && !hold && !this.over) this.def.tick(this, dt);
+    this.snd.update(dt, G.units.vehicles);
+    this.sky.glow.end();
+  }
+}
+
+// ---- making a mission that main.js can run ----
+export const story = (def) => ({
+  name: def.name,
+  sub: def.line,
+  frame: 'strike',
+  drones: 9,
+  ops: true,
+  story: true,
+  own: true,
+  range: def.range || 120,
+  hit: def.hit,
+  glide: 3,
+  grain: def.grain,
+  get tilt() {
+    const s = window.G.story;
+    return s ? s.lens : def.tilt;
+  },
+  brief: def.brief,
+  info: def.info || ' ',
+  base: def.base,
+  calm: { x: def.base.x, z: def.base.z, r: 9000 }, // the war in the background is directed too
+  uav: {},
+  setup(G) {
+    const S = (G.story = new Story(G, def)),
+      f = G.camp.take(def.id);
+    S.m = f ? JSON.parse(JSON.stringify(f.m)) : def.start ? def.start(S) : {};
+    const id = f ? f.beat : def.beats[0].id;
+    G.left = 0;
+    S.set(id);
+    S.begin(id);
+    S.pump(0); // so that the beat has said where the first drone comes from
+    if (f) S.cp = { id, m: JSON.parse(JSON.stringify(f.m)) };
+    // the search drone does not fly in the stories: people tell you where to look
+    G.uav.told = true;
+  },
+  tick(G, dt) {
+    G.uav.next = 1e9;
+    G.uav.model.visible = false;
+    G.story.update(dt);
+  },
+  from: (G) => G.story.from(),
+  cast: (who, rank) => window.G.story ? window.G.story.cast(who, rank) : who,
+  targets: (G) => G.story.targets(),
+  check: (G) => (G.story.over ? 'win' : null),
+  close(G) {
+    if (!G.story) return;
+    G.story.stage.strike();
+    G.story.sky.stop();
+    G.story.snd.music('off');
+    G.story.snd.hush();
+    G.camp.clear();
+    G.story = null;
+  },
+});
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY) };
+
+// the six, in order. id: the mission. soon: not made yet.
+export const LIST = [
+  { id: 'tur', name: 'Første tur', line: 'En pickup over jordet, og noen som følger etter.' },
+  { id: 'daggry', name: 'Daggry', line: 'De hører dem før de ser dem.' },
+  { id: 'kroner', name: 'Under kronene', line: 'Tre motorsykler gjennom skogen, og én som jakter på deg.', soon: 1 },
+  { id: 'blokk', name: 'Blokk 9', line: 'Laget sitter fast i fjerde etasje.', soon: 1 },
+  { id: 'bro', name: 'Broen', line: 'Stans den første og den siste.', soon: 1 },
+  { id: 'front', name: 'Frontlinjen', line: 'Ti minutter til avløsningen kommer.' },
+];
+const OLD = ['forest', 'ruins', 'convoy'],
+  CSS = `
+#menu>p{display:none}#camp{display:grid;gap:.9rem;max-width:52rem}#camp .now{display:grid;grid-template-columns:1fr auto;gap:.2rem 2rem;align-items:center;padding:.2rem 0 .5rem}#camp .now b{font:700 2.6rem/1 var(--head)}#camp .now span{grid-column:1;color:#cfcab9}#camp .now .go{grid-column:2;grid-row:1/3;font-size:1.35rem;padding:.9rem 2.4rem}
+#camp ol{list-style:none;margin:0;padding:0}#camp li{margin:0}#camp li button{display:grid;grid-template-columns:2.2rem 13rem 1fr auto;gap:.8rem;align-items:baseline;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;padding:.58rem .2rem}#camp li:last-child button{border-bottom:1px solid var(--line)}
+#camp li i{font:400 .88rem var(--mono);color:var(--dim)}#camp li b{font:700 1.45rem/1.1 var(--head)}#camp li span{color:var(--dim);font-size:.95rem}#camp li em{font:400 .84rem var(--mono);color:var(--dim)}#camp li.next em,#camp li.next i{color:var(--sig)}#camp li button:not(:disabled):hover b{color:var(--sig)}#camp li button:disabled{opacity:1}#camp li.lock b{color:#a19d8c}#camp li.soon b{color:#a19d8c}
+#camp details{font-size:.95rem}#camp summary{cursor:pointer;color:var(--dim);padding:.2rem 0}#camp details[open] summary{color:var(--bone)}#c-open{border:0;padding:0;font-size:.88rem;color:var(--dim);text-decoration:underline;text-underline-offset:.2rem}#camp h3{font:700 1.15rem var(--head);margin:.2rem 0 -.6rem}#camp .foot{display:flex;justify-content:space-between;align-items:baseline;gap:2rem}
+#h-place{position:absolute;left:3.2rem;bottom:7.4rem;font:600 .98rem/1.5 var(--mono);letter-spacing:.02em;opacity:0;transition:opacity .5s}#h-place.on{opacity:1}#h-place b{display:block;font:700 2rem/1.1 var(--head);letter-spacing:0}
+#h-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:6.2rem;background:rgba(18,19,14,.62);padding:.35rem .8rem;white-space:nowrap}#hud.story #h-top{padding:.45rem .8rem}#hud.story #h-name{display:none}#hud.cut #h-top,#hud.cut #ops,#hud.cut #h-obs,#hud.cut #map{display:none}#hud.story #h-obj li{font-weight:600}#hud.story #h-obj li span{font-weight:600;color:#fff}#hud.story #log{bottom:1.4rem;max-width:44rem}
+#debrief.story .sheet,#debrief.story .best{display:none}#debrief.story #d-top li{border-color:var(--line);font-size:1rem}#debrief.story #d-top li.bad{border-color:var(--sig)}
+@media(max-height:760px){#camp li button{padding:.36rem .2rem}#camp{gap:.6rem}#camp .now b{font-size:2.1rem}}@media(max-width:860px){#camp li button{grid-template-columns:1.6rem 1fr auto}#camp li span{display:none}}`;
+const clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');
+
+export class Campaign {
+  constructor(G) {
+    this.G = G;
+    G.camp = this;
+    this.mem = new Memory();
+    this.stage = new Stage(G);
+    this.sky = new Sky(G);
+    this.snd = new StorySound(G);
+    const q = G.snd.quiet.bind(G.snd);
+    G.snd.quiet = () => {
+      q();
+      this.snd.hush();
+    };
+    document.head.append(Object.assign(document.createElement('style'), { textContent: CSS }));
+    $('#hud').insertAdjacentHTML('beforeend', '<div id="h-place"></div><div id="h-hint" hidden></div>');
+    const R = $('#p-restart');
+    R.insertAdjacentHTML('beforebegin', '<button id="p-cp" hidden>Fra siste sjekkpunkt</button><button id="p-skip" hidden>Hopp over denne delen</button>');
+    $('#p-cp').onclick = () => {
+      G.resume();
+      if (G.story) G.story.rewind();
+    };
+    $('#p-skip').onclick = () => {
+      G.resume();
+      this.skip();
+    };
+    $('#d-again').insertAdjacentHTML('beforebegin', '<button class="go big" id="c-next" hidden></button>');
+    $('#c-next').onclick = () => this.play(this.after);
+    $('#b-start').insertAdjacentHTML('beforebegin', '<button id="b-cp" hidden></button>');
+    $('#b-cp').onclick = () => this.play(this.at.id, true);
+    const st = $('[data-set=vol]').closest('label');
+    st.insertAdjacentHTML('afterend', '<label class="f">Musikk<input type="range" min="0" max="100" data-set="music" data-unit=" %"><output></output></label>');
+    G.bus.on('end', (e) => this.end(e.win));
+    // for the test: things that count as something happening
+    for (const k of ['nearmiss', 'kill', 'spawn', 'hurt', 'dodged']) G.bus.on(k, () => G.story && G.story.note(k));
+    G.fx.listeners.push((x, y, z) => {
+      const c = G.cam.position;
+      if (G.story && Math.hypot(x - c.x, z - c.z) < 260) G.story.note('blast');
+    });
+  }
+  // a mission is about to start: from the checkpoint, if that was asked for
+  take(id) {
+    const f = this.from;
+    this.from = null;
+    document.querySelector('#hud').classList.add('story');
+    return f && f.id === id ? f : null;
+  }
+  clear() {
+    document.querySelector('#hud').classList.remove('story', 'cut');
+    this.hint('');
+    this.place('');
+  }
+  hint(text, sec = 6) {
+    const e = $('#h-hint');
+    clearTimeout(this.ht);
+    e.hidden = !text;
+    e.innerHTML = text || '';
+    if (text) this.ht = setTimeout(() => (e.hidden = true), sec * 1000);
+  }
+  place(a, b = '') {
+    const e = $('#h-place');
+    clearTimeout(this.pt);
+    if (!a) return e.classList.remove('on');
+    e.innerHTML = `<b>${a}</b>${b}`;
+    e.classList.add('on');
+    this.pt = setTimeout(() => e.classList.remove('on'), 4600);
+  }
+  skip() {
+    const S = this.G.story;
+    if (!S) return;
+    // on to the next beat with a checkpoint, set up from nothing, with what a decent run would have given
+    const n = S.def.beats.slice(S.i + 1).find((b) => b.cp);
+    if (!n) return S.jump();
+    if (S.def.skip) S.def.skip(S, n.id);
+    S.cp = { id: n.id, m: JSON.parse(JSON.stringify(S.m)) };
+    S.mem.d.at = { id: S.id, beat: n.id, m: S.cp.m };
+    S.mem.save();
+    S.rewind();
+    S.tries = 0;
+  }
+
+  // ---- progress ----
+  get at() {
+    const a = this.mem.d.at;
+    return a && STORIES[a.id] && STORIES_BEATS[a.id].includes(a.beat) ? a : null;
+  }
+  open(i) {
+    const m = LIST[i];
+    if (m.id === 'front' || this.mem.d.open || !i) return true;
+    return !!this.mem.d.done[LIST[i - 1].id];
+  }
+  // the first one that is made, open and not finished. When all that exist are done: the front.
+  get next() {
+    const a = this.at;
+    if (a) return LIST.find((m) => m.id === a.id);
+    return LIST.find((m, i) => !m.soon && !this.mem.d.done[m.id] && this.open(i)) || LIST[5];
+  }
+  play(id, from) {
+    this.from = from ? this.at : null;
+    if (id === 'front') return window.ui.brief('front');
+    this.G.start(id);
+  }
+  end(win) {
+    const S = this.G.story,
+      D = this.mem.d;
+    if (!S || !win) return;
+    const o = D.done[S.id] || { n: 0 };
+    D.done[S.id] = { n: o.n + 1, t: o.t ? Math.min(o.t, this.G.t) : this.G.t };
+    D.at = null;
+    S.def.finish && S.def.finish(S, D);
+    this.mem.save();
+  }
+
+  // ---- pages ----
+  menu(box, card) {
+    const D = this.mem.d,
+      n = this.next,
+      at = this.at,
+      begun = Object.keys(D.done).length || at;
+    const state = (m, i) => (m.soon ? 'Kommer' : D.done[m.id] ? 'Fullført ' + clock(D.done[m.id].t) : m === n ? (at ? 'Underveis' : 'Neste') : this.open(i) ? 'Åpen' : 'Låst');
+    const old = LIST.some((m, i) => !m.soon && !this.open(i));
+    box.innerHTML = `<div id="camp"><div class="now"><b>${n.name}</b><span>${at && n.id === at.id ? 'Fra ' + STORIES_NAMES[at.id][at.beat] + '.' : n.line}</span><button class="go" id="c-go">${begun ? 'Fortsett' : 'Start'}</button></div>
+<ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front ? 'Åpen' : state(m, i)}</em></button></li>`).join('')}</ol>
+<h3>Øvelse</h3><div class="cols" id="c-free"></div>
+<div class="foot"><details><summary>Eldre oppdrag</summary><div class="cols" id="c-old"></div></details>${old ? '<button id="c-open">Åpne alle</button>' : ''}</div></div>`;
+    $('#c-go').onclick = () => this.play(n.id, !!at);
+    for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
+    for (const id of ['free', 'course']) $('#c-free').append(card(id));
+    for (const id of OLD) $('#c-old').append(card(id));
+    if (old)
+      $('#c-open').onclick = () => {
+        D.open = true;
+        this.mem.save();
+        this.menu(box, card);
+      };
+    $('#c-go').focus({ preventScroll: true });
+  }
+  // the page before a mission
+  brief(id) {
+    const a = this.at,
+      c = $('#b-cp');
+    c.hidden = !(a && a.id === id);
+    if (!c.hidden) c.textContent = 'Fra ' + STORIES_NAMES[id][a.beat];
+    $('#b-start').textContent = c.hidden ? 'Start' : 'Fra begynnelsen';
+  }
+  paused() {
+    const S = this.G.story;
+    $('#p-cp').hidden = !S;
+    $('#p-skip').hidden = !(S && S.tries >= 2);
+  }
+  report() {
+    const S = this.G.story,
+      e = $('#debrief'),
+      b = $('#c-next');
+    e.classList.toggle('story', !!S);
+    b.hidden = !S;
+    $('#d-again').classList.toggle('go', !S);
+    $('#d-again').classList.toggle('big', !S);
+    if (!S) return;
+    const i = LIST.findIndex((m) => m.id === S.id),
+      n = LIST.slice(i + 1).find((m) => !m.soon),
+      r = S.def.report ? S.def.report(S) : null;
+    this.after = n.id;
+    b.innerHTML = `Neste: ${n.name} <kbd>Enter</kbd>`;
+    $('#d-name').textContent = S.def.name;
+    if (r) {
+      $('#d-why').textContent = r.text;
+      $('#d-top').hidden = !r.top;
+      if (r.top) $('#d-top').innerHTML = r.top.map((a) => `<li class="${a[1] ? 'bad' : ''}">${a[0]}</li>`).join('');
+    }
+  }
+}
+const STORIES_BEATS = { tur: TUR.beats.filter((b) => b.cp).map((b) => b.id), daggry: DAGGRY.beats.filter((b) => b.cp).map((b) => b.id) },
+  STORIES_NAMES = Object.fromEntries([TUR, DAGGRY].map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
+export { store, T };

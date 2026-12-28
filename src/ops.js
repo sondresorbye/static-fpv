@@ -6,8 +6,8 @@ import { OpsHud } from './opshud.js';
 import { play } from './hitsound.js';
 import { clamp } from './util.js';
 // The course of an operation: who was hit and how, what the observer says about it, what comes next, and the numbers for the report.
-const COMBAT = ['storm', 'forest', 'ruins', 'convoy', 'jammer', 'supply', 'front'],
-  LONG = { storm: 275, forest: 255, ruins: 225, convoy: 1150 }, // metres from the base that count as long range
+const COMBAT = ['forest', 'ruins', 'convoy', 'front'],
+  LONG = { forest: 255, ruins: 225, convoy: 1150 }, // metres from the base that count as long range
   WEIGHT = { uaz: 2, truck: 2, crates: 2, gun: 3, ifv: 3, jammer: 3, tank: 4 }; // a vehicle counts as this many hits in a row
 export const BONUS = {
   first: ['Første treff', 50],
@@ -63,7 +63,7 @@ export class Ops {
     return this.high && !!m && combat(this.G.mid, m);
   }
   reset() {
-    this.high = this.G.set.tempo !== 'real'; // a change in the settings counts from the next mission
+    this.high = this.G.set.tempo !== 'real' || !!(this.G.m && this.G.m.story); // a change in the settings counts from the next mission
     this.st = {
       man: [0, 0],
       veh: [0, 0],
@@ -119,7 +119,7 @@ export class Ops {
     if (r.men) G.bus.emit('kill', { what: 'man', n: r.men, points: r.men * 50, p, dist, how, window, trench, who });
     for (const u of r.kills) {
       G.score += u.d.pts;
-      const e = (by[u.type] ||= { what: u.type, n: 0, points: 0, p, dist, how, window: !!u.roof, trench: false, who: [], name: u.d.name });
+      const e = (by[u.type] ||= { what: u.type, n: 0, points: 0, p, dist, how, window: false, trench: false, who: [], name: u.d.name });
       e.n++;
       e.points += u.d.pts;
       e.who.push(u);
@@ -138,7 +138,7 @@ export class Ops {
     if (!own) return play(this.G.snd, man ? 'man' : 'vehicle', 0, 0.05);
     s.row += e.n * (WEIGHT[e.what] || 1);
     s.best = Math.max(s.best, s.row);
-    if (this.fast) this.support.add(e.n * (WEIGHT[e.what] || 1));
+    if (this.fast && !this.G.m.story) this.support.add(e.n * (WEIGHT[e.what] || 1));
     (this.pack ||= []).push(e);
   }
   // One line in the strike log. A salvo is one line.
@@ -283,6 +283,7 @@ export class Ops {
   get next() {
     const G = this.G,
       L = G.lost;
+    if (G.story) return G.story.gap(L);
     if (!this.fast) return G.m.quick ? (L.boom ? 2.7 : 1.6) : L.boom ? 5.2 : 2.6;
     if (G.left <= 0) return this.support.busy ? 1e9 : 2.4;
     if (G.m.choice) return 1.3 + (G.front.held || 0); // time to choose the next drone

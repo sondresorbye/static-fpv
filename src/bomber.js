@@ -4,7 +4,7 @@ import { cuts } from './world.js';
 import { TYPES } from './units.js';
 import { MISSIONS } from './missions.js';
 // The grenade drone: four small grenades, let go one by one, and home again for more. Everything about it that is not
-// flight dynamics lives here: the rack, the fall, the aiming help, the downward camera, the resupply point and the depot mission.
+// flight dynamics lives here: the rack, the fall, the aiming help, the downward camera, and the resupply point.
 // All numbers are game numbers.
 const N = 4,
   SLOT = [-0.108, -0.036, 0.036, 0.108], // four abreast under the belly
@@ -22,7 +22,7 @@ export const CHOICE = {
 const V = (a) => new T.Vector3(a[0], a[1], a[2]),
   UP = new T.Vector3(0, 1, 0);
 
-// ---- what only the depot mission uses ----
+// ---- an open truck and a mortar ----
 const wheels = (g, xs, zs, r, w) => {
   for (const x of xs) for (const z of zs) g.cyl(x, r, z, r, w, '#1d1b19', 12, 'x').cyl(x * 1.02, r, z, r * 0.5, w, '#4b4a40', 8, 'x');
 };
@@ -72,55 +72,6 @@ TYPES.mortar = {
     h.box(-0.75, 0.16, -0.1, 0.45, 0.32, 0.8, '#6e6140');
   },
 };
-// A low store with a hole in the roof. Drop one through it and everything inside is gone.
-export const STORE = { x: 95, z: -112, yaw: 0.25, w: 9, d: 7, h: 3, hole: [-0.6, 0.3, 1.9] };
-function store(W, scene) {
-  const S = STORE,
-    y = W.height(S.x, S.z) - 0.1,
-    g = new Geo(),
-    c = Math.cos(S.yaw),
-    s = Math.sin(S.yaw),
-    [hx, hz, hr] = S.hole,
-    put = (x, z, y0, w, h, d, col) => W.solid(g, S.x + x * c + z * s, y + y0, S.z - x * s + z * c, w, h, d, S.yaw, col),
-    w = S.w / 2,
-    d = S.d / 2,
-    wall = '#8b8475',
-    roof = '#6a6258';
-  put(0, -d, -0.4, S.w, S.h + 0.4, 0.3, wall);
-  put(-w, 0, -0.4, 0.3, S.h + 0.4, S.d, wall);
-  put(w, 0, -0.4, 0.3, S.h + 0.4, S.d, wall);
-  put(-w / 2 - 0.6, d, -0.4, w - 1.2, S.h + 0.4, 0.3, wall);
-  put(w / 2 + 0.6, d, -0.4, w - 1.2, S.h + 0.4, 0.3, wall);
-  put(0, d, 2.3, 2.4, 0.7, 0.3, wall);
-  // the roof in four pieces around the hole
-  const e = 0.25,
-    T2 = 0.22,
-    piece = (x0, x1, z0, z1) => put((x0 + x1) / 2, (z0 + z1) / 2, S.h, x1 - x0, T2, z1 - z0, roof);
-  piece(-w - e, hx - hr, -d - e, d + e);
-  piece(hx + hr, w + e, -d - e, d + e);
-  piece(hx - hr, hx + hr, -d - e, hz - hr);
-  piece(hx - hr, hx + hr, hz + hr, d + e);
-  g.at(S.x, y, S.z, S.yaw);
-  for (const [x, z, l, a, r] of [
-    [hx - hr + 0.35, hz - 0.8, 1.5, 0.2, 0.5],
-    [hx + hr - 0.3, hz + 0.6, 1.3, -0.3, -0.6],
-    [hx + 0.4, hz - hr + 0.4, 1.1, 1.4, 0.5],
-  ]) {
-    g.at(S.x + x * c + z * s, y + S.h - 0.1, S.z - x * s + z * c, S.yaw + a, 0, r).box(0, 0, 0, 0.09, 0.09, l, '#3e362c');
-  }
-  g.at(S.x, y, S.z, S.yaw).box(0, 0.03, 0, S.w - 0.3, 0.06, S.d - 0.3, '#5d574c');
-  for (let i = 0; i < 16; i++) {
-    const a = i * 2.4,
-      r = 0.4 + (i % 5) * 0.34,
-      q = 0.16 + (i % 4) * 0.09;
-    g.box(hx + Math.cos(a) * r, 0.05 + q / 2, hz + Math.sin(a) * r, q * 1.6, q, q, i % 3 ? '#6a6258' : '#857d6e');
-  }
-  const m = new T.Mesh(g.build(), matte());
-  m.castShadow = m.receiveShadow = true;
-  scene.add(m);
-  S.floor = y + 0.06;
-}
-
 // ---- models ----
 const grenade = (g, x = 0, y = 0, z = 0, k = 1) =>
   g
@@ -195,8 +146,6 @@ export class Bomber {
       G.scene.add(o);
       return o;
     });
-    store(G.world, G.scene);
-    G.world.clearing(STORE.x, STORE.z, 6.5);
     for (const m of Object.values(MISSIONS)) if (m.bomber || m.frame === 'bomber' || m.pick || m.own) for (const p of [m.base, m.pad, ...(m.sites || [])]) p && G.world.clearing(p.x, p.z, 3.4);
     this.live = [];
     this.later = [];
@@ -402,8 +351,7 @@ export class Bomber {
       // a trench or a wall saves you from what lands outside it, but not from what lands inside
       reach: (m) => (m.trench && this.pit(m.x, m.z) ? (inTrench ? 7.5 : 2.4) : m.s === 'prone' ? REACH - 0.7 : REACH),
       hurt: (u) =>
-        ({ tank: 0.5, ifv: 0.6, crates: 1.7, flatbed: 1.7, mortar: 1.7 }[u.type] || 1) *
-        (u.roof && !G.world.sees(p[0], p[1] + 0.5, p[2], u.x, u.y + 1, u.z) ? 0 : 1),
+        ({ tank: 0.5, ifv: 0.6, crates: 1.7, flatbed: 1.7, mortar: 1.7 }[u.type] || 1),
       trench: inTrench,
     });
     if (!q.dead && Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) < 3)

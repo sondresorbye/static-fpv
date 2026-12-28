@@ -21,6 +21,7 @@ import { Career } from './career.js';
 import { Pages } from './service.js';
 import { droneModel, droneMaterial, paintMaterial, noseMesh, leanNose } from './drone3d.js';
 import { X0 } from './parts.js';
+import { Campaign } from './campaign.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   TEST = location.hash.includes('test');
@@ -44,6 +45,7 @@ const DEF = {
   noise: 1,
   tempo: 'high', // high: next drone already flying, forward start, support. real: from the ground, longer wait, no support
   voice: 'on',
+  music: 55,
   launch: {}, // start point per mission, near or base
   season: 'summer',
   thrMid: 12, // percent, gentle around hover without taking anything from full throttle
@@ -124,6 +126,7 @@ class Game {
     this.rig();
     this.bomb = new Bomber(this);
     this.ops = new Ops(this);
+    this.camp = new Campaign(this); // story missions, see campaign.js
     this.pages = new Pages(this, ui);
     this.input.onlost = () => {
       if (this.state === 'fly') {
@@ -234,7 +237,7 @@ class Game {
     this.lost = null;
     this.ops.reset();
     this.bus.emit('start', { mission: id });
-    this.log(m.pick ? 'Klar for start.' : 'Følg pilen til målet.');
+    if (!m.story) this.log(m.pick ? 'Klar for start.' : 'Følg pilen til målet.');
     this.spawn();
     this.uav.start();
     ui.show(null);
@@ -264,8 +267,6 @@ class Game {
     this.link.reset();
     if (this.lost) this.link.v = 0.15; // the new picture tunes in
     this.lost = null;
-    this.scanT = 0;
-    this.scanV = null;
     this.loadLive = false;
     this.vidHit = 0;
     this.threats.fresh();
@@ -602,7 +603,6 @@ class Game {
     this.ops.update(dt, dt);
     if (this.m.ceiling && !q.dead) this.ceiling(dt);
     this.threats.update(dt);
-    if (this.m.scan && !q.dead) this.scan(dt);
     if (this.m.pick) this.gates();
     this.career.tick(dt);
     this.camera(dt);
@@ -651,35 +651,6 @@ class Game {
       this.snd.shot(90);
     }
     if (set.danger && this.high > 12) this.lose('shot');
-  }
-  scan(dt) {
-    const q = this.q,
-      f = V(0, 0, -1).applyQuaternion(this.cam.quaternion),
-      c = this.cam.position;
-    let best = null;
-    for (const m of this.marks) {
-      if (m.marked || !m.alive) continue;
-      const d = V(m.x, m.y + 1.2, m.z).sub(c),
-        l = d.length();
-      if (l > 150) continue;
-      const a = Math.acos(clamp(d.dot(f) / l, -1, 1)) / DEG;
-      if (a < 11 && this.world.sees(c.x, c.y, c.z, m.x, m.y + 2.2, m.z)) best = m;
-    }
-    if (best && this.link.v > 0.2) {
-      if (this.scanV !== best) {
-        this.scanV = best;
-        this.scanT = 0;
-      }
-      this.scanT += dt / 1.6;
-      if (this.scanT >= 1) {
-        best.marked = true;
-        this.score += 150;
-        this.scanT = 0;
-        this.log(best.tag + ' er merket.');
-        this.snd.beep(1400, 0.08, 0.1, 2);
-        if (this.marks.every((m) => m.marked)) this.log('Alle mål er merket. Kom hjem.');
-      }
-    } else this.scanT = Math.max(0, this.scanT - dt * 1.5);
   }
   gates() {
     const G = this.m.gates ? this.m.gates(this) : this.world.gates,
@@ -734,6 +705,10 @@ class Game {
     if (this.nose !== M.nose) this.nose.visible = false;
     this.nose = M.nose;
     this.nose.visible = false;
+    if (this.story && this.story.shoot(c, dt)) {
+      this.obsOn = true;
+      return;
+    }
     if (L && L.boom && this.ops.watch(L)) {
       this.obsOn = true;
       this.ops.cut.at = this.obs;
@@ -794,7 +769,7 @@ class Game {
       curve = 1;
     if (this.chase || this.obsOn) {
       mode = 2;
-      diag = this.obsOn ? 0.44 : 0.8;
+      diag = this.obsOn ? (this.story ? this.story.diag : 0.44) : 0.8;
       curve = 0;
       osdOn = 0;
     }
@@ -807,7 +782,7 @@ class Game {
       if (L.why === 'reset') mode = Math.min(mode, 1);
     }
     u.mode.value = mode;
-    u.an.value = set.noise * X.grain;
+    u.an.value = set.noise * X.grain * (this.m.grain || 1);
     u.q.value = mode === 2 ? 1 : sig;
     u.osdA.value = osdOn;
     u.dark.value = L && !this.obsOn && L.boom && L.t < 0.06 ? 0.9 : L && !this.obsOn && this.ops.fast ? 0.4 : 0; // it happens often, so the noise is dimmed
@@ -832,7 +807,7 @@ class Game {
                 : 'GASS NED FOR Å ARME',
             1,
           ]);
-        if (q.f.payload && q.armed) W.push([this.loadLive ? 'LAST SKARP' : 'LAST SIKRET', 0]);
+        if (q.f.payload && q.armed && !(this.m.story && this.loadLive)) W.push([this.loadLive ? 'LAST SKARP' : 'LAST SIKRET', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LANDE NÅ', 1]);
         else if (cell < 3.55) W.push(['LAVT BATTERI', 1]);
@@ -857,7 +832,6 @@ class Game {
         homeA: b - a,
         thr: this.thr || 0,
         warn: W,
-        scan: this.scanT || 0,
         hz: horizon(this.cam, diag),
         extra: L ? null : (o) => this.threats.osd(o),
       });
@@ -947,23 +921,23 @@ const ui = {
     if (n === 'menu') this.menu();
     if (n === 'settings') this.settings();
     if (n === 'radio') this.radio();
+    if (n === 'pause') G.camp.paused();
     if (n !== 'wizard') this.wz = null;
     if (G) G.pages.shown(n, was);
   },
   missions: () => Object.entries(MISSIONS),
+  next: () => $('#c-next:not([hidden])') || $('#d-again'), // what Enter and the switch do on the end page
   menu() {
-    const L = $('#missions');
-    L.innerHTML = '<h3>Oppdrag</h3><div class="cols"></div><h3>Øvelse</h3><div class="cols"></div>';
-    const [A, B] = L.querySelectorAll('.cols');
-    for (const [id, m] of Object.entries(MISSIONS)) {
-      const b = store.get(bestKey(G, id, set.tempo !== 'real' && combat(id, m))),
+    G.camp.menu($('#missions'), (id) => {
+      const m = MISSIONS[id],
+        b = store.get(bestKey(G, id, set.tempo !== 'real' && combat(id, m))),
         e = document.createElement('button');
       e.className = 'row';
       e.dataset.id = id;
       e.innerHTML = `<b>${m.name}</b><span>${m.sub}</span><i>${b ? 'Best ' + b : ''}</i>`;
       e.onclick = () => this.brief(id);
-      (m.pick ? B : A).append(e);
-    }
+      return e;
+    });
     this.radio();
   },
   brief(id) {
@@ -988,6 +962,7 @@ const ui = {
     this.launch();
     $('#b-map').hidden = !m.map;
     if (m.map) briefMap($('#b-map'), G.world, { ...m.map, start: m.base });
+    G.camp.brief(id);
     this.show('brief');
   },
   // missions that can be flown with either drone
@@ -1055,8 +1030,9 @@ const ui = {
     report(G);
     $('#hud').hidden = true;
     G.pages.report();
+    G.camp.report();
     this.show('debrief');
-    $('#d-again').focus();
+    this.next().focus();
     this.dsw = null;
   },
   tick(dt) {
@@ -1135,7 +1111,7 @@ const ui = {
       // the switch for a new drone or for support starts again, so the hands can stay on the radio
       const c = I.read(dt),
         on = !!(c.reset || c.reward);
-      if (on && this.dsw === false) $('#d-again').click();
+      if (on && this.dsw === false) this.next().click();
       this.dsw = on;
     }
     this.ht = (this.ht || 0) - dt;
@@ -1165,6 +1141,7 @@ const ui = {
         saveSet();
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
+        if (k === 'vol' || k === 'music') G.camp.snd.level();
         if (k === 'quality' || k === 'season') $('#s-reload').hidden = false;
       };
     });
@@ -1287,7 +1264,7 @@ const ui = {
       if (e.code === 'Escape' && G.state === 'pause' && !e.repeat && this.cur === 'pause') setTimeout(() => G.resume(), 0);
       if (/^(Numpad)?Enter$/.test(e.code) && this.cur === 'debrief' && !e.repeat) {
         e.preventDefault();
-        $('#d-again').click();
+        this.next().click();
       }
       if (e.code === 'KeyF' && e.target.tagName !== 'INPUT') $('#fs').click();
     });
@@ -1302,6 +1279,7 @@ window.boot = () => {
     throw e;
   }
   window.ui = ui;
+  if (TEST) window.MISSIONS = MISSIONS;
   ui.bind();
   $('#load').remove();
   ui.show('menu');

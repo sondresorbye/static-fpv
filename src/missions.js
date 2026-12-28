@@ -1,7 +1,7 @@
-import { SITES, BASE, WOODS, roadX, crossZ, woodAt } from './world.js';
+import { SITES, BASE, WOODS, roadX, woodAt } from './world.js';
 import { RUINS } from './ruins.js';
-import { supply } from './supply.js';
 import { FRONT } from './frontplan.js';
+import { STORIES } from './campaign.js';
 const near = (R, s, r) => {
   const a = R() * 6.283,
     d = Math.sqrt(R()) * r;
@@ -29,8 +29,7 @@ const front = (x) => ({ x, z: 478, yaw: 0 }),
   // the soldiers' marker: the last place the search drone reported, or the area to go to before that
   known = (G, x, z, r, label) => [G.uav.main || { x, y: G.world.base(x, z) + 3, z, r, label, main: true }],
   clock = (s) => Math.max(0, (s / 60) | 0) + ':' + String(Math.max(0, (s % 60) | 0)).padStart(2, '0');
-const ownZ = (x) => 430 + 26 * Math.sin(x * 0.006),
-  FX = 585,
+const FX = 585,
   FW = WOODS[1];
 // a point in the ruined town's own frame, and the middle of a building there
 const inTown = (x, z) => ({
@@ -43,73 +42,8 @@ const inTown = (x, z) => ({
 const TOWN = RUINS.town,
   ruinBase = (d) => ({ x: TOWN.x + d * Math.cos(TOWN.yaw), z: TOWN.z - d * Math.sin(TOWN.yaw), yaw: Math.PI / 2 + TOWN.yaw });
 export const MISSIONS = {
+  ...STORIES,
   front: FRONT,
-  storm: {
-    name: 'Stormen',
-    sub: 'De løper mot skyttergraven vår. Stopp dem.',
-    bomber: true,
-    bombers: 6, // machine guns and missiles take some of them
-    frame: 'strike',
-    drones: 16,
-    quick: true,
-    base: front(20),
-    calm: { x: 20, z: 280, r: 210 },
-    brief:
-      'Fienden (røde bånd) løper over ingenmannsland mot vår skyttergrav (blå bånd). Fly rett frem, finn en gruppe og treff midt i den. Søkedronen melder hvor de er hvert fjerde sekund, så regn med at de har løpt videre. Slipper åtte gjennom, er graven tapt. Ikke treff våre egne. To maskingeværreir dekker feltet, og mot slutten kommer et missillag.',
-    map: { view: [-360, -110, 760], marks: [{ x: 20, z: 190, r: 75, label: 'De løper herfra' }] },
-    setup(G) {
-      const { units: U, world: W, R } = G,
-        O = W.ownLine;
-      garrison(U, W, R, { line: 12, own: 0, village: 0 });
-      for (const p of O) if (p[0] > -110 && p[0] < 150 && R() < 0.75) U.man(p[0], p[1], { trench: 1, own: 1 });
-      G.sq = 0;
-      G.next = 0.5;
-      G.all = [];
-      G.tot = 28;
-      G.gone = 0;
-      G.obj = [
-        ['Stoppet', () => G.all.filter((m) => !m.alive).length + ' av ' + G.tot],
-        ['Kommet gjennom', () => G.all.filter((m) => m.through).length + ' av 8'],
-      ];
-    },
-    tick(G, dt) {
-      G.next -= dt;
-      const left = G.all.filter((m) => m.alive && !m.gone).length;
-      const gap = G.frame === 'bomber' ? 38 : 17; // the grenade drone has to go home in between
-      if (G.sq < 7 && (G.next < 0 || (left === 0 && G.next < gap - 4))) {
-        G.next = gap;
-        const R = G.R,
-          x = 20 + (R() - 0.5) * 170,
-          z = (gap > 17 ? 140 : 165) + R() * 30;
-        let lead;
-        const gx = (R() - 0.5) * 20;
-        for (let i = 0; i < 4; i++) {
-          const a = x + (i % 2 ? 1 : -1) * (1 + R() * 2),
-            b = z - i * 1.2 - R() * 0.6;
-          const m = G.units.man(a, b, { goal: [a + gx, ownZ(a) - 2], g: G.sq, lead });
-          lead = lead || m;
-          G.all.push(m);
-        }
-        G.sq++;
-        if (G.sq > 1) G.log('Ny gruppe på vei!');
-      }
-      const n = G.all.filter((m) => m.through).length;
-      if (n > G.gone) {
-        G.gone = n;
-        G.log('En av dem kom gjennom. ' + n + ' av 8.');
-      }
-    },
-    uav: { x: 20, z: 330, r: 110 },
-    targets: (G) => known(G, 20, 190, 75, 'De løper herfra'),
-    // the one closest to our trench, from what the search drone knows
-    focus: (G, seen) => ({ men: [seen.reduce((a, b) => (b.z > a.z ? b : a))], label: 'Fremst' }),
-    check(G) {
-      if (G.gone >= 8) return 'Åtte soldater kom gjennom til skyttergraven.';
-      if (G.ownLost >= 4) return 'Du traff for mange av våre egne.';
-      return G.sq >= 7 && G.all.every((m) => !m.alive || m.gone) ? 'win' : null;
-    },
-  },
-  supply,
   forest: {
     name: 'Skogen',
     sub: 'Fly fort og lavt mellom trærne. Høyt oppe blir du skutt ned.',
@@ -327,53 +261,6 @@ export const MISSIONS = {
       ];
     },
   },
-  recon: {
-    name: 'Øyne over fronten',
-    sub: 'Rekognosering, 5". Finn fire mål og kom hjem.',
-    frame: 'five',
-    drones: 3,
-    base: { ...BASE, yaw: 0 },
-    scan: true,
-    map: {
-      view: [-1120, -960, 2300],
-      marks: [
-        { x: SITES.battery.x, z: SITES.battery.z, r: 45, label: 'To kanoner' },
-        { x: SITES.depot.x, z: SITES.depot.z, r: 35, label: 'Ammunisjon' },
-        { x: 44, z: -404, r: 35, label: 'Panservogn' },
-      ],
-    },
-    targets(G) {
-      const p = G.q.p,
-        m = G.marks.filter((v) => !v.marked).sort((a, b) => Math.hypot(a.x - p[0], a.z - p[2]) - Math.hypot(b.x - p[0], b.z - p[2]));
-      return m.length
-        ? m.map((v, i) => at(v, v.tag, !i))
-        : [{ x: G.base.x, y: G.world.height(G.base.x, G.base.z) + 4, z: G.base.z, label: 'Fly hjem', main: true, own: true }];
-    },
-    brief:
-      'Finn og merk fire mål bak fronten. Hold hvert mål midt i bildet innen 150 meter til ringen er full. Fly så hjem. To kanoner står nordvest, ved sideveien etter landsbyen. Et ammunisjonslager ligger nordøst. En panservogn gjemmer seg i landsbyen.',
-    setup(G) {
-      const { units: U, world: W, R } = G,
-        b = SITES.battery,
-        d = SITES.depot;
-      U.vehicle('gun', b.x - 14, b.z + 6, 0.15, { tag: 'Kanon, vest' });
-      U.vehicle('gun', b.x + 20, b.z - 10, 0.05, { tag: 'Kanon, øst' });
-      U.vehicle('crates', d.x, d.z, 0.4, { tag: 'Ammunisjonslager' });
-      U.vehicle('ifv', 44, -404, 2.7, { tag: 'Panservogn' });
-      U.vehicle('truck', d.x + 16, d.z + 9, 1.2);
-      garrison(U, W, R);
-      for (const s of [b, d])
-        for (let i = 0; i < 6; i++) {
-          const [x, z] = near(R, s, 26);
-          U.man(x, z);
-        }
-      G.marks = U.vehicles.filter((v) => v.tag);
-      G.obj = G.marks.map((m) => [m.tag, () => (m.marked ? 'merket' : 'ikke funnet'), () => m.marked]);
-      G.obj.push(['Fly hjem til basen', () => (G.marks.every((m) => m.marked) ? Math.round(G.home) + ' m igjen' : '')]);
-    },
-    check(G) {
-      return G.marks.every((m) => m.marked) && G.home < 45 ? 'win' : null;
-    },
-  },
   convoy: {
     name: 'Konvoien',
     sub: 'Angrep, 7". Stopp forsyningene før de når fronten.',
@@ -420,45 +307,6 @@ export const MISSIONS = {
       if (G.trucks.filter((t) => !t.alive).length >= 3) return 'win';
       if (G.trucks.filter((t) => t.alive && t.arrived).length >= 2) return 'To biler kom frem til fronten.';
       return null;
-    },
-  },
-  jammer: {
-    name: 'Støysenderen',
-    sub: 'Angrep, 7". Bryt jammingen, ta så stridsvognen.',
-    frame: 'seven',
-    drones: 6,
-    base: front(-150),
-    map: {
-      view: [-850, -520, 1250],
-      marks: [
-        { x: SITES.jammer.x, z: SITES.jammer.z, r: 40, label: '1. Støysender' },
-        { x: -96, z: crossZ(-96), r: 30, label: '2. Stridsvogn' },
-      ],
-    },
-    targets(G) {
-      const v = G.jam.alive ? G.jam : G.tank;
-      return v.alive ? [at(v, G.jam.alive ? 'Støysender' : 'Stridsvogn', true)] : [];
-    },
-    brief:
-      'En støysender i skogbrynet vest for landsbyen ødelegger bilde og kontroll. Terrenget skygger for den, så fly lavt i dalen og kom opp sent. Når den er borte, ta stridsvognen ved landsbyen. Regn med maskingevær, missil og etter hvert en jegerdrone.',
-    setup(G) {
-      const { units: U, world: W, R } = G,
-        j = SITES.jammer;
-      G.jam = U.vehicle('jammer', j.x, j.z, 1.9, { tag: 'jam' });
-      G.tank = U.vehicle('tank', -96, crossZ(-96) + 4, 0.4);
-      U.vehicle('uaz', j.x + 14, j.z + 9, 0.5);
-      garrison(U, W, R, { line: 14 });
-      for (let i = 0; i < 5; i++) {
-        const [x, z] = near(R, j, 22);
-        U.man(x, z);
-      }
-      G.obj = [
-        ['Støysender', () => (G.jam.alive ? 'aktiv' : 'ødelagt'), () => !G.jam.alive],
-        ['Stridsvogn', () => (G.tank.alive ? 'aktiv' : 'ødelagt'), () => !G.tank.alive],
-      ];
-    },
-    check(G) {
-      return !G.jam.alive && !G.tank.alive ? 'win' : null;
     },
   },
 };

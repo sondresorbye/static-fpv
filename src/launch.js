@@ -1,18 +1,16 @@
 // How the next drone comes into play. High tempo: it is already in the air, low, with speed, on its way to the target.
 // Only stick values are touched here, never the flight model.
 import { clamp } from './util.js';
-export const NEAR = { storm: 105, forest: 95, ruins: 80, convoy: 330, jammer: 300, front: 170 }; // metres from the target with a forward start
+export const NEAR = { forest: 95, ruins: 80, convoy: 330, front: 170 }; // metres from the target with a forward start
 const HOW = {
   // speed m/s and height above the highest ground on the way
-  storm: [17, 6],
   forest: [11, 2.6],
   ruins: [12, 7],
   convoy: [22, 9],
-  jammer: [20, 9],
   front: [18, 8],
 };
 const GUARD = 1.5; // seconds nothing can take the drone
-export const nearDefault = (id) => id === 'storm' || id === 'forest' || id === 'front';
+export const nearDefault = (id) => id === 'forest' || id === 'front';
 export class Launch {
   constructor(G) {
     this.G = G;
@@ -26,7 +24,7 @@ export class Launch {
   near() {
     const G = this.G,
       s = (G.set.launch || {})[G.mid];
-    return !!(G.m.near ?? NEAR[G.mid]) && (s ? s === 'near' : nearDefault(G.mid));
+    return !!(G.m.near ?? NEAR[G.mid]) && (s ? s === 'near' : !!G.m.near || nearDefault(G.mid));
   }
   // What the next drone should fly towards.
   goal() {
@@ -34,10 +32,6 @@ export class Launch {
       p = this.last || [G.base.x, 0, G.base.z],
       d = (e) => Math.hypot(e.x - p[0], e.z - p[2]),
       by = (l) => l.reduce((a, b) => (d(b) < d(a) ? b : a));
-    if (G.mid === 'storm') {
-      const l = G.all.filter((m) => m.alive && !m.gone);
-      return l.length ? l.reduce((a, b) => (b.z > a.z ? b : a)) : { x: 20, z: 200 };
-    }
     if (G.mid === 'forest') {
       const l = G.all.filter((m) => m.alive && !m.gone);
       if (l.length) return by(l);
@@ -76,6 +70,8 @@ export class Launch {
     return { y, cost };
   }
   place() {
+    const own = this.G.m.from && this.G.m.from(this.G);
+    if (own) return own; // a story says where
     const G = this.G,
       b = G.base,
       t = this.goal(),
@@ -132,7 +128,8 @@ export class Launch {
     this.t = 0;
     this.first = first;
     // The first drone waits for the pilot, the next ones only if the arm switch is off.
-    this.hold = first ? 'gas' : '';
+    this.hold = first && !G.m.glide ? 'gas' : '';
+    this.air = G.m.glide || 0; // seconds it keeps flying by itself before the pilot has touched the throttle
   }
   ground() {
     this.hold = '';
@@ -153,6 +150,11 @@ export class Launch {
       this.first = false;
     }
     // Low throttle at the hand-over must not drop it: hold hover for 0.6 s, then let go over half a second.
+    if (this.air > 0) {
+      if (mode === 'assist' || thr > 0.1) this.air = 0;
+      else if ((this.air -= dt) > 0) this.t = Math.min(this.t, 0.5);
+      else return void ((this.hold = 'gas'), (this.first = true));
+    }
     const k = clamp(1.1 - this.t, 0, 0.5) / 0.5;
     this.t += dt;
     if (!k || !q.armed) return;

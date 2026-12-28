@@ -34,7 +34,7 @@ export class OpsHud {
     const O = this.G.ops,
       z = [];
     if (O.log.length) z.push({ n: 'strike log', x: (46 / 500) * H, y: 0.195 * H, w: 178, h: 4 * 18 + 4 });
-    if (O.fast) z.push({ n: 'support', x: W - 0.2 * H - 219, y: H - 84, w: 222, h: 72 });
+    if (O.fast && !this.G.m.story) z.push({ n: 'support', x: W - 0.2 * H - 219, y: H - 84, w: 222, h: 72 });
     if (O.cut.on && !this.G.obsOn) z.push({ n: 'observer', ...O.cut.rect(W, H) });
     return z;
   }
@@ -52,7 +52,7 @@ export class OpsHud {
       g = this.g,
       M = O.mark,
       A = S.aim,
-      obs = O.cut.on && !G.obsOn;
+      obs = O.cut.on && !G.obsOn && G.world.murk > 100;
     // redraw only when something on it changes
     const now = [
       W,
@@ -80,7 +80,7 @@ export class OpsHud {
     g.clearRect(0, 0, W, H);
     if (M) this.hit(M, W / 2, H / 2);
     this.strikes(O, H);
-    if (O.fast) this.state(S, W, H);
+    if (O.fast && !G.m.story) this.state(S, W, H);
     if (obs) {
       const r = O.cut.rect(W, H);
       this.text('OBSERVATØRDRONE', r.x + 8, r.y + 17, `600 11px ${MONO}`, BONE);

@@ -1,6 +1,6 @@
 import { Euler, Matrix4 } from 'three';
 import { clamp } from './util.js';
-import { roadX, crossZ, SITES } from './world.js';
+import { roadX } from './world.js';
 import { RUINS } from './ruins.js';
 import { TYPES } from './units.js';
 import { ThreatFX } from './threatfx.js';
@@ -84,22 +84,12 @@ const town = (x, z) => {
       s = Math.sin(t.yaw);
     return [t.x + x * c + z * s, t.z - x * s + z * c];
   },
-  J = SITES.jammer,
   FRONT = [
     [-128, -26, 0.15],
     [172, -20, -0.15],
   ];
 // What waits where. hit: under 1 makes the whole mission calmer. nests: x, z, heading (0 is south), other numbers than the usual. team: where the two missile men are. when: not before this is true.
 const PLAN = {
-  storm: {
-    nests: [
-      [-78, 158, 0.2],
-      [122, 160, -0.25],
-    ],
-    team: [14, 128],
-    missile: { first: 4, when: (G) => G.sq >= 4 },
-    hunter: { first: 3, when: (G) => G.sq >= 5 },
-  },
   forest: { hit: 0.6, hunter: { first: 55 } },
   ruins: {
     nests: [
@@ -108,17 +98,9 @@ const PLAN = {
       [...town(-20, -66), Math.PI + RUINS.town.yaw, { range: 80, steep: 0.4 }],
     ],
   },
-  recon: { hit: 0.4, nests: FRONT }, // you have to hold still to mark a target
   convoy: {
     nests: [...FRONT, [roadX(-430) - 26, -430, 0.3]],
     missile: { first: 9, by: 'ifv' },
-  },
-  jammer: {
-    nests: [FRONT[0], [J.x + 27, J.z + 33, 0.5], [-78, crossZ(-78) + 34, 0.1]],
-    team: [J.x - 22, J.z + 26],
-    shotgun: [J.x + 9, J.z + 16],
-    missile: { first: 8 },
-    hunter: { first: 50 },
   },
   front: { missile: { first: 70, by: 'ifv' }, hunter: { first: 150 } }, // the nests come from frontplan.js
   free: { nests: [[-40, 236, 0.1]], team: [96, 262], missile: { first: 0, call: true } },
@@ -155,7 +137,7 @@ export class Threats {
     this.fresh();
     const G = this.G,
       U = G.units,
-      P = (this.plan = PLAN[G.mid] || {});
+      P = (this.plan = PLAN[G.mid] || G.m.plan || {});
     for (const [x, z, yaw, o] of P.nests || []) {
       const v = U.vehicle('nest', x, z, yaw);
       if (o) v.d = { ...v.d, ...o };
@@ -299,6 +281,7 @@ export class Threats {
   // Can someone here see the drone? Walls and ground block the view, and so do two or three crowns in a row.
   clear(x, y, z, p = this.G.q.p) {
     const w = this.G.world;
+    if (Math.hypot(p[0] - x, p[1] - y, p[2] - z) > w.murk) return false; // fog
     if (!w.sees(x, y, z, ...p)) return false;
     let n = 0,
       last = null;

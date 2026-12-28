@@ -452,6 +452,10 @@ export class Units {
         this.front.man(m, dt, drone); // squads think for themselves
         continue;
       }
+      if (m.act) {
+        m.act.step(dt, drone); // follows a script, see story/stage.js
+        continue;
+      }
       let pose = 'idle'; // read by soldier.js
       m.t -= dt;
       if (!m.alive) pose = 'down';

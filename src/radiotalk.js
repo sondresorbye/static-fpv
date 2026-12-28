@@ -67,6 +67,7 @@ export class Radio {
     const k = o.rank || 0;
     if (this.want && (o.low || (this.want.rank || 0) > k)) return false;
     if (k < 1 && this.calm > 0) return false;
+    if (this.G.m && this.G.m.cast && !(who = this.G.m.cast(who, k))) return false; // a story has names for the voices, and may want silence
     this.want = { who, s, t: o.wait ?? 0.3, ...o };
     return true;
   }
@@ -76,8 +77,8 @@ export class Radio {
     if (!w || (w.t -= dt) > 0) return;
     this.want = null;
     const G = this.G;
-    if (w.rank) this.calm = w.rank > 1 ? 2.6 : 1.4;
-    G.msgs.push({ who: w.who, s: w.s, t: w.rank > 1 ? 6 : 4.5, rank: w.rank || 0 });
+    if (w.rank) this.calm = w.hold || (w.rank > 1 ? 2.6 : 1.4);
+    G.msgs.push({ who: w.who, s: w.s, t: w.stay || (w.rank > 1 ? 6 : 4.5), rank: w.rank || 0 });
     G.trim();
     G.showMsgs();
     play(G.snd, 'open');
@@ -86,9 +87,10 @@ export class Radio {
     const u = new SpeechSynthesisUtterance(w.s);
     u.voice = this.voice;
     u.lang = this.voice.lang;
-    u.rate = 1.18;
-    u.pitch = 0.85;
-    u.volume = Math.min(1, G.snd.vol * 0.75);
+    const o = w.voice || {};
+    u.rate = o.rate || 1.18;
+    u.pitch = o.pitch || 0.85;
+    u.volume = Math.min(1, G.snd.vol * 0.75 * (o.vol || 1));
     u.onend = () => play(G.snd, 'close');
     this.S.speak(u);
   }

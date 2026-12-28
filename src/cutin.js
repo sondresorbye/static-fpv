@@ -55,7 +55,7 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
       sun = Math.atan2(w.sunDir.x, w.sunDir.z),
       y1 = p[1] + (inside ? 0 : 0.8);
     let best = -1e9;
-    for (const r of inside ? [9, 15, 24] : [25, 33])
+    for (const r of inside ? [9, 15, 24] : w.murk < 100 ? [11, 15] : [25, 33]) // closer in fog
       for (const h of inside ? [0.3, 3, 9] : [8, 14])
         for (let i = 0; i < 12; i++) {
           const a = a0 + i * 0.5236,
@@ -90,7 +90,7 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
     if (this.t < 0) return;
     this.t += dt;
     if (!this.on) return this.stop();
-    if (full) return;
+    if (full || this.G.world.murk < 100) return; // the small picture is only grey in fog
     const G = this.G,
       r = G.r,
       sh = r.shadowMap.autoUpdate;
