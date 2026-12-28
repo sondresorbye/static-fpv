@@ -1,3 +1,5 @@
+import { Reel } from './story/clip.js';
+import { LINE } from './story/clipplan.js';
 import { clamp, rng } from './util.js';
 import { roadX } from './world.js';
 import { FRAMES } from './quad.js';
@@ -370,6 +372,9 @@ export class Director {
       r.text = r.quiet ? '' : textOf(this.say(r, 'ask', true));
       if (!r.quiet) this.tally.asked++;
       this.G.bus?.emit('request', { id: r.id, text: r.text, p: this.where(r) });
+      // what this part is about, once: in the corner, because the battle goes on
+      const m = !r.quiet && r.main && this.part !== this.shown && r.marks()[0];
+      if (m) (this.shown = this.part), this.part > 1 && this.reel.show(LINE.part(this.G, m));
     }
     if (r.run) r.run(dt);
     const s = r.test();
@@ -1172,6 +1177,11 @@ export const FRONT = {
       load(G.front, c);
       G.front.fresh = c;
     }
+    const f = G.front,
+      e = (p.effort + 1) % 3; // the lane a in the script
+    f.reel = new Reel(G);
+    f.shown = c ? c.part : 0; // he has seen that one
+    if (!c) f.reel.show(LINE.start(G, LANES[e].x, nodeZ(e, Math.min(0, f.F.f[e])), nodeZ(e, Math.min(3, f.F.f[e] + 1))));
     G.front.dress = this.dress = this.dress || new Dressing(G.scene, G.world);
     this.dress.show(G.front.F.f);
     G.obj = G.front.goals();
@@ -1197,6 +1207,7 @@ export const FRONT = {
       d.fresh = null;
     }
     d.update(dt);
+    d.reel.update(dt);
     this.choice(G, d);
     d.ot = (d.ot || 0) - dt;
     if (d.ot < 0) {
@@ -1302,6 +1313,7 @@ export const FRONT = {
     }
   },
   close() {
+    window.G.front?.reel?.end();
     this.dress?.show(null);
   },
   // the page after the battle

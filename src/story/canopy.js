@@ -1,6 +1,7 @@
 // 3. Under the Canopy. Midday in the woods, four to five minutes. The script is in docs/campaign.md. What people say is in lines.js
 // (uc.). The ways and the brook are part of the map, see woodway.js. The id is older than the English text, saved games use it.
 import * as T from 'three';
+import { WOOD } from './clipplan.js';
 import { clamp, lerp, rng, Geo } from '../util.js';
 import { TYPES } from '../units.js';
 import { WAYS, DASH, BROOK, near } from '../woodway.js';
@@ -1166,6 +1167,7 @@ export const CANOPY = {
   id: 'kroner',
   pulse: { road: 'weak', bridge: 'weak' }, // leaves in the way. Off while you look for the one who sits still, and while you are hunted
   gaps: GAPS,
+  clips: WOOD({ onPath, GAPS, SPAN, NEST: NESTS[0].at }),
   name: 'Under the Canopy',
   line: 'Three motorcycles in the woods, and something hunting you.',
   trees: [0.8, 0.85], // the most trees in view of any mission
@@ -1277,14 +1279,13 @@ export const CANOPY = {
         S.wait = false;
         stock(S, 3);
         const r = S.first;
+        S.told = false;
         S.snd.music('pulse');
         S.place('Under the Canopy', 'Day twelve, 12:20. The woods behind our own line.');
         S.go(
           (function* () {
             yield 0.4;
-            S.say('uc.there');
-            S.say('uc.hear');
-            S.say('uc.three');
+            if (!S.told) S.say('uc.there'), S.say('uc.hear'), S.say('uc.three'); // or the clip has it
             yield S.said;
             yield 1.5;
             S.say('uc.shoot', { old: 6 });
@@ -1456,7 +1457,7 @@ export const CANOPY = {
         };
         G.threats.air.pace = 20;
         while (S.shook < 3) {
-          yield () => (!G.q.dead && G.flown > 1.4) || S.shook > 2;
+          yield () => (!G.q.dead && G.flown > 1.4 && !S.side) || S.shook > 2; // not while he is shown the first gap
           if (S.shook > 2) break;
           // the first comes up beside you, so that you see it. The others from behind
           if (!A.h) start(...(told ? [44, died % 2 ? 14 : -14] : [-34, 22]));

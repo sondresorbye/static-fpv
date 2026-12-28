@@ -527,11 +527,17 @@ class Game {
     }
     this.ops.launch.control(c, thr, mode, dt);
   }
+  // who shows clips from the observer drone: the story, or The Front Line
+  get reel() {
+    return this.story || (this.front && this.front.reel);
+  }
   fly(dt) {
     dt *= (this.story || this.ops.stake).rate; // slow only while a failure is shown, and then nobody flies
     const q = this.q,
       w = this.world;
-    this.t += dt;
+    const reel = this.reel,
+      film = reel && reel.film; // a clip from the observer drone: the mission and its clock stand still
+    if (!film) this.t += dt;
     if (this.later.length && !this.lost && this.ops.tv.now.n < 0.05) {
       this.msgs.push(...this.later.splice(0)); // the new drone's picture is up
       ui.msgs(this.msgs);
@@ -541,6 +547,7 @@ class Game {
       this.msgs.shift();
       ui.msgs(this.msgs);
     }
+    if (film) return reel.play(dt);
     this.controls(dt);
     const jam = this.units.vehicles.filter((v) => v.type === 'jammer');
     if (!q.dead) this.link.update(dt, q.p, this.base, jam);
@@ -772,7 +779,7 @@ class Game {
     if (this.nose !== M.nose) this.nose.visible = false;
     this.nose = M.nose;
     this.nose.visible = false;
-    if ((this.story && this.story.shoot(c, dt)) || this.ops.stake.shoot(c)) {
+    if ((this.reel && this.reel.shoot(c, dt)) || this.ops.stake.shoot(c)) {
       this.obsOn = true;
       return;
     }
@@ -845,7 +852,7 @@ class Game {
     if (ui.cur) osdOn = 0; // behind a page only the picture, without the camera's text
     if (this.chase || this.obsOn) {
       mode = 2;
-      diag = this.obsOn ? (this.story && this.ops.tv.view ? this.story.diag : this.ops.tv.diag(this.cam)) : 0.8;
+      diag = this.obsOn ? (this.reel && (this.ops.tv.view || this.reel.film) ? this.reel.diag : this.ops.tv.diag(this.cam)) : 0.8;
       curve = 0;
       osdOn = 0;
     }
@@ -862,6 +869,7 @@ class Game {
     u.an.value = set.noise * X.grain * (this.m.grain || 1);
     u.q.value = mode === 2 ? 1 : sig;
     u.osdA.value = osdOn;
+    if (this.obsOn && this.reel && this.reel.film) this.reel.film.look(u);
     const tv = this.ops.tv,
       air = tv.now,
       card = ui.cur ? null : tv.card; // the result, in the camera's letters
@@ -937,6 +945,7 @@ class Game {
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
     $('#map').hidden = !nav;
     this.nav.draw(dt, nav ? this.bomb.targets(this.m.targets(this)) : null);
+    if (!ui.cur && this.reel) this.reel.draw();
     if (!ui.cur) this.gaps.draw(dt);
     if (!ui.cur) this.ops.draw(dt);
     this.bomb.draw(dt);
