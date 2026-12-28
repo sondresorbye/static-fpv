@@ -120,12 +120,12 @@ Midday, day 12. The sun is almost straight up and comes down through the crowns 
 Three motorcycles ride through a wood. Catch one, catch the next, catch the last. A hunter drone in between. A map at the end.
 
 Criticism, as a picky player:
-- *It is the same motorcycle three times.* **New:** each rider has one idea. The first rides for his life on the open forest road. The second has switched off his engine and sits still, and I have to find him before he starts, and then he goes where I do not want to go: a footpath between the trunks and over a brook. The third does not run from me, he runs to his friends, and their guns are what I have to get around.
+- *It is the same motorcycle three times.* **New:** each rider has one idea. The first knows the wood: in three places he leaves the forest road, rides around between the trunks and under a low tree, and comes back farther up. The second has switched off his engine and sits still, and I have to find him before he starts, and then he goes where I do not want to go: a footpath between the trunks and over a brook. The third does not run from me, he runs to his friends, and their guns are what I have to get around.
 - *I fly straight at him and hit him.* **New:** he hears me. When I come close he looks over his shoulder, and then he swerves or brakes so hard that I shoot past. The look comes first, every time. Learn it, and you hit him in the moment after.
 - *I do not know how long I have.* **New:** the wood ends. There is a mark on the edge, meters and seconds on the screen, and it gets lighter between the trunks the closer we are.
 - *What happens if he gets away?* **New:** nobody may get home. A camera on a stick stands where the wood ends. He rides out of the trees, straight at it, and over it, and the picture dies. Then you are back at the start of that rider, at once.
 - *I am always the one who hunts.* **New:** in the middle something comes down through the crowns after me. It is faster than I am and turns badly. I have to fly the way they ride: low, close to the trunks, hard bends.
-- *It is still a chase three times.* **New:** each part has its own verb. Chase the first. Search for the second, slowly, because speed is noise and he listens. Get through three gaps under fallen birches with a hunter behind you: it cannot follow, and outside them it has room and takes you. Set a trap for the third: he has to cross a bridge, and you are there before him.
+- *It is still a chase three times.* **New:** each part has its own verb. Head off the first. Search for the second, slowly, because speed is noise and he listens. Get through three gaps under fallen birches with a hunter behind you: it cannot follow, and outside them it has room and takes you. Set a trap for the third: he has to cross a bridge, and you are there before him.
 - *The map is something they talk about.* **New:** the bag flies off in the crash. The observer goes down to it and I read it myself: streets, crosses, and a ring around one block.
 - *What would I tell a friend?* That I got rid of the thing behind me by flying like the ones I was hunting.
 
@@ -134,11 +134,13 @@ Every part ends at a checkpoint, starts the same way each time (same place, same
 
 | Part | Verb | You see | The choice, and its price | Lost when | Changed afterwards |
 |---|---|---|---|---|---|
-| **The forest road**, 30 to 40 s, 3 drones | Chase | 60 km/h under the crowns. A motorcycle in its own dust. He turns his head, and then he swerves or brakes | Strike now, or sit behind him and wait until he has swerved. Waiting costs meters, and the wood ends | He is out of the wood | A motorcycle burns on the road |
+| **The forest road**, 25 to 55 s, 3 drones | Head him off | 55 km/h under the crowns. He looks back, and is gone in between the trunks, under a fallen tree that lies too low for whoever flies at his height. A little later he is back on the road | Go in after him, or let him go, stay on the road, which is shorter, and be there where he comes out, slowly and with his eyes on the road. The places are the same every time | He is out of the wood | A motorcycle burns on the road |
 | **The one who sits still**, 30 to 50 s, 3 drones | Search | A quiet wood, spots of sun, an engine that ticks | Slowly, unheard, while the time runs, or fast, and he hears you and is gone down the footpath and over the brook | He is out of the wood | The second wreck |
-| **The hunter**, 35 to 45 s, 2 drones | Get through | A red light behind you. Birches have fallen across the path, and there are three openings under them | Speed. Too fast and you miss the gap, too slow and it has you | It takes the last drone, in the open or beside the gap | The hunters hang in the birches |
+| **The hunter**, 30 to 45 s, 2 drones | Get through | A red light behind you. Birches have fallen across the path, and there are three openings under them, marked with brackets | Speed. Too fast and you miss the gap, too slow and it has you | You pass outside a gap: it comes down in front of you and takes you, and that is the end of the attempt. Or it takes the last drone | The hunters hang in the birches |
 | **The bridge**, 50 to 65 s, 3 drones | Set a trap | A plank bridge over the brook, a machine gun and three men on the far side. He starts in 17 seconds | Spend a drone on the bridge under fire, so that he has to walk the bike through the brook, or go around the guns and take him at full speed on the other side | The map gets home | The bridge lies in the brook |
 | **The map**, 30 s | Read | The bag has opened. The camera goes closer and closer: Tarn, every street, a ring around number nine, 05:30 | | | Tully: that's where we're sleeping tonight |
+
+When the hunter has taken you, the last picture is from your own drone on the footpath: it comes down and looks at you.
 
 The reasons on the screen: "You let the first rider get home." "You let the second rider get home." "You let the rider with the map get home." "The hunters took all your drones." "You missed the gap." "You ran out of drones."
 
