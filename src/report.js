@@ -92,7 +92,7 @@ function columns() {
     b = col(false),
     add = (t, id) => Object.assign(document.createElement(t), { id }),
     bar = D.querySelector('.bar');
-  D.style.cssText = 'width:min(92rem,100%);grid-template-columns:repeat(2,minmax(0,36rem));column-gap:2.6rem;background:linear-gradient(90deg,rgba(22,20,29,.9) 78rem,transparent 92rem)';
+  D.style.cssText = 'width:min(92rem,100%);grid-template-columns:minmax(0,36rem) minmax(0,38rem);column-gap:2.6rem;background:linear-gradient(90deg,rgba(22,20,29,.9) 80rem,transparent 92rem)';
   a.append(D.querySelector('.kick'), $('#d-name'), add('p', 'd-say'), $('#d-why'), add('div', 'd-sig'), $('#d-map'), $('#d-top'));
   b.append($('#d-rows'), bar);
   D.append(a, b);
