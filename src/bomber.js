@@ -411,7 +411,8 @@ export class Bomber {
         (u.roof && !G.world.sees(p[0], p[1] + 0.5, p[2], u.x, u.y + 1, u.z) ? 0 : 1),
       trench: inTrench,
     });
-    if (!q.dead && Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) < 3) G.droneHit(); // too low
+    if (!q.dead && Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) < 3)
+      G.threats.hurt({ x: p[0], z: p[2], off: p.map((v, i) => (v - q.p[i]) * 0.05), dir: [0, 1, 0], n: 2 }); // too low
     G.bus.emit('boom', { p, frame: 'bomber' });
     this.see = { p, t: 0.7 };
     return true;
@@ -492,7 +493,7 @@ export class Bomber {
   }
   get worn() {
     const q = this.G.q;
-    return q.eff.some((e) => e < 0.97) || this.G.taken > 0 || q.used > q.f.capacity * 0.4;
+    return q.eff.some((e) => e < 0.97) || this.G.threats.hits > 0 || q.used > q.f.capacity * 0.4;
   }
   resupply(dt) {
     const G = this.G,
@@ -508,11 +509,11 @@ export class Bomber {
     if (((this.ring * 5) | 0) > was) G.snd.burst(0, 1, 2600 + this.ring * 900, 0.05, 0.4, 'bandpass'); // clicks as they lock in
     if (this.ring < 1) return;
     this.ring = 0;
-    const fixed = q.eff.some((e) => e < 0.97) || G.taken > 0;
+    const fixed = q.eff.some((e) => e < 0.97) || G.threats.hits > 0;
     this.load(N);
     q.eff = [1, 1, 1, 1];
     q.used = q.sagI = 0;
-    G.taken = 0;
+    G.threats.mend();
     this.stats.trips++;
     G.snd.beep(1200, 0.06, 0.08, 2);
     G.log(fixed ? 'Bakken: fire nye granater, nytt batteri, motorene er byttet. Klar.' : 'Bakken: fire nye granater, nytt batteri. Klar.');
@@ -540,7 +541,7 @@ export class Bomber {
         ? 'Hent granater'
         : q.vbat / q.f.cells < 3.5
           ? 'Bytt batteri'
-          : G.taken > 1 || Math.min(...q.eff) < 0.6
+          : G.threats.hits > 1 || Math.min(...q.eff) < 0.7
             ? 'Reparer dronen'
             : null,
       home = { x: a.x, y: a.y + 2.5, z: a.z, own: true, main: !!why, label: why };
@@ -613,7 +614,7 @@ class Eye {
           vertexShader: 'varying vec2 u; varying float vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vE=expo*clamp(exp((-1.75-texture2D(ae,vec2(.5)).r)*.5),.62,3.2); gl_Position=vec4(position.xy,0.,1.); }',
           fragmentShader: `precision highp float; varying vec2 u; varying float vE; uniform sampler2D t; uniform float time,an,q;
 float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
-float y(vec2 v){ vec3 c=max(texture2D(t,v).rgb,0.)*vE; c=c*c/(c+.022)*1.06; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(dot(c,vec3(.36,.52,.12)),0.,1.),.4545); }
+float y(vec2 v){ vec3 c=max(texture2D(t,v).rgb,0.)*vE; c=c*c/(c+.007)*1.02; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(dot(c,vec3(.36,.52,.12)),0.,1.),.4545); }
 void main(){ float fr=floor(time*30.), b=1.-q, ln=floor(u.y*200.); vec2 v=u+vec2((h(vec2(ln,fr))-.5)*(.002*an+b*b*.05),0.);
  float a=y(v), w=(y(v+vec2(.006,0.))+y(v-vec2(.006,0.))+y(v+vec2(0.,.008))+y(v-vec2(0.,.008)))*.25; a+=(a-w)*.9; a=clamp((a-.5)*1.35+.5,0.,1.);
  a+=(h(floor(u*vec2(240.,200.))+fr*vec2(17.,31.))-.5)*(.09*an+b*.5); a*=1.-.08*(.5-.5*sin(u.y*200.*6.2832)); vec2 e=u*2.-1.; a*=1.-.22*dot(e,e)*.5;

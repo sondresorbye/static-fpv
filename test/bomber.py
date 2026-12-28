@@ -12,7 +12,7 @@ PUT="""window.put=(x,z,h,v,yaw=0,vy=0)=>{const q=G.q;q.p=[x,G.world.height(x,z)+
 PILOT="""
 // Flies like a careful player: towards the target at a steady speed, lets go when the mark is on it, home when empty or hurt.
 window.pilot=(pick,o={})=>{const B=G.bomb,q=G.q,p=q.p;window.S=window.S||{};if(q.dead){S.go=null;return bot([p[0],p[1],p[2]],{hold:50})}
- const a=B.near(),need=!B.n||(G.taken>=2&&a.d<250)||q.vbat/q.f.cells<3.5;if(need)S.home=1;if(B.n===4&&!B.worn)S.home=0;
+ const a=B.near(),need=!B.n||(G.threats.hits>=2&&a.d<250)||q.vbat/q.f.cells<3.5;if(need)S.home=1;if(B.n===4&&!B.worn)S.home=0;
  if(S.home){return bot([a.x,a.y+3,a.z],{hold:3,v:a.d<70?Math.min(13,Math.max(3,a.d*.3)):28,agl:a.d<60?3.2:9,dive:.01})}
  const t=pick();if(!t)return bot([a.x,a.y+14,a.z-60],{hold:40,agl:14});
  const h=B.hit&&B.hit.p,T=B.hit?B.hit.t:2,x=t.x+(t.vx||0)*T,z=t.z+(t.vz||0)*T,D=Math.hypot(x-p[0],z-p[2]);
@@ -42,7 +42,7 @@ with sync_playwright() as p:
         g.evaluate("P.on=false;G.input.poll();G.set.mode='assist';0")
         ok('sperret over ladeplassen',g.evaluate("(()=>{fresh(66,152,5);G.input.edge.KeyE=1;f(3);return G.bomb.n===4})()"))
         # home again: grenades, motors, battery and the event
-        print('hjem:',g.evaluate("(()=>{fresh();let h=0;G.bus.on('home',()=>h++);G.bomb.load(0);G.q.eff[1]=.5;G.q.used=1.2;G.taken=2;const m=G.bomb.targets(G.m.targets(G)).filter(t=>t.main).map(t=>t.label).join();put(64,153,3,1);const t=G.t;while(!h&&G.t-t<9)f();return JSON.stringify({merke:m,n:G.bomb.n,eff:G.q.eff,brukt:+G.q.used.toFixed(3),truffet:G.taken,hendelser:h,sekunder:+(G.t-t).toFixed(2)})})()"))
+        print('hjem:',g.evaluate("(()=>{fresh();let h=0;G.bus.on('home',()=>h++);G.bomb.load(0);G.q.eff[1]=.5;G.q.used=1.2;G.threats.hits=2;const m=G.bomb.targets(G.m.targets(G)).filter(t=>t.main).map(t=>t.label).join();put(64,153,3,1);const t=G.t;while(!h&&G.t-t<9)f();return JSON.stringify({merke:m,n:G.bomb.n,eff:G.q.eff,brukt:+G.q.used.toFixed(3),truffet:G.threats.hits,hendelser:h,sekunder:+(G.t-t).toFixed(2)})})()"))
         # straight down on things: what a trench and a roof mean
         R="(()=>{fresh(100,-300);G.units.clear();G.bomb.live=[];const e=[];G.bus.h={};G.bus.on('kill',k=>e.push(k));%s;f(1);const o=%s;G.bomb.bang([o[0],o[1],o[2]],null,{o:G.bomb.pool[0],v:[0,-9,0]});return JSON.stringify(e.map(k=>[k.what,k.n,k.points,k.window,k.trench]))})()"
         TR="const L=G.world.enemyLine[20],M=G.world.enemyLine[21],Y=(x,z)=>G.world.height(x,z)+.1;for(let i=0;i<3;i++)G.units.man(L[0]+(M[0]-L[0])*i*.2,L[1]+(M[1]-L[1])*i*.2,{trench:1})"

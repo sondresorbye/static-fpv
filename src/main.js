@@ -12,6 +12,7 @@ import { Nav, briefMap } from './nav.js';
 import { Uav } from './uav.js';
 import { Bus } from './bus.js';
 import { Bomber, BOMBERS, CHOICE } from './bomber.js';
+import { Threats } from './threats.js';
 import { clamp, lerp, rng, Geo, matte } from './util.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
@@ -45,9 +46,6 @@ const saveSet = () => store.set('set', set);
 const RK = ['r', 'p', 'y', 't']; // sticks glide between frames
 const cfg = (f) => (f === 'strike' ? 'five' : f), // both 5" drones share rates and camera angle
   rate = (f) => (f === 'seven' ? 'seven' : 'five'); // the grenade drone borrows the 5" rates
-const AIM = { 0: 0, 0.5: 0.06, 1: 1, 2: 2.8 }; // the setting for enemy accuracy -> hit chance
-const FATAL = [0, 0.3, 0.6, 1], // the first hit only damages, the fourth always brings the drone down
-  FATALHI = [0.25, 0.5, 0.8, 1]; // same, on the highest setting
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Where the horizon sits in the picture: offset as a share of the half diagonal, and the roll angle.
 const horizon = (cam, diag) => {
@@ -87,7 +85,6 @@ class Game {
     this.world = new World(this.scene, q);
     this.fx = new FX(this.scene, q, this.world);
     this.units = new Units(this.scene, this.world, this.fx);
-    this.units.onhit = () => this.droneHit();
     this.world.veg.bake(r);
     this.link = new Link(this.world);
     this.post = new Post(r, q);
@@ -110,6 +107,8 @@ class Game {
     });
     this.nav = new Nav(this, $('#nav'), $('#map'));
     this.uav = new Uav(this);
+    this.threats = new Threats(this);
+    this.fx.listeners.push((x, y, z, k) => this.threats.air.blast(x, y, z, k));
     this.view = { diag: 1.2, curve: 1 };
     this.rig();
     this.bomb = new Bomber(this);
@@ -194,7 +193,6 @@ class Game {
     this.scenery();
     this.msgs = [];
     this.input.edge = {};
-    this.aim();
     this.units.range = m.range || 130;
     this.ownLost = 0;
     this.high = 0;
@@ -212,6 +210,7 @@ class Game {
     this.frame = frame === 'bomber' && (m.bomber || m.pick) ? frame : m.frame || frame || 'five';
     if (this.frame === 'bomber' && !m.pick && m.frame !== 'bomber') this.left = m.bombers || BOMBERS;
     m.setup(this);
+    this.threats.start();
     this.base = m.base;
     this.bomb.start();
     this.log(m.pick ? 'Klar for start.' : 'Følg pilen til målet.');
@@ -220,10 +219,6 @@ class Game {
     ui.show(null);
     this.state = 'fly';
     $('#hud').hidden = false;
-  }
-  // read every frame, so a change from the pause menu counts at once
-  aim() {
-    this.units.hitChance = (AIM[set.danger] ?? set.danger) * (this.m.hit ?? 1);
   }
   spawn() {
     const b = this.base;
@@ -238,8 +233,7 @@ class Game {
     this.scanV = null;
     this.loadLive = false;
     this.vidHit = 0;
-    this.taken = 0;
-    this.hitT = -9;
+    this.threats.fresh();
     this.high = 0;
     this.flown = 0;
     this.chase = false;
@@ -257,24 +251,6 @@ class Game {
     if (this.msgs.length > 3) this.msgs.shift();
     this.snd.beep(620, 0.05, 0.05, 2);
     ui.msgs(this.msgs);
-  }
-  droneHit() {
-    const q = this.q;
-    if (q.dead || this.state !== 'fly' || this.t - this.hitT < 0.8) return;
-    this.hitT = this.t;
-    this.snd.crash();
-    this.vidHit = 1;
-    const r = Math.random();
-    for (let i = 0; i < 3; i++) q.w[i] += (Math.random() - 0.5) * 16;
-    if (Math.random() < (set.danger > 1 ? FATALHI : FATAL)[Math.min(3, this.taken++)]) this.lose('shot');
-    else if (r < 0.57) {
-      const i = (Math.random() * 4) | 0;
-      q.eff[i] = Math.max(0.2, q.eff[i] - 0.12 - Math.random() * 0.22);
-      this.log('Truffet: motor ' + (i + 1) + ' har skade.');
-    } else if (r < 0.82) {
-      q.used += q.f.capacity * 0.18;
-      this.log('Truffet: batteriet er skadet.');
-    } else this.log('Truffet i rammen.');
   }
   // The drone is gone. boom: the payload went off.
   lose(why, direct) {
@@ -359,6 +335,7 @@ class Game {
     this.units.clear();
     this.bomb.clear();
     this.uav.stop();
+    this.threats.stop();
     $('#hud').hidden = true;
     ui.show('menu');
   }
@@ -375,6 +352,7 @@ class Game {
         saveSet();
       }
       if (I.hitKey('KeyC')) this.chase = !this.chase;
+      if (I.hitKey('KeyL')) this.threats.air.call();
       if (I.hitKey('KeyT')) {
         set.nav = set.nav ? 0 : 1;
         saveSet();
@@ -593,20 +571,15 @@ class Game {
       }
     }
     this.vidHit = Math.max(0, this.vidHit - dt * 2.5);
-    this.aim();
+    this.threats.before(dt);
     this.units.update(dt, { active: !q.dead && q.armed, p: q.p, v: q.v });
     const cp = this.cam.position;
     for (const s of this.units.shots.splice(0)) this.snd.shot(Math.hypot(s[0] - cp.x, s[1] - cp.y, s[2] - cp.z));
-    this.crackT = (this.crackT || 0) - dt;
-    if (this.units.near && this.crackT < 0 && !q.dead) {
-      this.snd.crack();
-      this.crackT = 0.12;
-    }
-    this.units.near = 0;
     this.bomb.update(dt);
     if (this.m.tick && this.state === 'fly') this.m.tick(this, dt);
     this.uav.update(dt);
     if (this.m.ceiling && !q.dead) this.ceiling(dt);
+    this.threats.update(dt);
     if (this.m.scan && !q.dead) this.scan(dt);
     if (this.m.pick) this.gates();
     this.camera(dt);
@@ -647,12 +620,10 @@ class Game {
       const i = (Math.random() * 3) | 0,
         x = [380, 600, 800][i],
         z = [40, -90, 60][i],
-        s = Math.max(1, 12 - (this.high - 2.5) * 3.4),
-        j = () => (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.5) * s;
-      this.fx.tracer(x, w.height(x, z) + 2, z, q.p[0] + j(), q.p[1] + j(), q.p[2] + j());
+        h = this.high - 5; // they find the range: wide for 2.5 s, then the shells begin to go where you are
+      if (h < 0) this.threats.shell(x, w.height(x, z) + 6, z, 1.6 - h, 3.5 - h * 3.4);
+      else this.threats.shell(x, w.height(x, z) + 6, z, 0, Math.max(0.5, 2.3 - h * 0.45));
       this.snd.shot(90);
-      if (s < 3) this.units.near++;
-      if (set.danger && this.high > 5 && Math.random() < 0.01 + (this.high - 5) * 0.03) this.droneHit();
     }
     if (set.danger && this.high > 12) this.lose('shot');
   }
@@ -766,6 +737,7 @@ class Game {
     this.nose.visible = !!q.f.payload;
     this.nose.rotation.x = -this.tilt() * DEG;
     this.nose.scale.setScalar(this.frame === 'strike' ? 0.8 : 1);
+    this.threats.jolt(c, dt);
   }
   draw(dt) {
     const p = this.post,
@@ -790,7 +762,7 @@ class Game {
       return;
     }
     let mode = set.video,
-      sig = this.link.v,
+      sig = this.link.v * (1 - 0.5 * this.threats.vid), // a damaged transmitter
       osdOn = 1,
       diag = (clamp(set.fov, 90, 160) / 2) * DEG,
       curve = 1;
@@ -839,6 +811,7 @@ class Game {
         else if (cell < 3.55) W.push(['LAVT BATTERI', 1]);
         if (this.link.jam > 6) W.push(['JAMMING', 1]);
         else if (this.link.c < 0.45) W.push(['SVAKT SIGNAL', 1]);
+        this.threats.warn(W);
         if (this.m.ceiling) {
           if (this.high > 0.05) W.push([this.high > 2.5 ? 'LUFTVERNET SKYTER, GÅ NED' : 'FOR HØYT, GÅ NED', 1]);
           W.push(['HØYDE ' + Math.max(0, this.agl || 0).toFixed(0) + ' / ' + this.m.ceiling + ' m', 0]);
@@ -859,6 +832,7 @@ class Game {
         warn: W,
         scan: this.scanT || 0,
         hz: horizon(this.cam, diag),
+        extra: L ? null : (o) => this.threats.osd(o),
       });
     }
     p.render(this.scene, this.cam, diag, curve);

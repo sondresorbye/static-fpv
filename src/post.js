@@ -283,6 +283,7 @@ export class Osd {
         g.arc(W / 2, H / 2, 30, -1.57, -1.57 + 6.283 * o.scan);
         g.stroke();
       }
+    if (o.extra) o.extra(this);
     let y = H - 118;
     for (const w of o.warn) {
       if (w[1] && !bl) {
