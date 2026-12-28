@@ -132,6 +132,15 @@ function van(len, o) {
       for (const s of [-1, 1]) g.box(s * (w + 0.13), (DECK + top) / 2, e * (h - 0.75), 0.06, top - DECK - 0.15, 1.3, c2).box(s * (w + 0.17), DECK + 1.6, e * (h - 0.75), 0.04, 0.09, 1.2, STRAP);
       for (let k = 0; k < 8; k++) g.box(-1.2 + k * 0.34, DECK + 0.05, e * (h - 0.03), 0.18, 0.06, 0.08, k % 2 ? '#8a7434' : '#24231f');
     }
+    // One leaf at each end has come loose and hangs shut: the right one behind, the left one in front. In on one side, out on the other
+    for (const e of [-1, 1]) {
+      const x = e * 0.98;
+      g.box(x, (DECK + top) / 2 - 0.1, e * (h - 0.05), 0.92, top - DECK - 0.35, 0.07, c2);
+      for (const y of [0.35, 1.15, 1.9]) g.box(x, DECK + y, e * h, 0.92, 0.1, 0.09, STRAP);
+      for (let k = 0; k < 4; k++) g.at(x - e * 0.4, DECK + 0.25 + k * 0.5, e * (h + 0.05), 0, 0).box(0, 0, 0, 0.1, 0.26, 0.02, k % 2 ? '#8a7434' : '#24231f');
+      g.at(0, 0, 0);
+      B.push(S(x, DECK, e * (h - 0.05), 0.92, top - DECK, 0.12));
+    }
     B.push(S(0, top - 0.25, h - 0.07, 2.9, 0.3, 0.14), S(0, top - 0.25, -h + 0.07, 2.9, 0.3, 0.14));
     cargo(g, B, S, len, d);
   } else {
@@ -313,7 +322,7 @@ function engine(len) {
   return { g, B, len };
 }
 TYPES.railgun = {
-  hp: 40,
+  hp: 28,
   name: 'Gun wagon',
   size: [2.4, 2.1, 2.4],
   pts: 160,
@@ -521,7 +530,7 @@ export class Train {
 
 // ---- the guns ----
 const SLEW = 1.25, // rad/s: this is what a pilot can beat when he comes up beside it
-  LOW = -0.1, // it cannot look further down than this. Below the rails nobody is hit
+  LOW = -0.03, // it cannot look further down than this. Below the rails nobody is hit
   FACE = 0.42; // cos: inside this angle the shield is between
 export class Gun {
   constructor(tr, car, name, dead) {
@@ -634,8 +643,8 @@ export class Gun {
       high = p[1] - v.y;
     let k = 1,
       why = '';
-    if (high < 0.1) (k = 0.12), (why = 'low'); // into the wagon under it
-    else if (face > FACE && high < 1.95) (k = 0.15), (why = 'shield');
+    if (high < 0.1) (k = 0.03), (why = 'low'); // into the wagon under it
+    else if (face > FACE && high < 1.95) (k = 0.03), (why = 'shield');
     this.last = why;
     v.hp -= n * k;
     this.tr.S.note(`${this.name} hit ${n.toFixed(0)} x ${k} ${why}`);

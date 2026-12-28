@@ -46,13 +46,14 @@ function beside(S, c, back = 26) {
     s = T.s - T[c].off - back,
     W = S.G.world;
   let b = null;
-  for (const [r, ds, k] of [[44, 0, 0], [36, -16, 1], [54, 0, 1], [28, -30, 2], [-40, 0, 3], [62, 14, 3], [15, -60, 5], [7, -86, 7]]) {
+  for (const [r, ds, k] of [[44, 0, 0], [36, -16, 1], [54, 0, 1], [28, -30, 2], [-40, 0, 3], [62, 14, 3], [17, -34, 5], [2.1, -T.len - 14 + T[c].off + back, 9]]) {
     const p = L.at(s + ds, r),
       yaw = p.yaw + Math.PI,
+      wood = W.veg && W.veg.env ? W.veg.env.woodAt(p.x, p.z) : 0, // not between the trunks
       h = Math.max(2.8, p.y - 4 - W.height(p.x, p.z)),
       l = S.G.ops.launch.lane(p.x, p.z, yaw, 16.5, h);
     if (!l) continue;
-    const e = l.cost + k * 4;
+    const e = l.cost + k * 4 + wood * 60;
     if (!b || e < b.e) b = { e, x: p.x, z: p.z, yaw, v: 16.5, h };
   }
   if (!b) {
@@ -67,8 +68,8 @@ function through(S) {
     c = T.open,
     row = S.gaps(
       [
-        { id: 'in', w: 2.7, h: 2.2, x: 0, y: 0, z: 0 },
-        { id: 'out', w: 2.7, h: 2.2, x: 0, y: 0, z: 0 },
+        { id: 'in', w: 1.9, h: 2.2, x: 0, y: 0, z: 0 },
+        { id: 'out', w: 1.9, h: 2.2, x: 0, y: 0, z: 0 },
       ],
       {
         line: '',
@@ -97,7 +98,7 @@ function through(S) {
     );
   const lay = () =>
     row.list.forEach((g, i) => {
-      const p = T.world(c, 0, 2.42, (i ? 1 : -1) * (c.len / 2)),
+      const p = T.world(c, i ? -0.46 : 0.46, 2.42, (i ? 1 : -1) * (c.len / 2)),
         a = c.yaw + Math.PI;
       g.x = p[0];
       g.y = p[1];
@@ -189,9 +190,10 @@ const metres = (n) => Math.max(0, Math.round(n / 10) * 10) + ' m';
 function guards(S) {
   const T = S.train;
   S.guards = [];
-  for (const [c, x, z, yaw] of [['crates', 0.5, 2.2, 1.9], ['crates', -0.6, -2.4, -2.2], ['pilot', 0.4, -3.6, 0.2]]) {
+  for (const [c, x, z, yaw, pose] of [['crates', 0.5, 2.2, 1.9], ['crates', -0.6, -2.4, -2.2], ['pilot', 0.4, -3.6, 0.2], ['front', 1.05, 4.7, 1.6, 'aim'], ['front', -1.05, 4.7, -1.6, 'aim'], ['rear', 1.05, 4.2, 1.6, 'aim'], ['rear', -1.05, -4.1, -1.6, 'aim']]) {
     const a = S.stage.man(T[c].x, T[c].z, {});
-    a.ride({ o: T[c].o, get yaw() { return T[c].yaw; } }, x, 1.24, z, 'kneel', yaw);
+    a.ride({ o: T[c].o, get yaw() { return T[c].yaw; } }, x, 1.24, z, pose || 'kneel', yaw);
+    a.on.reach = 23; // whoever hangs beside a gun wagon and waits gets to know them
     S.guards.push(a);
   }
 }
@@ -245,7 +247,7 @@ export const TRAIN = {
     S.sky.start(DAY, id === 'open' ? SKY.dusk : SKY.late);
     S.line = new Line(S);
     S.line.build();
-    m.s ??= { open: 172, hunt: 905 }[id] ?? 1180;
+    m.s ??= { open: 228, hunt: 905 }[id] ?? 1180;
     S.train = new Train(S, S.line, { s: m.s, dead: m.dead });
     if (id !== 'open') S.train.v = S.train.want();
     guards(S);
@@ -265,7 +267,7 @@ export const TRAIN = {
     if (!T) return;
     T.step(dt);
     dress(S, dt);
-    S.G.threats.plan.hit = level(S, 0.6, 0.8, 1);
+    S.G.threats.plan.hit = level(S, 0.75, 0.95, 1.2);
     if (S.lostIt || S.over || S.failed) return;
     const L = S.G.lost;
     if (S.beat.id === 'open' && T.s > LOOKED && !S.seen) fail(S, 'load');
@@ -283,9 +285,9 @@ export const TRAIN = {
       id: 'open',
       name: 'the open wagon',
       cp: true,
-      drones: 5,
+      drones: 4,
       set(S) {
-        const p = S.line.at(150, 62);
+        const p = S.line.at(82, 62);
         let n = 0;
         S.launch = () => (n++ ? beside(S, 'bare', 34) : { x: p.x, z: p.z, yaw: p.yaw + Math.PI - 0.34, v: 16, h: 5 });
       },
@@ -339,9 +341,9 @@ export const TRAIN = {
       id: 'hunt',
       name: 'the two guns',
       cp: true,
-      drones: 6,
+      drones: 4,
       set(S) {
-        S.launch = () => beside(S, S.train.rear.alive ? 'slat' : 'bare', 20);
+        S.launch = () => beside(S, 'bare', 4);
       },
       *run(S) {
         const T = S.train;
@@ -363,12 +365,12 @@ export const TRAIN = {
       id: 'last',
       name: 'the last gun',
       cp: true,
-      drones: 4,
+      drones: 2,
       set(S) {
-        S.launch = () => beside(S, S.train.front.alive && S.train.guns[0].alive ? 'crates' : 'slat', 20);
+        S.launch = () => beside(S, S.train.guns[0].alive ? 'van2' : 'slat', 16);
       },
       *run(S) {
-        S.launch = () => beside(S, S.train.guns[0].alive ? 'crates' : 'slat', 20);
+        S.launch = () => beside(S, S.train.guns[0].alive ? 'van2' : 'slat', 16);
         hunt(S);
         S.go(ground(S));
         yield () => !alive(S).length;
