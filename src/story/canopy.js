@@ -10,7 +10,8 @@ import { Watch } from './watch.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   EDGE = 45, // the ways go on for this many metres after the last trees
   E = new T.Euler(),
-  V = new T.Vector3();
+  V = new T.Vector3(),
+  HEAD = new T.Vector3(0, Math.cos(0.42), -Math.sin(0.42)); // the steering axis of the motorcycle
 // ---- light ----
 const NOON = { top: [0.05, 0.145, 0.41], hor: [0.44, 0.53, 0.6], air: [0.34, 0.42, 0.4], sun: [1, 0.94, 0.8], sky: [0.74, 0.88, 0.94], i: 5.6, h: 1.2, fog: 0.004, cov: 0, cum: 0.3, wisp: 0.4, cl: [0.4, 0.4], az: 0.5, el: 1.02, wind: 1.6, turb: 0.2, exp: 1.3, sat: 1.04 },
   F = {
@@ -27,25 +28,30 @@ TYPES.moto = {
   size: [1, 1.6, 2.2],
   pts: 120,
   boom: 0.4,
-  make(h) {
+  ty: 1.1, // the steering head: what is on the other side of it is drawn around this point, see steer()
+  tz: 0.4,
+  make(h, t) {
     const c = '#4f5638',
       k = '#191817',
       m = '#6c6b64',
       s = '#2a2623';
-    for (const z of [0.72, -0.68]) {
-      h.at(0, 0.34, z);
+    const wheel = (h, y, z, front) => {
       // tyre as a ring, spokes so that you see through it, a hub
       for (let i = 0; i < 14; i++) {
         const a = (i / 14) * 6.2832;
-        h.at(0, 0.34 + Math.cos(a) * 0.29, z + Math.sin(a) * 0.29, 0, a).box(0, 0, 0, z > 0 ? 0.085 : 0.12, 0.09, 0.15, k);
+        h.at(0, y + Math.cos(a) * 0.29, z + Math.sin(a) * 0.29, 0, a).box(0, 0, 0, front ? 0.085 : 0.12, 0.09, 0.15, k);
       }
-      for (let i = 0; i < 4; i++) h.at(0, 0.34, z, 0, i * 0.785).box(0, 0, 0, 0.012, 0.5, 0.012, m);
-      h.at(0, 0.34, z).cyl(0, 0, 0, 0.06, 0.16, m, 8, 'x').cyl(z > 0 ? -0.075 : 0.075, 0, 0, 0.12, 0.008, '#8d8b83', 10, 'x');
-    }
-    h.at(0, 0, 0);
-    // fork, frame, engine
-    for (const x of [-0.09, 0.09]) h.at(x, 0.72, 0.555, 0, -0.42).box(0, 0, 0, 0.045, 0.92, 0.05, x < 0 ? '#8d8b83' : '#7d7b74');
-    h.at(0, 0.74, 0.7, 0, -0.12).box(0, 0, 0, 0.13, 0.03, 0.5, c); // front mudguard
+      for (let i = 0; i < 4; i++) h.at(0, y, z, 0, i * 0.785).box(0, 0, 0, 0.012, 0.5, 0.012, m);
+      h.at(0, y, z).cyl(0, 0, 0, 0.06, 0.16, m, 8, 'x').cyl(front ? -0.075 : 0.075, 0, 0, 0.12, 0.008, '#8d8b83', 10, 'x');
+    };
+    wheel(h, 0.34, -0.68, false);
+    wheel(t, 0.34 - 1.1, 0.72 - 0.4, true);
+    // fork, front mudguard, bars, lamp, plate: turn with the front wheel
+    for (const x of [-0.09, 0.09]) t.at(x, 0.72 - 1.1, 0.555 - 0.4, 0, -0.42).box(0, 0, 0, 0.045, 0.92, 0.05, x < 0 ? '#8d8b83' : '#7d7b74');
+    t.at(0, 0.74 - 1.1, 0.7 - 0.4, 0, -0.12).box(0, 0, 0, 0.13, 0.03, 0.5, c);
+    t.at(0, 0, 0).box(0, 0, 0, 0.74, 0.03, 0.03, k).box(-0.33, 0, -0.03, 0.12, 0.045, 0.05, s).box(0.33, 0, -0.03, 0.12, 0.045, 0.05, s);
+    t.at(0, 0.98 - 1.1, 0.52 - 0.4, 0, -0.3).box(0, 0, 0, 0.2, 0.24, 0.07, c, 0.8).cyl(0, 0, 0.045, 0.07, 0.03, '#cfcab0', 10, 'z');
+    // frame, engine
     h.at(0, 0, 0)
       .box(0, 0.42, 0.04, 0.24, 0.3, 0.38, m)
       .box(0, 0.62, 0.08, 0.17, 0.2, 0.2, '#57564f')
@@ -56,9 +62,6 @@ TYPES.moto = {
     h.at(0, 0.88, -0.72, 0, -0.22).box(0, 0, 0, 0.19, 0.035, 0.44, c); // rear mudguard
     h.at(0, 0, 0).box(0, 0.86, -0.93, 0.13, 0.05, 0.03, '#7a2018');
     h.at(-0.15, 0.58, -0.42, 0, 0.2).cyl(0, 0, 0, 0.05, 0.62, '#55524b', 8, 'z'); // exhaust
-    // bars, lamp, plate
-    h.at(0, 1.1, 0.4).box(0, 0, 0, 0.74, 0.03, 0.03, k).box(-0.33, 0, -0.03, 0.12, 0.045, 0.05, s).box(0.33, 0, -0.03, 0.12, 0.045, 0.05, s);
-    h.at(0, 0.98, 0.52, 0, -0.3).box(0, 0, 0, 0.2, 0.24, 0.07, c, 0.8).cyl(0, 0, 0.045, 0.07, 0.03, '#cfcab0', 10, 'z');
     // what he carries: a flat case on a strap over the back wheel, and a rolled blanket
     h.at(0.17, 0.72, -0.5).box(0, 0, 0, 0.1, 0.3, 0.38, '#6d5a3a').box(0.052, 0.06, 0, 0.01, 0.13, 0.34, '#594a30');
     h.at(0, 0.98, -0.66).cyl(0, 0, 0, 0.085, 0.42, '#6b6a4b', 8, 'x');
@@ -75,6 +78,11 @@ const POSTS = [[-714, 338], [-682, 618], [-746, 426], [-778, 610], [-674, 722], 
   HIGH = 12;
 // how hard it is, from the setting for how well they shoot
 const level = (S) => ({ 0: 0.78, 0.5: 0.78, 2: 1.01 })[S.G.set.danger] ?? 1;
+// How a motorcycle turns: he throws it over first, and it goes where it leans. LEAN rad at most, ROLL rad/s and SNAP rad/s2 how fast.
+const LEAN = 0.86,
+  ROLL = 3,
+  SNAP = 26,
+  STEP = 0.5; // m between the points of the line he really rides, see line()
 // drives it: leans into the bends, rides two wheels in one track, jumps, hears the drone and does something about it
 class Rider extends Driver {
   constructor(S, n, way, o) {
@@ -102,6 +110,63 @@ class Rider extends Driver {
   get down() {
     return !!this.cr;
   }
+  // The way as two wheels take it: the corners are rounded, so that the bend grows and fades over a few metres. [x, z, heading, bend]
+  line() {
+    const n = Math.ceil(this.len / STEP) + 1,
+      raw = [];
+    for (let i = 0; i < n; i++) raw.push(this.c.getPointAt(Math.min(1, (i * STEP) / this.len)).clone());
+    // rounded over w metres, wider where he throws it off the road
+    const at = (i, a) => (i < 0 ? 2 * raw[0][a] - raw[-i][a] : i >= n ? 2 * raw[n - 1][a] - raw[2 * n - 2 - i][a] : raw[i][a]),
+      round = (w) => {
+        const K = [];
+        for (let k = -32; k <= 32; k++) K.push(Math.exp(-0.5 * ((k * STEP) / w) ** 2));
+        const sum = K.reduce((a, b) => a + b);
+        return raw.map((_, i) => ['x', 'z'].map((a) => K.reduce((v, k, j) => v + k * at(i + j - 32, a), 0) / sum));
+      },
+      wide = this.cuts && round(6),
+      l = round(2.6).map((p, i) => {
+        if (!wide) return p;
+        const u = clamp(1.6 - Math.min(...this.cuts.map((c) => Math.abs(i * STEP - c.from))) / 20, 0, 1),
+          k = u * u * (3 - 2 * u);
+        return p.map((v, a) => lerp(v, wide[i][a], k));
+      }),
+      dir = (i) => {
+        const a = l[Math.max(0, i - 1)],
+          b = l[Math.min(n - 1, i + 1)];
+        return Math.atan2(b[0] - a[0], b[1] - a[1]);
+      };
+    l.forEach((p, i) => (p[2] = i ? l[i - 1][2] + wrap(dir(i) - l[i - 1][2]) : dir(0)));
+    l.forEach((p, i) => (p[3] = (l[Math.min(n - 1, i + 2)][2] - l[Math.max(0, i - 2)][2]) / (4 * STEP)));
+    return l;
+  }
+  on(s) {
+    const L = (this.rail ||= this.line()),
+      u = clamp(s / STEP, 0, L.length - 1.001),
+      i = u | 0;
+    return L[i].map((a, k) => lerp(a, L[i + 1][k], u - i));
+  }
+  // To the side of that line, and back. The lean comes first, and the bike follows it.
+  sway(dt, to) {
+    const n = Math.ceil(dt * 120) || 0,
+      h = dt / n,
+      top = 5.6 * level(this.S),
+      grip = 9 * clamp(this.sp / 6, 0, 1);
+    this.side ||= 0;
+    this.sideV ||= 0;
+    this.tip ||= 0;
+    this.tipV ||= 0;
+    for (let i = 0; i < n; i++) {
+      const e = to - this.side,
+        v = Math.sign(e) * Math.min(top, Math.abs(e) * 2.6, Math.sqrt(Math.abs(e) * 7)), // in time to straighten up again
+        w = Math.atan(clamp((v - this.sideV) * 5, -grip, grip) / 9.8),
+        r = clamp((w - this.tip) * 13, -ROLL, ROLL);
+      this.tipV += clamp(r - this.tipV, -SNAP * h, SNAP * h);
+      this.tip += this.tipV * h;
+      this.sideA = Math.tan(this.tip) * 9.8;
+      this.sideV += this.sideA * h;
+      this.side += this.sideV * h;
+    }
+  }
   // the heading of the way s metres along it
   dir(s) {
     this.c.getTangentAt(clamp(s / this.len, 0, 0.9999), V);
@@ -122,8 +187,8 @@ class Rider extends Driver {
     if (this.brake > 0) w *= 0.4;
     // off the road between the trunks, and slowly over the edge when he comes back
     if (u) {
-      const c = this.at < u.from ? 10.5 + (u.from - this.at) * 1.2 : this.at > u.to - 9 && this.at < u.to + 3 ? 7 : 12;
-      w = this.at < u.from + 3 ? Math.max(10.5, Math.min(w, c)) : Math.min(w, c);
+      const c = this.at < u.from ? 9.5 + (u.from - this.at) * 1.2 : this.at > u.to - 9 && this.at < u.to + 3 ? 7 : 12;
+      w = this.at < u.from + 3 ? Math.max(9.5, Math.min(w, c)) : Math.min(w, c);
     }
     if (this.wade()) return 3;
     // no bridge any more: he sees it, and slows down for the bank
@@ -157,11 +222,10 @@ class Rider extends Driver {
     if (u) {
       // first he looks back. Then he needs both eyes for the trunks, and for the road when he comes out on it
       this.peek = this.at < u.from - 4;
-      if (this.at > u.from - 9) {
+      if (this.at > u.from - 14) {
         this.look = this.toT = this.to = 0;
         this.cool = 0.1;
-        this.sideV = 0;
-        return void (this.side = lerp(this.side || 0, 0, Math.min(1, dt * 5)));
+        return;
       }
     }
     if (this.look > 0) {
@@ -174,7 +238,7 @@ class Rider extends Driver {
         } else {
           const w = this.swerve * (0.65 + 0.35 * this.Q());
           this.to = (this.side || 0) > w * 0.4 ? -w : (this.side || 0) < -w * 0.4 ? w : (e > 0 ? -1 : 1) * w;
-          this.toT = 0.9 + 0.7 * this.Q();
+          this.toT = 1.15 + 0.7 * this.Q(); // it takes him a moment to throw it over
           S.note('swerves');
         }
         const [c0, c1] = this.rest || [1.1, 2];
@@ -183,8 +247,6 @@ class Rider extends Driver {
     } else if (!q.dead && this.cool < 0 && d < 18 && back > -1 && cl > -2) this.look = (this.warn ?? 0.42) / level(S);
     this.toT = (this.toT || 0) - dt;
     if (this.toT < 0) this.to = 0;
-    this.sideV = lerp(this.sideV || 0, clamp(((this.to || 0) - (this.side || 0)) * 3.4, -5.4 * level(S), 5.4 * level(S)), Math.min(1, dt * 6));
-    this.side = clamp((this.side || 0) + this.sideV * dt, -this.way.w + 0.6, this.way.w - 0.6);
   }
   move(dt) {
     const v = this.v;
@@ -192,7 +254,8 @@ class Rider extends Driver {
     if (!this.man) return super.move(dt); // not finished being made
     if (this.cr) return this.slide(dt);
     if (!v.alive || !this.man.alive) return this.crash();
-    if (!this.sit && dt && !this.wade()) this.evade(dt);
+    if (!this.sit && dt) this.wade() ? (this.to = 0) : this.evade(dt);
+    this.sway(dt, this.to || 0);
     if (this.hop && this.at > this.hop - 0.4 && !this.hopped) {
       this.hopped = true;
       this.air = 4.4;
@@ -205,6 +268,7 @@ class Rider extends Driver {
     m.back = lerp(m.back || 0, this.look > 0 || this.peek ? 1 : 0, Math.min(1, dt * 11));
     this.du = 0; // the four wheels of a car do not throw dust here
     super.move(dt);
+    if (dt && this.sp <= 0.4) this.set(); // the driver leaves one that stands still alone
     this.trail(dt);
   }
   trail(dt) {
@@ -225,6 +289,11 @@ class Rider extends Driver {
       if (hard || R() < 0.4) F.emit(x, v.y + 0.15, z, rr(-1.2, 1.2) - s * 3 + c * (this.bank || 0) * 4, rr(1.6, 4), rr(-1.2, 1.2) - c * 3 - s * (this.bank || 0) * 4, 0.05, 0.12, rr(0.5, 0.9), [0.12, 0.09, 0.05], [0.12, 0.09, 0.05], 1, { g: 9, drag: 0.6, fade: 0 });
     }
   }
+  // turned around the steering head, which leans back
+  steer(a) {
+    this.fork = a;
+    this.v.tur.quaternion.setFromAxisAngle(HEAD, a);
+  }
   h(x, z) {
     const y = this.st.W.height(x, z);
     return this.floor ? Math.max(y, this.floor(x, z)) : y;
@@ -235,13 +304,22 @@ class Rider extends Driver {
       side = this.side || 0,
       n = this.st.G.t;
     // to the side of the line it follows
-    v.x += Math.cos(v.yaw) * side;
-    v.z -= Math.sin(v.yaw) * side;
-    if (this.sp > 1) v.yaw += Math.atan2(this.sideV || 0, Math.max(4, this.sp));
-    const w = dt && this.y0 !== undefined ? wrap(v.yaw - this.y0) / dt : 0;
-    this.y0 = v.yaw;
-    this.turn = lerp(this.turn || 0, w, Math.min(1, dt * 9));
-    this.bank = this.sit ? 0.16 : clamp(-Math.atan((this.turn * this.sp) / 9.8) * 1.05, -0.88, 0.88);
+    const [x, z, yaw, bend] = this.on(this.at),
+      go = Math.max(4, this.sp);
+    v.x = x + Math.cos(yaw) * side;
+    v.z = z - Math.sin(yaw) * side;
+    v.yaw = yaw + Math.atan2(this.sideV || 0, go);
+    // The lean that holds the bend and the swerve together. The last step takes care of stopping and starting.
+    const w = this.sit ? 0.16 : clamp(-Math.atan((bend * this.sp * this.sp + (this.sideA || 0)) / 9.8), -LEAN, LEAN);
+    if (this.bank === undefined || !dt) this.bank ??= w;
+    for (let t = dt; t > 1e-6; t -= 1 / 120) {
+      const h = Math.min(t, 1 / 120);
+      this.bankV = (this.bankV || 0) + clamp(clamp((w - this.bank) * 22, -ROLL * 1.3, ROLL * 1.3) - (this.bankV || 0), -SNAP * 2 * h, SNAP * 2 * h);
+      this.bank += this.bankV * h;
+    }
+    // the front wheel: against the bend for a moment while he throws it over, then into it
+    this.steer(clamp(Math.atan(1.4 * (bend + (this.sideA || 0) / (go * go))) + (this.bankV || 0) * 0.035, -0.5, 0.5));
+    if (this.man) this.m.side = this.sit ? 0 : -this.bank / LEAN;
     const s = Math.sin(v.yaw),
       c = Math.cos(v.yaw),
       A = this.h(v.x + s * 0.7, v.z + c * 0.7),
@@ -279,7 +357,7 @@ class Rider extends Driver {
     const v = this.v,
       m = this.m,
       hit = !v.alive;
-    this.cr = { sp: this.sp, dir: v.yaw, roll: this.bank || 0, to: (this.bank || rr(-1, 1)) > 0 ? 1.45 : -1.45, spin: rr(2, 5) * (R() < 0.5 ? -1 : 1), up: hit ? rr(2.4, 3.8) : 0.6, t: 0 };
+    this.cr = { sp: this.sp, dir: v.yaw, roll: this.bank || 0, to: (this.bank || rr(-1, 1)) > 0 ? 1.45 : -1.45, w: this.bankV || 0, turn: 0, spin: rr(2, 5) * (R() < 0.5 ? -1 : 1), up: hit ? rr(2.4, 3.8) : 0.6, t: 0 };
     v.alive = false;
     v.off = true;
     v.box.y1 = v.box.y0 + 0.7;
@@ -318,12 +396,18 @@ class Rider extends Driver {
     w.sp = Math.max(0, w.sp - 8.5 * dt);
     v.x += Math.sin(w.dir) * w.sp * dt;
     v.z += Math.cos(w.dir) * w.sp * dt;
-    v.yaw += w.spin * dt * clamp(w.sp / 9, 0, 1);
+    w.turn = lerp(w.turn, w.spin * clamp(w.sp / 9, 0, 1), Math.min(1, dt * 9));
+    v.yaw += w.turn * dt;
     w.up -= 9.8 * dt;
     v.y += w.up * dt;
     const g = this.h(v.x, v.z);
     if (v.y < g) (v.y = g), (w.up = Math.abs(w.up) > 1.5 ? -w.up * 0.3 : 0);
-    w.roll += (w.to - w.roll) * Math.min(1, dt * 6);
+    // over it goes, faster and faster, until it lies there
+    for (let t = dt; t > 1e-6; t -= 1 / 120) {
+      const h = Math.min(t, 1 / 120);
+      w.w += clamp(clamp((w.to - w.roll) * 11, -7, 7) - w.w, -45 * h, 45 * h);
+      w.roll += w.w * h;
+    }
     E.set(w.up * 0.05, v.yaw, w.roll, 'YXZ');
     v.o.quaternion.setFromEuler(E);
     v.o.position.set(v.x, v.y + 0.16 * Math.abs(Math.sin(w.roll)), v.z);
