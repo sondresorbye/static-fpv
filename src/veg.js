@@ -1959,6 +1959,7 @@ Object.assign(Veg.prototype, {
       const tm = new T.DataTexture(new Uint8Array(h.getImageData(0, 0, M, M).data.buffer), M, M);
       tm.magFilter = tm.minFilter = T.LinearFilter;
       tm.needsUpdate = true;
+      this.tallT = tm; // what is built over a field takes the crop away, see story/railway.js
       const rr = q.lod < 0.8 ? 50 : q.lod > 1.2 ? 100 : 78,
         nx = Math.round((rr * 2) / 1.35),
         nz = Math.round((rr * 2) / 0.8),

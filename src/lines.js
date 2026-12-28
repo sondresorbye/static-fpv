@@ -471,6 +471,34 @@ add('tully', 'The Bridge. The squad is in the trench a long way off.', [
 ]);
 add('odell', 'The Bridge. Too many got over, and it starts again from the checkpoint.', [['br.toomany', "That's too many. There's nobody left to stop.", 'flat, empty']]);
 
+// ==== THE TRAIN (story/train.js) ====
+add('odell', 'The Train. Dusk. An armoured train at 60 km/h, seen from her own drone high up. She reads it off, and then she sees something she did not want to see.', [
+  ['tn.there', "There she is, Magpie. On the viaduct.", 'quiet, almost admiring', { ctx: 'The first line of the mission.' }],
+  ['tn.below', "Stay below the rails. Those guns can't look down.", 'level, this keeps you alive'],
+  ['tn.open', "One wagon is open at both ends. Go through it and show me the load.", 'as if it were an ordinary thing to ask'],
+  ['tn.behind', "Come in from behind, over the bare wagon. Faster than the train, but not much.", 'patient, a teacher'],
+  ['tn.woods', "The woods are close. I lose her in there.", 'quicker'],
+  ['tn.shells', "Shells. Both sides, floor to roof.", 'reads it off'],
+  ['tn.trench', "Those are for the trench. For tomorrow.", 'slower. She has done the sum'],
+  ['tn.boards', "The next wagon. The one with the boards. Something moved.", 'low, she leans closer'],
+  ['tn.hands', "Those are hands.", 'almost nothing'],
+  ['tn.two', "Two guns, and each one covers the other. Take them out.", 'back to work, harder than before'],
+  ['tn.lattice', "Steel bridge ahead. They can't turn in there. Get behind one.", 'quick'],
+  ['tn.gallery', "Gallery coming. Same thing. The left side is open.", 'quick, a little louder'],
+  ['tn.trestle', "That's the high trestle. After that it's downhill.", 'tight'],
+  ['tn.last', "This is the last of it. Now, Magpie.", 'the first time she hurries you'],
+  ['tn.shield', "That's its shield. Get behind it.", 'short'],
+  ['tn.under', "Too low. That was only the wagon.", 'short'],
+  ['tn.one.front', "Front gun is gone. The rear one still sees you.", 'level, a small breath first'],
+  ['tn.one.rear', "Rear gun is gone. Nobody can shoot at our people now.", 'level, a small breath first'],
+  ['tn.both', "Both guns are gone.", 'lets go of the breath'],
+  ['tn.f.load', "We need to know what's on it. Again.", 'no blame'],
+  ['tn.f.guns', "She's over, with her teeth in. Again.", 'no blame'],
+]);
+add('tully', 'The Train. He is lying by the points further down the line with three people.', [
+  ['tn.ours', "Ours. They took them at the river today.", 'very quiet. He knows them'],
+  ['tn.next', "I'm at the points. Give me that wagon and I'll take it off her.", 'low, certain'],
+]);
 // ==== DEFAULT FOR ALL STORIES ====
 add('bram', 'The pilot is out of drones and goes back to a checkpoint.', [['any.empty', "That's all of them. I'll fetch more.", 'unhurried']]);
 
