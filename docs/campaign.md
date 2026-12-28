@@ -121,6 +121,23 @@ What is kept: Joss whispering, the fog that lifts from the whole line, the one s
 - **5 is short on purpose.** Once behind it, a good pilot needs ten seconds. The danger is in what stands along the way, and how much of that there is he decided himself in part 4.
 - **Three parts out of five are lost to a clock.** In 1 it is the pairs, not a clock. In 5 it is the tank itself. In 3 it is Kemp's voice, not a number on the screen. Only 4 shows seconds.
 
+### What building 2 and 4 taught
+- **The danger in the line needs an answer.** Guns that only follow him are not possible to shake off without leaving the line. So: fast and lower than their roofs, the men throw themselves down when he comes at them, and the vehicles have each other in the way. High or slow, and everybody shoots. That is the sentence a player has to find out, and Odell says it on the first try ("Low, close").
+- **The salvo landed behind his back.** He was flying away from the best moment of the mission. Now it is seen from above the trench, and his drone hangs still meanwhile.
+- **The same picture twice.** The fog goes and they stand there, lights on from one end to the other. A minute later the same view, and it burns from one end to the other.
+- **The edge is sharp.** Ten meters more reach for the men, and the good pilot goes from always to never. Here the numbers must be moved a little at a time.
+
+### The observer drone at each checkpoint
+One short clip each, five seconds or less, and it must not give away the answer.
+| Part | What it shows |
+|---|---|
+| 1 | Three small torches in the gray, walking towards the wire. One man on the ground between them, not moving |
+| 2 | From high up: five pairs of halos in the fog, and nothing else. Never closer than that, not the poles and not the dark one |
+| 3 | The crater with two people in it, and tracers going over it. Then back along the tracers to the ruins, where they disappear into a hole in the wall |
+| 4 | Only fog, and no sound. It must not show the line: the player sees that himself when the fog goes. After a failure: the line from above, end to end, so that the bend is seen |
+| 5 | Smoke over the wrecks he made. It moves, and something comes out of it |
+| 6 | None. It is quiet |
+
 ### The numbers
 All of them are in `NUM` in `src/story/daggry.js`, for Low, Normal and High. Tuned with air resistance 1.28.
 
