@@ -384,7 +384,7 @@ export const TUR = {
         S.launch = { x: 40, z: 1089, yaw: -1.2, v: 17, h: 4 };
         if (S.pd.at < 400) S.go(barn(S), true);
         S.goal('Through the barn');
-        const yaw = B.yaw + Math.PI / 2,
+        const yaw = B.yaw - Math.PI / 2, // the heading through it
           door = (id, u) => {
             const p = B.w(u, 1.9, 0);
             return { id, x: p[0], y: p[1], z: p[2], yaw, w: 3.8, h: 3.7, kind: 'door' };
@@ -721,12 +721,22 @@ function* shootAt(S) {
   const g = S.gunner,
     m = g.m,
     s = S.stage;
-  let n = 0;
+  let n = 0,
+    turn = S.t + 5.5; // he has eyes only for the pickup at first. Then he notices who is behind him
   yield 2.3;
   while (g.alive && S.uaz.alive && S.pick.alive) {
     const p = S.pick,
       lens = S.failed, // then he fires right into the camera
-      w = lens ? 0.55 : 1.3;
+      w = lens ? 0.55 : 1.3,
+      q = S.G.q;
+    if (g.on && !lens && S.t > turn && !q.dead && S.G.flown > 2 && Math.hypot(q.p[0] - m.x, q.p[2] - m.z) < 80) {
+      // seat() lets him fire at the drone while he stands like this
+      g.on.pose = 'aim';
+      g.on.reach = 85;
+      yield [() => S.failed, 2.4];
+      turn = S.t + 2.1;
+      continue;
+    }
     if (g.on) {
       g.on.pose = 'kneel';
       g.on.yaw = Math.atan2(p.x - m.x, p.z - m.z) - S.uaz.yaw;

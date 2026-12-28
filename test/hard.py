@@ -45,12 +45,12 @@ PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).m
   idle=()=>bot([24+10*Math.sin(S.t*.2),0,q[2]-60],{hold:Math.abs(q[2]-458)<4?99:q[2]<458?99:0,agl:7,dive:0,v:8});
  if(b==='lytteposten'){const L=S.sq.q.lo.a.m,l=E.filter(m=>D2(m,L)>5);if(!l.length)return idle();return fire(pi.know?l.slice().sort((x,y)=>D2(x,L)-D2(y,L))[0]:near(l),{agl:5})}
  if(b==='royken'){const c=V.filter(v=>v.driver&&!v.driver.done);if(pi.know&&c.length)return fire(near(c),{agl:5});const l=V.concat(E);if(!l.length)return idle();return fire(pi.know&&E.length?E.slice().sort((x,y)=>y.z-x.z)[0]:near(l),{agl:5})}
- if(b==='krateret'){const n=S.nest;if(n&&n.alive&&(pi.know||s>6)){if(pi.know&&!route([[-120,436,5,14],[-142,372,5,14],[-128,322,5,12]],{id:'n'}))return;return fire(n,{agl:5})}return E.length?fire(near(E),{agl:5}):idle()}
+ if(b==='krateret'){const n=S.nest;if(n&&n.alive&&(pi.know||s>6)){if((pi.know||S.sand&&!pi.straight)&&!route([[-120,436,5,14],[-142,372,5,14],[-128,322,5,12]],{id:'n'}))return;return fire(n,{agl:5})}return E.length?fire(near(E),{agl:5}):idle()}
  if(b==='lettingen'){const l=V.filter(v=>/tank|ifv/.test(v.type)),U=G.ops.support;if(S.cease)return idle();
   if(U.stock.arty&&!pi.straight){window.k3=(window.k3||0)+1;const ok=pi.know?s>0:1;G.input.keys.Digit3=ok&&k3%90>10&&k3%90<60;if(ok&&k3%90===11)G.input.edge.Digit3=1}else G.input.keys.Digit3=false;
   const o=l.slice().sort((x,y)=>(S.sq.line(x.x)-x.z)-(S.sq.line(y.x)-y.z));return l.length?fire(pi.know?o[0]:near(l),{agl:7,dive:36}):idle()}
  if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();
-  if(pi.know&&q[2]>v.z-9&&pi.bh!==G.sent){return void bot([v.x+(q[0]>v.x?1:-1)*(q[2]<v.z+22?12:9),0,v.z-16],{v:20,agl:7,dive:0})}pi.bh=G.sent;return fire(v,{agl:pi.know?7:5})}
+  if(pi.know||S.caged&&!pi.straight){const e=pi.sd2===G.sent?pi.sx:(pi.sd2=G.sent,pi.sx=q[0]>v.x?1:-1);if(!route([[v.x+e*17,v.z+4,6,10],[v.x+e*13,v.z-24,6,8,13],[v.x+e*2,v.z-27,5,8,9]],{id:'l'}))return}return fire(v,{agl:pi.know?4:5,dive:pi.know?18:32})}
  return idle()};
 window.mayD=()=>{ // outside the barn, on the far side of the door line: the guns have it
   const S=G.story;if(!S||S.gate||S.beat.id!=='veien'||G.q.dead||S.thru===G.sent||S.failed)return;const B=G.world.ruins['Farm'],q=G.q.p,x=q[0]-B.x,z=q[2]-B.z,u=x*Math.cos(B.yaw)-z*Math.sin(B.yaw),v=x*Math.sin(B.yaw)+z*Math.cos(B.yaw);
@@ -58,7 +58,7 @@ window.mayD=()=>{ // outside the barn, on the far side of the door line: the gun
 window.tick1=()=>{const S=G.story;
   if(pi.beat!==S.beat.id){pi.beat=S.beat.id;pi.t0=S.t}
   if(pi.sent!==G.sent){pi.sent=G.sent;pi.err=[gs()*HAND.sd,gs()*HAND.sd,gs()*HAND.sd];pi.t1=S.t}
-  if(pi.none||G.q.dead||G.ops.launch.hold||S.failed){P.axes=pi.none?[0,0,-1,0,0,0,0,0]:[0,0,-.2,0,0,0,0,0]}
+  if(pi.none||G.q.dead||G.ops.launch.hold||S.failed){P.axes=[0,0,-.2,0,0,0,0,0];if(pi.none&&!G.q.dead&&!S.failed)bot([G.q.p[0],0,G.q.p[2]-30],{hold:200,agl:14,dive:0})}
   else if(S.t-pi.t0<pi.react||S.t-pi.t1<(pi.know?.1:.5))drift();else PIL[S.id](S,S.beat.id,S.t-pi.t0);
   step();mayD()};
 window.play=(m,who,lv,seed,beat,o={})=>{ // {ok, why, t, sent}

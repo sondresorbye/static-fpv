@@ -25,9 +25,9 @@ const NUM = {
   hurt: [0.0022, 0.0034, 0.0045], // the danger for each of ours, for each of theirs that is close
   bleed: [55, 42, 34],
   post: { walk: [1.15, 1.35, 1.5], over: 2.2, rush: [1.5, 2.3, 2.8], drones: [7, 5, 5] }, // how fast they come, and seconds beside him before it is over
-  smoke: { inside: [6, 5, 4], line2: [6, 5, 4], men: [2, 4, 5], drones: [12, 10, 9] }, // so many in the trench and it is lost
-  crater: { time: [80, 58, 48], men: [3, 5, 6], drones: [7, 5, 5] }, // until the two in the crater are gone
-  line: { speed: [0.95, 1.2, 1.4], wide: 38, point: 15, drones: [9, 7, 7] }, // m/s. Metres to each side that the salvo takes
+  smoke: { inside: [6, 5, 4], line2: [6, 5, 4], men: [2, 3, 4], drones: [14, 12, 10] }, // so many in the trench and it is lost
+  crater: { time: [84, 64, 52], men: [3, 4, 5], drones: [9, 7, 6] }, // until the two in the crater are gone
+  line: { speed: [0.8, 1, 1.2], wide: 46, point: 15, drones: [12, 10, 9] }, // m/s. Metres to each side that the salvo takes
   last: { speed: [2.7, 3.3, 3.7], drones: [6, 4, 4] },
 };
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
@@ -543,6 +543,7 @@ export const DAGGRY = {
     S.need = clamp(S.need, 8, 14);
     field(S);
     S.fell = 0;
+    S.sand = S.caged = false;
     S.mine = null;
     S.sq = new Squad(S);
     S.go(war(S), true);
@@ -739,7 +740,7 @@ export const DAGGRY = {
         n.damage = (k, p) => {
           const front = p && (p[0] - n.x) * Math.sin(n.yaw) + (p[2] - n.z) * Math.cos(n.yaw) > 0.2;
           if (!front) return hurt.call(n, k, p);
-          if (k > 8) S.stage.dirt(p[0], p[2], 1.4), S.aside('db.bags2', 9);
+          if (k > 8) (S.sand = true), S.stage.dirt(p[0], p[2], 1.4), S.aside('db.bags2', 9);
           return false;
         };
         n.crew = S.U.man(NEST[0] - 0.4, NEST[1] - 0.4, { nest: n });
@@ -1097,7 +1098,7 @@ function cage(S, v) {
   v.damage = (n, p) => {
     const L = p ? (p[0] - v.x) * Math.sin(v.yaw) + (p[2] - v.z) * Math.cos(v.yaw) : -9,
       back = L < -v.d.size[2] * 0.3;
-    if (!back && n > 20) S.aside('db.cage', 9);
+    if (!back && n > 20) (S.caged = true), S.aside('db.cage', 9);
     return hurt.call(v, back ? n * 1.2 : n * 0.36, p);
   };
 }
