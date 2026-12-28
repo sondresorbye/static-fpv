@@ -19,19 +19,19 @@ const TRACK = [[-206, 1085.5], [-166, 1088], [-104, 1096], [-48, 1101], [2, 1104
 // Every number that decides how hard it is, for Low, Normal and High. The times are the same each time it is flown.
 const NUM = {
   fields: {
-    life: [28, 19, 16.5], // seconds from the first shot until Bram's pickup blows up
+    life: [29, 20, 18], // seconds from the first shot until Bram's pickup blows up
     gap: [46, 11], // metres between the two cars, at the first shot and at the end
     hand: 0.72, // saved later than this part of its life: his hand is hurt
     drones: [5, 4, 4],
   },
   // Every time here is in seconds from the start of the part
   barn: {
-    house: [62, 47, 41], // the first truck is at the house
+    house: [64, 50, 45], // the first truck is at the house
     between: 32, // metres from the first truck to the second
     drones: [5, 4, 4],
   },
   hill: {
-    top: [44, 34, 30], // the truck is at Colver
+    top: [46, 37, 33], // the truck is at Colver
     weave: [1.5, 2.8, 3.4], // metres to each side, always in the same rhythm
     start: 85, // metres behind it
     fire: [1.8, 2.2, 2.6], // the men at the back fire for so long, then duck to load, always in the same rhythm
@@ -287,8 +287,8 @@ export const TUR = {
     jeep: { text: "You failed to protect Bram's truck.", hint: 'Hit the jeep before it gets close to him.', say: 'll.again.jeep' },
     own: { text: "You hit Bram's truck.", hint: 'His has the blue roof. Come in on the jeep from the side.', say: 'll.again.own' },
     house: { text: 'The trucks reached the house.', hint: 'Go through the barn at once, and hit the first truck.', say: 'll.again.house' },
-    warned: { text: 'The truck got back to Colver.', hint: 'Get beside it. The two in the back shoot straight behind.', say: 'll.again.warned' },
-    tank: { text: 'The tank got away from Colver.', hint: 'One drone opens the net, the next one goes in.', say: 'll.again.tank' },
+    warned: { text: 'The truck got back to Colver.', hint: 'The men in the back all load at once. Close in then.', say: 'll.again.warned' },
+    tank: { text: 'The tank got away from Colver.', hint: 'Nobody watches the north. Or open the net with one drone first.', say: 'll.again.tank' },
     empty: { text: 'You ran out of drones.', hint: 'Fly slower the last thirty meters.', say: 'll.empty' },
   },
   start: () => ({ krok: 0, harm: 0, barn: 0, fled: 0 }),
@@ -371,7 +371,7 @@ export const TUR = {
       set(S) {
         pickup(S, 262);
         S.harm.to(S.m.harm || 0);
-        S.pace = 14;
+        S.pace = 19; // well ahead of the drone, so that nobody flies into him in the dark
       },
       *run(S) {
         const G = S.G,
@@ -633,9 +633,9 @@ function harm(S, p) {
     while (h.n < n) {
       const g = new Geo().at(0, 0, 0);
       for (const [x, y, z] of marks[h.n]) {
-        const w = Math.abs(x) > 0.9 ? 0.03 : 0.15,
-          d = Math.abs(x) > 0.9 ? 0.15 : 0.03;
-        g.box(x, y, z, w, 0.14, d, '#b9b7ad').box(x, y, z, w + 0.012 - (w > 0.1 ? 0.09 : 0), 0.06, d + 0.012 - (d > 0.1 ? 0.09 : 0), '#0d0d0c');
+        const w = Math.abs(x) > 0.9 ? 0.02 : 0.08,
+          d = Math.abs(x) > 0.9 ? 0.08 : 0.02;
+        g.box(x, y, z, w, 0.07, d, '#8f8c80').box(x, y, z, w + 0.012 - (w > 0.05 ? 0.035 : 0), 0.045, d + 0.012 - (d > 0.05 ? 0.035 : 0), '#0d0d0c');
       }
       if (!h.n) g.box(0, 1.6, -0.69, 1.3, 0.4, 0.02, '#c9d2d0'); // the window behind his head
       s.mesh(g, [0, 0, 0], { to: p.o });
