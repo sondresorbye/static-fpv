@@ -278,6 +278,9 @@ const none = { ELEVENLABS_API_KEY: '', ...via };
 const copy = path.join(TMP, 'copy');
 fs.mkdirSync(path.join(copy, 'voice/tool'), { recursive: true });
 for (const x of fs.readdirSync(path.dirname(TOOL)).filter((x) => /\.(mjs|json)$/.test(x))) fs.copyFileSync(path.join(path.dirname(TOOL), x), path.join(copy, 'voice/tool', x));
+// the radio takes its settings from the game
+fs.mkdirSync(path.join(copy, 'src'));
+for (const x of ['voice', 'hitsound', 'lines', 'frontpos', 'util']) fs.copyFileSync(path.join(ROOT, 'src', x + '.js'), path.join(copy, 'src', x + '.js'));
 const inCopy = (env) => new Promise((done) => {
   const p = spawn(process.execPath, [path.join(copy, 'voice/tool/generate.mjs'), 'check'], { env: { PATH: process.env.PATH, VOICE_WORK: dir, ...via, ...env } });
   let out = '';

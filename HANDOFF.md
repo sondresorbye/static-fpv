@@ -7,10 +7,10 @@ The work moved here from a Claude chat. This is everything the next session need
 
 ## Next steps, in this order
 1. Done: the English version is `main`.
-2. Voices: WAITING FOR THE OWNER'S VERDICT on the new sample scene. Do not record more before he has approved the cast.
+2. Voices: THE CAST IS APPROVED, Dylan as East included. Everything is to be recorded when the lines are final. They are NOT yet: missions 1 to 5 are being rewritten. Record nothing until then, count again first.
    - Made 28 December 2026 with the set `infinity`, on Starter, which he bought that day: 19 lines. With radio sound A, which he chose: voice/tool/sample/sample-infinity-A.mp3, 58 s. The first sample, with the set `default` on the free plan, is still there. sample/, raw/ and log/ are not in git. Keep them, they are what is paid for.
-   - The voices in `infinity` come from the library and work without being added to the account. East is a new voice, Dylan, since the old one is gone, and has no line in the sample: let him hear one before the full recording.
-   - The rest is 626 lines, 25,854 characters of text. 35,507 are left until 28 January, so it fits.
+   - The voices in `infinity` come from the library and work without being added to the account. East is a new voice, Dylan, since the old one is gone.
+   - The rest was 626 lines, 25,854 characters of text, before the rewriting. About 35,400 are left until 28 January.
    - Licence: Starter has a commercial one, but not for beta services. Nothing found that calls eleven_v4 beta. Look at elevenlabs.io/bsa before a release. Clips from the free plan are not to be released.
    - The tool: voice/tool/generate.mjs. Without --go it only counts. The key goes in `.env` as ELEVENLABS_API_KEY. Everything else is in voice/README.md. Tests: `node voice/tool/test.mjs`, and `python3 voice/tool/radio_test.py` after any change in the radio in src/voice.js or src/hitsound.js.
 3. Static, direction A, is chosen, both the look and the name as the working title, and is being wired in now, on top of the English `main`: TITLE in src/title.js, logo and tab icon, title screen, menus, mission cards, OSD and radio, report, colours and type. See section A in brand/merkevare.html, sources in brand/src/. The mock-ups may show old squad names: use the names in the game. Mention once that the name comes with the design. Trademarks are not checked.
