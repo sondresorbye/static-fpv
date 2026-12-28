@@ -59,7 +59,6 @@ const DEF = {
   season: 'summer',
   thrMid: 25, // percent, about where it hovers. No expo: a straight line, as on a real drone out of the box
   thrExpo: 0,
-  drag: 1, // air resistance, 1 is tuned to typical figures for real drones (test/feel_phys.mjs)
   rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
 };
 const set = Object.assign({}, DEF, store.get('set') || {});
@@ -69,6 +68,7 @@ if (set.feel !== 2) {
   if (set.thrMid === 12 && set.thrExpo === 25) Object.assign(set, { thrMid: DEF.thrMid, thrExpo: DEF.thrExpo });
   set.feel = 2;
 }
+delete set.drag; // air resistance was a setting once, see AIR in quad.js
 if (set.cam !== 1) {
   // the standard camera angle became 30. The old standards move with it, an angle he chose himself stays.
   if (set.tiltfive === 28) set.tiltfive = DEF.tiltfive;
@@ -293,7 +293,6 @@ class Game {
     this.q.setFrame(this.frame, this.fit.f, this.fit.hover);
     this.q.rates = set.rates[rate(this.frame)];
     this.q.hover = HOVER[this.frame] * this.fit.hover;
-    this.q.drag = set.drag;
     this.q.vi = 0;
     this.q.reset(b.x, this.world.height(b.x, b.z) + 0.04, b.z, b.yaw);
     this.bomb.spawn(); // full rack before the launch works out how much lift it needs
@@ -1352,7 +1351,6 @@ const ui = {
         set[k] = e.type === 'range' || e.dataset.num ? +e.value : e.value;
         sh();
         saveSet();
-        if (k === 'drag') G.q.drag = set.drag;
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
         if (k === 'vol' || k === 'music') G.camp.snd.level();

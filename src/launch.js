@@ -119,7 +119,7 @@ export class Launch {
       f = q.f,
       om = Math.sqrt((f.mass * 9.81) / (4 * f.kT));
     // no faster than it can hold with the nose 30 degrees down, or it begins by staring into the ground
-    const drag = (v) => (q.drag ?? 1) * (4 * f.kH * om * v * (1 + v / VD) + 0.5 * RHO * f.cda[2] * v * v);
+    const drag = (v) => q.drag * (4 * f.kH * om * v * (1 + v / VD) + 0.5 * RHO * f.cda[2] * v * v);
     while (drag(s.v) > f.mass * 9.81 * Math.tan(LEAN)) s.v -= 0.25;
     q.reset(s.x, s.y, s.z, s.yaw);
     q.v = [fx * s.v, 0, fz * s.v];

@@ -70,6 +70,10 @@ if __name__=='__main__':
         q=g.evaluate("q");ok('the readings slip with it and come back',len(q)>2 and min(map(int,q))<70 and q[-1]=='98',q[:12])
         i=g.evaluate("(()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G.r.info.render;G.r.info.autoReset=true;return [i.calls,i.triangles]})()");g.evaluate("G.start('front');for(let k=0;k<60;k++){G.input.poll();G.fly(1/60)}")
         k=g.evaluate("(()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G.r.info.render;G.r.info.autoReset=true;return [i.calls,i.triangles]})()");ok('the picture behind costs no more than the game',i[0]<=max(k[0],200) and i[1]<1.5e6,f'menu {i}, The Front Line {k}');b.close()
+        # a save from when air resistance was a setting: it loads, and the drone flies like everybody else's
+        b,g=page(p,480,300)
+        r=g.evaluate("(()=>{const k='frontlinje.set',s=JSON.parse(localStorage.getItem(k)||'{}');localStorage.setItem(k,JSON.stringify({...s,look:4,feel:2,cam:1,drag:.7,vol:41}));return 1})()");g.reload();g.wait_for_function('window.ready')
+        r=g.evaluate("(()=>{G.start('free','five');const d=G.q.drag;G.toMenu();return [d,G.set.vol,'drag' in G.set,!!document.querySelector('[data-set=drag]')]})()");ok('an old air resistance setting does nothing',r==[1.28,41,False,False],r);b.close()
         # less motion: nothing moves
         b,g=page(p,1280,745);g.emulate_media(reduced_motion='reduce');g.reload();g.wait_for_function('window.ready')
         g.evaluate("for(let i=0;i<4;i++)G.frameStep(.033)");a=g.screenshot();g.evaluate("for(let i=0;i<30;i++)G.frameStep(.033);ui.logo.slip&&0");c=g.screenshot();ok('reduced motion: a still picture',Image.open(io.BytesIO(a)).tobytes()==Image.open(io.BytesIO(c)).tobytes());b.close()
