@@ -190,7 +190,7 @@ export class Follow {
         a = (d.u - p.f[0]) * Math.sin(p.yaw) + (d.v - p.f[1]) * Math.cos(p.yaw);
       if (a < -5 || nearest(this.shut, d.u, d.v)[0] > 14) (this.out = true), this.plan();
     }
-    const back = this.back !== null && this.back < R.s - 0.2 && (!this.high || this.shut);
+    const back = !this.hold && this.back !== null && this.back < R.s - 0.2 && (!this.high || this.shut);
     if (this.hold) want = 0;
     else if (back) {
       want = -Math.min(BACK, Math.sqrt(2 * 1.2 * (R.s - this.back)) + 0.15);
@@ -225,7 +225,7 @@ export class Follow {
       this.sp = 0;
       this.think = 0;
     }
-    this.state = back ? 'back' : this.shut ? 'shut' : this.sp > 0.4 || (this.to > R.s + 1 && !this.high) ? (this.sees ? 'follow' : 'last') : this.high ? 'high' : !d ? 'none' : this.sees ? 'wait' : 'lost';
+    this.state = this.hold ? 'hold' : back ? 'back' : this.shut ? 'shut' : this.sp > 0.4 || (this.to > R.s + 1 && !this.high) ? (this.sees ? 'follow' : 'last') : this.high ? 'high' : !d ? 'none' : this.sees ? 'wait' : 'lost';
   }
   // slower in the curves, and before them
   bend() {

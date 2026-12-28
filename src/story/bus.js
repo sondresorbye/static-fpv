@@ -115,7 +115,7 @@ export class Bus {
     this.life = o.life ?? 1;
     this.v.update = (dt) => this.step(dt);
     this.v.damage = (n) => {
-      if (n > 6) this.hurt(n / 90, 'you');
+      if (n > 6) this.hurt(Math.min(0.45, n / 90), 'you'); // twice is the end of it
       return false;
     };
     this.tilt = [0, 0, 0, 0]; // pitch and its speed, roll and its speed

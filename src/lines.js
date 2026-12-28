@@ -492,6 +492,8 @@ add('odell', 'The Last Bus. She sees the town from the trench in the north.', [
   ['lb.rear', "Its front is armor. Hit it from the side, or from behind.", 'practical'],
   ['lb.another', "There's another one behind it.", 'flat'],
   ['lb.school', 'One of theirs is parked in School Lane. Not that way.', 'quick'],
+  ['lb.row', "Launcher at the end of the row. Don't bring him around that bend.", 'quick, clear'],
+  ['lb.rowclear', 'Launcher is gone. Bring them on.', 'short'],
   ['lb.tower', "Somebody's in the bell tower. He sees the whole square.", 'low'],
   ['lb.bell', "He hears you coming, unless the bell is ringing. Go around the back and wait for it.", 'thinking, exact'],
   ['lb.rings', "There's the bell. Now.", 'quick, low'],
