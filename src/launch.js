@@ -2,17 +2,14 @@
 // Only stick values are touched here, never the flight model.
 import { clamp } from './util.js';
 import { RHO, VD } from './quad.js';
-export const NEAR = { forest: 95, ruins: 80, convoy: 330, front: 170 }; // metres from the target with a forward start
+export const NEAR = { front: 170 }; // metres from the target with a forward start
 const HOW = {
   // speed m/s and height above the highest ground on the way
-  forest: [11, 2.6],
-  ruins: [12, 7],
-  convoy: [16, 9],
   front: [15, 8],
 };
 const LEAN = 0.52;
 const GUARD = 1.5; // seconds nothing can take the drone
-export const nearDefault = (id) => id === 'forest' || id === 'front';
+export const nearDefault = (id) => id === 'front';
 export class Launch {
   constructor(G) {
     this.G = G;
@@ -31,14 +28,7 @@ export class Launch {
   // What the next drone should fly towards.
   goal() {
     const G = this.G,
-      p = this.last || [G.base.x, 0, G.base.z],
-      d = (e) => Math.hypot(e.x - p[0], e.z - p[2]),
-      by = (l) => l.reduce((a, b) => (d(b) < d(a) ? b : a));
-    if (G.mid === 'forest') {
-      const l = G.all.filter((m) => m.alive && !m.gone);
-      if (l.length) return by(l);
-    }
-    const t = G.m.targets ? G.m.targets(G).filter((t) => !t.own) : [];
+      t = G.m.targets ? G.m.targets(G).filter((t) => !t.own) : [];
     return t.find((t) => t.main) || t[0] || { x: G.base.x - Math.sin(G.base.yaw) * 300, z: G.base.z - Math.cos(G.base.yaw) * 300 };
   }
   // Is the way ahead open? Returns the start height and a cost, or null.
@@ -46,14 +36,13 @@ export class Launch {
     const W = this.G.world,
       fx = -Math.sin(yaw),
       fz = -Math.cos(yaw),
-      L = v * (GUARD + 0.4) + 4,
-      cap = this.G.m.ceiling ? this.G.m.ceiling - 6 : 99;
+      L = v * (GUARD + 0.4) + 4;
     let top = -99,
       cost = 0;
     if (Math.max(Math.abs(x), Math.abs(z)) > 1150) return null;
     for (let s = 0; s <= L; s += 2) top = Math.max(top, W.height(x + fx * s, z + fz * s));
     const y = top + h;
-    if (y - W.height(x, z) > cap) return null;
+    if (y - W.height(x, z) > 99) return null;
     for (let s = -1; s <= L; s += 0.8)
       for (const e of [-0.8, 0, 0.8]) {
         const p = [x + fx * s - fz * e, y, z + fz * s + fx * e];
@@ -80,7 +69,7 @@ export class Launch {
       b = G.base,
       t = this.goal(),
       heavy = G.frame === 'bomber', // comes in high and slow, further out
-      [v, h] = heavy ? [12, Math.min(14, (G.m.ceiling || 99) - 7)] : G.m.fly || HOW[G.mid] || [14, 6],
+      [v, h] = heavy ? [12, 14] : G.m.fly || HOW[G.mid] || [14, 6],
       all = Math.hypot(b.x - t.x, b.z - t.z),
       near = this.near() ? Math.min((G.m.near ?? NEAR[G.mid]) * (heavy ? 1.4 : 1), all) : all,
       a0 = Math.atan2(b.x - t.x, b.z - t.z),
@@ -108,7 +97,7 @@ export class Launch {
     }
     if (best) return best;
     // nothing open near the target: over the base, above the trees
-    return { x: b.x, y: G.world.height(b.x, b.z) + (G.m.ceiling ? 9 : 22), z: b.z, yaw: b.yaw, v: 8 };
+    return { x: b.x, y: G.world.height(b.x, b.z) + 22, z: b.z, yaw: b.yaw, v: 8 };
   }
   spawn(first) {
     const G = this.G,
