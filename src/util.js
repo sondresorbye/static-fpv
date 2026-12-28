@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { clouds } from './look.js';
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   lerp = (a, b, t) => a + (b - a) * t,
   smooth = (a, b, v) => {
@@ -201,8 +202,12 @@ export function matte(opts = {}) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN;')
       .replace(
         '#include <color_fragment>',
-        `#include <color_fragment>\n vec2 pq = vWN.y>.7? vW.xz : vWN.x>vWN.z? vW.zy : vW.xy; float g1 = texture2D(uN,pq*.11).r, g2 = texture2D(uN,pq*.9).g; diffuseColor.rgb *= .72+.55*g1+.38*g2;`,
+        `#include <color_fragment>\n vec2 pq = vWN.y>.7? vW.xz : vWN.x>vWN.z? vW.zy : vW.xy; float g1 = texture2D(uN,pq*.11).r, g2 = texture2D(uN,pq*.9).g; diffuseColor.rgb *= .5+.62*g1+.5*g2;
+ // worn paint, dust on everything that faces up, dirt that has run down the sides
+ float wl=dot(diffuseColor.rgb,vec3(.3,.6,.1)), wd=smoothstep(.42,.72,g1*.6+g2*.4); diffuseColor.rgb=mix(vec3(wl),diffuseColor.rgb,.78);
+ if(vWN.y>.7) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.125,.092)*(.6+.8*g2),.18+.4*wd); else diffuseColor.rgb*=1.-.42*smoothstep(.4,.75,texture2D(uN,vec2(pq.x*.8,pq.y*.07)).r);`,
       );
+    clouds(s);
   };
   return m;
 }

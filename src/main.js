@@ -762,6 +762,8 @@ class Game {
     u.time.value = (u.time.value + dt) % 1000;
     u.expo.value = this.world.exposure;
     u.sat.value = this.world.sat;
+    p.sun = this.world.sunDir;
+    p.glare = 1 - (this.world.w.cov || 0);
     u.hit.value = this.vidHit || 0;
     p.size(innerWidth, innerHeight);
     if (!fly) {

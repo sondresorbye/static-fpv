@@ -54,7 +54,7 @@ export class FX {
       vertexShader:
         'attribute vec4 pa,pb; attribute vec2 pc; varying vec2 u; varying vec4 c; varying float ad,d; void main(){ u=position.xy*.5+.5; c=pb; ad=pc.y; vec4 p=viewMatrix*vec4(pa.xyz,1.); float s=sin(pc.x),k=cos(pc.x); p.xy+=mat2(k,s,-s,k)*position.xy*pa.w; d=-p.z; c.a*=smoothstep(.2,1.5,d); gl_Position=projectionMatrix*p; }',
       fragmentShader:
-        'uniform sampler2D map; uniform vec3 fogC,lit; uniform float fogD; varying vec2 u; varying vec4 c; varying float ad,d; void main(){ vec4 t=texture2D(map,u); float a=t.a*c.a; if(a<.004) discard; float f=exp(-fogD*fogD*d*d); vec3 k=mix(c.rgb*t.rgb*lit,c.rgb,ad); k=mix(fogC,k,mix(f,1.,ad*.6)); gl_FragColor=vec4(k*a,a*(1.-ad)); }',
+        'uniform sampler2D map; uniform vec3 fogC,lit; uniform float fogD; varying vec2 u; varying vec4 c; varying float ad,d; void main(){ vec4 t=texture2D(map,u); float a=t.a*c.a; if(a<.004) discard; float f=exp(-fogD*d); vec3 k=mix(c.rgb*t.rgb*lit,c.rgb,ad); k=mix(fogC,k,mix(f,1.,ad*.6)); gl_FragColor=vec4(k*a,a*(1.-ad)); }',
     });
     const o = new T.Mesh(g, m);
     o.frustumCulled = false;
