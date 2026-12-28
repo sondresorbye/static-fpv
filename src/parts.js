@@ -70,13 +70,13 @@ export const PARTS = {
       std: { name: 'Standard', d: 'Normal transmitter and antenna.' },
       far: {
         name: 'Long range',
-        d: 'Stronger behind terrain, weaker against jammers.',
+        d: 'Stronger behind terrain, but jammers reach it from further away.',
         dm: 0.022,
         x: { db: 7, jam: 1.35, load: 1.2 },
       },
       anti: {
         name: 'Anti-jam',
-        d: 'Stands up better to jammers. Weaker at a distance.',
+        d: 'You get a third closer to a jammer. Weaker at a distance.',
         dm: 0.01,
         x: { db: -5, jam: 0.55 },
       },

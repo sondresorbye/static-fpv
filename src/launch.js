@@ -82,8 +82,9 @@ export class Launch {
       heavy = G.frame === 'bomber', // comes in high and slow, further out
       [v, h] = heavy ? [12, Math.min(14, (G.m.ceiling || 99) - 7)] : G.m.fly || HOW[G.mid] || [14, 6],
       all = Math.hypot(b.x - t.x, b.z - t.z),
-      dist = this.near() ? Math.min((G.m.near ?? NEAR[G.mid]) * (heavy ? 1.4 : 1), all) : all,
-      a0 = Math.atan2(b.x - t.x, b.z - t.z);
+      near = this.near() ? Math.min((G.m.near ?? NEAR[G.mid]) * (heavy ? 1.4 : 1), all) : all,
+      a0 = Math.atan2(b.x - t.x, b.z - t.z),
+      dist = Math.min(all, G.jams.room(t, a0, near)); // outside a jammer's bubble
     let best = null;
     // over the roofs only when there is no open way between them
     for (const up of [1, 2.1, 3.2]) {

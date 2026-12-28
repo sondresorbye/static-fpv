@@ -7,7 +7,7 @@ const RED = C.foe,
   MONO = FONT.osd,
   VEIL = 'rgba(22,20,29,.85)',
   // what is laid over the picture in the page itself
-  PAGE = ['#h-top', '#map', '#h-pick', '#h-hint', '#h-place', '#h-obs'];
+  PAGE = ['#h-top', '#map', '#h-pick', '#h-hint', '#h-place', '#h-obs', '#h-cp'];
 export class OpsHud {
   constructor(G) {
     this.G = G;
@@ -56,7 +56,7 @@ export class OpsHud {
     for (const id of PAGE) {
       const e = document.querySelector(id);
       if (!e || e.hidden) continue;
-      if (id === '#h-place' && !e.textContent) continue;
+      if ((id === '#h-place' && !e.textContent) || (id === '#h-cp' && !e.classList.contains('on'))) continue;
       let r = e.getBoundingClientRect();
       // what these stand on: the messages, and the throttle reading in the corner under the map
       const floor = id === '#h-pick' || id === '#h-hint' ? top : id === '#map' ? 0.885 * H : 0;
@@ -68,7 +68,7 @@ export class OpsHud {
           e.style.marginBottom = up ? up + 'px' : '';
         }
       }
-      add(id.slice(1), r, id !== '#h-place' && id !== '#h-obs');
+      add(id.slice(1), r, id !== '#h-place' && id !== '#h-obs' && id !== '#h-cp');
     }
   }
   // Every area with text or a picture in it right now. Markers, labels and hints keep out of them. solid: nothing is seen through it.

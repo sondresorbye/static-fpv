@@ -112,9 +112,9 @@ def story(p):
     # the strike that lights the fuel: the result first, then the story's own picture, which waits for it
     r=g.evaluate("""(()=>{for(let i=0;i<30&&G.lost;i++)st();const S=G.story,k=S.k.tanks[0];G.ops.launch.t=99;G.ops.launch.hold='';G.q.p=[k.x,k.y+1,k.z];G.loadLive=true;EV.length=0;G.lose('crash');const o=[];let last='';for(let i=0;i<150;i++){st();const T=G.ops.tv,s=(T.view?'story':G.obsOn?'observer':'own')+'|'+(T.card?T.card.title:'')+'|'+(T.now.n>.3?'static':'');if(s!==last)o.push([+(i/60).toFixed(2),s]);last=s}return [EV.filter(e=>e.ev==='strike').map(e=>e.hit+' '+e.what),S.k.lit,o]})()""")
     ok('the fuel tank',r[0]==['kill Fuel tank'] and any('observer|FUEL TANK HIT' in x[1] for x in r[2]) and any(x[1].startswith('story||') for x in r[2]),r)
-    # out of drones: back to the checkpoint through static
+    # out of drones: MISSION FAILED, no new drone behind it, and back to the checkpoint through static when he asks for it
     g.evaluate("G.camp.from={id:'tur',beat:'veien',m:{line:1,lost:{},krok:0,barn:1,fled:0}};G.start('tur');for(let i=0;i<20;i++)st();0")
-    r=g.evaluate("(()=>{G.left=0;return run(()=>{G.ops.launch.t=99;G.ops.launch.hold='';G.loadLive=false;G.lose('shot')})})()");ok('back to the checkpoint',r['gone']=='next' and r['wait']<3 and r['ph'][-2][1]=='tune',[r['wait'],r['ph']])
+    r=g.evaluate("(()=>{G.left=0;let up=0,f=0;const o=run(()=>{G.ops.launch.t=99;G.ops.launch.hold='';G.loadLive=false;G.lose('shot')},()=>{const F=G.story.failed;if(F){f++;up+=!G.q.dead;if(f>240)F.go=true}},1500);return [f,up,o.wait,!!G.story.failed,G.story.beat.id,G.q.dead,G.left]})()");ok('out of drones: failed, then back to the checkpoint',r[0]>=240 and r[1]==0 and not r[3] and r[4]=='veien' and not r[5] and r[6]>0,r)
     b.close()
 def angle(p):
     b,g=boot(p)
@@ -197,7 +197,21 @@ def choice(p):
     one('arrow key chooses, and does not skip',K%('ArrowRight','ArrowRight'),'seven',base-.02,3,False)
     one('number key chooses, and does not skip',K%('Digit2','Digit2'),'seven',base-.02,3,False)
     b.close()
-PARTS={'ends':ends,'choice':choice,'skip':skip,'grenade':grenade,'real':real,'story':story,'angle':angle,'save':save,'flash':flash,'sound':sound,'look':look}
+# At the size of his window, right after the start and with the radio talking: nothing about taking off while there is no picture, and no
+# message over the words that say how it went.
+def texts(p):
+    b,g=boot(p,1280,745)
+    g.evaluate("""G.post.render=()=>{};window.over=()=>{const c=G.ops.tv.card,H=innerHeight,L=[...document.querySelectorAll('#log p')].map(e=>[e.textContent,e.getBoundingClientRect()]).filter(l=>l[1].width);const y=c&&(c.hit==='lost'?[216,292]:[347,c.sub?417:390]).map(v=>v/500*H);
+      return [L.filter(l=>/Ready for takeoff|Follow the arrow/.test(l[0])).length,c?L.filter(l=>l[1].top<y[1]&&l[1].bottom>y[0]).map(l=>l[0]).join(' | '):'',c?c.title:'']};0""")
+    for n,f in (('missed',"G.link.fs=0;G.link.fell=false;G.link.v=G.link.c=1;G.loadLive=true;man(X0,Z0-9);G.lose('crash')"),('crashed',"G.loadLive=false;G.lose('crash')"),('shot down',"G.lose('shot')"),('link lost',"G.link.fs=2;G.link.fell=true;G.link.goneBy='jam';G.lose('crash')")):
+        for when,sec in (('at once',3),('the radio talks',9)):
+            r=g.evaluate("""([f,sec,talk])=>{window.X0=-250;window.Z0=640;arena();G.ops.launch.hold='';for(let i=0;i<sec*60;i++){const q=G.q;q.p=[-250,G.world.height(-250,640)+30,640];q.v=[0,0,0];st()}put(-250,640);
+              if(talk){G.ops.radio.tell('th.mg');G.ops.radio.tell('gap.only.1');G.ops.radio.tell('gap.only.2');for(let i=0;i<20;i++)st();put(-250,640)}
+              (0,eval)(f);let ready=0,bad=new Set(),t=new Set(),n=0;while(G.lost&&n++<900){st();draw0.call(G,1/60);const o=over();ready+=o[0];o[1]&&bad.add(o[2]+': '+o[1]);o[2]&&t.add(o[2])}
+              let back=0;for(let i=0;i<90;i++){st();draw0.call(G,1/60);back+=over()[0]}return [ready,[...bad],[...t],+(n/60).toFixed(1),back]}""",[f,sec,when!='at once'])
+            ok(f'words: {n}, {when}',r[0]==0 and not r[1] and r[2] and ('MISS' in r[2][0] if n=='missed' else 1) and (r[4]>0 or when!='at once'),r)
+    b.close()
+PARTS={'texts':texts,'ends':ends,'choice':choice,'skip':skip,'grenade':grenade,'real':real,'story':story,'angle':angle,'save':save,'flash':flash,'sound':sound,'look':look}
 if __name__=='__main__':
     a=sys.argv[1:]
     with sync_playwright() as p:

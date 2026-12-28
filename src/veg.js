@@ -1644,7 +1644,8 @@ Object.assign(Veg.prototype, {
           yaw = R() * TAU,
           u = R();
         if (noise(x * 0.05, z * 0.05) < 0.33 || !this.free(x, z)) continue;
-        this.add(u < 0.24 ? of('low') : u < 0.26 ? 24 : 21 + (((u - 0.3) * 4.28) | 0), x, w.height(x, z), z, u < 0.24 ? s * 0.5 : s, yaw);
+        const v = u < 0.24 ? of('low') : u < 0.26 ? 24 : 21 + (((u - 0.3) * 4.28) | 0);
+        if (!E.wayClear(x, z, 0.8)) this.add(v, x, w.height(x, z), z, u < 0.24 ? s * 0.5 : s, yaw);
       }
     }
     WOODS.forEach((o, wi) => {
@@ -1657,21 +1658,29 @@ Object.assign(Veg.prototype, {
           u = R(),
           s = R();
         if (R() > E.woodAt(x, z) || !this.free(x, z)) continue;
-        const y = w.height(x, z);
+        const y = w.height(x, z),
+          off = E.wayClear(x, z, u < 0.3 ? 0.6 : 4); // after the random numbers, like the trees
         if (u < 0.3) {
-          const t = this.add(of('stump'), x, y, z, 0.7 + s * 0.5, yaw);
+          const v = of('stump');
+          if (off) continue;
+          const t = this.add(v, x, y, z, 0.7 + s * 0.5, yaw);
           w.trunks.add({ x, z, y, ...t, k: 5 }, x, z, 1);
         } else if (u < 0.55) {
           // a fallen tree, collides along its whole length
           const k = 0.8 + s * 0.35,
-            t = this.add(of('log'), x, y, z, k, yaw),
+            lv = of('log');
+          if (off) continue;
+          const t = this.add(lv, x, y, z, k, yaw),
             v = this.models[this.items[this.items.length - 1].v];
           for (let e = -3.2; e <= 3.2; e += 0.55) {
             const px = x + Math.cos(yaw) * e * k,
               pz = z - Math.sin(yaw) * e * k;
             w.trunks.add({ x: px, z: pz, y: w.height(px, pz), r: 0.2 * k, h: 0.42 * k, lx: 0, lz: 0, cr: 0, cy: 0, ch: 0, k: 5 }, px, pz, 0.6);
           }
-        } else this.add(of('brush'), x, y, z, 0.8 + s * 0.5, yaw);
+        } else {
+          const v = of('brush');
+          if (!off) this.add(v, x, y, z, 0.8 + s * 0.5, yaw);
+        }
       }
     });
     const P = farGeo.attributes.position,
@@ -1751,10 +1760,10 @@ Object.assign(Veg.prototype, {
     mask.needsUpdate = true;
     const common = (s) => {
       this.common(s);
-      Object.assign(s.uniforms, { ht: { value: ht }, lt: { value: w.ltex }, gt: { value: w.gtex }, uM: { value: mask } });
+      Object.assign(s.uniforms, { uBare: (this.bare ||= { value: new T.Vector3(0, 0, -9) }), ht: { value: ht }, lt: { value: w.ltex }, gt: { value: w.gtex }, uM: { value: mask } });
       s.vertexShader = s.vertexShader.replace(
         '#include <common>',
-        `#include <common>\nuniform sampler2D ht,lt,gt,uM; uniform float uTime; uniform vec3 uCam,uWind,uSun; varying vec3 vT; varying vec4 vG; varying float vO; ${PLANT_CELL}
+        `#include <common>\nuniform sampler2D ht,lt,gt,uM; uniform float uTime; uniform vec3 uCam,uWind,uSun,uBare; varying vec3 vT; varying vec4 vG; varying float vO; ${PLANT_CELL}
          float ground(vec2 p){ return texture2D(ht,p/${S}.+.5).r; }`,
       );
       s.fragmentShader = s.fragmentShader
@@ -1768,8 +1777,8 @@ Object.assign(Veg.prototype, {
         s.vertexShader = s.vertexShader
           .replace('#include <common>', '#include <common>\nattribute vec4 off,iP,iS;')
           .replace('#include <uv_vertex>', '')
-          .replace('#include <begin_vertex>', 'vec3 transformed=vec3(0.); vec3 wp=vec3(0.); float cellN=0.,big=0.; vT=vec3(1.); vG=vec4(0.); vO=1.;' + body)
-          .replace('#include <project_vertex>', 'vMapUv=pcell(cellN,uv); vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=big>0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);')
+          .replace('#include <begin_vertex>', 'vec3 transformed=vec3(0.); vec3 wp=vec3(0.); float cellN=0.,big=0.; vT=vec3(1.); vG=vec4(0.); vO=1.; float bare=1.;' + body.replace('p+=uCam.xz;', 'p+=uCam.xz; bare=step(uBare.z,distance(p,uBare.xy));'))
+          .replace('#include <project_vertex>', 'vMapUv=pcell(cellN,uv); vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=big*bare>0.?projectionMatrix*mvPosition:vec4(2.,2.,2.,1.);')
           .replace('#include <worldpos_vertex>', '#ifdef USE_SHADOWMAP\n vec4 worldPosition=vec4(wp,1.);\n#endif');
       };
       m.customProgramCacheKey = () => 'plant' + key;

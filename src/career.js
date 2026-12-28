@@ -50,7 +50,7 @@ export const itemName = (k) => {
   return GROUP[a] ? `${GROUP[a][0].toLowerCase()} "${GROUP[a][1][b].name}"` : `${PARTS[a].name.toLowerCase()} "${PARTS[a].opts[b].name}"`;
 };
 const SAME = { mortarpit: 'mortar', mgpost: 'nest' };
-const KINDS = { tank: 40, ifv: 30, jammer: 40, gun: 20, truck: 15, uaz: 10, crates: 15, nest: 20, flatbed: 15, lorry: 15, mortar: 20 };
+const KINDS = { tank: 40, ifv: 30, jammer: 40, gun: 20, truck: 15, uaz: 10, crates: 15, nest: 20, flatbed: 15, lorry: 15, mortar: 20, moto: 20 };
 const NUM = ['xp', 'missions', 'won', 'sec', 'dist', 'sent', 'lost', 'home', 'attacks', 'hits', 'men', 'inside', 'longest', 'requests', 'dodged', 'marked', 'laps', 'lap'];
 const num = (v, hi = 1e9) => (typeof v === 'number' && isFinite(v) && v > 0 ? Math.min(v, hi) : 0),
   obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});

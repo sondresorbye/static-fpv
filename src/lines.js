@@ -257,6 +257,148 @@ add('duggan', 'Daybreak. He feeds the machine gun.', [['db.lastbox', 'Last box.'
 const HERE = { duggan: 'deep, slow', sabine: 'short, tired', kemp: 'weak, but it is him', rafferty: 'almost cheerful', pike: 'sour', linden: 'low', vance: 'quick', joss: 'his voice breaks a little. First time we hear him speak out loud' };
 for (const m of ['duggan', 'sabine', 'kemp', 'rafferty', 'pike', 'linden', 'vance', 'joss']) add(m, 'Daybreak. Roll call after the battle.', [['db.present.' + m, 'Here.', HERE[m]]]);
 
+// ==== 3. UNDER THE CANOPY ====
+// Midday, day 12. Three messengers on motorcycles on their way home through the woods behind our line. Tully's squad is on the road to Tarn.
+add('odell', 'Under the Canopy. She sees the wood from above, and the riders only when they cross a gap in the crowns.', [
+  ['uc.there', 'There. On the forest road. Stay on him, Magpie.', 'already in the middle of it, clear and quick'],
+  ['uc.three', "Three of them. They've been behind us since before the fog.", 'she has thought about it all morning, and does not like it'],
+  ['uc.draw', 'No. They draw.', 'three words. Worse than shooting', { ctx: 'Hollis asks if they shoot.' }],
+  ['uc.back', 'He looks over his shoulder before he turns. Wait for it.', 'she has seen the pattern, passes it on'],
+  ['uc.off', "He's off the road! In between the trunks.", 'surprised, quick'],
+  ['uc.on', "Back on the road, farther up. He goes around. You don't have to.", 'works it out while she says it'],
+  ['uc.edge1', 'Two hundred meters to the edge.', 'reads off a number, a little faster than usual'],
+  ['uc.edge2', "Two hundred meters left. It's getting lighter.", 'tight'],
+  ['uc.edge3', 'Two hundred meters. This is the last of the wood.', 'tight, almost sharp'],
+  ['uc.stop1', "That's one. Two left.", 'counts, level'],
+  ['uc.still', 'The second one has switched off. Somewhere along the footpath. He knows you can hear him.', 'quieter now, as if he could hear her too'],
+  ['uc.ticks.o', "I can't tell you closer than that. Go slowly, and look.", 'honest, she misses the boy', { ctx: 'Joss is gone, so nobody can hear where the engine is.' }],
+  ['uc.starts', 'There he goes. On the footpath, between the trees.', 'quick'],
+  ['uc.himself', "He's lost his nerve. He's moving.", 'quick', { ctx: 'The pilot did not find him, he starts by himself.' }],
+  ['uc.brook', "There's a brook ahead. He'll have to jump it.", 'quick, a surveyor who knows the ground'],
+  ['uc.stop2', "That's two.", 'counts, level'],
+  ['uc.up', "Something's coming up over the crowns, Magpie. It isn't ours.", 'low, very clear'],
+  ['uc.behind', 'It got you from behind. It will do that again.', 'level, no reproach', { ctx: 'The hunter drone took the pilot.' }],
+  ['uc.shaken', "Nothing behind you now. And I hear the third one.", 'lets go of half a breath, then back to work'],
+  ['uc.around', "You went around. Out there it has room. Go under the tree.", 'level, exact', { ctx: 'The pilot missed the gap and the hunter drone took him.' }],
+  ['uc.slow', "Slow down. He can hear you just as well as you can hear him.", 'almost whispering, urgent'],
+  ['uc.last', "One more. Right behind you.", 'quick, very clear'],
+  ['uc.coming', "He's started. He's coming your way.", 'quick, quiet'],
+  ['uc.bridge', "The bridge is down. Now he has to walk through.", 'a small, hard satisfaction'],
+  ['uc.third', "The third one's waiting by the old logging track. He's the fast one, and he has to get over the bridge.", 'quick, she lays it out'],
+  ['uc.friends', "He's got friends on the far side, with a machine gun. They're covering it for him.", 'warning, exact'],
+  ['uc.round', "Take the bridge before he gets there, or go around them and wait. Your choice.", 'patient, says it once'],
+  ['uc.alone', "He's past them. Now he's alone.", 'quiet, close'],
+  ['uc.stop3', "He's down. There's a bag.", 'slows down in the middle. She has seen something'],
+  ['uc.map', "A map. It isn't of us.", 'slowly, she is reading'],
+  ['uc.tarn', "It's Tarn. Every street. Every cellar.", 'a professional. It is a good map, and that is what is wrong with it'],
+  ['uc.ring', "Somebody's put a ring around one of the blocks. Twice.", 'careful'],
+  ['uc.nine', 'Number nine. And a time.', 'two short facts'],
+]);
+add('tully', 'Under the Canopy. On the road to Tarn with the squad, in the back of a truck. The engine is heard under the voice.', [
+  ['uc.hear', 'Are those motorcycles? In our wood?', 'talks over the engine, half a laugh that stops'],
+  ['uc.which', 'Which one?', 'casual. He does not know yet'],
+  ['uc.sleep', "Odell. That's where we're sleeping tonight.", 'the speed goes out of him. Quiet'],
+]);
+add('hollis', 'Under the Canopy.', [
+  ['uc.shoot', 'Do they shoot?', 'short'],
+  ['uc.none', 'Then none of them gets out of that wood.', 'decides'],
+  ['uc.what', 'What is it?', 'low'],
+  ['uc.stopthem', 'Tully. How far have you got?', 'forces her voice to be level. Last line of the mission'],
+]);
+add('bram', 'Under the Canopy. He built the drone that is being hunted.', [
+  ['uc.barn', "It's faster than you, and it turns like a barn.", 'a mechanic about somebody else\'s work'],
+  ['uc.gap', "Go under the fallen trees, where the motorcycles go. It's too wide for that.", 'quick, for him'],
+  ['uc.wide', "Told you. That one's kindling.", 'dry, pleased'],
+]);
+add('joss', 'Under the Canopy. He is with Odell now, with the headphones on.', [
+  ['uc.ticks', "A hot engine ticks. I can hear it. By the path, where it bends.", 'whispers. This is what he is good at'],
+]);
+// ==== 4. BLOCK 9 ====
+// Joss is the one who hears them. If he is dead, Tully has to listen, and he hears less: the same line with .t at the end.
+add('odell', 'Block 9. Low sun, she looks at the front of the apartment block.', [
+  ['bl.blue', 'The blue blanket is ours. Everything else is theirs.', 'level, exact. Comes at once, the pilot is already flying'],
+  ['bl.beside', "There's an open window right beside it. In there, and out through the door behind.", 'level, points the way'],
+  ['bl.landing', "The lowest landing hangs by a few bars. Bring it down, and nobody else gets up.", 'level, she knows what holds a building up'],
+  ['bl.onlyway', "They cover the whole front from the yard. That window is the only way in.", 'fast, clear'],
+  ['bl.back', "They're coming up the stairs. The windows at the back are open, straight into the stairwell.", 'level, a little faster than usual'],
+  ['bl.gable', "The window at the east end is open. That's right behind him.", 'level, she has just found it'],
+  ['bl.gable2', "Or the front window at the far right, and straight out through the door. You come out beside him.", 'level'],
+  ['bl.look', "I can't see the yard from here. Go and look.", 'level, but she does not like it'],
+  ['bl.tank', "Tank. In the yard. The turret's coming round.", 'fast for once'],
+  ['bl.round', "It's almost round the shed. Now, Magpie. From behind.", 'fast, tight', { ctx: 'The tank will soon see the whole squad.' }],
+  ['bl.cage', 'Nothing gets through that cage. The engine is at the back.', 'level, a surveyor reading a plan'],
+  ['bl.cageheld', 'The cage took it.', 'flat'],
+  ['bl.again', 'Same side again.', 'level', { ctx: 'The tank has been hit in the side and is still moving.' }],
+  ['bl.burns', "It's burning. The yard is open.", 'she lets go of a breath'],
+  ['bl.column', "There's a column forming up east of town. I count fourteen. They're heading for the Viaduct.", 'level, tired. This is the next mission, and she knows it'],
+]);
+add('tully', 'Block 9. He and his squad are shut in on the fourth floor.', [
+  ['bl.door', "They're right outside. There's a cupboard in front of the door and nothing else.", 'fast, low, over the noise of the door'],
+  ['bl.charge', "One of them has a charge. He's going for the door.", 'fast, close to panic'],
+  ['bl.came', 'Half past five. Just like it said on the map.', 'whispers, out of breath, no surprise left', { ctx: 'The enemy map from Under the Canopy had a ring around this block, and a time.' }],
+  ['bl.came2', 'They came at half past five. They knew which block.', 'whispers, out of breath'],
+  ['bl.clear', 'Corridor is clear. Everybody out.', 'fast, relieved, already moving'],
+  ['bl.boots.t', 'Somebody on the stairs. Coming up.', 'low. He listens because Joss is not there to do it'],
+  ['bl.down', 'Stairs are ours. Down one floor. Quietly.', 'low'],
+  ['bl.due', 'Hollis. The relief was due yesterday.', 'careful. He has waited a long time to ask'],
+  ['bl.known', 'How long have you known?', 'quiet, no anger yet'],
+  ['bl.quiet.t', 'Shh. Behind this wall.', 'a breath, cuts everybody off'],
+  ['bl.find', "The caretaker let us in last night. They've got him, on this floor. Find out where.", 'whispers. He will not leave without him'],
+  ['bl.him', "That's him. On the floor. Don't blow that room.", 'whispers, fast'],
+  ['bl.behind', "They're behind us. In the corridor.", 'whispers, fast'],
+  ['bl.cellar', "The caretaker has a key. The cellar across the yard, with the blue lamp.", 'out of breath, repeats what he is told'],
+  ['bl.cut', 'Nobody else is coming up that way.', 'dry, a little impressed'],
+  ['bl.top', 'Two more. Top floor.', 'fast'],
+  ['bl.keep', "Hang outside the window and make some noise. When they all look at you, we take the door.", 'whispers, he has just thought of it and likes it'],
+  ['bl.turned', "They've turned round. A bit more.", 'whispers'],
+  ['bl.closer', "One of them isn't looking. Closer.", 'whispers, urgent'],
+  ['bl.now', 'Now. Go, go.', 'shouts'],
+  ['bl.together', 'All of them. They never looked at us.', 'out of breath, almost laughing'],
+  ['bl.gun', "Machine gun at the end of the corridor. We can't get off the stairs.", 'shouting over the gun'],
+  ['bl.across', "He's quiet. Across. One at a time.", 'fast'],
+  ['bl.gunout', 'The gun is in pieces.', 'shouts, relieved'],
+  ['bl.gunnext', "Somebody else is going for it.", 'fast'],
+  ['bl.away', 'Away from the wall. Away from the wall.', 'shouts, his voice breaks'],
+  ['bl.wall', "The wall's gone.", 'stunned, too quiet', { ctx: 'The whole front of the building has just fallen into the yard. Dust and sunlight.' }],
+  ['bl.see', 'We can see you, Magpie.', 'softly. He has never seen the drone from the front before'],
+  ['bl.above.t', "They're above us. And below us.", 'fast, he looks up and down'],
+  ['bl.stairs', 'The stairs are gone. The only way out is the way the wall went.', 'fast, it is decided already'],
+  ['bl.climb', 'Now. Down the rubble. Watch your feet.', 'fast'],
+  ['bl.lamp', "The blue lamp. That's where we're going.", 'low, points it out to the others'],
+  ['bl.eyes', 'When it looks at you, we run.', 'quick, to the pilot. This is the plan'],
+  ['bl.atus', "It's looking at us.", 'pressed flat, tight'],
+  ['bl.atyou', "It's looking at you. Run. Run.", 'shouts to his people'],
+  ['bl.cover', "We're behind the bus.", 'out of breath'],
+  ['bl.cover2', "We're at the wall.", 'out of breath'],
+  ['bl.cover3', 'Behind the shed. One more.', 'out of breath'],
+  ['bl.shot', "It's shooting the cover away.", 'close to panic'],
+  ['bl.back1', "We can't hold this. Back, back.", 'shouting', { ctx: 'They give up ground.' }],
+  ['bl.close', "They're almost through.", 'fast, tight', { ctx: 'The squad is about to lose the position.' }],
+  ['bl.count', 'Everybody down? Say your names.', 'worn out. Dark, narrow room, the echo of a cellar'],
+  ['bl.yes', 'Yes. You should.', 'quiet. Neither hard nor kind'],
+  ['bl.lateby', "We've got four hours, then. If it doesn't get here first.", 'level. He has grown a little older today'],
+]);
+add('hollis', 'Block 9. She has known about the relief for days and has said nothing.', [
+  ['bl.late', "They're two days behind.", 'level. She does not dress it up'],
+  ['bl.since', 'Since before Colver.', 'low, after a pause. It costs her'],
+  ['bl.should', 'I should have told you.', 'quiet, no excuses'],
+]);
+add('joss', 'Block 9. He listens at doors and through walls.', [
+  ['bl.boots', 'Boots on the stairs. Coming up. A lot of them.', 'whispers, exact'],
+  ['bl.quiet', "Shh. There's somebody behind this wall.", 'a breath, cuts everybody off'],
+  ['bl.heavy', 'Something heavy outside. The glass is shaking.', 'whispers, afraid'],
+  ['bl.above', "They're above us. And below us.", 'half aloud, forgets to whisper'],
+]);
+add('duggan', 'Block 9.', [
+  ['bl.cupboard', 'That was a good cupboard.', 'deep, slow, sad about the cupboard'],
+  ['bl.cross', "I'm not crossing that.", 'deep, slow, final', { ctx: 'A machine gun fires down the corridor in front of him.' }],
+]);
+add('rafferty', 'Block 9.', [['bl.debt', 'If you get shot in there I keep the twenty.', 'nervous, talks when he is nervous', { ctx: 'To Pike. He has owed Pike twenty since the card game.' }]]);
+add('pike', 'Block 9.', [['bl.debt2', "It's forty now.", 'sour']]);
+add('kemp', 'Block 9. The last one across the yard. He limps.', [['bl.last', "I'm coming. I'm coming. Don't hold the door.", 'out of breath, grumbling']]);
+add('bram', 'Block 9.', [['bl.eat', 'Have any of you had anything to eat?', 'dry, kind. After everything']]);
+for (const m of ['joss', 'sabine', 'duggan', 'kemp', 'rafferty', 'pike', 'linden', 'vance']) add('tully', 'Block 9. One of his people is dead.', [['bl.gone.' + m, `${SPEAKERS[m].name} is gone.`, 'flat, has no time for it now']]);
+
 // ==== DEFAULT FOR ALL STORIES ====
 add('bram', 'The pilot is out of drones and goes back to a checkpoint.', [['any.empty', "That's all of them. I'll fetch more.", 'unhurried']]);
 
@@ -271,6 +413,7 @@ add('odell', 'How many were hit.', [['down.all', 'More than eight down.', 'level
 const VEH = {
   truck: ["Supply truck's out.", "Truck's burning.", "That truck's going nowhere.", 'Supply truck, stopped.', 'They can cross that load off.'],
   lorry: ["Troop truck's out.", "Troop truck's burning.", 'Troop truck, stopped.', 'They walk from here.', "That truck's finished."],
+  moto: ["The bike's down.", "He's off the bike.", 'Motorcycle, stopped.', "That's the motorcycle."],
   uaz: ["Jeep's out.", "Jeep's burning.", 'Jeep, stopped.', "That's the jeep.", 'The jeep is scrap.'],
   tank: ["Tank's out.", "Tank's burning.", 'Tank, stopped. For good.', "That's the tank.", 'No more from the tank.'],
   ifv: ["Carrier's out.", "Carrier's burning.", 'Carrier, stopped.', "That's the carrier.", "The carrier's done."],
@@ -296,6 +439,7 @@ many('odell', 'The drone was shot down.', 'shot', 'level, a fact', ['Drone down.
 many('odell', 'The drone hit a tree.', 'tree', 'level, dry', ['It found a tree.', 'Tree.', "It's in the branches.", 'That was a tree.', 'Drone down. In the trees.']);
 many('odell', 'The drone crashed.', 'crash', 'level', ['Drone down.', "It's in the ground.", 'Crashed.', 'That one hit the ground.', 'We lost that one.']);
 many('odell', 'The radio link to the drone is gone.', 'link', 'level', ['Link lost.', "We've lost contact with it.", 'Out of range. Link lost.']);
+add('odell', 'The first time in a mission that the drone flies into the zone of a jammer.', [['jam.first', "You're being jammed. It's on your map. Go around, get behind something, or take it out.", 'quick, clear. This must be understood the first time']]);
 many('odell', 'The drone ran out of battery.', 'batt', 'level', ['Battery empty.', "That battery's dead.", 'Out of battery.']);
 many('hollis', 'The pilot gives up this drone and asks for a new one.', 'reset', 'short', ['Understood. New drone.', 'Copy. New drone.', 'Fine. Take another.']);
 many('odell', 'The next drone is already flying. Comes right after "Drone down."', 'next', 'level, moves on', ['Next one is in the air.', 'Next one is on its way in.', 'New drone in the air.', 'Next one is yours.', 'Another one coming up.']);
@@ -461,6 +605,8 @@ add('odell', 'The Front Line.', [
   ['fr.mo.ok.b.mortarpit', "The mortar's destroyed.", D.news],
   ['fr.mo.ok.b.gun', "The field gun's destroyed.", D.news],
   ['fr.tr.ask.a', "Three supply trucks out of the village. They're on the main road. Stop them.", D.news],
+  ['fr.jm.ask.b', "Tall mast behind their trench. That's a jammer. Go around it or get rid of it.", D.news],
+  ['fr.jm.ok', "The air's clear again. You'll have a picture all the way in.", 'level, pleased'],
   ['fr.tr.ok.b', 'No trucks got through. Good.', D.news],
   ['fr.tr.no', 'The trucks got through. Expect another attack soon.', D.news],
 ]);
@@ -468,6 +614,8 @@ add('hollis', 'The Front Line.', [
   ['fr.ar.ask.t.tank', 'Tank, with infantry behind it.', D.cmd, { ctx: 'The Front Line. Where it is going comes right after.' }],
   ['fr.ar.ask.t.ifv', 'Carrier, with infantry behind it.', D.cmd, { ctx: 'The Front Line. Where it is going comes right after.' }],
   ['fr.tr.ask.b', 'Men and ammunition coming south on the main road. Take the trucks.', D.cmd],
+  ['fr.jm.ask.a', "They've moved a jammer up behind their line. Everything near it flies blind. Take it out.", D.cmd],
+  ['fr.jm.no', "The jammer's still on the air. We work around it.", D.cmd],
   ['fr.tr.ok.a', "The trucks are stopped. They'll feel that.", D.cmd],
   ['fr.ca.ask.a', "Our carrier's moving up the road. There's an anti-tank team waiting for it. Get to them first.", D.cmd],
   ['fr.ca.no', "Our carrier's hit. The crew got out.", 'low, relief in the second sentence'],

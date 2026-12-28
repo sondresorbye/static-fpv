@@ -2,6 +2,7 @@
 Static (a working title, see src/title.js): a single-file FPV drone war game (three.js, runs in Chrome on a MacBook Air M4). All text the player sees is English, in American spelling. test/english.py checks it. Never use em dashes anywhere. The war is fictional, no real nations or insignia, no gore, weapon effects are game numbers.
 
 - Build: `node build.mjs` -> dist/<title>.html, now dist/static.html (everything inlined, no external assets, no network). The name comes from TITLE in src/title.js, the only place where the title is written. `OUT=/tmp/x node build.mjs` builds into another folder. `VOICE=/tmp/clips` takes the recorded lines from another folder than voice/.
+- The version on the title page (`Version 0.2.0 · 28 Dec 2026 · 2fae78c`) is made by version.mjs at build time: the number is "version" in package.json and is BUMPED BY HAND AT EACH PUBLISH, date and commit come from git (the commit's own date). "(changed)" means built with uncommitted changes, only the number means built without git. Commit first, then build. `test/menu.py version` checks it.
 - Words: everything that is said on the radio is in src/lines.js (LINES by id, SPEAKERS, pools such as `hit.1`, `hit.2`), and is said by id only: the code never puts sentences together, so that every line can be recorded. What stands on the screen is written where it is used. After a change in lines.js run `node voice/csv.mjs`, which writes voice/lines.csv. voice/README.md has the cast and the tool that makes the recordings.
 - voice.js plays the recorded lines (voice/<id>.mp3, .ogg or .wav, packed into the page by build.mjs) through a field radio effect. The setting "Radio voices" is On (only text and the click of the key where a recording is missing), Computer voice when not recorded (the browser's own English voice), or Off. How rough the radio is: RADIO in voice.js. Test: voice.py, with clips it makes itself.
 - Some names inside the code and in saved games are still Norwegian and must stay, or saved games break: mission ids (`tur` is Last Light, `daggry` is Daybreak), the ids of the parts of a story, the localStorage keys `frontlinje.*`. The list, with reasons, is ALLOW in test/english.py.
@@ -95,6 +96,16 @@ const R = S.gaps([{ id: 'door', x, y, z, yaw, w: 3.2, h: 3 }], {   // in a story
 - `gapfilm.py [km/h] [metres to the side]` films a miss to /tmp/gap/down.mp4.
 - Example to copy: test/gaprange.js. Test: `gap.py [table rules turn race pics down]`, RUNS=n for more flights.
 - Ruin Run is `Race` in the same file: the clock runs from gate 1 to gate 1, a missed gate does not count until he has gone back through it, a crash starts a new run. Splits are saved under `course`, the best lap still in `career.r.lap`.
+
+## Jammers
+A jammer is a bubble round a vehicle (signal.js has the rules, jam.js the picture, the sound, the maps and the radio). All of it is told as shares of the edge, 220 m in the open: snow from the edge, hard from 0.6, no picture inside 0.16, no controls inside 0.095. So a drone that is lined up early still arrives. High up you get all of it. At 4 m over the ground the bubble is a third smaller, and hills, houses and woods take more. The parts change the edge (`jamEdge`): Anti-jam 154 m, Long range 263 m.
+- Place one: `const v = U.vehicle('jammer', x, z, yaw, { reach: 130, path, speed })`. `reach` is the edge in metres, leave it out for 220. Nothing else is needed.
+- Tell the player: `v.known = true` puts the zone on the small map. Without it the map learns it after one second inside. On the briefing map: `map: { jams: [{ x, z, reach, label }] }`. Say in the brief that it is there and what to do about it.
+- Find a fair place: `jamSpot(W, R, [x0, x1, z0, z1], avoid, reach, far)`, avoid = [[x, z], ...] of the guns. `jamWays(W, v, avoid)` counts the low ways in, of twelve, that keep 110 m from all of them (that is where soldiers notice a drone that low). Want three or more. If only the main target lies inside the bubble there must be another way to win than through it.
+- New drones start outside every live bubble (`G.jams.room`, launch.js). Do not put one closer than 300 m to a base.
+- Used in The Front Line (`go_jammer`, frontplan.js, 170 m), The Convoy (last in the column) and Free Flight (practice). Never in Last Light.
+- Reduced motion: no torn lines and no freezes, only snow.
+- test/jam.py [size] [fly N] [parts N] [front N] [convoy N] [look]: size of the bubble, scripted pilots, builds, the real missions, pictures in /tmp/jam. The pilots see what the player sees: noise in the snow, nothing in the dark.
 
 ## How it looks: Static
 - docs/static.md has the rules, the colours and what every page is meant to be. src/brand.css is the only style sheet and build.mjs puts it in the page. src/brand.js is generated (brand/tool), never edited. Headings go through `setHead()` or `dress()`, not `textContent`.

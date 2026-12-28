@@ -96,24 +96,43 @@ const TYPES = {
     },
   },
   jammer: {
-    hp: 24,
+    hp: 12, // thin boxes, cables and a mast: close is enough
     name: 'Jammer',
-    size: [2.7, 3.3, 7.6],
+    size: [2.7, 3.3, 11.2],
     pts: 400,
     make(h, t) {
       const c = '#565c42';
+      h.at(0, 0, 1.7); // the trailer behind it is half of its length
       wheels(h, [-1.05, 1.05], [2.4, -1.2, -2.5], 0.56, 0.4);
       h.box(0, 0.95, 0, 1.1, 0.3, 7.2, '#2a2a26')
         .box(0, 1.75, 2.45, 2.35, 1.5, 1.7, c, 0.92, 0.86)
         .box(0, 2.05, 3.28, 2.0, 0.6, 0.1, '#15191b')
         .box(0, 2.2, -1.3, 2.6, 2.1, 4.7, '#4f553d')
-        .box(1.32, 2.2, -1.3, 0.05, 1.4, 1.2, '#393e2d');
-      t.cyl(0, 2.4, 0, 0.11, 4.8, '#74746a', 8).box(0, 4.9, 0, 2.7, 0.12, 0.12, '#74746a');
-      for (const x of [-1.3, -0.45, 0.45, 1.3]) t.cyl(x, 5.5, 0, 0.09, 1.3, '#c9c8bc', 6);
-      t.box(0, 4.1, 0.25, 0.9, 0.9, 0.14, '#b9b8ac').box(0.0, 3.0, -0.25, 0.7, 0.7, 0.12, '#b9b8ac');
+        .box(1.32, 2.2, -1.3, 0.05, 1.4, 1.2, '#393e2d')
+        .box(0, 3.36, 0.55, 1.5, 0.22, 0.7, '#3b4030')
+        .box(0, 3.3, -3.0, 2.2, 0.1, 1.1, '#3b4030');
+      // the generator on its own trailer, with the exhaust that smokes, and the cable to it
+      wheels(h, [-0.85, 0.85], [-6.1], 0.42, 0.26);
+      h.box(0, 0.62, -5.0, 0.12, 0.1, 2.6, '#2a2a26')
+        .box(0, 1.25, -6.1, 1.6, 1.15, 2.1, '#5f5f49', 0.96, 0.96)
+        .box(0.81, 1.25, -6.1, 0.04, 0.75, 1.4, '#23241f')
+        .box(-0.81, 1.25, -6.1, 0.04, 0.75, 1.4, '#23241f')
+        .cyl(0.5, 2.05, -6.7, 0.07, 0.6, '#1f1e1b', 6)
+        .cyl(-0.45, 1.5, -4.4, 0.05, 1.9, '#17181a', 5, 'z');
+      // legs that hold it steady, and the mast: tall, pale and full of antennas, so that it is known from far away
+      for (const s of [-1, 1]) for (const z of [0.7, -3.4]) h.box(s * 1.65, 0.75, z, 0.75, 0.12, 0.16, '#3a3f2e').box(s * 1.95, 0.4, z, 0.12, 0.8, 0.12, '#3a3f2e').box(s * 1.95, 0.04, z, 0.5, 0.08, 0.5, '#2a2a26');
+      const P = '#8b8b80',
+        W = '#d2d1c4';
+      t.cyl(0, 1.7, 0, 0.17, 3.4, P, 8).cyl(0, 4.5, 0, 0.11, 2.6, W, 8).cyl(0, 6.6, 0, 0.07, 2.0, P, 8);
+      for (const [y, l] of [[5.7, 3.8], [4.3, 3.0]]) {
+        t.box(0, y, 0, l, 0.13, 0.13, P);
+        for (const x of [-0.5, -0.17, 0.17, 0.5]) t.cyl(x * l, y + 0.75, 0, 0.075, 1.5, W, 6);
+      }
+      for (const [a, x, z] of [[0, 0, 0.36], [Math.PI, 0, -0.36], [Math.PI / 2, 0.36, 0], [-Math.PI / 2, -0.36, 0]]) t.at(x, 3.3, z, a).box(0, 0, 0, 0.62, 1.2, 0.12, W).box(0, 0, 0.07, 0.5, 1.05, 0.03, '#9a998c');
+      t.at(0, 0, 0);
     },
     ty: 3.2,
-    tz: -2.3,
+    tz: -0.6,
   },
   gun: {
     hp: 34,
@@ -180,6 +199,7 @@ export class Vehicle {
     this.want = o.speed || 0;
     this.path = o.path || null;
     this.pi = 0;
+    this.reach = o.reach || 0; // a jammer: metres to the edge of its bubble, 0 is the usual (signal.js)
     this.alive = true;
     this.tag = o.tag;
     this.o = new T.Group();
@@ -241,6 +261,7 @@ export class Vehicle {
       if (!p) {
         this.arrived = true;
         this.want = 0;
+        this.v = Math.max(0, this.v - 5 * dt);
       } else {
         const dx = p[0] - this.x,
           dz = p[1] - this.z,
@@ -257,7 +278,11 @@ export class Vehicle {
               f = fx * Math.sin(this.yaw) + fz * Math.cos(this.yaw),
               s = fx * Math.cos(this.yaw) - fz * Math.sin(this.yaw);
             if (f > 0 && f < 14 && Math.abs(s) < 3) {
-              if (u.alive) want = Math.min(want, u.v * 0.8);
+              const e = this.path[this.path.length - 1],
+                t = u.arrived && u.path && u.path[u.path.length - 1];
+              // parked where this one is going: the end of the queue is also there. Parked on the way to somewhere else: go round, like a wreck
+              if (u.alive && t && Math.hypot(t[0] - e[0], t[1] - e[1]) < 5) this.pi = this.path.length;
+              else if (u.alive && !t) want = Math.min(want, u.v * 0.8);
               else {
                 this.yaw += (s > 0 ? -1 : 1) * 0.7 * dt;
                 want = Math.min(want, 4.5);
@@ -291,7 +316,17 @@ export class Vehicle {
         );
       }
     }
-    if (this.type === 'jammer' && this.tur) this.tur.rotation.y += dt * 0.4;
+    if (this.type === 'jammer') {
+      // the mast is halfway down while it drives, and the generator smokes
+      this.tur.rotation.y += dt * 0.4;
+      this.tur.position.y += clamp(this.d.ty - (this.v > 0.3 ? 1.6 : 0) - this.tur.position.y, -dt * 0.8, dt * 0.8);
+      if ((this.puff = (this.puff || 0) - dt) < 0) {
+        this.puff = 0.22;
+        const c = Math.cos(this.yaw),
+          s = Math.sin(this.yaw);
+        this.U.fx.emit(this.x + 0.5 * c - 5 * s, this.y + 2.5, this.z - 0.5 * s - 5 * c, rr(-0.2, 0.2), rr(1.4, 2), rr(-0.2, 0.2), 0.3, 2.1, 2.8, [0.1, 0.095, 0.09], [0.2, 0.2, 0.2], 0.42, { drag: 0.6, wind: 0.7 });
+      }
+    }
     if (this.crew && !this.crew.alive) return void ((this.alive = false), (this.quiet = this.crew.by !== 'drone')); // nobody left at the gun. quiet: not the player's doing
     if (this.d.gun && drone && drone.active && !this.own) {
       const dx = drone.p[0] - this.x,

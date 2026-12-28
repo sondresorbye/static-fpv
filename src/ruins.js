@@ -3041,3 +3041,5 @@ function course(W) {
   W.ruinGates.visible = false;
   W.scene.add(W.ruinGates);
 }
+// for the houses that are built for one mission (story/block9house.js)
+export { Bld, K as PAT };
