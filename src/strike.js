@@ -97,6 +97,7 @@ export class Strike {
   }
   // The drone is gone. Called once from lose(), after the points are given.
   judge(r, L, direct, hp) {
+    if (L.why === 'fail') return (this.V = null); // his own blast lost the mission, and MISSION FAILED has the picture
     const G = this.G,
       V = this.weigh(L.boom ? r : {}, L, direct, hp);
     // a drone without a link falls and breaks, but it was the link that took it
