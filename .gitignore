@@ -2,3 +2,14 @@ node_modules
 dist
 build_dev.mjs
 __pycache__
+
+node_modules
+dist
+.env
+*.env
+voice/tool/raw
+voice/tool/takes
+voice/tool/auditions
+voice/tool/log
+__pycache__
+.DS_Store

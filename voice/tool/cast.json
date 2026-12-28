@@ -1,0 +1,102 @@
+{
+  "about": "Who speaks with which voice. set: which column of voice ids is used. Change a voice, a setting or a tag and only those lines are made again.",
+  "set": "infinity",
+  "model": "eleven_v4",
+  "language": "en",
+  "settings": { "stability": 0.45, "similarity_boost": 0.8 },
+  "output_format": "mp3_44100_128",
+  "clip": { "lufs": -18, "rate": 22050, "kbps": 32 },
+  "group": { "under": 45, "lines": 8, "chars": 320 },
+  "speakers": {
+    "Odell": {
+      "who": "woman, 52, surveyor. Lower register, dry, unhurried, British",
+      "infinity": { "id": "22N9cF8z0o7y23njdyaY", "name": "Florence" },
+      "default": { "id": "pFZP5JQG7iQjIQuC4Bku", "name": "Lily" },
+      "settings": { "stability": 0.6 }
+    },
+    "Hollis": {
+      "who": "woman, 47, command. Clipped, colder and flatter than Odell, American",
+      "infinity": { "id": "WQP7cQUF5aAS6Axh5yaa", "name": "Elara" },
+      "default": { "id": "XrExE9yKIg1WjnnlVkGX", "name": "Matilda" },
+      "settings": { "stability": 0.65 }
+    },
+    "Sabine": {
+      "who": "woman, about 30, medic. Lighter, faster, American",
+      "infinity": { "id": "g7LVvkPWALzPxOQbF6OE", "name": "Jade" },
+      "default": { "id": "cgSgspJ2msm6clMCkdW9", "name": "Jessica" }
+    },
+    "Tully": {
+      "who": "man, 24, squad leader. Young, clear, talks too fast",
+      "infinity": { "id": "ktkP7Nsj67dw2zcplQYt", "name": "Lawrence" },
+      "default": { "id": "TX3LPaxmHKxFdv7VOQHJ", "name": "Liam" },
+      "settings": { "stability": 0.35 }
+    },
+    "Bram": {
+      "who": "man, 58, mechanic, drove a snow plow. Old, dry, gravel",
+      "infinity": { "id": "FrS6cKLB1wg4WYgPa9GW", "name": "Wyatt" },
+      "default": { "id": "pqHfZKP75CvOlQylNhV4", "name": "Bill" }
+    },
+    "Joss": {
+      "who": "man, 19, listener. Thin, whispers",
+      "infinity": { "id": "10NkTYmU7tSz3Kkl3Lex", "name": "Kaelen" },
+      "default": { "id": "SOYHLrjzK2X1ezoPC6cr", "name": "Harry" },
+      "settings": { "stability": 0.35 }
+    },
+    "Duggan": {
+      "who": "man, machine gunner, the deepest voice",
+      "infinity": { "id": "8dEUmyPMdDdK91vboYih", "name": "Sawyer" },
+      "default": { "id": "nPczCjzI2devNBz1zQrb", "name": "Brian" }
+    },
+    "Kemp": {
+      "who": "one word in the roll call, neutral and weak",
+      "infinity": { "id": "dvbL7qkNGZY1IqPGZAjM", "name": "Elowen" },
+      "default": { "id": "SAz9YHcvj6GT2YYXdXww", "name": "River" }
+    },
+    "Rafferty": {
+      "who": "young man, talks when he is nervous",
+      "infinity": { "id": "7QN34D2r3hCNwbOYIeK0", "name": "Warren" },
+      "default": { "id": "bIHbv24MWmeRgasZH58o", "name": "Will" }
+    },
+    "Pike": {
+      "who": "man, sour, British baritone",
+      "infinity": { "id": "6WwXjDDEMyNmFG95zycZ", "name": "Eldrin" },
+      "default": { "id": "JBFqnCBsd6RMkjVDRZzb", "name": "George" }
+    },
+    "Linden": {
+      "who": "man, marksman, low and unmoved",
+      "infinity": { "id": "fnYMz3F5gMEDGMWcH1ex", "name": "Finley" },
+      "default": { "id": "onwK4e9ZLuTAKqWW03F9", "name": "Daniel" }
+    },
+    "Vance": {
+      "who": "man, radio operator, quick",
+      "infinity": { "id": "l7kNoIfnJKPg7779LI2t", "name": "Eddie" },
+      "default": { "id": "cjVigY5qzO86Huf0OWal", "name": "Eric" }
+    },
+    "West": {
+      "who": "man on the west side of the front, Australian",
+      "infinity": { "id": "jSuBIjxMKhqIfb0wCK1F", "name": "Baxter" },
+      "default": { "id": "IKne3meq5aSn9XLyUdCD", "name": "Charlie" },
+      "tag": "shouting over noise"
+    },
+    "Center": {
+      "who": "man in the center, relaxed American",
+      "infinity": { "id": "AaOhDHYJ1XLZk74lXhdE", "name": "Caleb" },
+      "default": { "id": "iP95p4xoKVk53GoZ742B", "name": "Chris" },
+      "tag": "shouting over noise"
+    },
+    "East": {
+      "who": "man on the east side, husky",
+      "infinity": { "id": "fs2OqxduwXgp9foh2xjK", "name": "Callum" },
+      "default": { "id": "N2lVS1w4EtoT3dr4eOWO", "name": "Callum" },
+      "tag": "shouting over noise"
+    },
+    "Carrier": {
+      "who": "man driving an armored carrier, loud, warm",
+      "infinity": { "id": "gOupLcAkjEnguROwi4oS", "name": "Darian" },
+      "default": { "id": "CwhRBWXzGAHq8TQ4Fs17", "name": "Roger" },
+      "tag": "shouting over noise"
+    }
+  },
+  "lines": {},
+  "say": {}
+}
