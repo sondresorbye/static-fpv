@@ -20,6 +20,7 @@ export class Post {
       osdA: { value: 1 },
       dark: { value: 0 },
       an: { value: 1 },
+      sat: { value: 0.76 },
     };
     this.s = new T.Scene();
     this.c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -29,11 +30,11 @@ export class Post {
       depthWrite: false,
       vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `
-precision highp float; varying vec2 u; uniform sampler2D t,osd; uniform float time,q,th,expo,hit,osdA,dark,an; uniform int mode; uniform vec2 dim,res;
+precision highp float; varying vec2 u; uniform sampler2D t,osd; uniform float time,q,th,expo,hit,osdA,dark,an,sat; uniform int mode; uniform vec2 dim,res;
 float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
 float vn(float x,float s){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(vec2(i,s)),h(vec2(i+1.,s)),f); }
 vec2 lens(vec2 v){ vec2 p=v*2.-1.; if(th<.05) return v; p*=dim; float r=length(p); float s= r<1e-4 ? 1. : tan(min(r*th,1.5))/tan(th)/r; return p*s/dim*.5+.5; }
-vec3 tone(vec3 c){ c*=expo; c=mix(vec3(dot(c,vec3(.25,.65,.1))),c,.76); c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
+vec3 tone(vec3 c){ c*=expo; c=max(mix(vec3(dot(c,vec3(.25,.65,.1))),c,sat),0.); c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 vec3 smp(vec2 v){ return tone(max(texture2D(t,lens(v)).rgb,0.)); }
 const mat3 Y=mat3(.299,-.147,.615,.587,-.289,-.515,.114,.436,-.1), Z=mat3(1.,1.,1.,0.,-.395,2.032,1.14,-.581,0.);
 void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
@@ -43,16 +44,16 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   float ln=floor(v.y*262.), odd=mod(ln+fr,2.); float tear=step(.985-b*b*.45,h(vec2(ln*.13+fr,fr)))*(h(vec2(fr,ln))-.5);
   float wob=(vn(v.y*9.+time*3.,fr*.1)-.5)*b*b*.05+(h(vec2(ln,fr))-.5)*(.0012+.0016*an+b*b*.03)+(odd-.5)*.0009*an+tear*b*b*.35+gl*an*step(.86,vn(v.y*14.,fr))*.018;
   float roll=q<.16?fract(time*.35)*smoothstep(.16,.05,q):0.; v=vec2(v.x+wob+hit*(h(vec2(ln,fr*3.))-.5)*.12,fract(v.y+roll));
-  v.y=mix(v.y,(floor(v.y*262.)+.5)/262.,min(1.,an*.7)); float px=mix(1./640.,1./330.,clamp(an*.55,0.,1.)), py=.0016*an;
+  v.y=mix(v.y,(floor(v.y*262.)+.5)/262.,min(1.,an*.7)); float px=mix(1./640.,1./330.,clamp(an*.55,0.,1.)), py=.0016*an; { vec2 e=(u*2.-1.)*dim; float r2=dot(e,e); px*=1.+an*1.5*r2*r2; py*=1.+an*2.*r2*r2; } // cheap lens: soft towards the edge
   vec3 a0=smp(v),a1=smp(v+vec2(-px,py)),a2=smp(v+vec2(px,-py)),a3=smp(v+vec2(px*3.2,0.)),a4=smp(v-vec2(px*3.2,0.)),a5=smp(v-vec2(px*7.,0.)),a6=smp(v+vec2(0.,.012)),a7=smp(v-vec2(0.,.012));
-  float yy=dot(vec3((Y*a0).x,(Y*a1).x,(Y*a2).x),vec3(.4,.3,.3)), wide=((Y*a3).x+(Y*a4).x)*.5; yy+=(yy-wide)*(.38+.3*an);
-  vec2 ch=((Y*a1).yz+(Y*a3).yz+(Y*a4).yz*1.4+(Y*a5).yz*1.2)/4.6; ch*=mix(.86,.66,min(1.,an))*(1.-b*b*.9);
-  vec2 cg=vec2(u.x*46.,u.y*62.)+fr*vec2(7.3,3.1); ch+=(vec2(vn(cg.x,floor(cg.y)),vn(cg.x+40.,floor(cg.y)+9.))-.5)*(.045*an+b*.1); ch+=(vec2(h(vec2(ln,fr)),h(vec2(ln+9.,fr)))-.5)*b*.12;
+  float yy=dot(vec3((Y*a0).x,(Y*a1).x,(Y*a2).x),vec3(.4,.3,.3)), wide=((Y*a3).x+(Y*a4).x)*.5; yy+=(yy-wide)*(.34+.12*an);
+  vec2 ch=((Y*a1).yz+(Y*a3).yz+(Y*a4).yz*1.4+(Y*a5).yz*1.2)/4.6; ch*=mix(.95,.9,min(1.,an))*(1.-b*b*.9);
+  vec2 cg=vec2(u.x*46.,u.y*62.)+fr*vec2(7.3,3.1); ch+=(vec2(vn(cg.x,floor(cg.y)),vn(cg.x+40.,floor(cg.y)+9.))-.5)*(.026*an+b*.1); ch+=(vec2(h(vec2(ln,fr)),h(vec2(ln+9.,fr)))-.5)*b*.12;
   float hot=smoothstep(.72,1.,max(max(wide,(Y*a6).x),(Y*a7).x)); yy+=hot*.07*an; // highlights bleed
   c=Z*vec3(yy,ch); c=mix(c,smoothstep(-.08,1.05,c),.3*min(1.,an)); c=(c-.5)*(1.05+.07*an)+.52; c+=vec3(-.008,.008,.012)*an*(1.-yy)+vec3(.012,.006,-.01)*an*yy;
   c*=1.+an*(.03*sin(u.y*5.+time*2.1)+.025*(h(vec2(fr,1.))-.5)); // hum bar and flicker
   vec2 g=floor(vec2(u.x*(560.-150.*min(1.,an)),u.y*262.)); float n=h(g+fr*vec2(17.,31.)), n2=h(floor(g*vec2(.4,1.))+fr*vec2(5.,13.)); float grain=(n+n2-1.);
-  c+=grain*an*(.085+.075*(1.-smoothstep(.0,.55,yy)));
+  c+=grain*an*(.045+.05*(1.-smoothstep(.0,.55,yy)));
   float st=h(vec2(floor(u.x*70.+h(vec2(ln,fr))*70.),ln+fr*7.)); c=mix(c,vec3(n),clamp((.02+b*b*.95)*.62,0.,.9)); c+=smoothstep(1.-b*b*.12-.0005*an,1.,st)*(b*.8+.12*an);
   c*=1.-(.045+.035*an)*(.5-.5*sin(u.y*262.*6.2832));
   vec4 o=texture2D(osd,vec2(u.x+wob*.6,fract(u.y+roll))); c=mix(c,o.rgb*(.96+grain*.12*an),o.a*osdA); // the overlay goes through the same transmitter
@@ -162,22 +163,43 @@ export class Osd {
     g.fillStyle = '#fff';
     g.fill();
     g.restore();
-    g.strokeStyle = 'rgba(0,0,0,.8)';
+    // nine points follow the horizon
+    g.save();
+    g.beginPath();
+    g.rect(W * 0.16, H * 0.2, W * 0.68, H * 0.56);
+    g.clip();
+    g.translate(W / 2, H / 2);
+    g.rotate(-o.hz.roll);
+    const hy = o.hz.off * Math.hypot(W, H) * 0.5;
+    for (let i = -4; i <= 4; i++) {
+      g.beginPath();
+      g.arc(i * 19, hy, 2.6, 0, 7);
+      g.lineWidth = 3;
+      g.strokeStyle = 'rgba(20,24,16,.85)';
+      g.stroke();
+      g.fillStyle = '#e9e4cf';
+      g.fill();
+    }
+    g.restore();
+    // aiming cross: four short strokes and a dot
     for (const [w, s] of [
-      [4, 'rgba(0,0,0,.7)'],
-      [2, '#fff'],
+      [5.5, 'rgba(255,255,255,.55)'],
+      [3.4, '#10180c'],
     ]) {
       g.lineWidth = w;
       g.strokeStyle = s;
+      g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(W / 2 - 14, H / 2);
-      g.lineTo(W / 2 - 5, H / 2);
-      g.moveTo(W / 2 + 5, H / 2);
-      g.lineTo(W / 2 + 14, H / 2);
-      g.moveTo(W / 2, H / 2 - 9);
-      g.lineTo(W / 2, H / 2 - 4);
+      for (const x of [-1, 1])
+        for (const y of [-1, 1]) {
+          g.moveTo(W / 2 + x * 6, H / 2 + y * 4.5);
+          g.lineTo(W / 2 + x * 13, H / 2 + y * 9.5);
+        }
+      g.moveTo(W / 2, H / 2);
+      g.lineTo(W / 2 + 0.1, H / 2);
       g.stroke();
     }
+    g.lineCap = 'butt';
     if (o.scan > 0)
       for (const [w, s] of [
         [6, 'rgba(0,0,0,.6)'],

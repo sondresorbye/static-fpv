@@ -23,7 +23,7 @@ const DEF = {
   quality: 'med',
   video: 0,
   mode: 'auto',
-  weather: 'gray',
+  weather: 'summer',
   vol: 60,
   fov: 140,
   tiltfive: 28,
@@ -31,11 +31,13 @@ const DEF = {
   danger: 1,
   nav: 1,
   noise: 1,
+  season: 'summer',
   thrMid: 12, // percent, gentle around hover without taking anything from full throttle
   thrExpo: 25,
   rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
 };
 const set = Object.assign({}, DEF, store.get('set') || {});
+if (set.look !== 4) Object.assign(set, { look: 4, weather: 'summer', season: 'summer' }); // the summer look replaced the grey one
 const saveSet = () => store.set('set', set);
 const RK = ['r', 'p', 'y', 't']; // sticks glide between frames
 const cfg = (f) => (f === 'strike' ? 'five' : f); // both 5" drones share rates and camera angle
@@ -43,6 +45,13 @@ const AIM = { 0: 0, 0.5: 0.06, 1: 1, 2: 2.8 }; // the setting for enemy accuracy
 const FATAL = [0, 0.3, 0.6, 1], // the first hit only damages, the fourth always brings the drone down
   FATALHI = [0.25, 0.5, 0.8, 1]; // same, on the highest setting
 const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Where the horizon sits in the picture: offset as a share of the half diagonal, and the roll angle.
+const horizon = (cam, diag) => {
+  const e = cam.matrixWorld.elements,
+    f = -e[9],
+    l = Math.hypot(e[1], e[5]) || 1;
+  return { off: Math.asin(clamp(f, -1, 1)) / diag, roll: Math.atan2(e[1], e[5]), l };
+};
 const V = (x, y, z) => new T.Vector3(x, y, z),
   UP = V(0, 1, 0);
 
@@ -66,7 +75,7 @@ class Game {
     r.shadowMap.type = T.PCFShadowMap;
     r.autoClear = false;
     r.toneMapping = T.NoToneMapping;
-    const q = (this.ql = QUAL[set.quality] || QUAL.med);
+    const q = (this.ql = { ...(QUAL[set.quality] || QUAL.med), season: set.season });
     this.scene = new T.Scene();
     this.cam = new T.PerspectiveCamera(90, 1.6, 0.04, 6000);
     this.scene.add(this.cam);
@@ -752,6 +761,7 @@ class Game {
       L = this.lost;
     u.time.value = (u.time.value + dt) % 1000;
     u.expo.value = this.world.exposure;
+    u.sat.value = this.world.sat;
     u.hit.value = this.vidHit || 0;
     p.size(innerWidth, innerHeight);
     if (!fly) {
@@ -818,6 +828,7 @@ class Game {
         }
       }
       const mm = this.t | 0;
+      this.cam.updateMatrixWorld();
       this.osd.draw(dt, {
         q,
         link: this.link,
@@ -830,6 +841,7 @@ class Game {
         thr: this.thr || 0,
         warn: W,
         scan: this.scanT || 0,
+        hz: horizon(this.cam, diag),
       });
     }
     p.render(this.scene, this.cam, diag, curve);
@@ -1083,7 +1095,7 @@ const ui = {
         saveSet();
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
-        if (k === 'quality') $('#s-reload').hidden = false;
+        if (k === 'quality' || k === 'season') $('#s-reload').hidden = false;
       };
     });
     this.rates();

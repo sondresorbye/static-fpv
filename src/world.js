@@ -86,6 +86,7 @@ export class World {
   constructor(scene, q) {
     this.scene = scene;
     this.q = q;
+    this.summer = q.season !== 'autumn';
     this.R = rng(4242);
     this.feat = new Hash();
     this.solids = new Hash();
@@ -193,13 +194,17 @@ export class World {
       R = this.R,
       k = N / S,
       X = (x) => (x + HALF) * k;
-    g.fillStyle = '#6b6440';
+    const sm = this.summer,
+      C = (a, b) => (sm ? a : b); // summer colour, autumn colour
+    g.fillStyle = C('#5d8a4c', '#6b6440');
     g.fillRect(0, 0, N, N);
     const n = 7,
       P = [];
     for (let j = 0; j <= n; j++)
       for (let i = 0; i <= n; i++) P.push([(i / n - 0.5) * S * 1.06 + (R() - 0.5) * 110, (j / n - 0.5) * S * 1.06 + (R() - 0.5) * 110]);
-    const cols = ['#7d6f45', '#443829', '#5b5f38', '#6a5a38', '#71693f', '#8b7b4d', '#4d4030', '#565a36'];
+    const cols = sm
+      ? ['#4a8f4c', '#b48f7c', '#559b50', '#b5a077', '#478848', '#ad8a76', '#6c9e58', '#4f954e']
+      : ['#7d6f45', '#443829', '#5b5f38', '#6a5a38', '#71693f', '#8b7b4d', '#4d4030', '#565a36'];
     this.belts = [];
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
@@ -219,13 +224,22 @@ export class World {
         g.rotate(an);
         g.lineWidth = 1.4;
         for (let l = -330; l < 330; l += 3.4) {
-          g.strokeStyle = R() > 0.5 ? 'rgba(25,18,8,.20)' : 'rgba(205,185,130,.10)';
+          g.strokeStyle = R() > 0.5 ? C('rgba(16,44,20,.07)', 'rgba(25,18,8,.20)') : C('rgba(225,235,180,.05)', 'rgba(205,185,130,.10)');
           g.beginPath();
           g.moveTo(-330, l);
           g.lineTo(330, l);
           g.stroke();
         }
         g.restore();
+        if (sm) {
+          // a rim of dry grass between the fields
+          g.strokeStyle = '#b5a683';
+          g.lineWidth = 5 * k;
+          g.beginPath();
+          q.forEach((p, a) => (a ? g.lineTo(X(p[0]), X(p[1])) : g.moveTo(X(p[0]), X(p[1]))));
+          g.closePath();
+          g.stroke();
+        }
         if (i && R() < 0.72) this.belts.push([q[0], q[3]]);
         if (j && R() < 0.72) this.belts.push([q[0], q[1]]);
       }
@@ -237,7 +251,7 @@ export class World {
       pts.forEach((p, i) => (i ? g.lineTo(X(p[0]), X(p[1])) : g.moveTo(X(p[0]), X(p[1]))));
       g.stroke();
     };
-    for (const b of this.belts) st(b, 13, '#5b5534');
+    for (const b of this.belts) st(b, 13, C('#4f7a40', '#5b5534'));
     const blob = (x, z, r, col, a) => {
       const q = g.createRadialGradient(X(x), X(z), 0, X(x), X(z), r * k);
       q.addColorStop(0, col + a + ')');
@@ -249,22 +263,22 @@ export class World {
       for (let i = 0; i < 26; i++) {
         const a = R() * 6.28,
           d = Math.sqrt(R()) * w.r;
-        blob(w.x + Math.cos(a) * d, w.z + Math.sin(a) * d, 70, 'rgba(58,48,30,', 0.55);
+        blob(w.x + Math.cos(a) * d, w.z + Math.sin(a) * d, 70, C('rgba(62,92,52,', 'rgba(58,48,30,'), 0.55);
       }
-    for (let i = 0; i < 260; i++) blob((R() - 0.5) * 1350, 190 + (R() + R() - 1) * 330, 22 + R() * 45, 'rgba(70,56,38,', 0.42);
-    for (let i = 0; i < 300; i++) blob((R() - 0.5) * S, (R() - 0.5) * S, 14 + R() * 40, R() > 0.5 ? 'rgba(98,96,58,' : 'rgba(62,54,34,', 0.3);
-    blob(0, -350, 230, 'rgba(92,82,62,', 0.7);
-    for (const s of FLAT) if (s.r < 120) blob(s.x, s.z, s.r * 1.1, 'rgba(96,84,60,', 0.75);
+    for (let i = 0; i < 260; i++) blob((R() - 0.5) * 1350, 190 + (R() + R() - 1) * 330, 22 + R() * 45, C('rgba(140,114,92,', 'rgba(70,56,38,'), C(0.3, 0.42));
+    for (let i = 0; i < 300; i++) blob((R() - 0.5) * S, (R() - 0.5) * S, 14 + R() * 40, R() > 0.5 ? C('rgba(136,168,104,', 'rgba(98,96,58,') : C('rgba(56,104,60,', 'rgba(62,54,34,'), 0.3);
+    blob(0, -350, 230, C('rgba(118,134,96,', 'rgba(92,82,62,'), 0.7);
+    for (const s of FLAT) if (s.r < 120) blob(s.x, s.z, s.r * 1.1, C('rgba(150,136,112,', 'rgba(96,84,60,'), 0.75);
     const main = [],
       cross = [];
     for (let z = -HALF; z <= HALF; z += 12) main.push([roadX(z), z]);
     for (let x = -HALF; x <= HALF; x += 12) cross.push([x, crossZ(x)]);
-    st(main, 12, '#6f6348');
-    st(main, 7, '#57554f');
-    st(cross, 9, '#6d5f43');
-    st(cross, 5.5, '#7b6c4e');
+    st(main, 12, C('#a8967e', '#6f6348'));
+    st(main, 7, C('#7d7b76', '#57554f'));
+    st(cross, 9, C('#a8937a', '#6d5f43'));
+    st(cross, 5.5, C('#bba48a', '#7b6c4e'));
     const spur = (a, b) => {
-      st([a, b], 6, '#75674a');
+      st([a, b], 6, C('#b8a188', '#75674a'));
     };
     spur([BASE.x, BASE.z], [roadX(850), 850]);
     spur([roadX(700), 700], [-230, 700]);
@@ -322,7 +336,7 @@ export class World {
         .replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D uN;')
         .replace(
           '#include <map_fragment>',
-          `#include <map_fragment>\n float d1=texture2D(uN,vW.xz*.021).r, d2=texture2D(uN,vW.xz*.19).r, d3=texture2D(uN,vW.xz*1.3).g; diffuseColor.rgb*=(.45+.5*d1+.45*d2+.4*d3)*.93; diffuseColor.rgb=mix(diffuseColor.rgb, diffuseColor.rgb*vec3(1.12,1.02,.82), smoothstep(.45,.7,d1)*.5);`,
+          `#include <map_fragment>\n float d1=texture2D(uN,vW.xz*.021).r, d2=texture2D(uN,vW.xz*.19).r, d3=texture2D(uN,vW.xz*1.3).g; diffuseColor.rgb*=(.45+.5*d1+.45*d2+.4*d3)*.93; diffuseColor.rgb=mix(diffuseColor.rgb, diffuseColor.rgb*vec3(1.12,1.02,.82), smoothstep(.45,.7,d1)*.5); ${this.summer ? 'float d4=texture2D(uN,vW.xz*vec2(.173,.047)).r*.5+texture2D(uN,mat2(.8,-.6,.6,.8)*vW.xz*vec2(.081,.031)+.4).r*.5, d5=texture2D(uN,vW.xz*.0057+.3).r; diffuseColor.rgb*=.84+.32*smoothstep(.34,.66,d4)+.1*d3; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.35,1.08,.72),smoothstep(.5,.75,d5)*.75); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.12,.8),smoothstep(.66,.8,texture2D(uN,vW.xz*.043+.6).r)*.6);' : ''}`,
         )
         .replace(
           '#include <normal_fragment_begin>',
@@ -449,7 +463,7 @@ export class World {
       p.setY(i, base(clamp(x, -5000, 5000), z) + (o < HALF + 40 ? -9 : 0) + Math.max(0, o - 1700) * 0.022 * fbm(x * 0.0013, z * 0.0013, 2));
     }
     g.computeVertexNormals();
-    const far = new T.Mesh(g, new T.MeshLambertMaterial({ color: 0x5f5a3b }));
+    const far = new T.Mesh(g, new T.MeshLambertMaterial({ color: this.summer ? 0x5b8f58 : 0x5f5a3b }));
     grp.add(far);
     this.scene.add(grp);
   }
@@ -469,8 +483,9 @@ export class World {
         const w = Math.pow((y - 40) / 415, 0.8) * 165 * (0.75 + R() * 0.45);
         for (let i = 0; i < 26; i++) {
           const x = 256 + (R() - 0.5) * 2 * w,
-            s = R();
-          g.strokeStyle = `rgb(${26 + s * 34},${38 + s * 38},${22 + s * 20})`;
+            s = R(),
+            u = this.summer ? 1.25 : 1;
+          g.strokeStyle = `rgb(${(26 + s * 34) * u},${(38 + s * 38) * u * (u > 1 ? 1.15 : 1)},${(22 + s * 20) * u})`;
           g.lineWidth = 3 + R() * 5;
           g.beginPath();
           g.moveTo(x, y + Math.abs(x - 256) * 0.25);
@@ -532,7 +547,21 @@ export class World {
               Math.max(1.5, w * 0.64),
               d + 1,
             );
-        } else if (R() < (kind === 1 ? 0.42 : shrub ? 0.7 : 0.03)) {
+        }
+        if (this.summer) {
+          // full foliage: clusters along the outer branches, darker underneath and inside
+          if (d >= (shrub ? 3 : 5))
+            for (let i = 0; i < (shrub ? 7 : 6); i++) {
+              const lx = x2 + (R() - 0.5) * 46,
+                ly = y2 + (R() - 0.5) * 42,
+                lit = clamp(1.12 - (ly - 60) / 620 + (R() - 0.5) * 0.5, 0.45, 1.35),
+                c0 = shrub ? [104, 132, 86] : kind === 1 ? [96, 134, 66] : [70, 112, 56];
+              g.fillStyle = `rgb(${c0[0] * lit},${c0[1] * lit},${c0[2] * lit})`;
+              g.beginPath();
+              g.ellipse(lx, ly, 2.4 + R() * 4.4, 1.8 + R() * 2.8, R() * 3, 0, 7);
+              g.fill();
+            }
+        } else if (d >= (shrub ? 5 : 7) && R() < (kind === 1 ? 0.42 : shrub ? 0.7 : 0.03)) {
           g.fillStyle =
             kind === 1 ? `rgb(${112 + R() * 40},${88 + R() * 30},${50 + R() * 18})` : `rgb(${84 + R() * 34},${76 + R() * 24},${38 + R() * 16})`;
           for (let i = 0; i < 4; i++) {
@@ -544,6 +573,31 @@ export class World {
       };
       if (shrub) for (let i = 0; i < 7; i++) br(256 + (i - 3) * 16, 512, -1.57 + (i - 3) * 0.2 + (R() - 0.5) * 0.2, 118, 6, 1);
       else br(256, 516, -1.57 + (R() - 0.5) * 0.08, 118, 17, 0);
+    }
+    if (this.summer && kind < 3) {
+      // fills the crown into a full, uneven shape
+      const sh = kind === 2,
+        c0 = sh ? [98, 128, 80] : kind === 1 ? [92, 130, 64] : [66, 108, 54],
+        lobes = Array.from({ length: sh ? 9 : 15 }, () => {
+          const a = R() * 6.28,
+            q = Math.sqrt(R());
+          return sh
+            ? [256 + Math.cos(a) * q * 170, 370 + Math.sin(a) * q * 90, 46 + R() * 46]
+            : [256 + Math.cos(a) * q * 150, 190 + Math.sin(a) * q * 128, 42 + R() * 42];
+        });
+      for (let i = 0; i < 5200; i++) {
+        const o = lobes[(R() * lobes.length) | 0],
+          a = R() * 6.28,
+          q = Math.sqrt(R()) * o[2],
+          x = o[0] + Math.cos(a) * q,
+          y = o[1] + Math.sin(a) * q * 0.85;
+        if (y > 508 || y < 6 || x < 6 || x > 506) continue;
+        const lit = clamp(1.0 - ((y - o[1]) / o[2]) * 0.42 - (y - (sh ? 370 : 190)) / 520 + (R() - 0.5) * 0.4, 0.38, 1.45);
+        g.fillStyle = `rgb(${c0[0] * lit},${c0[1] * lit},${c0[2] * lit})`;
+        g.beginPath();
+        g.ellipse(x, y, 2.6 + R() * 4.2, 1.8 + R() * 2.8, R() * 3, 0, 7);
+        g.fill();
+      }
     }
     const t = new T.CanvasTexture(c);
     t.colorSpace = T.SRGBColorSpace;
@@ -986,6 +1040,7 @@ export class World {
       sunC: { value: new T.Color() },
       sunD: { value: new T.Vector3() },
       cov: { value: 0.5 },
+      cum: { value: 0 },
       uTime: this.uni.uTime,
       uN: { value: sharedNoise() },
     };
@@ -996,7 +1051,7 @@ export class World {
       uniforms: this.skyU,
       vertexShader:
         'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform vec3 top,hor,sunC,sunD; uniform float cov,uTime; uniform sampler2D uN; void main(){ vec3 n=normalize(d); float h=max(n.y,0.); vec3 c=mix(hor,top,pow(h,.55)); float s=max(dot(n,sunD),0.); c+=sunC*(pow(s,900.)*7.*(1.-cov)+pow(s,14.)*.35+pow(s,3.)*.12); if(n.y>0.){ vec2 q=n.xz/(n.y+.12)*.09+uTime*.0004; float k=texture2D(uN,q).r*.6+texture2D(uN,q*2.7+.3).r*.4; k=smoothstep(.62-cov*.42,.86-cov*.2,k); vec3 cl=mix(hor*1.08+sunC*(.12+.5*pow(s,6.)),top*.72,k*.75); c=mix(c,cl,k*smoothstep(.0,.16,n.y)*.92);} gl_FragColor=vec4(c,1.); }`,
+      fragmentShader: `varying vec3 d; uniform vec3 top,hor,sunC,sunD; uniform float cov,cum,uTime; uniform sampler2D uN; void main(){ vec3 n=normalize(d); float h=max(n.y,0.); vec3 c=mix(hor,top,pow(h,.55)); float s=max(dot(n,sunD),0.); c+=sunC*(pow(s,900.)*7.*(1.-cov)+pow(s,14.)*.35+pow(s,3.)*.12); if(n.y>0.){ vec2 q=n.xz/(n.y+.12)*.09+uTime*.0004; float k=texture2D(uN,q).r*.6+texture2D(uN,q*2.7+.3).r*.4; k=smoothstep(.62-cov*.42,.86-cov*.2,k); vec3 cl=mix(hor*1.08+sunC*(.12+.5*pow(s,6.)),top*.72,k*.75); c=mix(c,cl,k*smoothstep(.0,.16,n.y)*.92*(1.-cum)); if(cum>0.){ vec2 w=n.xz/(n.y+.09)*.055+uTime*.0003; float big=texture2D(uN,w*.5+.17).r, a=texture2D(uN,w).r*.5+texture2D(uN,w*2.3+.4).r*.3+texture2D(uN,w*6.1).r*.2; vec2 up=-normalize(n.xz+1e-4)*.006; float a2=texture2D(uN,w+up).r*.5+texture2D(uN,(w+up)*2.3+.4).r*.3+texture2D(uN,(w+up)*6.1).r*.2; float th=.61-.12*smoothstep(.42,.66,big), m=smoothstep(th,th+.035,a), sh=clamp((a-th)*5.+(a-a2)*7.,0.,1.); vec3 cu=mix(vec3(1.02,1.03,1.05),vec3(.62,.72,.86),sh*.55); c=mix(c,cu*1.05,m*cum*smoothstep(.015,.09,n.y)*.96); } c*=mix(1.,1.3,cum); } gl_FragColor=vec4(c,1.); }`,
     });
     const o = new T.Mesh(new T.SphereGeometry(10, 32, 20), m);
     o.frustumCulled = false;
@@ -1007,6 +1062,23 @@ export class World {
   weather(k) {
     const W =
       {
+        summer: {
+          top: '#0a47d2',
+          hor: '#79bdf7',
+          sun: '#fff2d2',
+          air: '#6fa9dc', // far away things turn blue
+          i: 3.5,
+          h: 1.75,
+          fog: 0.0005,
+          cov: 0,
+          cum: 1,
+          az: 0.9,
+          el: 0.92,
+          wind: 3,
+          turb: 0.4,
+          exp: 0.98,
+          sat: 1.28,
+        },
         gray: {
           top: '#8d99a3',
           hor: '#c9cdcb',
@@ -1071,11 +1143,13 @@ export class World {
     this.skyU.hor.value.set(W.hor);
     this.skyU.sunC.value.set(W.sun);
     this.skyU.cov.value = W.cov;
-    this.scene.fog.color.set(W.hor);
+    this.skyU.cum.value = W.cum || 0;
+    this.sat = W.sat || (this.summer ? 0.95 : 0.76);
+    this.scene.fog.color.set(W.air || W.hor);
     this.scene.fog.density = W.fog;
     this.sun.color.set(W.sun);
     this.sun.intensity = W.i;
-    this.hemi.color.set(W.top).lerp(new T.Color('#ffffff'), 0.35);
+    this.hemi.color.set(W.top).lerp(new T.Color('#ffffff'), W.cum ? 0.62 : 0.35);
     this.hemi.intensity = W.h;
     this.sunDir = d.clone();
     this.exposure = W.exp;
@@ -1136,15 +1210,16 @@ export class World {
       sunC: { value: new T.Color() },
       ambC: { value: new T.Color() },
       rad: { value: 46 },
+      dry: { value: this.summer ? new T.Vector3(0.24, 0.42, 0.13) : new T.Vector3(0.27, 0.225, 0.12) },
     });
     const m = new T.ShaderMaterial({
       side: T.DoubleSide,
       uniforms: u,
       vertexShader:
-        `attribute vec4 off; uniform sampler2D ht,lt,gt; uniform float uTime,rad; uniform vec3 uCam; varying vec3 vc; varying float vd; void main(){ vec2 w=off.xy*rad*2.; w=mod(w-uCam.xz,rad*2.)-rad; float dist=length(w); w+=uCam.xz; vec2 uv=(w+${HALF}.)/${S}.; float l=texture2D(lt,uv).r; float s=step(off.z*.9+.06,l)*(1.-smoothstep(rad*.7,rad,dist)); s*=.18+.5*off.w; if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) s=0.; float a=off.z*40.; mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a)); vec3 p=position; p.xz=r*p.xz; p*=s*1.35; float b=position.y*position.y*s; p.x+=(sin(uTime*2.2+w.x*.35+w.y*.2)*.16+.1)*b; p.z+=cos(uTime*1.9+w.y*.3)*.12*b; vec3 q=vec3(w.x,texture2D(ht,uv).r-.05,w.y)+p; vec3 c=texture2D(gt,vec2(uv.x,1.-uv.y)).rgb; c=mix(c,vec3(.27,.225,.12),off.w*.55); vc=c*(ambC_()+sunC_())*(.42+.75*position.y); vd=dist; gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`
+        `attribute vec4 off; uniform sampler2D ht,lt,gt; uniform float uTime,rad; uniform vec3 uCam; varying vec3 vc; varying float vd; void main(){ vec2 w=off.xy*rad*2.; w=mod(w-uCam.xz,rad*2.)-rad; float dist=length(w); w+=uCam.xz; vec2 uv=(w+${HALF}.)/${S}.; float l=texture2D(lt,uv).r; float s=step(off.z*.9+.06,l)*(1.-smoothstep(rad*.7,rad,dist)); s*=.18+.5*off.w; if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.) s=0.; float a=off.z*40.; mat2 r=mat2(cos(a),sin(a),-sin(a),cos(a)); vec3 p=position; p.xz=r*p.xz; p*=s*1.35; float b=position.y*position.y*s; p.x+=(sin(uTime*2.2+w.x*.35+w.y*.2)*.16+.1)*b; p.z+=cos(uTime*1.9+w.y*.3)*.12*b; vec3 q=vec3(w.x,texture2D(ht,uv).r-.05,w.y)+p; vec3 c=texture2D(gt,vec2(uv.x,1.-uv.y)).rgb; c=mix(c,dry,off.w*.55); vc=c*(ambC_()+sunC_())*(.42+.75*position.y); vd=dist; gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`
           .replace('ambC_()', 'ambC*.5')
           .replace('sunC_()', 'sunC*.22')
-          .replace('uniform vec3 uCam;', 'uniform vec3 uCam,ambC,sunC;'),
+          .replace('uniform vec3 uCam;', 'uniform vec3 uCam,ambC,sunC,dry;'),
       fragmentShader:
         'varying vec3 vc; varying float vd; uniform vec3 fogC; uniform float fogD; void main(){ gl_FragColor=vec4(mix(fogC,vc,exp(-fogD*fogD*vd*vd)),1.); }',
     });
