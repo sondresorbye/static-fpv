@@ -75,7 +75,7 @@ This file has the cast and the direction first, then how the files work, then th
 ### Kemp
 **Temperament:** the oldest, a quiet man. We mostly hear about him.
 **How he talks:** one word, "Here.", in the roll call, after the night in the crater.
-**Direction:** weak, but it is him. An older man's voice.
+**Direction:** weak, but it is him. An older man's voice. Shares a voice with the carrier driver, who is never in the same mission.
 
 ### Rafferty
 **Temperament:** nervous, friendly. Owes Pike twenty from the card game.
@@ -129,45 +129,63 @@ All three: calls for help are clear and loud over noise. When it is over the noi
 `spoken` is what is said, `subtitle` is what stands on the screen, and `spoken_with_tags` has the audio tag for the voice service in front.
 
 ## Making them with ElevenLabs
-The tool is `voice/tool/generate.mjs`. It needs Node (tried with version 22) and ffmpeg (`brew install ffmpeg` on a Mac). **It has never been run against the real service.** What follows is what the code does today.
+The tool is `voice/tool/generate.mjs`. It needs Node 22 and ffmpeg (`brew install ffmpeg` on a Mac). It is tested against a stand-in (`node voice/tool/test.mjs`, free, about 40 seconds). **It has never made a line with the real service.**
 
-**The key** lives in `.env` in the top folder of the project, as `ELEVENLABS_API_KEY=...`. That file is ignored by git. Never commit the key, print it, or build it into the game. The tool does **not** find `.env` by itself, so point to it, from the top folder:
+**The key** lives in `.env` in the top folder of the project, as `ELEVENLABS_API_KEY=...`. Git ignores that file. Never commit the key, print it, or build it into the game. The tool looks in this order: the variable `ELEVENLABS_API_KEY`, the file named by the variable `ELEVENLABS_ENV`, then `.env`. The key is only sent to `https://api.elevenlabs.io`. It must be allowed to read the account and the voices, not only to make speech.
 
-    ELEVENLABS_ENV=.env node voice/tool/generate.mjs status
+### The two sets of voices
+Each person in `cast.json` has two voices, seen from the account on 28 December 2026, on the free plan:
 
-A variable called `ELEVENLABS_API_KEY` in the terminal is used first, if there is one. The key must be allowed to read the account and the voices, not only to make speech: every paid run asks for the credits first.
+| Set | On the account | Good to know |
+|---|---|---|
+| `default` | all 16 | **ElevenLabs says that the Default voices stop working after 31 December 2026.** Use `--set default`. Fine for a sample, not for the full recording |
+| `infinity` (chosen in `cast.json`) | none | The voices that replace them. They are in the voice library, and library voices do not work through the API on the free plan. Not proven yet |
 
-**The voice ids in `cast.json` are not verified.** They are a proposal. Nobody has checked that they exist for our account or that they sound right. The same goes for the model name in `cast.json` and the price in the tool. Check the ids first, it is free. Each person has two voices to choose from: `infinity` is used now, `default` with `--set default`.
+So the plan is: a paid plan, then `check`, then the sample again with `--set infinity`, since that is the cast that Sondre must approve. The free plan is not for commercial use. The price page says that paid plans, Starter too, have a commercial license. The API does not tell. Check the terms before anything is released, and do not ship clips that were made on the free plan.
 
-| Command (after `ELEVENLABS_ENV=.env node voice/tool/generate.mjs`) | What it does |
+### Commands
+All of them start with `node voice/tool/generate.mjs`.
+
+| Command | What it does |
 |---|---|
 | nothing | Counts what is missing and what it costs. Sends nothing, needs no key |
-| `status` | The plan and the credits left. Free |
-| `voices` | Which voices in `cast.json` the account can use. Free. Writes `voices.json` |
+| `check` | The plan, characters left, when new ones come, the license, and which voices work. Free. Ends with code 2 if the chosen set cannot be used |
+| `sample` | The sample scene: who says what, and how many characters. Sends nothing |
+| `sample --go` | **Spends credits.** Makes the clips that are missing and mixes the scene with the radio sound to `voice/tool/sample/sample-<set>.mp3` |
 | `--go` | **Spends credits.** Makes everything that is missing or changed, then cuts and levels it |
 | `--only Odell,ll.picture,db.*` | Only these speakers, ids or patterns |
 | `--takes 3` | Versions 1 to 3 of each line, in `takes/`. At most 5 |
-| `--pick ll.picture=2` | Use version 2 from now on. Add `--only ll.picture` to have the clip made at once |
-| `--voice Odell=ID` | Try another voice, result in `auditions/`. **Always together with `--only`** |
-| `--max 5000` | Refuses to start if the run needs more characters than this |
+| `--pick ll.picture=2` | Use version 2 from now on, and cut its clip. Free |
+| `--voice Odell=ID` | Try another voice on that speaker's lines, result in `auditions/`. Add `--only` for a few of them |
+| `--set default` | The other column of voices |
+| `--max 8000` | How many characters this run may use. Without it 5,000 |
 | `--post` | Cuts and levels again from the recordings already paid for. Free |
 | `--no-group` | One request for each line. Otherwise up to eight short lines share a request and are cut apart |
+| `--again` | Pays once more for lines that were held back, see below |
+| `--at-once 2` | Requests at the same time, 1 to 4 |
 | `--lines FILE`, `--out DIR` | Another list, another folder for the finished clips |
 
-Good to know before you add `--go`:
-- **Always run the same command without `--go` first** and read the number at the bottom. A misspelled option is ignored without a word, and the run is then for everything.
-- One take of everything is counted as 26,724 characters, not 21,932: tags and the space between lines are paid for too. The tool stops at 60,000 for all runs together. Check with `status` that the plan covers it, with room for retakes. Tell Sondre before the credits run out.
-- What is made is kept in `raw/` and `manifest.json`, and what was sent is written in `ledger.jsonl`, all in `voice/tool/`. Do not delete them: without them the tool pays for the same lines again. Running the same command again only makes what is missing.
-- To get a new version of a line that came out badly, use `--takes 2` with `--only`, listen, and pick.
-- At the end it lists clips that look wrong: too slow, too short, silent, a long pause. Listen to those.
-- The finished clips end up in `voice/tool/out/`. The build does not look there. Listen to them in the game with `VOICE=voice/tool/out node build.mjs`, and copy the approved ones to `voice/`.
+### What keeps it from wasting money
+- An unknown, misspelled or incomplete option stops the run before anything is sent.
+- One run stops at 5,000 characters unless `--max` says more. All runs together stop at 40,000. One take of everything is counted as 26,595 characters: tags and the space between lines are paid for too. Tell Sondre before the credits run out.
+- Before the first paid request it checks the credits left and that every voice can be used.
+- Each request is written in `log/ledger.jsonl` before it is sent and after the answer. If the answer never came, or the sound is no good, the line may be paid for all the same. Then it is **held back**: the tool says so and does not ask again until you add `--again`. Look in the history on elevenlabs.io first.
+- What is made is kept in `raw/` and `log/`, in `voice/tool/`. Git ignores them. **Back them up, and do not delete them:** without them the tool does not know what is paid for. The clips in `voice/` are the ones that go into the game and into git.
+- Two runs at the same time are refused. A run that was stopped can be started again with the same command.
+
+At the end it lists clips that look wrong: too slow, too short, silent, a long pause. Listen to those. To get a new version of a line that came out badly, use `--takes 2` with `--only`, listen, and pick.
+
+The finished clips go to `voice/`, where `build.mjs` finds them.
 
 ### First: the sample scene
-45 to 60 seconds with several people and the radio effect. Sondre approves the cast from this **before** the full recording. The tool makes the lines but does not put a scene together. The easiest way to hear them with the real radio effect is to build with `VOICE=voice/tool/out` and play the start of Last Light and Daybreak. For a file to send him, the lines must be joined and put through the same effect separately.
+Sondre approves the cast from this **before** the full recording. It is a night in Daybreak, 19 lines, 9 voices, 745 characters in all. The lines and the pauses are in `voice/tool/sample.json`. They are lines from the game, so they are not paid for again in the full recording, as long as the voice, the settings and the tag stay the same. If the set is changed, they are.
 
-A proposal with eight voices, 17 lines, counted as 853 characters:
+    node voice/tool/generate.mjs check --set default
+    node voice/tool/generate.mjs sample --set default
+    node voice/tool/generate.mjs sample --set default --go
 
-    ELEVENLABS_ENV=.env node voice/tool/generate.mjs --only ll.picture,ll.pickup,ll.notus,ll.trucks,ll.atfarm,ll.why,ll.behind,ll.fewer,ll.lookup,ll.looking,ll.station,ll.nothing,db.dont,db.nothim,db.crater,db.lastbox,fr.mg.ask.a.w1
+The radio sound in the file is worked out in `voice/tool/radio.mjs`, the same way as `src/voice.js` does it. If one is changed, change the other. The hiss between the lines is only in the sample.
 
-### Before anything is released
-Check that the plan has a commercial license, and that it covers the voices that were used.
+### Not known yet
+- Whether `eleven_v4` gives letter times (`with-timestamps`), and which values of `stability` it takes. Version 3 took only 0, 0.5 and 1. If a value is refused, the run stops at the first line and nothing is paid. Without letter times, grouped lines are cut at the pauses.
+- Whether the answer says what it cost (`character-cost`). If not, our own count is used. Each run compares it with the account at the end.
