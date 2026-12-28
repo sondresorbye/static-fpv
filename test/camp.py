@@ -119,6 +119,38 @@ fly.kroner=(S)=>{const q=G.q.p,r=S.r,ph=SK.ph||0;if(SK.none)return bot([q[0],0,q
  return along(r.cuts&&!r.cuts.some(c=>r.at>c.from&&r.at<c.to)?G.world.ways.road.line:r.way.line,d>30?SK.v+1:d>13?r.sp+4:r.sp+.5,2.1,3)};
 window.er=(i)=>SK.miss*.55*Math.sin(G.sent*2.3+G.story.t*.9+(SK.ph||0)+(i?1.3:0));
 window.GP=()=>G.story.def.gaps;
+// The Bridge. SK.kind: A does what the radio and the markers say, two seconds late, and flies straight at it. B knows the mission. S: straight at the first one at once.
+// w: a list of [x, height, z, speed] on the way, then u: a thing to hit
+window.leg=(id,w,o,o3)=>{const k=id+G.sent;if(window.lk!==k){window.lk=k;window.lw=w.slice()}const q=G.q.p,n=lw[0];if(!n)return false;if(Math.hypot(n[0]-q[0],n[2]-q[2])<(o||9)){lw.shift();if(!lw.length)return false}const m=lw[0];if(o3)return bot([m[0],m[1],m[2]],{dive:999,v:m[3]}),true;BT([m[0],m[1],m[2]],{v:m[3]||20,hold:.5,dive:999});return true};
+// flies to a point in the air, in a straight line
+window.to3=(p,v)=>bot(p,{dive:999,v});
+// weaves while a gun has the drone: to one side and the other, A later and more slowly than B. S never does
+window.BT=(p,o)=>{const K=SK.kind,q=G.q.p;if(K==='S'||!K)return bot(p,o);const aim=G.threats.marks.some(m=>m.t>0&&m.kind!=='near');window.wv=aim?(window.wv||0)+1/60:Math.max(0,(window.wv||0)-1/20);const dx=p[0]-q[0],dz=p[2]-q[2],d=Math.hypot(dx,dz);if(wv<(K==='A'?.3:.12)||d<(K==='A'?15:12)||G.story.flying==='big')return bot(p,o);const T=K==='A'?1.15:.85,s=Math.floor(S0().t/T)%2?1:-1,k=(K==='A'?.7:.95)*s*Math.max(d,16);return bot([p[0]-dz/d*k,p[1]===undefined?0:p[1],p[2]+dx/d*k],{...o,...(o&&o.dive>900?{}:{dive:0})})};
+window.S0=()=>G.story;
+fly.bro=(S)=>{const b=S.beat.id,q=G.q.p,c=S.col,X=-560,K=SK.kind||'B',t=G.flown/18,n=S.m.n,N=G.sent+(window.sd||0)*5.3,up=(u)=>{const a=at(u,{});a[1]=u.y+1.3;return a};
+ if(SK.none)return BT([q[0],0,q[2]-30],{hold:200,agl:14,dive:0});
+ // B waits under the edge of the deck, where nobody sees him, A out over the river
+ const idle=(x,z)=>BT([K==='B'?X+11:Math.max(X+26,x),-14,z],{hold:5,dive:999,v:14});
+ // late to see it
+ if(K==='A'&&(window.ra!==G.sent?(window.ra=G.sent,window.rt=S.t+1.5+(G.sent*37%10)/10):1)&&S.t<rt)return BT([q[0]-30,-11,q[2]],{v:14,hold:1,dive:999});
+ const over=(u,h)=>{const d=D2(u,q);
+  // missed it, and he is down beside it: out and up, and in again
+  if(window.sw!==G.sent){window.sw=G.sent;window.sc=0;window.su=0}if(d<14&&S.t>su&&++sc>200){sc=0;su=S.t+3}if(S.t<su)return BT([X+28,-10,u.z+6],{v:18,hold:1,dive:999});
+  if(K==='S')return bot(up(u),{dive:999});
+  // low over the river, then up over the rail and down on it
+  const e=SK.miss*Math.sin(N*2.3),a=up(u),lo=Math.max(K==='B'?-15:-11,Math.max(q[2],a[2])>178?-6:-99,Math.min(q[2],a[2])<60?-9:-99),far=Math.abs(q[2]-a[2])>9;
+  if(d>(K==='B'?27:33)||(far&&d>14))return BT([far?X+(K==='B'?20:28):a[0],lo,a[2]],{v:SK.v,hold:1,dive:999});
+  return d>9?BT([a[0],a[1]+2.6,a[2]+e],{v:19,hold:1,dive:999}):bot([a[0]+e*.4,a[1]-.5,a[2]+e],{dive:999})};
+ if(b==='first'){const f=c.front;if(!f||c.stopped)return idle(X+60,120,9);if(K==='S')return over(f.v);const ok=K==='B'?c.on>=n-1:c.on>=n-2||S.log.some(l=>l[0]>S.cpT&&/Now\. The one/.test(l[2]));if(!ok)return K==='B'?idle(X+30,Math.min(205,f.v.z+30),9):idle(X+70,130,20);return over(f.v)}
+ if(b==='last'){const f=c.tail;if(!f||c.shut)return idle(X+60,120,9);let u=f;if(K==='B'){const l=c.living.slice(-2);if(l.length>1&&f.v.z<Z0b+10)u=l[0]}return over(u.v)}
+ if(b==='banks'){if(S.still||!c.front)return idle(X+60,120,9);if(K==='A'&&!S.knows&&S.nest&&S.nest.alive&&D2(S.nest,q)<D2(c.front.v,q))return over(S.nest);const f=c.front.v,tk=c.front.type==='tank'&&K!=='S'&&(K==='B'||S.knows)&&!S.still;if(!tk)return over(f);if(c.front.stun>(K==='B'?5:3))return idle(X+42,f.z-10,9);return over(Object.assign(Object.create(f),{z:f.z-f.d.size[2]*.4}))}
+ if(b==='marks'||b==='ring'){const f=c.front;if(S.flying!=='big'){if(f&&f.v.z>(K==='B'?225:185))return over(f.v);if(K==='B'&&f&&S.t<S.readyAt-8)return idle(X+45,170,9);if(K==='B')return over(f?f.v:{x:X,y:-5,z:100});const r=S.B.ring.find(r=>r.hp>0);return BT(r.at,{v:15,hold:1,dive:999})}
+  const r=S.B.ring.find(r=>r.hp>0),e=SK.miss*.9,aim=[r.at[0]+e*Math.sin(N*2.3),r.at[1]+e*.5*Math.cos(N*3.1),r.at[2]+e*Math.sin(N*1.7)];
+  if(r.n<2){const z=r.n?137:124;if(leg('r'+r.n,K==='A'?[[X+40,-13,z,18]]:[[X+48,-14,z+(r.n?-4:4),17],[X+24,-14,z,12]],8))return;return BT([aim[0],aim[1],aim[2]],{dive:999})}
+  // through the arch that still stands, round on the far side, and back in
+  const zg=S.B.span[3].arch.visible?88.7:171.6,m=(zg+130)/2;if(leg('r2',K==='A'?[[X+34,-14,zg,16],[X-14,-14,zg,14],[X-34,-15,m,10],[X-35,-16,128,8]]:[[X+36,-14.5,zg,17],[X-10,-14.5,zg,14],[X-30,-15,m,10],[X-34,-16,129,7]],7,1))return;return BT(aim,{dive:999})}
+ return idle(X+60,118,16)};
+window.Z0b=-8;
 window.go1=()=>{const S=G.story;if(MINE(S))return tick1(); // Last Light and Daybreak: the pilots in hard.py
  if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S);if(SK.react&&S.id!=='blokk'){const t=S.t,p=SK.ph||0,w=(a,b)=>(SK.shake||.08)*(Math.sin(t*a+p*3)+Math.sin(t*b+p*5));P.axes[0]+=w(2.1,5.3);P.axes[1]+=w(1.7,4.1);P.axes[3]+=w(1.3,3.7)}}else P.axes=[0,0,-.2,0,0,0,0,0];step()};
 // puts the drone at p (height over the ground) looking towards t, for pictures of a certain moment
@@ -140,7 +172,9 @@ AUTO=1
 SKILL={'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}",'A':"SK={v:22,miss:.7,slow:0,react:2}",'B':"SK={v:22,miss:.7,slow:0,react:.6,know:1}",'none':"SK={v:17,miss:0,slow:0,none:1}"}
 # who knows doors, not woods: Block 9 has its own two, with the hands it was measured with. The fastest pilot is too fast for doors
 HOUSE={'A':"SK={v:20,miss:1.9,slow:0,react:1.9,naive:1}",'B':"SK={v:20,miss:1.9,slow:0,react:.8}",'straight':"SK={v:20,miss:0,slow:0,naive:1,straight:1}"};HOUSE['good']=HOUSE['B']
-skill=lambda m,k:HOUSE.get(k,SKILL.get(k)) if m=='blokk' else SKILL[k]+';'+FLY.get(k,FLY['good'])
+# The Bridge has its own three (kind): straight, A and B
+SPAN={'straight':"SK={v:22,miss:0,slow:0,kind:'S'}",'A':"SK={v:20,miss:1.5,slow:0,kind:'A'}",'B':"SK={v:22,miss:.7,slow:0,kind:'B'}"};SPAN['S']=SPAN['straight']
+skill=lambda m,k:{'blokk':HOUSE,'bro':SPAN}[m].get(k,SKILL.get(k)) if m in ('blokk','bro') else SKILL[k]+';'+FLY.get(k,FLY['good'])
 def boot(p,w=1280,h=720):
     b,g=page(p,w,h,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(open('pilots.js').read());g.evaluate(HARD);AUTO and g.evaluate(AGAIN);return b,g
 def snap(g,n): g.evaluate("G.draw(.06);G.draw(.06);ui.ht=0;ui.tick(.3)");g.screenshot(path=OUT+n+'.png');print('   bilde',n,g.evaluate("[+(G.story?G.story.t:0).toFixed(1),G.story&&G.story.beat.id].join(' ')+' '+info()"),flush=True)
@@ -166,8 +200,12 @@ MOMENTS['kroner']=[('01start',None,'S.t>1.2',9),('02follow',None,NR+'30',30),('0
  ('08gap1','hunter','S.shook==0&&D2(S.def.gaps[0],q)<26&&!S.G.q.dead',40),('09hunter','hunter','S.G.threats.air.h&&S.G.threats.air.h.t>1',40,'[S.def.gaps[0].x-Math.sin(S.def.gaps[0].yaw)*13+2,2.4,S.def.gaps[0].z-Math.cos(S.def.gaps[0].yaw)*13],[S.def.gaps[0].x,S.def.gaps[0].z],-.42'),('10gap2','hunter','S.shook==1&&D2(S.def.gaps[1],q)<17&&!S.G.q.dead',40),('11gap3','hunter','S.shook==2&&D2(S.def.gaps[2],q)<17&&!S.G.q.dead',60),
  ('12bridge','bridge','S.span.up&&D2(S.span.box,q)<30&&!S.G.q.dead',40),('13side','bridge','S.t>2',30,'[S.span.box.x-9,3.2,S.span.box.z+15],[S.span.box.x+1,S.span.box.z-3],-.45'),('14down','bridge','!S.span.up&&S.t>19',40,'[S.span.box.x-6,3,S.span.box.z+10],[S.span.box.x,S.span.box.z],-.55'),('15wade','bridge','S.r&&S.r.wade()',60,'[S.r.v.x-5,1.8,S.r.v.z+4],[S.r.v.x,S.r.v.z],-.5'),
  ('16map','map','S.view&&S.view.t>4',90),('17ring','map','S.view&&S.view.t>17',60)]
+MOMENTS['bro']=[('01start','S.t>1.25',9),('02vent','S.t>9',20,'[-500,9,190],[-560,60],-.05'),('03naa','S.col.stopped',90,'[-538,13,S.col.wrecks[0].v.z-28],[-560,S.col.wrecks[0].v.z],-.1'),
+ ('04bakover','S.beat.id=="last"&&S.col.tail&&S.col.tail.back',30,'[-535,15,S.col.tail.v.z+34],[-560,S.col.tail.v.z],-.3'),('05vrak','banks','S.beat.id=="banks"&&S.col.p&&S.col.p.w.e>1.3',60,'[-547,19,S.col.p.w.v.z+18],[-560,S.col.p.w.v.z],-.35'),('06kant','S.beat.id=="banks"&&S.col.falls.length>0&&S.col.falls[0].t>.5',70),
+ ('07ring','marks','S.beat.id=="marks"&&S.flying=="big"&&Math.hypot(q[0]+560,q[2]-S.B.ring[0].at[2])<26',40),('08pilar','S.B.broken==1',40,'[-520,9,104],[-560,110],-.05'),('09bue','S.B.broken==2',60,'[-505,12,130],[-560,130],-.05'),('10under','ring','S.beat.id=="ring"&&S.flying=="big"&&q[0]<-540&&q[0]>-556',40),
+ ('11fall','S.beat.id=="fall"&&S.B.down>.9',200),('12fall','S.B.down>2.75',9),('13fall','S.B.down>4.1',9),('14fall','S.B.down>5.8',9),('15fall','S.beat.id=="fall"&&S.B.down>11',9),('16hus','S.beat.id=="house"&&S.t-S.cpT>14',40,'[-585,20,60],[S.window[0],S.window[2]],-.12')]
 if __name__=='__main__':
-    a=sys.argv[1:] or ['run'];ms=[m for m in a if m in('tur','daggry','kroner','blokk')] or ['tur','daggry','kroner','blokk'];sk=[s for s in a if s in SKILL or s in HOUSE] or ['good','mid','poor']
+    a=sys.argv[1:] or ['run'];ms=[m for m in a if m in('tur','daggry','kroner','blokk','bro')] or ['tur','daggry','kroner','blokk','bro'];sk=[s for s in a if s in SKILL or s in HOUSE or s in SPAN] or ['good','mid','poor']
     with sync_playwright() as p:
         if 'run' in a:
             b,g=boot(p,640,360)
@@ -193,7 +231,7 @@ if __name__=='__main__':
         if 'cp' in a:
             b,g=boot(p,960,540)
             W="JSON.stringify([[...G.world.solids.m.values()].reduce((s,l)=>s+l.length,0),G.scene.children.length,G.world.murk>1e6,+G.world.scene.fog.density.toFixed(5),G.units.men.length>99])"
-            g.evaluate("G.start('tur');G.toMenu();G.camp.mem.d.at=null;ui.show('menu')");w0=g.evaluate(W);g.evaluate(skill('tur','good')+';0')
+            g.evaluate("G.set.danger=0;G.start('tur');G.toMenu();G.camp.mem.d.at=null;ui.show('menu')");w0=g.evaluate(W);g.evaluate(skill('tur','good')+';0')
             ok('Start',g.evaluate("document.querySelector('#c-go').textContent")=='Start: Last Light');g.click('#c-go');ok('  først kortet',g.evaluate("ui.cur+ui.mid")=='brieftur');g.click('#b-start');ok('knappen starter oppdrag 1',g.evaluate("G.state+G.mid+G.story.beat.id")=='flyturjordet')
             g.evaluate("till(S=>S.beat.id=='veien',120)")
             r=g.evaluate("(()=>{const t=performance.now(),S=G.story,b=S.beat.id;S.fail('house');let n=0;while(S.failed&&n<600){if(n>66)S.failed.go=true;step();n++}return [b,S.beat.id,n/60,performance.now()-t,G.q.dead,G.ops.launch.hold,G.left]})()");ok('mislykket, og tilbake i lufta på under to sekunder',r[0]==r[1]=='veien' and r[2]+r[3]/1000<2 and not r[4],r)
@@ -234,16 +272,25 @@ if __name__=='__main__':
                 if g.evaluate("G.story.beat.id")=='cellar' or seen[-1]=='cross':break
             ok('hele Block 9 kan hoppes gjennom','cross' in seen,seen);g.evaluate("till(null,120)");g.wait_for_timeout(200);ok('ferdig',g.evaluate("G.state")=='end',g.evaluate("document.querySelector('#d-why').textContent+' | '+document.querySelector('#d-top').textContent"));g.screenshot(path=OUT+'side_slutt4.png')
             g.click('#d-menu');g.wait_for_timeout(100);w9=g.evaluate(W);ok('kartet er som før etter Block 9',w9==w0,(w0,w9))
+            # The Bridge: lost, back in under two seconds, skipped through, and the map as it was
+            g.evaluate("SK={v:22,miss:0,slow:0,kind:'S'};G.start('bro');for(let i=0;i<5400&&!G.story.failed;i++)go1();0");ok('for tidlig er tapt',g.evaluate("!!G.story.failed&&G.story.lostIt")=='early')
+            g.evaluate("for(let i=0;i<300;i++)go1();0");r=g.evaluate("(()=>{const h=G.input.hitKey;G.input.hitKey=()=>true;let n=0;while(G.story.failed&&n<300){go1();n++}G.input.hitKey=h;while(G.story.again&&n<300){go1();n++}return [n/60,G.story.beat.id,G.q.dead]})()");ok('tilbake',r[0]<2 and r[1]=='first' and not r[2],r)
+            seen=[]
+            for i in range(9):
+                g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
+                if g.evaluate("G.state")!='fly':break
+            ok('hele The Bridge kan hoppes gjennom','house' in seen,seen);g.evaluate("till(null,90)");g.wait_for_timeout(300);g.screenshot(path=OUT+'side_slutt5.png');ok('ferdig, tallet er husket',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.over>=0&&G.camp.mem.d.facts.bridge==1"),g.evaluate("JSON.stringify(G.camp.mem.d.facts)"))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Bridge',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
-            # every checkpoint in the two last missions: the page is closed there, and Continue goes to that very part
-            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross'))):
+            # every checkpoint in the three last missions: the page is closed there, and Continue goes to that very part
+            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('bro',('banks','marks','ring'))):
                 g.evaluate(f"G.start('{m}');0")
                 for bt in l:
                     g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();for(let i=0;i<30;i++)go1()}",bt)
                     g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
                     r=g.evaluate("[G.state,G.story&&G.story.id,G.story&&G.story.beat.id,G.q.dead]");ok(f'  {m}: husket {bt} etter omlasting',r==['fly',m,bt,False],(t,r))
             g.evaluate("G.toMenu()")
-            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk');b.close()
+            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk,bro');b.close()
         if 'menu' in a:
             for w,h in ((1440,780),(1280,745)):
                 b,g=page(p,w,h,init=MOCK);g.evaluate("ui.turn('missions');G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)

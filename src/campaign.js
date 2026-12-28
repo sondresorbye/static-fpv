@@ -19,6 +19,7 @@ import { DAGGRY } from './story/daggry.js';
 import { BLOCK9 } from './story/block9.js';
 import { CANOPY } from './story/canopy.js';
 import { Failed, tail, chime } from './story/fail.js';
+import { BRIDGE } from './story/bridge.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -77,6 +78,7 @@ export class Story {
       b = (this.beat = this.def.beats[i]);
     this.i = i;
     this.threads = this.threads.filter((t) => t.keep);
+    this.mute = false; // true: nothing at all about the drone, not even on the screen. fail() sets it too
     this.note('beat ' + b.id);
     this.cpT = this.t;
     if (b.cp && !again) {
@@ -169,6 +171,11 @@ export class Story {
     return true;
   }
   speak(dt) {
+    // only the story itself is heard and read
+    if (this.mute && this.G.msgs.some((m) => m.rank !== 3)) {
+      this.G.msgs.splice(0, 99, ...this.G.msgs.filter((m) => m.rank === 3));
+      this.G.showMsgs();
+    }
     this.talk -= dt;
     for (const e of this.q) e.t += dt;
     this.q = this.q.filter((e) => !(e.old && e.t > e.old));
@@ -190,6 +197,7 @@ export class Story {
   // The operation layer talks too ("Miss. Three meters left."). Here it waits its turn. Returns whether it may speak.
   cast(rank) {
     if (rank > 2) return true;
+    if (this.mute) return false;
     if (this.hush || this.talk > 0.4 || this.q.length || this.t - this.chat < 4.5) return false;
     this.chat = this.t;
     this.note('radio');
@@ -264,6 +272,7 @@ export class Story {
       n = (this.fails[id] = (this.fails[id] || 0) + 1),
       p = G.q.p.slice();
     this.note('fail ' + id);
+    this.mute = true; // nobody talks about the drone while the picture dies
     this.threads = this.threads.filter((t) => t.keep);
     this.next = null;
     this.q.length = 0;
@@ -438,6 +447,7 @@ export const story = (def) => ({
   hit: def.hit,
   glide: 3,
   grain: def.grain,
+  trees: def.trees, // factors on where trees change model, see borders() in veg.js
   get tilt() {
     const s = window.G.story;
     return s ? s.lens : def.tilt;
@@ -447,6 +457,8 @@ export const story = (def) => ({
   base: def.base,
   calm: { x: def.base.x, z: def.base.z, r: 9000 }, // the war in the background is directed too
   uav: {},
+  sortie: def.sortie, // the mission may choose the drone
+  stake: (G) => (G.story && def.stake ? def.stake(G.story) : null),
   setup(G) {
     const S = (G.story = new Story(G, def)),
       f = G.camp.take(def.id);
@@ -470,7 +482,6 @@ export const story = (def) => ({
   cast: (rank) => (window.G.story ? window.G.story.cast(rank) : true),
   targets: (G) => G.story.targets(),
   // what is at stake, for those missions that say it. See src/stake.js
-  stake: (G) => (G.story && def.stake ? def.stake(G.story) : null),
   check: (G) => (G.story.over ? 'win' : null),
   close(G) {
     if (!G.story) return;
@@ -493,7 +504,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), bro: story(BRIDGE) };
 
 // the six, in order. id: the mission. soon: not made yet.
 export const LIST = [
@@ -501,7 +512,7 @@ export const LIST = [
   { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.', sky: 'Fog', cap: 'Day 12, before sunrise', intro: 'Day twelve, half an hour before sunrise. Fog lies thick over the line, and the listening post has stopped answering.' },
   { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', sky: 'High sun', cap: 'Day 12, midday', intro: 'Midday, day twelve. Three motorcycles have been behind us since before the fog. They have drawn everything they saw, and they are on their way home through the woods.' },
   { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', sky: 'Low sun', cap: 'Day 13, morning', intro: 'Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor.' },
-  { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', soon: 1 },
+  { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
 ];
 const OLD = ['forest', 'ruins', 'convoy'];
@@ -734,7 +745,8 @@ export class Campaign {
     }
   }
 }
-const PARTS = { tur: TUR, daggry: DAGGRY, kroner: CANOPY, blokk: BLOCK9 },
-  STORIES_BEATS = { tur: TUR.beats.filter((b) => b.cp).map((b) => b.id), daggry: DAGGRY.beats.filter((b) => b.cp).map((b) => b.id), kroner: CANOPY.beats.filter((b) => b.cp).map((b) => b.id), blokk: BLOCK9.beats.filter((b) => b.cp).map((b) => b.id) },
-  STORIES_NAMES = Object.fromEntries([TUR, DAGGRY, CANOPY, BLOCK9].map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, BRIDGE],
+  PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
+  STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
+  STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
 export { store, T };

@@ -6,7 +6,7 @@ import { TYPES } from './units.js';
 import { ThreatFX } from './threatfx.js';
 import { ThreatSound } from './threatsnd.js';
 import { Air } from './airthreats.js';
-import { LEVEL, WEAPON, EYES, HEAT, RANGE, HEARD, GRACE } from './danger.js';
+import { LEVEL, WEAPON, eyeAt, HEAT, RANGE, HEARD, GRACE } from './danger.js';
 // Everything that is fired at the drone. Nothing here is decided by dice: a round hurts only if it goes through the drone.
 //
 // You dodge the aim, not the bullet. A gun needs a firing solution: where the drone will be if it keeps its course. The first
@@ -208,10 +208,7 @@ export class Threats {
       d = Math.min(LOOK, this.t - o.t);
     this.err = Math.hypot(q.p[0] - o.p[0] - o.v[0] * d, q.p[1] - o.p[1] - o.v[1] * d, q.p[2] - o.p[2] - o.v[2] * d);
     this.agl = q.p[1] - this.G.world.height(q.p[0], q.p[2]);
-    let k = 1;
-    while (k < EYES.length - 1 && EYES[k][0] < this.agl) k++;
-    const [a, b] = [EYES[k - 1], EYES[k]];
-    this.eye = a[1] + (b[1] - a[1]) * clamp((this.agl - a[0]) / (b[0] - a[0]), 0, 1);
+    this.eye = eyeAt(this.agl);
     this.even = this.err < this.L.lose ? this.even + (this.t - (this.evenT ?? this.t)) : 0;
     this.evenT = this.t;
   }

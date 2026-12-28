@@ -9,7 +9,8 @@ const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches,
   TAU = Math.PI * 2,
   NB = 48, // the zone on the map is a disc of NB directions and NR distances
   NR = 11,
-  LOW = 5; // metres over the ground: the maps show the zone for a drone that flies this low
+  LOW = 5, // metres over the ground: the maps show the zone for a drone that flies this low
+  REACH = 'rgba(255,206,130,.17)'; // where their guns are, on the same map. Weaker than the zone, and yellow where that is pink
 
 // ---- the picture: used by post.js ----
 export const jamU = { jam: { value: new T.Vector4() } }; // how hard, side it comes from, the sweep's place, how much lines tear
@@ -274,6 +275,26 @@ export class Jams {
     n.f.frequency.setTargetAtTime(700 + 900 * j, t, 0.08);
     n.p.pan.setTargetAtTime(pan, t, 0.08);
   }
+  // Under the zone on the same map, for as long as a jammer is on the air: how far they reach against a drone that flies as low as the zone
+  // is drawn for. Only those the search drone has shown, where it last saw them, so it stays when the dots fade. What is left dark is the way in.
+  reach(g, P, k, targets) {
+    const G = this.G,
+      U = G.units;
+    if (!this.list.some((u) => u.alive && u.known)) return;
+    g.beginPath(); // one path, so that it does not get lighter where two of them see the same ground
+    const add = (u, x, z) => {
+      const r = u ? U.reach(u, LOW) * k : 0;
+      if (!r) return;
+      const p = P(x, z);
+      g.moveTo(p[0] + r, p[1]);
+      g.arc(p[0], p[1], r, 0, 7);
+    };
+    for (const [m, e] of G.uav.seen) add(m, e.x, e.z);
+    for (const t of targets) if (!t.own) add(t.u, t.x, t.z);
+    if (G.m.nodes) for (const [x, z, own] of G.m.nodes(G)) if (!own) add(U.men.find((m) => !m.own && m.alive && !m.gone && Math.hypot(m.x - x, m.z - z) < 30), x, z);
+    g.fillStyle = REACH;
+    g.fill();
+  }
   // on the map that turns with the drone. P: world to map, k: pixels for each metre, a: how far it is turned
   map(g, P, k, a) {
     for (const [u, z] of this.zones) {
@@ -326,6 +347,30 @@ export function jamWays(W, u, avoid = [], far = 110) {
     if (ok) o.push(a);
   }
   return o;
+}
+// Which side the guns do not cover, for whoever comes from the south: 'right', 'left', 'both', or null when no side is open or nothing stands
+// in front of it either. foes: [x, z, how far he reaches]. A side is open when one can fly low up along it from z0 and in towards the mast.
+export function jamSide(u, foes, z0) {
+  const E = jamEdge(u),
+    free = (x, z) => !foes.some((f) => Math.hypot(f[0] - x, f[1] - z) < f[2]),
+    line = (a, b) => {
+      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 8);
+      for (let i = 0; i <= n; i++) if (!free(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n)) return false;
+      return true;
+    },
+    near = E * 0.36,
+    side = (s) => {
+      // up beside the zone, somewhere between its edge and a hundred metres further out, and then in along the ground
+      for (let d = 1; d < 1.7; d += 0.1) {
+        const x = u.x + s * E * d;
+        if (line([x, z0], [x, u.z]) && line([x, u.z], [u.x + s * near, u.z])) return true;
+      }
+      return false;
+    },
+    r = side(1),
+    l = side(-1);
+  if (line([u.x, z0], [u.x, u.z + near])) return null;
+  return r && l ? 'both' : r ? 'right' : l ? 'left' : null;
 }
 // A place for one inside x0..x1, z0..z1 that can be reached low without flying into the guns. Returns {x, z, ways}.
 export function jamSpot(W, R, [x0, x1, z0, z1], avoid, reach, far) {

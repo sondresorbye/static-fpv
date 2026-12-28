@@ -214,6 +214,7 @@ ol li { margin: 0.3rem 0; }
 /* ---- 5. on the picture ---- */
 #hud { position: fixed; inset: 0; pointer-events: none; }
 #h-top { position: absolute; top: 15.4vh; right: 1.3rem; max-width: 20rem; text-align: right; background: var(--veil); padding: 0.55rem 0.8rem; font-size: 0.88rem; }
+#h-top:not(:has(:not(:empty))) { display: none; } /* nothing to say yet */
 #h-name { font-weight: 700; font-size: 1rem; }
 #h-left { color: var(--dim); }
 #h-obj { list-style: none; margin: 0.2rem 0 0; }

@@ -43,6 +43,7 @@ export class Radio {
   // A warning or a report about the drone, k: a line or a pool. It is on the screen at once. It is heard too, if nobody is
   // in the middle of something that matters.
   tell(k) {
+    if (this.G.story && this.G.story.mute) return;
     const id = this.pick(k);
     if (!(this.rank && this.voice.busy) && this.say(id, { wait: 0.05, rank: 1, stay: 7 })) return;
     const p = SPEAKERS[LINES[id].by];

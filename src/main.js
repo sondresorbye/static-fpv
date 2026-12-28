@@ -242,6 +242,7 @@ class Game {
     this.msgs = [];
     this.input.edge = {};
     this.units.range = m.range || 130;
+    this.world.veg.borders(...(m.trees || []));
     this.ownLost = 0;
     this.high = 0;
     this.jam = null;
