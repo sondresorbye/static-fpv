@@ -239,6 +239,7 @@ ol li { margin: 0.3rem 0; }
 #h-place svg { filter: drop-shadow(0 0 2px #000); }
 #hud.story #h-name { display: none; }
 #hud.story #log { bottom: 1.4rem; max-width: 46rem; }
+#hud.snow :is(#h-top, #ops, #h-obs, #map) { visibility: hidden; }
 #hud.cut :is(#h-top, #ops, #h-obs, #map) { display: none; }
 
 #h-cp { position: absolute; left: 0; right: 0; top: 20vh; text-align: center; font: 700 1.7rem/1.3 var(--mono); letter-spacing: 0.12em; color: #fff; text-shadow: var(--edge); opacity: 0; transition: opacity 0.35s; }

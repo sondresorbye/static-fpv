@@ -244,7 +244,7 @@ export function fuelTank(st, x, z, yaw, o = {}) {
     st.fireball(x, y + 1.5, z, k);
     st.burn(x, z, 1.7, y + 0.8, 1e9, 13);
   };
-  if (o.hit) st.prop({ x, y: t.y, z, r: 5.6, need: 0.6, hit: (k, d) => o.hit(t, k, d) });
+  if (o.hit) st.prop({ name: 'Fuel tank', x, y: t.y, z, r: 5.6, need: 0.6, hit: (k, d) => o.hit(t, k, d) });
   return t;
 }
 // a few drums and cans that go off by themselves
@@ -267,7 +267,7 @@ export function drums(st, x, z, n = 6, o = {}) {
     st.fireball(x, y + 0.4, z, 1.1);
     st.burn(x, z, 0.8, y + 0.3, 90, 8);
   };
-  st.prop({ x, y: y + 0.5, z, r: 5, need: 0.6, hit: o.hit || go });
+  st.prop({ name: o.hit && 'Fuel drums', x, y: y + 0.5, z, r: 5, need: 0.6, hit: o.hit || go });
   return { x, z, go };
 }
 // a roof on posts, made to be thrown into the air

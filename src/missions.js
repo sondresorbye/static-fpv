@@ -2,6 +2,7 @@ import { SITES, BASE, WOODS, roadX, woodAt } from './world.js';
 import { RUINS } from './ruins.js';
 import { FRONT } from './frontplan.js';
 import { STORIES } from './campaign.js';
+import { Race } from './gaps.js';
 const near = (R, s, r) => {
   const a = R() * 6.283,
     d = Math.sqrt(R()) * r;
@@ -183,7 +184,7 @@ export const MISSIONS = {
     pick: true,
     base: ruinBase(150),
     brief:
-      'No enemies. Fly the orange gates in order: through the bus, the shop, the hospital corridor, the theater and two apartment blocks. The arrow shows the next gate. If you crash, the lap starts over.',
+      "No enemies. The squad has set up twelve gates in the ruins from what they found: posts, planks and barrier tape. Fly them in order, through the bus, the shop, the hospital corridor, the theater and two apartment blocks. The clock starts at gate 1 and stops when you are back there. If you miss a gate, the clock runs on until you have gone back through it. If you crash, a new run starts.",
     map: {
       view: [-590, 750, 370],
       marks: [
@@ -196,26 +197,21 @@ export const MISSIONS = {
       ],
     },
     gates: (G) => G.world.ruinCourse,
+    race: true, // gaps.js has the gates, the clock and the record
     setup(G) {
-      G.world.ruinGates.visible = true;
-      G.laps = 0;
+      const R = new Race(G),
+        L = R.lap;
       G.obj = [
-        ['Gate', () => (G.lap && G.lap.i >= 0 ? G.lap.i + 1 : 1) + ' of ' + G.world.ruinCourse.length],
-        ['Lap time', () => (G.lap && G.lap.i >= 0 ? (G.t - G.lap.t).toFixed(1) + ' s' : 'starts at the first gate')],
-        ['Best lap', () => (G.lap && G.lap.best ? G.lap.best.toFixed(1) + ' s' : 'none yet')],
+        ['Gate', () => (L.i >= 0 ? L.i + 1 : 1) + ' of ' + G.world.ruinCourse.length],
+        ['Lap time', () => (L.i >= 0 ? (G.t - L.t).toFixed(1) + ' s' : 'starts at gate 1')],
+        ['Against your best', () => (R.delta === null ? 'no split yet' : (R.delta < 0 ? '-' : '+') + Math.abs(R.delta).toFixed(2) + ' s')],
+        ['Best lap', () => (R.best < 1e8 ? R.best.toFixed(2) + ' s' : 'none yet')],
       ];
     },
-    tick(G) {
-      const l = G.lap;
-      if (l && l.i >= 0 && G.lost) {
-        l.i = -1;
-        G.log('The lap starts over at the first gate.');
-      }
-    },
+    // only for the map: the gate itself is marked by gaps.js
     targets(G) {
-      const i = Math.max(0, G.lap ? G.lap.i : 0),
-        g = G.world.ruinCourse[i];
-      return [{ x: g.x, y: g.y, z: g.z, label: 'Gate ' + (i + 1), main: true, own: true }];
+      const g = G.world.ruinCourse[Math.max(0, G.lap ? G.lap.i : 0)];
+      return [{ x: g.x, y: g.y, z: g.z, label: '', main: true, own: true, gap: true }];
     },
   },
   free: {

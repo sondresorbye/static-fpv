@@ -72,6 +72,8 @@ export class Launch {
     return { y, cost };
   }
   place() {
+    const gap = this.G.gaps.from(); // the last one went round it: this one starts before it
+    if (gap) return gap;
     const own = this.G.m.from && this.G.m.from(this.G);
     if (own) return own; // a story says where
     const G = this.G,

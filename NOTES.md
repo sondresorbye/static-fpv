@@ -3,7 +3,7 @@ Static (a working title, see src/title.js): a single-file FPV drone war game (th
 
 - Build: `node build.mjs` -> dist/<title>.html, now dist/static.html (everything inlined, no external assets, no network). The name comes from TITLE in src/title.js, the only place where the title is written. `OUT=/tmp/x node build.mjs` builds into another folder. `VOICE=/tmp/clips` takes the recorded lines from another folder than voice/.
 - Words: everything that is said on the radio is in src/lines.js (LINES by id, SPEAKERS, pools such as `hit.1`, `hit.2`), and is said by id only: the code never puts sentences together, so that every line can be recorded. What stands on the screen is written where it is used. After a change in lines.js run `node voice/csv.mjs`, which writes voice/lines.csv. voice/README.md has the cast and the tool that makes the recordings.
-- voice.js plays the recorded lines (voice/<id>.mp3, .ogg or .wav, packed into the page by build.mjs) through a field radio effect. The setting "Radio voices" is On (the browser's own English voice where a recording is missing), Recorded voices only, or Off. Test: voice.py, with clips it makes itself.
+- voice.js plays the recorded lines (voice/<id>.mp3, .ogg or .wav, packed into the page by build.mjs) through a field radio effect. The setting "Radio voices" is On (only text and the click of the key where a recording is missing), Computer voice when not recorded (the browser's own English voice), or Off. How rough the radio is: RADIO in voice.js. Test: voice.py, with clips it makes itself.
 - Some names inside the code and in saved games are still Norwegian and must stay, or saved games break: mission ids (`tur` is Last Light, `daggry` is Daybreak), the ids of the parts of a story, the localStorage keys `frontlinje.*`. The list, with reasons, is ALLOW in test/english.py.
 - test/english.py [static] [live] [unseen]: finds Norwegian text and em dashes in the source, and in everything the player can meet when all pages are visited and all missions are played. Exit code 1 if it finds any. Run it after any change to text.
 - The campaign: campaign.js (what a mission is made of, checkpoints, the pages) and src/story/ (tur.js, daggry.js, and what they share). How to write a mission is at the top of campaign.js, story/tur.js is a complete example, the script for all six is docs/campaign.md. Test: camp.py [run|pics|menu|cp].
@@ -17,7 +17,7 @@ Static (a working title, see src/title.js): a single-file FPV drone war game (th
 - Say something on the radio: `G.ops.radio.say('sup.watch')`, one id from lines.js or a list of ids that are played as one message. `radio.pick('hit')` takes one from a pool. A new line replaces one that waits. `G.line(id)` is for warnings and reports about the drone: on the screen at once, and heard if the net is free. `G.log(text)` is plain text for mission messages that nobody says.
 - A new combat mission: set `ops: true`, and if needed `near` (metres from the target with a forward start), `fly: [speed, height]`, `long` (metres that count as long range).
 - test/feel.py [play starts pics layout support arm real sound cost]: pictures go to /tmp/feel.
-- Mission field `gates: (G) => [...]` replaces the training gates when `pick` is set.
+- Mission field `gates: (G) => [...]` replaces the training gates when `pick` is set. With `race: true` nobody draws those rings: Ruin Run has real frames, see Gaps.
 - Ruin tests: ruins_look.py (pictures), ruins_routes.py (are the flying lines open, no tunnelling at 40 m/s), ruins_play.py (scripted pilot wins "The Ruins" and flies a lap of "Ruin Run"), ruins_perf.py.
 - Tests: Python + Playwright in test/ (run from the test folder). lib.py `page(p,w,h,test=True)` opens the built file with `#test`, which stops the real-time loop. Then drive it by hand: `G.start('storm')`, `G.input.poll(); G.fly(1/60)`, `G.draw(.06)`, then g.screenshot. Set `G.snd.start=()=>{}` when simulating faster than real time. play.py defines MOCK (simulated radio) and BOT (`bot(target,opts)`, `step()`, `shot(g,name)` -> /tmp/p_name.png); new.py and forest.py show missions played by the bot. See units.py/look.py for close-up renders.
 - `g.evaluate("...;0")`: end with `;0`, otherwise a function value gets called.
@@ -38,8 +38,13 @@ Static (a working title, see src/title.js): a single-file FPV drone war game (th
 - Damage: `threats.hurt()`, `hp` hits per drone (6, 4, 3), at least 0.34 s apart. Motor (`q.eff`, never under 0.55), video (`vid`), battery (`leak`), frame. A missile or the hunter's ram is always fatal.
 - The grenade drone is slow and must fly level to aim, so `threats.before()` gives the guns less to work with and gives it two more hits (`heavy`). `threats.mend()` resets the damage when it reloads at home. Fire has its own hit counter, `threats.hits` (`G.taken` and `G.droneHit()` are gone).
 - Things that glow are written in scene light, and the camera lifts them: keep tracers around 1 to 4, not 9, or they turn into white bars.
-- Operation layer (`G.ops`, ops.js): **every blast by the player's side goes through `ops.tally(result, p, how, {trench, window})`**, how = direct, blast, drop, swarm, arty. It adds points, counts men, makes the observer talk, writes the strike log and sends `kill`/`ownkill`. Nobody else touches `G.score` for kills. support.js: the three kinds of support (keys 1 2 3, or `cal.reward`). launch.js: the next drone starts in the air (`launch.hold` = waits for the throttle to reach 85 % of hover, or the arm switch, `launch.guard` = seconds of protection, respected by `threats.hurt()`, `threats.quiet` and `lose()`). cutin.js: observer's corner picture. radiotalk.js: one line at a time, never a queue (`o.low` = only if nobody is waiting). opshud.js: hit mark, strike log, support status, `zones()` keeps markers away. report.js: the report, personal best. "Tempo" `real` turns all of it off except the counting.
+- Operation layer (`G.ops`, ops.js): **every blast by the player's side goes through `ops.tally(result, p, how, {trench, window})`**, how = direct, blast, drop, swarm, arty. It adds points, counts men, makes the observer talk, writes the strike log and sends `kill`/`ownkill`. Nobody else touches `G.score` for kills. support.js: the three kinds of support (keys 1 2 3, or `cal.reward`). launch.js: the next drone starts in the air (`launch.hold` = waits for the throttle to reach 85 % of hover, or the arm switch, `launch.guard` = seconds of protection, respected by `threats.hurt()`, `threats.quiet` and `lose()`). cutin.js: observer's corner picture. radiotalk.js: one line at a time, never a queue (`o.low` = only if nobody is waiting). opshud.js: hit mark for grenades, strike log, support status, `zones()` keeps markers away. report.js: the report, personal best. "Tempo" `real` turns all of it off except the counting.
 - A combat mission: id in COMBAT (ops.js) or `ops: true`, optional `near`, `fly: [speed, height]`, `long`.
+- From the bang to the next drone: strike.js (`G.ops.tv`). `judge()` is called once from `lose()` and makes the verdict from what `units.blast()` and `ops.tally()` did: hit is kill, hurt, miss, own or lost, with the words for the picture. The radio (`ops.gone`) follows the same verdict, and a distance is only said where that number is recorded. Then own picture torn (0.1 s), observer picture (about 1 s), static (0.4 s), and `tune()` when the next one spawns (0.36 s, inside the protected start). Lost drones have static with the reason for 1.3 s and no observer. `ops.wait(L)` is the earliest the mission allows the next drone, `tv.out` is when the picture is ready, 1e9 from `wait` means that the picture stays. Anything skips after 0.5 s of reading (`input()`). In a story the result comes first, then `S.shot()` gets the picture. A prop on the stage with `name` counts as a target ("FUEL TANK HIT"), without one it is scenery.
+- The static is in post.js, uniforms `air` (noise, lost sync, roll, slant) and `card` (the text stays on top). It works on all three video types. The mean brightness must stay near that of the picture: test/strike.py flash counts flashes. With prefers-reduced-motion there is no roll or tearing, only a slow fade.
+- Event `strike {hit, what, n, p}`: once for every drone and every grenade. When something dies a moment later the same strike is sent again with `late: true` and `was`.
+- Camera angle in flight: `angle()` in main.js, saved in `set.tilt<frame>`. Under a mission's `tilt` only `G.lean` changes, and nothing is saved. `set.cam` marks saves that were moved to 30 degrees.
+- test/strike.py [ends skip grenade real story angle save flash sound look]: pictures in /tmp/p-hit.
 - Bus events from the operation: `start`, `spawn`, `boom`, `kill {what, n, points, p, dist, how, window, trench, who}`, `ownkill`, `lost {why, hit, hurt}`, `reward`, `end {win}`.
 - `threats.fresh()` removes the missile and the hunter that were after the last drone.
 - Tests: feel.py [play starts pics layout support arm real sound cost again views].
@@ -65,6 +70,31 @@ Static (a working title, see src/title.js): a single-file FPV drone war game (th
 - `q.drag` is the player's setting "Air resistance" (Low 0.7, Normal 1, High 1.4), 1 everywhere else. The throttle curve is off by default (`thrExpo` 0), `set.feel` marks saves that have been moved over.
 - Time: `loop()` keeps real time down to 10 pictures a second, `frameStep()` flies long frames in steps of at most 34 ms.
 - awake.js keeps the screen on (Screen Wake Lock): always while flying or calibrating, otherwise for 5 minutes after the last input, sticks and switches included. It looks four times a second, not every frame. Test: awake.py.
+
+## Gaps
+
+An opening the player must fly through (src/gaps.js). Whoever goes around it is shot down by guns that stand there. A gap is a real opening: a window, a barn door, two trunks. No rings in the air. One to three places in a mission.
+
+```js
+const R = S.gaps([{ id: 'door', x, y, z, yaw, w: 3.2, h: 3 }], {   // in a story. Elsewhere: G.gaps.add(list, o)
+  deny: { from: [nest, [x, z]], half: 150 },   // guns that exist, or places that get a nest. Left out: three places are found
+  line: 'gap.only.1',                          // said once. '' for nothing
+  miss: 'checkpoint',                          // a miss takes the story back. Left out: only the drone is lost
+});
+// R.next, R.passed, R.done, and G.bus 'gap' { id, ok }
+```
+
+- x, y, z is the middle of the opening, yaw the heading he flies through with (0 is towards -z), w and h the free opening. Measure the hole, the brackets lie on exactly this.
+- Several in the list are a row, taken in order. A loss starts the row again unless `keep: true`. `deny: false`: marked and counted, nobody shoots. All other options stand at the top of gaps.js.
+- Leave room: seen 3 s before at normal speed, and nothing solid in the first 60 m before it. The next drone starts 60 to 95 m before the gap, where the way is free; `start` moves it.
+- The covered area is `half` metres to each side and `deep` (120) behind the line, at any height. It only counts for a drone that has been in front of the gap. `R.blind()` lists the places in it that no gun sees: keep it at 0.
+- A gun given to a gap does not fire on its own until 4 s after the row is done. If all of them are destroyed the way is open and the row reports `ok: true, open: true`. With enemy accuracy "Never hits" they fire wide, and the gap then counts.
+- The rounds are fired by `threats.barrage()`. Two hits are enough. The warning is real rounds that cannot hurt.
+- `G.gaps.wall(gap, { w, h, lift })` puts up a board wall with the opening in it, for tests.
+- The reason stands on the SHOT DOWN card (strike.js), and `threats.explain()` is silent when `G.lost.gap` is set.
+- `gapfilm.py [km/h] [metres to the side]` films a miss to /tmp/gap/down.mp4.
+- Example to copy: test/gaprange.js. Test: `gap.py [table rules turn race pics down]`, RUNS=n for more flights.
+- Ruin Run is `Race` in the same file: the clock runs from gate 1 to gate 1, a missed gate does not count until he has gone back through it, a crash starts a new run. Splits are saved under `course`, the best lap still in `career.r.lap`.
 
 ## How it looks: Static
 - docs/static.md has the rules, the colours and what every page is meant to be. src/brand.css is the only style sheet and build.mjs puts it in the page. src/brand.js is generated (brand/tool), never edited. Headings go through `setHead()` or `dress()`, not `textContent`.

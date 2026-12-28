@@ -320,6 +320,17 @@ add('odell', 'What the support did. The number of soldiers and vehicles comes ri
   ['done.none', 'No effect.', 'level'],
 ]);
 
+// ==== GAPS ====
+// The only way in, with everything around it covered. A mission may have a line of its own instead, see gaps.js.
+add('odell', 'The pilot comes to an opening he has to fly through. Guns are laid on everything around it.', [
+  ['gap.only.1', "They've got everything around it covered. Through the gap is the only way in.", 'calm, clear. This must be understood the first time'],
+  ['gap.only.2', "Guns on both sides of it. Don't go around. Go through.", 'short, clear'],
+]);
+add('odell', 'The pilot went around the opening and was shot down at once.', [
+  ['gap.missed.1', 'You went around. They were waiting for that.', 'dry, no blame'],
+  ['gap.missed.2', 'Same guns, same place. Go through the gap.', 'dry, to the point'],
+]);
+
 // ==== THREATS AND DAMAGE ====
 add('odell', 'Somebody is after the drone. She warns once in each mission.', [
   ['th.mg', 'Machine gun. Break off when the stream gets close.', 'quicker than usual, still calm'],

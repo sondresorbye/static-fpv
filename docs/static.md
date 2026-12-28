@@ -56,6 +56,7 @@ Blue and red are not brand colours. They stay because the soldiers wear blue and
 - The logo rests nine seconds and slips for one, at 20 pictures a second. Between slips nothing runs but one timer. It waits when the page or the logo is out of sight, and stands still with `prefers-reduced-motion`.
 - During a slip the MHz and LQ readings beside it change (`slip: (b) => ...`). The picture behind stays steady (rule 4).
 - When signal is lost in flight, post.js already breaks the picture. Add nothing on top.
+- Static belongs to the change from one drone to the next, and to the change to and from a story's own picture. It is real video noise in post.js, never a drawing, it lasts under half a second after a strike and a little more when a drone is lost, and only what is said on the radio lies over it. The result of a strike is in OSD letters, and its shape tells it apart without colour.
 - Nothing else moves, except the toast and the place name fading in and out. No hover animation.
 
 ## API
