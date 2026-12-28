@@ -1,0 +1,583 @@
+// Two parts of Daybreak: the lights in the fog, and the run along the line. The rest is in daggry.js. The script is in docs/campaign.md.
+import { clamp, Geo } from '../util.js';
+import { SOUNDS, play } from '../hitsound.js';
+import { rr } from './stage.js';
+import { hulk } from './sets.js';
+import { NUM, num, tz, F, trench, cannon, flare } from './daggry.js';
+const hyp = Math.hypot,
+  flat = (a, b) => hyp(a.x - b[0], a.z - b[2]);
+
+// ---- 2. lights in the fog ----
+// Five pairs of lamps, and engines under two of them. The same places and the same times every try.
+const POLES = [
+    [-62, 318, 0.35],
+    [97, 331, -0.3],
+  ],
+  CAR = [30, 304, 0.1],
+  // what stands between them. The ways of the two that drive go through the openings
+  WRECKS = [
+    ['lorry', -60, 297, 0.6], ['uaz', -24, 285, 0.4], ['ifv', -14, 311, 1.9], ['tank', 10, 325, 2.4], ['lorry', 46, 321, 1.1], ['ifv', 2, 268, 0.2],
+    ['lorry', 50, 270, 2.8], ['uaz', 68, 312, 0.9], ['tank', 77, 291, 0.5], ['lorry', 101, 299, 1.7], ['ifv', 116, 343, 2.2], ['lorry', -76, 340, 1.3],
+  ],
+  MEN = [[84, 192], [86, 236], [92, 266], [89, 294], [82, 320], [74, 352]], // the lorry with men in it
+  PUSH = [[-74, 192], [-68, 240], [-46, 270], [-42, 293], [-34, 322], [-30, 352]], // the empty one, and the carrier behind it
+  AHEAD = 11.2; // m from the carrier to the truck it pushes
+// two lamps on a cross of sticks, with a counterweight. They swing, and that is how you know them from far away
+function poles(S, x, z, yaw) {
+  const s = S.stage,
+    y = s.h(x, z),
+    g = new Geo().at(0, 0, 0),
+    b = new Geo().at(0, 0, 0);
+  for (const e of [-1, 1]) g.at(e * 1.05, 0.75, 0, 0, 0, e * 0.06).box(0, 0, 0, 0.07, 1.7, 0.07, '#5b4a36').at(e * 1.05, 0.55, -0.5, 0, -0.7).box(0, 0, 0, 0.05, 1.4, 0.05, '#5b4a36');
+  g.at(0, 0, 0).box(0, 1.55, 0, 2.7, 0.07, 0.07, '#6d5a42').box(0, 0.2, -0.95, 0.5, 0.32, 0.34, '#2c2d28').box(0.6, 0.12, -0.6, 1.3, 0.03, 0.03, '#141412');
+  for (const e of [-1, 1]) b.box(e * 0.85, -0.17, 0, 0.02, 0.32, 0.02, '#1b1a18').cyl(e * 0.85, -0.38, 0, 0.13, 0.12, '#3c3d36', 10, 'z').cyl(e * 0.85, -0.38, 0.07, 0.11, 0.02, '#e9e2c6', 10, 'z');
+  const m = [s.mesh(g, [x, y, z, yaw]), s.mesh(b, [x, y + 1.55, z, yaw])],
+    L = { x, z, y: y - 0.1, yaw, alive: true, d: { size: [2, 1.6, 0.2] }, sway: 0, lone: true };
+  s.moves.push(() => {
+    if (!L.alive) return true;
+    L.sway = 0.2 * Math.sin(S.t * 1.9 + x) + 0.08 * Math.sin(S.t * 3.1);
+    m[1].rotation.x = L.sway;
+    return false;
+  });
+  s.prop({ name: 'Lamps', x, y: y + 1.2, z, r: 4, need: 0.4, hit: () => ((L.alive = false), m.forEach((q) => (q.visible = false)), s.dust(x, z, 8, 0.7), wrong(S)) });
+  s.solid(x, y, z, 2.2, 1.6, 0.25, yaw);
+  S.lamps.push(L);
+  return { kind: 'poles', u: L, r: 27 };
+}
+// a car that burned last week, with a lantern hung in each lamp hole
+function lanterns(S, x, z, yaw) {
+  const v = hulk(S.stage, 'uaz', x, z, yaw, 0),
+    L = { x, z, y: v.y - 0.25, yaw, alive: true, d: { size: [1.9, 1.9, 3.8] }, warm: 0.62, lone: true };
+  S.stage.prop({ name: 'Burnt-out car', x, y: v.y + 1, z, r: 4.2, need: 0.4, hit: () => ((L.alive = false), wrong(S)) });
+  S.lamps.push(L);
+  return { kind: 'car', u: L, r: 25 };
+}
+const wrong = (S) => {
+  S.wasted = (S.wasted || 0) + 1;
+  S.note('wrong light');
+  S.say(S.wasted > 1 ? 'db.wrong2' : 'db.wrong', { old: 4 });
+};
+const lo = (S, id) => id + (S.m.lost.lo ? '.o' : '.j'); // Odell has to listen if Joss is gone
+
+export const LIGHTS = {
+  id: 'royken',
+  name: 'lights in the fog',
+  cp: true,
+  drones: 4,
+  set(S) {
+    S.sq.fill();
+    S.sky.now = { ...S.sky.now, ...F.white };
+  },
+  *run(S) {
+    const G = S.G,
+      s = S.stage,
+      Q = NUM.lights;
+    S.fell = 0;
+    S.wasted = 0;
+    G.left = num(S, Q.drones);
+    // in from the east, low, over the slope: nobody has flown here before
+    S.launch = () => ({ x: 158, z: 369, yaw: 1.2, v: 15, h: 4 });
+    S.marks = [];
+    S.sky.to(F.white, 5);
+    S.snd.music('low');
+    S.goal('');
+    WRECKS.forEach(([t, x, z, a], i) => hulk(s, t, x, z, a, i % 5 === 1 ? 0.35 : 0));
+    const L = [poles(S, ...POLES[0]), lanterns(S, ...CAR), poles(S, ...POLES[1])],
+      // somebody lies beside the lamps and waits for whoever comes to look
+      n = S.U.vehicle('nest', 103, 319, 1.0);
+    n.d = { ...n.d, range: num(S, Q.gun) };
+    n.crew = S.U.man(103 - Math.sin(1) * 0.5, 319 - Math.cos(1) * 0.5, { nest: n });
+    for (const [x, z] of [[-67, 322], [-58, 313]]) guard(S, x, z, 0.9);
+    // ---- the two that are real
+    const R = [];
+    const ride = (v, k, high) => {
+      const a = s.man(v.x, v.z, {});
+      if (high) a.ride(v, k % 2 ? 0.7 : -0.7, 1.62, -0.4 - ((k / 2) | 0) * 1.1, k < 2 ? 'aim' : 'kneel');
+      else a.ride(v, k % 2 ? 0.62 : -0.62, 1.24, -0.2 - ((k / 2) | 0) * 1.35, k > 3 ? 'aim' : 'sit', k > 3 ? 0 : k % 2 ? -1.57 : 1.57);
+      a.on.reach = num(S, Q.gun);
+      S.foes.push(a);
+      return a;
+    };
+    const go = (v, pts, T, name) => {
+        const d = s.drive(v, pts, { sp: 0, acc: 0.8, dec: 2, bounce: 1.1, loose: true });
+        d.want = d.len / T;
+        const r = { v, d, name, men: [] };
+        R.push(r);
+        return r;
+      },
+      a = go(S.U.vehicle('lorry', ...MEN[0], 0), MEN, num(S, Q.men), 'men'),
+      b = go(S.U.vehicle('ifv', ...PUSH[0], 0), PUSH, num(S, Q.push), 'dark');
+    for (let k = 0; k < 6; k++) a.men.push(ride(a.v, k));
+    for (let k = 0; k < 5; k++) b.men.push(ride(b.v, k, true));
+    S.lamps.push(a.v);
+    b.v.dark = true;
+    b.v.d = { ...b.v.d, range: num(S, Q.gun) };
+    // nobody at the wheel: it goes where the carrier behind it pushes it
+    const e = S.U.vehicle('lorry', ...PUSH[0], 0),
+      ed = s.drive(e, PUSH, { sp: 0, bounce: 1.3, loose: true, acc: 9, dec: 9 }),
+      g = new Geo().at(0, 0, 0).box(0, 0.8, -5.2, 0.16, 0.16, 3.4, '#3a3a34').box(0, 0.8, -4, 1.7, 0.14, 0.14, '#3a3a34');
+    ed.at = AHEAD;
+    ed.want = () => (b.v.alive ? clamp(b.d.sp + (b.d.at + AHEAD - ed.at) * 2, 0, 9) : 0);
+    ed.move(0);
+    s.mesh(g, [0, 0, 0], { to: e.o });
+    e.off = true; // no engine to hear
+    S.lamps.push(e);
+    S.lights = L.concat({ kind: 'men', u: a.v, r: 27, real: a }, { kind: 'empty', u: e, r: 27 });
+    const dark = { kind: 'dark', u: b.v, r: 21, real: b };
+    S.real = R;
+
+    // ---- what he has seen so far
+    const seen = (l) => {
+      const p = G.q.p,
+        c = G.cam.matrixWorld.elements,
+        dx = l.u.x - p[0],
+        dy = l.u.y + 1.2 - p[1],
+        dz = l.u.z - p[2],
+        d = hyp(dx, dy, dz);
+      return !G.q.dead && d < l.r && (-c[8] * dx - c[9] * dy - c[10] * dz) / d > 0.72 && G.world.sees(p[0], p[1], p[2], l.u.x, l.u.y + 2.6, l.u.z);
+    };
+    const know = (l) => {
+      l.known = true;
+      S.note('found ' + l.kind);
+      play(G.snd, 'found');
+      if (l.kind === 'poles') S.say(S.stick ? 'db.poles2' : 'db.poles', { old: 3 }), (S.stick = 1);
+      if (l.kind === 'car') S.say('db.lanterns', { old: 3 });
+      if (l.kind === 'men') S.say('db.men', { old: 3 });
+      if (l.kind === 'empty' && b.v.alive && !dark.known) {
+        S.say('db.nobody', { old: 3 });
+        // the ear says it, but not at once: first he may find it himself
+        S.go(
+          (function* () {
+            yield [() => dark.known, 3.4];
+            if (!dark.known && b.v.alive) S.say(lo(S, 'db.behindit'), { old: 5 }), (dark.told = true);
+          })(),
+        );
+      }
+      if (l.kind === 'dark') S.say('db.pushing', { now: 1 });
+    };
+    S.stick = 0;
+    S.mark(
+      // what is known to be real first, then the nearest that nobody has looked at
+      () => near(G, [...S.lights, dark].filter((l) => l.real && l.known && l.u.alive), (l) => ({ u: l.u, label: l.kind === 'men' ? 'Troops' : 'Carrier' })) || near(G, S.lights.filter((l) => !l.known && l.u.alive), (l) => ({ u: l.u, label: '?', up: 2.2 })),
+      ...[...S.lights, dark].map((l) => () => l.u.alive && (l.known ? l.real && { u: l.u, side: 1 } : l !== dark && { u: l.u, side: 1, up: 2.2, label: '' })),
+      () => dark.told && !dark.known && b.v.alive && { u: b.v, side: 1, label: 'Engine' },
+    );
+    S.go(
+      (function* () {
+        while (true) {
+          yield 0.12;
+          for (const l of [...S.lights, dark]) if (!l.known && l.u.alive && seen(l) && (l.n = (l.n || 0) + 1) > 1) know(l);
+        }
+      })(),
+    );
+    // men who are thrown off a burning lorry have had enough
+    S.go(
+      (function* () {
+        while (true) {
+          yield 0.3;
+          for (const r of R)
+            if (!r.v.alive && !r.out) {
+              r.out = true;
+              if (R.every((q) => !q.v.alive) && G.left < 1) G.left = 1; // the last drone took the last one: that is a win
+              S.note('real one gone');
+              for (const m of r.men) if (m.alive) m.off().wait(rr(1, 3), 'prone').go(m.m.x + rr(-8, 8), m.m.z - 70, 5).gone();
+              S.say(R.some((q) => q.v.alive) ? lo(S, 'db.oneleft') : lo(S, 'db.noengine'), { gap: 0.6 });
+            }
+          // the empty truck is out of the way: the carrier goes round what is left of it
+          if (!e.alive && b.v.alive && !b.round) {
+            b.round = true;
+            if (!dark.known) S.say('db.stillruns', { old: 5 });
+            const x = b.v.x,
+              z = b.v.z;
+            b.d.route([[x + 6, z + 9], [x + 6, z + 20], ...PUSH.filter((p) => p[1] > z + 30), ...(z > 318 ? [[-24, z + 34]] : [])]);
+            S.snd.creak(x, 2, z);
+          }
+        }
+      })(),
+    );
+    // how near the wire the nearest engine is. That is all the ear can tell
+    const left = (r) => (r.v.alive ? Math.max(0, r.d.len - r.d.at) : 1e9),
+      next = () => R.slice().sort((p, q) => left(p) - left(q))[0];
+    S.G.obj = [['Find the two that are real', () => (left(next()) < 1e8 ? Math.ceil(left(next()) / 5) * 5 + ' m from the wire' : '')]];
+    yield 0.5;
+    S.say(lo(S, 'db.five'));
+    if (!S.tries) S.say('db.three');
+    S.go(
+      (function* () {
+        yield 17;
+        if (R.some((r) => r.v.alive)) flare(S, 24, 262, { life: 9 });
+      })(),
+    );
+    while (R.some((r) => r.v.alive)) {
+      yield 0.1;
+      const r = next(),
+        d = left(r);
+      if (d < 42 && !r.warned) {
+        r.warned = true;
+        S.say(lo(S, r.v.x > 20 ? 'db.nearright' : 'db.nearleft'), { old: 4 });
+      }
+      if (d < 0.6) {
+        const v = r.v,
+          y = G.world.height(v.x + 2, v.z + 15);
+        return void S.fail('lights', {
+          at: [v.x, v.y, v.z],
+          hint: r === b ? 'The empty truck does not drive itself.' : undefined,
+          hit: 1.7,
+          cam: { on: [v.x + 2, y, v.z + 15], offset: [0, 1.1, 0], look: () => [v.x, v.y + 1.3, v.z], shake: 0.03, fov: 0.66 },
+          bang: () => (s.flash(v.x + 1, v.y + 2, v.z + 9, 3), G.fx.blast(v.x + 3, y + 0.3, v.z + 11, 1)),
+        });
+      }
+    }
+    S.goal('');
+    S.marks = [];
+    yield 1;
+    yield S.said;
+    yield 0.6;
+    return 'krateret';
+  },
+};
+const near = (G, l, f) => {
+  const p = G.q.p,
+    b = l.sort((q, r) => flat(q.u, p) - flat(r.u, p))[0];
+  return b ? f(b) : null;
+};
+// a man who lies still until a drone comes near
+function guard(S, x, z, yaw, reach = 46) {
+  const a = S.stage.man(x, z, { yaw });
+  a.idle = (dt, dr) => a.air(dt, dr, reach) || (a.m.pose = a.m.s = 'kneel');
+  S.foes.push(a);
+  return a;
+}
+// a small sound for "now you know"
+SOUNDS.found ||= (X, o, t) => {
+  for (const [w, f] of [[0, 980], [0.07, 1310]]) {
+    const a = X.createOscillator(),
+      g = X.createGain();
+    a.type = 'triangle';
+    a.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t + w);
+    g.gain.exponentialRampToValueAtTime(0.4, t + w + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0006, t + w + 0.1);
+    a.connect(g).connect(o);
+    a.start(t + w);
+    a.stop(t + w + 0.12);
+  }
+};
+// measured: a shutter, hard and dry. k: how far along the line, the tone climbs with it
+SOUNDS.fix ||= (X, o, t, k = 0) => {
+  const a = X.createOscillator(),
+    g = X.createGain();
+  a.type = 'square';
+  a.frequency.setValueAtTime(900 + 900 * k, t);
+  a.frequency.setValueAtTime(1350 + 1350 * k, t + 0.035);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.32, t + 0.003);
+  g.gain.exponentialRampToValueAtTime(0.0006, t + 0.13);
+  a.connect(g).connect(o);
+  a.start(t);
+  a.stop(t + 0.15);
+};
+SOUNDS.nofix ||= (X, o, t) => {
+  const a = X.createOscillator(),
+    g = X.createGain();
+  a.type = 'sawtooth';
+  a.frequency.setValueAtTime(190, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.25, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0006, t + 0.16);
+  a.connect(g).connect(o);
+  a.start(t);
+  a.stop(t + 0.18);
+};
+
+// ---- 4. the line ----
+// They stand in a long bend, front row and back row. Straight down the middle passes too few of them
+const BEND = [0, 9, 14, 11, 2, -8, -13, -11, -2, 8, 13, 12, 3, -7],
+  STEP = 26,
+  WHO = ['lorry', 'tank', 'truck', 'ifv', 'lorry', 'tank', 'lorry', 'ifv', 'truck', 'tank', 'lorry', 'ifv', 'truck', 'tank'],
+  front = (x) => tz(x) - 94;
+
+export const LINE = {
+  id: 'lettingen',
+  name: 'the line',
+  cp: true,
+  still: true,
+  drones: 3,
+  set(S) {
+    S.sq.fill();
+    S.sky.now = { ...S.sky.now, ...F.glow };
+    S.cease = true;
+    S.snd.ambience({ birds: 1, wind: 0.12 });
+  },
+  *run(S) {
+    const G = S.G,
+      s = S.stage,
+      Q = NUM.run,
+      N = S.need,
+      X0 = 10 - (STEP * (N - 1)) / 2,
+      need = Math.ceil(N * num(S, Q.need)),
+      first = !S.tries;
+    S.tilt = 30;
+    S.fell = 0;
+    G.left = num(S, Q.drones);
+    G.ops.support.stock.arty = 0;
+    S.marks = [];
+    S.goal('');
+    S.cease = true;
+    S.hush = true;
+    // from the west end, along it, with the sun ahead
+    S.launch = () => ({ x: X0 - 74, z: front(X0 - 74) + 2, yaw: -Math.PI / 2, v: awake ? 18 : 9, h: awake ? 4 : 5 });
+    let awake = false;
+    s.moves.push(() => {
+      if (!awake) G.threats.quiet = G.threats.t + 0.5; // they have not seen anything yet either
+      return awake;
+    });
+    // those who are left from before are called back, and gone in the fog
+    for (const a of S.foes.filter((a) => a.alive)) a.stop().go(a.m.x, a.m.z - 45, 5).gone(), (a.idle = null);
+    if (first) yield* silence(S);
+    // ---- the line
+    const A = (S.line = []);
+    for (let i = 0; i < N; i++) {
+      const x = X0 + i * STEP,
+        v = S.U.vehicle(WHO[i], x, front(x) + BEND[i], 0);
+      v.off = true;
+      v.d = { ...v.d, range: num(S, Q.guns) * (v.type === 'tank' ? 1.15 : 1) };
+      v.i = i;
+      A.push(v);
+    }
+    const men = [];
+    for (let i = 0; i < 20; i++) {
+      const x = X0 + 11 + (i / 19) * STEP * (N - 1.2) + rr(-3, 3),
+        a = s.man(x, front(x) + BEND[clamp(Math.round((x - X0) / STEP), 0, N - 1)] * -0.5 + rr(-4, 4), { yaw: 0 });
+      a.rest = 'idle';
+      men.push(a);
+      S.foes.push(a);
+    }
+    S.see = 190;
+    if (first) {
+      S.sky.to(F.lift, 9);
+      yield 3;
+      S.snd.ambience({ birds: 0.25 });
+      S.snd.swell(4.4, 41);
+      yield 2.4;
+      S.snd.ambience({ birds: 0 });
+      S.note('the line');
+      yield 1.6;
+    } else {
+      S.sky.now = { ...S.sky.now, ...F.lift, d: 0.006 };
+      S.sky.to(F.lift, 3);
+      yield 0.35;
+    }
+    // all of them at once, from one end to the other
+    S.lamps.push(...A);
+    S.snd.music('rise');
+    for (const v of A) {
+      (v.off = false), (v.rev = 0.9);
+      G.fx.emit(v.x, v.y + 1.8, v.z - 3, 0, 2, -1, 0.6, 3, 2.4, [0.05, 0.05, 0.05], [0.2, 0.19, 0.18], 0.6, { drag: 1 });
+      if (first) yield 0.09;
+    }
+    if (first) {
+      S.say('db.count.n' + S.need, { gap: 0.9 });
+      S.say('db.colver', { gap: 0.4 });
+      yield 2;
+      S.say('db.battery1');
+      S.say('db.along');
+      yield [() => S.talk <= 0 && S.q.length < 2, 9];
+    } else S.say('db.along2', { old: 3 });
+    S.hush = false;
+    S.cease = false;
+    awake = true;
+    // they roll. Not fast: the line has to stay a line
+    for (const v of A) {
+      v.rev = 0.1;
+      s.drive(v, [[v.x, v.z], [v.x, v.z + 30], [v.x, v.z + 74]], { sp: 0, want: num(S, Q.creep), acc: 0.6, bounce: 0.5, dirt: [0.2, 0.15, 0.1] });
+      if (/tank|ifv/.test(v.type)) S.go(cannon(S, v));
+    }
+    for (const a of men)
+      a.idle = (dt, dr) => {
+        if (a.T.down > 0) return (a.T.down -= dt), void (a.m.pose = a.m.s = 'prone');
+        // it comes straight at him, fast and low: he throws himself down. High or slow, and he stands and shoots
+        const p = G.q.p;
+        if (!G.q.dead && G.q.speed > num(S, Q.slow) && under(p) && hyp(p[0] - a.m.x, p[2] - a.m.z) < num(S, Q.duck)) return void (a.T.down = 2.6);
+        if (a.air(dt, dr, num(S, Q.men))) return;
+        a.walk(a.m.x, a.m.z + 9, num(S, Q.creep), dt, 'sneak');
+      };
+    // ---- the run
+    const T = num(S, Q.clock),
+      t0 = S.t,
+      left = () => Math.max(0, T - (S.t - t0)),
+      side = {}; // which side of each of them the drone was on a moment ago
+    let run = null, // the one that is going on: {got, last, dir}
+      best = new Set(),
+      fire = false,
+      told = -9;
+    S.runs = 0;
+    // lower than their roofs: they have each other in the way
+    const under = (p) => p[1] - s.h(p[0], p[2]) < num(S, Q.high);
+    s.moves.push(() => {
+      const k = under(G.q.p) ? 0.35 : 1;
+      for (const v of A) v.d.range = num(S, Q.guns) * (v.type === 'tank' ? 1.15 : 1) * k;
+      return fire;
+    });
+    const has = () => (run ? run.got : best),
+      end = () => {
+        const n = run.got.size;
+        S.note('run ' + n);
+        S.runs++;
+        if (n > best.size) best = run.got;
+        run = null;
+        if (best.size === A.length) return void (fire = true);
+        if (n >= need) S.say('db.enough', { now: 1 });
+        else if (n > 1) S.say('db.notenough', { now: 1 });
+      };
+    G.obj = [
+      ['Measure the line in one run', () => `${has().size} of ${need}`],
+      ['The battery moves in', () => left().toFixed(0) + ' s'],
+    ];
+    S.mark(
+      () => {
+        if (best.size >= need && !run) return { x: 14, y: s.h(14, tz(14)) + 5, z: tz(14) + 4, label: 'Home', own: true };
+        const p = G.q.p,
+          d = run ? run.dir : p[0] < 10 ? 1 : -1,
+          l = A.filter((v) => !has().has(v.i) && (v.x - p[0]) * d > 0).sort((a, b) => (a.x - b.x) * d)[0];
+        return l && { u: l };
+      },
+      ...A.map((v) => () => v.alive && (!run || !run.got.has(v.i)) && { u: v, side: 1 }),
+    );
+    const say = (id) => S.t - told > 1.1 && ((told = S.t), S.say(id, { now: 1, stay: 0.7, gap: 0 }));
+    while (!fire) {
+      yield 0;
+      const q = G.q,
+        p = q.p;
+      if (q.dead) {
+        for (const k in side) delete side[k];
+        if (run) {
+          if (run.got.size > 1) S.note('run lost ' + run.got.size), S.say('db.lostrun', { old: 4 });
+          run = null;
+        }
+        // nobody left to fly, and enough on paper
+        if (G.left < 1 && best.size >= need) fire = true;
+      } else {
+        for (const v of A) {
+          const e = p[0] - v.x,
+            was = side[v.i];
+          side[v.i] = e;
+          if (was === undefined || was * e > 0 || Math.abs(e - was) > 5) continue;
+          // abeam of it, now
+          const d = Math.abs(p[2] - v.z),
+            h = p[1] - v.y,
+            sp = q.speed;
+          if (d > 34) continue;
+          const dir = e > 0 ? 1 : -1;
+          if (run && run.dir !== dir) end();
+          run ||= { got: new Set(), dir };
+          run.last = S.t;
+          const why = !v.alive ? '' : h > num(S, Q.high) ? 'db.high' : d > num(S, Q.wide) ? 'db.wide' : sp < num(S, Q.slow) ? 'db.slow' : 'ok';
+          if (why === 'ok') {
+            if (run.got.has(v.i)) continue;
+            run.got.add(v.i);
+            S.note('fix ' + v.i);
+            play(G.snd, 'fix', run.got.size / A.length);
+            s.flash(v.x, v.y + 3.2, v.z, 0.5);
+            S.say('db.m.n' + run.got.size, { now: 1, stay: 0.45, gap: 0 });
+          } else if (why) {
+            S.note('no fix ' + v.i + ' ' + why.slice(3) + ' ' + d.toFixed(1) + ' ' + h.toFixed(1));
+            play(G.snd, 'nofix');
+            say(why);
+          }
+        }
+        if (run && (run.got.size === A.length || S.t - run.last > 2.6 || p[2] > tz(p[0]) - 34)) end();
+        // home over the trench: that is the order to fire
+        if (!run && best.size >= need && p[2] > tz(p[0]) - 20) fire = true;
+      }
+      if (left() <= 0 && !fire) {
+        if (run) end();
+        if (best.size >= need) break;
+        const v = A.filter((v) => v.alive && /tank|ifv/.test(v.type)).sort((a, b) => Math.abs(a.x - 14) - Math.abs(b.x - 14))[0] || A[0];
+        return void S.fail('short', trench(S, v));
+      }
+    }
+    if (G.left < 1) G.left = 1; // a part that is won is not lost to an empty bench
+    yield* barrage(S, A, best);
+    S.m.left = A.filter((v) => v.alive).length;
+    S.goal('');
+    S.marks = [];
+    for (const a of S.foes) if (a.alive) a.stop().wait(rr(0.5, 2.5), 'prone').go(a.m.x, a.m.z - 90, 5).gone(), (a.idle = null);
+    yield 2;
+    S.say('db.nothing');
+    yield S.said;
+    yield 0.8;
+    return 'siste';
+  },
+};
+// The shooting stops. He is out at the west end when the fog goes, and sees all of them from the side
+function* silence(S) {
+  const G = S.G;
+  S.snd.music('hush');
+  S.sky.to(F.glow, 6);
+  S.snd.ambience({ wind: 0.12, birds: 0 });
+  yield 1.6;
+  S.snd.ambience({ birds: 0.5 });
+  S.note('bird');
+  S.say('db.stop');
+  S.say('db.listen', { gap: 1.3 });
+  yield S.said;
+  S.snd.ambience({ birds: 1 });
+  S.say('db.birds.n' + clamp(S.sq.men.length, 1, 9), { gap: 0.8 });
+  yield S.said;
+  S.say('db.sun'); // and the answer comes by itself
+}
+// The salvo walks down the line, from the end he began at, on those she has measured
+function* barrage(S, A, best) {
+  const G = S.G;
+  S.goal('');
+  S.marks = [];
+  S.note('salvo ' + best.size);
+  S.say('db.heads', { now: 1 });
+  S.snd.music('hush');
+  for (const q of S.sq.men) q.sup = 8;
+  // they have looked up and heard it. Nobody has time for a drone now
+  const calm = S.t + 9;
+  S.stage.moves.push(() => ((G.threats.quiet = G.threats.t + 0.4), S.t > calm));
+  yield 2.6;
+  for (let i = 0; i < 5; i++) S.snd.tone(A[0].x + i * 60, 60, front(0) - 40, 1500 - i * 130, 380, 1.5, 0.5, 'sine', 0, 160);
+  yield 0.7;
+  // from the far end: it comes towards us. His own drone hangs where it was until it is over
+  const e = A[A.length - 1],
+    q = G.q,
+    was = [[...q.p], [...q.v], [...q.q], [...q.w]],
+    c = [e.x + 24, G.world.height(e.x + 24, front(e.x) + 40) + 7, front(e.x) + 40],
+    len = 0.55 + A.reduce((t, v) => t + (best.has(v.i) ? 0.33 : 0.11), 0) + 2.2,
+    done = S.shot({ len, fov: 0.8, shake: 0.12, from: c, to: (t) => [e.x - 95 + 45 * clamp(t / len, 0, 1), G.world.height(e.x - 80, front(e.x - 80)) + 3, front(e.x - 80) + 2] });
+  if (!q.dead)
+    S.stage.moves.push(() => {
+      if (q.dead || done()) return true;
+      [q.p, q.v, q.q, q.w].forEach((a, i) => a.forEach((_, k) => (a[k] = was[i][k])));
+      return false;
+    });
+  yield 0.55;
+  for (const v of A) {
+    const hit = best.has(v.i),
+      n = hit ? 3 : 1;
+    for (let k = 0; k < n; k++) {
+      const on = hit && k === 1,
+        x = v.x + (on ? rr(-1, 1) : rr(-13, 13)),
+        z = v.z + (on ? rr(-1, 1) : hit ? rr(-11, 8) : rr(-34, -20)),
+        e = [x, G.world.height(x, z) + 0.4, z],
+        r = S.U.blast(e, [0, -1, 0], null, hit ? 2.3 : 1.4);
+      if (on && v.alive && v.damage(1e3, e)) r.kills.push(v);
+      G.ops.tally(r, e, 'arty');
+      S.stage.dust(x, z, 6, 1.6, [0.3, 0.25, 0.19]);
+      if (on) S.stage.fireball(x, e[1] + 1, z, 1.2);
+      yield 0.11;
+    }
+  }
+  yield 1.6;
+  S.sky.to({ d: 0.0065, murk: 150 }, 4);
+  S.see = 120;
+  // those she did not get shoot back
+  if (A.filter((v) => v.alive).length > 2 && S.sq.fit.length > 3) {
+    const l = S.sq.fit.filter((q) => !/eik|siv/.test(q.id));
+    if (l.length) S.sq.hit(l[(l.length / 2) | 0].id);
+  }
+}

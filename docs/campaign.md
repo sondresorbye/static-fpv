@@ -40,7 +40,7 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 ## The whole story
 **1. Last Light** (evening, day 11). Last night eighteen vehicles drove through the line. Bram comes across the fields with the last drones in the back and a car on his heels. You get him home, stop the ones who follow, and find the rest at Colver, where they are filling up from our own pumps. Colver burns. Odell counts wrecks. Eleven are missing. Fog is coming in.
 
-**2. Daybreak** (day 12). The eleven come, and nobody can see them. Joss lies alone at the listening post. The squad holds the trench by ear. When the fog lifts, they are all standing there. Afterwards there is a roll call. A motorcycle has been standing in the tree line behind us the whole time.
+**2. Daybreak** (day 12). The eleven come, and nobody can see them. Joss lies alone at the listening post. The squad holds the trench by ear, and you go out into it. When the fog lifts, they are all standing there. Afterwards there is a roll call. A motorcycle has been standing in the tree line behind us the whole time.
 
 **3. Under the Canopy** (day 12, midday). The motorcycles are messengers: they do not shoot, they draw maps. Three of them have to be stopped before they are through the woods. Halfway through, you are hunted by a hunter drone yourself, and have to fly the way they ride. The last one has a map of Tarn in his bag. Tully's squad is already on its way there.
 
@@ -84,31 +84,45 @@ What the campaign remembers: Bram's hand (he is hurt when the jeep is stopped on
 
 ## 2. Daybreak
 
-Six minutes, from 04:48. Blue-gray before sunrise, 60 to 80 meters of visibility.
+Day 12, from 04:48. Six minutes when nothing goes wrong. It starts in dark gray and ends in gold. Beside the beats in `src/story/daggry.js`, the lights and the line are in `src/story/dawn.js`.
 
-### First draft, and what was wrong with it
-Fog. A wave of scouts, a wave of vehicles, machine gun, tank, artillery, done.
+**State of the rebuild:** the lights (2) and the line (4) are built in plain form. The listening post (1), the gun (3) and the last one (5) are still the old versions in the game. The table is what they are going to be.
 
-Criticism:
-- *I fly around in gray and see nothing.* **New:** everything happens within ninety meters of the trench. A burning wreck on the road is my lighthouse. Flares, headlights, muzzle flashes and tracers are what the fog is there for.
-- *It is the same soldiers five times.* **New:** each part has one idea. A friend in the middle of the enemy. Headlights coming towards me. Flashes I have to follow back. Silence. A whole line at once. One tank at forty meters.
-- *Why should I care about the trench?* **New:** Joss. He whispers to me the second I get a picture.
-- *When the fog lifts, all I get is a better view.* **New:** the fog has been hiding me too. When I see them, they see me. The shooting afterwards is a different kind.
-- *The artillery is a button.* **New:** there is one battery and one salvo, and it is not ready until the line is standing in front of us. I point it out myself.
-- *The ending is a score page.* **New:** a roll call. I fly quietly over the trench while Tully reads the names. Some do not answer.
+### Second draft, and what was wrong with it
+Hold the trench in the fog, five times: scouts, trucks, a machine gun, the armor, a tank.
+
+Criticism, from somebody who can fly:
+- *It is boring because it is easy, and it is easy because everything comes to me.* I hang by the trench and hit what shows up. More of them does not help. **New:** in no part does it pay to wait by the trench. What decides each part happens out there, and I have to go and do it.
+- *It is the same picture five times.* **New:** each part has its own place, light, speed and side of the field. Center and still. East, between wrecks and lamps. North-west, inside ruins. The whole front from end to end. Then from the north, home.
+- *Nothing asks me to fly well.* **New:** three parts are about flying (the lights, the gun, the line), one is about nerves (the listening post), one is about speed (the last one).
+- *The salvo is a click on a map.* **New:** I draw it with the drone, along the whole line, while they shoot at me.
 
 ### Part by part
-| Part | Verb | You see and hear | The choice, and its price | How it is lost |
-|---|---|---|---|---|
-| **The listening post** | Search | Gray. Joss whispers: don't answer, they're walking right past me. Three pairs of figures, bent low, and one man lying quite still in a hole | The first bang wakes them all, and they come for him. Strike now, or wait until two pairs are close together. After a bang they lie still: hit the next pair then | One of them stands over him. *They found Joss first.* |
-| **The smoke** | Hold off | Lights in pairs in the fog. Engines. Men jump off and run at the trench, then a carrier with more behind it. If too many get in, the squad pulls back to the sandbags | A full truck far away, or the men who are nearly there | The second position falls too, or too many of the squad. *They took the trench.* |
-| **The crater** | Get around | The fog flashes. Tracers go low over Sabine and Kemp. The gun is dug in towards them and towards you: what hits the front goes into sandbags | The way around takes time that Kemp does not have, and others go for the trench meanwhile | *Sabine and Kemp never got out.* |
-| **The silence** | | The shooting stops. A bird. Tully: there's nine of us. We can all hear birds | Wait | Cannot be lost |
-| **The fog lifting** | Choose | The whole line, silent, with the sun behind it. Hollis: I have one battery and one salvo. Magpie, you point | The salvo takes a part of the line and no more. Where, and when: later they stand closer together, and closer to us. The rest has to be flown at | One of them gets all the way. *The armor reached the trench.* |
-| **The last one** | Bring down | One more tank out of the smoke, with a cage of scrap over the roof and the front | From behind it is one drone. From the front it is more than there is time for | *The last tank broke through.* |
-| **The morning** | | Gold. Tully reads the names. A name without an answer | Fly quietly | Cannot be lost |
+| Part | Verb | You see and hear | The choice, and its price | How it is lost | What you tell a friend |
+|---|---|---|---|---|---|
+| **1. The listening post**, 60 to 90 s. Dark gray, slow and still | Lure | Joss whispers. Three pairs with torches walk towards what they hear, and what they hear is you: far when you are fast, near when you are slow. Lead them off, one pair at a time, and he crawls a few meters every time nobody is near him. When he is through the wire they have all come to where you are | Strike early, and the rest know that somebody is there and run for him. Or stay slow within reach of their torches | One of them stands over him. *They found Joss first.* | They walked past him with three meters to spare, because they were following me |
+| **2. Lights in the fog**, 45 to 75 s. Halos of headlights between black wrecks | Find out | Five pairs of lights. Joss: I can only hear two engines. Lamps on poles that swing in the wind. A burnt-out car with lanterns in it. A truck full of men. And an empty truck that rolls by itself | Go close enough to see what it is, or strike and hope. A wrong one costs a drone, and the time you do not have | One with an engine gets to the wire. *The real one reached the trench.* | The lights were on an empty truck. The real one was right behind it, dark, pushing |
+| **3. The gun**, 45 to 70 s. Tracers through black ruins | Go up the stream | Sabine and Kemp in the crater. The gun is deep inside a ruined farm and fires out through the holes in three walls. The holes are the only way in, and the tracers come out of them. Then he changes belts | Through one more hole before he is loaded, or in behind the wall and wait one belt. Kemp pays for the waiting | *Sabine and Kemp never got out.* Or the stream takes you | I flew up the barrel of a machine gun while he changed belts |
+| **4. The line**, 60 to 90 s. Fog lifts, gold, long shadows | Run the line | Silence. A bird. Then all of them, from one end to the other. One battery, one salvo, and Odell cannot measure the line from where she is. She measures it from your picture: low, fast and close past each of them, in one run. She counts out loud | What you have after a run is enough for a salvo, or it is not. Turn for home and it is fired on what you have. Or go again for the rest, with the clock running. Get shot down and the run is worth nothing. Each one that is left shoots at you in part 5 | The battery's time is up and too few are measured. *The salvo had nothing to aim at.* | She got to eleven, and the whole line went up behind me |
+| **5. The last one**, 30 to 45 s. Smoke, fire, sun | Chase | One tank comes out of the smoke with scrap on its roof and front, and drives flat out for the squad. You start behind it. It goes between the wrecks you made, and lays smoke | In through the smoke straight behind it, blind, or out around a wreck and in from the side with less time | It goes over the edge, seen from the trench. *The last tank broke through.* | I got it three meters before the trench |
+| **6. The roll call**, 60 s. Gold | | Tully reads the names. A name without an answer | Fly quietly | Cannot be lost | |
 
-If you do not point in time, Odell does it for you, at the middle of the line, and that is seldom the best place.
+The silence is no longer a part with its own checkpoint, it is how part 4 begins the first time. Saves with the old id (`stille`) go to part 4. After a failure part 4 starts with the fog already gone, and he flies at once.
+
+What is kept: Joss whispering, the fog that lifts from the whole line, the one salvo, the roll call, and every fact that later missions use.
+
+### Hard questions about this draft
+- **1 can become waiting with a stopwatch.** If they walk slowly and I hover, it is dull again. They must walk at a pace that makes me fly backwards or sideways, and Joss must move only as far as I have made room for. If it is not tense when flown, make it shorter before making it harder.
+- **2 is a riddle, and a riddle is fun once.** He who knows the answer flies straight to the two engines. So the flying has to carry the second attempt: wrecks close together, short sight, and the dark one can only be taken from above or behind, because the empty truck is in the way. If that is not enough, the part is too easy for whoever has failed it once.
+- **2 must not feel like cheating.** Everything it does can be seen or heard before it costs anything: the poles swing, the bait makes no engine sound, Joss says the number out loud.
+- **3 is the riskiest one to build.** Rounds that come at you through a hole you have to go through are only fair if the pause is always as long, and heard before it is seen.
+- **4 is only as good as its count.** If he does not hear and see each one that is measured, it is a flight past parked cars. The voice, the click and the mark that goes out have to come in the same moment.
+- **4 has a safe way that must not pay:** slow and high, or straight down the middle. Height and speed have limits, and the line stands in a bend, so that the straight way passes too few of them.
+- **5 is short on purpose.** Once behind it, a good pilot needs ten seconds. The danger is in what stands along the way, and how much of that there is he decided himself in part 4.
+- **Three parts out of five are lost to a clock.** In 1 it is the pairs, not a clock. In 5 it is the tank itself. In 3 it is Kemp's voice, not a number on the screen. Only 4 shows seconds.
+
+### The numbers
+All of them are in `NUM` in `src/story/daggry.js`, for Low, Normal and High. Tuned with air resistance 1.28.
 
 Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
 

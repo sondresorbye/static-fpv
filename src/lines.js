@@ -240,6 +240,42 @@ add('hollis', 'Daybreak.', [
   ['db.odell', 'Odell?', 'one word, quiet', { ctx: 'After the battle. She wants to know if it is over.' }],
   ['db.rest', 'Rest while you can.', 'kind, and she knows more than she says'],
 ]);
+// the lights in the fog. .j is Joss, .o is Odell when he is gone
+for (const [w, by, how] of [['j', 'joss', 'whispers, back in the trench, listening with his eyes shut'], ['o', 'odell', 'concentrated. She does the job Joss should have done']])
+  add(by, 'Daybreak. Headlights in thick fog. Only some of them have an engine under them.', [
+    ['db.five.' + w, 'Five pairs of lights. I can only hear two engines.', how + '. Slowly, after counting twice'],
+    ['db.behindit.' + w, "But there's an engine there. Right there. Behind it.", how + '. Does not trust it at first', { ctx: 'The truck with the lights on is empty.' }],
+    ['db.oneleft.' + w, 'One engine left.', how],
+    ['db.noengine.' + w, 'No engines.', how + '. Lets the breath go'],
+    ['db.nearright.' + w, 'One of them is close. On the right.', how + ', faster'],
+    ['db.nearleft.' + w, 'One of them is close. On the left.', how + ', faster'],
+  ]);
+add('odell', 'Daybreak. She sees what the drone sees. Lights in the fog, and most of them are bait.', [
+  ['db.three', 'Then three of them are nothing. Go in and look, Magpie.', 'works it out while she talks'],
+  ['db.poles', 'Two lamps on a stick. Leave it.', 'dry'],
+  ['db.poles2', 'Another stick.', 'dry, already looking at the next one'],
+  ['db.lanterns', 'That car burned last week. Somebody hung lanterns in it.', 'a little impressed, against her will'],
+  ['db.men', "Men in the back. That's a real one.", 'quick, sharp'],
+  ['db.nobody', "Nobody in the back. Nobody at the wheel.", 'slower on the second half. Something is wrong with it'],
+  ['db.pushing', "There. Behind it, no lights. It's pushing the truck.", 'fast. Now she sees it'],
+  ['db.stillruns', 'That one was empty. The engine is still running.', 'level, no blame'],
+  ['db.wrong', 'That was a lamp on a stick.', 'level. She lets him think about it'],
+  ['db.wrong2', 'And that was another one.', 'very dry'],
+  ['db.again.lights', 'Again. Look at them before you hit them.', 'low, even', { ctx: 'The wrong lights were hit, and the real one got through.' }],
+]);
+add('odell', 'Daybreak. The fog has lifted. She measures the enemy line from the picture of a drone that flies along it, very low, under fire.', [
+  ['db.along', "It's too long for one point. I have to measure it. Fly along it, Magpie. Low, close, end to end. I'll count.", 'a surveyor at work. The last three words are a promise'],
+  ['db.along2', 'Same line. End to end. Go.', 'short'],
+  ['db.high', 'Too high.', 'clipped, in the middle of counting'],
+  ['db.wide', 'Too wide.', 'clipped, in the middle of counting'],
+  ['db.slow', 'Too slow.', 'clipped, in the middle of counting'],
+  ['db.enough', "That's enough to fire on. Come home over the trench, or go again.", 'quick. It is his choice'],
+  ['db.notenough', "That's not enough. Turn around.", 'quick, no blame'],
+  ['db.lostrun', 'I lost the picture. From the start.', 'swallows it, goes on'],
+  ['db.again.run', "Again. I need them all in one run.", 'low, even', { ctx: 'The battery had to move before she had measured enough of the line.' }],
+]);
+add('odell', 'Daybreak. She counts vehicles out loud while the drone passes them at eighty kilometers an hour, half a second for each. Same rhythm every time.', NUM.slice(1, 15).map((w, i) => ['db.m.n' + (i + 1), cap(w) + '.', i < 6 ? 'one word, flat, working' : 'one word, a little tighter than the one before']));
+add('hollis', 'Daybreak. The fog is gone and the whole enemy line stands there.', [['db.battery1', 'I have one battery and one salvo. In a minute it has to move.', 'exact. It cost her something to get it']]);
 add('linden', 'Daybreak. A marksman in the fog.', [
   ['db.less', 'One less.', 'low, unmoved'],
   ['db.noshot', "I can't see anything to shoot at.", 'low, irritated'],

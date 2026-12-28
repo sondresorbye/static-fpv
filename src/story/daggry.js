@@ -6,9 +6,10 @@ import { word, SQUAD, CREW } from './crew.js';
 import { LINES } from '../lines.js';
 import { rr, R, pick, attack } from './stage.js';
 import { bags, boxes, hulk } from './sets.js';
+import { LIGHTS, LINE } from './dawn.js';
 // the sky behind the fog: clear, the sun low in the north-east, behind those who come
 const DAWN = { top: [0.09, 0.17, 0.34], hor: [0.86, 0.6, 0.38], air: [0.6, 0.45, 0.33], sun: [1, 0.72, 0.44], sky: [0.76, 0.84, 1], i: 5, h: 1.1, fog: 0.0012, cov: 0, cum: 0, wisp: 1, cl: [0.25, 0.2], az: -0.6, el: 0.17, wind: 0.8, turb: 0.12, exp: 1.3, sat: 1.05 };
-const F = {
+export const F = {
   // blue-grey before sunrise. d: 3 / metres you can see. murk: how far they see you
   blue: { sun: [1, 0.8, 0.6], i: 0, sky: [0.62, 0.78, 1], h: 0.4, fog: [0.1, 0.13, 0.165], d: 0.035, mist: 1, exp: 1.25, murk: 62, wind: 0.8, turb: 0.1 },
   // smoke on top of the fog
@@ -20,20 +21,23 @@ const F = {
   morning: { i: 5, h: 0.9, fog: [0.46, 0.33, 0.22], d: 0.0013, mist: 0, exp: 1.3, murk: 1e9, wind: 2.6, turb: 0.15 },
 };
 // Every number that decides how hard it is, for Low, Normal and High. Times are seconds from the start of the part.
-const NUM = {
+export const NUM = {
   fall: [5, 4, 3], // so many of the squad gone in one part, and it is lost
   hurt: [0.0022, 0.0028, 0.004], // the danger for each of ours, for each of theirs that is close
   bleed: [55, 42, 34],
   post: { walk: [0.8, 0.88, 1], over: 6, still: [5, 4, 3], late: [78, 68, 52], rush: [0.65, 0.65, 0.9], drones: [9, 8, 7] }, // how fast they come, and seconds beside him before it is over
-  smoke: { inside: [7, 7, 5], line2: [7, 7, 5], men: [2, 3, 4], drones: [17, 13, 12] }, // so many in the trench and it is lost
+  smoke: { inside: [7, 7, 5], line2: [7, 7, 5] }, // so many in the trench and it is lost
+  lights: { men: [50, 42, 36], push: [84, 72, 62], gun: [30, 36, 46], drones: [6, 4, 4] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
   crater: { time: [122, 110, 80], men: [3, 4, 5], drones: [8, 6, 5] }, // until the two in the crater are gone
-  line: { speed: [0.7, 0.8, 0.95], wide: [90, 68, 56], point: 15, hp: [0.4, 0.5, 0.8], guns: [40, 50, 75], drones: [15, 11, 12] }, // m/s. Metres to each side that the salvo takes. How far the men on foot reach a drone
+  // need: the share of them he must measure in one run. How far to the side, how high and how slow still counts. clock: s. guns, men: how far they reach a drone. Short, because they stand in a row:
+  // whoever fires along it hits his own
+  run: { need: [0.5, 0.7, 0.85], wide: [10, 8, 7], high: [8, 6, 5.5], slow: [11, 14, 16], clock: [85, 64, 54], creep: [0.4, 0.5, 0.6], guns: [34, 50, 64], men: [24, 34, 44], duck: [22, 16, 13], drones: [6, 4, 4] },
   last: { speed: [1.7, 1.8, 2.2], gun: [42, 48, 62], drones: [8, 6, 5] }, // gun: metres it reaches a drone,
 };
-const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
-  num = (S, a) => a[lv(S)];
-const tz = (x) => 430 + 26 * Math.sin(x * 0.006), // our trench
-  BACK = 491, // the second position
+const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0);
+export const num = (S, a) => a[lv(S)],
+  tz = (x) => 430 + 26 * Math.sin(x * 0.006); // our trench
+const BACK = 491, // the second position
   LO = [-14, 362],
   PIT = [-43, 397], // where Sabine and Kemp are stuck
   NEST = [-86, 349],
@@ -303,42 +307,8 @@ function ear(S, list, label, err) {
   };
 }
 const units = (l) => l.filter((a) => a.alive).map((a) => a.m);
-// a lorry or a carrier with its lamps on, and men in it. They jump off when it stops.
-function carrier(S, type, pts, n, o = {}) {
-  const s = S.stage,
-    v = S.U.vehicle(type, pts[0][0], pts[0][1], 0),
-    d = s.drive(v, pts, { sp: 5, want: o.sp || 8, acc: 2.4, dec: 5, bounce: 1.1 }),
-    c = { v, d, men: [], out: false };
-  S.lamps.push(v);
-  v.d = { ...v.d, range: 74 };
-  for (let k = 0; k < n; k++) {
-    const a = s.man(v.x, v.z, {});
-    if (type === 'lorry') a.ride(v, k % 2 ? 0.62 : -0.62, 1.24, -0.2 - ((k / 2) | 0) * 1.35, k > n - 3 ? 'aim' : 'sit', k > n - 3 ? 0 : k % 2 ? -1.57 : 1.57);
-    else a.ride(v, k % 2 ? 0.7 : -0.7, 1.62, -0.4 - ((k / 2) | 0) * 1.1, 'kneel');
-    if (k === n - 1 && o.gun) a.m.shotgun = 1;
-    S.foes.push(a);
-    c.men.push(a);
-  }
-  const off = () => {
-    if (c.out) return;
-    c.out = true;
-    for (const a of c.men) {
-      if (!a.alive) continue;
-      const X = clamp(v.x + rr(-24, 24), -48, 92);
-      attack(a.off(), { to: [X, S.sq.line(X) + 1], line: (x) => S.sq.line(x) - 1.4, mates: () => S.sq.targets(), reach: 60, sp: rr(4.1, 5), nerve: 0.4, far: 74, in: into(S) });
-    }
-    o.off && o.off(c);
-  };
-  d.end = () => {
-    S.snd.clank(v.x, v.y + 1, v.z, 0.8);
-    off();
-    v.rev = 0.15;
-  };
-  c.off = off;
-  return c;
-}
 // ---- fog, flares, sound ----
-function flare(S, x, z, o) {
+export function flare(S, x, z, o) {
   S.snd.thunk(24, 3, tz(24));
   S.sky.flare(x, z, o);
   S.note('flare');
@@ -403,9 +373,10 @@ const lamps = (S) => {
       L = v.d.size[2] / 2 + 0.1,
       f = S.G.cam.position,
       // brighter when they point at you, and not so bright up close that the car behind them is gone
-      k = clamp(dist(v, { x: f.x, z: f.z }) / 34, 0.3, 1) * clamp(((f.x - v.x) * s + (f.z - v.z) * c) / (dist(v, { x: f.x, z: f.z }) || 1), 0.12, 1);
+      k = clamp(dist(v, { x: f.x, z: f.z }) / 34, 0.3, 1) * clamp(((f.x - v.x) * s + (f.z - v.z) * c) / (dist(v, { x: f.x, z: f.z }) || 1), 0.12, 1) * (v.warm || 1),
+      w = v.sway || 0; // lamps that hang swing back and forth
     for (const e of [-0.85, 0.85]) {
-      g.add(v.x + s * L + c * e, v.y + 1.25, v.z + c * L - s * e, 0.55, [7 * k, 6.4 * k, 4.6 * k], 0.3);
+      g.add(v.x + s * (L + w * 1.6) + c * (e + w * 0.8), v.y + 1.25 + Math.abs(w) * 0.2, v.z + c * (L + w * 1.6) - s * (e + w * 0.8), 0.55, [7 * k, 6.4 * k * (v.warm ? 0.8 : 1), 4.6 * k * (v.warm ? 0.45 : 1)], 0.3);
       g.add(v.x + s * (L + 2) + c * e, v.y + 1.1, v.z + c * (L + 2) - s * e, 4.5, [0.4 * k * fog, 0.37 * k * fog, 0.28 * k * fog], 0.34);
     }
   }
@@ -459,7 +430,7 @@ function field(S) {
   S.all = [];
 }
 // The camera on the edge of the trench, looking out. The last thing it sees is a flash
-function trench(S, at) {
+export function trench(S, at) {
   const G = S.G,
     e = alive(S).filter((a) => !a.on).sort((a, b) => b.m.z - a.m.z)[0],
     x = at ? at.x : e ? clamp(e.m.x, -46, 90) : 22,
@@ -530,10 +501,12 @@ export const DAGGRY = {
     squad: { text: "Too many of Tully's squad fell.", hint: 'Take those who are closest to the trench first.', say: 'db.again' },
     ours: { text: 'Your own drones hit the squad.', hint: 'Keep away from the trench with a live drone.', say: 'db.again.ours' },
     pit: { text: 'Sabine and Kemp never got out.', hint: 'The gun looks at the crater. Come around behind it.', say: 'db.again.pit' },
-    line: { text: 'The armor reached the trench.', hint: 'Point where most of them are. Take the rest yourself.', say: 'db.again.line' },
+    lights: { text: 'The real one reached the trench.', hint: 'Five pairs of lights, two engines. Go close and look.', say: 'db.again.lights' },
+    short: { text: 'The salvo had nothing to aim at.', hint: 'Low and close past each of them, all in one run.', say: 'db.again.run' },
     last: { text: 'The last tank broke through.', hint: 'The front is too thick. Hit it from behind.', say: 'db.behind' },
     empty: { text: 'You ran out of drones.', hint: 'Slow down before you dive.', say: 'db.empty' },
   },
+  was: { stille: 'lettingen' }, // parts that are no checkpoint any more, in saved games
   start: () => ({ line: 1, lost: {}, krater: 0 }),
   build(S, id) {
     S.G.base = this.base;
@@ -645,60 +618,7 @@ export const DAGGRY = {
         return 'royken';
       },
     },
-    {
-      id: 'royken',
-      name: 'the smoke',
-      cp: true,
-      drones: 7,
-      set(S) {
-        S.sq.fill();
-        S.sky.now = { ...S.sky.now, ...F.white };
-      },
-      *run(S) {
-        const G = S.G;
-        S.fell = 0;
-        G.left = num(S, NUM.smoke.drones);
-        S.launch = () => north(rr(-14, 40), 492 + lead(S), 16, 6);
-        S.goal('');
-        S.marks = [];
-        S.aimText = 'Hold the trench';
-        S.sky.to(F.white, 14);
-        S.snd.music('tense');
-        S.go(hold(S), true);
-        smoke(S, -40, 80, 330, 60);
-        const c1 = carrier(S, 'lorry', [[roadX(238), 238], [roadX(270), 270], [roadX(310) - 2, 310], [roadX(336) - 6, 340], [22, 354]], 6, { sp: 9 });
-        yield 0.4;
-        const ear2 = S.m.lost.lo ? '.o' : '.j'; // Odell has to listen if Joss is gone
-        S.say('db.north' + ear2);
-        S.say('db.smoke');
-        S.mark(ear(S, () => S.lamps.filter((v) => v.alive && v.sp !== 0 && !v.home).concat(units(S.foes)), 'Engines', 9));
-        S.goal('Hold the trench');
-        yield 1.2;
-        flare(S, 26, 300);
-        yield 4.4;
-        const c2 = carrier(S, 'lorry', [[-28, 236], [-34, 275], [-30, 316], [-24, 348]], 6, { sp: 9, gun: 1 });
-        S.say('db.lights', { old: 4 });
-        yield [() => c1.out || !c1.v.alive, 14];
-        if (c1.out) S.say('db.jumping', { old: 4 });
-        else S.say('db.burning', { old: 4 });
-        S.go(chat(S, ['db.less', 'db.howmany', 'db.yesterday', 'db.waiting', 'db.wait', 'db.holding', 'db.right']));
-        for (let i = 0; i < num(S, NUM.smoke.men) - 1; i++) foe(S, rr(-44, -8), rr(305, 318));
-        yield 5;
-        S.say('db.lastbox', { old: 4 });
-        yield [() => alive(S).length < 5, 14];
-        // one that shoots back, with men behind it
-        const c3 = carrier(S, 'ifv', [[92, 236], [84, 280], [74, 318], [66, 352]], 4, { sp: 6.5 });
-        flare(S, 60, 306);
-        S.say('db.tracks' + ear2, { old: 6 });
-        S.go(cannon(S, c3.v), true);
-        for (let i = 0; i < num(S, NUM.smoke.men); i++) foe(S, rr(0, 40), rr(300, 318));
-        yield [() => !c3.v.alive || c3.out, 16];
-        yield [() => alive(S).length < 3 && !c3.v.alive, 30];
-        if (c3.v.alive) S.say('db.carrier', { old: 6 });
-        yield [() => alive(S).length < 3 && !c3.v.alive, 40];
-        return 'krateret';
-      },
-    },
+    LIGHTS,
     {
       id: 'krateret',
       name: 'the crater',
@@ -805,144 +725,10 @@ export const DAGGRY = {
         }
         S.noHelp = false;
         yield [() => alive(S).length < 3, 22];
-        return 'stille';
-      },
-    },
-    {
-      id: 'stille',
-      name: 'the silence',
-      cp: true,
-      drones: 9,
-      set(S) {
-        S.sq.fill();
-        S.sky.now = { ...S.sky.now, ...F.grey };
-      },
-      *run(S) {
-        const G = S.G;
-        S.tilt = 5;
-        S.launch = () => north(22, 484 + lead(S), 12, 6);
-        S.marks = [];
-        S.goal('');
-        S.aimText = '';
-        // those who are left are called back, and gone in the fog
-        for (const a of alive(S)) a.stop().go(a.m.x, a.m.z - 45, 5).gone(), (a.idle = null);
-        S.snd.music('hush');
-        S.sky.to(F.glow, 15);
-        yield 2;
-        S.cease = true;
-        S.hush = true;
-        S.snd.ambience({ wind: 0.12, birds: 0 });
-        yield 3.2;
-        S.snd.ambience({ birds: 0.5 });
-        S.birds1 = true;
-        S.note('bird');
-        yield 2.6;
-        S.say('db.stop');
-        S.say('db.listen', { gap: 3 });
-        yield S.said;
-        S.snd.ambience({ birds: 1 });
-        S.say('db.birds.n' + clamp(S.sq.men.length, 1, 9), { gap: 1.6 });
-        yield S.said;
-        S.say('db.sun');
-        S.say('db.dontknow', { gap: 1 });
-        yield S.said;
         return 'lettingen';
       },
     },
-    {
-      id: 'lettingen',
-      name: 'the fog lifting',
-      cp: true,
-      still: true,
-      drones: 6,
-      set(S) {
-        S.sq.fill();
-        S.sky.now = { ...S.sky.now, ...F.glow };
-        S.cease = true;
-        S.snd.ambience({ birds: 1, wind: 0.12 });
-      },
-      *run(S) {
-        const G = S.G,
-          s = S.stage,
-          W = G.world;
-        S.tilt = 6;
-        S.fell = 0;
-        G.left = num(S, NUM.line.drones);
-        S.launch = () => north(rr(0, 44), 500 + lead(S), 17, 8);
-        S.hush = true;
-        const A = (S.line = []),
-          put = (type, x, z) => {
-            const v = S.U.vehicle(type, x, z, 0);
-            v.off = true;
-            v.d = { ...v.d, range: 150 };
-            v.hp *= num(S, NUM.line.hp);
-            v.place = v.place.bind(v);
-            A.push(v);
-            return v;
-          };
-        // three tanks, three carriers, and the lorries behind. One tank more is somewhere in the smoke later
-        const N = S.need - 1;
-        [-44, 17, 80].forEach((x) => put('tank', x, 339 + rr(-2, 2)));
-        [-73, -14, 55].forEach((x) => put('ifv', x, 335 + rr(-2, 2)));
-        for (let i = 6; i < N; i++) put(i % 2 ? 'truck' : 'lorry', -64 + (i - 6) * (150 / Math.max(1, N - 7)), 316 + rr(-3, 3));
-        const men = [];
-        for (let i = 0; i < 18; i++) {
-          const a = s.man(-72 + i * 9.6 + rr(-2, 2), 341 + rr(-4, 4), { yaw: 0 });
-          a.rest = 'idle';
-          men.push(a);
-          S.foes.push(a);
-        }
-        S.sky.to(F.lift, 12);
-        S.see = 190;
-        yield 4.5;
-        S.snd.ambience({ birds: 0.25 });
-        S.snd.swell(4.4, 41);
-        yield 2.6;
-        S.snd.ambience({ birds: 0 });
-        S.note('the line');
-        yield 1.8;
-        // all of them at once
-        S.lamps.push(...A);
-        for (const v of A) (v.off = false), (v.rev = 0.9), S.G.fx.emit(v.x, v.y + 1.8, v.z - 3, 0, 2, -1, 0.6, 3, 2.4, [0.05, 0.05, 0.05], [0.2, 0.19, 0.18], 0.6, { drag: 1 });
-        S.snd.music('rise');
-        yield 0.9;
-        S.say('db.count.n' + S.need, { gap: 1.1 });
-        S.say('db.colver', { gap: 0.6 });
-        S.say('db.seeyou');
-        yield 2.2;
-        S.hush = false;
-        S.tilt = 14;
-        S.cease = false;
-        S.go(hold(S), true);
-        S.go(reach(S), true);
-        S.aimText = 'Stop the line';
-        S.goal('Stop the line');
-        const T = A.filter((v) => v.type === 'tank'),
-          I = A.filter((v) => v.type === 'ifv');
-        S.mark(...[() => close(S, T.concat(I)), ...T.map((v) => ({ u: v, side: 1 })), ...I.map((v) => ({ u: v, side: 1 }))]);
-        for (const v of T.concat(I)) {
-          v.rev = 0;
-          const X = clamp(v.x * 0.8, -44, 80);
-          s.drive(v, [[v.x, v.z], [v.x, v.z + 12], [(v.x + X) / 2, (v.z + S.sq.line(X)) / 2], [X, S.sq.line(X) - 14]], { sp: 0, want: num(S, NUM.line.speed) * (v.type === 'tank' ? 0.9 : 1.1), acc: 1, bounce: 0.6, dirt: [0.2, 0.15, 0.1] });
-          S.go(cannon(S, v), true);
-        }
-        for (const v of A) if (!T.includes(v) && !I.includes(v)) v.rev = 0.1;
-        men.forEach((a, i) => {
-          const X = clamp(a.m.x * 0.85 + rr(-6, 6), -48, 88);
-          a.stop().wait(rr(2, 9), 'kneel');
-          attack(a, { to: [X, S.sq.line(X) + 1], line: (x) => S.sq.line(x) - 1.4, mates: () => S.sq.targets(), reach: num(S, NUM.line.guns), sp: rr(2.2, 3), cover: [2, 5], nerve: 0.3, far: num(S, NUM.line.guns) * 1.3, in: into(S) });
-          if (i === 9) a.m.shotgun = 1;
-        });
-        yield S.said;
-        S.say('db.battery');
-        // a missile from behind the line, now that they can see
-        G.threats.air.start({ team: [32, 312], missile: { first: 9 } });
-        yield 10;
-        S.say('db.point', { now: 1 });
-        yield* salvo(S);
-        return 'siste';
-      },
-    },
+    LINE,
     {
       id: 'siste',
       name: 'the last one',
@@ -1163,7 +949,7 @@ function home(S) {
   );
 }
 // a vehicle's gun against our line: earth, a wall of dust, men who duck
-function* cannon(S, v) {
+export function* cannon(S, v) {
   const tank = v.type === 'tank';
   yield rr(3, 7);
   while (v.alive) {
@@ -1219,87 +1005,6 @@ function* stream(S, n) {
     }
     yield rr(0.7, 1.3);
   }
-}
-const close = (S, l) => {
-  const v = l.filter((v) => v.alive).sort((a, b) => S.sq.line(a.x) - a.z - (S.sq.line(b.x) - b.z))[0];
-  return v && { u: v, label: v.type === 'tank' ? 'Tank' : 'Carrier' };
-};
-// One of them that gets all the way is enough
-function* reach(S) {
-  while (true) {
-    yield 0.3;
-    for (const v of S.line)
-      if (v.alive && v.driver && v.driver.done && /tank|ifv/.test(v.type)) return void S.fail('line', trench(S, v));
-  }
-}
-// The one salvo. The pilot points, or the observer does if he hesitates.
-function* salvo(S) {
-  const G = S.G,
-    U = G.ops.support;
-  U.stock.arty = 1;
-  let wide = num(S, NUM.line.wide);
-  const sw = G.input.hasRadio && G.input.cal && G.input.cal.reward;
-  S.hint(sw ? 'Hold the support switch, aim, let go' : 'Hold <kbd>3</kbd>, aim, let go', 14);
-  S.goal('Mark where the salvo lands');
-  yield [() => !!U.salvo, NUM.line.point];
-  if (!U.salvo) {
-    // he takes what is in the middle, and that is not much
-    S.say('db.illpoint');
-    wide *= 0.4;
-    const l = S.line.filter((v) => v.alive && /tank|ifv/.test(v.type)),
-      z = l.length ? l.reduce((s, v) => s + v.z, 0) / l.length : 340;
-    U.salvo = { x: l.length ? l.reduce((s, v) => s + v.x, 0) / l.length : 20, z: Math.min(z, S.sq.line(20) - 42) };
-    U.stock.arty = 0;
-  }
-  // ours is bigger than the usual one: it walks along the whole line
-  const p = { x: U.salvo.x, z: Math.min(U.salvo.z + 8, S.sq.line(U.salvo.x) - 34) };
-  U.salvo = null;
-  U.stock.arty = 0;
-  S.hint('');
-  S.goal('');
-  S.marks = [];
-  S.note('salvo');
-  S.say('db.heads', { now: 1 });
-  S.snd.music('hush');
-  for (const q of S.sq.men) q.sup = 7;
-  yield 3.6;
-  for (let i = 0; i < 4; i++) G.snd.on && S.snd.tone(p.x + i * 14 - 20, 60, p.z - 40, 1500 - i * 130, 380, 1.5, 0.5, 'sine', 0, 160);
-  yield 1.35;
-  const at = [];
-  for (let i = 0; i < 20; i++) at.push([p.x + (((i * 0.618) % 1) * 2 - 1) * wide, p.z + rr(-13, 9)]);
-  // the first ones go where the vehicles are
-  S.line.filter((v) => v.alive && Math.abs(v.x - p.x) < wide && Math.abs(v.z - p.z) < 55 && /tank|ifv/.test(v.type)).forEach((v, i) => (at[i * 2 + 1] = [v.x + rr(-1.4, 1.4), v.z + rr(-1.4, 1.4), v]));
-  for (const [x, z, v] of at) {
-    const e = [x, G.world.height(x, z) + 0.4, z];
-    if (!S.sq.targets().some((m) => Math.hypot(m.x - x, m.z - z) < 13)) {
-      const r = S.U.blast(e, [0, -1, 0], null, 2.3);
-      if (v && v.alive && v.damage(1e3, e)) r.kills.push(v);
-      G.ops.tally(r, e, 'arty');
-      S.stage.dust(x, z, 5, 1.5, [0.3, 0.25, 0.19]);
-    }
-    yield rr(0.1, 0.27);
-  }
-  // what stood after that turns round, all but one
-  yield 1.2;
-  S.sky.to({ d: 0.0075, murk: 150 }, 3);
-  S.see = 120;
-  // it takes a third of the line. The rest is his
-  const left = () => S.line.filter((v) => v.alive && /tank|ifv/.test(v.type));
-  if (left().length) {
-    S.say('db.rest4', { old: 4 });
-    S.goal('Stop those who are left');
-    S.mark(() => close(S, left()), ...left().map((v) => ({ u: v, side: 1 })));
-    S.snd.music('rise');
-    yield () => !left().length;
-  }
-  S.goal('');
-  S.marks = [];
-  // all of them turn back, also those who got into the trench: nobody is left behind the next checkpoint to lose it for him
-  for (const a of alive(S)) (a.inside = false), (a.m.trench = undefined), a.stop().wait(rr(0.5, 2.5), 'prone').go(a.m.x, a.m.z - 90, 5).gone(), (a.idle = null);
-  yield 2;
-  S.say('db.nothing');
-  yield S.said;
-  yield 0.8;
 }
 // The names. Those who are gone do not answer, and nobody says anything about it.
 function* roll(S) {
