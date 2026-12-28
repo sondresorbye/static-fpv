@@ -22,6 +22,9 @@ export class Post {
       osdA: { value: 1 },
       dark: { value: 0 },
       burst: { value: 1 }, // 0: the picture never slips (the title page)
+      air: { value: new T.Vector4() }, // static over any kind of picture: noise, lost sync, roll, slant. See strike.js
+      card: { value: 0 }, // 1: the text belongs to the goggles, not to the drone, and stays on top of the static
+      calm: { value: 0 },
       an: { value: 1 },
       sat: { value: 0.76 },
       ae: { value: null }, // r = measured light, g = how much of the sun is in view
@@ -38,7 +41,7 @@ export class Post {
       vertexShader:
         'varying vec2 u; varying vec2 vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vec4 a=texture2D(ae,vec2(.5)); vE=vec2(expo*clamp(exp((-1.75-a.r)*.5),.62,3.2),a.g); gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `
-precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
+precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec4 air; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
 float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
 float vn(float x,float s){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(vec2(i,s)),h(vec2(i+1.,s)),f); }
 vec2 lens(vec2 v){ vec2 p=v*2.-1.; if(th<.05) return v; p*=dim; float r=length(p); float s= r<1e-4 ? 1. : tan(min(r*th,1.5))/tan(th)/r; return p*s/dim*.5+.5; }
@@ -48,6 +51,12 @@ vec3 tone(vec3 c){ c=(c*smudge+veil)*vE.x; float l=dot(c,vec3(.25,.65,.1)); c=ma
 vec3 smp(vec2 v){ return tone(max(texture2D(t,lens(v)).rgb,0.)); }
 const mat3 Y=mat3(.299,-.147,.615,.587,-.289,-.515,.114,.436,-.1), Z=mat3(1.,1.,1.,0.,-.395,2.032,1.14,-.581,0.);
 void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
+ // The picture loses its hold: lines slide away from where they belong, most in one zone like in the logo, the whole of it leans
+ // because the lines run at the wrong pace, and it rolls. bar: the black gaps between two lines and between two pictures.
+ float A=air.x,S=air.y,bar=0.,torn=0.;
+ if(S>0.){ float l0=floor(u.y*262.),s2=S*S, z0=.15+.7*h(vec2(floor(time*7.),air.w)), zu=(z0-u.y)/.24; torn=zu>0.&&zu<1.?pow(1.-zu,2.2):0.;
+  float x=u.x+(u.y-.5)*air.w*s2*.9+(h(vec2(l0,fr))-.5)*.045*s2+(vn(u.y*13.+time*8.,air.w)-.5)*.2*s2+torn*.3*S*sign(air.w), y=u.y+air.z;
+  float fx=fract(x),fy=fract(y); bar=max(smoothstep(.04,.028,min(fx,1.-fx))*smoothstep(.2,.5,S),smoothstep(.055,.04,min(fy,1.-fy))*step(.001,abs(air.z))); v=vec2(fx,fy); }
  // dirt and grease on the glass, and stray light from the sun
  float d1=texture2D(uN,u*vec2(.9,.55)+.13).r, d2=texture2D(uN,u*vec2(2.7,1.3)+.4).g; float dirt=smoothstep(.5,.78,d1*.65+d2*.35); smudge=1.-.1*dirt; veil=vec3(0.);
  if(sun.z>0.){ vec2 sp=(lens(u)-sun.xy)*dim*2.; float sr=length(sp); veil=vec3(1.,.95,.86)*sun.z*vE.y*(.006+.022/(1.+sr*sr*6.)+.35*exp(-sr*7.)+.06*exp(-abs(sp.x)*30.)*exp(-abs(sp.y)*2.2))*(1.+2.*dirt); }
@@ -71,14 +80,30 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   c+=grain*an*(.07+.08*dk)+(h(vec2(ln,fr+5.))-.5)*.014*an;
   float st=h(vec2(floor(u.x*70.+h(vec2(ln,fr))*70.),ln+fr*7.)); c=mix(c,vec3(n),clamp((.02*an+b*b*.95)*.62,0.,.9)); c+=smoothstep(1.-b*b*.12-.0011*an,1.,st)*(b*.8+.16*an);
   c*=1.-(.03+.03*an)*(.5-.5*sin(u.y*262.*6.2832));
-  vec4 o=texture2D(osd,vec2(u.x+wob*.3,fract(u.y+roll))); c=mix(c,o.rgb*(.94+grain*.14*an),o.a*osdA); // the overlay goes through the same transmitter
+  vec4 o=texture2D(osd,vec2(u.x+wob*.3,fract(u.y+roll))); c=mix(c,o.rgb*(.94+grain*.14*an),o.a*osdA*(1.-card)); // the overlay goes through the same transmitter
  } else if(mode==1){
   float bs=40.; vec2 g=floor(u*vec2(bs*dim.x/dim.y,bs)); float k=h(g+floor(time*9.)*3.1), bad=step(k,smoothstep(.55,.02,q)*.95); vec2 w=v; if(bad>0.){ float m=mix(120.,26.,b); vec2 mm=vec2(m*dim.x/dim.y,m); w=(floor(v*mm)+.5)/mm+(h(g+7.)-.5)*.05*b; } vec2 e=1.3/res;
   vec3 c0=smp(w), l=(smp(w+vec2(e.x,0.)+mv)+smp(w-vec2(e.x,0.)-mv)+smp(w+vec2(0.,e.y))+smp(w-vec2(0.,e.y)))*.25; float yl=(Y*l).x, y0=(Y*c0).x; float yy=mix(y0,yl,.45); // compression: fine low contrast detail is lost, colour is coarse
   yy=mix(yy,yl,.5*(1.-smoothstep(.01,.06,abs(y0-yl)))); vec2 bk=floor(u*res/8.); yy+=(h(bk+floor(fr/6.))-.5)*.012; c=Z*vec3(yy,(Y*l).yz*.98);
   c+=(h(gl_FragCoord.xy+fr)-.5)*mix(.05,.02,smoothstep(0.,.5,yl));
-  c=mix(c,vec3(.03),smoothstep(.05,.0,q)*step(.4,h(g+floor(time*4.)))); vec4 o=texture2D(osd,u); c=mix(c,o.rgb,o.a*osdA);
+  c=mix(c,vec3(.03),smoothstep(.05,.0,q)*step(.4,h(g+floor(time*4.)))); vec4 o=texture2D(osd,u); c=mix(c,o.rgb,o.a*osdA*(1.-card));
  } else { c=smp(v); c+=(h(gl_FragCoord.xy+fr)-.5)*.02; }
+
+ c*=1.-.88*bar;
+ if(A>0.){
+  // An empty channel. Every line is noise with a limited bandwidth, so the grains are longer than they are high, and now and then a
+  // spike with a tail behind it. Slow bands of strength drift through, and here and there the old picture is still under it.
+  float f2=floor(time*mix(30.,7.,calm)), ln=floor(u.y*288.), gx=u.x*330.+h(vec2(ln,f2))*41., cx=floor(gx), sd=f2*13.7+air.w*50.;
+  float n=mix(h(vec2(cx,ln+sd)),h(vec2(cx+1.,ln+sd)),smoothstep(0.,1.,gx-cx)), n2=h(vec2(floor(gx*.31),ln*1.3+sd+7.)), sp=0.;
+  for(int i=0;i<4;i++) sp=max(sp,step(.965,h(vec2(cx-float(i),ln*1.7+sd+3.)))*(1.-.24*float(i)));
+  float band=.8+.55*(vn(u.y*4.-time*1.3,air.w+4.)-.5)+.35*(vn(u.y*23.+f2*.6,3.)-.5);
+  float s=.43+(n*.66+n2*.34-.5)*1.15*band*mix(1.,.5,calm)+sp*.5*band*(1.-calm)-.1*smoothstep(.5,1.,vn(u.x*2.+u.y*7.-time*.7,9.));
+  s=mix(s,.72,torn*.35*S*step(.35,h(vec2(ln,sd))));
+  vec3 sn=mix(vec3(.052,.048,.075),vec3(.97,.965,1.),clamp(s,0.,1.)); // the black of an empty tube is not quite black
+  sn+=vec3(.05,-.02,.06)*(vn(u.x*9.+sd,floor(u.y*50.)+sd)-.5);
+  c=mix(c,sn,clamp(A*1.5-.5*vn(u.y*8.+f2*.35,5.+air.w)-.12*(1.-A),0.,1.));
+ }
+ if(card>0.){ float ln=floor(u.y*262.); vec4 o=texture2D(osd,u+vec2((h(vec2(ln,fr))-.5)*.0018*A*(1.-calm)+torn*.005*A,0.)); c=mix(c,o.rgb*(1.-.1*A*h(vec2(ln,fr+2.))),o.a*osdA); }
  vec2 p=(u*2.-1.)*dim; c*=1.-.32*pow(length(p),3.); c*=1.-dark; gl_FragColor=vec4(clamp(c,0.,1.),1.); }`,
     });
     this.s.add(new T.Mesh(new T.PlaneGeometry(2, 2), m));
@@ -217,6 +242,113 @@ export class Osd {
     g.fillStyle = C.osd;
     g.fill();
   }
+  // What came of it, as a shape. Told apart without colour: a full square with a cross cut out, half a square, a ring with the
+  // bang beside it, a triangle. x, y: the middle.
+  sign(V, x, y, r, col = C.osd) {
+    const g = this.g,
+      sq = (k) => g.rect(x - r * k, y - r * k, 2 * r * k, 2 * r * k),
+      line = (w, s, f) => {
+        g.beginPath();
+        f();
+        g.lineWidth = w;
+        g.strokeStyle = s;
+        g.stroke();
+      };
+    g.lineJoin = 'miter';
+    g.lineCap = 'butt';
+    if (V.hit === 'kill') {
+      g.beginPath();
+      sq(1);
+      g.fillStyle = col;
+      g.fill();
+      line(r * 0.42, col === C.osd ? C.tube : C.osd, () => {
+        for (const d of [-1, 1]) g.moveTo(x - r * 0.62, y - d * r * 0.62), g.lineTo(x + r * 0.62, y + d * r * 0.62);
+      });
+    } else if (V.hit === 'hurt') {
+      line(r * 0.62, EDGE, () => sq(0.88));
+      line(r * 0.24, col, () => sq(0.88));
+      g.fillStyle = col;
+      g.fillRect(x - r * 0.88, y, r * 1.76, r * 0.88);
+    } else if (V.hit === 'miss') {
+      const w = V.aim ? V.aim.way : 'long',
+        a = { left: [-1, 0], right: [1, 0], long: [0, -1], short: [0, 1], high: [0.7, -0.8] }[w],
+        ring = () => g.arc(x, y, r * 0.68, 0, 7),
+        dot = () => (g.beginPath(), g.arc(x + a[0] * r * 1.5, y + a[1] * r * 1.5, r * 0.34, 0, 7));
+      line(r * 0.6, EDGE, ring);
+      line(r * 0.24, col, ring);
+      dot();
+      this.shape();
+    } else if (V.hit === 'own') {
+      g.beginPath();
+      g.moveTo(x, y - r * 1.1);
+      g.lineTo(x + r * 1.2, y + r);
+      g.lineTo(x - r * 1.2, y + r);
+      g.closePath();
+      this.shape(4);
+      g.fillStyle = C.tube;
+      g.fillRect(x - r * 0.14, y - r * 0.4, r * 0.28, r * 0.78);
+      g.fillRect(x - r * 0.14, y + r * 0.54, r * 0.28, r * 0.26);
+    }
+  }
+  // the result, large, over the observer's picture or the static
+  card(dt, V) {
+    this.k -= dt;
+    if (this.k > 0) return;
+    this.k = 0.05;
+    const g = this.g,
+      W = this.c.width,
+      lost = V.hit === 'lost',
+      z = lost ? 34 : 29,
+      y = lost ? 254 : 378,
+      gap = lost ? 0 : 46,
+      w = V.title.length * z * this.cw,
+      x = W / 2 - (w + gap) / 2;
+    g.clearRect(0, 0, W, 500);
+    this.box.length = 0;
+    this.t.needsUpdate = true;
+    if (V.hit === 'kill') {
+      // the only one that stands on a light plate
+      g.fillStyle = C.osd;
+      g.fillRect(x - 14, y - 31, w + gap + 28, 42);
+      g.font = `700 ${z}px ${FONT.osd}`;
+      g.textAlign = 'left';
+      g.fillStyle = C.tube;
+      g.fillText(V.title, x + gap, y);
+      this.keep(V.title, x + gap, y, 'left', z);
+      g.fillRect(x - 6, y - 24, 28, 28);
+      this.sign(V, x + 8, y - 10, 12);
+    } else {
+      if (lost) {
+        g.fillStyle = 'rgba(22,20,29,.82)';
+        g.fillRect(x - 22, y - 38, w + 44, V.sub ? 76 : 54);
+      }
+      this.text(V.title, x + gap, y, 'left', z);
+      if (!lost) this.sign(V, x + 12, y - 10, 13);
+    }
+    if (V.sub) this.text(V.sub, W / 2, y + (lost ? 26 : 34), 'center', 17);
+  }
+  // the same for a grenade, small, over the sight: the warnings stand under it
+  note(V) {
+    const z = 17,
+      w = V.title.length * z * this.cw,
+      x = this.c.width / 2 - (w + 28) / 2,
+      y = 206;
+    if (V.hit === 'kill') {
+      const g = this.g;
+      g.fillStyle = C.osd;
+      g.fillRect(x - 6, y - 19, w + 40, 26);
+      g.font = `700 ${z}px ${FONT.osd}`;
+      g.textAlign = 'left';
+      g.fillStyle = C.tube;
+      g.fillText(V.title, x + 28, y);
+      this.keep(V.title, x + 28, y, 'left', z);
+      g.fillRect(x - 1, y - 14, 18, 18);
+      this.sign(V, x + 8, y - 5.5, 7.5);
+      return;
+    }
+    this.text(V.title, x + 28, y, 'left', z);
+    this.sign(V, x + 8, y - 6, 7.5);
+  }
   draw(dt, o) {
     this.k -= dt;
     if (this.k > 0) return;
@@ -288,6 +420,8 @@ export class Osd {
       g.stroke();
     }
     g.lineCap = 'butt';
+    if (o.cam) this.text(o.cam, Rr, H / 2 + 27, 'right', 15); // under the height: the corner above belongs to the mission's own numbers
+    if (o.note) this.note(o.note.V);
     if (o.extra) o.extra(this);
     // Warnings, one under the other. What is only a state shares a line when there are many, so that they never reach the sight.
     // A blinking one keeps its place while it is dark.

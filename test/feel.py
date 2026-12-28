@@ -40,7 +40,7 @@ def play(p):
           return {state:G.state,res:G.result,t:G.t|0,sent:G.sent,c,wait:[Math.min(...wait),Math.max(...wait)],notReady:err,life:act.sort((a,b)=>a-b),sup:sup.join(' '),own:G.ownLost,best:G.ops.st.best,why:EV.filter(e=>e.ev==='lost').map(e=>e.why+(e.hit?'*':'')).join(' '),sheet:G.sheet,log:G.msgs.map(m=>m.s)}})()""")
         ok(m,isinstance(r,dict) and r['state']!='fly' and r['notReady']==0,json.dumps(r,ensure_ascii=False)[:1500])
         if isinstance(r,dict):
-            lim=1.0 if m in('storm','forest','ruins') else 1.7
+            lim=1.85 # the result and the static, see strike.py
             ok(m+' neste drone',r['wait'][1]<=lim,r['wait'])
             if r['sheet']:ok(m+' poengsum',sum(x[2] for x in r['sheet']['rows'])==r['sheet']['score'],r['sheet']['score'])
     b.close()
@@ -107,7 +107,7 @@ def layout(p):
               full();boxes().forEach(s=>out.add('fri '+s));G.thr=1;G.q.amps=120;G.osd.k=0;boxes().forEach(s=>out.add('full gass '+s));
               G.input.edge.Digit1=1;G.input.edge.Digit2=1;st();boxes().forEach(s=>out.add('ute '+s));
               if(!G.lost){G.loadLive=true;G.ops.launch.t=9;G.lose('crash')}for(let i=0;i<12;i++)st();boxes().forEach(s=>out.add('tapt '+s));for(let i=0;i<120&&G.lost;i++)st();full();boxes().forEach(s=>out.add('ny '+s));
-              G.lost={why:'crash',boom:true,t:.4,p:G.q.p.slice(),dir:[0,0,-1]};G.obs=G.ops.cut.stand(G.lost.p,G.base,false);G.ops.full=true;G.camera(.01);boxes().forEach(s=>out.add('observatør '+s));return [...out]})()""")
+              G.lost={why:'crash',boom:true,t:.4,p:G.q.p.slice(),dir:[0,0,-1]};G.lost.at=G.ops.cut.stand(G.lost.p,G.base,false);G.ops.tv.V={L:G.lost,p:G.lost.p,hit:'kill',title:'MACHINE GUN NEST DESTROYED',sub:'12 DOWN',phase:'watch',read:.3,t:.4,veh:[],who:[]};G.camera(.01);boxes().forEach(s=>out.add('observatør '+s));return [...out]})()""")
             r2=g.evaluate("(()=>{const n=boxes(),l={};TB.forEach(b=>l[b.l]=(l[b.l]||0)+1);const t=G.ops.hud.text;G.ops.hud.text=function(s,x,y,...a){return t.call(this,s,x,s==='Artillery'?innerHeight*.93:y,...a)};const o=G.ops.hud.state;G.obsOn=false;G.lost=null;G.ops.hud.state=function(S,W,H){this.text('PRØVE',66,innerHeight*.51,'20px Arial','#fff')};const c=boxes();G.ops.hud.state=o;G.ops.hud.text=t;return {l,c}})()")
             ok('  måleren virker',any('PRØVE' in x for x in r2['c']) and r2['l'].get('osd',0)+r2['l'].get('ops',0)>5,r2)
             ok(f'{w}x{h} {m}: ingen tekst over annen',not r,r[:12])
@@ -153,7 +153,7 @@ def arm(p):
           // lost with the switch off: it waits in the air
           G.ops.launch.t=9;G.lose('crash');ax(-1,-1);until(()=>!G.lost);n(90);o.wait=[G.ops.launch.hold,G.q.armed,y()];ax(-1,1);n(30);o.go=[G.ops.launch.hold,G.q.armed,y()];
           ax(-.6,-1);n(3);o.disarm=G.q.armed;return o})()""")
-        ok('arm-bryter, '+mode,r['off'][:2]==['arm',False] and r['idle'][1] and r['idle'][0]==('' if mode=='assist' else 'gas') and r['gas'][:2]==['',True] and r['gap']<=.6 and r['next']==['',True] and r['drop']<.3 and r['wait'][:2]==['arm',False] and r['go'][:2]==['',True] and not r['disarm'],json.dumps(r))
+        ok('arm-bryter, '+mode,r['off'][:2]==['arm',False] and r['idle'][1] and r['idle'][0]==('' if mode=='assist' else 'gas') and r['gas'][:2]==['',True] and r['gap']<=1.4 and r['next']==['',True] and r['drop']<.3 and r['wait'][:2]==['arm',False] and r['go'][:2]==['',True] and not r['disarm'],json.dumps(r))
     # protection: no shots, no crash, in the first 1.5 s
     r=g.evaluate("""(()=>{G.set.danger=1;G.set.mode='angle';P.axes=[0,0,-.5,0,1,0,0,0];until(()=>!G.lost);G.spawn();const a=[];for(let i=0;i<120;i++){st();const n=G.threats.hits;G.threats.hurtT=-9;G.threats.hurt({x:0,z:0});if(G.threats.hits>n||G.lost){a.push(i/60);break}}return a})()""");ok('vern',1.4<r[0]<1.6,r)
     b.close()
@@ -164,7 +164,7 @@ def real(p):
       const l=group(0,250,3);G.ops.launch.t=99;strike(l[0]);const f=F;let cut=0;until(()=>{cut+=G.ops.cut.on;return !G.lost});o.wait=+((F-f)/60).toFixed(1);o.inset=cut;o.stock=JSON.stringify(G.ops.support.stock);o.bonus=Object.keys(G.ops.st.bonus).length;G.input.edge.Digit1=1;st();o.live=G.uav.live;o.zones=G.ops.hud.zones(1280,720).map(z=>z.n);o.log=G.msgs.map(m=>m.s);return o})()""")
     ok('realistisk',r['start'][0]<.3 and r['start'][3]<2 and r['wait']>2.5 and not r['inset'] and r['stock']=='{"watch":0,"swarm":0,"arty":0}' and not r['bonus'] and not r['live'] and 'support' not in r['zones'],json.dumps(r,ensure_ascii=False))
     for m in ['free','course']:
-        go(g,m,danger=0,tempo='high');r=g.evaluate("(()=>{for(let i=0;i<30;i++)st(()=>{P.axes=[0,0,-1,0,0,0,0,0]});return [G.ops.fast,G.q.speed<.5,G.ops.hud.zones(1280,720).length]})()");ok('rolig: '+m,r==[False,True,0],r)
+        go(g,m,danger=0,tempo='high');r=g.evaluate("(()=>{for(let i=0;i<30;i++)st(()=>{P.axes=[0,0,-1,0,0,0,0,0]});return [G.ops.fast,G.q.speed<.5,G.ops.hud.zones(1280,720).filter(z=>['strike log','support','observer'].includes(z.n)).length]})()");ok('rolig: '+m,r==[False,True,0],r)
     b.close()
 def sound(p):
     b,g=page(p,900,600,init=MOCK+"""
@@ -173,7 +173,7 @@ def sound(p):
     r=g.evaluate("""(async()=>{const S=await window.HS(),o={};for(const k of Object.keys(S)){const X=new OfflineAudioContext(1,44100*.7,44100);S[k](X,X.destination,.01,3);const d=(await X.startRendering()).getChannelData(0);let pk=0,e=0,z=0,end=0;for(let i=0;i<d.length;i++){pk=Math.max(pk,Math.abs(d[i]));e+=d[i]*d[i];if(i&&d[i]*d[i-1]<0)z++}for(let i=d.length-1;i>0;i--)if(Math.abs(d[i])>pk*.03){end=i;break}let at=0;while(Math.abs(d[at])<pk*.5)at++;o[k]={topp:+pk.toFixed(2),ms:Math.round(end/44.1-10),anslag:Math.round(at/44.1-10),rms:+Math.sqrt(e/d.length).toFixed(3),kryss:z}}return o})()""")
     for k,v in r.items():print('  ',k,v)
     ok('lyder',all(v['topp']<1.6 and v['ms']<420 for v in r.values()) and all(r[k]['anslag']<12 for k in ['man','vehicle','hurt']))
-    go(g,'storm',danger=0,tempo='high',voice='on')
+    go(g,'storm',danger=0,tempo='high',voice='synth')
     r=g.evaluate("(()=>{SPOKE.length=0;for(let i=0;i<20;i++)st();const l=group(0,250,3);strike(l[0]);for(let i=0;i<9;i++)st();G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();const a=SPOKE.slice();G.set.voice='off';SPOKE.length=0;G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();return [a,SPOKE]})()")
     ok('radiostemme',r==[['No effect. [Daniel (Enhanced)]'],[]] ,r)
     r=g.evaluate("(()=>{const R=G.ops.radio,o=[];let same=0;for(const k of ['hit','down.one','miss','far','veh.tank']){let l='';for(let i=0;i<60;i++){const s=R.pick(k);if(s===l)same++;l=s;o.includes(s)||o.push(s)}}return [same,o]})()");ok('ingen gjentakelse',r[0]==0,r[1])

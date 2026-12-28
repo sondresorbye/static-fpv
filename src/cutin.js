@@ -1,5 +1,6 @@
 import * as T from 'three';
-// The observer drone's picture: where it stands, and a small copy of its feed in the corner while the next drone is flown.
+import { CALM } from './strike.js';
+// The observer drone's picture: where it stands, and a small copy of its feed in the corner when the pilot skips the large one.
 const W = 288,
   H = 180,
   FPS = 9;
@@ -83,8 +84,8 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
     c.position.copy(this.at);
     c.position.x += Math.sin(t * 0.7) * 0.2;
     c.position.y += Math.sin(t * 1.1) * 0.12;
-    const s = Math.max(0, 0.22 - t * 0.3);
-    c.lookAt(p[0] + Math.sin(t * 47) * s, p[1] + 1 + Math.cos(t * 53) * s, p[2]);
+    const s = CALM ? 0 : Math.max(0, 0.22 - t * 0.3);
+    c.lookAt(p[0] + Math.sin(t * 47) * s, p[1] + 0.3 + Math.cos(t * 53) * s, p[2]);
   }
   draw(dt, full) {
     if (this.t < 0) return;

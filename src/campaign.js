@@ -39,6 +39,7 @@ export class Story {
   // everything that belongs to the scene now on
   zero() {
     $('#hud').classList.remove('cut');
+    this.G.gaps.clear();
     this.threads = [];
     this.q = [];
     this.now = null;
@@ -211,6 +212,10 @@ export class Story {
   place(a, b) {
     this.c.place(a, b);
   }
+  // openings he has to go through, see gaps.js. Gone when the scene is set up again
+  gaps(list, o) {
+    return this.G.gaps.add(list, o);
+  }
 
   // ---- the drones ----
   // where the next one comes from: {x, z, yaw, v, h} with h over the ground, or a function that gives it
@@ -233,12 +238,11 @@ export class Story {
     }
     return { x: b ? b.x : f.x, z: b ? b.z : f.z, y: b ? b.y : W.height(f.x, f.z) + f.h + 6, yaw: f.yaw, v: f.v };
   }
-  // seconds from a loss to the next drone
+  // seconds from a loss to the next drone, at least. The picture takes its own time, see strike.js
   gap(L) {
     if (this.wait || this.over) return 1e9;
     if (this.G.left <= 0) return 1e9;
-    const o = this.G.ops;
-    return Math.max(this.gapMin, !L.boom ? 0.55 : o.full ? 1.5 : 0.75);
+    return Math.max(this.gapMin, 0.3);
   }
   // Back to the checkpoint. Quick: the picture is gone for a moment, a voice says why, and you are flying.
   retry(line) {
@@ -271,6 +275,7 @@ export class Story {
     G.lost = null;
     G.obsOn = false;
     G.spawn();
+    G.ops.tv.tune();
     if (a && a.line) this.q.unshift({ ids: [a.line], t: 0 });
   }
 
@@ -284,7 +289,7 @@ export class Story {
   }
   shoot(c, dt) {
     const v = this.view;
-    if (!v) return false;
+    if (!v || this.G.ops.tv.busy) return false; // first what the strike did
     v.t += dt;
     const p = (a) => (typeof a === 'function' ? a(v.t) : a);
     c.position.set(...p(v.from));

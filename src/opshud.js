@@ -78,6 +78,7 @@ export class OpsHud {
       O = G.ops,
       z = [];
     this.changed(this.mo.takeRecords());
+    this.room(W, H);
     if (this.stale || this.size !== W + 'x' + H) this.measure(W, H);
     z.push(...this.page);
     if (G.post.u.osdA.value) for (const b of G.osd.box) z.push({ n: 'osd', x: b[0] * H, y: b[2] * H, w: (b[1] - b[0]) * H, h: (b[3] - b[2]) * H });
@@ -96,6 +97,21 @@ export class OpsHud {
   }
   left(H) {
     return Math.round((46 / 500) * H);
+  }
+  // The messages at the bottom keep clear of the support box. In a narrow window they move to the left of it.
+  room(W, H) {
+    const e = document.getElementById('log'),
+      G = this.G,
+      on = G.ops.fast && !G.m.story,
+      x = on ? this.box(W, H).x - 8 : 0,
+      w = 2 * (x - W / 2),
+      l = 0.28 * H, // the battery reading
+      s = !on ? ['', ''] : w > 460 ? ['', Math.min(576, w) + 'px'] : [(l + x) / 2 + 'px', x - l + 'px'];
+    if (e && this.roomy !== s.join()) {
+      this.roomy = s.join();
+      e.style.left = s[0];
+      e.style.maxWidth = s[1];
+    }
   }
   // the three kinds of support, left of the throttle reading
   box(W, H) {

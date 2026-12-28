@@ -37,7 +37,7 @@ function kvern(S) {
   };
   K.tanks = [-4.4, 0, 4.4].map((d, i) => fuelTank(s, 100 + d, 742 + (i % 2) * 0.5, 0.06 * (i - 1), { col: ['#b9b6a8', '#c2bca9', '#a9a79b'][i], hit: start('tank' + i) }));
   K.shed = shed(s, 100, 742, 0, 14.5, 9.5, 4.6);
-  s.prop({ x: 71, y: W.height(71, 742) + 1, z: 742, r: 5, need: 0.6, hit: start('pump') });
+  s.prop({ name: 'Fuel pump', x: 71, y: W.height(71, 742) + 1, z: 742, r: 5, need: 0.6, hit: start('pump') });
   K.drums = [drums(s, 91, 731, 9, { hit: start('drums') }), drums(s, 63.5, 722.5, 6, { hit: () => K.drums[1].go() }), drums(s, 109.5, 750, 6, { hit: start('drums') })];
   K.tower = waterTower(s, 58, 714);
   const veh = (id, type, x, z, yaw) => ((K.v[id] = U.vehicle(type, x, z, yaw)), (K.v[id].off = true), K.v[id]);
