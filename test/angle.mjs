@@ -1,4 +1,5 @@
 import { Quad, DEG } from '../src/quad.js';
+const HOVER = { five: 0.16, strike: 0.18, seven: 0.26 }; // same values as spawn() in main.js
 const dt = 1 / 4000,
   env = { wind: [0, 0, 0], turb: 0, ground: null, groundY: -999 };
 const pit = (q) => {
@@ -11,11 +12,11 @@ const pit = (q) => {
   return Math.atan2(r12, Math.hypot(r10, r11)) / DEG;
 };
 for (const mode of ['angle', 'assist'])
-  for (const id of ['five', 'seven']) {
+  for (const id of ['five', 'strike', 'seven']) {
     const q = new Quad(id);
     q.reset(0, 100, 0, 0);
     q.armed = true;
-    q.hover = id === 'five' ? 0.2 : 0.36;
+    q.hover = HOVER[id];
     let mx = 0,
       mn = 99,
       mr = 0;
@@ -24,7 +25,7 @@ for (const mode of ['angle', 'assist'])
     for (let i = 0; i < 4000 * 4; i++) {
       const t = i * dt,
         s = t < 0.5 ? 0 : t < 0.6 ? (t - 0.5) * 10 : t < 2.2 ? 1 : t < 2.3 ? 1 - (t - 2.2) * 10 : 0;
-      q.step(dt, { r: 0, p: 0.6 * s, y: 0, t: mode === 'assist' ? 0.5 : id === 'five' ? 0.25 : 0.42, mode }, env);
+      q.step(dt, { r: 0, p: 0.6 * s, y: 0, t: mode === 'assist' ? 0.5 : HOVER[id] * 1.2, mode }, env);
       const a = pit(q);
       if (t < 2.2) mx = Math.max(mx, a);
       if (t > 0.6 && t > 1.2 && t < 2.2) mn = Math.min(mn, a);
@@ -33,7 +34,7 @@ for (const mode of ['angle', 'assist'])
     console.log(mode, id, 'mål', tg.toFixed(1), 'topp', mx.toFixed(1), 'laveste etterpå', mn.toFixed(1), 'forbi null ved slipp', mr.toFixed(1));
   }
 // forward flight at speed, acro, small corrections, and noise from wind
-for (const id of ['five', 'seven']) {
+for (const id of ['five', 'strike', 'seven']) {
   const q = new Quad(id);
   q.reset(0, 300, 0, 0);
   q.armed = true;
@@ -44,7 +45,7 @@ for (const id of ['five', 'seven']) {
     const t = i * dt,
       s = (a, b) => (t < a ? 0 : t < a + 0.06 ? (t - a) / 0.06 : t < b ? 1 : t < b + 0.06 ? 1 - (t - b) / 0.06 : 0);
     const p = s(0.3, 0.75) * 0.5 - s(3.5, 3.6) * 0.45;
-    q.step(dt, { r: 0, p, y: 0, t: id === 'five' ? 0.45 : 0.6, mode: 'acro' }, env);
+    q.step(dt, { r: 0, p, y: 0, t: id === 'seven' ? 0.5 : 0.45, mode: 'acro' }, env);
     const w = -q.w[0] / DEG;
     if (t > 3.4) ang += w * dt;
     if (t > 3.4) pk = Math.min(pk, ang);

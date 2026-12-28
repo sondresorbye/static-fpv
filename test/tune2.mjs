@@ -32,16 +32,17 @@ const lag = (id, ax, thr) => {
   return 400;
 };
 for (const [id, thr] of [
-  ['five', 0.24],
-  ['seven', 0.42],
+  ['five', 0.2],
+  ['strike', 0.22],
+  ['seven', 0.3],
 ])
   for (const ax of ['p', 'r', 'y']) {
     let b = null;
     const k = ax,
       o = FRAMES[id].pid[k];
-    for (const P of id === 'five' ? [35, 45, 55, 70, 90] : [60, 80, 105, 135, 170])
+    for (const P of id !== 'seven' ? [35, 45, 55, 70, 90] : [60, 80, 105, 135, 170])
       for (const I of [30, 60, 90])
-        for (const D of ax === 'y' ? [0] : id === 'five' ? [25, 35, 50, 70] : [60, 90, 130, 170])
+        for (const D of ax === 'y' ? [0] : id !== 'seven' ? [25, 35, 50, 70] : [60, 90, 130, 170])
           for (const Ff of [0, 60, 120, 200, 300]) {
             FRAMES[id].pid[k] = [P, I, D, Ff];
             let s = 0,
@@ -65,7 +66,8 @@ for (const [id, thr] of [
     console.log(id, ax, b.g.join('/'), 'verste tilbakeslag', b.w.toFixed(1) + '%', '85% etter', b.L.toFixed(0) + ' ms');
   }
 for (const [id, thr] of [
-  ['five', 0.24],
-  ['seven', 0.42],
+  ['five', 0.2],
+  ['strike', 0.22],
+  ['seven', 0.3],
 ])
   console.log(id, 'ro etter dytt', noise(id, thr).toFixed(2));

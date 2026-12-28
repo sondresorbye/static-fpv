@@ -12,20 +12,20 @@ export const FRAMES = {
     mass: 0.68,
     arm: 0.0795,
     inertia: [0.0034, 0.0056, 0.0029],
-    kv: 1750,
-    R: 0.158,
+    kv: 1950,
+    R: 0.112,
     propD: 0.127,
-    kT: 1.76e-6,
-    kQ: 2.41e-8,
+    kT: 1.8e-6,
+    kQ: 2.45e-8,
     J0: 1.1,
-    Jr: 8.5e-6,
+    Jr: 6.6e-6,
     cda: [0.0115, 0.019, 0.0105],
     cells: 6,
-    capacity: 1.3,
-    cellR: 0.003,
-    ilim: 55,
+    capacity: 1.85,
+    cellR: 0.0021,
+    ilim: 85,
     kH: 2.4e-5,
-    pid: { r: [75, 32, 52, 130], p: [62, 34, 56, 165], y: [90, 40, 0, 200] },
+    pid: { r: [92, 24, 52, 120], p: [77, 26, 56, 155], y: [110, 28, 0, 190] },
     idle: 0.055,
     tilt: 28,
     radius: 0.13,
@@ -34,23 +34,23 @@ export const FRAMES = {
   },
   strike: {
     name: '5" med liten last',
-    mass: 0.98,
+    mass: 0.86,
     arm: 0.0795,
-    inertia: [0.0043, 0.0066, 0.0037],
-    kv: 1750,
-    R: 0.158,
+    inertia: [0.004, 0.0062, 0.0035],
+    kv: 1950,
+    R: 0.1,
     propD: 0.127,
-    kT: 1.76e-6,
-    kQ: 2.41e-8,
+    kT: 1.95e-6,
+    kQ: 2.67e-8,
     J0: 1.1,
-    Jr: 8.5e-6,
+    Jr: 6.9e-6,
     cda: [0.0135, 0.021, 0.012],
     cells: 6,
-    capacity: 1.5,
-    cellR: 0.003,
-    ilim: 55,
+    capacity: 2.2,
+    cellR: 0.0018,
+    ilim: 90,
     kH: 2.4e-5,
-    pid: { r: [95, 34, 66, 165], p: [80, 36, 71, 208], y: [105, 45, 0, 235] },
+    pid: { r: [118, 25, 66, 150], p: [100, 27, 71, 195], y: [128, 31, 0, 215] },
     idle: 0.055,
     tilt: 28,
     radius: 0.13,
@@ -59,23 +59,23 @@ export const FRAMES = {
   },
   seven: {
     name: '7" med last',
-    mass: 2.25,
+    mass: 2.0,
     arm: 0.112,
-    inertia: [0.0165, 0.0235, 0.0135],
-    kv: 1300,
-    R: 0.135,
+    inertia: [0.015, 0.0215, 0.0123],
+    kv: 1350,
+    R: 0.08,
     propD: 0.178,
-    kT: 4.25e-6,
-    kQ: 6.1e-8,
+    kT: 5.4e-6,
+    kQ: 7.75e-8,
     J0: 1.02,
-    Jr: 2.85e-5,
+    Jr: 2.4e-5,
     cda: [0.024, 0.036, 0.021],
     cells: 6,
-    capacity: 4.0,
-    cellR: 0.0035,
-    ilim: 55,
+    capacity: 4.4,
+    cellR: 0.002,
+    ilim: 95,
     kH: 5.5e-5,
-    pid: { r: [120, 28, 135, 180], p: [140, 22, 175, 175], y: [150, 50, 0, 200] },
+    pid: { r: [150, 21, 135, 165], p: [175, 18, 175, 165], y: [185, 36, 0, 185] },
     idle: 0.055,
     tilt: 22,
     radius: 0.18,
@@ -104,6 +104,12 @@ export function rateCurve(type, v, x) {
   let r = 200 * rc * c;
   if (v[1]) r /= clamp(1 - Math.abs(c) * v[1], 0.01, 1);
   return clamp(r, -1998, 1998);
+}
+// Stick 0..1 to throttle, as Betaflight's thr_mid and thr_expo (0..1): flattest at mid, still 0 at the bottom and full at the top.
+export function throttleCurve(mid, expo, x) {
+  const d = x - mid,
+    y = d > 0 ? 1 - mid : mid;
+  return y > 0 ? clamp(mid + d * (1 - expo + (expo * d * d) / (y * y)), 0, 1) : clamp(x, 0, 1);
 }
 // Open circuit voltage per cell as a function of charge left.
 const OCV = [3.0, 3.45, 3.62, 3.7, 3.75, 3.79, 3.84, 3.91, 3.99, 4.08, 4.19];
@@ -258,7 +264,10 @@ export class Quad {
       if (J > 0) {
         ct = 1 - J / f.J0;
         cq = J < f.J0 ? 1 - 0.55 * (J / f.J0) * (J / f.J0) : Math.max(-0.5, 0.45 - 1.6 * (J / f.J0 - 1));
-        if (ct < -0.5) ct = -0.5;
+        // Faster than the prop can screw itself along, it brakes. More rpm must still mean less braking, or the controls
+        // reverse when the throttle is cut at speed, so past 1.6 times zero thrust the curve continues as a straight line.
+        const zt = (vax * TAU) / (f.propD * f.J0);
+        if (o < 0.625 * zt) ct = o > 1 ? (0.25 * zt * o - 0.390625 * zt * zt) / (o * o) : 0;
       } else {
         const vh = Math.sqrt(T0 / (2 * RHO * A)) + 0.4,
           x = -vax / vh;
