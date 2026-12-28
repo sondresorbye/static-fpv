@@ -261,7 +261,7 @@ export class Vehicle {
       if (!p) {
         this.arrived = true;
         this.want = 0;
-        if (this.type === 'jammer') this.v = Math.max(0, this.v - 5 * dt); // stands where it was sent, the others roll on
+        this.v = Math.max(0, this.v - 5 * dt);
       } else {
         const dx = p[0] - this.x,
           dz = p[1] - this.z,
@@ -278,7 +278,11 @@ export class Vehicle {
               f = fx * Math.sin(this.yaw) + fz * Math.cos(this.yaw),
               s = fx * Math.cos(this.yaw) - fz * Math.sin(this.yaw);
             if (f > 0 && f < 14 && Math.abs(s) < 3) {
-              if (u.alive) want = Math.min(want, u.v * 0.8);
+              const e = this.path[this.path.length - 1],
+                t = u.arrived && u.path && u.path[u.path.length - 1];
+              // parked where this one is going: the end of the queue is also there. Parked on the way to somewhere else: go round, like a wreck
+              if (u.alive && t && Math.hypot(t[0] - e[0], t[1] - e[1]) < 5) this.pi = this.path.length;
+              else if (u.alive && !t) want = Math.min(want, u.v * 0.8);
               else {
                 this.yaw += (s > 0 ? -1 : 1) * 0.7 * dt;
                 want = Math.min(want, 4.5);
