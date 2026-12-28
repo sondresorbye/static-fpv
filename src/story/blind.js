@@ -16,7 +16,7 @@ const NUM = {
   drones: [4, 3, 3],
   full: 0.55, // what is in the battery: they charge from the van
   eye: { time: [80, 62, 52], sees: [165, 215, 250], sun: [24, 18, 14], belly: [42, 35, 30], sure: [1.2, 0.8, 0.6], dodge: [0.75, 1, 1.15] },
-  wing: { time: [95, 74, 62], hears: [58, 75, 90], sure: [1, 0.6, 0.4], back: [120, 140, 150] },
+  wing: { time: [95, 74, 62], hears: [58, 75, 90], ahead: [0.9, 1.6, 2], feels: [1, 1.45, 1.6], sure: [1, 0.6, 0.4], back: [120, 140, 150] },
 };
 const HOME = 440, // their side: an observer drone that gets this far north is gone
   NORTH = 170, // and the plane, which is faster, needs a little more
@@ -87,6 +87,14 @@ class Hunt {
     if (a.alive && !this.lock) this.sight(dt);
     for (let i = 0; i < 3; i++) this.p0[i] = p[i];
   }
+  // m/s that the drone and it come closer to each other
+  get closing() {
+    const q = this.G.q,
+      a = this.a;
+    let s = 0;
+    for (let i = 0; i < 3; i++) s -= ((q.p[i] - a.p[i]) * (q.v[i] - a.v[i])) / (this.d || 1);
+    return s;
+  }
   // did the drone reach it in this step, or was it only close?
   touch() {
     const S = this.S,
@@ -154,7 +162,7 @@ class Hunt {
         p = a.p;
       if (!a.alive || !this.fix) return null;
       if (this.live && this.d < 26) return null; // close enough to be seen for itself
-      if (this.lit > 0.5) return { x: p[0], y: p[1] + 1.6, z: p[2], label };
+      if (this.lit > 0.5) return { x: p[0], y: p[1] + 1.6 + this.d * 0.045, z: p[2], label }; // over it, not on it
       return { x: this.fix.x, y: this.fix.y + 1.6, z: this.fix.z, label, t: this.fix.t, r: 12 };
     };
   }
@@ -243,7 +251,7 @@ class Eye extends Hunt {
     o.v = [clamp((60 - p[0]) * 0.05, -4, 4), clamp(-y * 0.2, -3.5, 3), -21];
     if (this.live && go < 1.15 && in_ > 3 && this.cool < 0) {
       this.side = -this.side;
-      this.cool = 2;
+      this.cool = 1.7;
       this.dodge = 0.95;
       S.note('dodge');
     }
@@ -311,7 +319,7 @@ class Wing extends Hunt {
       o.v = 19;
       o.bank = 0.62;
       this.pace = 1;
-      this.sure = this.live && this.d < num(S, N.hears) && this.st > 1.5 ? this.sure + dt : Math.max(0, this.sure - dt);
+      this.sure = this.live && this.d < num(S, N.hears) + Math.max(0, this.closing) * num(S, N.ahead) && this.st > 1.5 ? this.sure + dt : Math.max(0, this.sure - dt);
       if (this.sure > num(S, N.sure)) {
         this.to('turn');
         this.n++;
@@ -333,8 +341,8 @@ class Wing extends Hunt {
     o.climb = clamp((y - 42 - p[1]) * 0.02, this.st < 1.2 ? 0 : -0.13, 0.12);
     // you are right behind it: it throws itself over to one side, then to the other
     this.jink = (this.jink || 0) - dt;
-    if (this.live && this.st > 2 && this.d < 24 && this.jink < -0.5) {
-      this.jink = 1.1;
+    if (this.live && this.st > 2 && this.jink < -0.35 && this.closing > 1.5 && this.d / this.closing < num(S, N.feels)) {
+      this.jink = 1.25;
       this.way = -this.way;
       S.note('jink');
     }
@@ -422,6 +430,7 @@ export const BLIND = {
   brief: 'Early afternoon, day thirteen. Since this morning their guns have hit everything that moves on the road, with the first shell. Something up there is telling them where. Odell and Bram are at the farm with the last of the drones, and they are next on the list.',
   base: { x: 214, z: 1064, yaw: 0 },
   range: 110,
+  up: 45,
   hit: 0.8,
   grain: 0.75,
   empty: 'any.empty',
@@ -525,6 +534,9 @@ function* talk(S, H) {
     yield S.said;
     yield 1;
     S.say('bt.blind', { old: 6 });
+    yield S.said;
+    yield 2;
+    if (H.s === 'watch') S.say('bt.camera', { old: 3 });
   }
   yield () => H.k > 0.66;
   S.snd.music('tense');

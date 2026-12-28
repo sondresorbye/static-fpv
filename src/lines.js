@@ -411,7 +411,7 @@ add('odell', 'Blind Them. Day, high sun. She stands in the farmyard and looks up
   ['bt.lost.2', 'Again. Higher this time.', 'level'],
   ['bt.eye.down', "It's coming down. All of it.", 'quiet, satisfied'],
   ['bt.wing.see', 'Wings. From the west. Small, and fast.', 'short, reads it off'],
-  ['bt.turns.1', "It's turning for home. Don't follow it. Cut the corner.", 'quick, an order'],
+  ['bt.turns.1', "It's turning for home. Cut the corner.", 'quick, an order'],
   ['bt.turns.2', 'Same turn as last time. Be there first.', 'quick, dry'],
   ['bt.wing.off', "It's lost a wing. It's done.", 'quiet, satisfied'],
   ['bt.wing.down', "That's the plane. It's done.", 'quiet, satisfied'],
@@ -421,6 +421,7 @@ add('odell', 'Blind Them. Day, high sun. She stands in the farmyard and looks up
 ]);
 add('bram', 'Blind Them. He sits by a screen in the farmyard, with batteries on the charger.', [
   ['bt.picture', "That's their picture, bottom left. They don't even scramble it.", 'dry, a little offended by the poor work', { ctx: "The enemy camera's video is shown in the corner of the screen." }],
+  ['bt.camera', 'I tilted your camera up. Lean on it, or all you see is sky.', 'dry, practical', { ctx: 'The drone has to lean far forward to go fast.' }],
   ['bt.road', "That's the road up to us.", 'low'],
   ['bt.roof', "That's our roof. I can see our roof.", 'low, quicker than he usually talks'],
   ['bt.hears', 'It hears your video. When you get close, it turns.', 'matter of fact, a mechanic explaining a machine'],

@@ -752,6 +752,7 @@ class Game {
   tilt() {
     const s = set['tilt' + cfg(this.frame)],
       cap = this.m.tilt ?? 90;
+    if (this.m.up > s) return this.lean ?? this.m.up; // a drone that hunts in the air has its camera turned up, or it only sees the ground at speed
     return cap < s ? Math.min(this.lean ?? cap, cap) : s;
   }
   // Tilts the camera in flight: the arrows when the sticks are on a radio, Page Up and Page Down always. A degree for each press,
@@ -772,7 +773,7 @@ class Game {
     }
     if (!n) return;
     const cap = Math.floor(this.m.tilt ?? 90),
-      own = cap >= set[key],
+      own = cap >= set[key] && !(this.m.up > set[key]),
       want = Math.round(this.tilt()) + n,
       v = clamp(want, 0, Math.min(60, cap));
     if (own) {

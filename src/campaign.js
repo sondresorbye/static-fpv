@@ -437,6 +437,7 @@ export const story = (def) => ({
   own: true,
   range: def.range || 120,
   hit: def.hit,
+  up: def.up, // the camera is tilted at least this much, see tilt() in main.js
   plan: def.plan, // who waits with a missile, see PLAN in threats.js
   glide: 3,
   grain: def.grain,
