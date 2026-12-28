@@ -309,7 +309,7 @@ export class Vehicle {
               this.z + Math.cos(this.yaw + this.tur.rotation.y),
               drone,
               d,
-              0.8,
+              1.8,
             );
         }
       } else this.tur.rotation.y *= 1 - dt * 0.4;
@@ -412,6 +412,9 @@ export class Units {
     this.Z = new T.Vector3(1, 1, 1);
     this.onhit = null;
     this.shots = [];
+    this.near = 0; // shots that passed close since the game loop last looked
+    this.va = [0, 0, 0];
+    this.jink = 0;
     this.cross = 1;
   }
   clear() {
@@ -462,6 +465,17 @@ export class Units {
   enemies() {
     return this.men.filter((m) => m.alive && !m.own && !m.gone);
   }
+  // How hard the drone is to follow: speed helps, turning hard helps, and so does staying close to the ground.
+  track(dt, d) {
+    if (!d.active) return;
+    let s = 0;
+    for (let i = 0; i < 3; i++) {
+      this.va[i] += (d.v[i] - this.va[i]) * Math.min(1, dt * 1.6);
+      s += (d.v[i] - this.va[i]) ** 2;
+    }
+    this.jink = Math.sqrt(s);
+    this.low = clamp((d.p[1] - this.world.height(d.p[0], d.p[2])) / 12, 0.4, 1);
+  }
   shoot(x, y, z, d, dist, k = 1) {
     const v = d.v,
       l = dist || 1,
@@ -470,10 +484,16 @@ export class Units {
       dz = (d.p[2] - z) / l,
       along = v[0] * dx + v[1] * dy + v[2] * dz,
       perp = Math.sqrt(Math.max(0, v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - along * along)),
-      sp = 0.02 * dist + perp * 0.05 + 0.15;
-    if ((this.sn = !this.sn)) this.fx.tracer(x, y, z, d.p[0] + rr(-sp, sp), d.p[1] + rr(-sp, sp), d.p[2] + rr(-sp, sp));
+      sp = 0.02 * dist + perp * 0.05 + 0.15,
+      ox = rr(-sp, sp),
+      oy = rr(-sp, sp),
+      oz = rr(-sp, sp);
+    if ((this.sn = !this.sn)) this.fx.tracer(x, y, z, d.p[0] + ox, d.p[1] + oy, d.p[2] + oz);
+    if (ox * ox + oy * oy + oz * oz < 0.8) this.near++;
     this.shots.push([x, y, z, dist]);
-    if (R() < Math.min(0.12, (0.0095 * k * this.hitChance * Math.pow(60 / Math.max(12, dist), 1.3)) / (1 + perp / 11)) && this.onhit) this.onhit();
+    const hard = 1 + (perp + 0.35 * Math.hypot(v[0], v[1], v[2]) + 0.8 * this.jink) / 6,
+      p = (0.045 * k * this.hitChance * this.low * Math.pow(40 / Math.max(15, dist), 1.2)) / hard;
+    if (R() < Math.min(0.25, p) && this.onhit) this.onhit();
   }
   fireAt(m, t) {
     const y = m.y + 1.3;
@@ -496,6 +516,7 @@ export class Units {
     this.shots.push([m.x, m.y, m.z]);
   }
   update(dt, drone) {
+    this.track(dt, drone);
     for (const v of this.vehicles) v.update(dt, drone);
     const cnt = {};
     for (const p of POSES) cnt[p + 0] = cnt[p + 1] = 0;
@@ -580,10 +601,11 @@ export class Units {
               continue;
             }
             if (m.dive < 0) {
-              m.s = 'prone';
-              m.t = rr(0.8, 1.9);
+              // some of them use the stop to fire at a drone they can see
+              m.s = m.sees && d < 90 && m.brave < 0.6 ? 'aim' : 'prone';
+              m.t = m.s === 'aim' ? rr(1.6, 2.8) : rr(0.8, 1.9);
               m.dive = rr(6, 13);
-            } else if (d < 34 && m.sees && !m.spook) {
+            } else if (d < (m.brave > 0.25 && m.brave < 0.5 ? 75 : 34) && m.sees && !m.spook) {
               m.spook = 1;
               const r = m.brave;
               if (r < 0.25) {
@@ -591,7 +613,7 @@ export class Units {
                 m.t = 1.4;
               } else if (r < 0.5) {
                 m.s = 'aim';
-                m.t = 1.6;
+                m.t = 2.4;
               } else {
                 m.s = 'dash';
                 m.t = 1.5;

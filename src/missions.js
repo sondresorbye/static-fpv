@@ -97,12 +97,12 @@ export const MISSIONS = {
     drones: 18,
     quick: true,
     base: { x: FX, z: 462, yaw: 0 },
-    ceiling: 14,
+    ceiling: 18,
     limit: 330,
     range: 55,
-    hit: 0.5,
+    hit: 0.8,
     brief:
-      'Fienden har gått inn i skogen foran deg, i seks små grupper. Finn dem og ta minst 8 av 14 før tiden går ut. Hold deg under tretoppene: over 14 meter ser luftvernet deg og begynner å skyte.',
+      'Fienden har gått inn i skogen foran deg, i seks små grupper. Finn dem og ta minst 8 av 14 før tiden går ut. Hold deg under tretoppene: over 18 meter ser luftvernet deg. Da får du et kort varsel før det begynner å skyte, så gå ned igjen med en gang.',
     map: { view: [190, -130, 790], marks: [{ x: FW.x, z: FW.z, r: 215, label: 'Søk i skogen' }] },
     setup(G) {
       const { units: U, world: W, R } = G;

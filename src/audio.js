@@ -129,6 +129,10 @@ export class Sound {
   shot(dist) {
     this.burst(dist, 1, 3800, 0.13, 0.5, 'bandpass');
   }
+  // a shot that passes close
+  crack() {
+    this.burst(0, 1, 7500, 0.05, 0.6, 'bandpass');
+  }
   crash() {
     this.burst(0, 1, 4200, 0.35, 1.3);
     this.burst(0, 1, 900, 0.5, 1);
