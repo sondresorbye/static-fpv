@@ -165,8 +165,8 @@ if __name__=='__main__':
             # the real loop with real sound: no errors, and levels that make sense
             b,g=page(p,480,300,test=False);g.click('#c-go');g.click('#b-start');g.evaluate('G.draw=()=>{}');g.keyboard.down('w');g.wait_for_timeout(1500)
             g.evaluate("(()=>{const X=G.snd.x,m=[G.snd.m,G.camp.snd.out,G.camp.snd.mus].map(n=>{const a=X.createAnalyser();a.fftSize=2048;n.connect(a);return a});const d=new Float32Array(2048);window.lev=()=>m.map(a=>{a.getFloatTimeDomainData(d);let s=0,p=0;for(const v of d){s+=v*v;p=Math.max(p,Math.abs(v))}return +Math.sqrt(s/2048).toFixed(3)})})()")
-            for m,bt in (('tur','jordet'),('tur','kvern'),('daggry','lytteposten'),('daggry','royken'),('daggry','stille'),('daggry','lettingen'),('daggry','opprop')):
-                g.evaluate(f"G.camp.from={{id:'{m}',beat:'{bt}',m:{{line:1,lost:{{}},krok:0,barn:1,fled:0}}}};G.set.danger=0;G.start('{m}')");L=[]
+            for m,bt in (('tur','jordet'),('tur','kvern'),('daggry','lytteposten'),('daggry','royken'),('daggry','stille'),('daggry','lettingen'),('daggry','opprop'),('kroner','road'),('kroner','still'),('kroner','hunter'),('kroner','bridge')):
+                g.evaluate(f"G.camp.from={{id:'{m}',beat:'{bt}',m:{{line:1,lost:{{}},krok:0,barn:1,fled:0,stop:0,wreck:null,told:0}}}};G.set.danger=0;G.start('{m}')");L=[]
                 for i in range(14):
                     g.wait_for_timeout(700);L.append(g.evaluate("lev()"))
                 print('  ',m,bt,'spill',max(x[0] for x in L),'scene',[x[1] for x in L][::2],'musikk',[x[2] for x in L][::3],g.evaluate("G.story.t.toFixed(1)+' s, motorer '+G.camp.snd.src.size"))

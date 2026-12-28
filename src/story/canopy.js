@@ -909,7 +909,7 @@ function stock(S, n) {
 // a drone that is still in the air at the far end of the wood is no use: the next one takes over where it is needed
 function relay(S) {
   const G = S.G;
-  if (G.q.dead || G.lost || G.flown < 1) return;
+  if (S.fresh || G.q.dead || G.lost || G.flown < 1) return;
   G.left++;
   G.obsOn = false;
   G.vidHit = 1;
@@ -934,6 +934,7 @@ export const CANOPY = {
     S.snd.ambience({ birds: 0.35, wind: 0.35, muffle: 0.25 });
     S.r = null;
     S.guns = [];
+    S.fresh = true; // the part starts with a new drone anyway
     S.hunted = false;
     S.failed = null;
     S.failing = S.live = S.warned = false;
@@ -957,6 +958,7 @@ export const CANOPY = {
     return null;
   },
   tick(S, dt) {
+    S.fresh = false;
     const L = S.G.lost;
     if (S.stock && !S.G.q.dead && !L) (S.G.left = S.stock - 1), (S.stock = 0); // one of them is in the air
     if (S.hunted && !S.G.q.dead) {
@@ -1101,13 +1103,13 @@ export const CANOPY = {
       id: 'hunter',
       name: 'the hunter',
       cp: true,
-      drones: 2,
+      drones: 3,
       set(S) {
         S.sky.now = { ...S.sky.now, ...F.hunted };
       },
       *run(S) {
         S.wait = false;
-        stock(S, 2);
+        stock(S, 3);
         const G = S.G,
           A = G.threats.air,
           W = G.world,

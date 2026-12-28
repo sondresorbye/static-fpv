@@ -41,7 +41,7 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **6. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 5.)
 
-What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, how many of the messengers were stopped, and whether the map of Tarn got home. The number of vehicles in mission 2 is worked out from mission 1.
+What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, and that the messengers were stopped. The number of vehicles in mission 2 is worked out from mission 1.
 
 ---
 
@@ -119,7 +119,7 @@ Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and 
 
 ## 3. Under the Canopy
 
-Midday, day 12. The sun is almost straight up and comes down through the crowns in spots. Four to five minutes. The wood is the one in the south-west, on our side. Its three ways and the brook are in `src/woodway.js`, the mission is `src/story/canopy.js`, id `kroner`.
+Midday, day 12. The sun is almost straight up and comes down through the crowns in spots. Three minutes without a mistake, and nobody does that the first time. The wood is the one in the south-west, on our side. Its three ways and the brook are in `src/woodway.js`, the mission is `src/story/canopy.js`, id `kroner`.
 
 ### First draft, and what was wrong with it
 Three motorcycles ride through a wood. Catch one, catch the next, catch the last. A hunter drone in between. A map at the end.
@@ -128,25 +128,23 @@ Criticism, as a picky player:
 - *It is the same motorcycle three times.* **New:** each rider has one idea. The first rides for his life on the open forest road. The second has switched off his engine and sits still, and I have to find him before he starts, and then he goes where I do not want to go: a footpath between the trunks and over a brook. The third does not run from me, he runs to his friends, and their guns are what I have to get around.
 - *I fly straight at him and hit him.* **New:** he hears me. When I come close he looks over his shoulder, and then he swerves or brakes so hard that I shoot past. The look comes first, every time. Learn it, and you hit him in the moment after.
 - *I do not know how long I have.* **New:** the wood ends. There is a mark on the edge, meters and seconds on the screen, and it gets lighter between the trunks the closer we are.
-- *What happens if he gets away? He is gone, and that is all.* **New:** what he carried arrives. The first has drawn where our guns are: then more of them wait for me at the brook. The second has seen how I fly: then the hunter comes back during the last chase. The third has the map. One can get home. Two, and the mission is lost.
+- *What happens if he gets away?* **New:** nobody may get home. A camera on a stick stands where the wood ends. He rides out of the trees, straight at it, and over it, and the picture dies. Then you are back at the start of that rider, at once.
 - *I am always the one who hunts.* **New:** in the middle something comes down through the crowns after me. It is faster than I am and turns badly. I have to fly the way they ride: low, close to the trunks, hard bends.
+- *It is still a chase three times.* **New:** each part has its own verb. Chase the first. Search for the second, slowly, because speed is noise and he listens. Get through three gaps under fallen birches with a hunter behind you: it cannot follow, and outside them it has room and takes you. Set a trap for the third: he has to cross a bridge, and you are there before him.
 - *The map is something they talk about.* **New:** the bag flies off in the crash. The observer goes down to it and I read it myself: streets, crosses, and a ring around one block.
 - *What would I tell a friend?* That I got rid of the thing behind me by flying like the ones I was hunting.
 
-### Beat by beat
-| Time | Beat | You see | You hear | You do | Feeling |
+### Part by part
+Every part ends at a checkpoint, starts the same way each time (same place, same timing, same number of drones), and can be lost.
+
+| Part | Verb | You see | The choice, and its price | Lost when | Changed afterwards |
 |---|---|---|---|---|---|
-| 0:00 | **The forest road** (checkpoint) | 60 km/h under the crowns, two meters above a pale road. A motorcycle in its own dust, sixty meters ahead, leaning into the bend | Odell: there, on the forest road. Tully: are those motorcycles? Odell: three. They've been behind us since before the fog | Chase | Already under way |
-| 0:08 | | The rider turns his head. Brake light. He swerves | Hollis: do they shoot? Odell: no. They draw. Hollis: then none of them gets out of that wood | Read him | A person, not a target |
-| 0:30 | | Lighter between the trunks. The edge | Odell: two hundred meters to the edge | Now | Pressure |
-| 0:45 | **The one who sits still** (checkpoint) | A quiet wood. Spots of sun. Somewhere a motorcycle against a tree | No engine. Birds. Joss: a hot engine ticks. I can hear it | Fly slowly, look | Holds its breath |
-| 1:05 | | He kicks it to life and is gone between the trunks | Odell: there he goes. On the footpath | A chase through dense trunks | Speed |
-| 1:25 | | The brook. He takes off from the bank | Odell: there's a brook. He'll have to jump it | Take him in the air, or after | The jump |
-| 2:00 | **The hunter** (checkpoint) | A red light above the crowns, and then it comes down | Odell: something's up over the crowns, and it isn't ours. Bram: it's faster than you, and it turns like a barn. Go where the motorcycles go | Shake it off between the trunks. Then the next one | **You are the one who is hunted** |
-| 2:40 | **The brook** (checkpoint) | The third rider, the fastest, down an old logging track. A bridge of planks, sandbags, a machine gun | Odell: he's got friends where the track crosses the brook. Don't follow him through there | Around, or low along the brook, and meet him on the other side | Your own way |
-| 3:10 | | He is past them. The last two hundred meters | Odell: now he's alone | The last chance | **The peak** |
-| 3:35 | **The map** | The bag on the ground. A map has come out of it. The observer goes closer and closer | Hollis: what is it? Odell: a map. It isn't of us. It's Tarn, every street. Somebody's put a ring around one of the blocks. Tully: which one? Odell: number nine. Tully: that's where we're sleeping tonight | Read it yourself | **It lands.** Onwards |
+| **The forest road**, 30 to 40 s, 3 drones | Chase | 60 km/h under the crowns. A motorcycle in its own dust. He turns his head, and then he swerves or brakes | Strike now, or sit behind him and wait until he has swerved. Waiting costs meters, and the wood ends | He is out of the wood | A motorcycle burns on the road |
+| **The one who sits still**, 30 to 50 s, 3 drones | Search | A quiet wood, spots of sun, an engine that ticks | Slowly, unheard, while the time runs, or fast, and he hears you and is gone down the footpath and over the brook | He is out of the wood | The second wreck |
+| **The hunter**, 35 to 45 s, 3 drones | Get through | A red light behind you. Birches have fallen across the path, and there are three openings under them | Speed. Too fast and you miss the gap, too slow and it has you | It takes the last drone, in the open or beside the gap | The hunters hang in the birches |
+| **The bridge**, 50 to 65 s, 4 drones | Set a trap | A plank bridge over the brook, a machine gun and three men on the far side. He starts in 17 seconds | Spend a drone on the bridge under fire, so that he has to walk the bike through the brook, or go around the guns and take him at full speed on the other side | The map gets home | The bridge lies in the brook |
+| **The map**, 30 s | Read | The bag has opened. The camera goes closer and closer: Tarn, every street, a ring around number nine, 05:30 | | | Tully: that's where we're sleeping tonight |
 
-If it goes badly: a lost drone costs meters. The next one comes in behind him, further back each time, and he does not wait. One who reaches the edge is gone. If the first gets away, there is a second machine gun behind the brook. If the second gets away, or the hunter is not shaken off, a hunter is in the air during the last chase. If the third gets away with one half of the map, the other half lies by the last one who fell, and the others know when the squad gets there. When two have got away, the mission is lost, and you can go on from the last checkpoint.
+The reasons on the screen: "You let the first rider get home." "You let the second rider get home." "You let the rider with the map get home." "The hunters took all your drones." "You missed the gap." "You ran out of drones."
 
-What is passed on: how many of the three were stopped (`facts.canopy`, 3 or 2), and whether the map got home so that they are waiting in Tarn (`facts.tarn`, 1 if it did). Joss listens in this mission if he got in at daybreak. If not, Odell has to do it, and what she says about where the engine ticks is less exact.
+What is passed on: `facts.canopy` (3) and `facts.canopyDrones` (how many drones it took). Joss listens in this mission if he got in at daybreak. If not, Odell has to do it, and what she says about where the engine ticks is less exact.
