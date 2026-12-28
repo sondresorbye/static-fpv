@@ -136,7 +136,9 @@ export function report(G) {
   columns();
   $('#debrief .kick').textContent = r.win ? 'Mission complete' : 'Mission failed';
   setHead($('#d-name'), G.m.name);
-  const how = G.ops.stake.why(); // what decided it
+  const how = G.ops.stake.why(), // what decided it
+    cp = !r.win && G.m.checkpoint && G.m.checkpoint();
+  $('#d-again').innerHTML = (cp ? 'From the checkpoint' : 'Fly again') + ' <kbd>Enter</kbd>';
   $('#d-why').textContent = [r.why, how].filter(Boolean).join(' ');
   $('#d-why').hidden = !r.why && !how && !G.story; // campaign.js writes it for a story
   let say = quote(G);

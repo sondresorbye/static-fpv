@@ -6,6 +6,9 @@ import { C, FONT } from './brand.js';
 //   trend  -1 falling fast to 1 recovering (left out: worked out here from hold)
 //   near   a plain fact, "Five men, 60 m", or ''    left  seconds until it is lost, or null
 //   at     [x, z], where it is. The shells, the smoke and the last picture go there. Without it there are none
+//   look   [x, z], where the enemy comes from: a camera among our people looks that way when they are lost
+// When it is over, this.fin is { r: 'win' or the reason, hint, p, eye, dead }. The reason is one sentence of at most 45 letters,
+// straight to the player. hint: what to do differently, when he has failed the same way twice. dead: the camera there is destroyed.
 // This file shows it, always in the same place, lets the radio and the ground around it follow, tells a turning point, and
 // holds the mission back for a few seconds at the end, so that you see it happen.
 //
@@ -20,13 +23,16 @@ export const TUNE = {
   // broke: for the whole group. stun: seconds the others keep their heads down. own: our people. first, gap: seconds to the first
   // wave and between waves. breath: seconds of peace at least when a wave is beaten. waves: groups in each. idle: seconds before it
   // starts when the pilot does not take off
-  forest: { press: 0.0021, rest: 0.011, hit: 0.018, broke: 0.05, stun: 5, own: 7, first: 6, gap: 42, breath: 9, waves: [2, 2, 3, 4], idle: 20, spare: 3 },
+  forest: { press: 0.0021, rest: 0.011, hit: 0.018, broke: 0.05, stun: 5, own: 7, first: 6, gap: 42, breath: 9, waves: [2, 2, 2, 3], idle: 20, spare: 5 },
   ruins: { press: 0.0034, rest: 0.011, hit: 0.03, broke: 0.09, stun: 7, own: 6, first: 6, gap: 48, breath: 10, waves: [1, 1, 2, 2], idle: 20 },
   // speed of the trucks, seconds they stop when one is hit, and speed after that
   convoy: { speed: 4, halt: 11, after: 5 },
   // adv: added to the balance of the level. tide: how much worse it gets through each act. lost: seconds with two trenches gone.
   // help: factor on everything the pilot does for a lane. retake: seconds before we try to take a lost trench back
-  front: { adv: 0, tide: { build: -0.3, peak: -1, breath: -0.3, storm: -1.6, final: -2 }, lost: 20, help: 1, retake: 30 },
+  // force: how much an attacking soldier weighs when a position is about to change hands.
+  // fierce: how much one man in a squad that the pilot has not hit weighs, so that such a squad always takes the position.
+  // tough: how much of our fire counts against an attack that the pilot has not hit yet
+  front: { adv: 0, force: 1.6, grow: 0.1, fierce: 6, tough: 0.15, tide: { build: -0.4, peak: -1, breath: 0, again: -1.3, storm: -1.7, storm2: -2, final: -2.3 }, lost: 20, help: 1, retake: 30 },
 };
 const STATE = ['HOLDING', 'UNDER PRESSURE', 'BREAKING'],
   rr = (a, b) => a + Math.random() * (b - a),
@@ -38,6 +44,11 @@ export class Stake {
     G.bus.on('kill', (e) => {
       if (e.how !== 'swarm' && e.how !== 'arty') this.struck = { t: G.t, h: this.now ? this.now.hold : 1, e };
     });
+    G.bus.on('checkpoint', () => {
+      this.cp = { t: 0 };
+      G.snd.beep(1320, 0.07, 0.09, 2);
+    });
+    this.fails = {}; // how many times in a row he has failed each way
     this.reset();
   }
   reset() {
@@ -54,12 +65,14 @@ export class Stake {
     this.fin = null;
     this.fxT = { shell: 6, smoke: 0, shot: 1 };
     this.flare = null;
+    this.cp = null;
   }
   // ---- every step ----
   update(dt) {
     const G = this.G,
       m = G.m;
     this.burn(dt);
+    if (this.cp && (this.cp.t += dt) > 2.6) this.cp = null;
     if (this.fin) return this.ending(dt);
     const s = m.stake ? m.stake(G) : null;
     if (!s) {
@@ -184,7 +197,10 @@ export class Stake {
       L = G.lost,
       at = (this.now && this.now.at) || (G.m.stake && (G.m.stake(G) || {}).at);
     // the picture of the last strike is allowed to end first
-    this.fin = { r, win, t: 0, wait: L && L.boom ? Math.max(0.2, 1.5 - L.t) : 0.7, at };
+    const id = G.mid + r;
+    if (win) this.fails = {};
+    else this.fails[id] = (this.fails[id] || 0) + 1;
+    this.fin = { r, win, t: 0, wait: L && L.boom ? Math.max(0.2, 1.5 - L.t) : 0.7, at, look: this.now && this.now.look, hint: this.fails[id] > 1 ? (/drones/.test(r) ? 'Fly low, and turn all the way in.' : G.m.hint || '') : '' };
     if (this.now) this.h = this.now.hold = win ? Math.max(this.now.hold, TUNE.state.press + 0.1) : 0;
     this.lv = win ? 0 : 2;
     this.trend = win ? 1 : -1;
@@ -203,20 +219,43 @@ export class Stake {
         const [x, z] = f.at;
         f.p = [x, G.world.height(x, z) + 1, z];
         f.eye = G.ops.cut.stand(f.p, G.base, false);
+        const l = (this.now && this.now.look) || f.look;
+        if (!f.win && l) {
+          // a camera on one of our own, turned to where they come from
+          const d = Math.hypot(l[0] - x, l[1] - z) || 1,
+            X = x - ((l[0] - x) / d) * 5,
+            Z = z - ((l[1] - z) / d) * 5;
+          f.eye = { x: X, y: Math.max(G.world.height(X, Z), G.world.base(X, Z) - 0.4) + 1.7, z: Z };
+          f.p = [l[0], G.world.base(...l) + 1.2, l[1]];
+          f.own = true;
+        }
       }
     }
     f.t += dt;
+    if (f.own && !f.dead && f.t > TUNE.end - 0.8) {
+      // the last one lands on the camera, and what is left is noise
+      f.dead = true;
+      const { x, y, z } = f.eye;
+      G.fx.blast(x + 0.6, y - 1.4, z + 0.4, 1.2);
+    }
     if (f.at && !f.win) {
       // it falls: shells where our people were
       if ((this.fxT.shell -= dt) < 0) {
         this.fxT.shell = rr(0.5, 1);
         const a = rr(0, 6.28),
-          r = rr(5, 22),
+          r = f.own ? rr(9, 26) : rr(5, 22),
           X = f.at[0] + Math.cos(a) * r,
           Z = f.at[1] + Math.sin(a) * r;
         G.fx.blast(X, G.world.height(X, Z), Z, rr(0.7, 1.2));
       }
     }
+  }
+  // For the MISSION FAILED sequence (story/fail.js, new Failed(S, o)): the reason, the hint, what is lost and the camera on it.
+  failed() {
+    const f = this.fin;
+    if (!f || f.win) return null;
+    const e = f.own && f.eye;
+    return { why: f.r, tip: f.hint, at: f.at ? [f.at[0], this.G.world.height(...f.at) + 1, f.at[1]] : null, cam: e ? { on: { ...e, yaw: 0 }, offset: [0, 0, 0], look: () => f.p } : {} };
   }
   // The observer drone looks at what was won or lost. main.js asks before it places the pilot's own camera.
   shoot(c) {
@@ -225,6 +264,12 @@ export class Stake {
     const e = f.eye,
       [x, y, z] = f.p,
       k = f.t * 0.035;
+    if (f.own) {
+      // on a helmet: it breathes, and it ducks when something lands
+      c.position.set(e.x + Math.sin(f.t * 1.3) * 0.05, e.y + Math.sin(f.t * 2.6) * 0.04, e.z);
+      c.lookAt(x + Math.sin(f.t * 0.9) * 2.5, y + Math.sin(f.t * 7) * 0.12, z);
+      return true;
+    }
     c.position.set(lerp(e.x, x, k) + Math.sin(f.t * 0.7) * 0.2, e.y + Math.sin(f.t * 1.1) * 0.12 + f.t * 0.25, lerp(e.z, z, k));
     c.lookAt(x, y, z);
     return true;
@@ -243,7 +288,8 @@ export class Stake {
     // the last time it still held
     let i = this.curve.length - 1;
     while (i > 0 && this.curve[i] < TUNE.state.press) i--;
-    if (/drones/.test(this.fin.r)) return `Without drones there was nobody left to stop them.`;
+    if (this.fin.hint) return this.fin.hint;
+    if (/drones/.test(this.fin.r)) return '';
     return T.length ? `It turned for good at ${clock(i)}. After that nothing stopped them for long.` : `Nothing stopped them, from ${clock(i)} on.`;
   }
   get name() {
@@ -259,7 +305,7 @@ export class Stake {
   }
   get key() {
     const s = this.now;
-    return s ? [s.name, Math.round(this.h * 300), this.lv, this.arrow(), s.near, this.sec()].join('|') : '';
+    return s ? [this.cp ? 1 : 0, s.name, Math.round(this.h * 300), this.lv, this.arrow(), s.near, this.sec()].join('|') : '';
   }
   arrow() {
     const t = this.trend;
@@ -272,6 +318,7 @@ export class Stake {
   }
   draw(hud, W, H) {
     const s = this.now;
+    if (this.cp) hud.text('CHECKPOINT', W / 2, 0.33 * H, `700 ${Math.round(0.046 * H)}px ${FONT.osd}`, C.osd, 'center', 1, 5);
     if (!s) return;
     const g = hud.g,
       b = this.box(W, H),

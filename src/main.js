@@ -647,7 +647,7 @@ class Game {
       if (L.t > this.ops.next && !(r && this.ops.fast) && !K.fin) {
         if (this.left > 0) {
           this.spawn();
-        } else if (this.m.stake && !this.m.story) K.finish('You are out of drones.');
+        } else if (this.m.stake && !this.m.story) K.finish('You ran out of drones.');
         else this.end(false, 'You are out of drones.');
       }
     }
@@ -813,6 +813,7 @@ class Game {
       sig = L.boom || L.why !== 'reset' ? 0 : sig;
       if (L.why === 'reset') mode = Math.min(mode, 1);
     }
+    if (this.ops.stake.fin && this.ops.stake.fin.dead) mode = sig = 0; // the camera that showed the end is gone
     u.mode.value = mode;
     u.an.value = set.noise * X.grain * (this.m.grain || 1);
     u.q.value = mode === 2 ? 1 : sig;
@@ -1346,7 +1347,7 @@ const ui = {
     on('#p-resume', () => G.resume());
     on('#p-restart', () => G.start(G.mid, G.frame));
     on('#p-quit', () => G.toMenu());
-    on('#d-again', () => G.start(G.mid, G.frame));
+    on('#d-again', () => (G.result && !G.result.win && G.m.checkpoint && G.m.checkpoint() ? G.m.resume(G) : G.start(G.mid, G.frame)));
     on('#d-menu', () => G.toMenu());
     on('#r-cal', () => {
       G.snd.start();

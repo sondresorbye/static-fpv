@@ -433,6 +433,8 @@ add('hollis', 'The Front Line.', [
   ['fr.ca.no', "Our carrier's hit. The crew got out.", 'low, relief in the second sentence'],
   ['fr.act.build', "We hold what we have. There's movement on the other side, so stay sharp.", D.cmd],
   ['fr.act.peak', 'Here they come. Help where it hurts most.', D.cmd],
+  ['fr.act.again', "They're coming again. More of them this time.", D.cmd],
+  ['fr.act.storm2', "They're not finished. There's another wave behind that one.", 'low, clear. She does not like it'],
   ['fr.act.breath', "They're regrouping. Catch your breath.", 'low, almost kind'],
   ['fr.act.foe', 'This is their last push. Hold the trench until the relief gets here.', 'low, clear. The last two minutes'],
 ]);

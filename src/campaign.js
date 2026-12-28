@@ -444,7 +444,10 @@ export class Campaign {
     $('#d-again').insertAdjacentHTML('beforebegin', '<button class="go big" id="c-next" hidden></button>');
     $('#c-next').onclick = () => this.play(this.after);
     $('#b-start').insertAdjacentHTML('beforebegin', '<button id="b-cp" hidden></button>');
-    $('#b-cp').onclick = () => this.play(this.at.id, true);
+    $('#b-cp').onclick = () => {
+      const f = window.ui.mid === 'front' && window.ui.missions().find((m) => m[0] === 'front')[1];
+      f ? f.resume(G) : this.play(this.at.id, true);
+    };
     const st = $('[data-set=vol]').closest('label');
     st.insertAdjacentHTML('afterend', '<label class="f">Music<input type="range" min="0" max="100" data-set="music" data-unit="%"><output></output></label>');
     G.bus.on('end', (e) => this.end(e.win));
@@ -586,8 +589,9 @@ export class Campaign {
   brief(id) {
     const a = this.at,
       c = $('#b-cp');
-    c.hidden = !(a && a.id === id);
-    if (!c.hidden) c.textContent = 'From ' + STORIES_NAMES[id][a.beat];
+    const f = id === 'front' && window.ui.missions().find((m) => m[0] === id)[1].checkpoint();
+    c.hidden = !(f || (a && a.id === id));
+    if (!c.hidden) c.textContent = f ? `From checkpoint, part ${f.part}` : 'From ' + STORIES_NAMES[id][a.beat];
     $('#b-start').textContent = c.hidden ? 'Start' : 'From the beginning';
   }
   paused() {

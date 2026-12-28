@@ -77,6 +77,7 @@ export class Front {
     this.f = plan.start.slice();
     this.f0 = plan.start.slice();
     this.tide = 0; // how hard they press in this part of the battle, on top of the level (stake.js)
+    this.force = 1;
     this.adv = [0, 1, 2].map(() => lv.adv);
     this.loss = [0, 0, 0];
     this.gain = [0, 0, 0];
@@ -126,23 +127,31 @@ export class Front {
     }
     for (let l = 0; l < 3; l++) this.put(this.squad(0, l, this.f[l] + 1, 6));
     // what is left from the days before
-    const hulk = (type, x, z, s) => {
-      const v = this.U.vehicle(type, x, z, this.rr(0, 6));
-      v.alive = false;
-      v.old = 1;
-      v.hull.material = this.dead();
-      if (v.tur) {
-        v.tur.material = v.hull.material;
-        v.tur.rotation.y = this.rr(-1, 1);
-      }
-      if (s) this.fx.fires.push({ x, y: W.height(x, z) + 1, z, s: 0.7, rate: 3, life: 1e9, t: 0 });
-    };
-    hulk('tank', -46, 178 + this.rr(-10, 10), 1);
-    hulk('ifv', 96 + this.rr(-8, 8), 128, 0);
-    hulk('truck', roadX(326) + 9, 326, 0);
+    this.hulk('tank', -46, 178 + this.rr(-10, 10), 1);
+    this.hulk('ifv', 96 + this.rr(-8, 8), 128, 0);
+    this.hulk('truck', roadX(326) + 9, 326, 0);
     // fires further away, so the horizon shows where the war is
     for (const [x, z, s] of [[-290, 60, 0.9], [340, 40, 1], [-60, -235, 1.1], [150, -265, 0.9], [-380, 300, 0.8]]) this.fx.fires.push({ x: x + this.rr(-20, 20), y: W.base(x, z) + 0.5, z: z + this.rr(-12, 12), s, rate: 3.2, life: 1e9, t: 0 });
     this.ifv = this.car('ownifv', roadX(520) + 13, 520, Math.PI, 1);
+  }
+  // a wreck
+  hulk(type, x, z, s, yaw = this.rr(0, 6)) {
+    const v = this.U.vehicle(type, x, z, yaw);
+    v.alive = false;
+    v.old = 1;
+    v.hull.material = this.dead();
+    if (v.tur) {
+      v.tur.material = v.hull.material;
+      v.tur.rotation.y = this.rr(-1, 1);
+    }
+    if (s) this.fx.fires.push({ x, y: this.W.height(x, z) + 1, z, s: 0.7, rate: 3, life: 1e9, t: 0 });
+  }
+  // A breather: whoever is on his way goes back, and nobody shells for a while. Those who are close enough to fight may finish it, unless
+  // all is set.
+  rest(sec, all) {
+    for (const q of this.squads) if (!q.side && !q.kind && q.order === 'attack' && (all || q.stage === 'bound')) this.give(q, 'back', Math.min(3, this.f[q.l] + 1));
+    this.arty[0] = Math.max(this.arty[0], sec);
+    this.rain = [];
   }
   dead() {
     // the material Vehicle uses for wrecks, taken from a wreck
@@ -335,7 +344,7 @@ export class Front {
       for (const m of s.men)
         if (m.alive && !m.gone && Math.abs(m.x - x) < 72 && Math.abs(m.z - z) < 24) {
           const k = m.sup > 1 ? 0.45 : 1;
-          s.side ? (o += k) : (e += k);
+          s.side ? (o += k) : (e += s.fierce ? TUNE.front.fierce : s.order === 'attack' ? k * this.force : k);
         }
     }
     for (const g of this.guns)
@@ -416,7 +425,7 @@ export class Front {
           }
         } else if (s.pin) (s.pin = null), (s.pinZ = undefined);
         for (const m of men) if (!m.dst) m.dst = { x: s.sx + m.ox * 1.35, z: z + m.oz, stop };
-        this.bounds(s, s.closest > 205, dt); // out of range they just run
+        this.bounds(s, s.closest > (s.fierce ? 125 : 205), dt); // out of range they just run
         if (Math.abs(s.cz - z) < stop + 13) {
           s.stage = 'fight';
           s.ft = 0;
@@ -429,9 +438,10 @@ export class Front {
         for (const q of this.squads) if (q.side === own && q.l === s.l && q.order === 'attack' && Math.abs(q.cz - z) < 90) att += q.alive * (1 - q.sup * 0.6);
         for (const g of this.guns) if (g.side === own && g.v.alive && !g.quiet && g.l === s.l && Math.abs(g.v.z - z) < 170 && g.kind !== 'pickup') att += 3;
         if (own && this.shaken[s.l] > this.t) att *= 1.7;
-        const r = (att / Math.max(0.7, def)) * Math.exp((own ? 1 : -1) * this.adv[s.l]);
+        const r = (att / Math.max(0.7, def)) * Math.exp((own ? 1 : -1) * this.adv[s.l]) * (own ? 1 : this.force);
         s.ratio = r;
-        if (s.ft > 9 && (r > 1.15 || (s.ft > 32 && r > 0.85))) {
+        // an attack that the pilot has not hit goes in, always. One that he has hit depends on the numbers
+        if (s.ft > 9 && ((s.fierce && s.alive > 2) || r > 1.15 || (s.ft > 32 && r > 0.85))) {
           for (const q of this.squads) if (q.side === own && q.l === s.l && q.order === 'attack' && q.stage === 'fight') this.charge(q);
         } else if ((s.ft > 16 && r < 0.4) || s.ft > 62 || s.alive <= Math.max(1, s.size * 0.34)) this.give(s, 'back', own ? this.f[s.l] : Math.min(3, this.f[s.l] + 1));
       } else {
@@ -614,12 +624,12 @@ export class Front {
     const d = Math.hypot(t.x - m.x, t.z - m.z),
       l = t.squad ? t.squad.l : 1,
       k = Math.exp((m.own ? 1 : -1) * this.adv[l]) * (this.shaken[l] > this.t ? (m.own ? 1.5 : 0.22) : 1),
-      p = 0.042 * clamp(85 / d, 0.3, 2.6) * this.open(t) * k * (t.squad.pin ? 0.12 : 1);
+      p = 0.042 * clamp(85 / d, 0.3, 2.6) * this.open(t) * k * (t.squad.pin ? 0.12 : 1) * (t.squad.fierce ? TUNE.front.tough : 1);
     if (this.R() < p) this.kill(t);
     else if (this.R() < 0.5) this.press(t, this.rr(0.3, 1.1));
   }
   press(t, n) {
-    t.sup = Math.min(4.5, Math.max(t.sup, 0) + n * (t.trench ? 0.6 : 1));
+    t.sup = Math.min(4.5, Math.max(t.sup, 0) + n * (t.trench ? 0.6 : 1) * (t.squad && t.squad.fierce ? 0.45 : 1));
   }
   kill(t, how = 'rifle') {
     if (!t.alive) return;
@@ -809,7 +819,7 @@ export class Front {
     }
     if (g.b % n === 0) {
       const k = Math.exp((g.side ? 1 : -1) * this.adv[s.l]) * (!g.side && this.shaken[s.l] > this.t ? 0.3 : 1);
-      if (this.R() < 0.045 * this.open(m) * k * (mg ? 1 : 1.3) * (s.pin ? 0.6 : 1)) this.kill(m, 'mg');
+      if (this.R() < 0.045 * this.open(m) * k * (mg ? 1 : 1.3) * (s.pin ? 0.6 : 1) * (s.fierce ? TUNE.front.tough : 1)) this.kill(m, 'mg');
       for (const o of up) if (Math.hypot(o.x - m.x, o.z - m.z) < 16) o.sup = Math.max(o.sup, this.rr(1.6, 3.4) * (o.trench ? 0.7 : 1));
     }
   }
@@ -1004,13 +1014,15 @@ export class Front {
         const s = this.squads.find((q) => !q.side && !q.kind && q.l === l && q.order === 'hold' && q.alive >= 4 && !q.leave);
         if (!s) break;
         this.give(s, 'attack', this.f[l]);
+        s.fierce = true;
         A.push(s);
         continue;
       }
-      const s = this.spawn(0, l, o.size || 6, { z: (this.f[l] >= 2 ? -215 : this.f[l] === 1 ? -92 : 40) - this.rr(0, 26) - i * 14, x: LANES[l].x + (i - (n - 1) / 2) * 34 + this.rr(-8, 8), sx: (i - (n - 1) / 2) * 30 });
+      const s = this.spawn(0, l, o.size || 6, { z: (this.f[l] >= 2 ? -190 : this.f[l] === 1 ? -46 : 90) - this.rr(0, 26) - i * 14, x: LANES[l].x + (i - (n - 1) / 2) * 34 + this.rr(-8, 8), sx: (i - (n - 1) / 2) * 30 });
       this.give(s, 'attack', this.f[l]);
       s.bt = i * 2;
       s.why = o.why;
+      s.fierce = true; // until the pilot has hit it
       A.push(s);
     }
     return A;
@@ -1046,6 +1058,11 @@ export class Front {
           if (m.by === 'drone') {
             this.byDrone = (this.byDrone || 0) + 1;
             this.help(s.l, 0.055);
+            // the squad has lost its nerve: from now on our people can stop it themselves
+            if (s.fierce) {
+              s.fierce = false;
+              for (const q of s.men) if (q.alive) this.press(q, this.rr(1.5, 3));
+            }
           }
         }
     const M = this.U.men,

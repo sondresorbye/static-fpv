@@ -63,6 +63,7 @@ export const MISSIONS = {
     ceiling: 18,
     bombers: 6,
     voice: { by: 'west', who: 'Patrol' },
+    hint: 'Take those who are closest to the patrol first.',
     range: 55,
     hit: 0.8,
     brief:
@@ -88,8 +89,8 @@ export const MISSIONS = {
         k++;
       }
       // the last waves walk in from the north
-      for (let k = 6; k < 11; k++) {
-        const x = FW.x + (k - 8) * 52,
+      for (let k = 6; k < 9; k++) {
+        const x = FW.x + (k - 7) * 60,
           g = { x, z: FW.z - 150 - (k % 2) * 25, m: [], last: 1, k };
         g.fresh = () => {
           for (let i = 0; i < 3; i++) {
@@ -101,7 +102,7 @@ export const MISSIONS = {
         G.gr.push(g);
       }
       G.siege = new Siege(G, { ...PATROL, yaw: Math.PI, groups: G.gr });
-      G.need = G.all.length + 15 - spare(G);
+      G.need = G.all.length + 9 - spare(G);
       G.obj = [['Stopped', () => G.all.filter((m) => !m.alive).length + ' of ' + G.need]];
     },
     tick: (G, dt) => G.siege.update(dt),
@@ -119,7 +120,7 @@ export const MISSIONS = {
       return { men: seen.filter((e) => e.m.g === n.m.g), label: near.length ? 'Closest to the patrol' : 'Last seen here', r: 18 };
     },
     check(G) {
-      if (G.siege.h <= 0) return 'The patrol was overrun.';
+      if (G.siege.h <= 0) return 'You failed to protect the patrol.';
       return G.all.filter((m) => !m.alive).length >= G.need ? 'win' : null;
     },
   },
@@ -132,6 +133,7 @@ export const MISSIONS = {
     quick: true,
     base: ruinBase(165),
     voice: { by: 'east', who: 'Squad' },
+    hint: 'Clear the building that is firing before you go on.',
     range: 45,
     hit: 0.4,
     brief:
@@ -198,7 +200,7 @@ export const MISSIONS = {
       return o;
     },
     check(G) {
-      if (G.siege.h <= 0) return 'The squad was driven out of the street.';
+      if (G.siege.h <= 0) return 'You failed to protect the squad.';
       return G.hides.filter((h) => h.m.every((m) => !m.alive)).length >= G.need ? 'win' : null;
     },
   },
@@ -299,6 +301,7 @@ export const MISSIONS = {
     pad: { x: 62, z: 150 }, // resupply point for the grenade drone
     calm: { x: 62, z: 150, r: 80 },
     voice: { by: 'hollis' },
+    hint: 'Hit the first truck early. That stops all of them.',
     frame: 'seven',
     drones: 5,
     base: front(40),
@@ -373,7 +376,7 @@ export const MISSIONS = {
     },
     check(G) {
       if (G.trucks.filter((t) => !t.alive).length >= 3) return 'win';
-      if (G.trucks.filter((t) => t.alive && t.arrived).length >= 2) return 'Two trucks reached the front.';
+      if (G.trucks.filter((t) => t.alive && t.arrived).length >= 2) return 'You let two trucks reach the front.';
       return null;
     },
   },

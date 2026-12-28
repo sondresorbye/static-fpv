@@ -257,6 +257,12 @@ export class Siege {
     this.over = { win, t: 0 };
     this.own.forEach((m, i) => (m.w0 = i * 0.35));
   }
+  // where most of the fire comes from
+  from(A) {
+    const l = A.map((g) => g.door || g.m.find((m) => m.alive)).filter(Boolean),
+      n = l.length;
+    return n ? [l.reduce((s, p) => s + p.x, 0) / n, l.reduce((s, p) => s + p.z, 0) / n] : [this.x + Math.sin(this.yaw) * 40, this.z + Math.cos(this.yaw) * 40];
+  }
   // for stake.js
   stake(name, near) {
     const A = this.active,
@@ -268,6 +274,6 @@ export class Siege {
         d = Math.min(...men.map((m) => this.d(m)));
       s = men.length + (men.length > 1 ? ' men, ' : ' man, ') + Math.round(d / 5) * 5 + ' m';
     }
-    return { name, hold: this.h, near: s, left: this.press && !this.stun ? this.h / (this.press * this.k.press) : null, at: [this.x, this.z] };
+    return { name, hold: this.h, near: s, left: this.press && !this.stun ? this.h / (this.press * this.k.press) : null, at: [this.x, this.z], look: this.from(A) };
   }
 }
