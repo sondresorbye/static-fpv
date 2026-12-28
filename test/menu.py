@@ -1,3 +1,66 @@
+# The pages around the game: python3 menu.py     pictures in /tmp/menu. Exit code 1 if something is wrong.
+# Fits without scrolling, everything can be reached, arrows, Enter and Esc, contrast of the text against the real picture, what the
+# logo does and does not do, and the picture behind: how heavy it is, and that it stands still for people who want less motion.
 from lib import *
-with sync_playwright() as p:
-    b,g=page(p,1440,780);print(g.evaluate("(()=>{const m=document.querySelector('#menu');return [m.scrollHeight,m.clientHeight]})()"));g.screenshot(path='/tmp/fin/menu.png');b.close()
+import io,json
+from PIL import Image
+OUT='/tmp/menu/';os.makedirs(OUT,exist_ok=True);bad=0
+def ok(n,c,x=''):
+    global bad;bad+=not c;print(('OK    ' if c else 'FAIL  ')+n,x,flush=True)
+FIT="(()=>{const m=document.querySelector('.panel:not([hidden])');return [m.scrollHeight<=m.clientHeight+1&&m.scrollWidth<=m.clientWidth+1,m.id,m.scrollHeight,m.clientHeight]})()"
+AT="document.activeElement.id||document.activeElement.dataset.id||document.activeElement.textContent"
+WHERE="ui.cur+' '+ui.page"
+# every piece of text that is seen on the page: where it is and what colour it has
+TEXTS="""(()=>{const o=[],p=document.querySelector('.panel:not([hidden])'),w=document.createTreeWalker(p,4);for(let n=w.nextNode();n;n=w.nextNode()){const e=n.parentElement;if(!n.data.trim()||e.closest('.sr,option,canvas')||!e.offsetParent)continue;const r=document.createRange();r.selectNodeContents(n);const b=r.getBoundingClientRect();if(b.width<2||b.bottom>innerHeight||b.right>innerWidth||b.top<0)continue;const c=getComputedStyle(e);o.push([n.data.trim().slice(0,40),b.x,b.y,b.width,b.height,c.color.match(/[\\d.]+/g).slice(0,3).map(Number),!!e.closest('.osd')])}return o})()"""
+lum=lambda c:sum(k*((v/255/12.92) if v/255<=.04045 else ((v/255+.055)/1.055)**2.4) for k,v in zip((.2126,.7152,.0722),c))
+def contrast(g,name):
+    """the text is hidden for one picture, so that what is behind it can be measured. The camera's letters have a black edge and are left out"""
+    T=g.evaluate(TEXTS);g.add_style_tag(content='.panel *{color:transparent!important;text-shadow:none!important}');im=Image.open(io.BytesIO(g.screenshot())).convert('RGB');g.evaluate("document.querySelector('head').lastElementChild.remove()")
+    low=[]
+    for t,x,y,w,h,c,osd in T:
+        if osd: continue
+        a,b=lum(c),lum(im.crop((int(x),int(y),int(x+w)+1,int(y+h)+1)).resize((max(1,int(w/8)),max(1,int(h/8))),Image.BOX).resize((1,1),Image.BOX).getpixel((0,0)))
+        k=(max(a,b)+.05)/(min(a,b)+.05)
+        if k<4.5: low.append((t,round(k,2)))
+    ok(f'contrast, {name}',not low and len(T)>3,low or f'{len(T)} texts')
+PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'missions_open':"document.querySelector('#camp details').open=true",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",'card_front':"ui.brief('front')",'card_forest':"ui.brief('forest')",'card_convoy':"ui.brief('convoy')",'card_ruins':"ui.brief('ruins')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"ui.show('pause')",'settings':"ui.show('settings')"}
+if __name__=='__main__':
+    with sync_playwright() as p:
+        for w,h in ((1440,780),(1280,745),(1440,900)):
+            b,g=page(p,w,h)
+            for n,js in PAGES.items():
+                g.evaluate(js+";for(let i=0;i<4;i++)G.draw(.06);0");g.wait_for_timeout(120);g.screenshot(path=f'{OUT}{n}_{h}.png');f=g.evaluate(FIT)
+                if n!='settings': ok(f'{n} fits in {w}x{h}',f[0],f)
+                contrast(g,f'{n} {h}')
+            b.close()
+        b,g=page(p,1280,745);key=g.keyboard.press
+        ok('starts on the title, with the way on in focus',g.evaluate(WHERE)=='menu title' and g.evaluate(AT)=='c-go',g.evaluate(AT))
+        seen=[]
+        for i in range(6): seen.append(g.evaluate(AT));key('ArrowDown')
+        ok('down through the menu',seen==['c-go','m-ms','free','m-sh','m-sv','m-set'] and g.evaluate(AT)=='m-set',seen)
+        key('ArrowRight');ok('right to the radio',g.evaluate(AT)=='m-st',g.evaluate(AT))
+        key('Enter');ok('Enter opens the radio page',g.evaluate("ui.cur")=='radio');key('Escape');ok('Esc goes back',g.evaluate(WHERE)=='menu title')
+        g.focus('#m-ms');key('Enter');ok('missions have a page',g.evaluate(WHERE)=='menu missions' and g.evaluate(AT)=='c-now',g.evaluate(AT))
+        key('ArrowDown');ok('down to the first mission',g.evaluate(AT)=='tur',g.evaluate(AT));key('Enter');ok('the card',g.evaluate("ui.cur+ui.mid")=='brieftur')
+        ok('Start is in focus',g.evaluate(AT)=='b-start');g.click('#brief [data-go=radio]');key('Escape');ok('radio, and back to the card',g.evaluate("ui.cur+ui.mid")=='brieftur');key('Escape');ok('back to the missions',g.evaluate(WHERE)=='menu missions')
+        for q in ('#menu .list [data-go=keys]','#menu .list [data-go=radio]'): g.click(q);n=g.evaluate("ui.cur");key('Escape');ok(f'{n} from the missions, and back',n in q and g.evaluate(WHERE)=='menu missions')
+        g.click('#missions summary');g.click('#missions [data-id=ruins]');ok('older missions',g.evaluate("ui.cur+ui.mid")=='briefruins');key('Escape');key('Escape');ok('Esc twice to the title',g.evaluate(WHERE)=='menu title');key('Escape');ok('and stays there',g.evaluate(WHERE)=='menu title')
+        for q,n in (('#m-sh','shop'),('#m-sv','service'),('#m-set','settings')): g.click(q);c=g.evaluate("ui.cur");key('Escape');ok(f'{n} from the title, and back',c==n and g.evaluate(WHERE)=='menu title',c)
+        g.click('#m-set');g.click('#settings [data-go=keys]');key('Escape');ok('keys from the settings, and back',g.evaluate("ui.cur")=='settings');key('Escape');ok('and out',g.evaluate(WHERE)=='menu title')
+        g.focus('#c-go');key('Enter');key('Enter');ok('Enter twice flies the next mission',g.evaluate("G.state+G.mid")=='flytur')
+        g.evaluate("G.pause()");g.click('#pause [data-go=settings]');g.click('#settings [data-go=radio]');key('Escape');key('Escape');ok('from the pause and back to it',g.evaluate("ui.cur+G.state")=='pausepause')
+        g.click('#p-quit');ok('quit leads to the title',g.evaluate(WHERE)=='menu title');ok('the player keeps his own weather',g.evaluate("G.set.weather")=='summer')
+        g.evaluate("G.start('free','five')");ok('and flies in it',g.evaluate("G.world.weatherId")=='summer');g.evaluate("G.toMenu()")
+        # the logo: slips by itself, the readings go with it, the picture behind does not
+        ok('one camera, one place',g.evaluate("(()=>{const a=G.cam.position.toArray()+'';for(let i=0;i<90;i++)G.frameStep(.033);return a===G.cam.position.toArray()+''})()"))
+        u=g.evaluate("[G.post.u.mode.value,G.post.u.burst?G.post.u.burst.value:'missing']");ok('analog, and no bursts of noise',u[0]==0 and u[1]==0,u)
+        g.evaluate("window.q=[];window.o=new MutationObserver(()=>q.push(document.querySelector('#m-lq').textContent));o.observe(document.querySelector('#m-lq'),{childList:true,characterData:true,subtree:true});ui.logo.slip()");g.wait_for_timeout(400);g.screenshot(path=OUT+'slip.png');g.wait_for_timeout(1500)
+        q=g.evaluate("q");ok('the readings slip with it and come back',len(q)>2 and min(map(int,q))<70 and q[-1]=='98',q[:12])
+        i=g.evaluate("(()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G.r.info.render;G.r.info.autoReset=true;return [i.calls,i.triangles]})()");g.evaluate("G.start('front');for(let k=0;k<60;k++){G.input.poll();G.fly(1/60)}")
+        k=g.evaluate("(()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G.r.info.render;G.r.info.autoReset=true;return [i.calls,i.triangles]})()");ok('the picture behind costs no more than the game',i[0]<=max(k[0],200) and i[1]<1.5e6,f'menu {i}, The Front Line {k}');b.close()
+        # less motion: nothing moves
+        b,g=page(p,1280,745);g.emulate_media(reduced_motion='reduce');g.reload();g.wait_for_function('window.ready')
+        g.evaluate("for(let i=0;i<4;i++)G.frameStep(.033)");a=g.screenshot();g.evaluate("for(let i=0;i<30;i++)G.frameStep(.033);ui.logo.slip&&0");c=g.screenshot();ok('reduced motion: a still picture',Image.open(io.BytesIO(a)).tobytes()==Image.open(io.BytesIO(c)).tobytes());b.close()
+        # the real loop does not draw more than about thirty pictures a second behind the menus
+        b,g=page(p,480,300,test=False);n=g.evaluate("(async()=>{G.post.render=()=>{};let n=0;const d=G.draw.bind(G);G.draw=t=>{n++;d(t)};await new Promise(r=>setTimeout(r,3000));return n/3})()");ok('at most about thirty pictures a second',4<n<36,round(n,1));b.close()
+    print('\nfaults:',bad);sys.exit(bad>0)

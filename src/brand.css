@@ -124,10 +124,14 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #ui[data-at="menu"] { background: linear-gradient(90deg, rgba(22, 20, 29, 0.94) 0, rgba(22, 20, 29, 0.9) 56rem, rgba(22, 20, 29, 0.1) 76rem, transparent); }
 #menu { width: min(62rem, 100%); }
 #menu > h1 { width: min(27rem, 100%); }
-#menu > p { display: none; }
 #ui:has(#menu[data-page="title"]:not([hidden])) { background: linear-gradient(180deg, rgba(22, 20, 29, 0.55), transparent 32%), linear-gradient(90deg, rgba(22, 20, 29, 0.88), rgba(22, 20, 29, 0.62) 42%, transparent 66%); }
 #menu[data-page="title"] { width: 100%; padding: 7vh 5vw; justify-content: space-between; }
 #menu[data-page="title"] > h1 { width: min(62vw, 60rem); margin-top: 6vh; }
+#menu[data-page="title"] > .list, #menu[data-page="missions"] > :is(.front, .read) { display: none; }
+#menu .list { display: grid; gap: 0.9rem; max-width: 56rem; }
+#m-top { justify-content: space-between; }
+#m-car button { display: none; } /* they are on the title page */
+.mn .dot { display: block; } /* the dot stands right after the word */
 #menu .front { width: min(47vw, 40rem); display: grid; gap: 0.9rem; }
 #menu .front p { max-width: 44ch; padding: 0 0.7rem; color: var(--snow); }
 #menu .read { position: absolute; right: 4vw; text-align: right; }
@@ -161,7 +165,12 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 .dot:after { content: ""; display: inline-block; width: 0.45rem; height: 0.45rem; background: var(--sky); margin-left: 0.5rem; vertical-align: 0.1rem; }
 .dot:hover:after { background: var(--tube); }
 
-/* 4b. mission card */
+/* 4b. mission card. The picture goes from edge to edge at the top, and what it shows is written on it in the camera's letters */
+#b-pic { --x: clamp(1.2rem, 3vw, 3rem); position: relative; margin: calc(-1 * clamp(1.2rem, 4vh, 3rem)) calc(-1 * var(--x)) 0.3rem; overflow: hidden; flex: none; }
+#b-img { display: block; width: 100%; height: 38vh; object-fit: cover; }
+#brief.map #b-img { height: 29vh; }
+#b-cap { position: absolute; left: var(--x); bottom: 0.7rem; text-transform: uppercase; }
+#b-facts:empty { display: none; }
 #b-map, #d-map { width: 100%; max-width: 27rem; display: block; }
 #b-map.sm, #d-map { max-width: 24rem; }
 #b-level button { padding: 0.35rem 0.95rem; }
@@ -169,6 +178,7 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 /* 4c. radio and calibration */
 ol { padding-left: 1.3rem; color: var(--soft); }
 ol li { margin: 0.3rem 0; }
+#settings .hd { justify-content: space-between; }
 #r-ch { display: grid; gap: 0.25rem; }
 #r-ch div { display: grid; grid-template-columns: 1.4rem 1fr 3.6rem; gap: 0.6rem; align-items: center; font: 700 0.86rem var(--mono); }
 #r-ch em, #w-bar, #w-ch em { background: var(--panel); display: block; }
@@ -281,10 +291,12 @@ ol li { margin: 0.3rem 0; }
 
 /* ---- 8. sizes ---- */
 @media (min-width: 1000px) {
-  #ui:is([data-at="brief"], [data-at="debrief"]) { background: linear-gradient(90deg, rgba(22, 20, 29, 0.95) 0, rgba(22, 20, 29, 0.9) 58rem, rgba(22, 20, 29, 0.1) 80rem, transparent); }
-  :is(#brief, #debrief):not([hidden]) { width: min(68rem, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 25rem; column-gap: 2.4rem; align-content: start; }
+  #ui:is([data-at="brief"]:has(#brief.map), [data-at="debrief"]) { background: linear-gradient(90deg, rgba(22, 20, 29, 0.95) 0, rgba(22, 20, 29, 0.9) 58rem, rgba(22, 20, 29, 0.1) 80rem, transparent); }
+  :is(#brief.map, #debrief):not([hidden]) { width: min(68rem, 100%); display: grid; grid-template-columns: minmax(0, 1fr) 25rem; column-gap: 2.4rem; align-content: start; }
   :is(#brief, #debrief) > * { grid-column: 1; }
-  :is(#brief, #debrief) > h2 { grid-column: 1/3; }
+  #debrief > h2 { grid-column: 1/3; }
+  #brief:has(#b-pic:not([hidden])) > #b-map { grid-row: 1 / span 14; }
+  #brief.map > #b-pic { grid-column: 1; margin-right: 0; }
   #brief > #b-map { grid-column: 2; grid-row: 2 / span 14; align-self: start; max-width: none; }
   #debrief > #d-map { grid-column: 2; grid-row: 3 / span 4; align-self: start; max-width: none; }
   #debrief > #d-top { grid-column: 2; grid-row: 7; align-self: start; }
@@ -301,8 +313,10 @@ ol li { margin: 0.3rem 0; }
 }
 @media (max-height: 940px) {
   .panel { gap: 0.75rem; padding-top: 1.6rem; padding-bottom: 1.2rem; }
+  #b-pic { margin-top: -1.6rem; }
   .row { padding: 0.32rem 0.7rem; }
   #menu > h1 { width: 20rem; }
+  #menu .list { gap: 0.6rem; }
   #camp { gap: 0.6rem; }
   #camp .now { padding: 0.2rem 0; }
   #camp .now b { font-size: 2rem; }
@@ -317,7 +331,7 @@ ol li { margin: 0.3rem 0; }
   h2 { font-size: 1.8rem; }
   #menu > h1 { width: 17rem; }
   #camp .now b { font-size: 1.7rem; }
-  #c-free .row span { display: none; }
+  #camp:has(details[open]) #c-free .row span { display: none; } /* room for the older ones */
   #shop { gap: 0.3rem; padding-top: 1rem; padding-bottom: 0.6rem; }
   .sl { padding: 0.3rem 0 0.26rem; }
   .sl p { line-height: 1.22; }
