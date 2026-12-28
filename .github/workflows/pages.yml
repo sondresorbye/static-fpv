@@ -1,0 +1,112 @@
+# Builds the game and publishes it to https://sondresorbye.github.io/static-fpv/
+# Needs no secrets. Repository setting: Pages, Source, "GitHub Actions".
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# one publishing at a time, and one that has started is allowed to finish
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' # a run by hand can be started from any branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash # with pipefail
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1 # LTS
+          cache: npm
+      - run: npm ci
+      - run: node build.mjs
+
+      # The file is named after the title, so it is found by pattern
+      - name: Collect the page
+        run: |
+          mapfile -t pages < <(find dist -maxdepth 1 -type f -name '*.html')
+          if [ "${#pages[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one html file in dist, found ${#pages[@]}"
+            exit 1
+          fi
+          rm -rf _site
+          mkdir _site
+          cp "${pages[0]}" _site/index.html
+          touch _site/.nojekyll
+
+      - name: Check the page
+        run: |
+          page=_site/index.html
+          fail() { echo "::error::$1"; exit 1; }
+          size=$(stat -c %s "$page")
+          [ "$size" -gt 500000 ] || fail "The page is only $size bytes"
+          title=$(node --input-type=module -e "import { TITLE } from './src/title.js'; console.log(TITLE)")
+          [ -n "$title" ] || fail "src/title.js has no title"
+          grep -qF -- "<title>$title</title>" "$page" || fail "The page does not have the title from src/title.js"
+          for mark in '{{TITLE}}' '/*BUNDLE*/'; do
+            if grep -qF -- "$mark" "$page"; then fail "$mark was not replaced"; fi
+          done
+          echo "$title, $size bytes"
+
+      # Looks through the repo and the page. Prints file names, never what was found
+      - name: Stop if there is a secret
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          extra=$(find _site -mindepth 1 ! -path _site/index.html ! -path _site/.nojekyll)
+          [ -z "$extra" ] || fail "There is more than the page in _site"
+          env=$(find . \( -name node_modules -o -name .git \) -prune -o \( -name '.env*' -o -name '*.env' -o -name '*.env.*' \) -print)
+          [ -z "$env" ] || fail "There is an env file: ${env//$'\n'/, }"
+          # sk_ and sk- (ElevenLabs, Stripe, OpenAI, Anthropic), GitHub, Slack, AWS, Google, private keys,
+          # and keys without a prefix next to the name ElevenLabs uses.
+          # AWS and Google only at the start of a word: recorded voices are base64 and could hit by chance
+          found=0
+          LC_ALL=C grep -rlaE --exclude-dir=node_modules --exclude-dir=.git \
+            -e 'sk_(live_|test_)?[A-Za-z0-9]{20,}' \
+            -e 'sk-([a-z]+[0-9]*-)*[A-Za-z0-9_]{20,}' \
+            -e 'gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}' \
+            -e 'xox[a-z]-[A-Za-z0-9-]{20,}' \
+            -e '(^|[^A-Za-z0-9+/])(AKIA|ASIA)[A-Z0-9]{16}([^A-Za-z0-9+/]|$)' \
+            -e '(^|[^A-Za-z0-9+/])AIza[A-Za-z0-9_-]{35}' \
+            -e '-----BEGIN [A-Z ]*PRIVATE KEY-----' \
+            -e '(ELEVENLABS_API_KEY|[Xx][Ii]-[Aa][Pp][Ii]-[Kk][Ee][Yy])["'\'' ]*[:=]["'\'' ]*[A-Za-z0-9_]{20,}' \
+            . || found=$?
+          case $found in
+            0) fail "The files above contain something that looks like a key" ;;
+            1) echo "No env files and no keys" ;;
+            *) fail "The search itself failed" ;;
+          esac
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+          include-hidden-files: true # .nojekyll
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment
