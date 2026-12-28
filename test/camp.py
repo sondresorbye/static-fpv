@@ -15,7 +15,7 @@ window.hit=(u,o)=>{const a=at(u);a[1]=u.y+.5-.4*Math.max(0,G.q.p[1]-u.y-1);retur
 window.near=(l)=>l.slice().sort((a,b)=>D2(a,G.q.p)-D2(b,G.q.p))[0];
 window.way=[];
 window.fly={
- tur(S){const b=S.beat.id,q=G.q.p,B=G.world.ruins['Gården'];
+ tur(S){if(SK.none)return bot([G.q.p[0],0,G.q.p[2]-30],{hold:200,agl:14,dive:0});const b=S.beat.id,q=G.q.p,B=G.world.ruins['Gården'];
   if(b==='tunet'&&(q[0]>172||q[2]<1027)){const u=S.uaz;return hit(u,{v:19,agl:5,dive:34})}
   if(b==='jordet'||b==='tunet'){const p=S.pick,u=S.uaz;
    const W=[[-160,1088],[-100,1096.5],[-40,1101.5],[30,1094],[84,1072.6],[116,1059],[142,1048.7],[166,1038.4],[186,1031]];
@@ -30,7 +30,7 @@ window.fly={
    const e=SK.miss*2*Math.sin(G.sent*2.1);return bot([100+e,G.world.height(100,742)+2,742+e],{v:SK.v,agl:7,dive:38})}
   return bot([20,0,900],{hold:40,agl:9});}
 };
-fly.daggry=(S)=>{const b=S.beat.id,q=G.q.p,E=S.foes.filter(a=>a.alive&&!a.m.yields).map(a=>a.m),V=G.units.vehicles.filter(v=>v.alive&&!v.old&&!v.own),o={v:SK.v-3,agl:6,dive:32};
+fly.daggry=(S)=>{if(SK.none)return bot([G.q.p[0],0,440],{hold:200,agl:14,dive:0});const b=S.beat.id,q=G.q.p,E=S.foes.filter(a=>a.alive&&!a.m.yields).map(a=>a.m),V=G.units.vehicles.filter(v=>v.alive&&!v.old&&!v.own),o={v:SK.v-3,agl:6,dive:32};
  const idle=()=>bot([24+10*Math.sin(S.t*.2),0,q[2]-60],{hold:Math.abs(q[2]-458)<4?99:q[2]<458?99:0,agl:7,dive:0,v:8});
  if(b==='lytteposten'){const L=S.sq.q.lo.a.m,l=E.filter(m=>D2(m,L)>6.6);return l.length?hit(near(l),o):idle()}
  if(b==='stille'||b==='opprop')return idle();
@@ -46,13 +46,13 @@ window.info=()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G
 // beats with start and length, and the longest stretch without an event
 window.table=()=>{const S=window.lastS,L=S.log,o=[],B=[];for(const e of L)if(e[2].startsWith('beat '))B.push([e[0],e[2].slice(5),0,0]);B.forEach((b,i)=>{const e=i+1<B.length?B[i+1][0]:S.t;b[2]=e-b[0];let p=b[0],m=0,w=0;for(const x of L)if(x[0]>=b[0]&&x[0]<=e){if(x[0]-p>m){m=x[0]-p;w=p}p=x[0]}if(e-p>m){m=e-p;w=p}b[3]=m;b[4]=w});return B.map(b=>[b[1],+b[0].toFixed(1),+b[2].toFixed(1),+b[3].toFixed(1),+(b[4]||0).toFixed(1)])};
 0"""
-SKILL={'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}"}
+SKILL={'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor':"SK={v:17,miss:3.4,slow:5,over:1,direct:1}",'none':"SK={v:17,miss:0,slow:0,none:1}"}
 def boot(p,w=1280,h=720):
     b,g=page(p,w,h,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);return b,g
 def snap(g,n): g.evaluate("G.draw(.06);G.draw(.06);ui.ht=0;ui.tick(.3)");g.screenshot(path=OUT+n+'.png');print('   bilde',n,g.evaluate("[+(G.story?G.story.t:0).toFixed(1),G.story&&G.story.beat.id].join(' ')+' '+info()"),flush=True)
 def start(g,m,sk='good',beat=None): g.evaluate(f"{SKILL[sk]};G.set.danger={os.environ.get('DANGER','1')};G.camp.mem.d.at=null;G.start('{m}');lastS=G.story;0")
 def run(g,m,sk,say=False):
-    t0=time.time();start(g,m,sk);r=g.evaluate("till(null,900)");s=g.evaluate("({t:+G.story.t.toFixed(1),state:G.state,sent:G.sent,left:G.left,m:G.story.m,men:G.men,own:G.ownLost,retry:G.story.log.filter(l=>l[2]==='retry').length,lost:G.story.log.filter(l=>l[2].startsWith('lost')).map(l=>l[2].slice(5).split(" ")[0]).join(' ')})")
+    t0=time.time();start(g,m,sk);r=g.evaluate("till(null,%s)"%os.environ.get("SEC","900"));s=g.evaluate("({t:+G.story.t.toFixed(1),state:G.state,sent:G.sent,left:G.left,m:G.story.m,men:G.men,own:G.ownLost,back:G.story.log.filter(l=>l[2]==='fall back').length,breach:G.story.log.filter(l=>l[2]==='breach').length,retry:G.story.log.filter(l=>l[2]==='retry').length,lost:G.story.log.filter(l=>l[2].startsWith('lost')).map(l=>l[2].slice(5).split(" ")[0]).join(' ')})")
     print(m,sk,r,json.dumps(s,ensure_ascii=False),'ekte tid',round(time.time()-t0))
     for r in g.evaluate("table()"): print('   %-10s start %6.1f  varer %5.1f  lengste ro %4.1f (fra %.1f)'%tuple(r))
     if say:

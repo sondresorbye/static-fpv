@@ -50,6 +50,7 @@ export class Story {
     this.gapMin = 0;
     this.wait = false;
     this.hush = false;
+    this.G.obj = [];
     this.tilt = this.def.tilt;
   }
   note(what) {

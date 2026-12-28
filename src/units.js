@@ -692,7 +692,8 @@ export class Units {
       if (direct && direct.u === u) res.zone = zone;
     }
     for (const m of this.men)
-      if (m.alive && !m.gone && Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < (o.reach ? o.reach(m) : o.men || 6) && !this.covered(m, p)) {
+      if (m.alive && !m.gone && Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < (o.reach ? o.reach(m) : o.men || 6) * (m.dug || 1) && // dug: how well he has dug himself in, 1 is not at all
+         !this.covered(m, p)) {
         m.alive = false;
         if (m.own) res.own++;
         else {

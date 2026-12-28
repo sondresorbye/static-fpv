@@ -5,7 +5,7 @@ import { word, Word, SQUAD, CREW } from './crew.js';
 import { rr, R, pick, attack } from './stage.js';
 import { bags, boxes, hulk } from './sets.js';
 // the sky behind the fog: clear, the sun low in the north-east, behind those who come
-const DAWN = { top: [0.09, 0.17, 0.34], hor: [0.86, 0.6, 0.38], air: [0.6, 0.45, 0.33], sun: [1, 0.72, 0.44], sky: [0.76, 0.84, 1], i: 5, h: 1.1, fog: 0.0012, cov: 0, cum: 0.22, wisp: 1, cl: [0.25, 0.2], az: -0.6, el: 0.17, wind: 0.8, turb: 0.12, exp: 1.3, sat: 1.05 };
+const DAWN = { top: [0.09, 0.17, 0.34], hor: [0.86, 0.6, 0.38], air: [0.6, 0.45, 0.33], sun: [1, 0.72, 0.44], sky: [0.76, 0.84, 1], i: 5, h: 1.1, fog: 0.0012, cov: 0, cum: 0, wisp: 1, cl: [0.25, 0.2], az: -0.6, el: 0.17, wind: 0.8, turb: 0.12, exp: 1.3, sat: 1.05 };
 const F = {
   // blue-grey before sunrise. d: 3 / metres you can see. murk: how far they see you
   blue: { sun: [1, 0.8, 0.6], i: 0, sky: [0.62, 0.78, 1], h: 0.4, fog: [0.1, 0.13, 0.165], d: 0.035, mist: 1, exp: 1.25, murk: 62, wind: 0.8, turb: 0.1 },
@@ -58,6 +58,7 @@ class Squad {
     const p = at || this.spot(id);
     q.a = this.S.stage.man(p[0], p[1], { own: 1, trench: !at && this.S.m.line !== 2 ? 1 : undefined, yaw: Math.PI, id });
     q.a.m.name = CREW[id].name;
+    q.a.m.dug = at ? 0.72 : 0.42;
     if (!at) this.guard(q);
     return q;
   }
@@ -110,7 +111,7 @@ class Squad {
         m.pose = m.s = m.trench || !(q.id.length % 2) ? 'aim' : 'kneel';
         const n = a.fire(q.tgt, dt, 1, 1.5);
         if (n && q.id === 'myr') m.f = m.fb % 11 ? 0.075 : rr(0.7, 1.5);
-        if (n && R() < 0.0042 * (q.id === 'ask' ? 5 : 1)) (q.tgt.alive = false), (q.tgt.by = 'own'), S.note('ours');
+        if (n && R() < 0.0052 * (1 + S.tries * 0.35) * (q.id === 'ask' ? 5 : 1)) (q.tgt.alive = false), (q.tgt.by = 'own'), S.note('ours');
       } else {
         m.pose = m.s = S.cease ? 'idle' : 'aim';
         m.tgt = null;
@@ -170,8 +171,18 @@ class Squad {
   press(dt) {
     const S = this.S;
     this.t -= dt;
-    if (this.t > 0 || S.cease) return;
+    if (this.t > 0) return;
     this.t = 0.5;
+    // your own load took him
+    for (const q of Object.values(this.q))
+      if (q.a && !q.a.m.alive && !q.a.m.gone && q.state !== 'dead') {
+        q.state = 'dead';
+        S.m.lost[q.id] = 1;
+        S.m.own = (S.m.own || 0) + 1;
+        S.note('own man ' + q.id);
+        if (q.id !== 'lo') S.say('eik', `Det var ${CREW[q.id].name}. Det var vår egen.`, { now: 1, gap: 2 });
+      }
+    if (S.cease) return;
     let n = 0,
       c = null,
       cd = 1e9;
@@ -186,7 +197,7 @@ class Squad {
     this.hot += (n - this.hot) * 0.1;
     if (!c) return;
     for (const q of this.men) if (Math.abs(q.a.m.x - c.x) < 22 && R() < 0.05 * n) q.sup = Math.max(q.sup, rr(0.8, 2.2));
-    if (R() < 0.0021 * n * (S.G.set.danger === 2 ? 1.5 : S.G.set.danger === 1 ? 1 : 0.5)) {
+    if (R() < (0.0032 / (1 + S.tries * 0.4)) * n * (S.G.set.danger === 2 ? 1.5 : S.G.set.danger === 1 ? 1 : 0.5)) {
       const l = this.fit.filter((q) => q.id !== 'eik' && !(q.id === 'siv' && this.fit.length > 4)).sort((a, b) => dist(a.a.m, c) - dist(b.a.m, c));
       if (l.length && dist(l[0].a.m, c) < 60) this.hit(l[0].id);
     }
@@ -248,7 +259,7 @@ const into = (S) => (a) => {
     const l = S.sq.fit.sort((p, q) => dist(p.a.m, m) - dist(q.a.m, m))[0];
     if (l) a.fire(l.a.m, dt, 0, 0.8);
     m.pose = m.s = 'aim';
-    if (t > 5 && R() < dt * 0.16) (m.alive = false), (m.by = 'own'); // our own deal with some of them
+    if (t > 3.5 && R() < dt * 0.2 * (1 + S.tries * 0.35)) (m.alive = false), (m.by = 'own'); // our own deal with some of them
   };
 };
 const alive = (S) => S.foes.filter((a) => a.alive);
@@ -334,6 +345,17 @@ function smoke(S, x0, x1, z, sec) {
     return t > sec;
   });
 }
+// what is said between the orders, when nobody has said anything for a while
+function* chat(S, lines) {
+  const l = lines.slice();
+  while (l.length) {
+    yield 1;
+    if (S.q.length || S.talk > -4.5 || S.cease) continue;
+    const [who, text] = l.shift();
+    if (S.sq.q[who] && S.sq.q[who].state !== 'ok') continue;
+    S.say(who, text, { old: 2 });
+  }
+}
 function* war(S) {
   // shouts, steel and single shots out there, never the same twice
   while (true) {
@@ -352,7 +374,8 @@ function* war(S) {
 }
 const lamps = (S) => {
   const g = S.sky.glow,
-    n = S.G.world;
+    n = S.G.world,
+    fog = clamp(n.scene.fog.density / 0.025, 0.12, 1); // halos need fog
   for (const v of S.lamps) {
     if (!v.alive || v.dark) continue;
     const s = Math.sin(v.yaw),
@@ -363,11 +386,11 @@ const lamps = (S) => {
       k = clamp(dist(v, { x: f.x, z: f.z }) / 34, 0.3, 1) * clamp(((f.x - v.x) * s + (f.z - v.z) * c) / (dist(v, { x: f.x, z: f.z }) || 1), 0.12, 1);
     for (const e of [-0.85, 0.85]) {
       g.add(v.x + s * L + c * e, v.y + 1.25, v.z + c * L - s * e, 0.55, [7 * k, 6.4 * k, 4.6 * k], 0.3);
-      g.add(v.x + s * (L + 2) + c * e, v.y + 1.1, v.z + c * (L + 2) - s * e, 4.5, [0.4 * k, 0.37 * k, 0.28 * k], 0.34);
+      g.add(v.x + s * (L + 2) + c * e, v.y + 1.1, v.z + c * (L + 2) - s * e, 4.5, [0.4 * k * fog, 0.37 * k * fog, 0.28 * k * fog], 0.34);
     }
   }
   for (const f of S.fires) {
-    const k = (0.85 + 0.15 * Math.sin(S.t * 13 + f.x) + 0.1 * Math.sin(S.t * 29)) * (f.k || 1);
+    const k = clamp(S.G.world.scene.fog.density / 0.03, 0.1, 1) * (0.85 + 0.15 * Math.sin(S.t * 13 + f.x) + 0.1 * Math.sin(S.t * 29)) * (f.k || 1);
     g.add(f.x, f.y + 1.2, f.z, 7, [0.8 * k, 0.33 * k, 0.09 * k], 0.27);
     g.add(f.x, f.y + 0.6, f.z, 1.6, [3.6 * k, 1.5 * k, 0.35 * k], 0.4);
   }
@@ -380,7 +403,7 @@ const lamps = (S) => {
       g.add(m.x + Math.sin(q) * 0.5, m.y + 1.15, m.z + Math.cos(q) * 0.5, 0.32, [4 * k, 4 * k, 3.3 * k], 0.36);
       g.add(m.x + Math.sin(q) * 3, m.y + 0.6, m.z + Math.cos(q) * 3, 2.6, [0.3 * k, 0.3 * k, 0.25 * k], 0.5);
     }
-  if (S.dug) g.add(15, n.height(15, 426) + 0.7, 426.5, 1.1, [1.1, 0.6, 0.2], 0.4);
+  if (S.dug) g.add(15, n.height(15, 426) + 0.7, 426.5, 1.1, [1.1 * fog, 0.6 * fog, 0.2 * fog], 0.4);
 };
 
 // how it is where the mission begins, and at every checkpoint
@@ -415,13 +438,15 @@ function field(S) {
   S.see = 72;
   S.all = [];
 }
+// fewer of them each time you have to fly it again
+const few = (S, n) => Math.max(1, Math.round(n / (1 + S.tries * 0.35)));
 const over = (S) => S.foes.filter((a) => a.alive && a.inside).length;
 // What it takes to hold: too many in the trench, and they go back to the sandbags. Too many there, and it is the checkpoint.
 function* hold(S) {
   while (true) {
     yield 0.4;
     if (S.cease) continue;
-    if (over(S) < 4 && S.sq.fit.length > 2) continue;
+    if (over(S) < 5 && S.sq.fit.length > 2) continue;
     if (S.m.line === 2) {
       S.retry('eik', 'Vi får dem ikke ut. Én gang til, Terne, før de kommer hit.');
       return;
@@ -430,7 +455,8 @@ function* hold(S) {
     S.note('fall back');
     S.sq.move(2);
     S.goal('Dekk dem mens de trekker seg ut');
-    for (const a of alive(S)) if (a.inside) (a.inside = false), S.breach--, regroup(S, a);
+    for (const a of alive(S)) if (!a.on && a.m.z > 372) (a.inside = false), regroup(S, a);
+    S.breach = 0;
     yield 9;
     S.say('eik', 'Vi ligger bak sekkene. Hit, men ikke lenger.', { old: 5 });
     S.goal(S.aimText || '');
@@ -439,7 +465,7 @@ function* hold(S) {
 // those who took the trench catch their breath, and come on
 function regroup(S, a) {
   const X = clamp(a.m.x + rr(-10, 10), -2, 68);
-  a.stop().wait(rr(5, 11), 'kneel');
+  a.stop().wait(rr(6, 15), 'kneel');
   a.m.trench = undefined;
   attack(a, { to: [X, BACK + 1], line: () => BACK - 1.4, mates: () => S.sq.targets(), reach: 60, sp: 4.6, nerve: 0.4, far: 50, in: into(S) });
 }
@@ -613,6 +639,8 @@ export const DAGGRY = {
         yield [() => c1.out || !c1.v.alive, 14];
         if (c1.out) S.say('eik', 'De hopper av. Førti meter foran oss.', { old: 4 });
         else S.say('eik', 'Den første brenner.', { old: 4 });
+        S.go(chat(S, [['ask', 'Én mindre.'], ['rim', 'Hvor mange er det?'], ['tinde', 'Flere enn i går.'], ['orre', 'Det står flere bak dem med motoren i gang. De venter på noe.'], ['eik', 'Ikke skyt på lyden. Vent til dere ser dem.'], ['vik', 'Jeg har ikke mer enn det jeg står med.'], ['eik', 'Hold høyre side.']]));
+        for (let i = 0; i < few(S, 3); i++) foe(S, rr(-44, -8), rr(305, 318));
         yield 5;
         S.say('myr', 'Siste kasse.', { old: 4 });
         yield [() => alive(S).length < 5, 14];
@@ -621,7 +649,7 @@ export const DAGGRY = {
         flare(S, 60, 306);
         S.say(who, 'Belter. Lenger øst. Den er tyngre.', { old: 6 });
         S.go(cannon(S, c3.v), true);
-        for (let i = 0; i < 4; i++) foe(S, rr(0, 40), rr(300, 318));
+        for (let i = 0; i < few(S, 5); i++) foe(S, rr(0, 40), rr(300, 318));
         yield [() => !c3.v.alive || c3.out, 16];
         yield [() => alive(S).length < 3 && !c3.v.alive, 30];
         if (c3.v.alive) S.say('eik', 'Panservogna står der fortsatt. Den må bort.', { old: 6 });
@@ -681,8 +709,9 @@ export const DAGGRY = {
         S.say('orre', 'Følg sporlysene bakover. Og ikke forfra.');
         yield 5;
         if (n.alive) flare(S, -92, 326, { life: 13 });
-        for (let i = 0; i < 5; i++) foe(S, rr(20, 70), rr(310, 322));
+        for (let i = 0; i < few(S, 5); i++) foe(S, rr(20, 70), rr(310, 322));
         S.say('eik', 'Flere på høyre side. Vi tar dem.', { old: 5 });
+        const talk = S.go(chat(S, [['siv', 'Vi er her fortsatt.'], ['eik', 'Den skifter belte nå. Hør.'], ['orre', 'Den står i et hull. Du må komme bakfra.'], ['siv', 'Han fryser.'], ['ask', 'Jeg ser ikke noe å skyte på.']]));
         const ok = yield [() => !n.alive, 38];
         if (!ok) {
           if (berg && berg.a.alive) {
@@ -694,6 +723,7 @@ export const DAGGRY = {
             yield () => !n.alive;
           } else if (!ok2) yield () => !n.alive;
         }
+        S.stop(talk);
         yield 0.8;
         if (siv && siv.a.alive) {
           const a = S.sq.spot('siv'),
@@ -789,12 +819,12 @@ export const DAGGRY = {
           };
         // three tanks, three carriers, and the lorries behind. One tank more is somewhere in the smoke later
         const N = S.need - 1;
-        [-46, 20, 84].forEach((x) => put('tank', x, 286 + rr(-3, 3)));
-        [-76, -13, 53].forEach((x) => put('ifv', x, 279 + rr(-3, 3)));
-        for (let i = 6; i < N; i++) put(i % 2 ? 'truck' : 'lorry', -64 + (i - 6) * (150 / Math.max(1, N - 7)), 258 + rr(-3, 3));
+        [-44, 17, 80].forEach((x) => put('tank', x, 339 + rr(-2, 2)));
+        [-73, -14, 55].forEach((x) => put('ifv', x, 335 + rr(-2, 2)));
+        for (let i = 6; i < N; i++) put(i % 2 ? 'truck' : 'lorry', -64 + (i - 6) * (150 / Math.max(1, N - 7)), 316 + rr(-3, 3));
         const men = [];
         for (let i = 0; i < 18; i++) {
-          const a = s.man(-72 + i * 9.6 + rr(-2, 2), 290 + rr(-5, 4), { yaw: 0 });
+          const a = s.man(-72 + i * 9.6 + rr(-2, 2), 341 + rr(-4, 4), { yaw: 0 });
           a.rest = 'idle';
           men.push(a);
           S.foes.push(a);
@@ -809,6 +839,7 @@ export const DAGGRY = {
         S.note('linja');
         yield 1.8;
         // all of them at once
+        S.lamps.push(...A);
         for (const v of A) (v.off = false), (v.rev = 0.9), S.G.fx.emit(v.x, v.y + 1.8, v.z - 3, 0, 2, -1, 0.6, 3, 2.4, [0.05, 0.05, 0.05], [0.2, 0.19, 0.18], 0.6, { drag: 1 });
         S.snd.music('rise');
         yield 0.9;
@@ -828,20 +859,20 @@ export const DAGGRY = {
         for (const v of T.concat(I)) {
           v.rev = 0;
           const X = clamp(v.x * 0.8, -44, 80);
-          s.drive(v, [[v.x, v.z], [v.x, v.z + 30], [(v.x + X) / 2, 355], [X, S.sq.line(X) - 16]], { sp: 0, want: v.type === 'tank' ? 2.5 : 3, acc: 1, bounce: 0.6, dirt: [0.2, 0.15, 0.1] });
+          s.drive(v, [[v.x, v.z], [v.x, v.z + 12], [(v.x + X) / 2, (v.z + S.sq.line(X)) / 2], [X, S.sq.line(X) - 14]], { sp: 0, want: v.type === 'tank' ? 1.6 : 2, acc: 1, bounce: 0.6, dirt: [0.2, 0.15, 0.1] });
           S.go(cannon(S, v), true);
         }
         for (const v of A) if (!T.includes(v) && !I.includes(v)) v.rev = 0.1;
         men.forEach((a, i) => {
           const X = clamp(a.m.x * 0.85 + rr(-6, 6), -48, 88);
-          a.stop().wait(rr(0, 5));
-          attack(a, { to: [X, S.sq.line(X) + 1], line: (x) => S.sq.line(x) - 1.4, mates: () => S.sq.targets(), reach: 105, sp: rr(2.9, 3.6), cover: [1.6, 4], nerve: 0.3, far: 135, in: into(S) });
+          a.stop().wait(rr(2, 9), 'kneel');
+          attack(a, { to: [X, S.sq.line(X) + 1], line: (x) => S.sq.line(x) - 1.4, mates: () => S.sq.targets(), reach: 105, sp: rr(2.2, 3), cover: [2, 5], nerve: 0.3, far: 135, in: into(S) });
           if (i === 9) a.m.shotgun = 1;
         });
         yield S.said;
         S.say('hald', 'Jeg har ett batteri og én salve. Den er klar om ti sekunder.');
         // a missile from behind the line, now that they can see
-        G.threats.air.start({ team: [32, 262], missile: { first: 9 } });
+        G.threats.air.start({ team: [32, 312], missile: { first: 9 } });
         yield 10;
         S.say('hald', 'Klar. Terne, du peker.', { now: 1 });
         yield* salvo(S);
