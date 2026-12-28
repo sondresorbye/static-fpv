@@ -35,7 +35,7 @@ export class Storm {
     S.stage.undo.push(() => (sun.copy(was), this.stop()));
   }
   stop() {
-    this.G.post.u.rain.value = 0;
+    this.G.post.u.rain.value.x = 0;
   }
   makeRain() {
     const g = new T.InstancedBufferGeometry();
@@ -218,7 +218,9 @@ void main(){ vec2 p=w.xz; vec3 V=normalize(cameraPosition-w); float D=length(cam
     // drops on the lens dry a little under the arches
     const dry = W.shelter && (W.sh ?? 1) < 0.5 ? 0.45 : 1;
     this.k += (o.rain * dry * (fly ? 1 : 0.5) - this.k) * Math.min(1, dt * 0.8);
-    G.post.u.rain.value = this.k;
+    const l = G.post.u.rain.value;
+    l.x = this.k;
+    l.y += ((fly && !G.q.dead && !S.view ? Math.min(1, Math.hypot(...G.q.v) / 22) : 0) - l.y) * Math.min(1, dt * 1.5);
     const s = this.wu;
     s.time.value = this.time;
     s.sky.value.copy(W.scene.fog.color);

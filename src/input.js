@@ -99,18 +99,27 @@ export class Input {
     this.onlost = null;
     this.onfound = null;
     this.edge = {};
+    this.count = 0; // keys and clicks so far, and the last one
+    this.code = '';
     this.forceKeys = false;
     addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
-      if (!this.keys[e.code]) this.edge[e.code] = 1;
+      if (!this.keys[e.code]) {
+        this.edge[e.code] = 1;
+        this.count++;
+        this.code = e.code;
+      }
       this.keys[e.code] = 1;
-      if (/Arrow|Space/.test(e.code) && this.captureKeys) e.preventDefault();
+      if (/Arrow|Space|Page/.test(e.code) && this.captureKeys) e.preventDefault();
     });
     addEventListener('keyup', (e) => {
       this.keys[e.code] = 0;
     });
     addEventListener('mousedown', (e) => {
-      if (!e.button) this.edge.Mouse0 = 1;
+      if (e.button) return;
+      this.edge.Mouse0 = 1;
+      this.count++;
+      this.code = 'Mouse0';
     });
     addEventListener('blur', () => {
       this.keys = {};

@@ -239,6 +239,7 @@ ol li { margin: 0.3rem 0; }
 #h-place svg { filter: drop-shadow(0 0 2px #000); }
 #hud.story #h-name { display: none; }
 #hud.story #log { bottom: 1.4rem; max-width: 46rem; }
+#hud.snow :is(#h-top, #ops, #h-obs, #map) { visibility: hidden; }
 #hud.cut :is(#h-top, #ops, #h-obs, #map) { display: none; }
 
 /* ---- 6. service record ---- */

@@ -635,7 +635,7 @@ function gap(S, n, line, from) {
 const away = (S) => `${S.m.over} got away, ${S.cap} at most`;
 const goal = (S, text, more) => (S.G.obj = text ? [[text, () => (more ? more() + '. ' : '') + away(S)]] : []);
 const hurt = (S) => !!S.mem.d.facts.krok, // Bram's hand
-  level = (S, a, b, c) => [a, b, c][S.G.set.danger ?? 1] ?? b;
+  level = (S, a, b, c) => (S.G.set.danger > 1 ? c : S.G.set.danger < 1 ? a : b);
 // what one part may cost. What is lost is never given back, but a part never begins with nothing to lose either
 const allow = (S, n = 2) => (S.cap = Math.max(LIMIT, S.m.over + n));
 // how it usually stands when a part begins, for those who start in the middle
