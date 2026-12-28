@@ -220,7 +220,7 @@ function press(S, dt) {
   S.sq.watch();
   if (S.toll) return S.toll(dt);
   const n = (S.near = S.over || S.again || !S.contact ? 0 : S.contact()),
-    d = [0.42, 1, 1.18][level(S)],
+    d = HASTE[level(S)],
     r = n > 0 ? -(RATE[S.ph] || 0.0125) * n * d : 0.02;
   const old = S.hold;
   S.hold = clamp(S.hold + r * dt, 0, 1);
@@ -252,7 +252,7 @@ function toll(S, n, order) {
   S.hold = 1;
   return (dt) => {
     const k = S.over || S.again || S.failing ? 0 : n(),
-      d = [0.42, 1, 1.18][level(S)];
+      d = HASTE[level(S)];
     S.near = k;
     let worst = 0;
     calm -= dt;
@@ -286,8 +286,9 @@ function toll(S, n, order) {
   };
 }
 // how fast each part goes wrong for every one of them who is on the squad, per second. AGAIN: what is left after somebody was hit
-const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, gun: 0.015, open: 0.055, cross: 0.02 },
+const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, gun: 0.015, open: 0.037, cross: 0.017 },
   AGAIN = 0.45,
+  HASTE = [0.68, 1, 1.18], // times those rates, on Low, Normal and High
   // the reason, straight to the pilot, and what may help if it goes the same way twice
   WHY = {
     door: ["You let them break down the squad's door.", 'Take the two at the cupboard first.'],
@@ -411,7 +412,7 @@ function sentry(S, a, o = {}) {
       m.pose = m.s = 'aim';
       m.tgt = null;
       const to = Math.atan2(drone.p[0] - m.x, drone.p[2] - m.z);
-      if (see && Math.abs(wrap(to - m.yaw)) < 0.5) m.burst += G.threats.engage(m, 'rifle', m.x + Math.sin(m.yaw) * 0.7, m.y + 1.45, m.z + Math.cos(m.yaw) * 0.7, true, dt) || 0;
+      if (see && Math.abs(wrap(to - m.yaw)) < 0.5 && turnTo(S, a, dt)) m.burst += G.threats.engage(m, 'rifle', m.x + Math.sin(m.yaw) * 0.7, m.y + 1.45, m.z + Math.cos(m.yaw) * 0.7, true, dt) || 0;
       return;
     }
     const q = a.at && a.at();
@@ -425,6 +426,36 @@ function sentry(S, a, o = {}) {
     m.yaw += clamp(wrap(turn(S.h, (a.look * Math.PI) / 180 + Math.sin(S.t * 0.7 + m.ph * 9) * 0.35) - m.yaw), -1.8 * dt, 1.8 * dt);
   };
   return a;
+}
+// Close up there is no room to weave, so they take turns at the drone. One of them turns, holds it in his torch for aim seconds, fires
+// for burst seconds, and then there is rest seconds before the next one. men: how many at the same time.
+const FIRE = {
+    door: { men: 1, aim: 0.9, burst: 0.6, rest: 2 },
+    open: { men: 1, aim: 0.8, burst: 0.7, rest: 1.6 },
+    cross: { men: 1, aim: 0.8, burst: 0.8, rest: 1.6 },
+  },
+  NERVE = [1.5, 1, 0.8]; // times aim and rest, on Low, Normal and High
+// May he fire now? Asked in every step he has the drone in front of him.
+function turnTo(S, a, dt) {
+  const F = S.def.fire[S.ph];
+  if (!F) return true;
+  const L = S.guns,
+    k = NERVE[level(S)];
+  for (const g of L) if (g !== a && (!g.alive || S.t - g.aimT > 0.3)) L.delete(g);
+  if (S.t - (a.aimT ?? -9) > 0.3) (a.aimed = 0), L.delete(a);
+  a.aimT = S.t;
+  a.aimed += dt;
+  if (L.has(a)) {
+    if (a.aimed < a.till) return true;
+    L.delete(a);
+    a.aimed = 0;
+    S.hushT = S.t + F.rest * k;
+    return false;
+  }
+  if (a.aimed < F.aim * k || L.size >= F.men || S.t < S.hushT) return false;
+  L.add(a);
+  a.till = a.aimed + F.burst + 0.4; // the first of it goes before he presses the trigger
+  return true;
 }
 // a torch on his rifle. You see where he looks before you see him
 function torches(S) {
@@ -581,6 +612,8 @@ export const BLOCK9 = {
       G.world.clearing(w[0], w[2], 24);
     }
     S.foes = [];
+    S.guns = new Set(); // those who fire at the drone just now
+    S.hushT = 0;
     S.trail = [];
     S.toll = null;
     S.hold = 1;
@@ -614,6 +647,7 @@ export const BLOCK9 = {
     S.sky.glow.add(l[0], l[1] + (S.h.gy(LAMP[0], LAMP[2]) || 0), l[2], S.ph === 'cross' ? 0.9 : 0.5, [0.5, 1.1, 3.2], 0.2);
   },
   rate: RATE,
+  fire: FIRE,
   lose: fail,
   // what can be lost, for stake.js
   stake(S) {
@@ -728,7 +762,8 @@ export const BLOCK9 = {
         S.say('bl.back');
         S.say('bl.landing');
         S.mark(spot(S, 0, 2, -7, 'Cracked landing'));
-        yield* breather(S, 7);
+        yield* breather(S, 9); // round the house or over it
+        for (const a of S.foes) a.m.gone = true; // whoever was left on the fourth floor is not on the stairs
         S.contact = () => alive(S).reduce((n, a) => n + (a.top ? 2.2 : a.m.floor > at(S, 0, 2, 0)[1] - 0.2 ? 1 : 0.3), 0);
         S.fight = (q) => (q.i % 3 ? null : (l.find((a) => a.alive && a.m.floor > at(S, 0, 2, 0)[1] + 1) || {}).m);
         const climb = (i, f0) => {
