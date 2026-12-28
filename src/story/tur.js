@@ -42,9 +42,9 @@ const NUM = {
     away: [105, 76, 64], // the tank is over the hill. The others leave before it, at these parts of that time:
     order: { truck: 0.42, ifv: 0.55, load: 0.67, tank: 0.8 },
     guns: [58, 70, 80], // how far the two machine guns reach
-    watch: [30, 40, 52], // and the three men in front
+    watch: [30, 35, 48], // and the three men in front
     net: 4.6, // a drone has to go off closer than this to a fuel tank. The net hangs further out
-    drones: [7, 5, 5],
+    drones: [7, 6, 5],
   },
 };
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
@@ -329,7 +329,7 @@ export const TUR = {
       *run(S) {
         const G = S.G,
           N = NUM.fields;
-        G.left = Math.min(G.left, num(S, N.drones));
+        G.left = num(S, N.drones);
         S.place('Last Light', 'Evening, day eleven. The fields by the farm.');
         S.go(shells(S));
         S.go(hesitate(S));
@@ -376,7 +376,7 @@ export const TUR = {
       *run(S) {
         const G = S.G,
           N = NUM.barn;
-        G.left = Math.min(G.left, num(S, N.drones));
+        G.left = num(S, N.drones);
         lorries(S);
         guns(S);
         const [a, b] = S.l,
@@ -460,7 +460,7 @@ export const TUR = {
           N = NUM.hill,
           T = num(S, N.top),
           t0 = S.t;
-        G.left = Math.min(G.left, num(S, N.drones));
+        G.left = num(S, N.drones);
         for (const n of S.guns || []) rest(n); // nobody is coming that way any more
         S.go(reload(S, l));
         l.d.want = () => clamp((l.d.len - l.d.at) / Math.max(0.5, T - (S.t - t0)), 5, 21);
@@ -500,7 +500,7 @@ export const TUR = {
       *run(S) {
         const G = S.G,
           K = S.k;
-        G.left = Math.min(G.left, num(S, NUM.colver.drones));
+        G.left = num(S, NUM.colver.drones);
         S.launch = { x: roadX(966) - 1, z: 966, yaw: -0.17, v: 19, h: 5 }; // through the opening in the trees, and up
         S.goal('Set fire to the fuel tanks');
         S.mark({ x: TOP[0], y: G.world.height(...TOP) + 5.5, z: TOP[1], label: 'Fuel tanks' }, () => K.nest.alive && { u: K.nest, label: '', side: 1, up: 1.4 }, () => K.east.alive && { u: K.east, label: '', side: 1, up: 1.4 });

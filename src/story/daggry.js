@@ -24,11 +24,11 @@ const NUM = {
   fall: [5, 4, 3], // so many of the squad gone in one part, and it is lost
   hurt: [0.0022, 0.0034, 0.0045], // the danger for each of ours, for each of theirs that is close
   bleed: [55, 42, 34],
-  post: { walk: [1.15, 1.35, 1.5], over: 2.2, rush: [1.5, 2.3, 2.8], drones: [7, 5, 5] }, // how fast they come, and seconds beside him before it is over
-  smoke: { inside: [6, 5, 4], line2: [6, 5, 4], men: [2, 3, 4], drones: [14, 12, 10] }, // so many in the trench and it is lost
-  crater: { time: [84, 64, 52], men: [3, 4, 5], drones: [9, 7, 6] }, // until the two in the crater are gone
-  line: { speed: [0.8, 1, 1.2], wide: 46, point: 15, drones: [12, 10, 9] }, // m/s. Metres to each side that the salvo takes
-  last: { speed: [2.7, 3.3, 3.7], drones: [6, 4, 4] },
+  post: { walk: [0.9, 0.95, 1.3], over: 3.4, still: [5, 4, 2.4], rush: [1.3, 1.65, 2.4], drones: [7, 5, 5] }, // how fast they come, and seconds beside him before it is over
+  smoke: { inside: [6, 5, 4], line2: [6, 5, 4], men: [2, 3, 4], drones: [13, 11, 9] }, // so many in the trench and it is lost
+  crater: { time: [92, 78, 60], men: [3, 4, 5], drones: [7, 5, 5] }, // until the two in the crater are gone
+  line: { speed: [0.62, 0.8, 1], wide: [96, 76, 60], point: 15, hp: [0.4, 0.55, 0.8], guns: [40, 50, 75], drones: [15, 13, 11] }, // m/s. Metres to each side that the salvo takes. How far the men on foot reach a drone
+  last: { speed: [2.5, 3, 3.5], gun: [48, 62, 85], drones: [6, 5, 4] }, // gun: metres it reaches a drone,
 };
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
   num = (S, a) => a[lv(S)];
@@ -584,7 +584,7 @@ export const DAGGRY = {
           lo = S.sq.q.lo,
           L = lo.a.m;
         S.fell = 0;
-        G.left = Math.min(G.left, num(S, NUM.post.drones));
+        G.left = num(S, NUM.post.drones);
         S.launch = () => north(G.sent < 1 ? 10 : rr(-20, 26), 488, 15, 5);
         S.place('Daybreak', 'Day twelve, 04:48. The trench south of Colver.');
         S.snd.music('low');
@@ -612,7 +612,7 @@ export const DAGGRY = {
             // the first bang wakes them all
             yield () => S.pairs.flat().some((a) => !a.alive) || G.lost;
             S.woke = true;
-            for (const a of S.pairs.flat()) if (a.alive) a.stop().wait(1.4, 'prone').then(() => foeFrom(S, a, L));
+            for (const a of S.pairs.flat()) if (a.alive) a.stop().wait(num(S, NUM.post.still), 'prone').then(() => foeFrom(S, a, L)); // they lie and listen first
             yield 9;
             flare(S, 8, 322, { life: 14 });
           })(),
@@ -656,7 +656,7 @@ export const DAGGRY = {
       *run(S) {
         const G = S.G;
         S.fell = 0;
-        G.left = Math.min(G.left, num(S, NUM.smoke.drones));
+        G.left = num(S, NUM.smoke.drones);
         S.launch = () => north(rr(-14, 40), 492 + lead(S), 16, 6);
         S.goal('');
         S.marks = [];
@@ -712,7 +712,7 @@ export const DAGGRY = {
           s = S.stage,
           W = G.world;
         S.fell = 0;
-        G.left = Math.min(G.left, num(S, NUM.crater.drones));
+        G.left = num(S, NUM.crater.drones);
         const t0 = S.t;
         S.go(hold(S), true);
         S.launch = () => north(rr(-26, 16), 492 + lead(S), 16, 6);
@@ -738,12 +738,13 @@ export const DAGGRY = {
         // dug in towards the crater and the trench: what goes off in front of it hits earth and sandbags
         const hurt = n.damage;
         n.damage = (k, p) => {
-          const front = p && (p[0] - n.x) * Math.sin(n.yaw) + (p[2] - n.z) * Math.cos(n.yaw) > 0.2;
+          const front = p && (p[0] - n.x) * Math.sin(n.yaw) + (p[2] - n.z) * Math.cos(n.yaw) > -1.1;
           if (!front) return hurt.call(n, k, p);
           if (k > 8) (S.sand = true), S.stage.dirt(p[0], p[2], 1.4), S.aside('db.bags2', 9);
           return false;
         };
         n.crew = S.U.man(NEST[0] - 0.4, NEST[1] - 0.4, { nest: n });
+        n.crew.dug = 0.3; // behind the same bags
         const guard = [[-93, 342], [-80, 340], [-97, 353]].map(([x, z]) => {
           const a = s.man(x, z, { yaw: 0.8 });
           a.idle = (dt, dr) => a.air(dt, dr, 48) || (a.fire({ x: PIT[0], y: W.height(...PIT) + 1.2, z: PIT[1] }, dt, 0, 3), (a.m.pose = a.m.s = 'kneel'));
@@ -864,7 +865,7 @@ export const DAGGRY = {
           W = G.world;
         S.tilt = 6;
         S.fell = 0;
-        G.left = Math.min(G.left, num(S, NUM.line.drones));
+        G.left = num(S, NUM.line.drones);
         S.launch = () => north(rr(0, 44), 500 + lead(S), 17, 8);
         S.hush = true;
         const A = (S.line = []),
@@ -872,6 +873,7 @@ export const DAGGRY = {
             const v = S.U.vehicle(type, x, z, 0);
             v.off = true;
             v.d = { ...v.d, range: 150 };
+            v.hp *= num(S, NUM.line.hp);
             v.place = v.place.bind(v);
             A.push(v);
             return v;
@@ -926,7 +928,7 @@ export const DAGGRY = {
         men.forEach((a, i) => {
           const X = clamp(a.m.x * 0.85 + rr(-6, 6), -48, 88);
           a.stop().wait(rr(2, 9), 'kneel');
-          attack(a, { to: [X, S.sq.line(X) + 1], line: (x) => S.sq.line(x) - 1.4, mates: () => S.sq.targets(), reach: 105, sp: rr(2.2, 3), cover: [2, 5], nerve: 0.3, far: 135, in: into(S) });
+          attack(a, { to: [X, S.sq.line(X) + 1], line: (x) => S.sq.line(x) - 1.4, mates: () => S.sq.targets(), reach: num(S, NUM.line.guns), sp: rr(2.2, 3), cover: [2, 5], nerve: 0.3, far: num(S, NUM.line.guns) * 1.3, in: into(S) });
           if (i === 9) a.m.shotgun = 1;
         });
         yield S.said;
@@ -956,14 +958,14 @@ export const DAGGRY = {
           s = S.stage,
           X = 22;
         S.fell = 0;
-        G.left = Math.min(G.left, num(S, NUM.last.drones));
+        G.left = num(S, NUM.last.drones);
         S.launch = () => north(rr(8, 36), 496 + lead(S), 18, 6);
         S.marks = [];
         S.goal('');
         S.sky.to({ d: 0.0055 }, 3);
         smoke(S, -20, 62, 350, 16);
         const v = (S.last = S.U.vehicle('tank', X + 4, 322, 0));
-        v.d = { ...v.d, range: 130 };
+        v.d = { ...v.d, range: num(S, NUM.last.gun) };
         cage(S, v);
         const d = s.drive(v, [[X + 4, 322], [X + 2, 352], [X, 400], [X + 1, 428], [X + 6, 462], [X + 8, 489], [X + 8, 540]], { sp: 3, want: (d) => (d.at < 34 ? 1.6 : 1) * num(S, NUM.last.speed), acc: 1.6, bounce: 0.7, loose: true, dirt: [0.2, 0.15, 0.1] });
         yield 2.4;
@@ -1258,9 +1260,9 @@ function* salvo(S) {
   for (let i = 0; i < 4; i++) G.snd.on && S.snd.tone(p.x + i * 14 - 20, 60, p.z - 40, 1500 - i * 130, 380, 1.5, 0.5, 'sine', 0, 160);
   yield 1.35;
   const at = [];
-  for (let i = 0; i < 20; i++) at.push([p.x + (((i * 0.618) % 1) * 2 - 1) * NUM.line.wide, p.z + rr(-13, 9)]);
+  for (let i = 0; i < 20; i++) at.push([p.x + (((i * 0.618) % 1) * 2 - 1) * num(S, NUM.line.wide), p.z + rr(-13, 9)]);
   // the first ones go where the vehicles are
-  S.line.filter((v) => v.alive && Math.abs(v.x - p.x) < NUM.line.wide && Math.abs(v.z - p.z) < 40 && /tank|ifv/.test(v.type)).forEach((v, i) => (at[i * 2 + 1] = [v.x + rr(-1.4, 1.4), v.z + rr(-1.4, 1.4), v]));
+  S.line.filter((v) => v.alive && Math.abs(v.x - p.x) < num(S, NUM.line.wide) && Math.abs(v.z - p.z) < 55 && /tank|ifv/.test(v.type)).forEach((v, i) => (at[i * 2 + 1] = [v.x + rr(-1.4, 1.4), v.z + rr(-1.4, 1.4), v]));
   for (const [x, z, v] of at) {
     const e = [x, G.world.height(x, z) + 0.4, z];
     if (!S.sq.targets().some((m) => Math.hypot(m.x - x, m.z - z) < 13)) {
