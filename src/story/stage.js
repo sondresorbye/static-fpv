@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { clamp, lerp, rng, Geo, matte } from '../util.js';
 import { Vehicle } from '../units.js';
+import { FOOT } from '../threats.js';
 export const R = rng(4711),
   rr = (a, b) => a + R() * (b - a),
   pick = (l) => l[(R() * l.length) | 0];
@@ -403,18 +404,20 @@ export function attack(a, o) {
     const d = Math.hypot(o.to[0] - m.x, o.to[1] - m.z);
     if (B.air > 0) {
       B.air -= dt;
-      if (a.air(dt, drone, o.reach || 85)) return;
+      if (a.air(dt, drone, (o.reach || 85) * FOOT.far)) return;
       B.air = 0;
     }
     B.look = (B.look || 0) - dt;
     if (B.look < 0 && drone.active) {
       B.look = rr(0.3, 0.6);
       const e = Math.hypot(drone.p[0] - m.x, drone.p[1] - m.y - 1, drone.p[2] - m.z);
-      if (e > 60) B.sp = 0;
-      if (e < (o.reach || 85) * 0.9 * S.G.threats.eye && !B.sp && S.G.threats.clear(m.x, m.y + 1.5, m.z)) {
+      if (e > 60 || (B.rest = (B.rest || 0) - 0.45) < -4) (B.sp = 0), (B.rest = 0);
+      if (e < (o.reach || 85) * FOOT.far * S.G.threats.eye && !B.sp && S.G.threats.clear(m.x, m.y + 1.5, m.z)) {
         B.sp = 1;
-        if (m.brave < (o.nerve ?? 0.45)) {
-          B.air = rr(1.6, 3.4);
+        if (m.brave < (o.nerve ?? 0.45) + FOOT.nerve) {
+          B.air = rr(...FOOT.burst);
+          m.sees = true; // he has just looked. Without this air() gave up at once, and he never fired
+          m.n = 0.4;
           return;
         }
         if (e < 24 && m.brave > 0.8) {

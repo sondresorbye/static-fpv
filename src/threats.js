@@ -25,7 +25,7 @@ const R = Math.random,
 // spot: s from the first man pointing until anybody fires. climb: s up high before the missile. hp: hits before the drone is lost. The m.. values are for the missile, the h.. values for the hunter drone.
 const LEVEL = {
   0.5: { react: 0.75, walk: [1.2, 1.7], lose: 1, find: [2.4, 4], tight: 0.009, tok: 1, rest: 1.2, hp: 6, spot: 1.1, climb: 5, mturn: 0.85, mslow: 0.6, mgap: 26, hturn: 0.8, hgap: 70 },
-  1: { react: 0.35, walk: [0.75, 1.05], lose: 1.6, find: [1.5, 2.6], tight: 0.0036, tok: 3, rest: 0, hp: 4, spot: 0.45, climb: 2.5, mturn: 1, mslow: 0.5, mgap: 18, hturn: 1, hgap: 48 },
+  1: { react: 0.35, walk: [0.75, 1.05], lose: 1.4, find: [1.8, 3], tight: 0.0036, tok: 3, rest: 0, hp: 4, spot: 0.45, climb: 2.5, mturn: 1, mslow: 0.5, mgap: 18, hturn: 1, hgap: 48 },
   2: { react: 0.25, walk: [0.6, 0.85], lose: 2, find: [1, 1.8], tight: 0.0032, tok: 4, rest: 0, hp: 3, spot: 0.4, climb: 1.5, mturn: 1.2, mslow: 0.42, mgap: 12, hturn: 1.15, hgap: 34 },
 };
 LEVEL[0] = { ...LEVEL[1], never: true };
@@ -38,9 +38,11 @@ const WEAPON = {
 // height over the ground, and how far they notice you from there
 // How hot each mission is, on top of the setting: 1 is what LEVEL says, lower is calmer. Goes before the mission's own hit.
 // front is multiplied with its own level (Calm, Normal, Hard).
-const HEAT = { tur: 1, daggry: 1, front: 1, forest: 1, ruins: 1, convoy: 0.9, free: 0.8 };
+const HEAT = { tur: 1, daggry: 1, front: 1, forest: 1, ruins: 1, convoy: 0.5, free: 0.8 };
+// People who attack on foot in a story: how much further than the mission says they fire at the drone, how many more of them do, for how long.
+export const FOOT = { far: 1.2, nerve: 0.1, burst: [2.4, 4.2] };
 // How far the soldiers there see and hear, as a factor on the mission's own range.
-const RANGE = { forest: 1.4, ruins: 1.7 };
+const RANGE = { forest: 1.4, ruins: 1.7, convoy: 0.7 };
 const HEARD = 95; // m, how far away the motors give the drone away when nobody can see it, in fog
 const EYES = [[2, 0.75], [4, 0.82], [8, 1], [15, 1.3], [30, 1.8], [60, 2.2]];
 const HIT = 0.17, // a round closer than this plus the drone's own radius goes through it
@@ -99,7 +101,7 @@ const town = (x, z) => {
   FRONT = [
     [-128, -26, 0.15],
     [172, -20, -0.15],
-  ];
+  ].map((n) => [...n, { range: 120 }]); // the crossing has gaps between their arcs
 // What waits where. hit: under 1 makes the whole mission calmer. nests: x, z, heading (0 is south), other numbers than the usual. team: where the two missile men are. when: not before this is true.
 const PLAN = {
   forest: { hunter: { first: 55 } },
@@ -255,7 +257,11 @@ export class Threats {
     this.ear = 0.3;
     const p = this.G.q.p;
     for (const m of this.G.units.men)
-      if (m.alive && !m.own && !m.gone && !m.yields && Math.hypot(m.x - p[0], m.z - p[2]) < HEARD * this.G.units.hear) return void this.spotted(m, m.x, m.y + 1.6, m.z);
+      if (m.alive && !m.own && !m.gone && !m.yields && Math.hypot(m.x - p[0], m.z - p[2]) < HEARD * this.G.units.hear) {
+        if (this.t - this.seenT > 7) this.spotT = this.t;
+        this.seenT = this.t;
+        return;
+      }
   }
   // First thing a straight line meets. u is a unit vector. Returns the distance, and this.what says what it was.
   cast(x, y, z, ux, uy, uz, max) {
@@ -833,7 +839,7 @@ export class Threats {
     // the grenade drone is slow, heavy and has to fly level to aim: the guns are given less to work with, and it takes more
     const heavy = G.frame === 'bomber',
       k = (G.mid === 'front' ? HEAT.front * clamp((G.m.hit ?? 0.7) / 0.7, 0.7, 1.3) : (HEAT[G.mid] ?? this.plan.hit ?? G.m.hit ?? 1)) * (heavy ? 0.5 : 1);
-    if (k !== 1) this.L = { ...this.L, tight: this.L.tight / k ** 0.5, rest: this.L.rest / k, react: this.L.react / k, ...(heavy && { lose: this.L.lose * 0.75, hp: this.L.hp + 2, mgap: this.L.mgap * 1.7, hgap: this.L.hgap * 1.7, mturn: this.L.mturn * 0.85 }) }; // calmer missions
+    if (k !== 1) this.L = { ...this.L, tight: this.L.tight / k ** 0.5, rest: this.L.rest / k, react: this.L.react / k, lose: this.L.lose * clamp(k, 0.7, 1), tok: Math.max(1, Math.round(this.L.tok * Math.min(1, k + 0.2))), ...(heavy && { lose: this.L.lose * 0.6, hp: this.L.hp + 2, mgap: this.L.mgap * 1.7, hgap: this.L.hgap * 1.7, mturn: this.L.mturn * 0.85 }) }; // calmer missions
     this.ease = G.mode === 'assist' ? 0.62 : G.mode === 'angle' ? 0.9 : 1; // fewer chances to break hard, so more time
     const S = G.ops.launch;
     this.active = !q.dead && q.armed && !S.hold;
