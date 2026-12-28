@@ -22,7 +22,7 @@ if __name__=='__main__':
             b,g=W.ready(p,w,h,0)
             g.evaluate("window.draw0=G.draw;0");g.evaluate(feel.BOXES);g.evaluate(MORE)
             for m,k in [('front',''),('storm','bomber'),('storm',''),('forest','bomber'),('supply','bomber'),('convoy',''),('ruins','')]:
-                r=g.evaluate(f"""(()=>{{G.set.tempo='high';G.start('{m}','{k}');window.S={{}};window.job=null;window.vi=0;for(let i=0;i<60*22&&!(i>60*14&&!G.lost&&G.agl>4);i++){{brain();step()}}
+                r=g.evaluate(f"""(()=>{{G.set.tempo='high';G.start('{m}','{k}');window.S={{}};window.job=null;window.TT=null;window.vi=0;for(let i=0;i<60*22&&!(i>60*14&&!G.lost&&G.agl>4);i++){{brain();step()}}
                   const out=new Set();crowd();boxes();extra().forEach(s=>out.add('fly '+s));return [...out]}})()""")
                 g.screenshot(path=f'{O}{m}{k}_{w}.png');bad+=len(r);print('FEIL' if r else 'OK  ',w,m,k,r[:9],flush=True)
                 if m!='storm' or k:
