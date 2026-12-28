@@ -1,6 +1,6 @@
-# "Frontlinjen". python3 front.py [alone N] [helped N] [bot N] [time] [line]
+# "Frontlinjen". python3 front.py [alone N] [helped N] [bot N] [edge] [time] [line]
 # alone: the battle without a player. helped: a stand-in takes the target of a request now and then. bot: the scripted pilot
-# flies for real. time: ms per step with 90 men. line: the time line of one battle.
+# flies for real. edge: what happens when we already hold the last step. time: ms per step with 90 men. line: the time line of one battle.
 from lib import *
 import json
 src=open('play.py').read();exec(src.split('with sync_playwright')[0])
@@ -19,6 +19,12 @@ def runs(g,name,n,arg):
     for i in range(n):
         r=json.loads(g.evaluate(f"JSON.stringify(battle(640,{arg}))"));R.append(r);print(name,i+1,json.dumps(r),flush=True)
     m=sorted(r['m'] for r in R);print(f"== {name}: meter snitt {sum(m)/len(m):.0f}, median {m[len(m)//2]}, fra {m[0]} til {m[-1]}. tapt {sum(r['res']=='tapt' for r in R)} av {n}, tidligst {min(r['t'] for r in R)} s. oppdrag {sum(r['asked'] for r in R)/n:.1f}, lengste stille {max(r['quiet'] for r in R)} s, falne egne {sum(r['own'] for r in R)/n:.0f} fiender {sum(r['foe'] for r in R)/n:.0f}, ms {max(r['ms'] for r in R)}",flush=True)
+# an armour attack is stopped, and the last counterattack starts, in lanes where we hold step 3: there is no step 4 to send anybody to
+EDGE="""(()=>{const o=[],off={active:false,p:[0,-99,0],v:[0,0,0]},on=(k)=>{G.start('front');const F=G.front.F;G.q.p=[20,-50,900];G.q.dead=true;for(const l of k)F.f[l]=3;G.front.t=F.t=100;return F};
+ const run=(name,F,fn)=>{let e='';try{fn();for(let i=0;i<900;i++){G.t+=1/30;G.units.update(1/30,off);G.m.tick(G,1/30)}}catch(x){e=x.message}const far=F.squads.filter(s=>s.d>3||s.d<-1).length;o.push([name,!e&&!far,e||far+' squads outside the steps'])};
+ for(let l=0;l<3;l++){const F=on([l]),D=G.front,r=D.start('armour',l,{});r.told=true;const A=F.squads.filter(s=>!s.side&&s.l===l&&s.order==='attack');for(const s of A){s.men.slice(3).forEach(m=>{m.alive=false});F.centre(s)}
+  run('armour stopped, lane '+l+', squads '+A.length,F,()=>{r.g.v.damage(999,[0,0,0]);D.follow(r,1/30)});if(!A.length)o.push(['nobody attacked in lane '+l,false,''])}
+ const F=on([0,1,2]);run('last counterattack with all lanes at the end',F,()=>G.front.counter(1));return o})()"""
 PILOT="""
 // the scripted pilot helps: first the request that has waited longest, 7" for vehicles, a moment on the ground before each trip
 window.pilot=()=>{const D=G.front,F=D.F,q=G.q,p=q.p;G.input.cal&&0;const R=D.req.filter(r=>r.told&&r.marks().length).sort((a,b)=>(b.type==='trucks')-(a.type==='trucks')||a.t0-b.t0);
@@ -47,6 +53,8 @@ if __name__=='__main__':
         if opt('helped',10):runs(g,'hjelp',opt('helped',10),'{every:28,skill:.65}')
         if opt('bot',4):
             g.evaluate(PILOT);R=[bot(g,i) for i in range(opt('bot',4))];print('== bot: meter',[r['m'] for r in R],'oppdrag',[f"{r['ok']}/{r['ok']+r['no']}" for r in R])
+        if 'edge' in sys.argv:
+            for n,k,x in g.evaluate(EDGE):print('OK  ' if k else 'FEIL',n,x,flush=True)
         if 'time' in sys.argv:
             print(g.evaluate("""(()=>{G.start('front');const D=G.front,F=D.F,off={active:true,p:[20,G.world.height(20,150)+25,150],v:[0,0,-12]};G.units.onhit=()=>{};D.lv={...D.lv,cap:60};F.lv=D.lv;for(let l=0;l<3;l++)F.assault(l,2);while(F.men()<90)F.spawn(0,1,1);const t=[],u=[];for(let i=0;i<1800;i++){if(F.men()<88&&i%20==0)F.spawn(i%40?0:1,i%3,3,i%40?{}:{d:0});const a=performance.now();G.units.update(1/60,off);D.update(1/60);t.push(performance.now()-a);u.push(F.men())}t.sort((a,b)=>a-b);const s=t.reduce((a,b)=>a+b)/t.length;return 'ms per bilde med '+Math.round(u.reduce((a,b)=>a+b)/u.length)+' mann: snitt '+s.toFixed(2)+', median '+t[900].toFixed(2)+', 99 % '+t[1782].toFixed(2)+', verst '+t[1799].toFixed(1)})()"""))
         b.close()

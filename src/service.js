@@ -149,7 +149,7 @@ export class Pages {
       left = l < STEPS.length ? STEPS[l] - Math.floor(this.c.r.xp) : 0,
       g = n.got;
     el.innerHTML =
-      `<p>${n.up ? `You are now <b>${RANKS[l - 1].toLowerCase()}</b>, level ${l}.` : `Experience +${n.xp}.`} ${left ? `${left} to go until level ${l + 1}.` : ''}</p>` +
+      `<p>${n.up ? `You are now <b>${RANKS[l - 1].toLowerCase()}</b>, level ${l}.` : `Experience +${n.xp}.`} ${left ? `${left} to level ${l + 1}.` : ''}</p>` +
       (g.length ? `<p>New in the workshop: ${g.map((k) => esc(itemName(k))).join(', ')}.</p>` : '') +
       '<div class="bar" style="gap:.5rem"></div>';
     const bar = $('.bar', el),

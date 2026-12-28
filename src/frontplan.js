@@ -205,7 +205,7 @@ export class Director {
     const F = this.F;
     F.pool += 8;
     F.help(l, 0.35);
-    const z = nodeZ(l, F.f[l] + 1);
+    const z = nodeZ(l, Math.min(3, F.f[l] + 1)); // all three lanes may be at the last step already
     F.screen(LANES[l].x, (z + nodeZ(l, F.f[l])) / 2 - 10, 34);
     F.barrage(1, LANES[l].x, z, 6, 26, 1.5);
     this.start('mg', l, {});
@@ -341,6 +341,7 @@ export class Director {
     return b;
   }
   go_mg(r) {
+    if (r.d > 2) return false; // there is no position ahead to cover
     const F = this.F,
       s = F.lead(r.l, 3),
       p = this.spot(r.l);
@@ -372,7 +373,7 @@ export class Director {
         s.stop = 40;
         s.sx = LANES[r.l].x - 20;
       }
-      this.event(3, `The machine gun in front of ${place(r.l, r.d).the} was taken`);
+      this.event(3, `Machine gun at ${place(r.l, r.d).the} destroyed`);
     };
     r.no = () => {
       F.help(r.l, -0.22);
@@ -434,9 +435,9 @@ export class Director {
     r.test = () => (!g.v.alive ? true : F.f[r.l] < r.d || (r.arr && r.t > r.arr + 60 * this.lv.time) ? false : null);
     r.ok = () => {
       F.help(r.l, 0.36);
-      for (const s of F.squads) if (!s.side && s.l === r.l && s.order === 'attack') s.alive < 5 && F.give(s, 'back', F.f[r.l] + 1);
+      for (const s of F.squads) if (!s.side && s.l === r.l && s.order === 'attack') s.alive < 5 && F.give(s, 'back', Math.min(3, F.f[r.l] + 1));
       F.shaken[r.l] = this.t + 40;
-      this.event(3, `The ${WHAT[r.what].toLowerCase()} heading for ${place(r.l, r.d).the} was destroyed`);
+      this.event(3, `${WHAT[r.what]} at ${place(r.l, r.d).the} destroyed`);
       this.chance(r.l);
     };
     r.no = () => {
@@ -447,7 +448,7 @@ export class Director {
         if (r.d > 0) F.flip(r.l, 0);
         else F.assault(r.l, 2);
       }
-      this.event(-3, `The ${WHAT[r.what].toLowerCase()} shot us out of ${place(r.l, r.d).the}`);
+      this.event(-3, `${WHAT[r.what]} drove us out of ${place(r.l, r.d).the}`);
     };
     r.squad = lead && lead.n ? 'Squad ' + lead.n : undefined;
   }
@@ -486,13 +487,13 @@ export class Director {
       g.on = false;
       g.quiet = true;
       F.help(r.l, 0.26);
-      this.event(2, `The ${WHAT[r.what].toLowerCase()} behind their trench was taken`);
+      this.event(2, `${WHAT[r.what]} behind their trench destroyed`);
       this.chance(r.l);
     };
     r.no = () => {
       F.help(r.l, -0.2);
       F.barrage(0, LANES[r.l].x, nodeZ(r.l, F.f[r.l]), 5, 32, 1.2);
-      this.event(-2, `The ${WHAT[r.what].toLowerCase()} was left to shell ${place(r.l, F.f[r.l]).the}`);
+      this.event(-2, `${WHAT[r.what]} kept shelling ${place(r.l, F.f[r.l]).the}`);
       r.g.until = this.t + 60;
     };
   }
@@ -519,12 +520,12 @@ export class Director {
     r.ok = () => {
       for (let l = 0; l < 3; l++) F.help(l, 0.17);
       F.need = [-26, -26, -26];
-      this.event(3, 'The supply trucks were stopped on the main road');
+      this.event(3, 'Supply trucks stopped on the main road');
       this.chance(this.best());
     };
     r.no = () => {
       for (let l = 0; l < 3; l++) F.help(l, -0.12);
-      this.event(-2, 'The supply trucks got through to the enemy');
+      this.event(-2, 'Supply trucks got through to the enemy');
       this.soon = [this.t + 9, this.plan.effort, 3];
       for (const g of up()) g.home = this.t + 25;
     };
@@ -610,12 +611,12 @@ export class Director {
       done();
       F.pool += 3;
       F.help(r.l, 0.2);
-      this.event(1, `The stretcher from ${L.the} got in safely`);
+      this.event(1, `Stretcher from ${L.the} got in safely`);
     };
     r.no = () => {
       done();
       F.help(r.l, -0.14);
-      this.event(-1, `The stretcher from ${L.the} did not make it`);
+      this.event(-1, `Stretcher from ${L.the} did not make it`);
     };
   }
   go_carrier(r) {
