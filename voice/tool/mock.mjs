@@ -34,9 +34,9 @@ export function speak(text, { gap = 0.35, level = 0.3, stop = 0.12 } = {}) {
 export const mp3 = (x) => spawnSync(ffmpeg(), ['-v', 'error', '-f', 'f32le', '-ar', String(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '128k', '-f', 'mp3', '-'], { input: Buffer.from(x.buffer), maxBuffer: 1 << 28 }).stdout;
 const cast = JSON.parse(fs.readFileSync(new URL('./cast.json', import.meta.url), 'utf8'));
 // next: what to do with the coming voice requests, one for each. A function (req, res, text) that answers, or an object that changes
-// the usual answer: {audio, alignment, gap, stop, level, cost}
+// the usual answer: {audio, alignment, gap, stop, level, cost}. late: the number of used characters on the account does not move
 export async function mock(port = 0) {
-  const M = { tier: 'free', used: 0, limit: 10000, seen: [], made: [], next: [], always: null, library: new Set(), mine: new Set(Object.values(cast.speakers).map((s) => s.default.id)), tiers: {} };
+  const M = { tier: 'free', used: 0, late: false, limit: 10000, seen: [], made: [], next: [], always: null, library: new Set(), mine: new Set(Object.values(cast.speakers).map((s) => s.default.id)), tiers: {} };
   const server = http.createServer(async (req, res) => {
     let body = '';
     for await (const c of req) body += c;
@@ -60,7 +60,7 @@ export async function mock(port = 0) {
     if (typeof how === 'function') return how({ req, res, text, fail, send });
     const s = speak(text, how),
       cost = how.cost ?? text.length;
-    M.used += cost;
+    if (!M.late) M.used += cost;
     M.made.push(text);
     send({ audio_base64: (how.audio ?? mp3(s.x)).toString('base64'), alignment: how.alignment === undefined ? s.alignment : how.alignment, normalized_alignment: null }, how.silent ? {} : { 'character-cost': String(cost) });
   });
