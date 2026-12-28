@@ -232,7 +232,7 @@ export const MISSIONS = {
   course: {
     name: 'Ruinløypa',
     tilt: 20,
-    sub: 'Øvelse. Tolv porter gjennom buss, butikk, sykehus og boligblokker. Rundetid.',
+    sub: 'Øvelse. Tolv porter gjennom ruinene, med rundetid.',
     drones: Infinity,
     pick: true,
     base: ruinBase(150),
