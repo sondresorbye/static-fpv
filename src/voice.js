@@ -155,6 +155,7 @@ export class Voice {
     R.pan.pan.value = this.G.set.radioSide || 0;
   }
   // The field radio: a narrow band, a little too loud for its small speaker, with a bed of noise under it.
+  // The bass is cut again after the distortion, which makes it anew.
   rack() {
     if (this.r) return this.r;
     const X = this.G.snd.x,
@@ -184,7 +185,7 @@ export class Voice {
     limit.threshold.value = -5;
     limit.ratio.value = 14;
     limit.attack.value = 0.001;
-    chain(R.in, eq('highpass', 330, 0.8), eq('highpass', 300, 0.6), even, gain(1.6), bend, eq('peaking', 1750, 0.9, 5), eq('lowpass', 3300, 0.8), eq('lowpass', 3600, 0.6), R.out);
+    chain(R.in, eq('highpass', 330, 0.8), eq('highpass', 300, 0.6), even, gain(1.6), bend, eq('highpass', 330, 0.8), eq('highpass', 300, 0.6), eq('peaking', 1750, 0.9, 5), eq('lowpass', 3300, 0.8), eq('lowpass', 3600, 0.6), R.out);
     const n = X.createBufferSource();
     n.buffer = this.G.snd.nb;
     n.loop = true;
