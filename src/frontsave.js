@@ -2,8 +2,7 @@ import { store } from './input.js';
 // The checkpoints of The Front Line. In every breather the true state of the battle is written down: who holds what, who is alive,
 // the vehicles and the wrecks, the drones and the numbers. Setting it up again starts the chance in the battle from the same place
 // each time, so the next part begins the same way however often you try it.
-const KEY = 'front.cp',
-  LEAST = { strike: 7, seven: 3 }; // drones a part can be done with
+const KEY = 'front.cp';
 export const saved = () => {
   const c = store.get(KEY);
   return c && c.v === 1 ? c : null;
@@ -15,7 +14,6 @@ export function save(D, part, name) {
     r = (v) => Math.round(v * 10) / 10,
     copy = (o) => JSON.parse(JSON.stringify(o)),
     { seed, start, effort, weather } = D.plan;
-  for (const k in LEAST) if (k in D.stock) D.stock[k] = Math.max(D.stock[k], LEAST[k]);
   const c = {
     v: 1,
     part,

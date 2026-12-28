@@ -32,9 +32,10 @@ export const TUNE = {
   // force: how much an attacking soldier weighs when a position is about to change hands.
   // fierce: how much one man in a squad that the pilot has not hit weighs, so that such a squad always takes the position.
   // nerve: how many of the six the pilot must take before the squad loses it.
+  // drones: what a breather brings, on top of what is left. Never less than the mission starts with, and at most `over` more.
   // least: the worst balance a lane can start a new part with
   // tough: how much of our fire counts against an attack that the pilot has not hit yet
-  front: { adv: 0, force: 1.6, grow: 0.1, fierce: 6, nerve: 3, tough: 0.15, tide: { build: -0.4, peak: -1, breath: 0, again: -1.3, storm: -1.7, storm2: -2, final: -2.3 }, least: -0.4, lost: 8, help: 0.6, retake: 75 },
+  front: { adv: 0, force: 1.6, grow: 0.1, fierce: 6, nerve: 3, tough: 0.15, tide: { build: -0.4, peak: -1, breath: 0, again: -1.3, storm: -1.7, storm2: -2, final: -2.3 }, least: -0.4, drones: { strike: 3, seven: 1, bomber: 0, over: 1 }, lost: 8, help: 0.6, retake: 75 },
 };
 const STATE = ['HOLDING', 'UNDER PRESSURE', 'BREAKING'],
   rr = (a, b) => a + Math.random() * (b - a),

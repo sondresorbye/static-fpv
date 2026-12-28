@@ -14,9 +14,9 @@ import { LINES, spot, LANEVOICE, textOf } from './lines.js';
 export const LEVELS = [
   // adv: the balance without help. pool: our reserves. cap: most enemies at once. air: how many shoot at the drone at once.
   // time: factor on the time limits. back: seconds before the enemy fills a gap. stock: drones to start with.
-  { name: 'Calm', adv: -0.24, pool: 80, cap: 36, air: 3, time: 1.3, back: 32, stock: { strike: 12, seven: 5, bomber: 2 }, hit: 0.5, wave: 0 },
-  { name: 'Normal', adv: -0.38, pool: 62, cap: 42, air: 5, time: 1, back: 24, stock: { strike: 10, seven: 4, bomber: 2 }, hit: 0.7, wave: 0.35 },
-  { name: 'Hard', adv: -0.52, pool: 50, cap: 48, air: 7, time: 0.85, back: 18, stock: { strike: 9, seven: 3, bomber: 1 }, hit: 0.9, wave: 0.7 },
+  { name: 'Calm', adv: -0.24, pool: 80, cap: 36, air: 3, time: 1.3, back: 32, stock: { strike: 9, seven: 3, bomber: 1 }, hit: 0.5, wave: 0 },
+  { name: 'Normal', adv: -0.38, pool: 62, cap: 42, air: 5, time: 1, back: 24, stock: { strike: 5, seven: 2, bomber: 1 }, hit: 0.7, wave: 0.35 },
+  { name: 'Hard', adv: -0.52, pool: 50, cap: 48, air: 7, time: 0.85, back: 18, stock: { strike: 4, seven: 2, bomber: 1 }, hit: 0.9, wave: 0.7 },
 ];
 export const LENGTH = 600;
 const level = () => clamp(store.get('front.level') ?? 1, 0, 2),
@@ -193,6 +193,7 @@ export class Director {
       if ((calm && left < (this.rested || 0) - 3) || left < 1.5) {
         this.done = a;
         F.steady(true);
+        this.deliver();
         this.lostT = 0;
         this.part++;
         save(this, this.part, ACTS[a + 1].name);
@@ -246,6 +247,7 @@ export class Director {
       this.rested = ACTS[a].to - this.t;
       F.rest(this.rested);
       F.steady();
+      this.pickT = Math.min(this.pickT, 1); // the pickup with the drones
       // calls that are open are finished, new ones are not made
       this.soon = null;
     }
@@ -362,11 +364,18 @@ export class Director {
     if (l !== undefined) for (const e of this.F.events) if (e.l === l) e.w = Math.sign(e.w) * 0.5;
     this.F.events.push({ t: this.t, w, text, l });
   }
-  // more drones when the front does well
+  // New drones come up in the breathers, and only then. Whoever wastes them has none when the next wave comes.
+  deliver() {
+    const S = this.stock,
+      A = this.lv.stock,
+      N = TUNE.front.drones;
+    for (const k in S) S[k] = Math.max(A[k], Math.min(A[k] + N.over, S[k] + N[k]));
+  }
+  // one more for every call that is answered
   give(r) {
     const S = this.stock;
-    if (r.type === 'armour' || r.type === 'trucks' || r.type === 'carrier') S.seven = Math.min(6, S.seven + 1);
-    else S.strike = Math.min(14, S.strike + 1);
+    if (r.type === 'armour' || r.type === 'trucks' || r.type === 'carrier') S.seven = Math.min(this.lv.stock.seven + 2, S.seven + 1);
+    else S.strike = Math.min(this.lv.stock.strike + 3, S.strike + 1);
   }
   mark(x, z, y, label, o = {}) {
     return { x, y: (y ?? this.G.world.base(x, z)) + 2.6, z, label, main: true, ...o };
@@ -763,7 +772,6 @@ export class Director {
     if (side) {
       const own = s && this.one([true, false], 'took');
       this.radio(own ? `fr.took.a.${LANEVOICE[l]}.${k}` : 'fr.took.b.' + k, false, own ? 'Squad ' + s.n : undefined);
-      this.stock.strike = Math.min(14, this.stock.strike + 2);
       this.event(4, `We took ${P.the}`, l);
       // our vehicle follows
       const v = F.ifv && F.ifv.v;
@@ -841,17 +849,7 @@ export class Director {
   }
   // our pickup brings people and ammunition up to the trench
   logistics(dt) {
-    const F = this.F,
-      S = this.stock;
-    this.supply -= dt;
-    let n = 0;
-    for (const k in S) n += S[k];
-    if (this.supply < 0) {
-      this.supply = F.gained() >= 0 ? 48 : 75;
-      if (S.strike < 12) S.strike++;
-      if (S.seven < 3) S.seven++;
-    }
-    if (!n) S.strike += 2; // there is always one more, but only just
+    const F = this.F;
     this.pickT -= dt;
     if (this.pickT < 0 && !this.car) {
       const g = (this.car = F.car('pickup', roadX(690), 690, Math.PI, 1, { speed: 9 })),
@@ -955,7 +953,7 @@ export const FRONT = {
   },
   get info() {
     const s = LEVELS[level()].stock;
-    return `${s.strike} kamikaze drones with 5" props, ${s.seven} with 7"${FRAMES.bomber ? `, and ${s.bomber} grenade drone${s.bomber > 1 ? 's' : ''}` : ''}. The 7" is best against armor. Choose with 1${FRAMES.bomber ? ', 2 and 3' : ' and 2'} or the roll stick between flights. You get more when it goes well.`;
+    return `${s.strike} kamikaze drones with 5" props, ${s.seven} with 7"${FRAMES.bomber ? `, and ${s.bomber} grenade drone${s.bomber > 1 ? 's' : ''}` : ''}. The 7" is best against armor. Choose with 1${FRAMES.bomber ? ', 2 and 3' : ' and 2'} or the roll stick between flights. One more for every call you answer, and a new delivery in each breather. If you run out before that, it is over.`;
   },
   setup(G) {
     const c = this.back ? saved() : null;
