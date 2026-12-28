@@ -125,7 +125,7 @@ export class Link {
   }
   // The drone is gone, at mission time t. A drone that has lost the link falls and crashes: then it was the link that took it.
   cut(e, t) {
-    const link = this.fell && e.why !== 'shot' && e.why !== 'reset';
+    const link = this.felled && e.why !== 'shot' && e.why !== 'reset';
     this.end = { ...e, why: link ? 'link' : e.why, by: link ? this.goneBy : 'far', t: link ? t - (this.age - this.goneAt) : t };
   }
   // For the report: the values of this flight and how it ended. end is null when the drone was still flying.
@@ -134,6 +134,10 @@ export class Link {
       lost = !!this.end && this.end.why === 'link';
     if (lost) while (v.length > 1 && v[v.length - 1] < 0.02) v.pop(); // the curve stops where the picture did
     return { v, lost, end: this.end };
+  }
+  // the link is gone, or was when the motors stopped
+  get felled() {
+    return this.failsafe || this.fell;
   }
   get failsafe() {
     return this.fs > 0.9;
