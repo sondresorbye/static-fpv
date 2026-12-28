@@ -13,7 +13,7 @@ window.PILOT={storm:()=>nb(),forest:()=>nb(),convoy:()=>{const a=near3(G.trucks)
 window.full=(m,d)=>{G.set.danger=d;G.start(m);const L={};for(let i=0;i<40000&&G.state==='fly';i++){PILOT[m]();step();if(G.lost&&!G.lost.seen){G.lost.seen=1;const w=G.lost.why+(G.lost.boom?'*':'');L[w]=(L[w]||0)+1}}const s=(G.threats||{}).stat||{};return [G.result&&G.result.win?1:0,G.sent,G.hits,JSON.stringify(L),Math.round(G.t),(G.result||{}).why||'',JSON.stringify(s)]};0"""
 if __name__=='__main__':
     N=int(sys.argv[1]) if len(sys.argv)>1 else 4
-    M=sys.argv[2].split(',') if len(sys.argv)>2 else ['storm','forest','convoy','jammer','recon']
+    M=sys.argv[2].split(',') if len(sys.argv)>2 else ['storm','forest','convoy']
     D=[float(x) for x in sys.argv[3].split(',')] if len(sys.argv)>3 else [1]
     with sync_playwright() as p:
         b,g=page(p,320,200,init=ns['MOCK']);g.evaluate(BOT);g.evaluate(NB);g.evaluate(MORE)

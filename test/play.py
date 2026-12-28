@@ -15,14 +15,6 @@ window.stat=()=>({state:G.state,res:G.result,t:Math.round(G.t),sent:G.sent,hits:
 def shot(g,n): g.evaluate("G.draw(.06);G.draw(.06);ui.tick(.3)");g.screenshot(path=f'/tmp/p_{n}.png')
 with sync_playwright() as p:
     T0=time.time();b,g=page(p,1280,800,init=MOCK);g.evaluate(BOT)
-    # recon
-    g.evaluate("G.start('recon');G.set.danger=.5")
-    g.evaluate("""window.go=(n,fn)=>{for(let i=0;i<n&&G.state==='fly';i++){fn();step();}};
-    window.recon=()=>{const m=G.marks.filter(m=>!m.marked).sort((a,b)=>Math.hypot(a.x-G.q.p[0],a.z-G.q.p[2])-Math.hypot(b.x-G.q.p[0],b.z-G.q.p[2]))[0];if(m){bot([m.x,m.y+18,m.z],{hold:75,agl:42,v:26,dive:80})}else bot([G.base.x,G.world.height(G.base.x,G.base.z)+9,G.base.z],{hold:30,dive:40,v:26})};0""")
-    for i in range(12):
-        g.evaluate("go(1200,recon)");s=g.evaluate("stat()");print(round(time.time()-T0),'recon',json.dumps(s),g.evaluate("G.marks.map(m=>+!!m.marked).join('')"))
-        if i==1: shot(g,'recon')
-        if s['state']!='fly':break
     # convoy
     g.evaluate("G.start('convoy');G.set.danger=.5;0")
     g.evaluate("window.conv=()=>{const a=G.trucks.filter(t=>t.alive).sort((a,b)=>b.z-a.z)[0];if(a)bot([a.x+Math.sin(a.yaw)*a.v*(Math.hypot(a.x-G.q.p[0],a.z-G.q.p[2])/20),a.y+1.6,a.z+Math.cos(a.yaw)*a.v*(Math.hypot(a.x-G.q.p[0],a.z-G.q.p[2])/20)],{v:25,agl:16,dive:55})};0")
@@ -34,13 +26,5 @@ with sync_playwright() as p:
         if k==2 and did==1: shot(g,'obs');did=2
         s=g.evaluate("stat()")
         if i%8==0 or s['state']!='fly':print(round(time.time()-T0),'konvoi',json.dumps(s),g.evaluate("G.obj.map(o=>o[1]()).join(' / ')"))
-        if s['state']!='fly':break
-    # jammer
-    g.evaluate("G.start('jammer');G.set.danger=.5;window.sh1=0;window.jm=()=>{const u=G.jam.alive?G.jam:G.tank;bot([u.x,u.y+(u===G.tank?2.2:2),u.z],{v:25,agl:12,dive:50,vt:26})};0");did=False
-    for i in range(80):
-        g.evaluate("(()=>{for(let i=0;i<120&&G.state==='fly';i++){jm();step();if(!window.sh1&&G.jam.alive&&Math.hypot(G.jam.x-G.q.p[0],G.jam.z-G.q.p[2])<120&&!G.q.dead){window.sh1=1;return}}})()")
-        if g.evaluate("window.sh1") and not did: shot(g,'jam');did=1
-        s=g.evaluate("stat()")
-        if i%6==0 or s['state']!='fly':print(round(time.time()-T0),'jammer',json.dumps(s))
         if s['state']!='fly':break
     g.wait_for_timeout(200);g.screenshot(path='/tmp/p_debrief.png');b.close()

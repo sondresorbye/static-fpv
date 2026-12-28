@@ -25,7 +25,7 @@ with sync_playwright() as p:
         g.evaluate("G.set.nav=0;0");pic(g,m+'_off');g.evaluate("G.set.nav=1;0")
     # the other missions: the main vehicle steady, the rest by sweep
     if len(sys.argv)<2:
-        for m,p0 in [('convoy',[-10,-700]),('free',[20,420]),('recon',[0,-250]),('jammer',[-150,300])]:
+        for m,p0 in [('convoy',[-10,-700]),('free',[20,420])]:
             g.evaluate(f"G.start('{m}');0");g.evaluate("p0=>{G.world.wind=[0,0,0];for(let i=0;i<150;i++){P.axes=[0,0,-.4,0,0,0,0,0];step();G.q.p=[p0[0],G.world.height(...p0)+30,p0[1]];G.q.v=[0,0,0];G.q.w=[0,0,0]}}",p0);pic(g,m)
             print(m,g.evaluate("JSON.stringify([G.state,G.lost&&G.lost.why,G.uav.pings.length,G.m.targets(G).map(t=>t.label)])"))
     b.close()

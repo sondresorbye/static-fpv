@@ -91,4 +91,14 @@
       return G.sq >= G.waves && G.all.every((m) => !m.alive || m.gone) ? 'win' : null;
     },
   };
+  // things for the grenade drone to hit, and a pad to go home to
+  MISSIONS.supply = {
+    name: 'Granatbanen', frame: 'bomber', drones: 3, ops: true, base: { x: 62, z: 150, yaw: 0 }, calm: { x: 62, z: 150, r: 95 }, range: 115, hit: 0.5, brief: '.',
+    setup(G) {
+      G.goals = [['mortar', -75, -98], ['crates', -130, -128], ['flatbed', -114, -142], ['flatbed', 196, -100], ['crates', 199, -120], ['mortar', 112, -205], ['flatbed', 30, -118], ['crates', 41, -126]].map(([t, x, z]) => G.units.vehicle(t, x, z, 0.4, { tag: t }));
+      G.obj = [['Mål', () => G.goals.filter((v) => !v.alive).length + ' av 6']];
+    },
+    targets: (G) => G.goals.filter((v) => v.alive).map((v, i) => ({ x: v.x, y: v.y + 3, z: v.z, label: v.tag, main: !i, u: v })),
+    check: (G) => (G.goals.filter((v) => !v.alive).length > 5 ? 'win' : null),
+  };
 })();

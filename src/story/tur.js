@@ -97,6 +97,8 @@ function* fire(S) {
   S.snd.music('off');
   S.q.length = 0;
   S.hush = true;
+  G.msgs.length = 0;
+  G.showMsgs();
   const k0 = +(/tank(\d)/.exec(K.lit) || [0, 1])[1],
     order = [k0, ...[1, 2, 0].filter((i) => i !== k0)],
     gone = (v) => {

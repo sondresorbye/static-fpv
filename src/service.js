@@ -177,7 +177,7 @@ export class Pages {
       E = $('#service'),
       t = r.sec | 0,
       pct = (a, b) => (b ? Math.round((100 * a) / b) + ' %' : 'ingen ennå'),
-      V = { tank: 'Stridsvogner', ifv: 'Panservogner', truck: 'Forsyningsbiler', uaz: 'Terrengbiler', jammer: 'Støysendere', gun: 'Feltkanoner', crates: 'Ammunisjonslagre', nest: 'Maskingeværreir', flatbed: 'Åpne lastebiler', mortar: 'Bombekastere' },
+      V = { tank: 'Stridsvogner', ifv: 'Panservogner', truck: 'Forsyningsbiler', uaz: 'Terrengbiler', jammer: 'Støysendere', gun: 'Feltkanoner', crates: 'Ammunisjonslagre', nest: 'Maskingeværreir', flatbed: 'Åpne lastebiler', lorry: 'Lastebiler med folk', mortar: 'Bombekastere' },
       dl = (a) => `<dl>${a.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`,
       M = this.ui.missions();
     const kinds = Object.entries(r.kinds).map(([k, n]) => [V[k] || k[0].toUpperCase() + k.slice(1), Math.round(n)]);

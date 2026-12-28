@@ -9,6 +9,7 @@ export const LINES = {
   group: ['Midt i gruppa. # nede.', 'Treff bekreftet. # nede.', '# nede på ett treff.', 'Bekreftet. # ute.'],
   room: ['Treff inne i bygget. # nede.', 'Du traff rommet. # nede.', 'Bekreftet inne i bygget. # nede.'],
   truck: ['Bilen er ute.', 'Treff bekreftet. Bilen brenner.', 'Forsyningsbilen er stanset.'],
+  lorry: ['Lastebilen er ute.', 'Treff bekreftet. Lastebilen brenner.'],
   uaz: ['Terrengbilen er ute.', 'Treff bekreftet. Terrengbilen brenner.'],
   tank: ['Stridsvognen er ute.', 'Treff bekreftet. Stridsvognen brenner.'],
   ifv: ['Panservognen er ute.', 'Treff bekreftet. Panservognen brenner.'],

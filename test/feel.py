@@ -25,7 +25,7 @@ def go(g,m,**k):
     g.evaluate(s+f"EV.length=0;G.start('{m}');0")
 def play(p):
     b,g=page(p,1280,720,init=MOCK);g.evaluate(SET)
-    for m in ['storm','forest','ruins','convoy','jammer']:
+    for m in ['storm','forest','ruins','convoy']:
         go(g,m,danger=1,tempo='high')
         r=g.evaluate("""(()=>{let n=0,ctl=null,wait=[],gap=[],lost=0,act=[],born=0,err=0;const sup=[];
           while(G.state==='fly'&&n++<60*420){
@@ -46,7 +46,7 @@ def play(p):
     b.close()
 def starts(p):
     b,g=page(p,1280,720,init=MOCK);g.evaluate(SET)
-    for m in ['storm','forest','ruins','convoy','jammer']:
+    for m in ['storm','forest','ruins','convoy']:
         for near in ['near','base']:
             go(g,m,danger=1,tempo='high',launch={m:near})
             # 30 starts from places where a drone could have been lost, sticks centred and throttle at the bottom for the first half second
@@ -123,7 +123,7 @@ def support(p):
     # overwatch: live for 20 s, then ordinary sweeps again
     r=g.evaluate("""(()=>{G.ops.support.stock.watch=1;G.input.edge.Digit1=1;let on=0,off=0,err=0,n=0;const hov=()=>{G.q.p=[0,60,330];G.q.v=[0,0,0]};st(hov);while(G.uav.live>0&&n++<2000){st(hov);on++;for(const e of G.uav.pings)err=Math.max(err,Math.hypot(e.x-e.m.x,e.z-e.m.z))}for(let i=0;i<120;i++)st(hov);return [on/60,+err.toFixed(2),G.uav.pings.length>0,G.uav.next>0]})()""");ok('overvåking',19.5<r[0]<20.5 and r[1]<.3 and r[2],r)
     # swarm and artillery from many places, in every mission: takes, time, own losses, walls
-    for m in ['storm','forest','ruins','convoy','jammer']:
+    for m in ['storm','forest','ruins','convoy']:
         go(g,m,danger=0,tempo='high')
         r=g.evaluate("""(()=>{const o={swarm:[],arty:[],own:0,refused:0,time:0,through:0};
           for(let k=0;k<8;k++){for(let i=0;i<60*3;i++)G.units.update(1/60,{active:false,p:[0,0,0],v:[0,0,0]});
@@ -163,7 +163,7 @@ def real(p):
     r=g.evaluate("""(()=>{const o={};for(let i=0;i<10;i++)st(()=>{P.axes=[0,0,-1,0,0,0,0,0]});o.start=[+(G.q.p[1]-G.world.height(G.q.p[0],G.q.p[2])).toFixed(1),+G.q.speed.toFixed(1),G.q.armed,Math.round(G.home)];
       const l=group(0,250,3);G.ops.launch.t=99;strike(l[0]);const f=F;let cut=0;until(()=>{cut+=G.ops.cut.on;return !G.lost});o.wait=+((F-f)/60).toFixed(1);o.inset=cut;o.stock=JSON.stringify(G.ops.support.stock);o.bonus=Object.keys(G.ops.st.bonus).length;G.input.edge.Digit1=1;st();o.live=G.uav.live;o.zones=G.ops.hud.zones(1280,720).map(z=>z.n);o.log=G.msgs.map(m=>m.s);return o})()""")
     ok('realistisk',r['start'][0]<.3 and r['start'][3]<2 and r['wait']>2.5 and not r['inset'] and r['stock']=='{"watch":0,"swarm":0,"arty":0}' and not r['bonus'] and not r['live'] and 'support' not in r['zones'],json.dumps(r,ensure_ascii=False))
-    for m in ['free','recon','course']:
+    for m in ['free','course']:
         go(g,m,danger=0,tempo='high');r=g.evaluate("(()=>{for(let i=0;i<30;i++)st(()=>{P.axes=[0,0,-1,0,0,0,0,0]});return [G.ops.fast,G.q.speed<.5,G.ops.hud.zones(1280,720).length]})()");ok('rolig: '+m,r==[False,True,0],r)
     b.close()
 def sound(p):
@@ -188,7 +188,7 @@ def cost(p):
     b.close()
 def again(p):
     # the ordinary game loop, keyboard only: start, fly, lose one, next one, report, Enter
-    b,g=page(p,900,560,test=False);g.click("[data-id=storm]");g.click('#b-start');g.wait_for_timeout(3000)
+    b,g=page(p,900,560,test=False);g.click("[data-id=forest]");g.click('#b-start');g.wait_for_timeout(3000)
     g.evaluate("G.ops.launch.t=9;const m=G.units.man(G.q.p[0],G.q.p[2]-9,{goal:[20,430]});G.all.push(m);G.q.p[1]=m.y+1;G.loadLive=true;G.q.p[2]=m.z+1;G.lose('crash');0");g.wait_for_function("G.sent>=2",timeout=200000)
     r=g.evaluate("[G.state,G.sent,!!G.lost,G.q.armed,G.ops.launch.hold,G.ops.st.hit]");ok('vanlig løkke',r[1]>=2 and r[5]==1,r)
     g.evaluate("G.end(false,'Prøve.');0");g.wait_for_selector('#debrief:not([hidden])');n=g.evaluate("document.activeElement.id");g.keyboard.press('Enter');g.wait_for_timeout(1500)

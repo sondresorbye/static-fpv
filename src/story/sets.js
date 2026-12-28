@@ -395,10 +395,10 @@ export function waterTower(st, x, z, o = {}) {
 // a hundred cubic metres in one go: a white wall that falls apart, then steam where it meets fire
 export function water(st, x, z, yaw) {
   const F = st.fx;
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 190; i++) {
     const a = yaw + rr(-1.5, 1.5) * (R() < 0.75 ? 0.6 : 2),
       v = rr(3, 19);
-    F.emit(x + rr(-2, 2), st.h(x, z) + rr(0.4, 2.6), z + rr(-2, 2), Math.sin(a) * v, rr(2, 11), Math.cos(a) * v, rr(0.3, 0.8), rr(1.2, 3), rr(0.9, 2), [0.72, 0.76, 0.78], [0.55, 0.6, 0.62], 0.62, { g: 11, drag: 0.6, wind: 0.2, fade: 0.02 });
+    F.emit(x + rr(-2, 2), st.h(x, z) + rr(0.4, 2.6), z + rr(-2, 2), Math.sin(a) * v, rr(2, 11), Math.cos(a) * v, rr(0.4, 1), rr(1.8, 4), rr(1, 2.4), [0.95, 1, 1.02], [0.75, 0.8, 0.82], 0.7, { g: 11, drag: 0.6, wind: 0.2, fade: 0.02 });
   }
   let t = 0,
     e = 0;
@@ -409,7 +409,7 @@ export function water(st, x, z, yaw) {
       e = 0.07;
       const a = yaw + rr(-1.2, 1.2),
         r = rr(2, 4 + 5 * Math.min(1, t));
-      F.emit(x + Math.sin(a) * r, st.h(x + Math.sin(a) * r, z + Math.cos(a) * r) + 0.5, z + Math.cos(a) * r, rr(-1, 1), rr(1, 3.4), rr(-1, 1), 1.2, rr(4, 7), rr(3, 6), [0.62, 0.64, 0.66], [0.5, 0.52, 0.54], 0.35, { drag: 0.8, g: -0.3, wind: 0.8 });
+      F.emit(x + Math.sin(a) * r, st.h(x + Math.sin(a) * r, z + Math.cos(a) * r) + 0.5, z + Math.cos(a) * r, rr(-1, 1), rr(1, 3.4), rr(-1, 1), 1.2, rr(4, 7), rr(3, 6), [0.85, 0.87, 0.9], [0.62, 0.64, 0.66], 0.42, { drag: 0.8, g: -0.3, wind: 0.8 });
     }
     return t > 7;
   });

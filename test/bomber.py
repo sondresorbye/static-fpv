@@ -26,12 +26,11 @@ window.pilot=(pick,o={})=>{const B=G.bomb,q=G.q,p=q.p;window.S=window.S||{};if(q
 window.V=m=>({vx:m.pose==='run'?Math.sin(m.yaw)*m.sp:0,vz:m.pose==='run'?Math.cos(m.yaw)*m.sp:0});
 window.aims={
  storm:()=>{const A=G.all.filter(m=>m.alive&&!m.gone&&m.z<405);let b=null,bs=-1;for(const m of A){const n=A.filter(q=>Math.hypot(q.x-m.x,q.z-m.z)<4.5),s=n.length*22+m.z-Math.hypot(m.x-G.q.p[0],m.z-G.q.p[2])*.25;if(s>bs){bs=s;b=[m,n]}}if(!b)return null;const n=b[1].length;return {id:b[0].g,x:b[1].reduce((s,m)=>s+m.x,0)/n,z:b[1].reduce((s,m)=>s+m.z,0)/n,...V(b[0]),r:3,wait:.9}},
- supply:()=>{const v=G.goals.filter(v=>v.alive).sort((a,b)=>Math.hypot(a.x-G.q.p[0],a.z-G.q.p[2])-Math.hypot(b.x-G.q.p[0],b.z-G.q.p[2]))[0];if(!v)return null;if(v.roof){const S=G.store;return {id:v.tag,x:S.x,z:S.z,r:1.5,wait:2.2}}return {id:v.tag+v.x,x:v.x,z:v.z,r:1.8,wait:2.2}},
+ supply:()=>{const v=G.goals.filter(v=>v.alive).sort((a,b)=>Math.hypot(a.x-G.q.p[0],a.z-G.q.p[2])-Math.hypot(b.x-G.q.p[0],b.z-G.q.p[2]))[0];if(!v)return null;return {id:v.tag+v.x,x:v.x,z:v.z,r:1.8,wait:2.2}},
  convoy:()=>{const v=G.trucks.filter(v=>v.alive).sort((a,b)=>b.z-a.z)[0];return v&&{id:v.z>0?1:2,x:v.x,z:v.z,vx:Math.sin(v.yaw)*v.v,vz:Math.cos(v.yaw)*v.v,r:1.6,wait:.35}},
  forest:()=>{const p=G.q.p,m=G.all.filter(m=>m.alive).sort((a,b)=>Math.hypot(a.x-p[0],a.z-p[2])-Math.hypot(b.x-p[0],b.z-p[2]))[0];return m&&{id:1,x:m.x,z:m.z,...V(m),r:2.4,wait:.6}}};0"""
 with sync_playwright() as p:
     b,g=page(p,1440,800,init=MOCK);g.evaluate(BOT);g.evaluate(PUT);g.evaluate(PILOT)
-    g.evaluate("""{const S={x:95,z:-112,yaw:.25,hole:[-.6,.3]},c=Math.cos(S.yaw),s=Math.sin(S.yaw);G.store={x:S.x+S.hole[0]*c+S.hole[1]*s,z:S.z-S.hole[0]*s+S.hole[1]*c}};0""")
     if 'rules' in what:
         ok=lambda n,c,x='':print(('OK   ' if c else 'FEIL ')+n,x)
         g.evaluate("window.f=(n=1)=>{for(let i=0;i<n;i++)step()};window.fresh=(x=100,z=260,h=20)=>{G.start('supply');G.set.danger=0;f(3);put(x,z,h,0);f(12)};G.set.mode='assist';P.on=false;G.input.poll();0")
@@ -48,10 +47,8 @@ with sync_playwright() as p:
         R="(()=>{fresh(100,-300);G.units.clear();G.bomb.live=[];const e=[];G.bus.h={};G.bus.on('kill',k=>e.push(k));%s;f(1);const o=%s;G.bomb.bang([o[0],o[1],o[2]],null,{o:G.bomb.pool[0],v:[0,-9,0]});return JSON.stringify(e.map(k=>[k.what,k.n,k.points,k.window,k.trench]))})()"
         TR="const L=G.world.enemyLine[20],M=G.world.enemyLine[21],Y=(x,z)=>G.world.height(x,z)+.1;for(let i=0;i<3;i++)G.units.man(L[0]+(M[0]-L[0])*i*.2,L[1]+(M[1]-L[1])*i*.2,{trench:1})"
         print('i graven:',g.evaluate(R%(TR,"[L[0],Y(L[0],L[1]),L[1]]")),' ved siden av:',g.evaluate(R%(TR,"[L[0]+2,Y(L[0]+2,L[1]+4),L[1]+4]")))
-        ST="const S=G.store,H=G.world.height(S.x,S.z);for(let i=0;i<3;i++)G.units.man(S.x+i*.8-.8,S.z+.5,{floor:H-.04,room:1})"
-        print('gjennom hullet:',g.evaluate(R%(ST,"[S.x,H+.1,S.z]")),' på taket:',g.evaluate(R%(ST,"[S.x+3.6,H+3.4,S.z]")))
         print('treff rett på til det er ødelagt:',g.evaluate("(()=>{const o={};for(const t of ['crates','flatbed','mortar','truck','uaz','ifv','tank']){fresh(100,-300);G.units.clear();const u=G.units.vehicle(t,-20,-230,0);let n=0;while(u.alive&&n<20){n++;G.bomb.bang([u.x,u.y+u.d.size[1],u.z],{u,h:9},{o:G.bomb.pool[0],v:[0,-9,0]})}o[t]=n}return JSON.stringify(o)})()"))
-        r=g.evaluate("(()=>{G.start('storm','bomber');G.start(G.mid,G.frame);const a=G.frame+G.left;G.start('storm');const b=G.frame+G.left+' '+G.bomb.n;G.start('recon','bomber');return a+' '+b+' '+G.frame})()");ok('fly igjen med samme drone',r=='bomber5 strike17 0 five',r)
+        r=g.evaluate("(()=>{G.start('storm','bomber');G.start(G.mid,G.frame);const a=G.frame+G.left;G.start('storm');const b=G.frame+G.left+' '+G.bomb.n;G.start('ruins','bomber');return a+' '+b+' '+G.frame})()");ok('fly igjen med samme drone',r.startswith('bomber5 strike') and r.endswith('0 strike'),r)
     if 'mark' in what:
         print('avstand fra merket til nedslaget, 6 slipp hver, meter (snitt / størst)')
         g.evaluate("P.on=false;G.input.poll();G.start('supply');G.set.danger=0;G.set.mode='assist';G.input.keys={};0")

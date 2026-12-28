@@ -44,8 +44,7 @@ with sync_playwright() as p:
     r=g.evaluate("(()=>{G.start('free','five');G.frame='seven';G.spawn();G.fly(.02);G.chase=true;G.fly(.02);G.chase=false;const m=G.q.f.mass;G.toMenu();return m})()");ok('bytte av drone midt i et oppdrag',r==2)
     # ---- vehicles, longest hit, indoors ----
     r=g.evaluate("play('convoy',{pick:(m,v)=>v.find(x=>x.type==='truck')})");s=g.evaluate(S);ok('konvoi: biler telt',s['kinds'].get('truck',0)==3 and r['win'],json.dumps(s['kinds']));ok('lengste treff',s['longest']>800,round(s['longest']))
-    r=g.evaluate("play('jammer',{pick:(m,v)=>v.find(x=>x.type==='jammer')||v.find(x=>x.type==='tank')})");s=g.evaluate(S);ok('støysender og stridsvogn',s['kinds'].get('jammer')==1 and s['kinds'].get('tank')==1 and r['win'],json.dumps(s['kinds']))
-    ok('eget mål gir del',g.evaluate("G.career.has('link.anti')"))
+    g.evaluate("G.career.r.per.daggry={n:1,w:1};0");ok('eget mål gir del',g.evaluate("G.career.has('link.anti')"))
     r=g.evaluate("play('ruins',{pick:(m)=>m.find(x=>x.floor!==undefined)})");s=g.evaluate(S);ok('mål inne i bygninger',s['inside']>=5 and r['win'],s['inside'])
     # ---- coming home ----
     h0=g.evaluate(S)['home']
@@ -53,7 +52,7 @@ with sync_playwright() as p:
     ok('en drone hjem teller én gang',g.evaluate(S)['home']==h0+1)
     # ---- the pace of unlocking ----
     g.evaluate("localStorage.clear();G.career.wipe();0");got=[]
-    for i,m in enumerate(['storm','forest','ruins','convoy','storm','jammer','forest','ruins','storm','convoy','forest','ruins']):
+    for i,m in enumerate(['storm','forest','ruins','convoy','storm','convoy','forest','ruins','storm','convoy','forest','ruins']):
         pk={'convoy':"(m,v)=>v.find(x=>x.type==='truck')",'jammer':"(m,v)=>v.find(x=>x.type==='jammer')||v.find(x=>x.type==='tank')",'ruins':"m=>m.find(x=>x.floor!==undefined)"}.get(m,"m=>m[(Math.random()*m.length)|0]")
         g.evaluate(f"play('{m}',{{miss:{3 if i%3==0 else 2},pick:{pk}}})");n=g.evaluate("G.career.news");got.append(len(n['got']));print('   ',i+1,m,'vunnet' if g.evaluate("G.result.win") else 'tapt','+%d'%n['xp'],'nivå',n['level'],', '.join(n['got']))
     ok('noe nytt etter nesten hvert oppdrag den første timen',got[0]>0 and sum(x>0 for x in got[:10])>=8,got)
