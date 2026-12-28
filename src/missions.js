@@ -2,6 +2,9 @@ import { SITES, BASE, WOODS, roadX, woodAt } from './world.js';
 import { RUINS } from './ruins.js';
 import { FRONT } from './frontplan.js';
 import { STORIES } from './campaign.js';
+import { clamp } from './util.js';
+import { Siege } from './siege.js';
+import { TUNE } from './stake.js';
 const near = (R, s, r) => {
   const a = R() * 6.283,
     d = Math.sqrt(R()) * r;
@@ -27,8 +30,7 @@ export function garrison(U, W, R, o = {}) {
 const front = (x) => ({ x, z: 478, yaw: 0 }),
   at = (v, label, main) => ({ x: v.x, y: v.y + 3, z: v.z, label, main, u: v }),
   // the soldiers' marker: the last place the search drone reported, or the area to go to before that
-  known = (G, x, z, r, label) => [G.uav.main || { x, y: G.world.base(x, z) + 3, z, r, label, main: true }],
-  clock = (s) => Math.max(0, (s / 60) | 0) + ':' + String(Math.max(0, (s % 60) | 0)).padStart(2, '0');
+  known = (G, x, z, r, label) => [G.uav.main || { x, y: G.world.base(x, z) + 3, z, r, label, main: true }];
 const FX = 585,
   FW = WOODS[1];
 // a point in the ruined town's own frame, and the middle of a building there
@@ -41,28 +43,31 @@ const inTown = (x, z) => ({
 // start on the road east of the ruined town, facing it
 const TOWN = RUINS.town,
   ruinBase = (d) => ({ x: TOWN.x + d * Math.cos(TOWN.yaw), z: TOWN.z - d * Math.sin(TOWN.yaw), yaw: Math.PI / 2 + TOWN.yaw });
-// the grenade drone needs longer in the forest
-const time = (G) => G.m.limit + (G.frame === 'bomber' ? 80 : 0);
+// where the patrol lies in the forest, and where the squad is pinned outside the ruined town
+const PATROL = { x: 590, z: 292 },
+  STREET = { ...inTown(96, 4), yaw: Math.PI * 1.5 + TOWN.yaw },
+  // the grenade drone has to go home between its groups: there are fewer to take
+  spare = (G) => (G.frame === 'bomber' ? 10 : G.set.tempo === 'real' ? 8 : TUNE.forest.spare);
 export const MISSIONS = {
   ...STORIES,
   front: FRONT,
   forest: {
     name: 'The Forest',
-    sub: 'Fly fast and low between the trees. Up high you get shot down.',
+    sub: 'A patrol is cut off in there. Get to them before the enemy does.',
     bomber: true,
     frame: 'strike',
-    drones: 24,
-    fast: 15, // at high tempo
+    drones: 30,
+    fast: 24, // at high tempo
     quick: true,
     base: { x: FX, z: 462, yaw: 0 },
     ceiling: 18,
     bombers: 6,
-    limit: 360,
+    voice: { by: 'west', who: 'Patrol' },
     range: 55,
     hit: 0.8,
     brief:
-      'The enemy has moved into the forest ahead of you, in six small groups. Find them and take out enough of them before time runs out. The search drone circles behind our line and shows where they were last seen. Stay below the treetops: above 18 meters the air defense can see you. You get a short warning before it opens fire.',
-    map: { view: [190, -130, 790], marks: [{ x: FW.x, z: FW.z, r: 215, label: 'Search the forest' }] },
+      'Seven of ours are cut off in the forest ahead of you, and the enemy comes for them group by group, more each time. Stop them before the patrol is overrun. The search drone shows where they were last seen. Stay below the treetops: above 18 meters the air defense can see you. You get a short warning before it opens fire.',
+    map: { view: [190, -130, 790], marks: [{ x: FW.x, z: FW.z, r: 215, label: 'They are in here' }, { ...PATROL, r: 14, label: 'Our patrol' }] },
     setup(G) {
       const { units: U, world: W, R } = G;
       garrison(U, W, R, { line: 10, village: 0 });
@@ -71,7 +76,7 @@ export const MISSIONS = {
       for (let k = 0, tries = 0; k < 6 && tries < 900; tries++) {
         const x = FW.x + (R() - 0.5) * 400,
           z = FW.z + (R() - 0.5) * 400;
-        if (woodAt(x, z) < 0.8 || Math.hypot(x - FX, z - 462) < 120 || G.gr.some((g) => Math.hypot(g.x - x, g.z - z) < 85)) continue;
+        if (woodAt(x, z) < 0.8 || Math.hypot(x - FX, z - 462) < 120 || Math.hypot(x - PATROL.x, z - PATROL.z) < 85 || G.gr.some((g) => Math.hypot(g.x - x, g.z - z) < 85)) continue;
         const g = { x, z, m: [] };
         for (let i = 0; i < (k < 2 ? 3 : 2); i++) {
           const m = U.man(x + (R() - 0.5) * 5, z + (R() - 0.5) * 5, { roam: 17, g: k, lead: g.m[0] });
@@ -82,41 +87,58 @@ export const MISSIONS = {
         G.gr.push(g);
         k++;
       }
-      G.need = Math.min(G.frame === 'bomber' ? 5 : G.set.tempo === 'real' ? 7 : 11, G.all.length);
-      G.obj = [
-        ['Taken', () => G.all.filter((m) => !m.alive).length + ' of ' + G.need],
-        ['Time left', () => clock(time(G) - G.t)],
-      ];
+      // the last waves walk in from the north
+      for (let k = 6; k < 11; k++) {
+        const x = FW.x + (k - 8) * 52,
+          g = { x, z: FW.z - 150 - (k % 2) * 25, m: [], last: 1, k };
+        g.fresh = () => {
+          for (let i = 0; i < 3; i++) {
+            const m = U.man(g.x + (R() - 0.5) * 6, g.z + (R() - 0.5) * 6, { roam: 17, g: k, lead: g.m[0] });
+            g.m.push(m);
+            G.all.push(m);
+          }
+        };
+        G.gr.push(g);
+      }
+      G.siege = new Siege(G, { ...PATROL, yaw: Math.PI, groups: G.gr });
+      G.need = G.all.length + 15 - spare(G);
+      G.obj = [['Stopped', () => G.all.filter((m) => !m.alive).length + ' of ' + G.need]];
     },
+    tick: (G, dt) => G.siege.update(dt),
+    stake: (G) => G.siege.stake('The patrol'),
+    finish: (G, win) => G.siege.finish(win),
     uav: { x: FX, z: 590, r: 100, h: 150 }, // behind our own line, out of reach of the air defence
-    targets: (G) => known(G, FW.x, FW.z, 215, 'Search the forest'),
-    // the group closest to the pilot, from what the search drone knows
+    targets: (G) => [...known(G, FW.x, FW.z, 215, 'Search the forest'), { ...PATROL, y: G.world.base(PATROL.x, PATROL.z) + 2.5, label: 'Our patrol', own: true }],
+    // those who are closest to the patrol, or else the group closest to the pilot, from what the search drone knows
     focus(G, seen) {
-      const p = G.q.p,
+      const on = G.siege.active,
+        near = seen.filter((e) => on.some((g) => g.m.includes(e.m))),
+        p = near.length ? [PATROL.x, 0, PATROL.z] : G.q.p,
         d = (e) => Math.hypot(e.x - p[0], e.z - p[2]),
-        n = seen.reduce((a, b) => (d(b) < d(a) ? b : a));
-      return { men: seen.filter((e) => e.m.g === n.m.g), label: 'Last seen here', r: 18 };
+        n = (near.length ? near : seen).reduce((a, b) => (d(b) < d(a) ? b : a));
+      return { men: seen.filter((e) => e.m.g === n.m.g), label: near.length ? 'Closest to the patrol' : 'Last seen here', r: 18 };
     },
     check(G) {
-      return G.all.filter((m) => !m.alive).length >= G.need ? 'win' : G.t > time(G) ? 'Time ran out.' : null;
+      if (G.siege.h <= 0) return 'The patrol was overrun.';
+      return G.all.filter((m) => !m.alive).length >= G.need ? 'win' : null;
     },
   },
   ruins: {
     name: 'The Ruins',
     tilt: 15,
-    sub: 'Precision flying, 5". Go in through windows and hallways and find them.',
+    sub: 'A squad is pinned outside the town. Go in through the windows and silence them.',
     frame: 'strike',
     drones: 14,
     quick: true,
     base: ruinBase(165),
-    limit: 420,
+    voice: { by: 'east', who: 'Squad' },
     range: 45,
     hit: 0.4,
     brief:
-      'The enemy is hiding in six buildings in the ruined town straight ahead. Clear at least five of the hiding places before time runs out. The marker shows building and floor, and when you are close a blue marker shows the way in. Walls and floors stop the blast, so you have to get into the right room.',
+      'One of our squads is pinned in the street outside the ruined town. The enemy fires at them from six buildings, from more and more of them. Clear five of the six before the squad is lost. The marker shows building and floor, and when you are close a blue marker shows the way in. Walls and floors stop the blast, so you have to get into the right room.',
     map: {
       view: [-590, 750, 370],
-      marks: ['Block 1', 'Block 2', 'Block 3', 'School', 'Shops', 'Theater'].map((n) => ({ ...hideMark(n), r: 7, label: n })),
+      marks: [...['Block 1', 'Block 2', 'Block 3', 'School', 'Shops', 'Theater'].map((n) => ({ ...hideMark(n), r: 7, label: n })), { x: STREET.x, z: STREET.z, r: 9, label: 'Our squad' }],
     },
     setup(G) {
       const { units: U, world: W, R } = G;
@@ -128,14 +150,17 @@ export const MISSIONS = {
         return { ...h, m };
       });
       for (let i = 0; i < 3; i++) U.man(G.m.base.x + 3 + i * 1.5, G.m.base.z + 4 + i, { own: 1 });
+      G.siege = new Siege(G, { ...STREET, groups: G.hides });
       G.need = 5;
       G.aimed = null;
       G.obj = [
         ['Hiding places cleared', () => G.hides.filter((h) => h.m.every((m) => !m.alive)).length + ' of ' + G.need],
-        ['Time left', () => clock(G.m.limit - G.t)],
       ];
     },
-    tick(G) {
+    stake: (G) => G.siege.stake('The squad', (l) => (l.length > 2 ? `Fire from ${l.length} buildings` : 'Fire from ' + l.map((h) => h.name).join(' and '))),
+    finish: (G, win) => G.siege.finish(win),
+    tick(G, dt) {
+      G.siege.update(dt);
       for (const h of G.hides)
         if (!h.done && h.m.every((m) => !m.alive)) {
           h.done = true;
@@ -150,20 +175,21 @@ export const MISSIONS = {
       for (const h of G.hides) {
         if (h.done) continue;
         // stick to the one you are after unless another is clearly closer
-        const d = Math.hypot(h.x - p[0], h.y - p[1], h.z - p[2]) - (h === G.aimed ? 30 : 0);
+        // and those who fire at the squad come before those who only hide
+        const d = Math.hypot(h.x - p[0], h.y - p[1], h.z - p[2]) - (h === G.aimed ? 30 : 0) + (h.on ? 0 : 400);
         if (d < bd) {
           bd = d;
           b = h;
         }
       }
-      if (b && b === G.aimed) bd += 30;
+      if (b) bd = Math.hypot(b.x - p[0], b.y - p[1], b.z - p[2]);
       G.aimed = b;
       for (const h of G.hides) if (!h.done && h !== b) o.push({ x: h.x, y: h.y + 1, z: h.z, label: '' });
       if (b) {
         const l = b.m.filter((m) => m.alive),
           t = bd < 14 && l[0] ? l[0] : b,
           e = b.door,
-          text = b.name + ', ' + b.label,
+          text = b.name + ', ' + b.label + (b.on ? ', firing' : ''),
           // close by, but still outside: point at the way in instead
           out = bd < 95 && Math.hypot(e.x - p[0], e.y - p[1], e.z - p[2]) > 3 && bd > Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) - 1;
         o.push({ x: t.x, y: t.y + 1.2, z: t.z, label: text, main: !out });
@@ -172,7 +198,8 @@ export const MISSIONS = {
       return o;
     },
     check(G) {
-      return G.hides.filter((h) => h.m.every((m) => !m.alive)).length >= G.need ? 'win' : G.t > G.m.limit ? 'Time ran out.' : null;
+      if (G.siege.h <= 0) return 'The squad was driven out of the street.';
+      return G.hides.filter((h) => h.m.every((m) => !m.alive)).length >= G.need ? 'win' : null;
     },
   },
   course: {
@@ -271,6 +298,7 @@ export const MISSIONS = {
     bombers: 4,
     pad: { x: 62, z: 150 }, // resupply point for the grenade drone
     calm: { x: 62, z: 150, r: 80 },
+    voice: { by: 'hollis' },
     frame: 'seven',
     drones: 5,
     base: front(40),
@@ -283,7 +311,7 @@ export const MISSIONS = {
         .map((t) => at(t, 'Lead truck', true));
     },
     brief:
-      'Four supply trucks and an armored carrier are driving south on the main road. Stop at least three of the trucks before they reach the trench. Heavy vehicles are toughest from the front and weakest from behind and from above. The carrier can fire a missile: break hard when it is close, or get behind something.',
+      'Four supply trucks and an armored carrier are driving south on the main road. Stop at least three of the trucks: if two get through, they have what they need to take our trench. Heavy vehicles are toughest from the front and weakest from behind and from above. The carrier can fire a missile: break hard when it is close, or get behind something.',
     setup(G) {
       const { units: U, world: W } = G,
         path = [];
@@ -291,9 +319,12 @@ export const MISSIONS = {
       G.trucks = [];
       ['ifv', 'truck', 'truck', 'truck', 'truck'].forEach((t, i) => {
         const z = -1020 - i * 19,
-          v = U.vehicle(t, roadX(z), z, 0.1, { path: path.filter((p) => p[1] > z + 6), speed: 4.0 });
+          v = U.vehicle(t, roadX(z), z, 0.1, { path: path.filter((p) => p[1] > z + 6), speed: TUNE.convoy.speed });
         if (t === 'truck') G.trucks.push(v);
+        else G.lead = v;
       });
+      G.stop = 0;
+      G.down = 0;
       garrison(U, W, G.R, { line: 13, village: 7 });
       G.obj = [
         ['Trucks stopped', () => G.trucks.filter((t) => !t.alive).length + ' of 3', () => G.trucks.filter((t) => !t.alive).length >= 3],
@@ -305,6 +336,40 @@ export const MISSIONS = {
           },
         ],
       ];
+    },
+    // A hit stops the whole column: they get off the road and look for the drone. Those who are left drive faster afterwards.
+    tick(G, dt) {
+      const T = TUNE.convoy,
+        n = G.trucks.filter((t) => !t.alive).length;
+      if (n > G.down) {
+        G.down = n;
+        G.stop = T.halt;
+      }
+      G.stop = Math.max(0, G.stop - dt);
+      for (const v of [G.lead, ...G.trucks]) if (v.alive && !v.arrived) v.want = G.stop > 0 ? 0 : (G.down ? T.after : T.speed) * (v.hp < v.d.hp ? 0.65 : 1);
+    },
+    // the trench is lost with the second truck that gets there
+    stake(G) {
+      const a = G.trucks.filter((t) => t.alive).sort((a, b) => b.z - a.z),
+        t = a[1],
+        T = TUNE.convoy;
+      if (!t) return { name: 'The road', hold: 1, near: '', left: null, at: null };
+      const d = t.arrived ? 0 : Math.max(0, -62 - t.z),
+        l = a[0].arrived ? 0 : Math.max(0, -62 - a[0].z);
+      // every truck that is gone gives us room: with two left, both have to get through
+      return { name: 'The road', hold: clamp(d / 1000 + 0.13 * G.down, 0, 1) * (d ? 1 : 0), near: G.stop > 0 ? 'They have stopped' : `First truck, ${Math.round(l / 10) * 10} m`, left: G.stop > 0 ? null : d / (G.down ? T.after : T.speed), at: null };
+    },
+    finish(G, win) {
+      // those who are left turn round, or drive on to the trench
+      const a = G.trucks.filter((t) => t.alive).sort((a, b) => b.z - a.z)[0];
+      G.ops.stake.fin.at = a ? [a.x, a.z] : [G.lead.x, G.lead.z];
+      if (win)
+        for (const v of [G.lead, ...G.trucks])
+          if (v.alive) {
+            v.path = [[v.x + 9, v.z - 3], [v.x + 6, v.z - 16], [roadX(v.z - 40), v.z - 40], [roadX(v.z - 80), v.z - 80]];
+            v.pi = 0;
+            v.want = 7;
+          }
     },
     check(G) {
       if (G.trucks.filter((t) => !t.alive).length >= 3) return 'win';

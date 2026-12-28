@@ -4,6 +4,7 @@ import { Support } from './support.js';
 import { Launch } from './launch.js';
 import { CutIn } from './cutin.js';
 import { OpsHud } from './opshud.js';
+import { Stake } from './stake.js';
 import { play } from './hitsound.js';
 import { clamp } from './util.js';
 // The course of an operation: who was hit and how, what the observer says about it, what comes next, and the numbers for the report.
@@ -34,6 +35,7 @@ export class Ops {
     this.launch = new Launch(G);
     this.support = new Support(G);
     this.cut = new CutIn(G);
+    this.stake = new Stake(G);
     this.hud = new OpsHud(G);
     const b = G.bus;
     b.on('kill', (e) => this.kill(e));
@@ -92,6 +94,7 @@ export class Ops {
     this.cut.stop();
     this.radio.clear();
     this.support.reset();
+    this.stake.reset();
   }
   stop() {
     this.radio.clear();
@@ -304,6 +307,7 @@ export class Ops {
     this.v = this.G.q.dead ? 0 : this.G.q.speed;
     this.radio.update(real);
     this.support.update(dt, real);
+    this.stake.update(dt);
     for (const l of this.log) l.a += real;
   }
   draw(dt) {

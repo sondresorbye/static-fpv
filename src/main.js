@@ -634,19 +634,21 @@ class Game {
     this.bomb.camera();
     this.snd.drone(q, this.link, !q.dead && !this.obsOn);
     if (this.state !== 'fly') return;
-    const r = this.m.check && this.m.check(this),
+    const K = this.ops.stake,
+      r = K.verdict(this.m.check && this.m.check(this)), // it waits until you have seen how it ends
       L = this.lost;
-    this.ops.final = !!r;
+    this.ops.final = !!r || !!K.fin;
     if (r && (!L || L.t > this.ops.last)) {
       this.end(r === 'win', r === 'win' ? '' : r);
       return;
     }
     if (L) {
       L.t += dt;
-      if (L.t > this.ops.next && !(r && this.ops.fast)) {
+      if (L.t > this.ops.next && !(r && this.ops.fast) && !K.fin) {
         if (this.left > 0) {
           this.spawn();
-        } else this.end(false, 'You are out of drones.');
+        } else if (this.m.stake && !this.m.story) K.finish('You are out of drones.');
+        else this.end(false, 'You are out of drones.');
       }
     }
   }
@@ -730,7 +732,7 @@ class Game {
     if (this.nose !== M.nose) this.nose.visible = false;
     this.nose = M.nose;
     this.nose.visible = false;
-    if (this.story && this.story.shoot(c, dt)) {
+    if ((this.story && this.story.shoot(c, dt)) || this.ops.stake.shoot(c)) {
       this.obsOn = true;
       return;
     }

@@ -4,6 +4,7 @@ import { roadX } from './world.js';
 import { LANES, nodeZ, curve, bend } from './frontpos.js';
 import './fronttypes.js';
 import { TYPES } from './units.js';
+import { TUNE } from './stake.js';
 // The battle in "The Front Line": squads on both sides, what they hold, and the line between them. It runs without the player.
 // frontplan.js decides what happens when (requests, phases), this file decides how it goes.
 //
@@ -75,6 +76,7 @@ export class Front {
     this.smokes = [];
     this.f = plan.start.slice();
     this.f0 = plan.start.slice();
+    this.tide = 0; // how hard they press in this part of the battle, on top of the level (stake.js)
     this.adv = [0, 1, 2].map(() => lv.adv);
     this.loss = [0, 0, 0];
     this.gain = [0, 0, 0];
@@ -100,6 +102,18 @@ export class Front {
   }
 
   // ---- the forces ----
+  // how far we are from losing: the trench is lost with the second lane, so the second worst lane counts most
+  safe() {
+    const v = [0, 1, 2]
+      .map((l) => {
+        // men who are close to the position weigh before they have taken anything, and so does the balance: every strike moves that
+        let near = 0;
+        for (const s of this.squads) if (!s.side && s.l === l && s.order === 'attack' && s.alive > 1) near += s.alive * clamp(1 - Math.abs(s.cz - nodeZ(l, this.f[l])) / 95, 0, 1);
+        return clamp((this.f[l] + 1 - Math.max(this.loss[l], Math.min(0.45, near * 0.045)) + this.gain[l] * 0.5 + 0.4 * clamp(this.adv[l], -1.2, 1)) / 2.2, 0, 1);
+      })
+      .sort((a, b) => a - b);
+    return v[1] * 0.68 + v[0] * 0.32;
+  }
   setup() {
     const W = this.W;
     // our six squads: 1 to 3 in front, 4 to 6 behind them
@@ -330,7 +344,7 @@ export class Front {
   }
   hold(dt) {
     for (let l = 0; l < 3; l++) {
-      this.adv[l] += (this.lv.adv - this.adv[l]) * (1 - Math.exp(-dt / 120));
+      this.adv[l] += (this.lv.adv + this.tide - this.adv[l]) * (1 - Math.exp(-dt / 120));
       this.pushT[l] += dt;
       const a = this.strength(l, this.f[l]),
         inside = this.squads.some((s) => !s.side && s.stage === 'assault' && s.l === l && Math.abs(s.cz - nodeZ(l, this.f[l])) < 34);
@@ -935,10 +949,10 @@ export class Front {
         this.give(s, 'hold', d);
       }
       // the trench is lost: the squads there and next door take it back
-      if (f[l] === -1 && s.alive >= 4 && this.pushT[l] > 16) this.give(s, 'attack', 0);
+      if (f[l] === -1 && s.alive >= 4 && this.pushT[l] > TUNE.front.retake) this.give(s, 'attack', 0);
     }
     for (let l = 0; l < 3; l++) {
-      if (f[l] === -1 && this.pushT[l] > 22) {
+      if (f[l] === -1 && this.pushT[l] > TUNE.front.retake + 6) {
         const s = this.squads.find((q) => q.side && q.n && q.l !== l && Math.abs(q.l - l) === 1 && q.order === 'hold' && q.d === 0 && q.alive >= 4 && f[q.l] >= 0);
         if (s && !this.squads.some((q) => q.side && q.l === l && q.order === 'attack')) {
           s.l = l;
@@ -1019,7 +1033,7 @@ export class Front {
   }
   // The player did something that counts in this lane.
   help(l, n) {
-    this.adv[l] = clamp(this.adv[l] + n * (n > 0 ? 1.4 : 1), -0.8, 1);
+    this.adv[l] = clamp(this.adv[l] + n * (n > 0 ? 1.4 * TUNE.front.help : 1), -0.8, 1);
   }
   clean() {
     // count the fallen, and let the oldest go when there are many and nobody is looking

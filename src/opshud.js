@@ -81,6 +81,7 @@ export class OpsHud {
     if (this.stale || this.size !== W + 'x' + H) this.measure(W, H);
     z.push(...this.page);
     if (G.post.u.osdA.value) for (const b of G.osd.box) z.push({ n: 'osd', x: b[0] * H, y: b[2] * H, w: (b[1] - b[0]) * H, h: (b[3] - b[2]) * H });
+    if (O.stake.now) z.push({ n: 'stake', ...O.stake.box(W, H), solid: true });
     if (O.log.length) z.push({ n: 'strike log', x: this.left(H), y: 0.195 * H, w: this.logW(O.log), h: O.log.length * 19 + 4 });
     if (O.fast && !G.m.story) z.push({ n: 'support', ...this.box(W, H), solid: true });
     if (this.obs()) z.push({ n: 'observer', ...O.cut.rect(W, H), solid: true });
@@ -130,6 +131,7 @@ export class OpsHud {
       k,
       O.fast,
       obs,
+      O.stake.key,
       G.bomb.eyeOn,
       M && M.t,
       A && [A.x, A.z, A.ok, G.t],
@@ -151,6 +153,7 @@ export class OpsHud {
     g.clearRect(0, 0, W, H);
     if (M) this.hit(M, W / 2, H / 2);
     this.strikes(O, H);
+    O.stake.draw(this, W, H);
     if (O.fast && !G.m.story) this.state(S, W, H);
     if (obs) {
       const r = O.cut.rect(W, H);

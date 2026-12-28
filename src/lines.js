@@ -445,3 +445,42 @@ add('driver', 'The Front Line. Our armored carrier drives up the road.', [
   ['fr.ca.ask.b', "We're rolling. Somebody up ahead has a rocket with our name on it. Clear the road.", 'loud, engine noise, gallows humor'],
   ['fr.ca.ok', "Road's clear. We're coming up to support.", 'loud, engine noise'],
 ]);
+
+// ==== HOW IT IS GOING ====
+// Said when the state changes, see stake.js: press (worse), brk (about to fall), turn (a strike changed it), ease (safe again), win, lost.
+// The squad in the forest is the west voice, the one in the ruined town the east voice.
+const GO = {
+  press: 'over noise, clipped. It has just got worse',
+  brk: 'shouts over close fire, short of breath, few words. He thinks they may not make it',
+  turn: 'surprised, breathes out, hope in it',
+  ease: 'relief, tired, noise further off',
+  win: 'relief, exhausted, almost laughs',
+  lost: 'running, breaking up, gives the order he did not want to give',
+};
+const how = (by, where, o) => {
+  for (const [k, l] of Object.entries(o)) many(by, `${where} ${{ press: 'It is getting worse.', brk: 'They are about to be overrun.', turn: 'The pilot has just hit those who pressed them hardest.', ease: 'The attack has let up.', win: 'The enemy turns back.', lost: 'They have to give the place up.' }[k]}`, `st.${by}.${k}`, GO[k], l);
+};
+how('west', 'The Forest. A patrol is cut off among the trees.', {
+  press: ["They've found us. We need you here.", "They're closing in. We can hear them talking.", 'More of them now. Hurry up.'],
+  brk: ["They're right on top of us!", "Can't hold this. Now, please!", "We're almost out. Where are you?"],
+  turn: ["They're stopping. That bought us a minute.", "That broke them up. We're still here.", 'Heads are down over there. Keep going.'],
+  ease: ["It's quieter. We're still here.", "They've backed off. We can breathe."],
+  win: ["They're running. We're coming home.", "That's it. They're gone. We're walking out."],
+  lost: ["We're leaving. Everybody out, now!", "It's over here. Get out, get out!"],
+});
+how('east', 'The Ruins. A squad is pinned in the street outside the town.', {
+  press: ["They've got us pinned. Find that window.", "Can't lift our heads out here.", "It's coming from two sides now."],
+  brk: ["We can't stay here! Do something!", "We're losing people. Shut them up!", 'One more minute of this and we are done!'],
+  turn: ["That window's quiet. We can move.", "That's the one. That bought us a minute.", 'Good. Heads up, everybody. Move.'],
+  ease: ["It's let up. We're moving forward.", "Quieter now. Everybody's up."],
+  win: ["They're coming out. The town's ours.", "No more fire from in there. We're going in."],
+  lost: ["We're pulling back. Leave it, go!", "That's it. Back to the road, go!"],
+});
+how('hollis', 'Command, about the trench or the road.', {
+  press: ["They're gaining on us. Every drone counts now.", "We're giving ground. Slow them down."],
+  brk: ["We're about to lose this. Everything you have, now.", "It's close to breaking. Hit them now."],
+  turn: ["They've stopped. That bought us a minute.", "That slowed them down. Use the time."],
+  ease: ["That's better. We're holding.", "The line's steady again."],
+  win: ["They're turning back. We held.", "It's over. They're going home."],
+  lost: ["We've lost it. Everybody back.", 'They are through. Pull everybody back.'],
+});

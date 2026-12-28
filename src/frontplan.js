@@ -6,6 +6,7 @@ import { LANES, nodeZ, place } from './frontpos.js';
 import { Front, NEST, MAXMEN } from './front.js';
 import { Dressing } from './fronttypes.js';
 import { frontMap } from './frontmap.js';
+import { TUNE } from './stake.js';
 import { LINES, spot, LANEVOICE, textOf } from './lines.js';
 // "The Front Line": about ten minutes on a front that lives. front.js runs the battle, this file is the director: it keeps
 // something that matters going on, asks for help on the radio, and lets the answer (or the silence) have consequences.
@@ -158,6 +159,7 @@ export class Director {
     this.req = this.req.filter((r) => !r.over);
     this.next -= dt;
     const A = ACTS[a];
+    F.tide = TUNE.front.tide[A.id];
     if (this.next < 0 && this.req.length < A.max && t < LENGTH - 28) {
       const k = this.choose(A);
       this.next = k ? this.rr(...A.gap) : 2;
@@ -887,7 +889,7 @@ export const FRONT = {
     G.wx = p.weather;
     G.world.weather(p.weather);
     const L = LEVELS[level()],
-      lv = G.set.tempo === 'real' ? L : { ...L, adv: L.adv - 0.14 }; // with the next drone always in the air the pilot gets more done
+      lv = G.set.tempo === 'real' ? L : { ...L, adv: L.adv - 0.14 + TUNE.front.adv }; // with the next drone always in the air the pilot gets more done
     G.front = new Director(G, p, lv);
     G.front.dress = this.dress = this.dress || new Dressing(G.scene, G.world);
     this.dress.show(G.front.F.f);
@@ -953,9 +955,38 @@ export const FRONT = {
   nodes: (G) => frontMap.nodes(D(G).F),
   check(G) {
     const d = D(G);
-    if (d.lostT > 24) return 'The trench is lost in two places. We are pulling out.';
+    if (d.lostT > TUNE.front.lost) return 'The trench is lost in two places. We are pulling out.';
     if (d.F.t >= LENGTH || d.F.f.filter((v) => v > 2).length > 1) return 'win';
     return null;
+  },
+  voice: { by: 'hollis' },
+  // the squads say themselves when something stops or starts, so command only speaks about the whole line
+  stake(G) {
+    const d = D(G),
+      F = d.F,
+      gone = F.f.filter((v) => v < 0).length,
+      l = [0, 1, 2].sort((a, b) => F.f[a] - F.loss[a] - (F.f[b] - F.loss[b]))[0],
+      A = F.squads.filter((s) => !s.side && s.order === 'attack' && s.alive > 1),
+      n = A.length,
+      m = n && Math.min(...A.map((s) => Math.abs(s.cz - nodeZ(s.l, F.f[s.l])))),
+      hold = gone > 1 ? 0.12 * (1 - d.lostT / TUNE.front.lost) : 0.12 + 0.88 * F.safe();
+    return {
+      name: 'The trench',
+      hold,
+      near: gone > 1 ? 'They are in the trench' : n ? `${n > 1 ? n + ' squads' : 'One squad'}, ${Math.max(5, Math.round(m / 10) * 10)} m` : '',
+      left: gone > 1 ? TUNE.front.lost - d.lostT : null,
+      at: [LANES[l].x, nodeZ(l, Math.min(0, F.f[l])) + 4],
+    };
+  },
+  finish(G, win) {
+    const F = D(G).F;
+    for (const s of F.squads) {
+      if (s.kind) continue;
+      if (win) {
+        if (!s.side) F.give(s, 'back', 3);
+      } else if (s.side) F.give(s, 'back', -1), (s.leave = 0);
+      else F.give(s, 'attack', Math.max(-1, F.f[s.l]));
+    }
   },
   close() {
     this.dress?.show(null);
