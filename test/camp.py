@@ -273,7 +273,7 @@ if __name__=='__main__':
             ok('hele Block 9 kan hoppes gjennom','cross' in seen,seen);g.evaluate("till(null,120)");g.wait_for_timeout(200);ok('ferdig',g.evaluate("G.state")=='end',g.evaluate("document.querySelector('#d-why').textContent+' | '+document.querySelector('#d-top').textContent"));g.screenshot(path=OUT+'side_slutt4.png')
             g.click('#d-menu');g.wait_for_timeout(100);w9=g.evaluate(W);ok('kartet er som før etter Block 9',w9==w0,(w0,w9))
             # Blind Them: lost to their camera, back in under two seconds, skipped through, and the map as it was
-            g.evaluate("SK={v:17,none:1};G.start('blind');for(let i=0;i<300;i++)go1();G.story.hunt.k=1;for(let i=0;i<20;i++)go1();0");ok('kameraet deres fant dem',g.evaluate("!!G.story.failed&&Object.keys(G.story.fails).join()")=='found',g.evaluate("Object.keys(G.story.fails).join()"))
+            g.evaluate("fly.blind=()=>{};SK={v:17,none:1};G.start('blind');for(let i=0;i<60;i++)go1();if(G.story.film)G.story.film.end();for(let i=0;i<300;i++)go1();G.story.hunt.k=1;for(let i=0;i<20;i++)go1();0");ok('kameraet deres fant dem',g.evaluate("!!G.story.failed&&Object.keys(G.story.fails).join()")=='found',g.evaluate("Object.keys(G.story.fails).join()"))
             g.evaluate("for(let i=0;i<400;i++)go1();0");r=g.evaluate("(()=>{const h=G.input.hitKey;G.input.hitKey=()=>true;let n=0;while(G.story.failed&&n<300){go1();n++}G.input.hitKey=h;while(G.story.again&&n<300){go1();n++}return [n/60,G.story.beat.id,G.q.dead]})()");ok('tilbake',r[0]<2 and r[1]=='eye' and not r[2],r)
             seen=[]
             for i in range(7):
@@ -295,8 +295,8 @@ if __name__=='__main__':
             for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('blind',('wing','escort','big')),('bro',('banks','marks','ring'))):
                 g.evaluate(f"G.start('{m}');0")
                 for bt in l:
-                    g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();for(let i=0;i<30;i++)go1()}",bt)
-                    g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
+                    g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=()=>{};for(let i=0;i<30;i++)go1()}",bt)
+                    g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);g.evaluate('fly.blind=()=>{};0');t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
                     r=g.evaluate("[G.state,G.story&&G.story.id,G.story&&G.story.beat.id,G.q.dead]");ok(f'  {m}: husket {bt} etter omlasting',r==['fly',m,bt,False],(t,r))
             g.evaluate("G.toMenu()")
             g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk,blind,bro');b.close()

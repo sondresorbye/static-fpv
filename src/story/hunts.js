@@ -433,6 +433,8 @@ export class Escort extends Wing {
     this.gt += dt;
     const at = this.post(dt);
     if (!A.h) {
+      // a new drone clears the air of everything that hunts it. This one never left its plane, so it is still there
+      if (this.up && !this.took && !q.dead && this.g === 'guard' && !(G.flown > 1)) this.up = false;
       if (this.up) {
         if (q.dead || this.took) {
           // It gave itself for your drone. They send up another, and that takes a little while
