@@ -33,8 +33,10 @@ export const NUM = {
   fall: [5, 4, 3], // so many of the squad gone in one part, and it is lost
   hurt: [0.0022, 0.0034, 0.0045], // the danger for each of ours, for each of theirs that is close
   bleed: [55, 42, 34],
-  // close: how fast it closes in on him, calm: s before a pair that nobody leads away closes in on him. walk: how fast a pair searches, follow: how fast it goes after the sound. hear: m. still: m from a torch where Joss stops. late: s until it is light. more: s until a pair that is gone is replaced
-  post: { walk: [1, 1.7, 2], close: [0.7, 1.1, 1.5], follow: [2, 2.5, 2.9], hear: [44, 32, 28], still: [11, 13.5, 17], crawl: [1.6, 1.3, 1.3], flare: [8, 11, 12], late: [92, 56.5, 64], calm: [14, 9, 5.5], more: [12, 9, 7], drones: [5, 3, 3] },
+  // quiet: s before they find him. run, crawl: how fast Joss is, speed: how fast they are. reach: m they shoot at him from. pin: so many hold him down in the open. hurt: how fast each of them wears him down.
+  // crowd: fewer than this, and another one comes out of the fog, with so many s between: more. guns: so many shoot at him at a time, late: from half way. next: s until another one has taken the place of one who was scared off
+  // scare: m a drone has to be from a man. mad: s he then cares about the drone, and learn: the share of it each time. wire: m he has to crawl. shock: s he is flat after a bang close to him
+  post: { quiet: [11, 10, 9], run: [4.6, 4.4, 4.3], crawl: [2, 1.7, 1.6], speed: [4.2, 4.6, 4.7], reach: [20, 24, 24], pin: [2, 2, 2], guns: [2, 2, 2], late: [2, 2, 2], crowd: [4, 7, 7], more: [6, 2.5, 2.5], next: [3.2, 2.8, 2.4], hurt: [0.03, 0.038, 0.042], scare: [10, 8, 7.5], shock: [1, 2.2, 2.2], mad: [4.8, 4.4, 4], learn: [1, 0.75, 0.55, 0.38, 0.2, 0.1], wire: [6, 8, 9], drones: [6, 5, 5] },
   smoke: { inside: [6, 5, 4], line2: [6, 5, 4] }, // so many in the trench and it is lost
   lights: { men: [50, 42, 40], push: [84, 72, 70], gun: [26, 32, 33], lit: [48, 74, 72], drones: [6, 4, 5] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
   // time: until the two in the crater are gone, and late: the share of it Kemp has. hunter: s before the other drone is up, dwell: s in one room before it comes back
@@ -137,7 +139,7 @@ class Squad {
         }
         q.tgt = b;
       }
-      if (q.tgt && q.tgt.alive && !S.cease) {
+      if (q.tgt && q.tgt.alive && !S.cease && !S.ours) {
         m.pose = m.s = m.trench || !(q.id.length % 2) ? 'aim' : 'kneel';
         const n = a.fire(q.tgt, dt, 1, 1.5);
         if (n && q.id === 'myr') m.f = m.fb % 11 ? 0.075 : rr(0.7, 1.5);
@@ -215,7 +217,7 @@ class Squad {
         S.mine = q;
         if (q.id !== 'lo') S.say(q.id === 'eik' ? 'db.tullydown' : 'db.ours.' + CREW[q.id].by, { now: 1, gap: 2 });
       }
-    if (S.cease) return;
+    if (S.cease || S.ours) return;
     if (S.fell >= num(S, NUM.fall)) return void S.fail(S.mine ? 'ours' : 'squad', trench(S));
     let n = 0,
       c = null,
@@ -380,7 +382,8 @@ function field(S) {
   S.lamps = [];
   S.foes = [];
   S.breach = 0;
-  S.cease = false;
+  S.cease = false; // nobody shoots, theirs least of all: threats.js turns it into rounds that miss
+  S.ours = false; // our own hold their fire, and nobody else
   S.dug = true;
   S.noHelp = false;
   S.see = 72;
@@ -444,8 +447,8 @@ export const DAGGRY = {
 
   empty: 'db.empty',
   fails: {
-    joss: { text: 'They found Joss first.', hint: 'They follow the sound. Fly near them, and lead them away.', say: 'db.again.joss' },
-    dawn: { text: 'It got light before Joss was home.', hint: 'He only crawls when nobody is near. Keep them all moving.', say: 'db.again.joss' },
+    joss: { text: 'They caught Joss before he got home.', hint: 'Dive at those who shoot at him. Then they shoot at you.', say: 'db.again.joss' },
+    atwire: { text: 'They got him at the wire.', hint: 'Save a drone for the last meters.', say: 'db.again.joss' },
     trench: { text: 'They took the trench.', hint: 'Hit the trucks before the men jump off.', say: 'db.again' },
     squad: { text: "Too many of Tully's squad fell.", hint: 'Take those who are closest to the trench first.', say: 'db.again' },
     ours: { text: 'Your own drones hit the squad.', hint: 'Keep away from the trench with a live drone.', say: 'db.again.ours' },
@@ -455,6 +458,8 @@ export const DAGGRY = {
     last: { text: 'The last tank broke through.', hint: 'It turns the cage towards you, but not when it is blind in its own smoke.', say: 'db.behind' },
     empty: { text: 'You ran out of drones.', hint: 'Slow down before you dive.', say: 'db.empty' },
   },
+  // the bar on the screen: how long he can stand it, while they are after him
+  stake: (S) => (S.hunt && !S.homeward && S.beat.id === 'lytteposten' ? { name: 'Joss', hold: 1 - S.peril, near: S.pinned ? 'Pinned down' : 'Running', left: null } : null),
   was: { stille: 'lettingen' }, // parts that are no checkpoint any more, in saved games
   start: () => ({ line: 1, lost: {}, krater: 0 }),
   build(S, id) {
@@ -615,34 +620,6 @@ export function cage(S, v) {
     return false;
   };
 }
-// Joss tells you what he sees, as long as he can
-export function* whisper(S, L) {
-  const G = S.G;
-  yield S.said;
-  yield 2.2;
-  let last = '';
-  while (L.alive && alive(S).length) {
-    const p = S.pairs.filter((p) => p.some((a) => a.alive)).sort((a, b) => dist(a[0].m, L) - dist(b[0].m, L))[0];
-    if (!p) return;
-    const m = p.find((a) => a.alive).m,
-      d = dist(m, L),
-      a = Math.atan2(m.x - L.x, -(m.z - L.z)),
-      w = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'][Math.round(((a + 6.283) % 6.283) / 0.7854) % 8],
-      n = [10, 15, 20, 30, 40].reduce((b, m) => (Math.abs(m - d) < Math.abs(b - d) ? m : b), 5),
-      s = d < 7 ? 'db.boots' : ['db.far.m' + n, 'db.way.' + w, p.every((a) => a.alive) ? 'db.two' : 'db.one'];
-    if (String(s) !== last) S.say(s, { old: 1.4 });
-    last = String(s);
-    const k = S.pairs.flat().filter((a) => !a.alive).length;
-    yield [() => S.pairs.flat().filter((a) => !a.alive).length > k, 5.2];
-    yield 0.8;
-    if (S.pairs.flat().filter((a) => !a.alive).length > k && alive(S).length && L.alive) {
-      S.say(G.lost && dist(L, G.lost.p) < 14 ? 'db.close' : 'db.that', { old: 2 });
-      yield 1.2;
-    }
-  }
-}
-// a scout who has understood: he fires at the drone, or goes on towards the man in the hole
-// Joss gets up and runs, and those in the trench call him in
 // a vehicle's gun against our line: earth, a wall of dust, men who duck
 export function* cannon(S, v) {
   const tank = v.type === 'tank';

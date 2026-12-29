@@ -20,7 +20,7 @@ const through = (S, k) => () => ({
 export const GREY = {
   // three torches, and one man on the ground between them and us
   lytteposten: (S) => {
-    if (!S.pairs) return false;
+    if (!S.foes.length) return false;
     const L = S.sq.q.lo.a.m,
       side = [30, -30, 30];
     return {
@@ -29,10 +29,10 @@ export const GREY = {
       look: 'heat',
       see: through(S, 0.22),
       keys: [
-        [0, up(S, 34, 446, 30), up(S, -10, 387, 0), 0.52],
-        [6, up(S, 24, 440, 26), up(S, -11, 387, 0), 0.5],
+        [0, up(S, 34, 452, 34), up(S, -9, 384, 0), 0.52],
+        [6, up(S, 24, 446, 30), up(S, -9, 382, 0), 0.5],
       ],
-      spots: [{ u: L, r: 2.2, t: 0.7, col: 'own', text: 'Joss', to: [-46, -30] }, ...S.pairs.map((p, i) => ({ u: p[0].m, r: 2.4, t: 1.8 + i * 0.35, col: 'goal', ink: 'foe', text: i ? '' : 'They are looking for him', to: [side[i], -34] }))],
+      spots: [{ u: L, r: 2.2, t: 0.7, col: 'own', text: 'Joss', to: [-46, -30] }, ...S.foes.filter((a) => a.torch).map((a, i) => ({ u: a.m, r: 2.4, t: 1.8 + i * 0.35, col: 'goal', ink: 'foe', text: i ? '' : 'They are looking for him', to: [side[i], -34] }))],
     };
   },
   // lights in the fog from high up, and not a word about what they are

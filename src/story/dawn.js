@@ -116,6 +116,7 @@ export const LIGHTS = {
     S.fell = 0;
     S.wasted = 0;
     G.left = num(S, Q.drones);
+    S.wait = false;
     // in from the east, low, over the slope: nobody has flown here before
     S.launch = () => ({ x: 158, z: 369, yaw: 1.2, v: 15, h: 4 });
     relay(S, 60, num(S, Q.drones));
