@@ -15,6 +15,8 @@ const TAU = Math.PI * 2,
   SMOKE = [0.022, 0.02, 0.018],
   SMOKE2 = [0.088, 0.082, 0.074],
   SMOKE3 = [0.042, 0.04, 0.038],
+  HAZE = [0.05, 0.047, 0.043],
+  HAZE2 = [0.13, 0.124, 0.115],
   SPARK = [16, 9, 3],
   SPARK2 = [5, 1.2, 0.15],
   OIL = [0.014, 0.011, 0.009],
@@ -134,15 +136,16 @@ function atlas() {
     put(BILLOW + c, 9, 0.75); // and round as a whole
   }
   each((k, x, y) => {
-    const X = x + 0.7 * (fbm(x * 1.7 + 3, y * 1.7 + 8) - 0.47),
-      Y = y + 0.7 * (fbm(x * 1.7 + 31, y * 1.7 + 18) - 0.47),
-      n = fbm(X * 2.6 + 20, Y * 5 + 20, 5),
+    // clumps with grain in them. Bent only a little, or it looks like cloth
+    const X = x + 0.22 * (fbm(x * 4 + 3, y * 4 + 8) - 0.47),
+      Y = y + 0.22 * (fbm(x * 4 + 31, y * 4 + 18) - 0.47),
+      n = 0.62 * fbm(X * 3.1 + 20, Y * 3.6 + 20, 5) + 0.38 * fbm(X * 11 + 50, Y * 12 + 7, 4),
       r = Math.hypot(x, y);
-    h[k] = A[k] = smooth(0.24, 0.72, n) * smooth(0.97, 0.15, r);
+    h[k] = A[k] = smooth(0.27, 0.68, n) * smooth(0.97, 0.15, r);
     B[k] = 0.5 + 0.5 * n;
   });
   blur(h, h, 2);
-  put(WISP, 5);
+  put(WISP, 3, 0.35);
   // from here on nothing is lit from one side
   const T5 = [[0.02, 0.34, 0.95], [-0.42, 0.24, 0.5], [0.45, 0.24, 0.42], [0.24, 0.24, 0.72], [-0.22, 0.24, 0.66]];
   each((k, x, y) => {
@@ -224,6 +227,7 @@ export class FX {
   constructor(scene, q, world) {
     this.world = world;
     const n = (this.n = q.particles);
+    this.few = n < 1500 ? 0.6 : 1; // Low is a way out for a slow machine: fewer in a blast and from a burning wreck
     this.P = [];
     this.free = [];
     for (let i = n - 1; i >= 0; i--) {
@@ -415,7 +419,7 @@ void main(){
     this.live.push(i);
   }
   blast(x, y, z, k = 1, o = {}) {
-    const K = k * (this.n < 1500 ? 0.6 : 1), // how many of each. Low is a way out for a slow machine
+    const K = k * this.few, // how many of each
       up = y - this.world.height(x, z) > 6, // high in the air there is no earth to throw
       hot = o.metal,
       ring = (v) => ((i) => [Math.cos(i) * v, Math.sin(i) * v])(R() * TAU);
@@ -427,12 +431,13 @@ void main(){
       const e = R() * 1.45,
         v = rr(3, 13) * k,
         [a, b] = ring(Math.cos(e) * v),
-        s = hot ? rr(1.9, 3.3) : rr(1.2, 2.1);
-      this.emit(x, y + 0.5, z, a, Math.sin(e) * v, b, 0.5 * k, s * k, hot ? rr(1.1, 2.4) : rr(0.7, 1.5), FIRE, SOOT, 0.95, {
+        s = hot ? rr(1.9, 3.3) : rr(1.2, 2.1),
+        life = up ? rr(0.9, 1.6) : hot ? rr(1.1, 2.4) : rr(0.7, 1.5);
+      this.emit(x, y + 0.5, z, a, Math.sin(e) * v, b, 0.5 * k, s * k, life, FIRE, up ? HAZE : SOOT, up ? 0.8 : 0.95, {
         add: 0.92,
         drag: 4.2,
         fade: 0,
-        cool: hot ? rr(0.1, 0.27) : rr(0.08, 0.17),
+        cool: up ? rr(0.34, 0.5) / life : hot ? rr(0.1, 0.27) : rr(0.08, 0.17), // in the air there is no earth to choke the fire
         ease: 5,
         g: hot ? -1.6 : -0.6,
       });
@@ -465,12 +470,12 @@ void main(){
       }
       for (let i = 0; i < 6 * K; i++) {
         const [a, b] = ring(rr(3, 11) * k);
-        this.emit(x, y + 0.5, z, a, rr(0.3, 1.4), b, 1 * k, rr(3, 5) * k, rr(3.2, 6), DUST, DUST2, 0.5, { shape: WISP, drag: 2.4, wind: 0.8, fade: 0.08, ease: 3, tear: 0.35 });
+        this.emit(x, y + 0.5, z, a, rr(0.3, 1.4), b, 1 * k, rr(3, 5) * k, hot ? rr(1.6, 3.4) : rr(3.2, 6), DUST, DUST2, hot ? 0.36 : 0.5, { shape: WISP, drag: 2.4, wind: 0.8, fade: 0.08, ease: 3, tear: 0.35 });
       }
     }
     for (let i = 0; i < 19 * K; i++) {
       const [a, b] = ring(rr(0.6, up ? 7 : 5.5) * k);
-      this.emit(x, y + 0.6, z, a, (up ? rr(-5, 6) : rr(1.5, 9.5)) * k, b, 0.7 * k, rr(3.2, 6.4) * k, rr(2.6, 6), SMOKE, hot ? SMOKE3 : SMOKE2, rr(0.75, 0.97), { drag: 1.7, wind: 0.8, g: -0.5, ease: 2.2, fade: 0.06 });
+      this.emit(x, y + 0.6, z, a, (up ? rr(-5, 6) : rr(1.5, 9.5)) * k, b, 0.7 * k, rr(3.2, 6.4) * k, hot ? rr(2.3, 5.2) : rr(2.6, 6), up ? HAZE : SMOKE, up ? HAZE2 : hot ? SMOKE3 : SMOKE2, up ? rr(0.4, 0.68) : rr(0.75, 0.97), { drag: 1.7, wind: 0.8, g: -0.5, ease: 2.2, fade: up ? 0.12 : 0.06 });
     }
     // splinters: they glow, and are gone at once
     for (let i = 0; i < 15 * K; i++) {
@@ -550,7 +555,7 @@ void main(){
     this.u.ht.value = w.htex;
     for (const f of this.fires) {
       f.t += dt;
-      f.acc = (f.acc || 0) + dt * f.rate;
+      f.acc = (f.acc || 0) + dt * f.rate * (f.far ? 1 : this.few);
       if (f.t > f.life) f.dead = true;
       while (f.acc > 1) {
         f.acc--;
