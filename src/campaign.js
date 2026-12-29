@@ -722,7 +722,7 @@ ${old ? '<div class="foot"><button id="c-open">Unlock all</button></div>' : ''}<
   paused() {
     const S = this.G.story;
     const m = this.G.m;
-    $('#p-cp').hidden = !S && !(m.checkpoint && m.checkpoint());
+    $('#p-cp').hidden = !S && !(m && m.checkpoint && m.checkpoint());
     $('#p-skip').hidden = !(S && S.tries >= 2);
   }
   report() {

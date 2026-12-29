@@ -905,6 +905,7 @@ class Game {
         if (this.link.jam > 6) W.push(['JAMMING', 1]);
         else if (this.link.c < 0.45) W.push(['WEAK SIGNAL', 1]);
         this.threats.warn(W);
+        if (this.story && this.story.warn) this.story.warn(W);
       }
       const mm = this.t | 0;
       this.cam.updateMatrixWorld();

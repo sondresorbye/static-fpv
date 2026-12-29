@@ -1591,14 +1591,16 @@ export const GESTURE = {
     set(P, GP, -0.02, -0.2, 0.26);
     set(P, GR, 6, -74, 0);
   },
-  // on a motorcycle: hands on the bars, knees against the tank. m.tuck 0 upright to 1 flat over the tank, m.back 1 looks over his shoulder
+  // on a motorcycle: hands on the bars, knees against the tank. m.tuck 0 upright to 1 flat over the tank, m.back 1 looks over his shoulder,
+  // m.side -1 to 1: how far it leans to the left or right. The bike goes under him, and he stays more upright than it does
   ride(P, A) {
     base(P);
     const k = A.tuck || 0,
-      b = A.back || 0;
-    set(P, PX, 0, 0.84 + 0.06 * k, -0.24 - 0.05 * k);
-    set(P, PR, 12 + 16 * k, 0, 0);
-    set(P, SP, 24 + 20 * k, -24 * b, 0);
+      b = A.back || 0,
+      s = A.side || 0;
+    set(P, PX, -0.07 * s, 0.84 + 0.06 * k, -0.24 - 0.05 * k);
+    set(P, PR, 12 + 16 * k, 0, 5 * s);
+    set(P, SP, 24 + 20 * k, -24 * b, 9 * s);
     set(P, HD, 4 - 6 * k, -105 * b, 0);
     set(P, F[0], 0.2, 0.33, 0.02, 4, 6, 0);
     set(P, F[1], -0.2, 0.33, 0.02, 4, -6, 0);
@@ -1951,6 +1953,7 @@ export class Soldiers {
     }
     A.tuck = m.tuck;
     A.back = m.back;
+    A.side = m.side;
     if (m.burst !== A.burst) {
       A.burst = m.burst;
       A.kick = 1;
