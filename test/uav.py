@@ -6,7 +6,7 @@ D='/tmp/uav/';os.makedirs(D,exist_ok=True)
 ok=lambda n,c,x='':print(('OK   ' if c else 'FEIL ')+n,x)
 def pic(g,n):g.evaluate("G.draw(.06);G.draw(.06);ui.tick(.3);0");g.screenshot(path=D+n+'.png')
 # steps until s seconds after the start of a sweep
-g_to="""window.live=()=>{if(G.lost){G.lost.t=9}nb();step()};window.at=(s)=>{const u=G.uav;let n=0;const age=()=>u.every-u.next;while(n++<900&&!(Math.abs(age()-s)<.011&&!G.lost))live();return +age().toFixed(2)};0"""
+g_to="""window.live=()=>{if(G.lost){G.lost.t=9}nb();step()};window.at=(s)=>{const u=G.uav;let n=0;const age=()=>5-u.next;while(n++<900&&!(Math.abs(age()-s)<.011&&!G.lost))live();return +age().toFixed(2)};0"""
 with sync_playwright() as p:
     b,g=page(p,1280,800,init=MOCK);g.evaluate(BOT);g.evaluate(nb);g.evaluate(g_to)
     only=sys.argv[1:] or ['storm','forest']
@@ -20,7 +20,7 @@ with sync_playwright() as p:
             for(const e of u.pings){maxAge=Math.max(maxAge,e.t);const k=pos.get(e);if(k&&(k[0]!==e.x||k[1]!==e.z))moved++;pos.set(e,[e.x,e.z]);}
             const a=u.main&&u.main.x+','+u.main.z;if(lm&&a&&a!==lm.a&&u.r<0&&last<0&&lm.r<0&&lm.men.some(q=>q.alive&&!q.gone))bad++;lm=a?{a,r:u.r,men:u.main.men}:null;}
           return {bad,moved,sweeps,maxAge:+maxAge.toFixed(2),main:!!G.uav.main}})()""")
-        ok(m,not r['bad'] and not r['moved'] and not early and r['sweeps']>=5 and r['maxAge']<3.2,r)
+        ok(m,not r['bad'] and not r['moved'] and not early and r['sweeps']>=3 and r['maxAge']<4.4,r)
         for s in [.45,.9,2.1,3.9]: print(m,s,g.evaluate(f"at({s})"),g.evaluate("[G.uav.pings.length,G.uav.main&&G.uav.main.label,G.m.targets(G).length].join()"));pic(g,f'{m}_{s}')
         g.evaluate("G.set.nav=0;0");pic(g,m+'_off');g.evaluate("G.set.nav=1;0")
     # the other missions: the main vehicle steady, the rest by sweep

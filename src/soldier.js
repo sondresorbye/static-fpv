@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { C } from './brand.js';
 import { clamp, lerp, smooth, rng, noise, sharedNoise } from './util.js';
 // Soldiers. One lofted figure with 24 bones, drawn as three instanced meshes (levels of detail) for both sides.
 // The pose of each man is solved here (two bone IK for legs and arms, both hands follow the rifle) and written to a
@@ -69,7 +70,7 @@ const PAL = [
   ['#756a4c', '#5f6d50'],
   ['#574e37', '#46503f'],
   ['#b98d6f', '#b98d6f'],
-  ['#b23a2a', '#3468bd'],
+  ['#b23a2a', C.cloth],
   ['#2a2a27', '#2a2a27'],
   ['#3c3428', '#312d26'],
   ['#6f6549', '#5a684d'],

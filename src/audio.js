@@ -151,26 +151,48 @@ export class Sound {
     this.burst(0, 1, 4200, 0.35, 1.3);
     this.burst(0, 1, 900, 0.5, 1);
   }
-  // the search drone's sweep: a soft, short double drop, well below the motors
-  sweep() {
+  // The search drone's pulse: a soft double tick, and under it a breath of noise that rises for as long as the ring runs (sec).
+  sweep(sec = 1.9) {
     if (!this.on) return;
-    const X = this.x;
-    for (const [d, f, v] of [
-      [0, 1320, 0.045],
-      [0.09, 990, 0.026],
-    ]) {
-      const o = X.createOscillator(),
-        g = X.createGain(),
-        t = X.currentTime + d;
-      o.frequency.setValueAtTime(f, t);
-      o.frequency.exponentialRampToValueAtTime(f * 0.8, t + 0.12);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(v, t + 0.008);
-      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.16);
-      o.connect(g).connect(this.m);
-      o.start(t);
-      o.stop(t + 0.18);
-    }
+    const X = this.x,
+      t = X.currentTime;
+    this.tick(1320, 0.05, 0, 0.16);
+    this.tick(990, 0.03, 0.09, 0.16);
+    const s = X.createBufferSource(),
+      b = X.createBiquadFilter(),
+      g = X.createGain();
+    s.buffer = this.nb;
+    b.type = 'bandpass';
+    b.Q.value = 5;
+    b.frequency.setValueAtTime(420, t);
+    b.frequency.exponentialRampToValueAtTime(2300, t + sec);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.075, t + 0.12);
+    g.gain.linearRampToValueAtTime(0.04, t + sec * 0.6);
+    g.gain.linearRampToValueAtTime(0, t + sec);
+    s.connect(b).connect(g).connect(this.m);
+    s.start(t, Math.random());
+    s.stop(t + sec + 0.05);
+  }
+  // it has found somebody
+  lock() {
+    this.tick(2050, 0.042, 0, 0.045);
+    this.tick(2050, 0.03, 0.065, 0.045);
+  }
+  tick(f, v, d, len) {
+    if (!this.on) return;
+    const X = this.x,
+      o = X.createOscillator(),
+      g = X.createGain(),
+      t = X.currentTime + d;
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * 0.8, t + len);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + len);
+    o.connect(g).connect(this.m);
+    o.start(t);
+    o.stop(t + len + 0.02);
   }
   beep(f = 900, d = 0.09, v = 0.12, n = 1) {
     if (!this.on) return;

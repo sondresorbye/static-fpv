@@ -459,6 +459,7 @@ export class Threats {
         }
       }
     }
+    if (down) for (const g of guns) this.G.uav.shot(g.who);
     if (down && guns[0]) this.mark('fire', guns[0].who, 0.55);
   }
   done(g, W, x, y, z) {
@@ -506,6 +507,7 @@ export class Threats {
     this.bullet(x, y, z, aim, W.v, W.r, s, (s.i = (s.i || 0) + 1) % 2 === 1 || s.aim); // an aimed stream is all tracers, so it can be read
     this.fx.flash(x, y, z, W.r * 22);
     this.G.units.shots.push([x, y, z]);
+    this.G.uav.shot(s.who);
   }
   // A single round on its way. show: a tracer, otherwise it is only heard and felt.
   bullet(x, y, z, aim, v, r, s, show = true, hot = false) {
