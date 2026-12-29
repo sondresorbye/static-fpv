@@ -21,7 +21,7 @@ import { C, FONT } from './brand.js';
 import { store } from './input.js';
 import { pool } from './lines.js';
 import { SOUNDS, play } from './hitsound.js';
-const EDGE = 'rgba(10,9,14,.85)',
+const EDGE = 'rgba(10,10,10,.85)',
   SLACK = 0.35, // m outside the opening that still counts: the walls decide what is possible, and doubt is to his advantage
   HALF = 150,
   DEEP = 120,

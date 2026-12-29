@@ -126,7 +126,7 @@ class Zone {
     // the mast: a triangle with a line over it, the same however the map is turned
     g.lineJoin = 'round';
     for (const [w, s] of [
-      [7, 'rgba(10,9,14,.85)'],
+      [7, 'rgba(10,10,10,.85)'],
       [3, C.jam],
     ]) {
       g.beginPath();
@@ -318,7 +318,7 @@ export function jamBrief(g, W, l, X, Z, k) {
     g.textAlign = 'center';
     g.lineJoin = 'round';
     g.lineWidth = 5;
-    g.strokeStyle = 'rgba(10,9,14,.85)';
+    g.strokeStyle = 'rgba(10,10,10,.85)';
     const w = g.measureText(j.label).width / 2 + 8,
       wide = r > w, // inside a zone that has room for it, else beside it: the middle belongs to the target
       tx = wide ? x : x + r + 2 * w > g.canvas.width ? x - r - w : x + r + w,

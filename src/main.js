@@ -91,6 +91,7 @@ const horizon = (cam, diag) => {
     l = Math.hypot(e[1], e[5]) || 1;
   return { off: Math.asin(clamp(f, -1, 1)) / diag, roll: Math.atan2(e[1], e[5]), l };
 };
+const MONO = 1; // the picture behind the menus: 1 black and white, 2 nearly, with a little warm light left
 // Behind the menus: the farm from Last Light a little before sunset. Where the camera is and what it looks at, heights over the ground.
 const DUSK = { top: [0.05, 0.1, 0.25], hor: [0.8, 0.4, 0.18], air: [0.42, 0.26, 0.17], sun: [1, 0.56, 0.27], sky: [0.66, 0.76, 1], i: 5.6, h: .85, fog: 0.00095, cov: 0, cum: 0.3, wisp: 1, cl: [0.3, 0.24], az: 3.35, el: 0.1, wind: 1.6, turb: 0.2, exp: 0.85, sat: 1.12 },
   LOOK = [
@@ -854,7 +855,7 @@ class Game {
   }
   draw(dt) {
     this.jams.look(dt);
-    if (this.pages.on) return this.pages.draw(dt);
+    if (this.pages.on) return void (this.post.u.mono.value = 0) || this.pages.draw(dt); // the workshop in colour: it shows the paint
     const p = this.post,
       u = p.u,
       q = this.q,
@@ -874,6 +875,7 @@ class Game {
       u.air.value.set(0, 0, 0, 0);
       u.card.value = 0;
       u.mode.value = 0;
+      u.mono.value = MONO;
       u.an.value = 0.5;
       u.q.value = 1;
       u.osdA.value = 0;
@@ -883,6 +885,7 @@ class Game {
       return;
     }
     if (u.burst) u.burst.value = 1;
+    u.mono.value = 0;
     let mode = set.video,
       sig = this.link.v * (1 - 0.5 * this.threats.vid), // a damaged transmitter
       osdOn = 1,

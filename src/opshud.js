@@ -4,7 +4,7 @@ import { C, FONT } from './brand.js';
 const RED = C.foe,
   SANS = FONT.body,
   MONO = FONT.osd,
-  VEIL = 'rgba(22,20,29,.85)',
+  VEIL = 'rgba(20,20,20,.85)',
   // what is laid over the picture in the page itself
   PAGE = ['#h-top', '#map', '#h-pick', '#h-hint', '#h-place', '#h-obs', '#h-cp'];
 export class OpsHud {
@@ -31,7 +31,7 @@ export class OpsHud {
     g.lineJoin = 'round';
     g.lineWidth = lw;
     g.globalAlpha = al;
-    g.strokeStyle = 'rgba(10,9,14,.85)';
+    g.strokeStyle = 'rgba(10,10,10,.85)';
     g.strokeText(s, x, y);
     g.fillStyle = col;
     g.fillText(s, x, y);
@@ -234,7 +234,7 @@ export class OpsHud {
         p = S.progress(q),
         on = q.id === 'watch' ? G.uav.live > 0 : q.id === 'swarm' ? S.drones.length > 0 : !!S.salvo,
         flash = S.fresh && S.fresh.id === q.id && S.fresh.t < 1.2 && ((S.fresh.t * 5) | 0) % 2 === 0,
-        col = on ? C.sky : n ? C.snow : C.dim;
+        col = on ? C.osd : n ? C.snow : C.dim;
       // the key: light when it can be pressed
       g.fillStyle = n ? C.snow : C.panel;
       g.fillRect(x, y - 14, 18, 18);
@@ -260,7 +260,7 @@ export class OpsHud {
       else
         for (let j = 0; j < p.need; j++) {
           // one tick for every hit it takes
-          g.fillStyle = j < p.have ? C.snow : '#6a6286';
+          g.fillStyle = j < p.have ? C.snow : '#6a6a6a';
           g.fillRect(end - 5 - (p.need - j - 1) * 8, y - 10, 5, 11);
         }
       y += 24;
