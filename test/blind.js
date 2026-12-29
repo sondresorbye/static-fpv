@@ -6,7 +6,17 @@
     dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   let I = [0, 0, 0],
     hist = [],
-    n = [0, 0, 0];
+    n = [0, 0, 0],
+    off = [0, 0], // he aims this much wrong each time he goes at it, less for every try with the same drone (PI.miss, m)
+    was = -1,
+    tries = 0,
+    past = 0,
+    dash = [0, 0, 0];
+  const wrong = () => {
+    const m = (PI.miss || 0) * Math.max(0.55, 1 - 0.15 * tries) * (0.6 + 0.8 * Math.random());
+    const a = Math.random() * 6.283;
+    off = [Math.cos(a) * m, Math.sin(a) * m]; // to the side and up, seen from him
+  };
   // flies a wanted velocity by leaning the drone and using the throttle
   window.air = (w, look) => {
     const q = G.q,
@@ -39,7 +49,9 @@
     let t = PI.late;
     for (let i = 0; i < 4; i++) t = PI.late + Math.hypot(p[0] + w[0] * t - q[0], p[1] + w[1] * t - q[1], p[2] + w[2] * t - q[2]) / v;
     t = Math.min(t, 5);
-    return [0, 1, 2].map((i) => p[i] + w[i] * t + n[i]);
+    const h = Math.hypot(p[0] - q[0], p[2] - q[2]) || 1,
+      o = [(-(p[2] - q[2]) / h) * off[0], off[1], ((p[0] - q[0]) / h) * off[0]];
+    return [0, 1, 2].map((i) => p[i] + w[i] * t + n[i] + o[i]);
   };
   // the keyboard in assist: he turns the nose to where he is going, holds the arrow, and holds W or S for height. A key is down or up
   let hand = 0;
@@ -85,6 +97,12 @@
       q = G.q.p;
     if (G.q.dead || G.ops.launch.hold || !a || !a.alive) return PI.keys ? (G.input.keys = {}) : air([0, 0, 0], [q[0], 0, q[2] - 50]);
     if (sent !== G.sent + S.beat.id) (sent = G.sent + S.beat.id), (st = 0), (hist = []), (I = [0, 0, 0]);
+    if (sent !== was) (was = sent), (tries = 0), (past = 0), wrong();
+    // he comes past it: the closest is over. He shoots on, turns when he has it under control, and aims a little better next time
+    const near = H.d < 9 && H.closing < 0;
+    if (PI.miss && near && !past) (past = PI.over || 2.2), tries++, wrong(), (dash = G.q.v.slice());
+    if (past > 0 && (past -= 1 / 60) > 0.05 && !PI.keys) return air([dash[0] * 0.8, 2, dash[2] * 0.8], [q[0] + dash[0] * 9, q[1], q[2] + dash[2] * 9]);
+    if (past <= 0.05) past = 0;
     for (let i = 0; i < 3; i++) n[i] += -n[i] * 0.02 + (Math.random() - 0.5) * PI.off * 0.35;
     if (S.beat.id === 'big' && PI.way === 'know') {
       // Not straight behind it, where the propeller blows: he lies below and behind, as fast as it, and comes up into the engine. Then a wing
