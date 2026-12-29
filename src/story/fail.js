@@ -32,7 +32,7 @@ const $ = (s) => document.querySelector(s),
   rr = (a, b) => a + Math.random() * (b - a),
   ease = (x) => 1 - (1 - x) * (1 - x);
 // keys the pilot has his fingers on when it happens. They only count when the choice stands on the screen
-const FLYING = /^(Key[ASWDEQ]|Arrow|Shift|Control|Alt|Meta|Tab|CapsLock|Digit|F\d|Key[CFLMPTV]|Escape)/;
+const FLYING = /^(Key[ASWDEQ]|Arrow|Shift|Control|Alt|Meta|Tab|CapsLock|Digit|F\d|Key[CFILMPTV]|Escape)/;
 
 export class Failed {
   constructor(S, o) {
@@ -311,6 +311,7 @@ void main(){
  vec2 p=u*2.-1.; c*=1.-.3*pow(length(p)*.72,3.); gl_FragColor=vec4(clamp(c,0.,1.),a); }`;
 let P = null;
 const pass = (G) => (P ||= new Pass(G));
+export { pass as staticPass };
 class Pass {
   constructor(G) {
     this.r = G.r;

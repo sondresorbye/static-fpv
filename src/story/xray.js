@@ -113,11 +113,15 @@ export class Glass {
     for (const m of this.plan) m.opacity = m.max * k;
     this.g.visible = k > 0.001;
   }
-  end() {
+  // keep: 1 leaves what it is made of in the graphics card, until drop(). See warm.js
+  end(keep) {
     this.men(false);
     for (const [m, mat, v] of this.was) (m.material = mat), (m.visible = v);
     this.was = [];
     this.G.scene.remove(this.g);
+    if (!keep) this.drop();
+  }
+  drop() {
     for (const e of this.own) e.dispose();
     this.own = [];
   }
