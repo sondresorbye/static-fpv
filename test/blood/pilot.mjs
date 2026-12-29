@@ -223,7 +223,7 @@ function step() {
     st.r = st.p = st.y = 0;
     st.t = G.q.hover + (S && S.t % 0.4 < 0.2 ? 0.06 : 0);
   }
-  if (globalThis.after) globalThis.after();
+  if (globalThis.onStep) globalThis.onStep();
   G.fly(1 / 60);
 }
 export { step, st };
@@ -238,7 +238,7 @@ if (process.argv[1].endsWith('pilot.mjs')) {
     used = 0;
   // where he was when it was lost, and how fast he goes through each opening
   let pp = null;
-  globalThis.after = () => {
+  globalThis.onStep = () => {
     const S = G.story,
       l = GATES[S.ph];
     if (!l || G.q.dead) return void (pp = null);
