@@ -94,7 +94,8 @@ BOXES="""window.TB=[];{const o=CanvasRenderingContext2D.prototype.strokeText;Can
  if(k)TB.push({l:c===G.osd.c?'osd':c.id,s,x0:(x-m.actualBoundingBoxLeft)*k,x1:(x+m.actualBoundingBoxRight)*k,y0:(y-m.actualBoundingBoxAscent)*k,y1:(y+m.actualBoundingBoxDescent)*k,a:this.globalAlpha});return o.apply(this,arguments)}}
 // what lies over the picture is drawn, the picture itself is not: it takes nearly all the time and has no text in it
 window.flat=(f)=>{const R=G.post.render,Z=G.r.render;G.post.render=G.r.render=()=>{};try{f()}finally{G.post.render=R;G.r.render=Z}};
-window.boxes=()=>{TB.length=0;G.osd.k=0;G.ops.hud.was='';flat(()=>draw0.call(G,.06));ui.ht=0;ui.tick(.3);const b=TB.slice();
+// in the order of the game: first the page, then the picture
+window.boxes=()=>{TB.length=0;G.osd.k=0;G.ops.hud.was='';ui.ht=0;ui.tick(.3);flat(()=>draw0.call(G,.06));const b=TB.slice();
  for(const e of document.querySelectorAll('#h-top,#map,#log p,#h-obs')){const r=e.getBoundingClientRect();if(!r.width)continue;let x0=r.left,x1=r.right;b.push({l:'dom',s:e.id||e.textContent,x0,x1,y0:r.top+2,y1:r.bottom-2})}
  const c=G.ops.cut;if(c.on&&!G.obsOn){const r=c.rect(innerWidth,innerHeight);b.push({l:'inset',s:'inset',x0:r.x,x1:r.x+r.w,y0:r.y,y1:r.y+r.h})}
  const bad=[];b.forEach((p,i)=>b.slice(i+1).forEach(q=>{if(p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1&&!(p.l==='ops'&&q.l==='inset'&&(p.s==='OBSERVER DRONE'||p.s==='DROP CAM'))&&!(p.l==='osd'&&q.l==='osd'))bad.push(p.l+':'+p.s+' x '+q.l+':'+q.s)}));
@@ -179,7 +180,7 @@ def sound(p):
     for k,v in r.items():print('  ',k,v)
     ok('lyder',all(v['topp']<1.6 and v['ms']<420 for v in r.values()) and all(r[k]['anslag']<12 for k in ['man','vehicle','hurt']))
     go(g,'storm',danger=0,tempo='high',voice='synth')
-    r=g.evaluate("(()=>{G.ops.radio.voice.clips.clear();SPOKE.length=0;for(let i=0;i<20;i++)st();const l=group(0,250,3);strike(l[0]);for(let i=0;i<9;i++)st();G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();const a=SPOKE.slice();G.set.voice='off';SPOKE.length=0;G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();return [a,SPOKE]})()")
+    r=g.evaluate("(()=>{{const V=G.ops.radio.voice;V.length(['done.none']);V.clips.clear()} /* as if it was not recorded: they are read in when first asked for */ SPOKE.length=0;for(let i=0;i<20;i++)st();const l=group(0,250,3);strike(l[0]);for(let i=0;i<9;i++)st();G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();const a=SPOKE.slice();G.set.voice='off';SPOKE.length=0;G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();return [a,SPOKE]})()")
     ok('radiostemme',r==[['No effect. [Daniel (Enhanced)]'],[]] ,r)
     r=g.evaluate("(()=>{const R=G.ops.radio,o=[];let same=0;for(const k of ['hit','down.one','miss','far','veh.tank']){let l='';for(let i=0;i<60;i++){const s=R.pick(k);if(s===l)same++;l=s;o.includes(s)||o.push(s)}}return [same,o]})()");ok('ingen gjentakelse',r[0]==0,r[1])
     b.close()

@@ -57,6 +57,7 @@ export const MISSIONS = {
       ],
     },
     gates: (G) => G.world.ruinCourse,
+    pulse: 'off', // nobody is there
     race: true, // gaps.js has the gates, the clock and the record
     setup(G) {
       const R = new Race(G),
@@ -71,7 +72,7 @@ export const MISSIONS = {
     // only for the map: the gate itself is marked by gaps.js
     targets(G) {
       const g = G.world.ruinCourse[Math.max(0, G.lap ? G.lap.i : 0)];
-      return [{ x: g.x, y: g.y, z: g.z, label: '', main: true, own: true, gap: true }];
+      return [{ x: g.x, y: g.y, z: g.z, label: '', main: true, gap: true }];
     },
   },
   free: {
@@ -89,7 +90,7 @@ export const MISSIONS = {
         l = G.lap;
       if (l && l.i >= 0) {
         const g = G.world.gates[l.i];
-        o.push({ x: g.x, y: g.y, z: g.z, label: 'Gate ' + (l.i + 1), main: true, own: true });
+        o.push({ x: g.x, y: g.y, z: g.z, label: 'Gate ' + (l.i + 1), main: true, kind: 'gap' });
       }
       return o;
     },

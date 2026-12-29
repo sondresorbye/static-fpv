@@ -551,7 +551,7 @@ export class Gaps {
     g.globalAlpha = 1;
     if (!main) return;
     this.box = [x0, x1, y0, y1];
-    if (d > 5) this.label(g, `${n.name || 'GAP'} ${Math.round(d)} m`, x0, x1, y0, y1, W, H, u);
+    if (d > 5 && !G.nav.led) this.label(g, `${n.name || 'GAP'} ${Math.round(d)} m`, x0, x1, y0, y1, W, H, u);
   }
   // The name and how far, over the opening or beside it, never in it and never on other text.
   label(g, s, x0, x1, y0, y1, W, H, u) {

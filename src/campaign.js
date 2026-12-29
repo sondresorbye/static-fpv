@@ -19,6 +19,8 @@ import { DAGGRY } from './story/daggry.js';
 import { BLOCK9 } from './story/block9.js';
 import { CANOPY } from './story/canopy.js';
 import { Failed, tail, chime } from './story/fail.js';
+import { Cue } from './story/xray.js';
+import { Clip, hunted } from './story/clip.js';
 import { BRIDGE } from './story/bridge.js';
 const $ = (s, e = document) => e.querySelector(s);
 
@@ -45,6 +47,9 @@ export class Story {
   }
   // everything that belongs to the scene now on
   zero() {
+    if (this.film) this.film.end();
+    if (this.side) this.side.end();
+    this.film = this.side = this.cue = this.due = null; // see story/clip.js
     $('#hud').classList.remove('cut');
     this.G.gaps.clear();
     this.threads = [];
@@ -77,6 +82,9 @@ export class Story {
     const i = Math.max(0, this.def.beats.findIndex((b) => b.id === id)),
       b = (this.beat = this.def.beats[i]);
     this.i = i;
+    this.cue = this.later = null;
+    this.due = !again && this.def.clips && this.def.clips[b.id] ? b.id : null;
+    this.pulse = null;
     this.threads = this.threads.filter((t) => t.keep);
     this.mute = false; // true: nothing at all about the drone, not even on the screen. fail() sets it too
     this.note('beat ' + b.id);
@@ -208,9 +216,23 @@ export class Story {
   goal(text) {
     this.G.obj = text ? [[text, () => '']] : [];
   }
-  // where to go. A list of {u: unit} or {x, y, z}, with label. The first one is the main one.
+  // Where to go. A list of {u: unit} or {x, y, z}, with label. Both: a certain place on that unit. The first one is the main one, side: 1 is not.
+  // kind: 'place' (the mission colour), 'goal' (an enemy who is the mission, red in a frame of that colour), 'foe' (any other enemy: only the pulse shows
+  // him), 'own'. Left out it is worked out, see kindOf() in nav.js: a place without u, own with own, a goal when u is the main
+  // one or has a name, otherwise a foe.
   mark(...l) {
     this.marks = l;
+  }
+  // Does the search drone's pulse go now: 'on', 'weak' (seldom, and only roughly where) or 'off'. A mission says it for each part, pulse:
+  // { part: 'on' }, and a part can change it on the way with S.pulse. What is not listed is off.
+  get scan() {
+    if (this.over || this.failed || this.again || this.view || this.hush) return 'off';
+    return this.pulse || (this.def.pulse || {})[this.beat && this.beat.id] || 'off';
+  }
+  // The pulse has found somebody. The first time in the campaign Odell says what the red marks are.
+  found() {
+    const F = this.mem.d.facts;
+    if (!F.pulse && this.aside('uav.pulse', 0)) F.pulse = 1;
   }
   targets() {
     const o = [];
@@ -219,7 +241,7 @@ export class Story {
       if (!e) continue;
       if (e.u) {
         if (!e.u.alive || e.u.gone) continue;
-        o.push({ x: e.u.x, y: e.u.y + (e.up ?? 2.4), z: e.u.z, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u });
+        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind });
       } else o.push({ main: !o.length && !e.side, label: '', ...e });
     }
     return o;
@@ -272,6 +294,7 @@ export class Story {
       n = (this.fails[id] = (this.fails[id] || 0) + 1),
       p = G.q.p.slice();
     this.note('fail ' + id);
+    if (this.film) this.film.end();
     this.mute = true; // nobody talks about the drone while the picture dies
     this.threads = this.threads.filter((t) => t.keep);
     this.next = null;
@@ -302,6 +325,8 @@ export class Story {
   // Back to the checkpoint. Quick: the picture is gone for a moment, a voice says why, and you are flying.
   retry(line) {
     if (this.again || this.over) return;
+    if (this.film) this.film.end(); // nothing else moves while it lasts, and it is not shown again
+    this.due = null;
     this.again = { t: 0, line };
     this.note('retry');
   }
@@ -322,6 +347,7 @@ export class Story {
     G.msgs.length = 0;
     G.showMsgs();
     G.units.clear();
+    G.uav.wipe();
     G.units.range = this.def.range || 120;
     G.fx.clear();
     G.scenery();
@@ -338,6 +364,54 @@ export class Story {
     if (a && a.line) this.q.unshift({ ids: [a.line], t: 0 });
   }
 
+  // ---- where to go, see story/clip.js and story/xray.js ----
+  // A clip from the observer drone. o: an entry. Full screen it stands still, in the corner it goes on.
+  show(o) {
+    if (o.corner && (hunted(this.G) || this.G.ops.cut.on || this.G.ops.launch.hold)) return void (this.later = { o, t: this.later && this.later.o === o ? this.later.t : this.t }); // when nothing is after him
+    this.later = null;
+    const f = new Clip(this, o);
+    if (o.say) this.say(o.say, { old: 6 });
+    if (o.corner) {
+      if (this.side) this.side.end();
+      this.side = f;
+      return this.G.ops.cut.play(f);
+    }
+    this.film = this.view = f;
+    $('#hud').classList.add('cut');
+  }
+  // the one that belongs to this part, as soon as there is a drone to fly afterwards
+  offer() {
+    const G = this.G;
+    if (!this.due || this.film || this.failed || this.again || this.over || this.view || G.lost || G.q.dead || G.ops.tv.busy) return;
+    const c = this.def.clips[this.due],
+      o = typeof c === 'function' ? c(this) : c;
+    if (o === false) return; // not yet
+    this.due = null;
+    if (o) this.show(o);
+  }
+  // one step of it, instead of a step of the game
+  play(dt) {
+    const G = this.G;
+    this.film.update(dt);
+    this.speak(dt);
+    G.ops.radio.update(dt);
+    G.ops.tv.update(dt);
+    this.sky.update(dt);
+    this.snd.update(dt, []);
+    this.sky.glow.end();
+    G.camera(dt);
+    G.snd.drone(G.q, G.link, !G.obsOn && !G.q.dead); // his own again in the last moment before he flies
+  }
+  // the opening to use, lit up for a moment. h: the frame it is given in. Shown again when the part is, and when the way is another one
+  lead(h, f) {
+    this.cue = f ? new Cue(this, h, f) : null;
+  }
+  draw() {
+    if (this.film) return this.film.draw();
+    if (this.cue && !this.failed) this.cue.draw();
+    if (this.side) this.side.draw();
+  }
+
   // ---- pictures from the observer drone ----
   // Only when there is no drone to fly. from, to: [x, y, z] or functions of the time. Any movement on the sticks ends it.
   shot(o) {
@@ -348,6 +422,7 @@ export class Story {
   }
   shoot(c, dt) {
     if (this.failed) return this.failed.shoot(c), true;
+    if (this.film) return this.film.shoot(c);
     const v = this.view;
     if (!v || this.G.ops.tv.busy) return false; // first what the strike did
     v.t += dt;
@@ -423,6 +498,9 @@ export class Story {
         }
       }
       this.speak(dt);
+      if (this.cue) this.cue.update(dt);
+      if (this.side) this.side.update(dt), this.side && hunted(G) && this.side.end();
+      if (this.later && !G.lost && !G.q.dead) this.t - this.later.t > 8 ? (this.later = null) : this.show(this.later.o);
     }
     this.lens = this.tilt === undefined ? undefined : (this.lens ?? this.tilt) + clamp(this.tilt - (this.lens ?? this.tilt), -7 * dt, 7 * dt);
     this.sky.update(dt);
@@ -430,6 +508,7 @@ export class Story {
     if (this.def.tick && !hold && !this.over) this.def.tick(this, dt);
     this.snd.update(dt, G.units.vehicles);
     this.sky.glow.end();
+    this.offer();
   }
 }
 
@@ -467,15 +546,13 @@ export const story = (def) => ({
     G.left = (f && f.left) || 0;
     S.set(id);
     S.begin(id);
+    if (f) S.due = null; // he has seen it
     S.pump(0); // so that the beat has said where the first drone comes from
     if (f) S.cp = { id, m: JSON.parse(JSON.stringify(f.m)), left: f.left || 0 };
     if (S.cp) S.cp.sum = null; // nothing is counted yet
-    // the search drone does not fly in the stories: people tell you where to look
-    G.uav.told = true;
   },
   tick(G, dt) {
-    G.uav.next = 1e9;
-    G.uav.model.visible = false;
+    G.uav.model.visible = false; // it is high up, and is not seen in the stories
     G.story.update(dt);
   },
   from: (G) => G.story.from(),
@@ -486,6 +563,8 @@ export const story = (def) => ({
   close(G) {
     if (!G.story) return;
     if (G.story.failed) G.story.failed.end();
+    if (G.story.film) G.story.film.end();
+    if (G.story.side) G.story.side.end();
     G.story.stage.strike();
     G.story.sky.stop();
     G.story.snd.music('off');
@@ -611,6 +690,7 @@ export class Campaign {
     S.mem.d.at = { id: S.id, beat: n.id, m: S.cp.m };
     S.mem.save();
     S.rewind();
+    if (S.def.clips && S.def.clips[n.id]) S.due = n.id; // new to him, though he skipped the part before
     S.tries = 0;
   }
 

@@ -10,19 +10,30 @@ T.ShaderChunk.fog_fragment = T.ShaderChunk.fog_fragment.replace(
 
 // ---- cloud shadows: one texture read, works for any Lambert material ----
 // xy = drift in metres, z = how dark, w = how much of the sky is covered
+// The pulse of the search drone, a ring that runs out over everything that lies on the ground (uav.js). xy = where it started,
+// z = how far it has come, w = how strong, 0 is off. uPi is its light, in the measure of this weather. It costs a few sums and no reads.
+export const pulseU = { uPu: { value: new T.Vector4(0, 0, 0, 0) }, uPi: { value: new T.Color(0, 0, 0) } };
 export const cloudU = { uCl: { value: new T.Vector4(0, 0, 0, 0.5) }, uCn: { value: null } };
 export const CLOUD_GLSL = `uniform vec4 uCl; uniform sampler2D uCn;
+uniform vec4 uPu; uniform vec3 uPi;
 float cloudShade(vec2 p){ vec2 q=(p+uCl.xy)*.00115; float k=texture2D(uCn,q).r; return 1.-uCl.z*smoothstep(1.-uCl.w-.09,1.-uCl.w+.07,k); }
 `;
 export function clouds(s) {
   if (s.uniforms.uCl) return;
   cloudU.uCn.value = cloudU.uCn.value || sharedNoise();
-  Object.assign(s.uniforms, cloudU);
+  Object.assign(s.uniforms, cloudU, pulseU);
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', '#include <common>\n' + CLOUD_GLSL)
     .replace(
       '#include <lights_fragment_end>',
       '#include <lights_fragment_end>\n reflectedLight.directDiffuse*=cloudShade(cameraPosition.xz+(vec4(-vViewPosition,0.)*viewMatrix).xz);',
+    )
+    // W: the length of ground under one pixel, from the height of the camera. Not fwidth(), which would light up the edge of every leaf
+    .replace(
+      '#include <opaque_fragment>',
+      `#include <opaque_fragment>
+ if(uPu.w>0.){ vec3 pp=(vec4(-vViewPosition,0.)*viewMatrix).xyz; float pd=length(vViewPosition), pe=uPu.z-length(cameraPosition.xz+pp.xz-uPu.xy), W=pd*pd/(max(abs(pp.y),.7)*420.)+.05;
+  gl_FragColor.rgb+=uPi*uPu.w*(1.-smoothstep(W*.7,W*1.9,abs(pe))+.3*step(0.,pe)*pow(max(0.,1.-pe/(4.+uPu.z*.3)),2.)); }`,
     );
 }
 // Adds cloud shadows to every Lambert material already in a scene, whoever made it.
