@@ -47,7 +47,7 @@ PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'missions_ope
 def pages(p):
         b,g=page(p,1280,745)
         for w,h in ((1280,745),(1440,780),(1440,900)) if ALL else ((1280,745),):
-            size(g,w,h)
+            size(g,w,h);g.evaluate("document.querySelector('#camp details').open=false;ui.show('menu');0")
             for n,js in PAGES.items():
                 g.evaluate(js+";"+BEHIND);settle(g);f=g.evaluate(FIT)
                 if PICS: g.screenshot(path=f'{OUT}{n}_{h}.png')

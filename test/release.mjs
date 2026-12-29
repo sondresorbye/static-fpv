@@ -50,7 +50,7 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     p('Block 9, how hard', ['b9_rate.py', 'A', 'n=4'], half, 15),
     p('ways through Block 9', ['b9_routes.py'], 1, 6),
     p('voice player', ['voice.py'], 2, 18),
-    p('Node flies as Chrome', ['same.py', 'tur', 'convoy', 'blokk', 'front', 'sec=30'], 2, 100),
+    p('Node flies as Chrome', ['same.py', 'tur', 'convoy', 'blokk', 'front', 'sec=30', 'every=30'], 2, 100),
     p('order does not matter', ['order.py'], half, 80),
   ];
 for (const [t, more] of Object.entries(PARTS)) {

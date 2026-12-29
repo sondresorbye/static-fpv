@@ -38,9 +38,9 @@ if __name__=='__main__':
     with sync_playwright() as p:
         for run in range(int(next((a for a in A if a.isdigit()),1))):
             before=bad;b,g=W.ready(p,1280,745,0)
+            g.evaluate("window.draw0=G.draw;0");g.evaluate(feel.BOXES);g.evaluate(MORE)
             for w,h in [(1280,745),(1440,780),(1920,1080)] if 'all' in A else [(1280,745)]:
                 size(g,w,h)
-                g.evaluate("window.draw0=G.draw;0");g.evaluate(feel.BOXES);g.evaluate(MORE)
                 def pic(n):
                     if 'pics' in A: g.evaluate('draw0.call(G,.001);0');g.screenshot(path=f'{O}{n}.png')
                 def say(m,k,what,r):
@@ -55,6 +55,6 @@ if __name__=='__main__':
                     if (m!='storm' or k) and m not in ('course','free',*STORY):
                         r=g.evaluate("""(()=>{const out=new Set();if(!G.lost){G.ops.launch.t=99;G.ops.launch.hold='';G.loadLive=true;G.lose('crash')}for(let i=0;i<5;i++)step();if(!G.lost)return ['ikke tapt'];crowd();boxes();extra().forEach(s=>out.add('tapt '+s));return [...out]})()""")
                         pic(f'{m}{k}_tapt_{w}');say(m,k,'tapt',r)
-                b.close()
+            b.close()
             print('run',run+1,'feil:',bad-before,flush=True)
     print('\nfeil:',bad)
