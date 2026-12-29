@@ -174,7 +174,7 @@ export function night(F) {
       [B - 0.05, () => boom(0)],
       [B + 0.35, F.say('db.m.n2')],
       [16.8, F.say('in.alone')],
-      [19.6, F.say('ll.yes')],
+      [20.0, F.say('ll.yes')],
       [HOME, () => hitHome()],
       [HOME + 0.75, F.say('in.magpie')],
     ],
