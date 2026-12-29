@@ -268,7 +268,7 @@ Id `tower`. Files: src/story/tower.js (the parts and all numbers, `TUNE`), tower
 
 **Nothing in the fall runs on a clock.** It waits until the pilot has touched the throttle and starts from where the drone is. What falls can be hit, and where it lies it is solid (`DROPS` in towerhouse.js, `escape()` in towerfall.js).
 
-**How hard.** The pilot in test/tower/pilot.mjs, whole mission without one failure: somebody who sees it for the first time 3 of 42, somebody who knows it 32 of 42. How much he errs is a guess.
+**How hard.** The pilot in test/tower/pilot.mjs, whole mission without one failure: somebody who sees it for the first time 5 of 42, somebody who knows it 30 of 42. How much he errs is a guess.
 
 **Without ACRO.** ANGLE and assist cannot go upside down. The game says so once, in one sentence, and Enter switches. It can still be flown: straight up, level over, straight down.
 
