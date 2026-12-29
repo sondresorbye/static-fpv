@@ -1,0 +1,6 @@
+(async()=>{const S=begin('tur','jordet',NIGHT,.1);hang([0,60,900],[0,60,800]);pic({d:58,an:1,q:0,air:[1,.15,0,.4],t:5.2});
+const W=innerWidth,H=innerHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');const im=new Image();im.src='data:image/svg+xml;base64,'+btoa(LOGO);await im.decode();
+const w=W*.56,hh=w*im.height/im.width;const m=document.createElement('canvas');m.width=W;m.height=H;const k=m.getContext('2d');k.drawImage(im,(W-w)/2,(H-hh)/2,w,hh);const M=k.getImageData(0,0,W,H).data,o=g.createImageData(W,H);
+let sh=0;const px=Math.max(1,W/800);for(let y=0;y<H;y++){if(y%(2*px)<1){const u=Math.abs(y-H*.5)/(hh*.5);sh=Math.random()<.4?(Math.random()-.5)*W*.05:(Math.random()-.5)*W*.012;if(Math.random()<.06)sh*=5}
+for(let x=0;x<W;x++){const s=Math.round(x-sh),a=s>=0&&s<W?M[(y*W+s)*4+3]/255:0;const n=Math.random();const v=a>.4?150+100*n:(n*n*n)*95+8;const i=(y*W+x)*4;o.data[i]=v*.97;o.data[i+1]=v*.95;o.data[i+2]=v;o.data[i+3]=255}}
+g.putImageData(o,0,0);g.filter='blur('+px*.6+'px)';g.drawImage(c,0,0);c.style.cssText='position:fixed;inset:0;z-index:1e6;visibility:visible';document.body.append(c)})()

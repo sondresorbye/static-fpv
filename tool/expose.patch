@@ -1,0 +1,35 @@
+--- a/src/main.js	2026-12-29 22:07:24.358008959 +0000
++++ b/src/main.js	2026-12-29 22:20:17.220095981 +0000
+@@ -1,3 +1,4 @@
++import { townLight } from './story/town.js';
+ import * as T from 'three';
+ import { Quad, FRAMES, HOVER, DEFAULT_RATES, rateCurve, throttleCurve, DEG } from './quad.js';
+ import { Input, Wizard, presetFor, store, isRadio } from './input.js';
+@@ -19,7 +20,7 @@
+ import { Ops, combat, supply } from './ops.js';
+ import { NEAR, nearDefault } from './launch.js';
+ import { settle, report, bestKey } from './report.js';
+-import { clamp, lerp, rng } from './util.js';
++import { clamp, lerp, rng, Geo } from './util.js'; import * as sets from './story/sets.js'; import {town} from './story/town.js'; const SoldierLook=0;
+ import { Career } from './career.js';
+ import { Pages } from './service.js';
+ import { droneModel, droneMaterial, paintMaterial, noseMesh, leanNose } from './drone3d.js';
+@@ -1532,6 +1533,6 @@
+   G.world.update(0, G.cam.position); // the sun, for the first picture
+   G.perf = perf(G, set.perf);
+   if (!TEST) requestAnimationFrame((t) => G.loop(t));
+-  window.ready = 1;
++  window.T = T; window.Kit = {townLight, Geo, sets, droneModel, droneMaterial, paintMaterial, town, SoldierLook}; window.ready = 1;
+ };
+ setTimeout(() => window.boot(), 60);
+--- a/src/story/sky.js	2026-12-29 22:07:24.362008959 +0000
++++ b/src/story/sky.js	2026-12-29 22:11:46.728812286 +0000
+@@ -113,7 +113,7 @@
+   }
+ }
+ // Lamps and fires seen through fog: a bright point with a halo that grows with the fog between you and it. One draw call.
+-const MAX = 72;
++const MAX = 600;
+ class Glow {
+   constructor(scene) {
+     const g = (this.g = new T.InstancedBufferGeometry());
