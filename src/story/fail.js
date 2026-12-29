@@ -12,6 +12,7 @@
 // o.bang   function called at the bang: blows up what is lost. Left out: `at` blows up if it is a vehicle. null: nothing explodes
 // o.text, o.hint  the reason in one sentence, and what to do differently, shown from the second time. Else from def.fails[id]
 // o.live   function(dt, t) called every step before the bang: who fires at it, dust and so on
+import { YES, NO } from '../input.js';
 import * as T from 'three';
 import { clamp } from '../util.js';
 import { C, letters } from '../brand.js';
@@ -47,10 +48,10 @@ export class Failed {
     this.slow = o.slow ?? this.how.slow;
     this.p = place(val(o.at)) || null;
     this.seed = Math.random();
-    this.mid = {};
     const B = this.G.input;
     this.btn = (B.buttons || []).slice();
     this.keys = B.count || 0;
+    B.fresh && B.fresh();
     $('#hud').hidden = true;
   }
   // how fast the world moves now
@@ -215,8 +216,9 @@ export class Failed {
   }
   words() {
     const o = this.o,
-      e = this.box;
-    e.innerHTML = `<h2 class="sr" data-plain>Mission failed</h2><p>${o.text}</p>${o.hint ? `<small>${o.hint}</small>` : ''}<div class="bar" style="visibility:hidden"><button class="go">${o.back || 'From the checkpoint'} <kbd>${this.G.input.hasRadio ? 'Any button' : 'Enter'}</kbd></button><button>Back to the menu</button></div>`;
+      e = this.box,
+      pad = this.G.input.hasRadio;
+    e.innerHTML = `<h2 class="sr" data-plain>Mission failed</h2><p>${o.text}</p>${o.hint ? `<small>${o.hint}</small>` : ''}<div class="bar" style="visibility:hidden"><button class="go">${o.back || 'From the checkpoint'} <kbd>${pad ? YES : 'Enter'}</kbd></button><button>Back to the menu${pad ? ` <kbd>${NO}</kbd>` : ''}</button></div>`;
     e.hidden = false;
     const [a, b] = e.querySelectorAll('button');
     a.onclick = () => (this.go = true);
@@ -227,7 +229,7 @@ export class Failed {
     this.box.querySelector('.bar').style.visibility = '';
     this.open = true;
   }
-  // A button on the radio, a key. When the choice is on the screen: also a flick on a stick, from the middle and all the way out.
+  // A button on the radio, a key. Throttle down and roll right is Enter, roll left is the menu (input.js).
   pressed() {
     const I = this.G.input,
       L = this.G.lost,
@@ -241,14 +243,7 @@ export class Failed {
     for (const k of ['Enter', 'NumpadEnter', 'Space', 'KeyR']) if (I.hitKey(k)) go = true;
     if (!this.open) return go;
     if (Object.keys(I.edge).some((k) => I.edge[k] && !FLYING.test(k))) go = true;
-    if (I.hasRadio) {
-      const s = I.read(0);
-      for (const k of ['r', 'p', 'y']) {
-        const v = Math.abs(s[k] || 0);
-        if (v < 0.3) this.mid[k] = true;
-        else if (v > 0.8 && this.mid[k]) go = true;
-      }
-    }
+    if (I.no) this.home = true;
     return go;
   }
   end() {

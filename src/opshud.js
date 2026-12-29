@@ -6,7 +6,7 @@ const RED = C.foe,
   MONO = FONT.osd,
   VEIL = 'rgba(20,20,20,.85)',
   // what is laid over the picture in the page itself
-  PAGE = ['#h-top', '#map', '#h-pick', '#h-hint', '#h-place', '#h-obs', '#h-cp'];
+  PAGE = ['#h-top', '#map', '#h-hint', '#h-place', '#h-obs', '#h-cp'];
 export class OpsHud {
   constructor(G) {
     this.G = G;
@@ -58,7 +58,7 @@ export class OpsHud {
       if ((id === '#h-place' && !e.textContent) || (id === '#h-cp' && !e.classList.contains('on'))) continue;
       let r = e.getBoundingClientRect();
       // what these stand on: the messages, and the throttle reading in the corner under the map
-      const floor = id === '#h-pick' || id === '#h-hint' ? top : id === '#map' ? 0.885 * H : 0;
+      const floor = id === '#h-hint' ? top : id === '#map' ? 0.885 * H : 0;
       if (floor) {
         const up = Math.round(Math.max(0, (e.up || 0) + r.bottom + 6 - floor));
         if (up !== (e.up || 0)) {

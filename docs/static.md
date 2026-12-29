@@ -101,7 +101,7 @@ Lettering, text, facts, choices, the light button. The map is the picture. CSS: 
 ### OSD: post.js `Osd`
 White bold letters with a black edge, nine dots, the four-stroke sight. It is almost there. To do: font from `FONT.osd`, dots and sight in white (`C.osd`). Danger stays white and blinks: a real OSD has one colour.
 
-### Radio line: `#log`, `#h-hint`, `#h-pick`
+### Radio line: `#log`, `#h-hint`
 A veil behind each message, the name in sky, the words in snow. CSS only. main.js `msgs()` already gives the right markup. nav.js keeps 100 px free at the bottom for messages: two messages on two lines need 118.
 
 ### Mission box, map and markers: `#h-top`, `#map`, `#ops`, `#nav`

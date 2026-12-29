@@ -2,7 +2,6 @@ import { Reel } from './story/clip.js';
 import { LINE } from './story/clipplan.js';
 import { clamp, rng } from './util.js';
 import { roadX } from './world.js';
-import { FRAMES } from './quad.js';
 import { store } from './input.js';
 import { LANES, nodeZ, place } from './frontpos.js';
 import { Front, NEST, MAXMEN } from './front.js';
@@ -18,18 +17,13 @@ import { LINES, spot, LANEVOICE, textOf, cap } from './lines.js';
 export const LEVELS = [
   // adv: the balance without help. pool: our reserves. cap: most enemies at once. air: how many shoot at the drone at once.
   // time: factor on the time limits. back: seconds before the enemy fills a gap. stock: drones to start with.
-  { name: 'Calm', adv: -0.24, pool: 80, cap: 36, air: 3, time: 1.3, back: 32, stock: { strike: 9, seven: 3, bomber: 1 }, hit: 0.5, wave: 0 },
-  { name: 'Normal', adv: -0.38, pool: 62, cap: 42, air: 5, time: 1, back: 24, stock: { strike: 6, seven: 2, bomber: 1 }, hit: 0.7, wave: 0.35 },
-  { name: 'Hard', adv: -0.52, pool: 50, cap: 48, air: 7, time: 0.85, back: 18, stock: { strike: 4, seven: 2, bomber: 1 }, hit: 0.9, wave: 0.7 },
+  { name: 'Calm', adv: -0.24, pool: 80, cap: 36, air: 3, time: 1.3, back: 32, stock: { strike: 10, seven: 3 }, hit: 0.5, wave: 0 },
+  { name: 'Normal', adv: -0.38, pool: 62, cap: 42, air: 5, time: 1, back: 24, stock: { strike: 7, seven: 2 }, hit: 0.7, wave: 0.35 },
+  { name: 'Hard', adv: -0.52, pool: 50, cap: 48, air: 7, time: 0.85, back: 18, stock: { strike: 5, seven: 2 }, hit: 0.9, wave: 0.7 },
 ];
 export const LENGTH = 600;
 const level = () => clamp(store.get('front.level') ?? 1, 0, 2),
   WEATHER = ['summer', 'summer', 'gray', 'gold', 'wind'],
-  KEYS = [
-    ['strike', '5"', 'Digit1'],
-    ['seven', '7"', 'Digit2'],
-    ['bomber', 'Grenade', 'Digit3'],
-  ],
   clock = (s) => Math.max(0, (s / 60) | 0) + ':' + String(Math.max(0, (s % 60) | 0)).padStart(2, '0');
 const newPlan = () => {
   const seed = (Math.random() * 1e9) | 0,
@@ -58,7 +52,7 @@ const TEXT = {
   breach: { ask: [], ok: [], no: [] },
   probe: { ask: [(q) => 'fr.pr.ask.' + q.l], ok: [], no: [] },
   armour: {
-    ask: [(q) => ['fr.ar.ask.a.' + q.what, 'fr.to.' + q.k], (q) => `fr.ar.ask.b.${q.what}.${q.l}`, (q) => ['fr.ar.ask.t.' + q.what, 'fr.ar.ask.c.' + q.k]],
+    ask: [(q) => ['fr.ar.ask.a.' + q.what, 'fr.to.' + q.k], (q) => `fr.ar.ask.b.${q.what}.${q.l}`, (q) => ['fr.ar.ask.t.' + q.what, 'fr.ar.ask.h.' + q.k]],
     ok: [(q) => 'fr.ar.ok.a.' + q.what, (q) => `fr.ar.ok.b.${q.what}.${q.l}`],
     no: [(q) => 'fr.ar.no.' + q.l],
   },
@@ -94,7 +88,7 @@ const ACTS = [
   // escort: our carrier brings men who hold the center for the rest of the battle, if the road is cleared in time
   { id: 'storm', key: 'carrier', name: 'Our carrier', to: 388, ...QUIET, hard: 1, script: [[1, 'gather', 's', { n: 3 }], [8, 'carrier', 'c'], [10, 'probe', 't']] },
   { ...REST, to: 406 },
-  // bring down: two tanks, one on each side. Only the big drones stop them from the front, and there are not many
+  // bring down: two tanks, one on each side. Only the heavy drones stop them from the front, and those are what he gets
   { id: 'storm2', key: 'tanks', name: 'Two tanks', to: 492, ...QUIET, kinds: { ...QUIET.kinds, jammer: 2 }, hard: 1, script: [[1, 'armour', 's', { tank: 1 }], [5, 'probe', 'c'], [22, 'armour', 't', { tank: 1 }]] },
   { ...REST, to: 508 },
   // hold off: three attacks, one after the other. The men from the carrier take care of the one in the center
@@ -131,8 +125,6 @@ export class Director {
     this.tally = { asked: 0, ok: 0, no: 0 };
     this.rockets = [];
     this.stock = { ...lv.stock };
-    if (!FRAMES.bomber) delete this.stock.bomber;
-    this.pick = 'strike';
     this.supply = 60;
     this.pickT = 26;
     this.quiet = 0;
@@ -141,7 +133,7 @@ export class Director {
     this.lostT = 0;
   }
   keyHint() {
-    return { gun: 'Take the machine gun first. Then our squad stops them.', two: 'Hit the carrier before the men get out of it.', trucks: 'Hit them while they gather, then the first truck.', carrier: 'Hit them while they gather, then clear the road.', tanks: 'Save the big drones for the tanks.', last: 'Hit each attack while it is still gathering.' }[(ACTS.filter((a) => !a.rest)[this.part - 1] || {}).key];
+    return { gun: 'Take the machine gun first. Then our squad stops them.', two: 'Hit the carrier before the men get out of it.', trucks: 'Hit them while they gather, then the first truck.', carrier: 'Hit them while they gather, then clear the road.', tanks: 'Stop the first tank before the second one comes.', last: 'Hit each attack while it is still gathering.' }[(ACTS.filter((a) => !a.rest)[this.part - 1] || {}).key];
   }
   note(s) {
     this.line.push([Math.round(this.F.t), s]);
@@ -293,7 +285,7 @@ export class Director {
     this.note('ACT ' + id);
     // what decides this part, and what it costs to leave it
     const key = ACTS[a].key;
-    if (key) this.radio(key === 'last' && F.garr ? 'fr.part.last.g' : 'fr.part.' + key, true);
+    if (key) this.radio(key === 'last' && F.garr ? 'fr.part.last.g' : key === 'tanks' ? 'fr.part.heavy' : 'fr.part.' + key, true);
     if (id === 'breath') {
       if (!this.lostT) this.radio('fr.act.breath');
       this.rested = ACTS[a].to - this.t;
@@ -409,6 +401,10 @@ export class Director {
       A = this.lv.stock,
       N = TUNE.front.drones;
     for (const k in S) S[k] = Math.max(A[k], Math.min(A[k] + N.over, S[k] + N[k]));
+  }
+  // a vehicle to stop, called in and still there: then the next drone is a heavy one
+  get heavy() {
+    return this.req.some((r) => r.told && !r.over && /^(armour|trucks)$/.test(r.type) && r.marks().some((m) => !m.own));
   }
   // one more for every call that is answered
   give(r) {
@@ -1083,7 +1079,7 @@ export class Director {
     if (r.due) return r.due();
     return r.T - r.t;
   }
-  // The two requests in the picture and in the box: the most urgent one, and of the others the nearest to the drone. The rest wait on the
+  // The two requests in the picture and in the box: the most urgent one, and of the others armor or trucks, or else the nearest to the drone. The rest wait on the
   // map. Another one must be clearly more urgent, or clearly nearer, to take a place, so that they do not jump back and forth.
   top() {
     const L = this.req.filter((r) => r.told && !r.over && r.marks().length),
@@ -1102,7 +1098,7 @@ export class Director {
         return b;
       };
     const a = (this.first = best(L, (r) => this.due(r), this.first, 6)),
-      b = (this.second = best(L.filter((r) => r !== a), far, this.second, 40));
+      b = (this.second = best(L.filter((r) => r !== a), (r) => far(r) - (/^(armour|trucks)$/.test(r.type) ? 1e4 : 0), this.second, 40));
     return [a, b].filter(Boolean);
   }
   goals() {
@@ -1129,7 +1125,7 @@ export const FRONT = {
   frame: 'strike',
   drones: 14,
   quick: true,
-  own: true, // chooses drone before each trip
+  own: true, // which drone comes is decided before each trip, see sortie
   bare: true, // the box has the drones left, the part, the clock and two requests, without the name of the mission
   sites: [{ x: 34, z: 292 }, { x: 20, z: 566 }], // where the base can move
   base: { x: 20, z: 478, yaw: 0 },
@@ -1158,7 +1154,7 @@ export const FRONT = {
   },
   get info() {
     const s = LEVELS[level()].stock;
-    return `${s.strike} kamikaze drones with 5" props, ${s.seven} with 7"${FRAMES.bomber ? `, and ${s.bomber} grenade drone${s.bomber > 1 ? 's' : ''}` : ''}. The 7" is best against armor. Choose with 1${FRAMES.bomber ? ', 2 and 3' : ' and 2'} or the roll stick between flights. One more for every call you answer, and a new delivery in each breather. If you run out before that, it is over.`;
+    return `${s.strike + s.seven} drones. You get the one that fits: a heavy one while armor or trucks are on their way, a light one for everything else. One more for every call you answer, and a new delivery in each breather. If you run out before that, it is over.`;
   },
   setup(G) {
     const c = this.back ? saved() : null;
@@ -1187,19 +1183,25 @@ export const FRONT = {
     G.obj = G.front.goals();
     G.ready = 0;
   },
-  fleet: ['strike', 'seven', 'bomber'], // built before take-off
+  wait: 1.3, // seconds from a loss to the next drone at the earliest, unless he hurries it (ops.js)
+  fleet: ['strike', 'seven'], // built before take-off
   // called by the game before each new drone: which one, and how many are left before it takes off
   sortie(G) {
-    const S = D(G).stock,
-      d = D(G);
-    if (!S[d.pick]) d.pick = KEYS.map((k) => k[0]).find((k) => S[k]) || 'strike';
-    const n = Object.values(S).reduce((a, b) => a + b, 0);
-    S[d.pick] = Math.max(0, S[d.pick] - 1);
+    const d = D(G),
+      S = d.stock,
+      n = S.strike + S.seven,
+      was = G.sent && G.frame;
+    // Nobody chooses. While armor or trucks are on their way the heavy one comes, otherwise the small one. The number is one number for
+    // him, so when the right kind has run out, one of the other kind is traded for it
+    const k = d.heavy ? 'seven' : 'strike';
+    if (S[k] > 0) S[k]--;
+    else S[k === 'seven' ? 'strike' : 'seven'] = Math.max(0, n - 1);
     // the launch site follows the front
     const f = d.F.f[1];
     G.base = { x: f === 2 ? 34 : 20, z: f === 2 ? 292 : f < 0 ? 566 : 478, yaw: 0 };
     G.left = Math.max(1, n);
-    G.frame = d.pick;
+    G.frame = k;
+    if (k === 'seven' && was !== k) G.log('Heavy drone up, for the armor.', true);
   },
   tick(G, dt) {
     const d = D(G);
@@ -1209,43 +1211,12 @@ export const FRONT = {
     }
     d.update(dt);
     d.reel.update(dt);
-    this.choice(G, d);
     d.ot = (d.ot || 0) - dt;
     if (d.ot < 0) {
       d.ot = 0.25;
       G.obj = d.goals();
     }
-    G.left = Object.values(d.stock).reduce((a, b) => a + b, 0);
-  },
-  // The next drone: number keys or the roll stick while the picture is gone, or before take-off.
-  choice(G, d) {
-    const S = d.stock,
-      have = KEYS.filter((k) => k[0] in S),
-      // waiting to take off, on the ground or held in the air by the launch
-      ground = !G.lost && !G.q.dead && (!!G.ops.launch.hold || (G.q.speed < 0.6 && Math.hypot(G.q.p[0] - G.base.x, G.q.p[2] - G.base.z) < 7)),
-      free = G.lost || ground || !G.ops.fast; // in the air the same keys call in support
-    let k = free ? have.find((q) => G.input.hitKey(q[2]) && S[q[0]] > 0) : null;
-    if (G.lost || ground) {
-      const r = G.stick || 0;
-      if (Math.abs(r) < 0.25) d.stick = 1;
-      else if (Math.abs(r) > 0.7 && d.stick) {
-        d.stick = 0;
-        const i = have.findIndex((q) => q[0] === d.pick) + Math.sign(r);
-        if (have[i] && S[have[i][0]] > 0) k = have[i];
-      }
-    } else d.stick = 0;
-    if (k && k[0] !== d.pick) {
-      d.pick = k[0];
-      if (G.lost) d.held = Math.min(1.6, Math.max(0, G.lost.t - 0.6)); // a little longer to look at what you chose
-      if (ground) {
-        S[G.frame]++;
-        G.sent--;
-        G.spawn();
-      }
-    }
-    if (!G.lost) d.held = 0;
-    d.show = G.lost || (ground && G.flown < 1);
-    d.keys = have.map((q, i) => ({ k: i + 1, name: q[1], n: S[q[0]] + (ground && G.frame === q[0] ? 1 : 0), on: d.pick === q[0] }));
+    G.left = d.stock.strike + d.stock.seven;
   },
   targets: (G) => D(G).targets(),
   lines: (G) => D(G).F.line(),
