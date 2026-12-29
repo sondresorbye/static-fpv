@@ -133,19 +133,23 @@ export const WOOD = (w) => ({
       area: { at: [x, 0, z], r: 22, t: 0.6, text: 'Somewhere here', to: [0, -90] },
     };
   },
-  hunter: (S) => {
-    const g = w.GAPS[0],
+  // the last of the three gaps, and who stands behind it. Not a word about what comes from behind
+  hunter: () => {
+    const g = w.GAPS[2],
+      c = w.CREW,
       h = { yaw: g.yaw, w: (x, y, z) => [g.x + Math.cos(g.yaw) * x + Math.sin(g.yaw) * z, g.y + y, g.z - Math.sin(g.yaw) * x + Math.cos(g.yaw) * z] };
     return {
       h,
       corner: 1,
-      len: 2.6,
+      len: 3.4,
+      title: 'The last of three gaps',
       look: 'day',
       keys: [
         [0, [2, 3.4, -15], [0, 1.4, 0], 0.4],
-        [2.6, [1, 2.6, -10], [0, 1.4, 0], 0.38],
+        [3.4, [1, 2.6, -10], [0, 1.4, 0], 0.38],
       ],
       open: { x: 0, y: g.h / 2, z: 0, w: g.w, h: g.h, t: 0.3 },
+      spots: [{ at: [c.x, g.y + 1.2, c.z], r: 2.4, t: 1.1, col: 'goal', text: 'Launch crew', to: [44, -56] }],
     };
   },
   bridge: (S) => {

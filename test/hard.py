@@ -78,7 +78,7 @@ if(pi.gs!==G.sent)pi.gs=G.sent,pi.go=0;if(d<42&&to<2.9)pi.go=1;
   const v=!pi.know?13:i||pi.go?15.5:d<42?3:cl((d-40)/Math.max(.5,(to-2.9+11.3)%11.3),5,18),l=Math.max(-3,d-9),off=(!i&&pi.know&&d>22)?4:0;
   const X=d<4?g.x+g.fx*9:g.x-g.fx*l+g.rx*(off+e),Z=d<4?g.z+g.fz*9:g.z-g.fz*l+g.rz*(off+e);
   return gapline(g,R.at(g,q),d,e,off,g.y+pi.err[1]*.12+(d>40?1.2:0),v)}
- // the line. S: straight down the middle. A: tries to pass close, late and wide. B: a smooth bend past all of them, and home over the trench when it is enough
+ // the line. S: straight down the middle. A: tries to pass close, late and wide. B: a smooth bend past all of them, and then into the nearest one when it is enough
  if(b==='lettingen'){const A=S.line;if(!A||!A.length||S.cease)return A&&A.length?bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99}):bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99});return along2(S,A,q)}
  // the tank: S straight at it from where he is, A up behind it, B from wreck to wreck, off its tail until he is close
  if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();const w=v.yaw,a=Math.sin(w),c=Math.cos(w),x=q[0]-v.x,z=q[2]-v.z,L=x*a+z*c,A=x*c-z*a,r=Math.hypot(x,z);
@@ -110,8 +110,9 @@ window.gapline=(g,a,d,e,off,Y,v)=>{ // along the line through an opening: held s
   P.axes=[cl((ws-s)*.12*k,-.6,.6),cl((v-f)*.09+.25+v*.012,-.5,.8),cl(q.hover/tilt+(wy-u)*.06+window.vi,0,1)*2-1,cl(-Math.atan2(Math.sin(h),Math.cos(h))*1.4,-.7,.7),0,0,0,0]};
 window.along2=(S,A,q)=>{const n=A.length,e=pi.err,B=pi.know,run=S.log.filter(l=>l[2].startsWith('run ')&&!/lost/.test(l[2])).length;
   if(pi.lr!==G.sent){pi.lr=G.sent;pi.dir=1;pi.runs=run}
-  if(run>pi.runs){pi.runs=run;pi.dir*=-1;pi.turn=S.t;pi.home=S.marks&&S.targets().some(t=>t.label==='Home')}
-  if(pi.home&&pi.runs)return steer(14,470,20,7);
+  if(run>pi.runs){pi.runs=run;pi.dir*=-1;pi.turn=S.t;pi.home=S.targets().some(t=>t.label==='Mark it')}
+  // enough on paper: into the nearest of them, and she fires on the smoke
+  const mk=S.targets().find(t=>t.label==='Mark it');if(mk)return fire(mk.u||mk,{agl:4,dive:26});
   const mid=(i)=>A.reduce((s,v)=>s+v.z-0,0)/n,off=pi.straight?0:B?4.2:3.4,D=pi.dir;
   // where to be beside each of them: on the side towards the middle of the bend
   const W=A.map((v,i)=>{const c=(A[Math.max(0,i-2)].z+A[Math.min(n-1,i+2)].z+A[Math.max(0,i-1)].z+A[Math.min(n-1,i+1)].z)/4,m=v.z-c,k=Math.sin(i*7.3+G.sent*3.1)*(B?.9:2.6);

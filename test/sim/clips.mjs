@@ -82,7 +82,8 @@ function run(id, S) {
       if (!f.o.see || S.def.id !== 'blokk') ok(name + 'and sees what it shows', !Object.keys(r.hid).length, r.hid);
       for (let k = 0; k < 80; k++) step();
       ok(name + 'and then he flies', !G.reel || !G.reel.film, 0);
-      if (S && G.story === S && !G.lost && !S.over) {
+      // from a part without a checkpoint he would go back to the one before
+      if (S && G.story === S && !G.lost && !S.over && S.beat.cp) {
         S.retry?.();
         for (let k = 0; k < 90; k++) step();
         ok(name + 'not on the second try', !G.reel.film && !G.reel.side);
