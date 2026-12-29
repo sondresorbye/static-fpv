@@ -1,4 +1,4 @@
-# A scripted pilot (stick values only, through the simulated radio, angle mode) plays "The Ruins" and flies one lap of "Ruin Run".
+# A scripted pilot (stick values only, through the simulated radio, angle mode) flies one lap of "Ruin Run".
 from lib import *
 import json
 src=open('play.py').read();exec(src.split('def shot')[0])
@@ -15,22 +15,7 @@ window.follow=(T)=>{const q=G.q,p=q.p,P=T.P;let a=P[T.i-1],b=P[T.i];const d=[b[0
 window.P_=(r,p,t,y)=>{window.P.axes=[r,p,t,y,0,0,0,0]};0
 """
 with sync_playwright() as p:
-    b,g=page(p,1000,625,init=MOCK);g.evaluate(BOT.replace("bot(tg","bot(tg"));g.evaluate(FOLLOW)
-    g.evaluate("G.toMenu();ui.brief('ruins')");g.wait_for_timeout(200);g.screenshot(path='/tmp/ruins/brief.png')
-    g.evaluate("""G.set.danger=1;G.start('ruins');G.need=6;window.D=[];window.TT=null;window.near=null;
-    window.route=()=>{const s=G.q.p,h=G.hides.filter(h=>!h.done)[0];if(!h)return null;const Q=h.path;window.HD=h;const e=Q[0],up=Math.max(e[1]+2,s[1]+24,42);return track([[s[0],s[1],s[2]],[s[0],up,s[2],7],[e[0],up,e[2],17],[e[0],e[1],e[2],7],...Q.slice(1).map(q=>[...q,4.5])])};
-    window.play=(n)=>{for(let i=0;i<n&&G.state==='fly';i++){if(G.lost){if(!G.lost.seen){G.lost.seen=1;D.push(HD.name+' '+G.lost.why+(G.lost.boom?'*':'')+' '+G.q.p.map(v=>v.toFixed(1)))}TT=null;}else{if(!TT)TT=route();if(TT)follow(TT);if(window.stopAt&&stopAt()){step();return 1}}step();}return 0};0""")
-    # pictures on the way in
-    snaps={'Block 2':"HD.name==='Block 2'&&TT.i>=5&&Math.hypot(G.q.p[0]-HD.x,G.q.p[2]-HD.z)<14",'School':"HD.name==='School'&&TT.i>=5&&Math.hypot(G.q.p[0]-HD.x,G.q.p[2]-HD.z)<24",'Block 1':"HD.name==='Block 1'&&TT.i>=4",'Skolen inn':"HD.name==='School'&&TT.i>=6&&Math.hypot(G.q.p[0]-HD.x,G.q.p[2]-HD.z)<4.2",'Shops':"HD.name==='Shops'&&TT.i>=4",'Theater':"HD.name==='Theater'&&TT.i>=6",'Kulturhuset inn':"HD.name==='Theater'&&TT.i>=6&&Math.hypot(G.q.p[0]-HD.x,G.q.p[2]-HD.z)<6"}
-    done=set()
-    for i in range(300):
-        g.evaluate("window.stopAt=()=>"+('||'.join(f"(({c}) && 'x')" for k,c in snaps.items() if k not in done) or 'false')+";0")
-        if g.evaluate("play(600)"):
-            for k,c in snaps.items():
-                if k not in done and g.evaluate(c+"?1:0"):
-                    done.add(k);g.evaluate("G.draw(.06);G.draw(.06);ui.tick(.3)");g.screenshot(path=f"/tmp/ruins/play_{k.replace(' ','_')}.png")
-        if g.evaluate("G.state")!='fly':break
-    print('Ruinene:',g.evaluate("[JSON.stringify(G.result),Math.round(G.t)+' s',G.sent+' droner',G.hides.filter(h=>h.done).length+' skjulesteder',G.men+' menn'].join(' | ')"));print(g.evaluate("D.join('\\n')"))
+    b,g=page(p,1000,625,init=MOCK);g.evaluate(BOT);g.evaluate(FOLLOW)
     # the practice course: the same line as in ruins_routes.py
     line=open('ruins_routes.py').read().split("const T=w.ruins['Ruined Town']")[1].split('];')[0]
     g.evaluate("(()=>{const w=G.world;const T=w.ruins['Ruined Town']"+line+"];G.set.danger=1;ui.frame='five';G.start('course','five');const s=G.q.p;window.TT=track([[...s],[s[0],s[1]+2,s[2],3],...COURSE_LINE.map(q=>[...q,7])]);})()")

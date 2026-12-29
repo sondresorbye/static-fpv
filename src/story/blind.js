@@ -6,6 +6,7 @@ import { Eye, Wing, Escort, Big, NUM, FARM, num } from './hunts.js';
 import { HighAir } from './highair.js';
 import { Feed } from './feed.js';
 import { blow } from './fail.js';
+import { SKY } from './clipplan.js';
 // High sun in the south, behind a pilot who comes from the farm. Loose cloud, and wind up there
 const DAY = { top: [0.045, 0.13, 0.36], hor: [0.42, 0.5, 0.57], air: [0.33, 0.41, 0.49], sun: [1, 0.93, 0.8], sky: [0.76, 0.86, 1], i: 5.4, h: 1.35, fog: 0.0005, cov: 0, cum: 0.42, wisp: 0.7, cl: [0.75, 0.42], az: 1.9, el: 0.62, wind: 5, turb: 0.6, exp: 1.3, sat: 1.05 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb },
@@ -71,6 +72,7 @@ export const BLIND = {
   hit: 0.8,
   grain: 0.75,
   empty: 'any.empty',
+  clips: SKY(FARM),
   plan: { team: [60, 40] },
   fails: {
     found: { text: 'They found Odell.', hint: 'Watch their picture. When you see our roof, there is not much time.', say: 'bt.again.found' },
@@ -179,7 +181,7 @@ export const BLIND = {
         S.launch = { x: 150, z: 930, yaw: 0.25, v: 18, h: 26 };
         S.snd.music('low');
         lost(S, H);
-        S.goal('Take down the scout plane. A hunter guards it');
+        S.goal('Take down the scout plane');
         S.mark(H.mark('Scout plane'), H.other());
         S.say('bt.esc.see');
         yield () => H.live;
@@ -208,7 +210,7 @@ export const BLIND = {
         };
         S.snd.music('tense');
         lost(S, H);
-        S.goal('Take down the spotter plane. It takes two hits');
+        S.goal('Take down the spotter plane');
         S.mark(H.mark('Spotter plane'));
         S.say('bt.big.see');
         yield () => H.live;

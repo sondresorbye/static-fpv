@@ -132,19 +132,23 @@ Criticism, as a picky player:
 - *What would I tell a friend?* That I got rid of the thing behind me by flying like the ones I was hunting.
 
 ### Part by part
-Every part ends at a checkpoint, starts the same way each time (same place, same timing, same number of drones), and can be lost.
+Every part ends at a checkpoint, starts the same way each time (same place, same timing, same number of drones), and can be lost. A gap is not a checkpoint: a lost drone starts the gap run again from its beginning, with 0 of 3. And no new drone starts closer to the rider than the first one of that part did, along the way he rides. Only on Low do riders 2 and 3 get one that starts closer.
+
+Stay under the crowns. In ten glades stand a machine gun and two riflemen each (`src/story/watch.js`). They see what is more than 12 m above the ground under it, and nothing below: first tracers that miss, the words ABOVE THE TREES, GET DOWN and the first time Odell, then after 1.3 to 2.6 seconds they hit.
+
+The motorcycles turn the way motorcycles do: the lean comes first, with a limit on how fast, and the bike goes where it leans (`Rider.sway()`).
 
 | Part | Verb | You see | The choice, and its price | Lost when | Changed afterwards |
 |---|---|---|---|---|---|
 | **The forest road**, 25 to 55 s, 3 drones | Head him off | 55 km/h under the crowns. He looks back, and is gone in between the trunks, under a fallen tree that lies too low for whoever flies at his height. A little later he is back on the road | Go in after him, or let him go, stay on the road, which is shorter, and be there where he comes out, slowly and with his eyes on the road. The places are the same every time | He is out of the wood | A motorcycle burns on the road |
 | **The one who sits still**, 30 to 50 s, 3 drones | Search | A quiet wood, spots of sun, an engine that ticks | Slowly, unheard, while the time runs, or fast, and he hears you and is gone down the footpath and over the brook | He is out of the wood | The second wreck |
-| **The hunter**, 30 to 45 s, 2 drones | Get through | A red light behind you. Birches have fallen across the path, and there are three openings under them, marked with brackets | Speed. Too fast and you miss the gap, too slow and it has you | You pass outside a gap: it comes down in front of you and takes you, and that is the end of the attempt. Or it takes the last drone | The hunters hang in the birches |
+| **The hunter**, 30 to 45 s, 2 drones | Get through | A red light behind you. Birches have fallen across the path, and there are three openings under them, marked with brackets | Speed. Too fast and you miss the gap, too slow and it has you | You pass outside a gap: it comes down in front of you and takes you, and that is the end of the attempt. Or it takes the last drone. A new drone has all three gaps before it | The hunters hang in the birches |
 | **The bridge**, 50 to 65 s, 3 drones | Set a trap | A plank bridge over the brook, a machine gun and three men on the far side. He starts in 17 seconds | Spend a drone on the bridge under fire, so that he has to walk the bike through the brook, or go around the guns and take him at full speed on the other side | The map gets home | The bridge lies in the brook |
 | **The map**, 30 s | Read | The bag has opened. The camera goes closer and closer: Tarn, every street, a ring around number nine, 05:30 | | | Tully: that's where we're sleeping tonight |
 
 When the hunter has taken you, the last picture is from your own drone on the footpath: it comes down and looks at you.
 
-The reasons on the screen: "You let the first rider get home." "You let the second rider get home." "You let the rider with the map get home." "The hunters took all your drones." "You missed the gap." "You ran out of drones."
+The reasons on the screen: "You let the first rider get home." "You let the second rider get home." "You let the rider with the map get home." "The hunters took all your drones." "They shot your last drone down above the trees." "You missed the gap." "You ran out of drones."
 
 What is passed on: `facts.canopy` (3) and `facts.canopyDrones` (how many drones it took). Joss listens in this mission if he got in at daybreak. If not, Odell has to do it, and what she says about where the engine ticks is less exact.
 

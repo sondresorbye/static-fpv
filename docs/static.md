@@ -88,7 +88,7 @@ Logo at the top left over the live picture, a story line, the menu at the bottom
 To do: campaign.js `menu()` builds it and switches `data-page` between `title` and `missions`. Stop and start nothing: the logo looks after itself. main.js `draw()` shows the menu picture with `u.mode.value = 2`. On the title use the analog picture (mode 0) with low noise, at low sun, from a fixed spot with a barn or a treeline to the right. Keys and Fullscreen move to the missions page and stay on F.
 
 ### Missions: `#menu[data-page="missions"]`, `#camp`
-The list that exists today: `.now` with the mission in lettering, `ol` with six rows, practice, older missions. To do: `setHead` on `.now b`, a Back button to the title, remove `CSS` from campaign.js.
+The list that exists today: `.now` with the mission in lettering, `ol` with six rows, practice. To do: `setHead` on `.now b`, a Back button to the title, remove `CSS` from campaign.js.
 
 ### Mission card: `#brief`
 Lettering, text, facts, choices, the light button. The map is the picture. CSS: `#b-level`, `#b-launch`, `#b-pick`, `#b-alt` use the chosen look. To do: main.js `brief()` uses `setHead('#b-name')`. Add `<div class="facts" id="b-facts">` after `#b-text` with what is really known: drones, weather, best. Do not invent numbers. A picture above the text, as in the mock-up, needs a photo for each mission: later.

@@ -31,6 +31,8 @@ const WIN = {
   f: ['bb oo b- oo bb', 'oo bo oo oo ob', 'bb ob bb oo bo', 'bt oo bo oo bb', 'oo ob oo -o oo'],
   b: ['bo oo -- oo bb', 'bb oo -- bb oo', 'oo bb -- ob bb', 'bb ob -- oo ob', 'oo oo -- ob oo'],
 };
+// the middle of every window in the front of one floor. open: only of those one can look and fly through
+export const WINDOWS = (f, open) => WIN.f[f].split(' ').flatMap((w, i) => [0, 1].filter((e) => (open ? w[e] === 'o' : w[e] !== '-')).map((e) => mid(FX, i) + (e ? 2.1 : -2.1)));
 // the ends of the corridor: [x-, x+]. o: open, b: boarded
 const END = ['ob', 'bo', 'ob', 'bo', 'oo'];
 const PAPER = ['#a9b08e', '#b9a184', '#8fa6a8', '#b98f7c', '#a8a29a', '#c0ae7c', '#93a08a', '#a58d97'],
@@ -539,6 +541,7 @@ export function lowest(st, h, gone) {
   g.box(0.5, 0.012, -7.2, 1.6, 0.02, 0.09, '#0f0d0c');
   for (const x of [-1.7, -0.6, 0.6, 1.7]) g.cyl(x, 0.75, -7.55, 0.016, 1.5, '#5a3322', 6);
   const m = st.mesh(g, [...h.w(0, H, 0), h.yaw]);
+  m.inside = 1; // left out when the house is shown as a plan
   const heap = () => {
     const q = new Geo().at(0, 0, 0),
       R = rng(8);

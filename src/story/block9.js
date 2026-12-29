@@ -5,6 +5,7 @@ import { clamp, Geo } from '../util.js';
 import { SQUAD, CREW, word } from './crew.js';
 import { LINES } from '../lines.js';
 import { rr, R, pick } from './stage.js';
+import { CLIPS, WAY, his } from './block9plan.js';
 import { house, raise, yard, fall, puff, lowest, FH, LAMP } from './block9house.js';
 const DAY = { top: [0.06, 0.13, 0.3], hor: [0.62, 0.5, 0.38], air: [0.42, 0.38, 0.34], sun: [1, 0.8, 0.56], sky: [0.74, 0.84, 1], i: 5.4, h: 1.05, fog: 0.0011, cov: 0.1, cum: 0.5, wisp: 1, cl: [0.35, 0.3], az: -2.0, el: 0.48, wind: 2.4, turb: 0.25, exp: 1.3, sat: 1.02 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
@@ -647,6 +648,8 @@ export const BLOCK9 = {
     const l = S.h.w(LAMP[0], LAMP[1] - 0.15, LAMP[2] - 0.95);
     S.sky.glow.add(l[0], l[1] + (S.h.gy(LAMP[0], LAMP[2]) || 0), l[2], S.ph === 'cross' ? 0.9 : 0.5, [0.5, 1.1, 3.2], 0.2);
   },
+  clips: CLIPS,
+  corner: his,
   rate: RATE,
   fire: FIRE,
   lose: fail,
@@ -685,12 +688,13 @@ export const BLOCK9 = {
           yardGun(S, e);
         }
         const w = at(S, -6.6, 3, 8);
-        S.gaps([{ id: 'window', x: w[0], y: w[1] + 1.71, z: w[2], yaw: h.yaw, w: 2, h: 1.82, kind: 'window' }], { deny: { from: S.foes.filter((e) => e.yard).map((e) => e.m), half: 26 }, line: 'bl.onlyway' });
+        S.gaps([{ id: 'window', x: w[0], y: w[1] + 1.71, z: w[2], yaw: h.yaw, w: 2, h: 1.82, kind: 'window', name: 'YOUR WAY IN' }], { deny: { from: S.foes.filter((e) => e.yard).map((e) => e.m), half: 26 }, line: 'bl.onlyway' });
         S.goal('Hold them off the door');
         // whoever has been Under the Canopy knows about the time on the map
-        if (!S.tries) S.say(S.mem.d.facts.canopy ? 'bl.came' : 'bl.came2');
         S.say('bl.blue');
         S.say('bl.beside');
+        if (!S.tries) S.say(S.mem.d.facts.canopy ? 'bl.came' : 'bl.came2');
+        S.lead(h, WAY.fourth);
         S.go(
           (function* () {
             // the cupboard goes to pieces as they lose it
@@ -757,6 +761,7 @@ export const BLOCK9 = {
         part(S, 'stairs');
         S.snd.music('tense');
         S.launch = () => from(S, 0, -56, 12, 0, -8);
+        S.lead(S.h, WAY.stairs);
         const l = [];
         S.goal('Bring down the lowest landing');
         sayEar(S, 'boots', { now: 1 });
@@ -849,6 +854,7 @@ export const BLOCK9 = {
         part(S, 'third');
         S.snd.music('low');
         S.launch = () => from(S, -20, 58, 11, -13, 8);
+        S.lead(S.h, WAY.third);
         const A = [],
           e = [];
         // said once. Whoever is back from the checkpoint has heard it
@@ -913,6 +919,8 @@ export const BLOCK9 = {
         S.say('bl.keep');
         S.sq.move('stack', [], 2.6);
         S.goal('Do not hit that room. Be heard outside his window');
+        S.lead(S.h, WAY.his);
+        S.show(S.def.corner(S));
         S.marks = [spot(S, 8.7, f * FH + 1.8, 9.5, 'His window'), ...S.marks.slice(1)];
         let n = 0,
           slow = 0,
@@ -984,6 +992,7 @@ export const BLOCK9 = {
         part(S, 'gun');
         S.snd.music('pulse');
         S.launch = () => (S.G.sent % 3 === 2 ? from(S, 66, 0.5, 5.4, 20, 0) : from(S, 17, 58, 8.5, 15.4, 8));
+        S.lead(h, WAY.gun);
         // sandbags across the corridor, and the gun behind them
         const g = new Geo().at(0, 0, 0);
         for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) g.box((i - 1.5) * 0.52 + (r % 2) * 0.12, 0.15 + r * 0.26, 0, 0.5, 0.25, 0.34, ['#8a7d5e', '#7d7152', '#93866a'][(i + r) % 3]);
@@ -1111,6 +1120,7 @@ export const BLOCK9 = {
         part(S, 'open');
         S.snd.music('rise');
         S.launch = () => from(S, 4, 54, 9, 3, 8, 12);
+        S.lead(S.h, WAY.open);
         if (!S.tank) tank(S, 1);
         const up = [],
           dn = [];
@@ -1398,6 +1408,7 @@ function* crossing(S) {
     v = T.v;
   v.d.range = 46;
   S.launch = () => from(S, -44, 25, 8, 20, 26, 14);
+  S.lead(h, WAY.cross(S));
   for (const q of sq.men) q.k = 0;
   S.k = 0;
   S.center = () => {

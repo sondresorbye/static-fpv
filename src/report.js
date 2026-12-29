@@ -79,11 +79,6 @@ function quote(G) {
     if (g > 45) return f[top] > f0[top] && f[top] > 0 ? 'fr.took.b.' + spot(top, f[top]) : null;
     return 'fr.act.build';
   }
-  if (G.mid === 'convoy') {
-    const through = G.trucks.filter((t) => t.alive && t.arrived).length;
-    if (win && !through) return 'fr.tr.ok.b';
-    if (!win && through > 1) return 'fr.tr.no';
-  }
   return /out of drones/.test(why) ? 'any.empty' : null;
 }
 const BY = { hill: 'Lost behind terrain', wood: 'Lost behind trees', jam: 'Lost to jamming', far: 'Lost out of range' },

@@ -458,6 +458,7 @@ export class Escort extends Wing {
       this.lead(at);
     }
     const h = A.h;
+    h.guards = this.g === 'guard';
     if (this.g === 'chase') {
       const far = Math.hypot(h.p[0] - a.p[0], h.p[1] - a.p[1], h.p[2] - a.p[2]);
       if (a.alive && !q.dead && h.s !== 'home' && far < num(S, N.leash) && this.gt < 16) {

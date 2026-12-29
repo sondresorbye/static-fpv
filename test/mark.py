@@ -41,7 +41,7 @@ if __name__=='__main__':
         # ---- in the real missions: what is red and what is not ----
         g.evaluate("""window.audit=(G)=>{const out=[],K={};for(const t of G.m.targets(G)){const k=kind(t);K[k]=(K[k]||0)+1;const u=t.u,enemy=u?!u.own&&!t.own:G.units.enemies().some(m=>m.alive&&Math.hypot(m.x-t.x,m.z-t.z)<6);if((k==='goal'||k==='foe')&&!enemy)out.push(t.label+' is '+k+' but not an enemy');if(k==='own'&&u&&!u.own&&u.side!==1&&G.units.enemies().includes(u))out.push(t.label+' is ours but an enemy')}return [K,out]};
           window.kind=(t)=>t.kind||(t.gap?'gap':t.own?'own':t.u?(t.main||t.label?'goal':'foe'):'place');0""")
-        for m in ['free','course','convoy','forest','ruins','front']:
+        for m in ['free','course','front']:
             g.evaluate(f"G.start('{m}');o_quiet=true;hang([G.base.x,20,G.base.z-60],[G.base.x,0,G.base.z-160]);hold(3);0");k,o=g.evaluate("audit(G)");ok('kinds '+m,not o,[k,o])
         # ---- the stories: on where the table says, off everywhere else ----
         WANT={'tur':['veien','hill','kvern'],'daggry':['lettingen','siste'],'kroner':['road','bridge'],'blokk':['fourth','stairs','gun','open','cross'],'bro':['banks','marks','ring']}

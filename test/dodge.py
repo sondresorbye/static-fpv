@@ -65,11 +65,7 @@ window.ROWS={
  'e2 Bryter innen 0,8 s, gruppe':breaks(18,12,squad,()=>RR(.45,.8)),'e2 Bryter innen 0,8 s, MG':breaks(18,12,nest,()=>RR(.45,.8)),'e2 Bryter innen 0,8 s, vogn':breaks(18,12,ifv,()=>RR(.45,.8)),
  'f Missil, rett frem':missile('straight'),'f Missil, sen hard sving':missile('late'),'f Missil, bak bygning':missile('wall'),
  'g Jegerdrone, rett frem':hunter('straight'),'g Jegerdrone, harde svinger':hunter('turns'),'g Jegerdrone, mellom trær':hunter('trees')};
-window.many=(r,d,m,n)=>{const a=[];for(let i=0;i<n;i++)a.push(trial(d,m,ROWS[r]));return a};
-// the forest: how long over the treetops
-window.high=(d,hold)=>{G.set.mode='angle';G.set.danger=d;G.start('forest');const w=G.world,q=G.q,T=G.threats;G.units.clear();T.air.start({});G.flown=5;const C=G.m.ceiling;let a=0,first=null;q.p=[600,w.height(600,250)+C+2,250];q.armed=true;q.om=q.om.map(()=>900);window.vi=0;
- for(let i=0;i<900&&!G.lost;i++){const over=G.high>0;if(over)a+=1/60;const x=600+30*Math.sin(i*.004);vel([cl(x-q.p[0],-3,3),cl((q.p[1]-(G.agl??0)+(a<hold?C+5:9)-q.p[1])*1.2,-9,7),cl(250-q.p[2],-3,3)],0);step();if(first===null&&T.stat.hits)first=a;if(a>=hold&&!over)break}
- return{hits:T.stat.hits,first,down:G.lost&&G.lost.why==='shot'?a:null,crash:!!(G.lost&&G.lost.why!=='shot'),men:0,streams:[]}};0
+window.many=(r,d,m,n)=>{const a=[];for(let i=0;i<n;i++)a.push(trial(d,m,ROWS[r]));return a};0
 """
 med=lambda a:sorted(a)[len(a)//2] if a else None
 f=lambda v,u='s':'   -   ' if v is None else f'{v:5.1f} {u}'
@@ -115,8 +111,4 @@ elif __name__=='__main__':
                 if r.startswith('e Angrep'):x=f"traff målet {100*sum(o['men']>0 for o in a)/N:.0f} %, hagle bommet {sum(o['st'].get('shotgun',0) for o in a)}"
                 if r.startswith('g'):x=f"rammet {100*sum(o['st'].get('ram',0) for o in a)/N:.0f} %, unngått {sum(o['st'].get('hunter',0) for o in a)}"
                 row(r,a,x)
-        if not ONLY or 'h' in ONLY:
-            print('\nSkogen, over tretoppene, tid = sekunder over grensen');print(HEAD)
-            for d in SET:
-                for h in [2.4,4.5,99]: row(f"{NAME[d]}: {'blir oppe' if h==99 else str(h)+' s'}",[g.evaluate(f'high({d},{h})') for _ in range(N)])
         b.close()

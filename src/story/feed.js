@@ -40,7 +40,7 @@ export class Feed {
   }
   get shown() {
     const G = this.G;
-    return this.on && !this.S.failed && G.state === 'fly' && !(G.obsOn && !this.dead) && !window.ui.cur;
+    return this.on && !this.S.failed && !this.S.side && G.state === 'fly' && !(G.obsOn && !this.dead) && !window.ui.cur;
   }
   draw(dt) {
     const G = this.G,

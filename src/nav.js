@@ -92,7 +92,7 @@ export class Nav {
     let dim = false;
     for (const t of targets) {
       const kind = kindOf(t);
-      if (kind === 'foe' || t.gap) continue; // the pulse shows him, and gaps.js marks the opening
+      if (kind === 'foe' || t.gap || t.map) continue; // the pulse shows him, gaps.js marks the opening, and what has t.map waits on the map
       const m = t.u,
         body = kind === 'goal' && m && !t.pt, // the frame lies round him. A place, and one of ours, are pointed at from above
         p = this.proj(t.x, body ? m.y + (m.d ? m.d.size[1] * 0.55 : 0.9) : t.y, t.z),
@@ -116,7 +116,6 @@ export class Nav {
       } else {
         const near = clamp(2.2 - Math.hypot(x - W / 2, y - H / 2) / (11 * u), 0, 1); // what he aims at: the mark stands round the sight, never in it
         if (kind === 'goal' || kind === 'gap') s = Math.max(clamp((body && m.d ? m.d.size[2] * 0.42 : 1.1) * (F / p.d), s, 34 * u), near * 29 * u);
-        s *= 1 + 0.5 * Math.max(0, 1 - (t.t ?? 1) / 0.25); // it draws together when there is news
         const stem = kind === 'place' ? (13 + 14 * near) * u : 0;
         g.save();
         this.free(g, W, H, u);
@@ -308,8 +307,8 @@ export class Nav {
     g.fill();
   }
   // Has he a mark of his own already, or is he the crew of something that has?
-  own(m, targets) {
-    for (const t of targets) if (t.u && !t.own && kindOf(t) === 'goal' && (t.u === m || (t.u.d && Math.hypot(t.u.x - m.x, t.u.z - m.z) < 3))) return true;
+  own(m, targets, map) {
+    for (const t of targets) if ((map || !t.map) && t.u && !t.own && kindOf(t) === 'goal' && (t.u === m || (t.u.d && Math.hypot(t.u.x - m.x, t.u.z - m.z) < 3))) return true;
     return false;
   }
   // how clear a mark still is: full for a second and a half, then it goes
@@ -367,9 +366,12 @@ export class Nav {
         this.corners(g, x, y, U[k * 3 + 2] * (N[k] > 1 ? 1.15 : 1) * (1 + 1.5 * (1 - t) ** 3), e.weak ? 0.14 : 0.2 + 0.2 * a, 0);
         this.ink(g, RED, this.line * (e.t > 0.2 && e.t < 0.34 ? 1.7 : 1.1)); // one short beat when it has him
         if (N[k] > 1) {
-          const r = x + U[k * 3 + 2] * 1.15 + 8;
-          const sight = Math.abs(r - W / 2) < 25 * u + 9 && Math.abs(y - H / 2) < 16 * u + 9;
-          if (!sight && !this.busy(r, y, W, H, 8) && r < W - 14) {
+          // to the right of the frame, or to the left when something is there: the sight, text or another number
+          const out = U[k * 3 + 2] * 1.15 + 8,
+            open = (r) =>
+              !(Math.abs(r - W / 2) < 25 * u + 9 && Math.abs(y - H / 2) < 16 * u + 9) && !this.busy(r, y, W, H, 8) && r > 14 && r < W - 14 && !this.lab.some((q) => Math.abs(q[0] - r) < q[2] + 8 && Math.abs(q[1] - y - 4) < 16),
+            r = open(x + out) ? x + out : x - out;
+          if (open(r)) {
             this.lab.push([r, y + 4, 6]); // names stay clear of it
             g.font = COUNT;
             g.textAlign = 'center';
@@ -590,7 +592,7 @@ export class Nav {
       g.stroke();
     }
     for (const e of u.pings) {
-      if (this.own(e.m, targets)) continue;
+      if (this.own(e.m, targets, true)) continue;
       const p = e.room ? P(e.b.x + e.room.x * e.b.c + e.room.z * e.b.s, e.b.z - e.room.x * e.b.s + e.room.z * e.b.c) : P(e.x, e.z),
         s = e.v || e.weak ? 11 : 8;
       if (Math.hypot(p[0] - h, p[1] - h) > h - 8) continue;

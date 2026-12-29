@@ -1,0 +1,103 @@
+// Every clip from the observer drone, in every story and at the start of The Front Line, without a picture: how long it is, that the mission
+// stands still meanwhile, that the camera is not in a wall or the ground and sees what it is there to show, that all is as before afterwards,
+// that a second try does not show it again. node sim/clips.mjs [missions, all without]
+import { boot, errors, timers } from './sim.mjs';
+const only = process.argv.slice(2);
+await boot({ code: process.env.SIMPACK || undefined, seed: 1, hash: '#test' });
+const axes = [0, 0, -1, 0, 0, 0, 0, 0];
+navigator.getGamepads = () => [{ id: 'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)', index: 0, connected: true, mapping: '', timestamp: simClock.now, axes: axes.slice(), buttons: Array.from({ length: 24 }, () => ({ pressed: false, value: 0 })) }, null, null, null];
+let bad = 0,
+  n = 0;
+const ok = (s, c, x = '') => (c || bad++, console.log((c ? 'OK   ' : 'FAIL ') + s, c ? '' : JSON.stringify(x)), c),
+  draw = G.draw;
+G.draw = function (dt) {
+  if (n++ % 6 === 0) draw.call(this, dt);
+};
+const step = () => {
+    axes[2] = G.q.dead ? -1 : Math.min(1, G.q.hover / Math.max(0.6, G.q.rotate(0, 1, 0, [])[1])) * 2 - 1;
+    G.frameStep(1 / 60);
+    timers.run();
+  },
+  cam = G.cam.clone(),
+  world = () => JSON.stringify([G.q.p, G.q.v, G.q.q, G.t, G.units.vehicles.map((v) => [v.x, v.z, v.yaw, v.hp, v.o.visible]), G.units.men.map((m) => [m.x, m.z, m.alive]), G.left]);
+// what the camera sees on the way: the worst of some moments
+function watch(f, was) {
+  const W = G.world,
+    r = { wall: [], hid: {} };
+  let t = 0,
+    last = was;
+  while ((f.o.corner ? G.reel.side === f : G.reel.film === f && f.lead === undefined) && t < 12) {
+    step();
+    t += 1 / 60;
+    if (!f.on || Math.round(t * 60) % 30) continue;
+    f.o.corner ? f.lens(cam) : f.shoot(cam);
+    const c = cam.position;
+    if (c.y < W.height(c.x, c.z) + 0.5 || W.collide([c.x, c.y, c.z], [0, 0, 0], 0.5)) r.wall.push(+t.toFixed(1));
+    const l = [...(f.o.spots || []).filter((s) => !(s.r > 7)).map((s) => [s.text || 'it', s.u ? [s.u.x, s.u.y + (s.up ?? 1.2) + 0.6, s.u.z] : f.h.w(...s.at)]), ...(f.o.open ? [['opening', (f.o.open.in || f.h).w(f.o.open.x, f.o.open.y, f.o.open.z)]] : [])];
+    for (const [k, p] of l) if (!W.sees(c.x, c.y, c.z, p[0] + (c.x - p[0]) * 0.03, p[1] + (c.y - p[1]) * 0.03, p[2] + (c.z - p[2]) * 0.03)) (r.hid[k] = (r.hid[k] || 0) + 1);
+    if (!f.o.corner) r.same = (r.same ?? true) && world() === last;
+  }
+  r.t = +t.toFixed(2);
+  return r;
+}
+for (const id of Object.keys(MISSIONS)) {
+  if (only.length && !only.includes(id)) continue;
+  G.camp.from = null;
+  G.start(id);
+  const S = G.story;
+  if (!(S ? S.def.clips : id === 'front')) {
+    G.toMenu();
+    continue;
+  }
+  if (S) {
+    // again in the middle of the first one: at once, and without it
+    for (let k = 0; k < 60; k++) step();
+    const on = !!S.film;
+    S.retry();
+    let t = 0;
+    while (S.again && t < 9) step(), (t += 1 / 60);
+    for (let k = 0; k < 90; k++) step();
+    ok(id + ': flown again during the clip, back in under a second', on && t < 1 && !S.film, [on, t, !!S.film]);
+    G.toMenu();
+    G.camp.from = null;
+    G.start(id);
+  }
+  const S1 = G.story;
+  run(id, S1);
+}
+function run(id, S) {
+  const seen = new Set();
+  for (let i = 0; i < 900 * 14 && G.state === 'fly' && (!S || G.story === S); i++) {
+    const R = G.reel,
+      f = R.film || R.side;
+    if (f && !seen.has(f)) {
+      seen.add(f);
+      const b = S ? S.beat.id : 'start',
+        was = f.o.hide || f.o.see ? null : world(),
+        r = watch(f, was),
+        name = `${id} ${b}: `;
+      f.o.corner ? ok(name + 'in the corner', r.t > 2.4 && r.t < 4.5, r) : ok(name + 'length', r.t >= 3.4 && r.t <= 8, r);
+      if (!f.o.corner && was) ok(name + 'everything stands still', r.same, r);
+      ok(name + 'the camera is in the open', !r.wall.length, r.wall);
+      if (!f.o.see || S.def.id !== 'blokk') ok(name + 'and sees what it shows', !Object.keys(r.hid).length, r.hid);
+      for (let k = 0; k < 80; k++) step();
+      ok(name + 'and then he flies', !G.reel || !G.reel.film, 0);
+      if (S && G.story === S && !G.lost && !S.over) {
+        S.retry?.();
+        for (let k = 0; k < 90; k++) step();
+        ok(name + 'not on the second try', !G.reel.film && !G.reel.side);
+      }
+      i = 0;
+    } else if (i > 100 && S) {
+      i = 0;
+      const b = S.beat.id;
+      G.camp.skip();
+      for (let k = 0; k < 240 && G.story === S && S.beat.id === b; k++) step();
+      if (G.story === S && S.beat.id === b) break;
+    } else if (!S && i > 300) break;
+    step();
+  }
+  G.toMenu();
+}
+ok('no errors', !errors.length, errors.slice(0, 3));
+process.exit(bad ? 1 : 0);

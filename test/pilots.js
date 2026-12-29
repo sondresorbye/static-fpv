@@ -104,10 +104,6 @@
   const goal = () => {
     const l = (G.m.targets ? G.m.targets(G) : []).filter((t) => !t.own),
       t = l.find((t) => t.main) || l[0];
-    if (G.mid === 'ruins') {
-      const h = G.hides.find((h) => !h.done);
-      return [h.door.x, h.door.y, h.door.z, null];
-    }
     if (G.mid === 'free') {
       const v = G.units.vehicles.find((v) => v.type === 'ifv');
       return [v.x, v.y + 1.2, v.z, v];
@@ -264,9 +260,6 @@
     'Daybreak, the line': ['daggry', 'lettingen', 18],
     'Daybreak, last tank': ['daggry', 'siste', 4],
     'The Front Line': ['front', null, 34],
-    'The Forest': ['forest', null, 1],
-    'The Ruins': ['ruins', null, 0.2],
-    'The Convoy': ['convoy', null, 26],
     'Free Flight': ['free', null, 0.2],
   };
   Object.defineProperty(G.threats, 'ease', { get: () => 1, set() {}, configurable: true });
@@ -301,7 +294,6 @@
       }
       G.lost = { t: 0, why: 'reset', p: [0, 0, 0], dir: [0, 0, 0] };
       G.left = 9;
-      G.ops.launch.last = null;
       G.spawn();
     }
     G.lost = null;
@@ -314,7 +306,6 @@
       bullet = T.bullet,
       near = T.near,
       strike = T.strike;
-    if (id === 'forest' && S.style.h < 8) (S.style.v = 12), (S.style.calm = 0.6); // between the trunks
     let g = goal(),
       D0 = g ? Math.hypot(g[0] - G.q.p[0], g[2] - G.q.p[2]) : 0;
     const kind = (w) => (!w ? 'aa' : w.type || (w.shotgun ? 'shotgun' : 'rifle'));
@@ -341,10 +332,6 @@
       step();
       if (g && !G.q.dead) S.min = Math.min(S.min, Math.hypot(g[0] - G.q.p[0], g[1] - G.q.p[1], g[2] - G.q.p[2]));
       if (S.held && S.hot0 === undefined) S.hot0 = S.t;
-      if (G.mid === 'ruins' && S.min < 10 && !G.q.dead) {
-        out = 'reached';
-        break;
-      }
       if (G.lost || G.state !== 'fly') {
         out = G.lost ? G.lost.why : 'end';
         break;
@@ -357,7 +344,7 @@
     const r = { out, t: S.t, D0, by: S.by, fired: T.stat.fired - n0, streams: T.stat.streams - s0, hits: T.stat.hits - h0, near: S.near, aimed: S.aimed, dAim: S.dAim, first: S.first, held: S.hot0 !== undefined ? S.t - S.hot0 : null, min: S.min, at: G.q.p.map(Math.round), why: T.last_ || '' };
     return r;
   };
-  // A whole mission with one kind of pilot, drone after drone. follow and track come from ruins_play.py.
+  // A whole mission with one kind of pilot, drone after drone.
   window.mission = (id, style, danger, max = 640) => {
     quietly();
     G.set.mode = 'angle';
@@ -383,7 +370,6 @@
         n0 = G.sent;
         S = { style: { ...STYLES[style] }, t: 0 };
         window.vi = 0;
-        if (id === 'forest' && S.style.h < 8) (S.style.v = 12), (S.style.calm = 0.6);
       }
       if (G.story && G.story.again && !ag) retry++;
       ag = G.story && G.story.again;
@@ -395,18 +381,9 @@
       if (G.story && G.story.view) P.axes = [n % 40 < 20 ? 0.9 : 0, 0, -0.2, 0, 0, 0, 0, 0];
       else if (!G.q.dead) {
         S.t += 1 / 60;
-        let g = null;
-        if (id === 'ruins') {
-          const p = G.q.p,
-            h = (S.h ||= G.hides.filter((h) => !h.done).sort((a, b) => Math.hypot(a.x - p[0], a.z - p[2]) - Math.hypot(b.x - p[0], b.z - p[2]))[0]);
-          if (h && !S.in) {
-            g = [h.path[1][0], h.path[1][1], h.path[1][2], null];
-            if (Math.hypot(h.path[1][0] - p[0], h.path[1][1] - p[1], h.path[1][2] - p[2]) < 13) S.in = track([p.slice(), ...h.path.slice(1).map((q) => [...q, 6])]);
-          }
-          if (S.in) follow(S.in);
-        } else g = goal();
+        const g = goal();
         if (g) hand(S, g);
-        else if (!S.in) vel([0, over(9), 0], G.base.yaw || 0);
+        else vel([0, over(9), 0], G.base.yaw || 0);
         if (G.ops.launch.hold) P.axes = [0, 0, 0.1, 0, 0, 0, 0, 0];
       }
       step();
