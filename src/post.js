@@ -32,6 +32,7 @@ export class Post {
       sun: { value: new T.Vector3() }, // place in the picture, z = strength
       mv: { value: new T.Vector2() }, // camera turn during the shutter time
       uN: { value: sharedNoise() },
+      fib: { value: new T.Vector4() }, // a picture through a glass fiber: strain, its pulse, broken, how far over. Mode 3, see fibre.js
       ...jamU, // how a jammer breaks up the picture, see jam.js
       rain: { value: { x: 0, y: 0 } }, // drops on the lens, 0 to 1. story/storm.js
     };
@@ -44,7 +45,7 @@ export class Post {
       vertexShader:
         'varying vec2 u; varying vec2 vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vec4 a=texture2D(ae,vec2(.5)); vE=vec2(expo*clamp(exp((-1.75-a.r)*.5),.62,3.2),a.g); gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `
-precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec2 rain; uniform vec4 air; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
+precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec2 rain; uniform vec4 air,fib; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
 float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
 float vn(float x,float s){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(vec2(i,s)),h(vec2(i+1.,s)),f); }
 vec2 lens(vec2 v){ vec2 p=v*2.-1.; if(th<.05) return v; p*=dim; float r=length(p); float s= r<1e-4 ? 1. : tan(min(r*th,1.5))/tan(th)/r; return p*s/dim*.5+.5; }
@@ -96,7 +97,14 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   yy=mix(yy,yl,.5*(1.-smoothstep(.01,.06,abs(y0-yl)))); vec2 bk=floor(u*res/8.); yy+=(h(bk+floor(fr/6.))-.5)*.012; c=Z*vec3(yy,(Y*l).yz*.98);
   c+=(h(gl_FragCoord.xy+fr)-.5)*mix(.05,.02,smoothstep(0.,.5,yl));
   c=mix(c,vec3(.03),smoothstep(.05,.0,q)*step(.4,h(g+floor(time*4.)))); vec4 o=texture2D(osd,u); c=jamS(c,u,fr); c=mix(c,o.rgb,o.a*osdA*(1.-card));
- } else { c=smp(v); c+=(h(gl_FragCoord.xy+fr)-.5)*.02; }
+ } else { c=smp(v); c+=(h(gl_FragCoord.xy+fr)-.5)*.02;
+  if(mode==3){
+   // clear as glass. Under strain the light leaks out: it gets darker from the edge inwards, in beats, and when it is about to go there are specks where the light is too weak
+   vec2 fp=(u*2.-1.)*dim; float fe=smoothstep(.15,1.05,length(fp)+.35*fib.y), fl=fib.x*fe*(.45+.4*fib.y)+fib.y*.16+fib.w*(.16+.2*fib.y);
+   c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.08,1.,.88),.5*fib.x*fe+.4*fib.w); c*=1.-min(.9,fl);
+   float sk=step(1.-.05*fib.x*fib.x-.12*fib.w,h(floor(u*vec2(190.*dim.x/dim.y,190.))+fr*vec2(3.,7.))); c=mix(c,vec3(.9,.86,.72)*h(vec2(fr,u.y*90.)),sk*(.25+.45*fib.w));
+   vec4 o=texture2D(osd,u); c=mix(c,o.rgb,o.a*osdA*(1.-card)); c*=1.-fib.z;
+  } }
 
  c*=1.-.88*bar;
  if(A>0.){
@@ -378,8 +386,8 @@ export class Osd {
       Rr = W - 46,
       q = o.q,
       bl = ((o.time * 3) | 0) % 2;
-    this.text('LQ ' + String(Math.round(o.link.c * 100)).padStart(3), L, 46);
-    this.text(o.link.rssi + ' dBm', L, 68, 'left', 15);
+    this.text(o.link.wire ? 'FIBER' : 'LQ ' + String(Math.round(o.link.c * 100)).padStart(3), L, 46);
+    this.text(o.link.wire ? Math.round(o.link.run) + ' m' : o.link.rssi + ' dBm', L, 68, 'left', 15);
     this.text(o.mode, Rr, 46, 'right');
     this.text(o.clock, Rr, 68, 'right', 15);
     this.text(Math.round(q.speed * 3.6) + ' km/h', L, H / 2 + 6);

@@ -118,6 +118,14 @@ A jammer is a bubble round a vehicle (signal.js has the rules, jam.js the pictur
 - Reduced motion: no torn lines and no freezes, only snow.
 - test/jam.py [size] [fly N] [parts N] [front N] [free N] [look]: size of the bubble, scripted pilots, builds, the real missions, pictures in /tmp/jam. The pilots see what the player sees: noise in the snow, nothing in the dark.
 
+## The fiber
+`src/fibre.js`: a drone steered through a glass thread that no jammer can touch. The rule, as a pilot would say it: "The fiber lies the shortest way round everything you have flown around. Add up its corners: one full turn is all it can take. Fly back round a corner and you get it back." Every number is in the table `FIBRE` at the top: `limit` 360 degrees, `tight` .78 of it from where the picture and the sound suffer, `grace` 1.8 seconds over it before it breaks.
+- `G.fibre.lay([x, y, z])` before a drone starts, `off()` when it is a radio again, `cut()` when somebody else cuts it. It sets `link.wire`, and then distance, hills and jammers do nothing (signal.js). The bus says `fibre` with `what`: corner, free, tight, broke, cut. `lost` comes with why `link` and `link.goneBy` `fibre` or `cut`.
+- It never pulls at the drone. quad.js knows nothing about it. It hangs loose when there is little strain and is straight and shaking when there is much.
+- `Line` in the same file is the string alone: a corner on the edge of a box or a trunk where it is caught, slid along the edge to where the string is shortest, let go when the string would lie free. `node test/fibre.mjs` is under a second and checks that flying back the same way always gives everything back. Terrain and vehicles do not catch it.
+- The picture is `mode` 3 in post.js: as clear as glass, darker from the edge in beats under strain.
+- To try it: Practice, The Long Wire, fiber test (`story/wiretest.js`, the place is `story/wiresite.js`). THE NARROW WAY IS THE STRAIGHT WAY: the tight openings cost 40 % of the limit up to the jammer, the wide ones 70 %, once round a tree or the barn on top of that and it breaks. `node test/wire/pilot.mjs clean|knows|first|angle-knows best|wide|loop`, `node test/wire/look.mjs` for pictures, `node test/wire/film.mjs` for a film with sound.
+
 ## How it looks: Static
 - docs/static.md has the rules, the colours and what every page is meant to be. src/brand.css is the only style sheet and build.mjs puts it in the page. src/brand.js is generated (brand/tool), never edited. Headings go through `setHead()` or `dress()`, not `textContent`.
 - `#menu` holds two pages, `data-page` title and missions. `ui.page` says which one is open, `ui.turn(page)` changes it, and `ui.show('menu')` comes back to the same one. `ui.go(page)` remembers where it came from, `ui.back()` goes there: that is every Back button and Esc. Arrow keys (`ui.arrow`) go to the nearest thing to press. Service record and workshop have their own keys (service.js).

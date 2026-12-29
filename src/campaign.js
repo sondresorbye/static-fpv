@@ -766,7 +766,7 @@ export class Campaign {
     $('#c-now').onclick = () => (cp ? this.front.resume(this.G) : this.play(n.id, !!at));
     this.title(n, at, begun, cp);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
-    for (const id of ['free', 'course']) $('#c-free').append(card(id));
+    for (const id of ['free', 'course', 'wiretest']) $('#c-free').append(card(id));
     $('#camp ol').onscroll = () => this.more();
     if (window.ResizeObserver) new ResizeObserver(() => this.look()).observe($('#camp ol')); // also when Unlock all has made the page again
     if (old)

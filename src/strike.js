@@ -13,7 +13,7 @@ const TEAR = 0.1, // seconds the own picture takes to go
   TUNE = 0.36, // how long the next picture takes to settle. Well inside the protected start, see launch.js
   NOTE = 1.5; // the line for a grenade
 const WHY = { shot: 'SHOT DOWN', link: 'LINK LOST', crash: 'CRASHED', tree: 'CRASHED', batt: 'BATTERY EMPTY', reset: 'NEW DRONE' },
-  BY = { jam: 'JAMMED', hill: 'HIGH GROUND IN THE WAY', wood: 'TREES IN THE WAY', far: 'OUT OF RANGE' };
+  BY = { jam: 'JAMMED', hill: 'HIGH GROUND IN THE WAY', wood: 'TREES IN THE WAY', far: 'OUT OF RANGE', fibre: 'THE FIBER BROKE', cut: 'THE FIBER WAS CUT' };
 // keys that do something else in flight, and so do not skip
 const OTHER = /^(Escape|Key[CFLMPTV]|Digit|Numpad\d|Page|Shift|Control|Alt|Meta|Tab|CapsLock|F\d)/;
 const CALM = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
