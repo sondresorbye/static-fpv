@@ -131,6 +131,9 @@ A jammer is a bubble round a vehicle (signal.js has the rules, jam.js the pictur
   - **The sky and the long shadows** (`World.bake`) are made only when the weather or anything that stands is new. The last three are kept.
   - **Growing a buffer**: the lists of near plants have room for 384 of each kind from the start.
 - An InstancedMesh must never share a material, nor the one for its shadow, with a single mesh: three.js then looks for the shader again at every change between them. Use `crowd()` in util.js.
+- A material with its own `onBeforeCompile` needs a `customProgramCacheKey` that says everything that differs inside it, or three.js uses the shader of the first one drawn for both.
+- A story with a house that is seen through in a clip (xray.js) has `glass` in its definition, so that warm.js can draw it once.
+- Recordings are decoded one by one when they are said, not at the start: the page of 13 MB opens as fast as the one of 10 MB.
 - pace.js lowers the resolution when the average is under 60 a second, in small steps, and never for a single hitch. A step up that did not hold makes the next try wait longer. If the lowest does not help (a 50 Hz screen, a battery saver) it goes back to sharp.
 - perf.js is the Performance readout for the owner's own machine: Settings, or I while flying. When it is off there is nothing of it. test/perf_readout.py.
 - **test/budget.py** (about a minute): what a mission may cost, in draw calls, triangles, memory per picture, shaders and shapes in flight. Run it after adding things to a mission. The limits are at the top.
