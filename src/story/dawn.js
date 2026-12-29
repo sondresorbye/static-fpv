@@ -363,6 +363,12 @@ const BEND = [0, 9, 14, 11, 2, -8, -13, -11, -2, 8, 13, 12, 3, -7],
   WHO = ['lorry', 'tank', 'truck', 'ifv', 'lorry', 'tank', 'lorry', 'ifv', 'truck', 'tank', 'lorry', 'ifv', 'truck', 'tank'],
   front = (x) => tz(x) - 94;
 
+// where number i of the line stands, and what it is
+export function place(S, i) {
+  const N = S.need,
+    x = 10 - (STEP * (N - 1)) / 2 + i * STEP;
+  return { x, z: front(x) + BEND[i], type: i === Math.round(N * 0.36) || i === Math.round(N * 0.7) ? 'lorry' : WHO[i] };
+}
 export const LINE = {
   id: 'lettingen',
   name: 'the line',

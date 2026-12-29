@@ -8,6 +8,7 @@ import { rr, R, pick, attack } from './stage.js';
 import { bags, boxes, hulk } from './sets.js';
 import { LIGHTS, LINE } from './dawn.js';
 import { GUNPART } from './gun.js';
+import { CHASE, wrecks } from './chase.js';
 // the sky behind the fog: clear, the sun low in the north-east, behind those who come
 const DAWN = { top: [0.09, 0.17, 0.34], hor: [0.86, 0.6, 0.38], air: [0.6, 0.45, 0.33], sun: [1, 0.72, 0.44], sky: [0.76, 0.84, 1], i: 5, h: 1.1, fog: 0.0012, cov: 0, cum: 0, wisp: 1, cl: [0.25, 0.2], az: -0.6, el: 0.17, wind: 0.8, turb: 0.12, exp: 1.3, sat: 1.05 };
 export const F = {
@@ -15,6 +16,8 @@ export const F = {
   blue: { sun: [1, 0.8, 0.6], i: 0, sky: [0.62, 0.78, 1], h: 0.4, fog: [0.1, 0.13, 0.165], d: 0.035, mist: 1, exp: 1.25, murk: 62, wind: 0.8, turb: 0.1 },
   // smoke on top of the fog
   white: { sun: [0.62, 0.78, 1], i: 0.35, sky: [0.55, 0.74, 1.05], h: 0.42, fog: [0.105, 0.155, 0.235], d: 0.026, mist: 0.9, exp: 1.3, murk: 62 },
+  // low sun through the dust of the salvo
+  dust: { sun: [1, 0.72, 0.42], i: 3.6, sky: [0.8, 0.82, 0.95], h: 0.62, fog: [0.46, 0.31, 0.19], d: 0.0085, mist: 0.35, exp: 1.25, murk: 130, wind: 1.6, turb: 0.25 },
   // smoke from the farm, and the fire in it
   smoke: { sun: [1, 0.7, 0.45], i: 0.15, sky: [0.6, 0.62, 0.78], h: 0.36, fog: [0.105, 0.098, 0.105], d: 0.021, mist: 1, exp: 1.3, murk: 75, wind: 0.8, turb: 0.15 },
   grey: { sky: [0.78, 0.86, 1], h: 0.62, fog: [0.24, 0.255, 0.27], d: 0.034, exp: 1.25, murk: 64 },
@@ -32,16 +35,17 @@ export const NUM = {
   smoke: { inside: [6, 5, 4], line2: [6, 5, 4] }, // so many in the trench and it is lost
   lights: { men: [50, 42, 36], push: [84, 72, 62], gun: [26, 32, 40], lit: [48, 74, 80], drones: [6, 4, 4] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
   // time: until the two in the crater are gone, and late: the share of it Kemp has. hunter: s before the other drone is up, dwell: s in one room before it comes back
-  gun: { time: [92, 78, 64], late: 0.78, hunter: [7, 4, 3], dwell: [12, 8, 6], drones: [5, 3, 3] },
+  gun: { time: [92, 78, 64], late: 0.78, hunter: [7, 4, 3], dwell: [12, 8, 6], drones: [6, 4, 3] },
   // need: the share of them he must measure in one run. How far to the side, how high and how slow still counts. clock: s. guns, men: how far they reach a drone. Short, because they stand in a row:
   // whoever fires along it hits his own
   run: { need: [0.5, 0.7, 0.85], wide: [10, 8, 7], high: [8, 6, 5.5], slow: [11, 14, 16], clock: [85, 64, 54], creep: [0.4, 0.5, 0.6], guns: [34, 50, 64], men: [24, 34, 44], duck: [22, 16, 13], gunner: [30, 38, 46], drones: [6, 4, 4] },
-  last: { speed: [2.5, 3, 3.5], gun: [48, 62, 85], drones: [6, 5, 4] }, // gun: metres it reaches a drone,
+  // speed: m/s. gun: m the man on the back reaches. stall: s it stands still with a track off. smoke: every so many s, from this second on
+  last: { speed: [6.6, 8.2, 9.2], gun: [32, 42, 54], stall: [9, 7, 5], smoke: [8, 4.8], drones: [6, 4, 4] },
 };
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0);
 export const num = (S, a) => a[lv(S)],
   tz = (x) => 430 + 26 * Math.sin(x * 0.006); // our trench
-const BACK = 491, // the second position
+export const BACK = 491, // the second position
   LO = [-14, 362],
   PIT = [-43, 397], // where Sabine and Kemp are stuck
   // where they stand in the trench, and behind the sandbags
@@ -517,7 +521,7 @@ export const DAGGRY = {
     pit: { text: 'Sabine and Kemp never got out.', hint: 'Go through the holes while he changes belts.', say: 'db.again.pit' },
     lights: { text: 'The real one reached the trench.', hint: 'Five pairs of lights, two engines. Go close and look.', say: 'db.again.lights' },
     short: { text: 'The salvo had nothing to aim at.', hint: 'Low and close past each of them, all in one run.', say: 'db.again.run' },
-    last: { text: 'The last tank broke through.', hint: 'The front is too thick. Hit it from behind.', say: 'db.behind' },
+    last: { text: 'The last tank broke through.', hint: 'Only the back is bare. A track in the side stops it for a while.', say: 'db.behind' },
     empty: { text: 'You ran out of drones.', hint: 'Slow down before you dive.', say: 'db.empty' },
   },
   was: { stille: 'lettingen' }, // parts that are no checkpoint any more, in saved games
@@ -635,66 +639,7 @@ export const DAGGRY = {
     LIGHTS,
     GUNPART,
     LINE,
-    {
-      id: 'siste',
-      name: 'the last one',
-      cp: true,
-      drones: 3,
-      set(S) {
-        S.sq.fill();
-        S.sky.now = { ...S.sky.now, ...F.lift, d: 0.0075, murk: 150 };
-        S.see = 120;
-        S.dusty = true;
-        for (const [t, x, z] of [['tank', -30, 338], ['tank', 66, 342], ['ifv', -8, 322], ['ifv', 44, 330]]) hulk(S.stage, t, x, z, rr(-0.4, 0.4), rr(0.3, 1.2));
-      },
-      *run(S) {
-        const G = S.G,
-          s = S.stage,
-          X = 22;
-        S.fell = 0;
-        // whoever was still bleeding has been seen to, so that nobody dies of the part before
-        for (const q of S.sq.men) if (q.state === 'hurt') (q.state = 'patched'), (q.a.idle = () => (q.a.m.pose = q.a.m.s = 'hurt'));
-        G.left = num(S, NUM.last.drones);
-        S.launch = () => north(rr(8, 36), 496 + lead(S), 18, 6);
-        S.marks = [];
-        S.goal('');
-        S.sky.to({ d: 0.0055 }, 3);
-        smoke(S, -20, 62, 350, 16);
-        const v = (S.last = S.U.vehicle('tank', X + 4, 322, 0));
-        v.d = { ...v.d, range: num(S, NUM.last.gun) };
-        cage(S, v);
-        const d = s.drive(v, [[X + 4, 322], [X + 2, 352], [X, 400], [X + 1, 428], [X + 6, 462], [X + 8, 489], [X + 8, 540]], { sp: 3, want: (d) => (d.at < 34 ? 1.6 : 1) * num(S, NUM.last.speed), acc: 1.6, bounce: 0.7, loose: true, dirt: [0.2, 0.15, 0.1] });
-        yield 2.4;
-        S.say('db.alive', { now: 1 });
-        S.snd.music('rise');
-        S.mark({ u: v, label: 'Tank' });
-        S.goal('Stop the last one');
-        S.go(cannon(S, v), true);
-        yield 1.6;
-        S.say('db.straight');
-        let gone = false;
-        while (v.alive) {
-          yield 0.1;
-          const m = S.m.line === 2 ? BACK : tz(v.x);
-          if (!gone && v.z > m - 14) {
-            gone = true;
-            S.say('db.move', { now: 1 });
-            for (const q of S.sq.fit) if (Math.abs(q.a.m.x - v.x) < 13) q.a.go(q.a.m.x + (q.a.m.x > v.x ? 13 : -13), q.a.m.z + 2, 5.4);
-          }
-          if (v.z > m - 1 && !S.ran) {
-            S.ran = true;
-            const l = S.sq.fit.filter((q) => q.id !== 'eik' && q.id !== 'lo').sort((a, b) => dist(a.a.m, v) - dist(b.a.m, v))[0];
-            if (l) S.sq.hit(l.id);
-            if (S.m.line === 1) S.sq.move(2);
-          }
-          if (v.z > BACK - 5) return void S.fail('last', { at: v, bang: null });
-        }
-        S.snd.music('hush');
-        S.m.far = Math.max(0, Math.round((S.m.line === 2 ? BACK : tz(v.x)) - v.z));
-        S.hush = true;
-        return 'opprop';
-      },
-    },
+    CHASE,
     {
       id: 'opprop',
       name: 'the morning',
@@ -705,7 +650,7 @@ export const DAGGRY = {
         S.sq.fill();
         S.sky.now = { ...S.sky.now, ...F.lift };
         S.see = 190;
-        for (const [t, x, z] of [['tank', -30, 338], ['tank', 66, 342], ['ifv', -8, 322], ['ifv', 44, 330], ['tank', 22, 396]]) hulk(S.stage, t, x, z, rr(-0.4, 0.4), rr(0.3, 1.1));
+        wrecks(S);
       },
       *run(S) {
         const G = S.G,
@@ -784,7 +729,7 @@ export const DAGGRY = {
 
 // ---- parts of the beats ----
 // The last tank carries a roof of scrap and a wall of it in front. The back is as it was
-function cage(S, v) {
+export function cage(S, v) {
   const g = new Geo().at(0, 0, 0),
     c = ['#6b4a35', '#55524a', '#7a5a40'];
   for (let i = 0; i < 9; i++) g.box(-1.6 + i * 0.4, 3.25 + (i % 2) * 0.04, 0.3, 0.3, 0.05, 4.6, c[i % 3]);
@@ -792,12 +737,32 @@ function cage(S, v) {
   for (const x of [-1.6, 1.6]) for (const z of [-1.8, 2.4]) g.box(x, 2.3, z, 0.1, 1.9, 0.1, '#3a3a34');
   for (let i = 0; i < 7; i++) g.box(-1.5 + i * 0.5, 1.3, 3.75, 0.42, 1.1, 0.08, c[(i + 1) % 3]);
   S.stage.mesh(g, [0, 0, 0], { to: v.o });
+  // From behind and low, and it is over. In the side it loses its tracks for a while. Everything else goes off in the cage
   const hurt = v.damage;
   v.damage = (n, p) => {
-    const L = p ? (p[0] - v.x) * Math.sin(v.yaw) + (p[2] - v.z) * Math.cos(v.yaw) : -9,
-      back = L < -v.d.size[2] * 0.3;
-    if (!back && n > 20) (S.caged = true), S.aside('db.cage', 9);
-    return hurt.call(v, back ? n * 1.35 : n * 0.36, p);
+    if (n < 20) return false;
+    const s = Math.sin(v.yaw),
+      c = Math.cos(v.yaw),
+      x = p ? p[0] - v.x : 0,
+      z = p ? p[2] - v.z : 0,
+      L = x * s + z * c,
+      A = Math.abs(x * c - z * s),
+      V = S.G.q.v,
+      sp = Math.hypot(V[0], V[2]) || 1,
+      along = !p || (V[0] * s + V[2] * c) / sp > 0.7, // it came the same way as the tank goes
+      low = !p || p[1] - v.y < 2.7,
+      half = v.d.size[2] / 2;
+    if (low && along && L < -half * 0.72 && A < 1.6) return S.note('from behind'), hurt.call(v, 1e3, p);
+    if (low && A > v.d.size[0] / 2 - 0.5 && p[1] - v.y < 1.7) {
+      v.stall = S.t + num(S, NUM.last.stall);
+      S.note('track');
+      S.say('db.track', { now: 1 });
+      return false;
+    }
+    S.caged = true;
+    S.note('cage');
+    S.aside('db.cage', 9);
+    return false;
   };
 }
 // Joss tells you what he sees, as long as he can

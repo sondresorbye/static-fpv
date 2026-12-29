@@ -69,13 +69,22 @@ if(pi.gs!==G.sent)pi.gs=G.sent,pi.go=0;if(d<42&&to<2.9)pi.go=1;
   return thread(g,R.at(g,q),d,e,off,g.y+pi.err[1]*.12+(d>40?1.2:0),v)}
  // the line. S: straight down the middle. A: tries to pass close, late and wide. B: a smooth bend past all of them, and home over the trench when it is enough
  if(b==='lettingen'){const A=S.line;if(!A||!A.length||S.cease)return A&&A.length?bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99}):bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99});return along2(S,A,q)}
- if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();
-  if(pi.know||S.caged&&!pi.straight){const e=pi.sd2===G.sent?pi.sx:(pi.sd2=G.sent,pi.sx=q[0]>v.x?1:-1);if(!route([[v.x+e*50,v.z+26,4,12,24],[v.x+e*44,v.z-20,4,12,24],[v.x+e*14,v.z-34,4,9,16],[v.x+e*2,v.z-27,5,8,9]],{id:'l',tight:1}))return;const y=v.yaw;return fire({x:v.x-Math.sin(y)*2.8,z:v.z-Math.cos(y)*2.8,y:v.y,d:v.d,v:v.v,yaw:y,driver:v.driver},{agl:4,dive:18})}return fire(v,{agl:pi.know?4:5,dive:pi.know?18:32})}
+ // the tank: S straight at it from where he is, A up behind it, B from wreck to wreck, off its tail until he is close
+ if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();const w=v.yaw,a=Math.sin(w),c=Math.cos(w),x=q[0]-v.x,z=q[2]-v.z,L=x*a+z*c,A=x*c-z*a,r=Math.hypot(x,z);
+  if(pi.straight)return fire(v,{agl:5});const e=pi.err;
+  if(L<-3&&(r<(pi.know?17:14)||Math.abs(A)<2.2&&r<30)){const t=r/(v.driver.sp+(pi.know?9:7));return chase3(v.x-a*3.3+a*v.driver.sp*t*.5+e[0]*.35,v.y+1.2+e[1]*.15,v.z-c*3.3+c*v.driver.sp*t*.5+e[2]*.35,v.driver.sp+11)}
+  const o=(pi.know?11:3)*(A>0?1:-1),m=L>-8?-22:Math.max(L+12,-13);return chase3(v.x+a*m+c*o,Math.max(v.y+2.4,G.world.height(q[0],q[2])+1.8),v.z+c*m-a*o,L>-8?17:v.driver.sp+13)}
  return idle()};
 window.steer=(X,Z,v,agl,look=0)=>{ // towards a point, with bank and yaw, the height over what is ahead
   const q=G.q.p,d=Math.hypot(X-q[0],Z-q[2])||1,g=40/d;bot([q[0]+(X-q[0])*g,0,q[2]+(Z-q[2])*g],{v,agl,dive:.01});
   const f=G.q.rotate(0,0,-1,[]),a=Math.atan2(X-q[0],-(Z-q[2]))-Math.atan2(f[0],-f[2]),A=Math.atan2(Math.sin(a),Math.cos(a)),V=Math.atan2(G.q.v[0],-G.q.v[2]),c=Math.atan2(X-q[0],-(Z-q[2]))-V,C=Math.atan2(Math.sin(c),Math.cos(c));
   P.axes[0]=cl(C*1.5,-.85,.85);P.axes[3]=cl(A*1.5,-.9,.9)};
+window.chase3=(X,Y,Z,v)=>{ // towards a point that moves: speed towards it, height held, nose on it
+  const q=G.q,dx=X-q.p[0],dz=Z-q.p[2],r=Math.hypot(dx,dz)||1,n=q.rotate(0,0,-1,[]),h=Math.atan2(n[0],-n[2]),e=Math.atan2(dx,-dz)-h,E=Math.atan2(Math.sin(e),Math.cos(e)),
+   A=G.world.height(q.p[0]+n[0]*9,q.p[2]+n[2]*9)+1.6,wy=cl((Math.max(Y,r>12?A:-99)-q.p[1])*1.8,-6,6),tilt=Math.max(.5,q.rotate(0,1,0,[])[1]);
+  const wx=dx/r*v-q.v[0],wz=dz/r*v-q.v[2],s=Math.sin(h),c=Math.cos(h),F=wx*s-wz*c,R=wx*c+wz*s;
+  window.vi=cl((window.vi||0)+(wy-q.v[1])*.0006,-.2,.25);
+  P.axes=[cl(R*.09,-.7,.7),cl(F*.09+.2+v*.012,-.6,.85),cl(q.hover/tilt+(wy-q.v[1])*.06+window.vi,0,1)*2-1,cl(E*1.5,-.8,.8),0,0,0,0]};
 window.thread=(g,a,d,e,off,Y,v)=>{ // along the line through an opening: held sideways and in height, the way a person lines up for a gap
   const q=G.q,s=q.v[0]*g.rx+q.v[2]*g.rz,f=q.v[0]*g.fx+q.v[2]*g.fz,u=q.v[1],n=q.rotate(0,0,-1,[]),h=Math.atan2(n[0],-n[2])-Math.atan2(g.fx,-g.fz),k=Math.max(.35,Math.cos(h)),
    ws=cl((off+e-a[0])*1.1,-5,5),wy=cl((Y-q.p[1])*2,-5,5),tilt=Math.max(.5,q.rotate(0,1,0,[])[1]);
