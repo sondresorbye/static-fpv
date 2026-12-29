@@ -830,7 +830,18 @@ export function chassis(k, c, o = {}) {
   for (const s of [-1, 1]) lamp(k, s * 0.92, 1.0, -3.76, 0.06, false, true);
   if (o.plate) k.text(o.plate, [-0.25, 0.85, -3.771], [-1, 0, 0], [0, 1, 0], 0.11, '#3a3a32');
 }
+// low: for the lorries whose box is 2.3 m high
 export function cabin(k, c, o = {}) {
+  if (o.low) {
+    const n = k.p.length;
+    cabin(k, c, { ...o, low: 0 });
+    for (let i = n; i < k.p.length; i += 3) {
+      k.p[i + 1] = 1.02 + (k.p[i + 1] - 1.02) * 0.8;
+      const q = unit([k.n[i], k.n[i + 1] / 0.8, k.n[i + 2]]);
+      for (let j = 0; j < 3; j++) k.n[i + j] = q[j];
+    }
+    return;
+  }
   // body from the side: short bonnet, upright windscreen, a roof with soft corners
   const W = 1.12,
     dark = '#3f432f',
@@ -1167,11 +1178,11 @@ export function truck(h) {
     tarp(h, -3.66, 1.03, 1.72, 2.94, 1.2, '#74725a', 3);
     // or: canvas rolled up behind the cab, and what it carries open to the sky
     h.with({ show: 4 }, () => {
-      roll(h, [-1.05, 1.98, 0.9], [1.05, 1.98, 0.9], 0.17, '#74725a');
-      roll(h, [-0.7, 1.86, -0.95], [0.85, 1.86, -1.45], 0.13, '#5f624a');
-      crate(h, -0.6, 1.75, 0.2, 0.9, 0.42, 0.7, '#77704c', 0.08);
-      can(h, 0.5, 1.75, -2.4, 0.3);
-      can(h, 0.72, 1.75, -2.5, 0.1, '#5b5a44');
+      roll(h, [-1.0, 2.76, 0.15], [1.0, 2.76, 0.2], 0.16, '#74725a');
+      roll(h, [-0.7, 1.86, -1.3], [0.85, 1.86, -1.38], 0.13, '#5f624a');
+      // loaded up to where the canvas would be
+      for (const [x, y, z, a] of [[-0.55, 1.75, 0.15, 0.04], [0.5, 1.75, 0.2, -0.05], [0.1, 1.75, -0.75, 0.02], [-0.45, 1.75, -1.9, 0], [0.5, 1.75, -2.0, 0.06], [0, 1.75, -2.9, -0.05], [-0.5, 2.18, 0.15, 0.08], [0.45, 2.18, 0.1, 0], [-0.4, 2.18, -1.95, 0.05], [0.45, 2.18, -2.6, -0.04]]) crate(h, x, y, z, 0.95, 0.42, 0.7, y > 2 ? '#6c6644' : '#77704c', a, 'БОЕПРИПАСЫ');
+      can(h, 0.8, 1.75, -0.75, 0.3);
     });
     cage(h, 0.95, 2.86, 1.35, 2.72, 2.6);
     // what is under it shows when the canvas has burnt
@@ -1189,7 +1200,7 @@ function spare(k, x, y, z) {
 export function flatbed(h) {
   h.with({ sag: 0.56 }, () => {
     chassis(h, GREEN2, { plate: '42-97' });
-    cabin(h, GREEN, { num: '42-97', plate: '42-97' });
+    cabin(h, GREEN, { num: '42-97', plate: '42-97', low: 1 });
     bed(h, -3.68, 1.05, 1.24, 0.54, 1.22, GREEN2);
     for (const [x, z, y, a] of [[-0.6, 0.35, 0, 0.03], [0.55, 0.3, 0, -0.05], [-0.55, -0.85, 0, 0], [0.6, -0.9, 0, 0.06], [0.1, -2.9, 0, -0.1], [-0.5, -0.3, 1, 0.12]]) crate(h, x, 1.24 + y * 0.48, z, 1, 0.48, 0.86, y ? '#77704c' : '#6c6644', a, 'БОЕПРИПАСЫ');
     drum(h, 0.65, 1.52, -2.0, 0.27, 0.86, '#5e5c40');
@@ -1274,9 +1285,9 @@ export function gun(h, t) {
     for (const s of [-1, 1]) {
       wheel(h, s * 1.05, 0.62, 0, 0.62, 0.3, { sag: 0.6 });
       // the legs spread behind it, with a spade on each
-      h.at(s * 0.35, 0.42, -0.2, s * -0.32 + Math.PI);
-      h.with({ cell: 1.5 }, () => h.box(0, 0, 2.0, 0.17, 0.2, 3.9, c, 1, 1)).box(0, -0.1, 3.95, 0.5, 0.5, 0.06, d).box(0, 0.02, 0.35, 0.24, 0.28, 0.5, d);
-      h.with({ kind: METAL }, () => h.tube([[0, 0.12, 3.2], [0, 0.24, 3.22], [0, 0.24, 3.5], [0, 0.12, 3.52]], 0.018, '#4a4a40', 5));
+      h.at(s * 0.35, 0.42, -0.2, s * -0.2 + Math.PI);
+      h.with({ cell: 1.5 }, () => h.box(0, 0, 1.52, 0.17, 0.2, 2.9, c, 1, 1)).box(0, -0.1, 2.98, 0.5, 0.5, 0.06, d).box(0, 0.02, 0.35, 0.24, 0.28, 0.5, d);
+      h.with({ kind: METAL }, () => h.tube([[0, 0.12, 2.3], [0, 0.24, 2.32], [0, 0.24, 2.6], [0, 0.12, 2.62]], 0.018, '#4a4a40', 5));
       h.at(0, 0, 0);
       // shield: two bent halves with a slit between
       h.with({ cell: 0.5 }, () => h.prism([[0.42, 0.72, 0.42], [0.45, 0.72, 0.42], [0.3, 1.55, 0.42], [0.1, 1.85, 0.42], [0.07, 1.84, 0.42], [0.27, 1.54, 0.42]], s > 0 ? c : d, 0, s * 0.6));
@@ -1286,8 +1297,8 @@ export function gun(h, t) {
     }
     h.box(0, 0.68, 0, 1.75, 0.2, 0.34, d).lathe(0, 0.75, 0, 'y', [[0.34, 0], [0.34, 0.1, 1], [0.26, 0.12], [0.24, 0.3, 1], [0, 0.3]], c, 14);
     h.with({ kind: METAL }, () => h.lathe(0.42, 1.15, -0.25, 'x', [[0.13, 0], [0.14, 0.02, 1], [0.13, 0.03], [0.11, 0.015]], '#4b4b41', 12).lathe(-0.42, 1.0, -0.3, 'x', [[0.11, -0.03], [0.12, -0.02, 1], [0.11, 0], [0.09, -0.015]], '#4b4b41', 12));
-    crate(h, 1.0, 0, -1.9, 0.9, 0.36, 0.42, '#6c6644', 0.5, 'БОЕПРИПАСЫ');
-    if (!h.far) for (let i = 0; i < 4; i++) h.with({ kind: METAL }, () => h.at(0.62 + i * 0.13, 0.07, -2.75, 0.5).lathe(0, 0, 0, 'z', [[0, -0.3], [0.05, -0.3], [0.055, 0.1, 1], [0.045, 0.2], [0, 0.36]], '#8a7a4a', 8).at(0, 0, 0));
+    crate(h, 0.0, 0, -1.5, 0.9, 0.36, 0.42, '#6c6644', 0.2, 'БОЕПРИПАСЫ');
+    if (!h.far) for (let i = 0; i < 4; i++) h.with({ kind: METAL }, () => h.at(-0.2 + i * 0.13, 0.07, -2.3, 0.2).lathe(0, 0, 0, 'z', [[0, -0.3], [0.05, -0.3], [0.055, 0.1, 1], [0.045, 0.2], [0, 0.36]], '#8a7a4a', 8).at(0, 0, 0));
     h.from(0, 0.9, 0, 1.4, 'hot');
   });
   t.with({ sag: 0.1 }, () => {
@@ -1381,17 +1392,15 @@ export function crates(h, L) {
             z = (j / m - 0.5) * 2,
             e = Math.abs(z),
             y = e > 0.9 ? 1.45 - ((e - 0.9) / 0.1) * (0.35 + 0.5 * h.R()) : 1.585 + 0.05 * h.R() - (e > 0.75 ? 0.04 : 0);
-          r.push([0.35 + x * 1.25 + 0.12 * z * x, y, z * 1.68]);
+          r.push([0.35 + x * 1.25 + 0.12 * z * x, y, z * 1.6]);
         }
         G.push(r);
       }
-      h.sheet(G, (p) => unit([0, Math.abs(p[2]) > 1.5 ? 0.1 : 1, p[2] * 0.5]), '#565a40');
+      h.sheet(G, (p) => unit([0, Math.abs(p[2]) > 1.43 ? 0.1 : 1, p[2] * 0.5]), '#565a40');
     });
-    roll(h, [-1.5, 1.68, -0.9], [-1.4, 1.68, 0.6], 0.12, '#6d6a50');
-    crate(h, 0.4, 1.6, 0.2, 0.95, 0.24, 0.6, '#7a6d4a', 0.3);
-    drum(h, 0.3, 0.29, -1.72, 0.28, 0.85, '#6b4a34');
-    can(h, 1.4, 0, 1.72, 0.7);
-    can(h, 1.1, 0, 1.75, 0.2, '#5b5a44');
+    // nothing over or beside the box that is hit
+    roll(h, [-1.5, 1.6, -0.9], [-1.4, 1.6, 0.6], 0.1, '#6d6a50');
+    crate(h, 0.4, 1.54, 0.2, 0.95, 0.16, 0.6, '#7a6d4a', 0.3);
     h.from(0, 0.8, 0, 2.4, 'hot');
   });
 }
@@ -1541,7 +1550,7 @@ export function ownifv(h, t) {
   t.with({ sag: 0.6 }, () => {
     // an open gun position with welded shields, not a turret from a factory
     t.lathe(0, 0, 0, 'y', [[0.8, -0.02], [0.82, 0.06, 1], [0.78, 0.12, 1], [0.6, 0.42, 0.6], [0.55, 0.5, 0.6], [0, 0.53]], d, 18);
-    t.with({ kind: PAINT }, () => t.box(0, 0.42, 0.72, 1.15, 0.6, 0.05, RUSTY, 0.86).at(0.62, 0.42, 0.42, 0.9).box(0, 0, 0, 0.7, 0.55, 0.04, RUSTY, 0.9).at(-0.62, 0.42, 0.42, -0.9).box(0, 0, 0, 0.7, 0.55, 0.04, RUSTY, 0.9).at(0, 0, 0));
+    t.with({ kind: PAINT }, () => t.box(0, 0.27, 0.72, 1.15, 0.42, 0.05, RUSTY, 0.86).at(0.62, 0.27, 0.42, 0.9).box(0, 0, 0, 0.7, 0.4, 0.04, RUSTY, 0.9).at(-0.62, 0.27, 0.42, -0.9).box(0, 0, 0, 0.7, 0.4, 0.04, RUSTY, 0.9).at(0, 0, 0));
     t.lathe(0, 0.3, 0, 'z', [[0.1, 0.7], [0.1, 0.95, 1], [0.055, 0.97], [0.05, 1.6], [0.042, 1.62], [0.042, 2.38], [0.065, 2.4, 1], [0.065, 2.62, 1], [0.03, 2.65, 1], [0, 2.6]], '#33383a', 10);
     t.box(-0.35, 0.62, 0.05, 0.3, 0.24, 0.4, '#2c3234').with({ kind: GLASS, bevel: 0 }, () => t.quad([-0.46, 0.55, 0.256], [-0.24, 0.55, 0.256], [-0.24, 0.69, 0.256], [-0.46, 0.69, 0.256], '#15191b'));
     hatch(t, 0.18, 0.5, -0.2, 0.25, c, 3);
@@ -1780,7 +1789,7 @@ export function coach(h, o = {}) {
 export function lorry(h) {
   h.with({ sag: 0.56 }, () => {
     chassis(h, GREEN2, { plate: '27-63' });
-    cabin(h, GREEN, { num: '58-14' });
+    cabin(h, GREEN, { num: '58-14', low: 1 });
     bed(h, -3.68, 1.05, 1.24, 0.42, 1.22, GREEN2);
     for (const s of [-1, 1]) {
       h.with({ kind: WOOD }, () => h.box(s * 0.95, 1.52, -1.35, 0.4, 0.05, 4.4, PLANK).box(s * 1.22, 1.88, -1.35, 0.03, 0.09, 4.7, PLANK));
@@ -1852,7 +1861,7 @@ export function moto(h, t) {
 
 // ---- shapes, near and far ----
 // where the driver's head is in each type that has windows
-export const MAN = { truck: LORRY.man, flatbed: LORRY.man, jammer: [0.52, 2.02, 3.75], uaz: [0.38, 1.36, 0.02], pickup: [0.4, 1.36, 0.12], lorry: [0.5, 1.98, 2.2], bus: [0.62, 1.75, 4.2] };
+export const MAN = { truck: LORRY.man, flatbed: [0.52, 1.82, 2.05], jammer: [0.52, 2.02, 3.75], uaz: [0.38, 1.36, 0.02], pickup: [0.4, 1.36, 0.12], lorry: [0.52, 1.82, 2.05], bus: [0.62, 1.75, 4.2] };
 const FOE = { tank: 1, ifv: 1, truck: 1, uaz: 1, gun: 1, jammer: 1, flatbed: 1, lorry: 1 };
 // for the list of types: takes this builder, and also a plain Geo, which then only gets the coloured triangles
 export const model = (f) => (h, t) => {
