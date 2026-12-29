@@ -94,7 +94,13 @@ if (!process.send) {
     if (S.beat.id === 'open') {
       const c = S.row && S.row.done ? T.slat : T.open;
       if (w === 'S') return straight(T.world(c, 0, 2.4, 0));
-      if (S.row.done) return S.seen ? void chase(S, T.slat, 4.4, 2.6, -8.5, 6, 9, -4.5, T.world(T.slat, 0, 2.6, 1)) : void (T.local(T.crates, q)[2] < -5 ? chase(S, T.crates, -0.3, 3.3, 5, 6) : chase(S, T.van3, 4.4, 3.8, -9, 5, 9, -4));
+      if (S.row.done) {
+        // out over the crates and on for a moment, then to the side, and back along the train to the wagon with the boards
+        M.out ??= S.t;
+        const e = T.local(T.slat, q);
+        if (S.t - M.out < 3.5 && T.local(T.open, q)[2] > 5) return void chase(S, T.crates, T.local(T.crates, q)[2] < -4 ? -0.3 : 4.4, 3.5, 6, 5, 9, -4);
+        return void chase(S, T.slat, 4.4, 2.6, -8.5, 6, 9, -7.5, e[2] < -4 ? T.world(T.slat, 0, 2.6, 1) : null);
+      }
       // low beside it until he is behind, then in over the bare wagon
       const l = T.local(T.bare, q);
       if (M.ph === 0) {

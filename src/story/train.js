@@ -372,7 +372,7 @@ export const TRAIN = {
       id: 'open',
       name: 'the open wagon',
       cp: true,
-      drones: 3,
+      drones: 2,
       set(S) {
         const p = S.line.at(82, 62);
         let n = 0;
