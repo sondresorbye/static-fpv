@@ -28,7 +28,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   BANKS = [300, 610, 850], // metres along the track: low banks of earth between the fields
   BANK = [0.42, 1.5]; // how high, and half as wide
 // where there is only so much room to the sides: from, to (metres along the track), right, left
-const NARROW = [[268, 312, -2.4, 2.6], [664, 706, -8, 8], [962, 1016, 12.5, 15], [1016, 1062, 1, 7]];
+const NARROW = [[268, 312, -2.4, 2.6], [664, 706, -8, 8], [962, 990, 16, 28], [990, 1046, 14.5, 18], [1046, 1070, 2, 9]];
 
 // The track, metre by metre
 class Way {
@@ -710,7 +710,7 @@ function guntruck(S, dodge) {
       wide: 1,
       grip: 10,
       // in from the side, round the barn, and then behind us
-      side: (h) => (S.pd.at < 962 && h.s < 962 ? clamp(17 + (930 - S.pd.at) * 0.35, 15, 60) : h.s < 1016 ? 14 : h.s < 1075 ? 4 : 3),
+      side: (h) => (h.s < 990 ? clamp(26 + (930 - S.pd.at) * 0.35, 26, 60) : h.s < 1048 ? 16 : h.s < 1080 ? 5 : 3), // there is a silo behind it on this side
       gap: (h) => (h.s < 930 ? 9 : h.s < 1040 ? 24 : S.failed ? 9 : 25 - 9 * S.harm.k),
       dodge,
     });
