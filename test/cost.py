@@ -45,7 +45,7 @@ with chrome() as c:
     b,g=page(c,1440,790,init=init,clock=int(O.get('seed',1)))
     g.evaluate("window.snd0=G.snd.start.bind(G.snd);0")
     if CAMP:
-        g.evaluate(camp.BOT);g.evaluate(camp.PILOT);g.evaluate(open('pilots.js').read());g.evaluate(camp.HARD);g.evaluate(camp.AGAIN)
+        g.evaluate(camp.BOT);g.evaluate(camp.PILOT);g.evaluate(open('pilots.js').read());g.evaluate(open('chasepilot.js').read());g.evaluate(camp.HARD);g.evaluate(camp.AGAIN)
     else:
         import all as W
         for s in W.PARTS: g.evaluate(s)

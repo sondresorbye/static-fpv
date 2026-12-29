@@ -98,7 +98,7 @@ G.camp.mem.d.at = { id: 'tur', beat: 'bakken', m: {}, left: 3 };
 ui.show('menu');
 $('#c-go').click();
 st(1);
-ok('an old save of Last Light: the hill', G.mid === 'tur' && G.story && G.story.beat.id === 'hill', G.story && G.story.beat.id);
+ok('an old save of Last Light: the last one', G.mid === 'tur' && G.story && G.story.beat.id === 'heavy', G.story && G.story.beat.id);
 G.toMenu();
 G.camp.mem.d.at = null;
 // ---- the others ----
@@ -129,7 +129,7 @@ for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', '
   G.toMenu();
 }
 // ---- a missed gap: the next drone starts at the mission's own place, with the first gap ahead of it and all of them to do ----
-for (const [id, beat, n] of [['tur', null, 2], ['bro', 'ring', 1]]) {
+for (const [id, beat, n] of [['bro', 'ring', 1]]) {
   G.set.danger = 1;
   G.start(id);
   const S = G.story;

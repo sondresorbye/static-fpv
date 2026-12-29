@@ -11,7 +11,7 @@ DASHES=re.compile(r'\\u\{?2014|&mdash;|&#8212;|&#x2014;',re.I)
 # (literals, the files where they may stand, why the player never sees them)
 ALLOW=[
  (('tur','daggry','kroner','blokk','tower'),('src/campaign.js','src/story/*.js'),'mission ids. Saved games use them, the menu shows LIST[].name'),
- (('jordet','veien','hill','kvern','brannen','tallet'),('src/story/tur.js',),'ids of the parts of a story, saved at a checkpoint. The menu shows name, and a part without a name has no checkpoint'),
+ (('jordet','kvern','brannen','tallet'),('src/story/tur.js','src/story/pursuit.js','src/story/clipplan.js'),'ids of the parts of a story, saved at a checkpoint. The menu shows name, and a part without a name has no checkpoint'),
  (('lytteposten','royken','krateret','lettingen','siste','opprop'),('src/story/daggry.js','src/story/dawn.js','src/story/post.js','src/story/gun.js','src/story/chase.js','src/story/dawnplan.js'),'the same'),
  (('kart',),('src/story/block9.js',),'id of the caretaker in Block 9, on the screen he is The caretaker'),
  (('./story/tur.js','./story/daggry.js','./story/canopy.js'),('src/campaign.js',),'file names'),

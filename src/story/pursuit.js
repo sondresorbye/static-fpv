@@ -17,9 +17,9 @@ export const START = [[-850, 1060], [-780, 1056], [-700, 1050], [-630, 1045], [-
 // Low, Normal, High
 export const NUM = {
   jordet: { at: 0, life: [34, 25, 21], gap: [46, 9], dodge: [2.5, 4, 5], drones: [6, 5, 5] },
-  pair: { at: 430, first: [7, 5.5, 5], every: [12, 9.5, 8], life: [90, 60, 50], dodge: [2.5, 3.8, 4.6], drones: [6, 5, 5] },
-  farm: { at: 850, life: [38, 30, 26], dodge: [2, 3, 3.6], drones: [6, 5, 4] },
-  heavy: { at: 1120, first: 5, every: [7, 5.4, 4.8], dodge: [1, 1.6, 2.2], drones: [6, 5, 4] },
+  pair: { at: 430, first: [7, 5.5, 5], every: [12, 8.8, 7.6], life: [90, 50, 42], dodge: [2.5, 3.8, 4.6], drones: [6, 5, 5] },
+  farm: { at: 850, life: [36, 28, 23], dodge: [2, 3.6, 4.4], drones: [6, 5, 4] },
+  heavy: { at: 1120, first: 5, every: [7, 5, 4.5], dodge: [1, 1.6, 2.2], drones: [6, 5, 4] },
 };
 export const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
   num = (S, a) => (Array.isArray(a) && a.length === 3 ? a[lv(S)] : a);
@@ -277,7 +277,12 @@ export function ours(S, at) {
     return false;
   });
   S.riding = true;
-  S.launch = () => S.bed.launch(() => first(S));
+  S.come = null;
+  S.launch = () => {
+    if (S.come) S.come();
+    S.bed.next((S.nr = ((S.nr || 0) % 8) + 1)); // eight of them in the back, and the next box after that
+    return S.bed.launch(() => first(S));
+  };
   S.poles = poles(s, [[-128, 1083], [-88, 1087], [-47, 1090.5], [-8, 1092], [34, 1082], [70, 1068]]);
 }
 const alive = (S) => S.hunters.filter((h) => h.v.alive);
@@ -287,6 +292,7 @@ const first = (S) => {
 };
 const bedcam = (S, u) => {
   const p = S.pick;
+  if (S.bed) S.bed.me.m.hide = true; // it stands where his head is
   return { on: p, offset: [0.12, 2.25, -0.5], look: () => (u && u.alive ? [u.x, u.y + 1.35, u.z] : [p.x - Math.sin(p.yaw) * 12, p.y + 0.6, p.z - Math.cos(p.yaw) * 12]), shake: 0.06, fov: 0.62 };
 };
 // It takes k of what it can stand, 0 to 1. by: the hunter
@@ -453,7 +459,7 @@ const drive = (S, end, sec) => {
   S.stage.moves.push(() => {
     if (S.failed || S.leg !== end) return true;
     const left = Math.max(1.5, sec - (S.t - t0));
-    S.pace = clamp((end - S.pd.at) / left, 12.5, 18.5) * (S.harm.n > 2 ? 0.88 : 1);
+    S.pace = clamp((end - S.pd.at) / left, 12.5, 17) * (S.harm.n > 2 ? 0.88 : 1);
     return false;
   });
   S.leg = end;
@@ -468,11 +474,25 @@ function done(S) {
   S.fighting = false;
   S.harm.k = [0, 0.08, 0.16, 0.24][S.harm.n];
 }
-const ready = (S, id) => {
-  S.G.left = Math.max(num(S, NUM[id].drones), 0);
+// The next ones come when the next drone gets its picture, and not while he still looks at the last hit. That is also when the pickup is
+// put where this part begins, with static over the picture: so a part is the same whether he comes from the one before or from the checkpoint
+function* ready(S, id, who) {
+  S.G.left = num(S, NUM[id].drones);
   S.hunters = [];
   S.fighting = false;
-};
+  S.come = () => {
+    S.come = null;
+    S.pd.at = NUM[id].at;
+    S.pd.sp = S.pace = 16;
+    S.pick.y = undefined;
+    S.pd.move(0);
+    S.G.base.x = S.pick.x;
+    S.G.base.z = S.pick.z;
+    who();
+  };
+  if (!S.G.q.dead && S.G.ops.launch.ride) S.come();
+  yield () => !S.come;
+}
 const place = (S, id) => {
   ours(S, NUM[id].at);
   S.harm.to(S.m.harm || 0, true);
@@ -526,11 +546,13 @@ export const PARTS = {
     *run(S) {
       const N = NUM.pair,
         d = num(S, N.dodge);
-      ready(S, 'pair');
-      const r = jeep(S, { from: [62, -13], side0: -1, side: () => -11, gap: (h) => 27 - 9 * S.harm.k, dodge: d, why: 'rifle' }),
+      let r, l;
+      yield* ready(S, 'pair', () => {
+        r = jeep(S, { from: [62, -13], side0: -1, side: () => -11, gap: (h) => 27 - 9 * S.harm.k, dodge: d, why: 'rifle' });
         l = jeep(S, { from: [78, 15], side0: 1, side: () => 12, gap: () => 39, dodge: d, why: 'rocket', tube: 1 });
-      S.hunters = [l, r];
-      tube(S, l);
+        S.hunters = [l, r];
+        tube(S, l);
+      });
       S.go(gunner(S, r, { wait: 0.5, turn: 9 }));
       S.goal('Stop both jeeps');
       mark(S, ['Launcher', 'Jeep']);
@@ -557,8 +579,8 @@ export const PARTS = {
     },
     *run(S) {
       const N = NUM.farm;
-      ready(S, 'farm');
-      const h = guntruck(S, num(S, N.dodge));
+      let h;
+      yield* ready(S, 'farm', () => (h = guntruck(S, num(S, N.dodge))));
       S.go(gunner(S, h, { wait: 0.8, turn: 7, rest: 2 }));
       S.goal('Stop the gun truck');
       mark(S, 'Gun truck');
@@ -584,8 +606,8 @@ export const PARTS = {
     },
     *run(S) {
       const N = NUM.heavy;
-      ready(S, 'heavy');
-      const h = carrier(S, num(S, N.dodge));
+      let h;
+      yield* ready(S, 'heavy', () => (h = carrier(S, num(S, N.dodge))));
       S.goal('Stop the carrier: from the side or behind');
       mark(S, 'Carrier');
       S.say('ll.carrier', { now: 1 });
@@ -714,8 +736,8 @@ function carrier(S, dodge) {
     const f = (p[0] - v.x) * Math.sin(v.yaw) + (p[2] - v.z) * Math.cos(v.yaw),
       r = Math.abs((p[0] - v.x) * Math.cos(v.yaw) - (p[2] - v.z) * Math.sin(v.yaw)),
       L = v.box.hz;
-    // everything that meets it from ahead glances off. The sides behind the front wheels, the roof and the doors give
-    if (n > 8 && (f > L * 0.6 || (f > L * 0.25 && r < v.box.hx * 0.7 && p[1] < v.y + 2))) {
+    // everything that meets it from ahead glances off. The sides behind the front wheels, the back half of the roof and the doors give
+    if (n > 8 && (f > L * 0.6 || (f > -L * 0.05 && r < v.box.hx * 0.75))) {
       S.G.threats.fx.sparks(p[0], p[1], p[2], 34);
       S.snd.clank(p[0], p[1], p[2], 2);
       S.note('front');
