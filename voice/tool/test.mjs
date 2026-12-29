@@ -140,13 +140,14 @@ ok('the account took more than we count: a warning', /THE ACCOUNT SAYS MORE: 400
 await fresh();
 const other = 'nPczCjzI2devNBz1zQrb';
 r = await run([...D, '--voice', 'Kemp=' + other]);
-ok('--voice is only for that speaker', /To make: 2 lines/.test(r.out), r.out);
+const kemp = +(r.out.match(/^Kemp +\S+ +(\d+)/m) || [])[1]; // he gets more lines as missions come
+ok('--voice is only for that speaker', kemp >= 2 && new RegExp(`To make: ${kemp} lines`).test(r.out) && !/^Odell /m.test(r.out), r.out);
 r = await run([...D, '--go', '--voice', 'Kemp=' + other, '--takes', '3']);
-ok('--voice with --takes gives three files a line', r.code === 0 && files('auditions').length === 6 && posts() === 6, r.out + files('auditions'));
+ok('--voice with --takes gives three files a line', r.code === 0 && files('auditions').length === kemp * 3 && posts() === kemp * 3, r.out + files('auditions'));
 r = await run([...D, '--go', '--takes', '2', '--only', 'll.picture']);
-ok('--takes', files('takes').length === 2 && posts() === 8, r.out);
+ok('--takes', files('takes').length === 2 && posts() === kemp * 3 + 2, r.out);
 r = await run([...D, '--pick', 'll.picture=2']);
-ok('--pick alone cuts the clip, for free', r.code === 0 && files('out').join() === 'll.picture.mp3' && posts() === 8, r.out);
+ok('--pick alone cuts the clip, for free', r.code === 0 && files('out').join() === 'll.picture.mp3' && posts() === kemp * 3 + 2, r.out);
 
 // ---- the service says no ----
 const no = (code, status, message, head) => ({ res }) => (res.writeHead(code, { 'content-type': 'application/json', ...head }), res.end(JSON.stringify({ detail: { status, message } })));
