@@ -13,6 +13,7 @@ export class Sky {
     this.flares = [];
     this.glow = new Glow(G.scene);
     this.now = null;
+    this.thin = 1;
     this.S = new T.Vector3();
   }
   // base: a weather for world.weather(), the sky as it is when nothing hides it. s: the state to start in.
@@ -21,6 +22,7 @@ export class Sky {
     this.W.weather(base);
     this.sun0 = this.W.sunDir.clone();
     this.now = { ...s };
+    this.thin = 1;
     this.a = this.b = null;
     this.flares.length = 0;
     this.apply();
@@ -89,11 +91,11 @@ export class Sky {
     W.hemi.intensity = n.h * (1 + 0.55 * lit);
     const g = [0, 1, 2].map((i) => n.fog[i] * (1 + lit * [1.5, 1.18, 0.75][i]));
     W.scene.fog.color.setRGB(...g);
-    W.scene.fog.density = n.d;
+    W.scene.fog.density = n.d * this.thin; // less of it for the observer's camera, see dawnplan.js
     W.skyU.mist.value.set(g[0], g[1], g[2], n.mist);
     W.uni.uSd.value.copy(this.S).multiplyScalar(own ? 0.6 : clamp(n.i / 2.5, 0, 1));
     W.exposure = n.exp;
-    W.murk = (n.murk || 1e9) * (1 + 0.35 * lit);
+    W.murk = ((n.murk || 1e9) / Math.max(0.05, this.thin)) * (1 + 0.35 * lit);
     if (n.wind !== undefined) {
       W.wind[0] = Math.cos(0.7) * n.wind;
       W.wind[2] = Math.sin(0.7) * n.wind;
