@@ -107,7 +107,7 @@ def layout(p):
     for w,h in [(1280,720),(1440,800)] if 'all' in sys.argv else [(1280,720)]:
         size(g,w,h)
         for m in LM:
-            go(g,m,danger=0,tempo='high')
+            go(g,m,danger=0,tempo='high');g.evaluate('if(G.front)G.front.reel.next=null;0') # without the opening clip: it hides all this and stops the clock
             r=g.evaluate("""(()=>{const S=G.ops.support,out=new Set();for(let i=0;i<200;i++)st(nb2);
               const full=()=>{S.stock={watch:2,swarm:1,arty:1};S.row=7;G.ops.log=[];for(const s of ['12 soldiers','2 Armored carrier','Machine gun nest','14 of ours'])G.ops.note(s,0,'');G.ops.radio.say('sup.watch',{wait:0});st();G.ops.radio.say(['hit.2','veh.tank.2','down.all'],{wait:0});st()};
               full();boxes().forEach(s=>out.add('fri '+s));G.thr=1;G.q.amps=120;G.osd.k=0;boxes().forEach(s=>out.add('full gass '+s));
