@@ -324,6 +324,7 @@ export function plunge(S) {
   const sparks = (p, k, dn) => {
     for (let i = 0; i < k; i++) S.fx.emit(...h.w(...p()), rr(-3, 3), dn + rr(-7, 0), rr(-3, 3), rr(0.04, 0.1), 0.03, rr(0.5, 1.3), [3, 1.7, 0.5], [1.2, 0.3, 0.05], 1, { g: 9, drag: 0.15, wind: 0 });
   };
+  S.near30 = () => ((y = Math.min(y, 30)), (T0 = Math.max(T0, 9))); // for the camera that waits for it down there
   return (dt) => {
     if (S.down) return void (big.visible = false);
     const q = G.q,

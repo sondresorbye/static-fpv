@@ -40,7 +40,7 @@ await Promise.all([
   on('fails') &&
     (async () => {
       const g = await open();
-      for (const [beat, id] of [['floors', 'pinned'], ['drop', 'tower'], ['loop', 'mines'], ['fall', 'road'], ['floors', 'own'], ['floors', 'empty']]) {
+      for (const [beat, id] of [['drop', 'lift'], ['floors', 'pinned'], ['drop', 'tower'], ['loop', 'mines'], ['fall', 'road'], ['floors', 'own'], ['floors', 'empty']]) {
         await g.evaluate(`at('${beat}');run(3);G.story.def.lose(G.story,'${id}');0`);
         let i = 0;
         for (const t of [1, 1.6, 1.6]) await g.evaluate(`run(${t})`), await shot(g, `fail_${id}_${i++}`);

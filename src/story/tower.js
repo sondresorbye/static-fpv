@@ -313,6 +313,13 @@ function fail(S, id) {
       },
     });
   }
+  if (id === 'lift' && S.lift) {
+    // from the square: it comes down into the lobby
+    const w = S.h.w(-5, 2.6, 27),
+      l = S.h.w(0, 6, 8);
+    S.near30();
+    return S.fail(id, { at: w, cam: { on: { x: w[0], y: w[1], z: w[2], yaw: 0 }, offset: [0, 0, 0], look: { x: l[0], y: l[1], z: l[2] }, fov: 0.62 }, bang: null, live: (dt) => S.lift(dt) });
+  }
   if (id === 'road' && S.truck) {
     const v = S.truck,
       m = c || { x: v.x, y: v.y, z: v.z };
