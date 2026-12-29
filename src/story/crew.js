@@ -23,7 +23,7 @@ export const CREW = {
 export const TONE = {}; // by speaker
 for (const k in CREW) (CREW[k].name = SPEAKERS[CREW[k].by].name), (TONE[CREW[k].by] = CREW[k]);
 export const SQUAD = ['eik', 'lo', 'siv', 'myr', 'berg', 'rim', 'tinde', 'ask', 'vik'];
-const FRESH = () => ({ v: 1, done: {}, lost: {}, facts: {}, at: null, open: false, kept: {} });
+const FRESH = () => ({ v: 1, done: {}, lost: {}, facts: {}, at: null, open: false, kept: {}, news: 0 });
 // What the campaign remembers between missions. lost: {name: mission}. facts: small numbers and words from the missions.
 // done: {mission: {n, t, ...}}. at: the last checkpoint of a mission that is not finished. kept: missions that stay open although one that
 // came later stands before them in the list.
@@ -36,6 +36,9 @@ export class Memory {
     for (const k of ['done', 'lost', 'facts', 'kept']) if (!f[k] || Array.isArray(f[k])) f[k] = {};
     // High Rise came in 0.9.0, between Block 9 and Blind Them. Whoever had Blind Them open keeps it
     if (d && !d.kept && f.done.blokk) f.kept.blind = 1;
+    // and The Long Wire came between Blind Them and The Bridge. news: which of these a save has been through
+    if (d && !(d.news >= 1) && f.done.blind) f.kept.bro = 1;
+    f.news = 1;
   }
   save() {
     store.set('camp', this.d);

@@ -266,7 +266,7 @@ export class Fibre {
     this.G = G;
     this.line = new Line(around(G.world));
     this.on = false;
-    this.strain = this.over = this.creakT = this.run = 0;
+    this.strain = this.over = this.creakT = this.run = this.top = 0;
     this.gone = -1;
     this.bends = [];
     const N = MAXN * SEG,
@@ -334,6 +334,19 @@ export class Fibre {
     G.link.wire = 'cut'; // dark, no controls: the motors stop by themselves
     this.sndSnap();
     G.bus.emit('fibre', { what, strain: this.strain });
+  }
+  // the place a share k of the way from the drone back to the reel, for whoever wants to cut it
+  along(k) {
+    const n = this.line.n;
+    let all = 0;
+    for (let i = 1; i < n.length; i++) all += len(sub(n[i].p, n[i - 1].p));
+    let s = all * k;
+    for (let i = n.length - 1; i > 0; i--) {
+      const l = len(sub(n[i].p, n[i - 1].p));
+      if (s <= l) return mix(n[i].p, n[i - 1].p, s / (l || 1));
+      s -= l;
+    }
+    return n[0].p.slice();
   }
   // every step of the game, after the drone has moved
   update(dt) {

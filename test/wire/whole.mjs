@@ -1,0 +1,89 @@
+// The Long Wire from start to end, flown by scripted pilots. node test/wire/whole.mjs [clean|knows|first|angle-*] [from=beat] [only=1] [n=4] [seed=1] [danger=1] [v]
+// Many at once: node test/wire/whole.mjs knows n=16 jobs=4. only: just that part. The last line counts who got through without running out of drones.
+import fs from 'fs';
+import { spawn } from 'child_process';
+import { fileURLToPath } from 'url';
+const A = process.argv.slice(2),
+  opt = Object.fromEntries(A.filter((a) => a.includes('=')).map((a) => a.split('='))),
+  skill = A.find((a) => !a.includes('=') && a !== 'v') || 'knows',
+  say = A.includes('v'),
+  N = +(opt.n || 4),
+  seed = +(opt.seed || 1),
+  ORDER = ['blind', 'wire', 'inside', 'shrike', 'big'];
+const sum = (rows) => {
+  const won = rows.filter((r) => r.won).length,
+    P = {};
+  for (const r of rows)
+    for (const [b, o] of Object.entries(r.parts)) {
+      const p = (P[b] ||= { n: 0, won: 0, sent: 0, t: 0, why: {} });
+      p.n++;
+      p.won += o.won;
+      p.sent += o.lost.length;
+      p.t += o.t;
+      for (const w of o.lost) p.why[w] = (p.why[w] || 0) + 1;
+    }
+  for (const b of ORDER) if (P[b]) console.log(`  ${b.padEnd(7)} ${P[b].won}/${P[b].n} through   ${(P[b].sent / P[b].n).toFixed(1)} drones   ${(P[b].t / P[b].n).toFixed(0)} s   ${JSON.stringify(P[b].why)}`);
+  console.log(`${skill}: ${won} of ${rows.length}`);
+};
+if (+opt.jobs > 1) {
+  const J = +opt.jobs,
+    rows = [];
+  await Promise.all(
+    Array.from({ length: J }, (_, j) => new Promise((ok) => {
+      const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...A.filter((a) => !/^(jobs|n|seed)=/.test(a)), `n=${Math.ceil(N / J)}`, `seed=${seed + j * 100}`, 'json=1'], { stdio: ['ignore', 'pipe', 'inherit'] });
+      let s = '';
+      c.stdout.on('data', (d) => (s += d));
+      c.on('close', () => (s.split('\n').filter((l) => l.startsWith('ROW')).forEach((l) => rows.push(JSON.parse(l.slice(3)))), ok()));
+    })),
+  );
+  sum(rows);
+  process.exit(0);
+}
+const { boot } = await import('../sim/sim.mjs');
+await boot({ seed });
+const D = new URL('..', import.meta.url).pathname,
+  T = fs.readFileSync(D + 'tower/pilot.mjs', 'utf8');
+(0, eval)(
+  `{const skill='${skill}',seed=${seed};` +
+    T.slice(T.indexOf('export const SKILL'), T.indexOf('// ---- the four parts')).replace('export ', '').replace("skill === 'angle'", '/angle/.test(skill)').replace('SKILL[skill]', "SKILL[skill.replace('angle-','')]") +
+    'let B=null;' + fs.readFileSync(D + 'wire/hands.js', 'utf8') + fs.readFileSync(D + 'wire/whole.js', 'utf8') + ';globalThis.pilotAll=pilotAll;globalThis.pilotSeq=()=>mode+seq}',
+);
+G.set.danger = +(opt.danger ?? 1);
+const rows = [];
+for (let k = 0; k < N; k++) {
+  if (opt.from) G.camp.from = { id: 'wire', beat: opt.from, m: {} };
+  G.set.mode = /angle/.test(skill) ? 'angle' : 'acro';
+  G.start('wire');
+  const S = G.story,
+    r = { won: 0, parts: {} };
+  let b = '',
+    t0 = 0,
+    held = null;
+  for (let i = 0; i < 60 * 1500; i++) {
+    G.input.poll();
+    pilotAll();
+    G.fly(1 / 60);
+    const id = S.beat.id;
+    if (id !== b) {
+      if (r.parts[b]) r.parts[b].won = 1;
+      if (id === 'silence' || (opt.only && b)) { r.won = 1; break; }
+      b = id;
+      r.parts[b] = { won: 0, lost: [], t: 0 };
+      t0 = S.t;
+    }
+    r.parts[b].t = S.t - t0;
+    if (G.lost && G.lost !== held && !S.done) {
+      const w = G.link.felled ? G.link.goneBy : G.lost.why;
+      r.parts[b].lost.push(w);
+      if (say) console.log(`   ${b} ${(S.t - t0).toFixed(0)}s lost ${w} at ${G.q.p.map((v) => v.toFixed(1)).join(' ')} top ${G.fibre.top.toFixed(2)} ${pilotSeq()} left ${G.left}`);
+    }
+    held = G.lost;
+    if (S.failed || G.state !== 'fly') break;
+  }
+  if (say) console.log(k, r.won ? 'WON' : 'stopped in ' + b + (S.failed ? ' ' + S.failed.o.text : ''), Object.entries(r.parts).map(([b, p]) => `${b} ${p.t.toFixed(0)}s`).join(', '));
+  if (opt.json) console.log('ROW' + JSON.stringify(r));
+  rows.push(r);
+  G.toMenu();
+}
+if (!opt.json) sum(rows);
+process.exit(0);

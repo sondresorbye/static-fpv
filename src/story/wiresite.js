@@ -8,11 +8,11 @@ import { rng, lerp } from '../util.js';
 export const BARN = { x: -270, z: -902, w: 14, d: 9, h: 4.4 },
   FENCE = { x: -266, z: -921, gap: 1.35, half: 22, h: 3.7 },
   HOUSE = { x: -264, z: -946, w: 15, d: 11, fh: 3.1 };
-// The openings of the straight way, in the order they are flown, world places. y is above the ground there. n: heading to the north through it
+// The openings of the straight way, in the order they are flown, world places. y is the middle of what is free, above the ground there: the buildings stand a little higher than the ground outside. n: heading to the north through it
 export const WAY = [
-  { id: 'window', x: BARN.x + 3.6, y: 1.75, z: BARN.z + BARN.d / 2, w: 1.5, h: 1.35 },
+  { id: 'window', x: BARN.x + 3.6, y: 2.27, z: BARN.z + BARN.d / 2, w: 1.5, h: 1.26 },
   { id: 'gap', x: FENCE.x, y: 1.6, z: FENCE.z, w: FENCE.gap, h: 3.2 },
-  { id: 'door', x: HOUSE.x - 4.6, y: 1.15, z: HOUSE.z + HOUSE.d / 2, w: 1.5, h: 2.3 },
+  { id: 'door', x: HOUSE.x - 4.6, y: 1.39, z: HOUSE.z + HOUSE.d / 2, w: 1.5, h: 2.18 },
 ];
 // the jammer upstairs, in the frame of the house
 export const RACK = { x: 5, y: HOUSE.fh, z: 2.9 };
@@ -242,7 +242,7 @@ export function site(st) {
   }
   fell(st, (t, r) => {
     const n = (o, w, d, m) => Math.abs(t.x - o.x) < w / 2 + m && Math.abs(t.z - o.z) < d / 2 + m;
-    return n(BARN, BARN.w, BARN.d, 2.4) || n(HOUSE, HOUSE.w, HOUSE.d, 3) || n(FENCE, FENCE.half * 2, 1, 1.2) || lane(t) < (t.z > -884 ? 1.15 : 1.6) + r;
+    return Math.hypot(t.x - BIG.x, t.z - BIG.z) < 7 || Math.hypot(t.x - BACK[0][0], t.z - BACK[0][1]) < 5 || n(BARN, BARN.w, BARN.d, 2.4) || n(HOUSE, HOUSE.w, HOUSE.d, 3) || n(FENCE, FENCE.half * 2, 1, 1.2) || lane(t) < (t.z > -884 ? 1.15 : 1.6) + r;
   });
   for (const o of [BARN, HOUSE]) W.clearing(o.x, o.z, Math.hypot(o.w, o.d) / 2 + 1);
   for (const h of [barn, fence, house]) raise(st, h);
@@ -251,8 +251,17 @@ export function site(st) {
 // The way through the wood: it bends round what stands there, and there is always more than a metre on each side
 export const PATH = [[-269, -836], [-267.6, -848], [-271, -860], [-266.8, -873]];
 // how far a tree is from the lines between the openings: nobody has to guess whether there is room
+// and the way behind the house, to the big jammer
+export const BACK = [[-262, -962], [-262, -974], [-266.5, -988], [-261, -1003], [-263, -1018]],
+  BIG = { x: -263, z: -1031 };
 function lane(t) {
+  return Math.min(along(t, BACK), front(t));
+}
+function front(t) {
   const L = [...PATH, [WAY[0].x, WAY[0].z + 7], [WAY[0].x, WAY[0].z], [WAY[0].x, BARN.z - 8], [WAY[1].x, WAY[1].z], [WAY[2].x, WAY[2].z + 9], [WAY[2].x, WAY[2].z]];
+  return along(t, L);
+}
+function along(t, L) {
   let b = 99;
   for (let i = 1; i < L.length; i++) {
     const [a, c] = L[i - 1],
