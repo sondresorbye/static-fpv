@@ -303,7 +303,7 @@ export const POST1 = {
       }
       if (L.z > end[1] - 2.2) break;
     }
-    if (!L.alive) return void S.fail('ours', { at: [L.x, L.y, L.z], bang: null });
+    if (!L.alive) return void S.fail('ours', { at: [L.x, L.y, L.z], bang: null, text: 'Your own drone hit Joss.', hint: 'Not that close to Joss. Draw their fire instead.', always: true });
     // clear of the line: now our own can shoot. He goes over the edge
     S.homeward = S.wait = true; // the next part brings new drones, so an empty hand is no loss now
     S.note('joss home');

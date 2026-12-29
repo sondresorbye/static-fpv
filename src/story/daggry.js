@@ -8,7 +8,7 @@ import { rr, R, pick, attack } from './stage.js';
 import { bags, boxes, hulk } from './sets.js';
 import { GREY } from './dawnplan.js';
 import { POST1 } from './post.js';
-import { LIGHTS, LINE } from './dawn.js';
+import { LIGHTS, LINE, clue } from './dawn.js';
 import { GUNPART } from './gun.js';
 import { CHASE, wrecks } from './chase.js';
 // the sky behind the fog: clear, the sun low in the north-east, behind those who come
@@ -38,7 +38,7 @@ export const NUM = {
   // scare: m a drone has to be from a man. mad: s he then cares about the drone, and learn: the share of it each time. wire: m he has to crawl. shock: s he is flat after a bang close to him
   post: { quiet: [11, 10, 9], run: [4.6, 4.4, 4.3], crawl: [2, 1.7, 1.6], speed: [4.2, 4.6, 4.7], reach: [20, 24, 24], pin: [2, 2, 2], guns: [2, 2, 2], late: [2, 2, 2], crowd: [4, 7, 7], more: [6, 2.5, 2.5], next: [3.2, 2.8, 2.4], hurt: [0.03, 0.038, 0.042], scare: [10, 8, 7.5], shock: [1, 2.2, 2.2], mad: [4.8, 4.4, 4], learn: [1, 0.75, 0.55, 0.38, 0.2, 0.1], wire: [6, 8, 9], drones: [6, 5, 5] },
   smoke: { inside: [6, 5, 4], line2: [6, 5, 4] }, // so many in the trench and it is lost
-  lights: { men: [50, 42, 40], push: [84, 72, 70], gun: [26, 32, 33], lit: [48, 74, 72], drones: [6, 4, 5] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
+  lights: { men: [50, 42, 40], push: [84, 72, 70], gun: [26, 29, 33], lit: [48, 64, 72], drones: [6, 6, 5] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
   // time: until the two in the crater are gone, and late: the share of it Kemp has. hunter: s before the other drone is up, dwell: s in one room before it comes back
   gun: { time: [92, 78, 74], late: 0.78, hunter: [7, 4, 3], dwell: [12, 8, 7], drones: [6, 4, 4] },
   // need: the share of them he must measure in one run. How far to the side, how high and how slow still counts. clock: s. guns, men: how far they reach a drone. Short, because they stand in a row:
@@ -458,6 +458,7 @@ export const DAGGRY = {
     last: { text: 'The last tank broke through.', hint: 'It turns the cage towards you, but not when it is blind in its own smoke.', say: 'db.behind' },
     empty: { text: 'You ran out of drones.', hint: 'Slow down before you dive.', say: 'db.empty' },
   },
+  noDrones: (S) => (S.beat.id === 'royken' ? clue(S) : {}),
   // the bar on the screen: how long he can stand it, while they are after him
   stake: (S) => (S.hunt && !S.homeward && S.beat.id === 'lytteposten' ? { name: 'Joss', hold: 1 - S.peril, near: S.pinned ? 'Pinned down' : 'Running', left: null } : null),
   was: { stille: 'lettingen' }, // parts that are no checkpoint any more, in saved games

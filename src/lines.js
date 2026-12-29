@@ -282,6 +282,9 @@ add('odell', 'Daybreak. She sees what the drone sees. Lights in the fog, and mos
   ['db.stillruns', 'That one was empty. The engine is still running.', 'level, no blame'],
   ['db.wrong', 'That was a lamp on a stick.', 'level. She lets him think about it'],
   ['db.wrong2', 'And that was another one.', 'very dry'],
+  ['db.tell.sway', "Lamps on a stick sway. A truck bounces. Watch how they move.", 'low, patient. She has thought about what went wrong'],
+  ['db.tell.push', "Nobody drives the empty one. Something is behind it, with no lights.", 'low, sure of it now'],
+  ['db.tell.ear', "Two of them have an engine. Listen first, then look.", 'low, patient'],
   ['db.again.lights', 'Again. Look at them before you hit them.', 'low, even', { ctx: 'The wrong lights were hit, and the real one got through.' }],
 ]);
 add('odell', 'Daybreak. The fog has lifted. She measures the enemy line from the picture of a drone that flies along it, very low, under fire.', [
