@@ -7,4 +7,7 @@ const C = [20.4, 433.15],
 export const at = (u, n) => [C[0] + U[0] * u + N[0] * n, C[1] + U[1] * u + N[1] * n];
 export const inYard = (x, z) => [(x - C[0]) * U[0] + (z - C[1]) * U[1], (x - C[0]) * N[0] + (z - C[1]) * N[1]];
 export const FACE = Math.atan2(-N[0], -N[1]); // the way they look: north, at whoever lands in front of them
+// The western end of the same trench is wide enough to fly in: a second row beside the first. WIDE: how far apart they are
+export const WIDE = 1.3;
+export const wide = (line) => line.filter(([x]) => x > -150 && x < 8).map(([x, z]) => [x, z + WIDE]);
 export const YARD = { half: 3, rows: [0, 1.5, 3].map((n) => [at(-3, n), at(3, n)]) };

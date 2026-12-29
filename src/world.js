@@ -5,7 +5,7 @@ import { groundDetail, groundShader, farShader, cloudU, cloudScene, SkyBake, SKY
 import { C } from './brand.js';
 import { Veg, hash2 } from './veg.js';
 import { POSTS } from './frontpos.js';
-import { YARD } from './yard.js';
+import { YARD, wide } from './yard.js';
 import { WAYS, CUTS, BROOK, brookAt, wayClear } from './woodway.js';
 import { RUIN_FLATS, ruinClear, paintRuins, buildRuins } from './ruins.js';
 export const S = 2400,
@@ -182,6 +182,7 @@ export class World {
         this.addTrench(pts);
       }
     }
+    this.addTrench(wide(this.ownLine), 1);
     for (const r of YARD.rows) this.addTrench(r, 1); // the wide place in our own trench, where the last mission ends
     this.posts = POSTS;
     for (const p of POSTS.flat()) this.addTrench(p, 1); // short trenches in no man's land, see frontpos.js

@@ -25,7 +25,7 @@
       ro = Math.atan2(dot(U, r), Math.max(0.05, up)),
       pi = Math.atan2(dot(U, f), Math.max(0.05, up)),
       hd = Math.atan2(f[0], -f[2]),
-      wh = Math.atan2(look[0] - q.p[0], -(look[2] - q.p[2])),
+      wh = Math.atan2(look[0] - q.p[0], -((look.length === 4 ? look[1] : look[2]) - q.p[2])),
       e = Math.atan2(Math.sin(wh - hd), Math.cos(wh - hd));
     I = cl(I + (w[1] - v[1]) * 0.0008, -0.15, 0.3);
     const t = cl(q.hover * Math.pow((l * Math.max(0.2, up)) / 9.81, 0.62) + I, 0.02, 1);
@@ -78,11 +78,81 @@
     if (J.s === 'hunt') brk = err = null;
     air(w, look);
   };
+  // The attack: round to where it is open, then in. Tanks low from behind, carriers from above
+  let tgt = null,
+    ph = 0,
+    er = [0, 0, 0],
+    sent = -1,
+    side = 1;
+  const armour = (S) => {
+    const q = G.q,
+      p = q.p;
+    if (sent !== G.sent || !tgt || !tgt.alive) {
+      sent = G.sent;
+      ph = 0;
+      tgt = S.armor.filter((v) => v.alive).sort((a, b) => b.z - a.z)[0];
+      er = [0, 0, 0].map(() => (Math.random() - 0.5) * 2 * PI.miss);
+      if (tgt) side = p[0] > tgt.x ? 1 : -1;
+    }
+    const g = G.world.height(p[0], p[2]);
+    if (!tgt) return air([0, (g + 9 - p[1]) * 1.2, 0], [p[0], 0, p[2] - 50]);
+    const v = tgt,
+      s = Math.sin(v.yaw),
+      c = Math.cos(v.yaw),
+      top = v.open === 'From above',
+      vv = [s * v.v, 0, c * v.v],
+      w = (x, y, z) => [v.x + c * x + s * z + er[0], v.y + y, v.z - s * x + c * z + er[2]];
+    const go = (to, sp, look, most) => {
+      const d = [to[0] - p[0], to[1] - p[1], to[2] - p[2]],
+        l = Math.hypot(...d) || 1;
+      if (l > 12) d[1] += Math.max(0, G.world.height(p[0] + (d[0] / l) * 9, p[2] + (d[2] / l) * 9) + 4.5 - p[1]) * 3;
+      air([(d[0] / l) * sp + vv[0], (d[1] / l) * sp, (d[2] / l) * sp + vv[2]], look || to, most);
+      return l;
+    };
+    if (top) {
+      if (ph === 0) go(w(0, 9, 5), 13), Math.hypot(p[0] - v.x, p[2] - v.z) < 9.5 && p[1] - v.y > 6 && (ph = 1);
+      if (ph === 1) go(w(0, 1.6, 1.4), 10, w(0, 0, 40));
+    } else {
+      if (ph === 0 && go(w(side * 11, 4, -4), 16) < 5) ph = 1;
+      if (ph === 1 && go(w(side * 2, 2.2, -20), Math.min(13, 3 + Math.hypot(p[0] - v.x, p[2] - v.z + 20) * 0.8), [v.x, 0, v.z]) < 3) ph = 2;
+      if (ph === 2) go(w(0, 1.2 + Math.max(0, er[1]) * 0.3, -2.6), 12, null, 9);
+    }
+  };
+  // The trench: down into it a bay before them, and along it
+  let ds = null;
+  const trench = (S) => {
+    const q = G.q,
+      p = q.p,
+      l = S.inside.filter((a) => a.alive).sort((a, b) => b.at - a.at)[0];
+    if (!l) return air([0, 0, 0], [p[0] - 9, 0, p[2]]);
+    const W = l.W,
+      B = G.world.base,
+      [s, d] = W.near(p[0], p[2]);
+    if (sent !== G.sent) (sent = G.sent), (ds = null), (er = [0, 0, 0].map(() => (Math.random() - 0.5) * PI.miss * 0.5));
+    const inn = l.at + (l.run ? 14 : 13);
+    if (ds === null) {
+      const [x, z] = W.at(inn),
+        e = Math.hypot(x - p[0], z - p[2]);
+      if (e < 0.5 && q.speed < 2.5) ds = 0;
+      const k = Math.min(13, e * 0.8);
+      return air([((x - p[0]) / (e || 1)) * k, (B(x, z) + 2.6 - p[1]) * 1.5, ((z - p[2]) / (e || 1)) * k], W.at(inn - 6), 9);
+    }
+    ds += 1 / 60;
+    const y = B(p[0], p[2]) - 0.75 + er[1] * 0.4;
+    if (p[1] > y + 0.45 && ds < 3) return air([(W.at(inn)[0] - p[0]) * 2, Math.max(-2.2, (y - p[1]) * 2.2), (W.at(inn)[1] - p[2]) * 2], W.at(s - 4), 9);
+    const [x, z] = W.at(s - 1.7),
+      e = Math.hypot(x + er[0] * 0.4 - p[0], z + er[2] * 0.4 - p[2]) || 1,
+      sp = PI.sp || 5.5;
+    const [lx, lz] = W.at(s - 3.5);
+    air([((x + er[0] * 0.4 - p[0]) / e) * sp, (y - p[1]) * 4, ((z + er[2] * 0.4 - p[2]) / e) * sp], [lx, 0, lz], 14);
+  };
   window.pilot = () => {
     const S = G.story,
       q = G.q,
       J = S && S.jar;
     if (!S || q.dead || S.film) return air([0, 0, 0], [q.p[0], 0, q.p[2] - 50]);
+    if (S.beat.id === 'attack') return armour(S);
+    if (S.beat.id === 'dig' && S.inside) return trench(S);
     if (S.beat.id === 'end') {
       // down in front of them
       const p = q.p,

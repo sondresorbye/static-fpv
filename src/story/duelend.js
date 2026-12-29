@@ -127,6 +127,22 @@ class Mud {
     J.yaw = this.a + 2.5;
     J.m.rotation.set(0.12, J.yaw, 0.1, 'YXZ');
     J.m.position.y = p[1] = Math.max(p[1], W.height(p[0], p[2]) + 0.09);
+    // the propellers stand still now: two blades each, and three of them broken
+    const g = new Geo().at(0, 0, 0);
+    g.box(0, 0, 0, 0.13, 0.09, 0.34, '#26282a', 0.8, 0.8).box(0, 0.01, -0.22, 0.09, 0.07, 0.14, '#8d2f1c', 0.5, 0.6).box(0, 0.075, 0.03, 0.09, 0.06, 0.2, '#3a3d33');
+    let i = 0;
+    for (const x of [-1, 1])
+      for (const z of [-1, 1]) {
+        const r = [0.4, 1.9, 2.6, 1.1][i];
+        g.at(x * 0.12, 0, z * 0.12, Math.atan2(x, z)).box(0, 0, 0.06, 0.03, 0.02, 0.24, '#191a1b').at(0, 0, 0).cyl(x * 0.21, 0.02, z * 0.21, 0.022, 0.05, '#4d4a42', 10);
+        for (const e of [0, 1]) {
+          const l = e ? [0.115, 0.05, 0.075, 0.03][i] : 0.115,
+            q = r + e * Math.PI;
+          g.at(x * 0.21 + (Math.sin(q) * l) / 2, 0.05, z * 0.21 + (Math.cos(q) * l) / 2, q).box(0, 0, 0, 0.021, 0.005, l, '#3c3b36', 0.7, 1);
+        }
+        i++;
+      }
+    J.m.geometry = g.build();
     this.chalk();
   }
   chalk() {
@@ -177,7 +193,7 @@ class Mud {
     const t = this.t;
     // the lamp goes out: it falters first
     J.lamp = t < 4.4 ? 1 : t < 5.6 ? clamp(0.9 - (t - 4.4) * 0.55, 0, 1) * (Math.sin(t * 31) * Math.sin(t * 13) > -0.25 ? 1 : 0.15) : 0;
-    if (J.lamp > 0) J.light(J.lamp, 0.42);
+    if (J.lamp > 0) J.light(J.lamp * 0.45, 0.2);
     const l = this.G.fx.lights[1];
     if (l) (l.position.set(J.p[0] + Math.sin(J.yaw) * -0.75, J.p[1] + 0.16, J.p[2] + Math.cos(J.yaw) * -0.75), l.color.set(0xff1208), (l.distance = 4), (l.intensity = 0.1 * J.lamp));
     if (was(6.8)) S.say('fr2.du.alone', { now: 1 });

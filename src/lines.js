@@ -323,6 +323,17 @@ for (const m of ['duggan', 'sabine', 'kemp', 'rafferty', 'pike', 'linden', 'vanc
 
 // ==== 10. THE FRONT LINE ====
 // The last night and the dawn after it. fr2.: the parts from before 0.9.1 were called fr., and most of them are not said any more.
+add('odell', 'The Front Line. The last night. Everything they have left comes over the field.', [
+  ['fr2.at.all', "That's everything they have left. All of it, and all of it's moving.", 'quiet, she has counted them'],
+  ['fr2.at.jam', "There's a mast driving behind them. That's what takes your picture.", 'level, quick'],
+  ['fr2.at.top', "There's no roof on the carriers. Come down on them.", 'quick, she has just seen it'],
+  ['fr2.at.last', 'One left. It has to stop here.', 'low, very clear'],
+  ['fr2.di.in', "They're in the trench. Three groups, coming along it from the left.", 'fast. She has never sounded like this'],
+  ['fr2.di.under', "I can't see them under the covers. You have to go in there.", 'quick, honest'],
+  ['fr2.di.two', 'Two groups left.', 'short'],
+  ['fr2.di.one', 'One left. They can hear them now.', 'short, tight'],
+  ['fr2.di.quiet', "It's quiet. Wait. There's something else in the air.", 'the first half lets go, the second half does not'],
+]);
 add('odell', 'The Front Line. Two drones left over the empty field: ours, and the one that has hunted us for a week.', [
   ['fr2.du.here', "One left. It's that one.", 'low, she has known it all night'],
   ['fr2.du.left', 'You always go left. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
