@@ -428,7 +428,7 @@ export class Town {
       return;
     }
     const shut = t === 'shut',
-      lit = t === 'lit',
+      lit = t === 'lit' && (this.litN = (this.litN || 0) + 1) % 6 === 1, // most people have left
       id = this.R();
     if (!shut) {
       const i = this.b.n;

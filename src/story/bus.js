@@ -207,7 +207,7 @@ export class Bus {
     // he flashes the headlamps when he cannot see you
     const call = st === 'lost' && this.lt % 1.6 < 0.5 && this.lt % 0.25 < 0.14;
     for (const x of [-0.88, 0.88]) {
-      G.add(...this.at(x, 0.98, L + 0.12), call ? 1.5 : 0.5, call ? [4, 3.6, 2.6] : [0.7, 0.6, 0.4], 0.3);
+      G.add(...this.at(x, 0.98, L + 0.12), call ? 1.2 : 0.3, call ? [4, 3.6, 2.6] : [0.7, 0.6, 0.4], 0.3);
       if (this.f.brake) G.add(...this.at(x, 0.98, -L - 0.1), 0.42, [1.6, 0.1, 0.05], 0.3);
       if (st === 'back') G.add(...this.at(x * 0.7, 0.98, -L - 0.1), 0.4, [1.1, 1.05, 0.9], 0.3);
     }
