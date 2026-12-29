@@ -547,14 +547,16 @@ export const story = (def) => ({
   setup(G) {
     const S = (G.story = new Story(G, def)),
       f = G.camp.take(def.id);
-    S.m = f ? JSON.parse(JSON.stringify(f.m)) : def.start ? def.start(S) : {};
-    const id = f ? f.beat : def.beats[0].id;
+    // a save from an older version may lack something the mission has begun to remember since
+    S.m = { ...(def.start ? def.start(S) : {}), ...(f ? JSON.parse(JSON.stringify(f.m || {})) : {}) };
+    const m0 = JSON.parse(JSON.stringify(S.m)),
+      id = f ? f.beat : def.beats[0].id;
     G.left = (f && f.left) || 0;
     S.set(id);
     S.begin(id);
     if (f) S.due = null; // he has seen it
     S.pump(0); // so that the beat has said where the first drone comes from
-    if (f) S.cp = { id, m: JSON.parse(JSON.stringify(f.m)), left: f.left || 0 };
+    if (f) S.cp = { id, m: JSON.parse(JSON.stringify(m0)), left: f.left || 0 };
     if (S.cp) S.cp.sum = null; // nothing is counted yet
   },
   tick(G, dt) {
