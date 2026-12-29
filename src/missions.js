@@ -1,6 +1,5 @@
 import { SITES, BASE } from './world.js';
 import { RUINS } from './ruins.js';
-import { FRONT } from './frontplan.js';
 import { STORIES } from './campaign.js';
 import { Race } from './gaps.js';
 const near = (R, s, r) => {
@@ -35,7 +34,6 @@ const TOWN = RUINS.town,
   ruinBase = (d) => ({ x: TOWN.x + d * Math.cos(TOWN.yaw), z: TOWN.z - d * Math.sin(TOWN.yaw), yaw: Math.PI / 2 + TOWN.yaw });
 export const MISSIONS = {
   ...STORIES,
-  front: FRONT,
   course: {
     name: 'Ruin Run',
     tilt: 20,

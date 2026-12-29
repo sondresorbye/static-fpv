@@ -26,6 +26,7 @@ import { BRIDGE } from './story/bridge.js';
 import { TRAIN } from './story/train.js';
 import { LASTBUS } from './story/lastbus.js';
 import { TOWER } from './story/tower.js';
+import { FRONTLINE } from './story/frontline.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -597,7 +598,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), front: story(FRONTLINE) };
 
 // all of them, in order. id: the mission. soon: not made yet.
 export const LIST = [
@@ -610,7 +611,7 @@ export const LIST = [
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 13, evening', intro: 'Dusk, day thirteen. The river stopped their vehicles, so the shells for the morning come by rail. The train has left, and nothing else we have can keep up with it.' },
   { id: 'lastbus', name: 'The Last Bus', line: 'It drives the street you lead it into.', sky: 'Low sun', cap: 'Day 13, evening', intro: 'Day thirteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. The driver cannot see around the corners. You can.' },
-  { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
+  { id: 'front', name: 'The Front Line', line: 'The last night, and nine people in a trench dug for thirty.', sky: 'Night, then dawn', cap: 'The night to day 18', intro: 'The night to day eighteen. The relief is a few hours away, and the others know it. Everything they have left is coming tonight.' },
 ];
 const clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');
 
@@ -642,7 +643,7 @@ export class Campaign {
     $('#c-next').onclick = () => this.play(this.after, this.back);
     $('#b-start').insertAdjacentHTML('beforebegin', '<button id="b-cp" hidden></button>');
     $('#b-cp').onclick = () => {
-      window.ui.mid === 'front' ? this.front.resume(G) : this.play(this.at.id, true);
+      this.play(this.at.id, true);
     };
     const st = $('[data-set=vol]').closest('label');
     st.insertAdjacentHTML('afterend', '<label class="f">Music<input type="range" min="0" max="100" data-set="music" data-unit="%"><output></output></label>');
@@ -724,23 +725,18 @@ export class Campaign {
   }
   open(i) {
     const m = LIST[i];
-    if (m.id === 'front' || this.mem.d.open || !i || this.mem.d.done[m.id] || this.mem.d.kept[m.id]) return true;
+    if (this.mem.d.open || !i || this.mem.d.done[m.id] || this.mem.d.kept[m.id]) return true;
     const p = LIST.slice(0, i).filter((l) => !l.soon).pop(); // the one before that is made
     return !p || !!this.mem.d.done[p.id];
   }
-  // the first one that is made, open and not finished. When all that exist are done: the front.
+  // the first one that is made, open and not finished. When all that exist are done: the last.
   get next() {
     const a = this.at;
     if (a) return LIST.find((m) => m.id === a.id);
     return LIST.find((m, i) => !m.soon && !this.mem.d.done[m.id] && this.open(i)) || LIST[LIST.length - 1];
   }
-  // The Front Line is no story. It keeps its own checkpoint, see frontsave.js
-  get front() {
-    return window.ui.missions().find((m) => m[0] === 'front')[1];
-  }
   play(id, from) {
     this.from = from ? this.at : null;
-    if (id === 'front') return window.ui.brief('front');
     this.G.start(id);
   }
   end(win) {
@@ -759,15 +755,14 @@ export class Campaign {
     const D = this.mem.d,
       n = this.next,
       at = this.at,
-      cp = n.id === 'front' && this.front.checkpoint(),
-      begun = Object.keys(D.done).length || at || cp;
-    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? 'Done ' + clock(D.done[m.id].t) : m === n ? (at || cp ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
+      begun = Object.keys(D.done).length || at;
+    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? 'Done ' + clock(D.done[m.id].t) : m === n ? (at ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
-    box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : cp ? `From ${cp.name}.` : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
-<ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol>
+    box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
+<ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${state(m, i)}</em></button></li>`).join('')}</ol>
 <div class="foot"><h3>Practice</h3>${old ? '<button id="c-open">Unlock all</button>' : ''}</div><div class="cols" id="c-free"></div></div>`;
-    $('#c-now').onclick = () => (cp ? this.front.resume(this.G) : this.play(n.id, !!at));
-    this.title(n, at, begun, cp);
+    $('#c-now').onclick = () => this.play(n.id, !!at);
+    this.title(n, at, begun);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
     for (const id of ['free', 'course']) $('#c-free').append(card(id));
     $('#camp ol').onscroll = () => this.more();
@@ -793,12 +788,12 @@ export class Campaign {
     l.classList.toggle('down', l.scrollTop < l.scrollHeight - l.clientHeight - 2);
   }
   // The first page: one line about where the story is, and the way on. A mission that is not begun starts from its card.
-  title(n, at, begun, cp) {
+  title(n, at, begun) {
     const G = this.G,
       up = (s) => s[0].toUpperCase() + s.slice(1),
       fresh = G.career.all().some((k) => G.career.unseen(k));
     $('#m-title').innerHTML = `<p>${n.intro}</p><ul class="mn">${[
-      `<button class="on" id="c-go">${begun ? 'Continue' : 'Start'}: ${n.name}${at ? `<i>${up(STORIES_NAMES[at.id][at.beat])}</i>` : cp ? `<i>${cp.name}</i>` : ''}</button>`,
+      `<button class="on" id="c-go">${begun ? 'Continue' : 'Start'}: ${n.name}${at ? `<i>${up(STORIES_NAMES[at.id][at.beat])}</i>` : ''}</button>`,
       `<button id="m-ms">Missions<i>${LIST.filter((m) => this.mem.d.done[m.id]).length} of ${LIST.length}</i></button>`,
       '<button data-id="free">Free flight</button>',
       `<button id="m-sh"${fresh ? ' class="dot" title="New parts"' : ''}>Workshop</button>`,
@@ -809,7 +804,7 @@ export class Campaign {
       .join('')}</ul>`;
     const on = (s, f) => ($('#m-title ' + s).onclick = f),
       ui = window.ui;
-    on('#c-go', () => (cp ? this.front.resume(G) : at ? this.play(at.id, true) : ui.brief(n.id)));
+    on('#c-go', () => (at ? this.play(at.id, true) : ui.brief(n.id)));
     on('#m-ms', () => ui.turn('missions'));
     on('[data-id]', () => ui.brief('free'));
     on('#m-sh', () => G.pages.open());
@@ -826,9 +821,8 @@ export class Campaign {
   brief(id) {
     const a = this.at,
       c = $('#b-cp');
-    const f = id === 'front' && this.front.checkpoint();
-    c.hidden = !(f || (a && a.id === id));
-    if (!c.hidden) c.textContent = 'Continue from checkpoint: ' + (f ? f.name : STORIES_NAMES[id][a.beat]);
+    c.hidden = !(a && a.id === id);
+    if (!c.hidden) c.textContent = 'Continue from checkpoint: ' + STORIES_NAMES[id][a.beat];
     c.classList.toggle('go', !c.hidden); // the one light button
     $('#b-start').classList.toggle('go', c.hidden);
     $('#b-start').textContent = c.hidden ? 'Start' : 'Start over';
@@ -851,11 +845,14 @@ export class Campaign {
     const i = LIST.findIndex((m) => m.id === S.id),
       n = LIST.slice(i + 1).find((m) => !m.soon),
       r = S.def.report ? S.def.report(S) : null;
-    this.after = n.id;
-    b.innerHTML = `Next: ${n.name} <kbd>Enter</kbd>`;
+    // after the last one there is no next: he can fly it again, or go to the menu
+    this.after = n ? n.id : S.id;
+    b.hidden = !n;
+    if (n) b.innerHTML = `Next: ${n.name} <kbd>Enter</kbd>`;
     this.back = !!(S.failed && this.at);
     if (this.back) {
       this.after = S.id;
+      b.hidden = false;
       b.innerHTML = `From ${STORIES_NAMES[S.id][this.at.beat]} <kbd>Enter</kbd>`;
     }
     setHead($('#d-name'), S.def.name);
@@ -866,7 +863,7 @@ export class Campaign {
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, BRIDGE, TRAIN, LASTBUS],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, BRIDGE, TRAIN, LASTBUS, FRONTLINE],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

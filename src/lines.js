@@ -321,6 +321,17 @@ add('duggan', 'Daybreak. He feeds the machine gun.', [['db.lastbox', 'Last box.'
 const HERE = { duggan: 'deep, slow', sabine: 'short, tired', kemp: 'weak, but it is him', rafferty: 'almost cheerful', pike: 'sour', linden: 'low', vance: 'quick', joss: 'his voice breaks a little. First time we hear him speak out loud' };
 for (const m of ['duggan', 'sabine', 'kemp', 'rafferty', 'pike', 'linden', 'vance', 'joss']) add(m, 'Daybreak. Roll call after the battle.', [['db.present.' + m, 'Here.', HERE[m]]]);
 
+// ==== 10. THE FRONT LINE ====
+// The last night and the dawn after it. fr2.: the parts from before 0.9.1 were called fr., and most of them are not said any more.
+add('odell', 'The Front Line. Two drones left over the empty field: ours, and the one that has hunted us for a week.', [
+  ['fr2.du.here', "One left. It's that one.", 'low, she has known it all night'],
+  ['fr2.du.left', 'You always go left. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
+  ['fr2.du.right', 'You always go right. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
+  ['fr2.du.same', 'You come in the same way every time. It knows that.', 'quiet and exact, a warning'],
+  ['fr2.du.waits', "It's waiting. So make it wait.", 'slowly, she has just seen how it can be done'],
+  ['fr2.du.alone', "You're alone up there, Magpie. I've looked twice.", 'after a long silence. Relief, and she hardly dares to say it'],
+]);
+
 // ==== 3. UNDER THE CANOPY ====
 // Midday, day 12. Three messengers on motorcycles on their way home through the woods behind our line. Tully's squad is on the road to Tarn.
 add('odell', 'Under the Canopy. She sees the wood from above, and the riders only when they cross a gap in the crowns.', [
