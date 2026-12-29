@@ -114,6 +114,8 @@ export class Strike {
       V.sub = V.why === 'link' ? BY[G.link.goneBy || 'far'] : L.why === 'tree' ? 'HIT A TREE' : '';
       V.phase = 'snow';
       V.hold = V.why === 'reset' ? 0.55 : LOST;
+      const o = G.story && G.story.def.verdict && G.story.def.verdict(G.story); // a story that has its own reason, or is in a hurry
+      if (o) Object.assign(V, o);
       this.noise(V.hold + TUNE, { hard: 1 });
       if (V.why !== 'reset') play(G.snd, 'lost', 0, 0.02);
     } else {

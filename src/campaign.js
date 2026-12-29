@@ -26,6 +26,7 @@ import { BRIDGE } from './story/bridge.js';
 import { TRAIN } from './story/train.js';
 import { LASTBUS } from './story/lastbus.js';
 import { TOWER } from './story/tower.js';
+import { BLOOD } from './story/blood.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -596,7 +597,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), blood: story(BLOOD), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS) };
 
 // all of them, in order. id: the mission. soon: not made yet.
 export const LIST = [
@@ -606,6 +607,7 @@ export const LIST = [
   { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', sky: 'Low sun', cap: 'Day 13, morning', intro: 'Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor.' },
   { id: 'tower', name: 'High Rise', line: 'Twenty-four floors up, and they are shooting the legs off the house.', sky: 'High sun', cap: 'Day 13, late morning', intro: 'Late morning, day thirteen. The relief cannot hear them, so Tully has carried the radio up the tallest house in Tarn. It works from there. Now the others are in the house below, and on the floors around.' },
   { id: 'blind', name: 'Blind Them', line: 'They see everything we do. Take their eyes.', sky: 'High sun', cap: 'Day 13, early afternoon', intro: 'Early afternoon, day thirteen. Since this morning their guns have hit everything on the road with the first shell. Something up there is telling them where, and it is looking for the farm.' },
+  { id: 'blood', name: 'Blood Run', line: 'Four degrees when it leaves. Ten, and it is no use to anybody.', sky: 'Low sun', cap: 'Day 13, evening', intro: 'Evening, day thirteen. The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her. A drone does.' },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 13, evening', intro: 'Dusk, day thirteen. The river stopped their vehicles, so the shells for the morning come by rail. The train has left, and nothing else we have can keep up with it.' },
   { id: 'lastbus', name: 'The Last Bus', line: 'It drives the street you lead it into.', sky: 'Low sun', cap: 'Day 13, evening', intro: 'Day thirteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. The driver cannot see around the corners. You can.' },
@@ -863,7 +865,7 @@ export class Campaign {
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, BRIDGE, TRAIN, LASTBUS],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, BLOOD, BRIDGE, TRAIN, LASTBUS],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

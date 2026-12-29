@@ -556,6 +556,17 @@ add('marlow', 'The Last Bus. He has driven this line for thirty years. The bus i
   ['lb.out', "We're out.", 'quiet, does not believe it yet'],
   ['lb.last', "Thirty years on this line. That was the last bus.", 'slow, to himself'],
 ]);
+// ==== BLOOD RUN ====
+add('odell', 'Blood Run. The drone carries blood through a ruined hospital.', [
+  ['bd.in', "Two bags, four degrees. In through the ward, round the chimney, back through the long wing.", 'quick, quiet, she has counted the seconds'],
+  ['bd.line', "They've strung a wire. Fly over it and it takes the bag.", 'practical, no time to repeat it'],
+  ['bd.out', "They see you out there! Get back inside!", 'sharp, sudden'],
+  ['bd.down', "One left. Down through the floors, and don't stop. It's coming apart.", 'urgent, low'],
+]);
+add('sabine', 'Blood Run. In the cellar under the hospital with the wounded.', [
+  ['bd.got', "Upstairs has theirs. The other one's for me.", 'hoarse, short of breath, working while she talks'],
+  ['bd.have', "Got it. It's cold. It's still cold.", 'relief that nearly breaks, then straight back to work'],
+]);
 add('sabine', 'The Last Bus. She sits on the floor of the bus with the wounded.', [
   ['lb.eleven', 'Eleven on board, and none of them can walk.', 'quick, hands busy'],
   ['lb.lie', 'Everybody down on the floor. Down.', 'sharp, used to being obeyed'],

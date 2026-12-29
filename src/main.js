@@ -625,6 +625,7 @@ class Game {
           const v0 = q.speed,
             s = w.collide(q.p, q.v, q.f.radius * 0.75);
           if (s > 0.5) {
+            this.knock = Math.max(this.knock || 0, s); // a story may carry something that does not like it
             if ((this.loadLive && s > 2.5) || s > 6.5) {
               this.lose('crash');
               break;
