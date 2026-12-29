@@ -33,11 +33,14 @@ CSS name, name in `C` in brand.js, value, role.
 | --off | off | #928ba8 | Locked. Only on tube or deck, never on the picture |
 | --sky | sky | #b3a3e6 | Names on the radio, curves, "new" marks, level bar |
 | --jam | jam | #f08a98 | Lost signal and danger. Nothing else |
-| --own, --foe | own, foe | #5aa2ff, #ff5a3c | Our side and theirs. Only on maps, markers and lists that belong to a map |
+| --foe | foe | #ff5a3c | The enemy. Only on maps, markers and lists that belong to a map |
+| --own | own | #a9f0b0 | Our side. Same rule |
+| | cloth | #a9f0b0 | Our side in the world: bands on the soldiers, panels on vehicles, flags |
+| | goal | #55c8ff | The mission: where to go, and the frame round an enemy who is the mission. Same rule |
 | --veil | | tube at 85 % | Behind text on the picture |
 | | osd | #ffffff | The camera's own letters, with a black edge |
 
-Blue and red are not brand colours. They stay because the soldiers wear blue and red bands. The old names (`--ink --bone --sig --line --head --body --mono`) still work and point to the new values. The orange #e2562b is gone from everything but the training gates in world.js.
+The marks must never be told apart by colour alone: see the shapes at the top of nav.js. Red and green are not brand colours. They stay because their soldiers wear red bands and ours green ones. The old names (`--ink --bone --sig --line --head --body --mono`) still work and point to the new values. The orange #e2562b is gone from everything but the training gates in world.js.
 
 ## Type
 - Headlines: drawn letters, `headline(text)`. The font size is the height of the capitals: 2.1rem in `h2`, 1.8rem on screens up to 760 px high. Not below 16 px. Page titles, the mission in focus and the place name only, never sentences.
@@ -85,7 +88,7 @@ Logo at the top left over the live picture, a story line, the menu at the bottom
 To do: campaign.js `menu()` builds it and switches `data-page` between `title` and `missions`. Stop and start nothing: the logo looks after itself. main.js `draw()` shows the menu picture with `u.mode.value = 2`. On the title use the analog picture (mode 0) with low noise, at low sun, from a fixed spot with a barn or a treeline to the right. Keys and Fullscreen move to the missions page and stay on F.
 
 ### Missions: `#menu[data-page="missions"]`, `#camp`
-The list that exists today: `.now` with the mission in lettering, `ol` with six rows, practice, older missions. To do: `setHead` on `.now b`, a Back button to the title, remove `CSS` from campaign.js.
+The list that exists today: `.now` with the mission in lettering, `ol` with six rows, practice. To do: `setHead` on `.now b`, a Back button to the title, remove `CSS` from campaign.js.
 
 ### Mission card: `#brief`
 Lettering, text, facts, choices, the light button. The map is the picture. CSS: `#b-level`, `#b-launch`, `#b-pick`, `#b-alt` use the chosen look. To do: main.js `brief()` uses `setHead('#b-name')`. Add `<div class="facts" id="b-facts">` after `#b-text` with what is really known: drones, weather, best. Do not invent numbers. A picture above the text, as in the mock-up, needs a photo for each mission: later.

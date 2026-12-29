@@ -9,8 +9,7 @@ import { play } from './hitsound.js';
 import { Strike } from './strike.js';
 import { clamp } from './util.js';
 // The course of an operation: who was hit and how, what the observer says about it, what comes next, and the numbers for the report.
-const COMBAT = ['forest', 'ruins', 'convoy', 'front'],
-  LONG = { forest: 255, ruins: 225, convoy: 1150 }, // metres from the base that count as long range
+const COMBAT = ['front'],
   WEIGHT = { uaz: 2, truck: 2, crates: 2, gun: 3, ifv: 3, jammer: 3, tank: 4 }; // a vehicle counts as this many hits in a row
 export const BONUS = {
   first: ['First hit', 50],
@@ -90,7 +89,6 @@ export class Ops {
     this.grudge = false;
     this.final = false;
     this.v = 0;
-    this.launch.last = null;
     this.launch.ground();
     this.tv.reset();
     this.cut.stop();
@@ -190,7 +188,7 @@ export class Ops {
     if (this.fast) {
       if (this.st.man[0] + this.st.veh[0] === n) this.bonus('first');
       if (n > 1) this.bonus(n > 3 ? 'four' : n > 2 ? 'three' : 'two');
-      if (e.dist > (G.m.long ?? LONG[G.mid] ?? 1e9)) this.bonus('long');
+      if (e.dist > (G.m.long ?? 1e9)) this.bonus('long');
       if (inside) this.bonus('inside');
       if (P.some((q) => q.trench)) this.bonus('dug');
       if (this.v > 25 && e.how !== 'drop') this.bonus('fast');
@@ -235,7 +233,6 @@ export class Ops {
       s.row = 0;
       this.support.row = 0;
     }
-    this.launch.last = L.p;
     if (e.why === 'shot') this.grudge = true;
     if (L.why === 'fail') return; // MISSION FAILED has both the picture and the words
     // where the observer drone stands. Nobody looks for the place where a drone was lost

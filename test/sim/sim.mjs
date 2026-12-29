@@ -1,5 +1,5 @@
 // The game in Node, without a picture: boot() once per process, then G, ui, MISSIONS and everything a test page has are globals.
-//   import { boot, evaluate } from './sim/sim.mjs';  await boot({ seed: 1 });  G.start('convoy'); for (...) { G.input.poll(); G.fly(1 / 60); }
+//   import { boot, evaluate } from './sim/sim.mjs';  await boot({ seed: 1 });  G.start('front'); for (...) { G.input.poll(); G.fly(1 / 60); }
 import fs from 'fs';
 import vm from 'vm';
 import { install, timers, real } from './browser.mjs';

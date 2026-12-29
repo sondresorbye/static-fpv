@@ -3,7 +3,7 @@
 # every man and vehicle, every round in the air, the link, the score, and how many random numbers were used. One bit off anywhere is a FAIL.
 # Node and Chrome have different versions of V8, whose sin, pow and so on differ in the last bit, and soon the flights are then different ones.
 # So both get those functions from sim/math.js here, and what is compared is the game.
-# python3 same.py [missions, default tur convoy blokk front] [sec=60] [every=6: a picture every six steps]
+# python3 same.py [missions, default tur kroner blokk front] [sec=60] [every=6: a picture every six steps]
 #   own: only the two in Chrome, with the built page and Chrome's own functions, nothing replaced
 import simlib,sys,os,time
 from lib import *
@@ -41,7 +41,7 @@ def ready(p,m,math=True):
         g.evaluate("G.set.voice='off';window.WV=1;window.SUP=1;window.TT=null;window.S={};window.brain0=()=>{brain();wits();help();step()};0")
     g.evaluate(LOG);g.evaluate("G.set.danger=1;0");return g
 if __name__=='__main__':
-    A=sys.argv[1:];o=dict(x.split('=') for x in A if '=' in x);own='own' in A;M=[x for x in A if '=' not in x and x!='own'] or ['tur','convoy','blokk','front'];n=int(60*float(o.get('sec',60)));ev=int(o.get('every',6));bad=0
+    A=sys.argv[1:];o=dict(x.split('=') for x in A if '=' in x);own='own' in A;M=[x for x in A if '=' not in x and x!='own'] or ['tur','kroner','blokk','front'];n=int(60*float(o.get('sec',60)));ev=int(o.get('every',6));bad=0
     import tempfile,subprocess
     from playwright.sync_api import sync_playwright as chrome
     T=tempfile.TemporaryDirectory();subprocess.run(['node','sim/pack.mjs',T.name+'/sim.json','plain',lib.FILE,T.name+'/page.html'],check=True);simlib._pack[0]=T.name+'/sim.json'

@@ -11,10 +11,9 @@
 //           deny: false: nobody shoots.
 //           by: function(gap, p, dt), instead of guns: called every step from the line on, until it has taken the drone.
 //   o.line  what is said on the radio when the first one comes near. '' for nothing. Left out: a line from the pool gap.only.
-//   o.start {x, z, yaw, v, h} or a function: where the next drone starts after a miss. Left out: the mission's own place when that is
-//           before the opening, otherwise 5 seconds before it.
+//   o.start {x, z, yaw, v, h} or a function: where the next drone starts after a miss. Left out: in a story the mission's own place
+//           (S.launch), which has to be the start of the run, else 5 seconds before the opening. An opening is never a checkpoint.
 //   o.miss  'checkpoint': a miss takes a story back to its checkpoint. Or a function(gap, lost) that does what the mission wants. Otherwise only the drone is lost, and the row starts again.
-//   o.keep  the ones that are done stay done after a loss, and the next drone starts before the one that is missing.
 // On G.bus: 'gap' {id, ok, n, of, row}. ok false: went round it and was shot down.
 import * as T from 'three';
 import { clamp, lerp, Geo, matte, rng } from './util.js';
@@ -337,7 +336,7 @@ export class Row {
       n = this.next,
       q = n && this.at(n, L.p);
     if (this.passed || (q && q[2] > -90 && Math.abs(q[0]) < 90)) this.tried = true;
-    if (!this.o.loop) this.reset(this.o.keep ? this.list.indexOf(n) : 0);
+    if (!this.o.loop) this.reset();
     if (!g) return;
     this.tries++;
     L.note = 'You missed the gap.'; // the reason, for whoever writes it on the picture
@@ -359,6 +358,7 @@ export class Row {
       const s = typeof o.start === 'function' ? o.start() : o.start;
       return { v: 14, ...s, y: s.y ?? G.world.height(s.x, s.z) + (s.h ?? 6) };
     }
+    if (G.story) return null; // back to the start of the run, and all of them again
     const g = this.next,
       own = G.m.from && G.m.from(G);
     if (own && this.at(g, [own.x, own.y, own.z])[2] < -35) return null;
@@ -551,7 +551,7 @@ export class Gaps {
     g.globalAlpha = 1;
     if (!main) return;
     this.box = [x0, x1, y0, y1];
-    if (d > 5) this.label(g, `${n.name || 'GAP'} ${Math.round(d)} m`, x0, x1, y0, y1, W, H, u);
+    if (d > 5 && !G.nav.led) this.label(g, `${n.name || 'GAP'} ${Math.round(d)} m`, x0, x1, y0, y1, W, H, u);
   }
   // The name and how far, over the opening or beside it, never in it and never on other text.
   label(g, s, x0, x1, y0, y1, W, H, u) {

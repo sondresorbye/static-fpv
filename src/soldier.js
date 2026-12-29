@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { C } from './brand.js';
 import { clamp, lerp, smooth, rng, noise, sharedNoise } from './util.js';
 // Soldiers. One lofted figure with 24 bones, drawn as three instanced meshes (levels of detail) for both sides.
 // The pose of each man is solved here (two bone IK for legs and arms, both hands follow the rifle) and written to a
@@ -69,7 +70,7 @@ const PAL = [
   ['#756a4c', '#5f6d50'],
   ['#574e37', '#46503f'],
   ['#b98d6f', '#b98d6f'],
-  ['#b23a2a', '#3468bd'],
+  ['#b23a2a', C.cloth],
   ['#2a2a27', '#2a2a27'],
   ['#3c3428', '#312d26'],
   ['#6f6549', '#5a684d'],
@@ -884,10 +885,10 @@ function skinMaterial(U, detail) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', VP)
+      .replace('#include <common>', VP + '\nvarying float vOwn;')
       .replace(
         '#include <beginnormal_vertex>',
-        `skel(); vec3 objectNormal=vec3(dot(sk0.xyz,normal),dot(sk1.xyz,normal),dot(sk2.xyz,normal));
+        `skel(); vOwn=aI.z; vec3 objectNormal=vec3(dot(sk0.xyz,normal),dot(sk1.xyz,normal),dot(sk2.xyz,normal));
  { int sd=int(aI.z+.5)*${PAL.length}, mt=int(aA.w+.5); float t=fract(aI.y*7.13);
   if(mt==${SKIN} && position.y<1.638 && fract(aI.y*3.7)<.55) mt=${GAIT};
   vec3 c=uPal[sd+mt]; vec3 tint=mix(vec3(.86,.88,.92),vec3(1.12,1.08,1.),t);
@@ -904,7 +905,7 @@ function skinMaterial(U, detail) {
       .replace(
         '#include <common>',
         `#include <common>
-uniform sampler2D uN; varying vec2 vU; varying vec4 vS; varying vec3 vC1, vC2, vC3; varying vec3 vR;
+uniform sampler2D uN; uniform float uPlan; uniform vec3 uOwn, uFoe; varying float vOwn; varying vec2 vU; varying vec4 vS; varying vec3 vC1, vC2, vC3; varying vec3 vR;
 float fold(vec2 p){ return texture2D(uN,p*vec2(.55,1.5)).r*1.1+texture2D(uN,p*vec2(1.3,2.6)+.37).r*.45; }`,
       )
       .replace(
@@ -927,7 +928,8 @@ float fold(vec2 p){ return texture2D(uN,p*vec2(.55,1.5)).r*1.1+texture2D(uN,p*ve
       .replace(
         '#include <opaque_fragment>',
         `{ vec3 vd=normalize(vViewPosition); float fr=pow(1.-clamp(dot(normal,vd),0.,1.),4.); outgoingLight+=diffuseColor.rgb*vS.x*.22; outgoingLight+=(vS.z*(.05+.5*fr)+.03*fr)*reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.02))*.35; }
-#include <opaque_fragment>`,
+#include <opaque_fragment>
+ if(uPlan>0.) gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(uFoe,uOwn,vOwn)*(.62+.38*abs(normal.z)),uPlan); // on a plan, by side: story/clip.js`,
       );
   };
   return m;
@@ -1600,14 +1602,16 @@ export const GESTURE = {
     set(P, GP, -0.02, -0.2, 0.26);
     set(P, GR, 6, -74, 0);
   },
-  // on a motorcycle: hands on the bars, knees against the tank. m.tuck 0 upright to 1 flat over the tank, m.back 1 looks over his shoulder
+  // on a motorcycle: hands on the bars, knees against the tank. m.tuck 0 upright to 1 flat over the tank, m.back 1 looks over his shoulder,
+  // m.side -1 to 1: how far it leans to the left or right. The bike goes under him, and he stays more upright than it does
   ride(P, A) {
     base(P);
     const k = A.tuck || 0,
-      b = A.back || 0;
-    set(P, PX, 0, 0.84 + 0.06 * k, -0.24 - 0.05 * k);
-    set(P, PR, 12 + 16 * k, 0, 0);
-    set(P, SP, 24 + 20 * k, -24 * b, 0);
+      b = A.back || 0,
+      s = A.side || 0;
+    set(P, PX, -0.07 * s, 0.84 + 0.06 * k, -0.24 - 0.05 * k);
+    set(P, PR, 12 + 16 * k, 0, 5 * s);
+    set(P, SP, 24 + 20 * k, -24 * b, 9 * s);
     set(P, HD, 4 - 6 * k, -105 * b, 0);
     set(P, F[0], 0.2, 0.33, 0.02, 4, 6, 0);
     set(P, F[1], -0.2, 0.33, 0.02, 4, -6, 0);
@@ -1742,13 +1746,21 @@ const Q1 = new Float64Array(NP),
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class Soldiers {
+  // everybody in one colour by side, on a plan or in a heat camera (story/clip.js). k: 0 as they are, 1 only that. mul: how bright
+  plan(k, foe, own, mul = 1) {
+    const U = this.U;
+    U.uPlan.value = k;
+    if (!foe) return;
+    U.uFoe.value.set(foe).multiplyScalar(mul);
+    U.uOwn.value.set(own).multiplyScalar(mul);
+  }
   constructor(scene, world) {
     this.world = world;
     const d = (this.data = new Float32Array(MAX * N * 3 * 4)),
       t = (this.tex = new T.DataTexture(d, N * 3, MAX, T.RGBAFormat, T.FloatType));
     t.minFilter = t.magFilter = T.NearestFilter;
     t.needsUpdate = true;
-    const U = { uB: { value: t }, uPal: { value: palette() }, uN: { value: sharedNoise() }, uFar: { value: 0.03 } },
+    const U = { uB: { value: t }, uPal: { value: palette() }, uN: { value: sharedNoise() }, uFar: { value: 0.03 }, uPlan: { value: 0 }, uOwn: { value: new T.Color() }, uFoe: { value: new T.Color() } },
       near = skinMaterial(U, true),
       far = skinMaterial((this.U = U), false),
       dep = depthMaterial(U);
@@ -1960,6 +1972,7 @@ export class Soldiers {
     }
     A.tuck = m.tuck;
     A.back = m.back;
+    A.side = m.side;
     if (m.burst !== A.burst) {
       A.burst = m.burst;
       A.kick = 1;

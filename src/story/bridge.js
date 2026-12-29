@@ -1,6 +1,7 @@
 // 5. The Bridge. Storm, day thirteen, six minutes. The script is in docs/campaign.md. What people say is in lines.js (br.).
 // The bridge itself is in span.js, the weather and the river in storm.js. Here: the column, what the player does, and when.
 import * as T from 'three';
+import { CROSSING } from './clipplan.js';
 import { clamp, lerp, Geo } from '../util.js';
 import { word } from './crew.js';
 import { R, rr, pick } from './stage.js';
@@ -792,11 +793,15 @@ function* more(S) {
 export const BRIDGE = {
   id: 'bro',
   name: 'The Bridge',
+  clips: CROSSING((S) => ({ X, WATER, Z, top: S.B.top, n: open(S, 3, 6) })),
   line: 'Stop the first one and the last one.',
   brief: 'Day thirteen, and a storm. Everything they have left is crossing the old viaduct in one go, and they have started. Stop the first one and the last one, and the rest are stuck. Watch the rain: when it leans over, there is a gust behind it.',
   base: { x: X + 126, z: 122, yaw: Math.PI / 2 },
   range: 90,
   hit: 0.85,
+  // off while the column is caught: which one is first and which is last is the task, and they are all in plain sight up there. Then it is
+  // about those who shoot from the banks
+  pulse: { banks: 'on', marks: 'on', ring: 'on' },
   grain: 0.62,
   tilt: 26,
   sortie,
@@ -882,6 +887,7 @@ export const BRIDGE = {
       *run(S) {
         const c = S.col,
           n = S.m.n;
+        S.told = false;
         S.cap = LIMIT;
         c.v = level(S, 4, 4.1, 3.7);
         S.snd.music('tense');
@@ -890,10 +896,12 @@ export const BRIDGE = {
         goal(S, () => (c.on < n - 1 ? `Wait. ${c.on} of ${n} on the bridge` : 'Stop the first one'));
         S.say('br.there', { gap: 0.1 });
         yield 1.1;
-        // the first thing you see of it
-        S.storm.strike(1, [X - 330, 30], 640);
-        S.say('br.all', { old: 5 });
-        S.say('br.wait', { old: 8 });
+        // the first thing you see of it, unless the clip has shown it already
+        if (!S.told) {
+          S.storm.strike(1, [X - 330, 30], 640);
+          S.say('br.all', { old: 5 });
+          S.say('br.wait', { old: 8 });
+        }
         S.go(
           (function* () {
             yield 13;
@@ -987,8 +995,8 @@ export const BRIDGE = {
             const e = engine(f);
             return S.knows ? { x: e[0], y: e[1] + 0.8, z: e[2], label: 'Engine', u: f } : { u: f, label: 'Tank', up: 3.2 };
           },
-          () => S.nest.alive && { u: S.nest, label: 'Machine gun', side: true },
-          () => crewed(S) && { u: S.crew[0], label: 'Missile', side: true },
+          () => S.nest.alive && { u: S.nest, label: 'Machine gun', side: true, kind: 'foe' },
+          () => crewed(S) && { u: S.crew[0], label: 'Missile', side: true, kind: 'foe' },
         );
         c.space = 7; // room behind the tank for one who dares to fly in there
         S.knows = S.tries > 0;

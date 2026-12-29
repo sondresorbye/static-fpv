@@ -253,7 +253,6 @@ class Game {
     this.units.range = m.range || 130;
     this.world.veg.borders(...(m.trees || []));
     this.ownLost = 0;
-    this.high = 0;
     this.jam = null;
     this.lap = null;
     this.marks = [];
@@ -329,7 +328,6 @@ class Game {
     this.loadLive = false;
     this.vidHit = 0;
     this.threats.fresh();
-    this.high = 0;
     this.flown = 0;
     this.chase = false;
     this.input.k.t = 0;
@@ -553,11 +551,17 @@ class Game {
     }
     this.ops.launch.control(c, thr, mode, dt);
   }
+  // who shows clips from the observer drone: the story, or The Front Line
+  get reel() {
+    return this.story || (this.front && this.front.reel);
+  }
   fly(dt) {
     dt *= (this.story || this.ops.stake).rate; // slow only while a failure is shown, and then nobody flies
     const q = this.q,
       w = this.world;
-    this.t += dt;
+    const reel = this.reel,
+      film = reel && reel.film; // a clip from the observer drone: the mission and its clock stand still
+    if (!film) this.t += dt;
     if (this.later.length && !this.lost && this.ops.tv.now.n < 0.05) {
       this.msgs.push(...this.later.splice(0)); // the new drone's picture is up
       ui.msgs(this.msgs);
@@ -567,6 +571,7 @@ class Game {
       this.msgs.shift();
       ui.msgs(this.msgs);
     }
+    if (film) return reel.play(dt);
     this.controls(dt);
     const jam = this.units.vehicles.filter((v) => v.type === 'jammer');
     if (!q.dead) this.link.update(dt, q.p, this.base, jam);
@@ -687,7 +692,6 @@ class Game {
     if (this.m.tick && this.state === 'fly') this.m.tick(this, dt);
     this.uav.update(dt);
     this.ops.update(dt, dt);
-    if (this.m.ceiling && !q.dead) this.ceiling(dt);
     this.threats.update(dt);
     if (this.m.pick && !this.m.race) this.gates();
     this.career.tick(dt);
@@ -714,33 +718,6 @@ class Game {
         else this.end(false, 'You are out of drones.');
       }
     }
-  }
-  // Above the treetops the air defence sees you: 2.5 s of warning, then tracers that creep closer, and after 5 s hits.
-  ceiling(dt) {
-    const q = this.q,
-      w = this.world,
-      x0 = q.p[0],
-      z0 = q.p[2],
-      agl = q.p[1] - Math.max(w.base(x0, z0), w.base(x0 + 25, z0), w.base(x0 - 25, z0), w.base(x0, z0 + 25), w.base(x0, z0 - 25));
-    this.agl = agl; // highest ground nearby, so a dip in the terrain is not punished
-    if (agl > this.m.ceiling && this.flown > 1) this.high += dt;
-    else this.high = Math.max(0, this.high - dt * 3);
-    this.aaT = (this.aaT || 0) - dt;
-    if (this.high > 0.05 && this.beepT < 0) {
-      this.snd.beep(1500, 0.05, 0.09);
-      this.beepT = this.high > 2.5 ? 0.16 : 0.4;
-    }
-    if (this.high > 2.5 && this.aaT < 0) {
-      this.aaT = 0.07;
-      const i = (Math.random() * 3) | 0,
-        x = [380, 600, 800][i],
-        z = [40, -90, 60][i],
-        h = this.high - 5; // they find the range: wide for 2.5 s, then the shells begin to go where you are
-      if (h < 0) this.threats.shell(x, w.height(x, z) + 6, z, 1.6 - h, 3.5 - h * 3.4);
-      else this.threats.shell(x, w.height(x, z) + 6, z, 0, Math.max(0.5, 2.3 - h * 0.45));
-      this.snd.shot(90);
-    }
-    if (set.danger && this.high > 12) this.lose('shot');
   }
   gates() {
     const G = this.m.gates ? this.m.gates(this) : this.world.gates,
@@ -826,7 +803,7 @@ class Game {
     if (this.nose !== M.nose) this.nose.visible = false;
     this.nose = M.nose;
     this.nose.visible = false;
-    if ((this.story && this.story.shoot(c, dt)) || this.ops.stake.shoot(c)) {
+    if ((this.reel && this.reel.shoot(c, dt)) || this.ops.stake.shoot(c)) {
       this.obsOn = true;
       return;
     }
@@ -899,7 +876,7 @@ class Game {
     if (ui.cur) osdOn = 0; // behind a page only the picture, without the camera's text
     if (this.chase || this.obsOn) {
       mode = 2;
-      diag = this.obsOn ? (this.story && this.ops.tv.view ? this.story.diag : this.ops.tv.diag(this.cam)) : 0.8;
+      diag = this.obsOn ? (this.reel && (this.ops.tv.view || this.reel.film) ? this.reel.diag : this.ops.tv.diag(this.cam)) : 0.8;
       curve = 0;
       osdOn = 0;
     }
@@ -916,6 +893,7 @@ class Game {
     u.an.value = set.noise * X.grain * (this.m.grain || 1);
     u.q.value = mode === 2 ? 1 : sig;
     u.osdA.value = osdOn;
+    if (this.obsOn && this.reel && this.reel.film) this.reel.film.look(u);
     const tv = this.ops.tv,
       air = tv.now,
       card = ui.cur ? null : tv.card; // the result, in the camera's letters
@@ -959,10 +937,7 @@ class Game {
         if (this.link.jam > 6) W.push(['JAMMING', 1]);
         else if (this.link.c < 0.45) W.push(['WEAK SIGNAL', 1]);
         this.threats.warn(W);
-        if (this.m.ceiling) {
-          if (this.high > 0.05) W.push([this.high > 2.5 ? 'AIR DEFENSE, GET DOWN' : 'TOO HIGH, GET DOWN', 1]);
-          W.push(['ALTITUDE ' + Math.max(0, this.agl || 0).toFixed(0) + ' / ' + this.m.ceiling + ' m', 0]);
-        }
+        if (this.story && this.story.warn) this.story.warn(W);
       }
       const mm = this.t | 0;
       this.cam.updateMatrixWorld();
@@ -994,6 +969,7 @@ class Game {
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
     $('#map').hidden = !nav;
     this.nav.draw(dt, nav ? this.bomb.targets(this.m.targets(this)) : null);
+    if (!ui.cur && this.reel) this.reel.draw();
     if (!ui.cur) this.gaps.draw(dt);
     if (!ui.cur) this.ops.draw(dt);
     this.bomb.draw(dt);
@@ -1347,7 +1323,7 @@ const ui = {
     this.ht = (this.ht || 0) - dt;
     if (this.ht < 0 && !$('#hud').hidden) {
       this.ht = 0.2;
-      $('#h-name').textContent = G.m.name;
+      $('#h-name').textContent = G.m.bare ? '' : G.m.name;
       $('#h-left').textContent = G.left === Infinity ? '' : 'Drones left: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
       $('#h-obs').hidden = !G.obsOn;

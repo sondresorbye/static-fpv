@@ -131,7 +131,7 @@ add('odell', 'Last Light. It went wrong, and the pilot is back at the checkpoint
   ['ll.again.warned', 'Again. Get up beside it this time.', 'low, even', { ctx: 'The truck got home to Colver.' }],
   ['ll.again.tank', "Again. The net first. They won't wait for us.", 'low, even', { ctx: 'The tank drove away from Colver before the fuel burned.' }],
   ['ll.net', "They've hung a net over our side of it. One drone to open it, one to burn it. Or go all the way around.", 'practical, reads what she sees', { ctx: 'The fuel tanks at Colver.' }],
-  ['ll.again.own', 'Again. Blue roof is ours.', 'low, even', { ctx: 'The pilot hit the pickup himself.' }],
+  ['ll.again.own', 'Again. Green roof is ours.', 'low, even', { ctx: 'The pilot hit the pickup himself.' }],
 ]);
 
 // ==== 2. DAYBREAK ====
@@ -266,6 +266,8 @@ add('odell', 'Under the Canopy. She sees the wood from above, and the riders onl
   ['uc.back', 'He looks over his shoulder before he turns. Wait for it.', 'she has seen the pattern, passes it on'],
   ['uc.off', "He's off the road! In between the trunks.", 'surprised, quick'],
   ['uc.on', "Back on the road, farther up. He goes around. You don't have to.", 'works it out while she says it'],
+  ['uc.high', 'They see you above the trees. Get down.', 'sharp and quick, over the noise of guns', { ctx: 'The pilot has climbed over the crowns, and soldiers in the glades open fire. The first time only.' }],
+  ['uc.crowns', "They're in the glades, and they only see what's above the crowns. Stay under.", 'level, exact, no reproach', { ctx: 'The soldiers in the glades have shot a drone down above the trees. The first time only.' }],
   ['uc.edge1', 'Two hundred meters to the edge.', 'reads off a number, a little faster than usual'],
   ['uc.edge2', "Two hundred meters left. It's getting lighter.", 'tight'],
   ['uc.edge3', 'Two hundred meters. This is the last of the wood.', 'tight, almost sharp'],
@@ -506,7 +508,9 @@ for (const [k, t] of [['left', 'left'], ['right', 'right'], ['long', 'long'], ['
   add('odell', 'How far the drone was from the target, seen the way it flew. Right after "Miss."', [1, 2, 3, 5, 10, 20].map((n) => [`off.${k}.m${n}`, `${Word(n)} meter${n > 1 ? 's' : ''} ${t}.`, 'a surveyor reading off a number']));
 many('odell', 'A miss with nobody near.', 'far', 'level', ['Miss. Nobody near it.', 'No hit. There was nobody there.', 'You hit the ground. Just the ground.', 'Nothing there.', 'Miss. That spot was empty.']);
 many('odell', 'The drone went off against a wall, with a soldier on the other side.', 'wall', 'level', ['Miss. The wall took it.', 'No hit. There was a wall in between.', 'Wrong side of the wall.', "He's behind that wall. Go in."]);
-many('odell', 'The pilot has hit his own side.', 'own', 'sharp and quiet. The only time she is hard', ['Stop. Those were ours.', 'You hit our own people.', 'Those were ours. Look for the blue bands.']);
+many('odell', 'The pilot has hit his own side.', 'own', 'sharp and quiet. The only time she is hard', ['Stop. Those were ours.', 'You hit our own people.']);
+// 4: there is a recording of own.3, and it says blue
+add('odell', 'The pilot has hit his own side.', [['own.4', 'Those were ours. Look for the green bands.', 'sharp and quiet. The only time she is hard']]);
 many('odell', 'The drone was shot down.', 'shot', 'level, a fact', ['Drone down. They shot it.', 'We lost that one. Ground fire.', 'Shot down.', 'They got it.', 'That one took a round.']);
 many('odell', 'The drone hit a tree.', 'tree', 'level, dry', ['It found a tree.', 'Tree.', "It's in the branches.", 'That was a tree.', 'Drone down. In the trees.']);
 many('odell', 'The drone crashed.', 'crash', 'level', ['Drone down.', "It's in the ground.", 'Crashed.', 'That one hit the ground.', 'We lost that one.']);
@@ -516,6 +520,7 @@ many('odell', 'The drone ran out of battery.', 'batt', 'level', ['Battery empty.
 many('hollis', 'The pilot gives up this drone and asks for a new one.', 'reset', 'short', ['Understood. New drone.', 'Copy. New drone.', 'Fine. Take another.']);
 many('odell', 'The next drone is already flying. Comes right after "Drone down."', 'next', 'level, moves on', ['Next one is in the air.', 'Next one is on its way in.', 'New drone in the air.', 'Next one is yours.', 'Another one coming up.']);
 add('odell', 'The search drone is in the air and shows where the enemy is on the map.', [['uav.up', "Search drone is up. It marks them on your map every few seconds.", 'calm, practical']]);
+add('odell', 'The first time in the campaign that her search drone finds somebody and marks him in the picture.', [['uav.pulse', "I'm sweeping the ground for you. Red is where they stood when I saw them.", 'calm, practical. The last part matters: they may have moved']]);
 
 // ==== SUPPORT ====
 add('hollis', 'Support that the pilot has earned and calls in.', [
@@ -589,16 +594,6 @@ many('bram', 'The drone hovers over the pad and has been loaded again.', 'load',
 many('bram', 'Loaded again, and a damaged motor is changed.', 'load.fix', 'quick, a little proud', ['Four grenades, new battery, new motors. Go.', 'I changed the motors while you were here. Four grenades. Go.', "Motors, battery, grenades. Try not to bend it."]);
 many('bram', 'The last grenade is gone.', 'load.empty', 'dry', ["That's the last grenade. Come home for more.", 'Rack is empty. Come home.', "You're out. Come and get four more."]);
 add('bram', 'The pilot tries to drop a grenade over his own pad.', [['load.safe', 'Not over my pad, please.', 'very dry. The release is locked there']]);
-
-// ==== THE RUINS ====
-add('odell', 'The Ruins. A hiding place in the ruined town is empty.', [
-  ['clear.block1', 'Block 1 is clear.', 'level', { say: 'Block One is clear.' }],
-  ['clear.block2', 'Block 2 is clear.', 'level', { say: 'Block Two is clear.' }],
-  ['clear.block3', 'Block 3 is clear.', 'level', { say: 'Block Three is clear.' }],
-  ['clear.school', 'The school is clear.', 'level'],
-  ['clear.shops', 'The shops are clear.', 'level'],
-  ['clear.theater', 'The theater is clear.', 'level'],
-]);
 
 // ==== THE FRONT LINE ====
 // Each part of the front has its own voice, so a squad never says which one it is. w1 = west, step 1 (the crater field).
@@ -723,7 +718,6 @@ add('driver', 'The Front Line. Our armored carrier drives up the road.', [
 
 // ==== HOW IT IS GOING ====
 // Said when the state changes, see stake.js: press (worse), brk (about to fall), turn (a strike changed it), ease (safe again), win, lost.
-// The squad in the forest is the west voice, the one in the ruined town the east voice.
 const GO = {
   press: 'over noise, clipped. It has just got worse',
   brk: 'shouts over close fire, short of breath, few words. He thinks they may not make it',
@@ -735,22 +729,6 @@ const GO = {
 const how = (by, where, o) => {
   for (const [k, l] of Object.entries(o)) many(by, `${where} ${{ press: 'It is getting worse.', brk: 'They are about to be overrun.', turn: 'The pilot has just hit those who pressed them hardest.', ease: 'The attack has let up.', win: 'The enemy turns back.', lost: 'They have to give the place up.' }[k]}`, `st.${by}.${k}`, GO[k], l);
 };
-how('west', 'The Forest. A patrol is cut off among the trees.', {
-  press: ["They've found us. We need you here.", "They're closing in. We can hear them talking.", 'More of them now. Hurry up.'],
-  brk: ["They're right on top of us!", "Can't hold this. Now, please!", "We're almost out. Where are you?"],
-  turn: ["They're stopping. That bought us a minute.", "That broke them up. We're still here.", 'Heads are down over there. Keep going.'],
-  ease: ["It's quieter. We're still here.", "They've backed off. We can breathe."],
-  win: ["They're running. We're coming home.", "That's it. They're gone. We're walking out."],
-  lost: ["We're leaving. Everybody out, now!", "It's over here. Get out, get out!"],
-});
-how('east', 'The Ruins. A squad is pinned in the street outside the town.', {
-  press: ["They've got us pinned. Find that window.", "Can't lift our heads out here.", "It's coming from two sides now."],
-  brk: ["We can't stay here! Do something!", "We're losing people. Shut them up!", 'One more minute of this and we are done!'],
-  turn: ["That window's quiet. We can move.", "That's the one. That bought us a minute.", 'Good. Heads up, everybody. Move.'],
-  ease: ["It's let up. We're moving forward.", "Quieter now. Everybody's up."],
-  win: ["They're coming out. The town's ours.", "No more fire from in there. We're going in."],
-  lost: ["We're pulling back. Leave it, go!", "That's it. Back to the road, go!"],
-});
 how('hollis', 'Command, about the trench or the road.', {
   press: ["They're gaining on us. Every drone counts now.", "We're giving ground. Slow them down."],
   brk: ["We're about to lose this. Everything you have, now.", "It's close to breaking. Hit them now."],

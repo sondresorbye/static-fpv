@@ -3,7 +3,7 @@
 (() => {
   const front = (x) => ({ x, z: 478, yaw: 0 }),
     ownZ = (x) => 430 + 26 * Math.sin(x * 0.006),
-    known = (G, x, z, r, label) => [G.uav.main || { x, y: G.world.base(x, z) + 3, z, r, label, main: true }],
+    known = (G, x, z, r, label) => [{ x, y: G.world.base(x, z) + 3, z, r, label, main: true }],
     garrison = (U, W, R, o) => {
       for (let i = 0; i < o.line; i++) {
         const p = W.enemyLine[(R() * W.enemyLine.length) | 0];
@@ -83,8 +83,6 @@
     },
     uav: { x: 20, z: 330, r: 110 },
     targets: (G) => known(G, 20, 190, 75, 'They come from here'),
-    // the one closest to our trench, from what the search drone knows
-    focus: (G, seen) => ({ men: [seen.reduce((a, b) => (b.z > a.z ? b : a))], label: 'In front' }),
     voice: { by: 'hollis' },
     stake(G) {
       const a = G.all.filter((m) => m.alive && !m.gone),

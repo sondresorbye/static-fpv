@@ -1,6 +1,6 @@
 # The jammer: how big the bubble is, and whether it gives a choice. Scripted pilots fly the real game (physics, link, sticks), and see no more
 # than the picture gives them: the worse it is the later and the less exactly they steer, and without one they hold the sticks where they were.
-# python3 jam.py [size] [fly 40] [parts 30] [guns 40] [front 8] [convoy 8] [look] [lost] [request] [brief]     pictures in /tmp/jam
+# python3 jam.py [size] [fly 40] [parts 30] [guns 40] [front 8] [free 8] [look] [lost] [request] [brief]     pictures in /tmp/jam
 from lib import *
 import sys,os
 ns={};exec(open('play.py').read().split('with sync_playwright')[0],ns)
@@ -71,7 +71,7 @@ def fly(g,n,o='{}',tag=''):
 # In the real missions, on Normal, with everybody shooting. Two ways to the jammer: high and straight at it, and low where the map shows holes in the zone, clear of the guns.
 MIS=r"""
 window.foes=()=>[...G.units.enemies(),...G.units.vehicles.filter(v=>v.alive&&!v.own&&v.d.gun)];
-window.ready=(m)=>{G.set.mode='angle';G.set.danger=1;G.start(m,m==='convoy'?'':undefined);G.uav.live=0;let u;if(m==='front'){for(let i=0;i<3000;i++){if(G.q.dead||G.lost)0;G.q.p=[300,60,700];G.q.v=[0,0,0];G.q.dead=true;step()}G.front.req.length=0;const r=G.front.start('jammer',1,{});if(!r)return null;for(let i=0;i<2400&&!r.g.v.arrived;i++){G.q.dead=true;step()}u=r.g.v}else u=G.jam;u.known=true;
+window.ready=(m)=>{G.set.mode='angle';G.set.danger=1;G.start(m,m==='free'?'strike':undefined);G.uav.live=0;let u;if(m==='front'){for(let i=0;i<3000;i++){if(G.q.dead||G.lost)0;G.q.p=[300,60,700];G.q.v=[0,0,0];G.q.dead=true;step()}G.front.req.length=0;const r=G.front.start('jammer',1,{});if(!r)return null;for(let i=0;i<2400&&!r.g.v.arrived;i++){G.q.dead=true;step()}u=r.g.v}else u=G.units.vehicles.find(v=>v.type==='jammer');u.known=true;
  const l=foes().filter(f=>f!==u).map(f=>[f.x,f.z]);return{u,t:u,l,a:0,guns:1,ways:jamT.jamWays(G.world,u,l).length,near:Math.min(...l.map(q=>Math.hypot(q[0]-u.x,q[1]-u.z)))}};
 window.go2=(m,how)=>{const F=ready(m);if(!F)return null;const u=F.u,E=jamT.jamEdge(u,1),s=[u.x+RR(-60,60),Math.min(u.z+E+110,m==='front'?420:u.z+E+110)];F.a=Math.atan2(u.x-s[0],u.z-s[1]);G.lost=null;const h0=G.threats.stat.hits;let r;
  if(how==='straight')r=sortie(F,u,[s],36,{dive:120,v:25,short:3});
@@ -119,7 +119,7 @@ def lost(g):
             if k<4:g.screenshot(path=f'{O}lost_{how}_{k}.png')
 def brief(g):
     g.evaluate("G.toMenu();0")
-    for m in ['convoy','free']:
+    for m in ['free']:
         g.evaluate(f"ui.brief('{m}');0");g.wait_for_timeout(300);g.locator('#b-map').screenshot(path=f'{O}brief_{m}.png')
 if __name__=='__main__':
     A=sys.argv[1:] or ['size','fly'];num=lambda k,d:int(A[A.index(k)+1]) if k in A and A.index(k)+1<len(A) and A[A.index(k)+1].isdigit() else d
@@ -132,7 +132,7 @@ if __name__=='__main__':
         if 'guns' in A:fly(g,num('guns',40),'{guns:1}')
         if 'parts' in A:
             for t,o in [('Anti-jam   ','{k:.55,db:-5}'),('Long range ','{k:1.35,db:7}')]:fly(g,num('parts',30),o,t)
-        for m in ['front','convoy']:
+        for m in ['front','free']:
             if m in A:mission(g,m,num(m,8))
         if look or 'request' in A:request(g)
         if look:look_(g);car(g)

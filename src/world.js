@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, rng, noise, fbm, Geo, matte, sharedNoise } from './util.js';
 import { groundDetail, groundShader, farShader, cloudU, cloudScene, SkyBake, SKY_LOW } from './look.js';
+import { C } from './brand.js';
 import { Veg, hash2 } from './veg.js';
 import { POSTS } from './frontpos.js';
 import { WAYS, CUTS, BROOK, brookAt, wayClear } from './woodway.js';
@@ -1054,7 +1055,7 @@ export class World {
       });
     for (const [t, c, o] of [
       [this.enemyLine, '#d8321f', -4],
-      [this.ownLine, '#2a74dc', 4],
+      [this.ownLine, C.cloth, 4],
     ])
       for (let i = 2; i < t.length; i += 5) {
         const x = t[i][0],
