@@ -176,11 +176,13 @@ function dark(S) {
     g = NODES.hill,
     // windows with somebody's lamp in them, on the side of the houses that looks to the hill
     win = S.town.houses
-      .filter((h, i) => !h.ruin && h.v > 10 && i % 3 < 2)
-      .map((h, i) => {
+      .filter((h) => !h.ruin && h.v > 10)
+      .flatMap((h) => [[h, -1], [h, 1]])
+      .filter((h, i) => i % 5 < 3)
+      .map(([h, s], i) => {
         const d = Math.hypot(g[0] - h.u, g[1] - h.v),
           m = Math.max(h.w, h.d) / 2 + 0.4;
-        return { p: [CX + h.u + ((g[0] - h.u) / d) * m, h.y + 2 + (i % 2) * 2.6, CZ + h.v + ((g[1] - h.v) / d) * m], t: 1.5 + ((i * 7) % 23) * 0.42 };
+        return { p: [CX + h.u + ((g[0] - h.u) / d) * m + s * 1.7, h.y + 1.7 + (i % 2) * 2.6, CZ + h.v + ((g[1] - h.v) / d) * m], t: 1 + ((i * 7) % 23) * 0.32 };
       });
   let t = 0;
   return (dt) => {
@@ -189,7 +191,7 @@ function dark(S) {
     const k = Math.min(n, Math.floor(t / 0.9));
     for (let i = 0; i < k; i++) townLight.uWarm.value[i].w = 0;
     S.lit = l.slice(k);
-    for (const w of win) if (t < w.t) S.sky.glow.add(...w.p, 1.5, [5, 2.9, 1.05], 0.5);
+    for (const w of win) if (t < w.t) S.sky.glow.add(...w.p, 0.75, [3.4, 1.8, 0.6], 0.5);
     return k >= n && t > 13;
   };
 }

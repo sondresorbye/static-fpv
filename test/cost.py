@@ -1,10 +1,10 @@
 # What the game costs, mission by mission, flown by the scripted pilots in Chrome with a picture for every 1/60 s at the size of a MacBook Air.
 # There is no graphics card here, so nothing is painted (cost.js): draw calls, triangles, passes, uploads, compiled shaders, memory and the
 # milliseconds of the game's own code are measured. How long the card needs is not.
-# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk blind bro fall front5 front6 course free] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med]
+# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk blind bro fall lastbus market gateroad gate front5 front6 course free] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med]
 import sys,os,json,time,subprocess
 A=[a for a in sys.argv[1:] if '=' not in a and a!='prof'];O=dict(a.split('=') for a in sys.argv[1:] if '=' in a);PROF='prof' in sys.argv
-ALL=['tur','daggry','kroner','blokk','blind','bro','fall','front5','front6','course','free'];OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
+ALL=['tur','daggry','kroner','blokk','blind','bro','fall','lastbus','market','gateroad','gate','front5','front6','course','free'];BUS={'market':'market','gateroad':'hunter','gate':'gate'};OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
 if len(A)!=1:
     # one process for each, three at a time
     T=A or ALL;run=[];T=T[:]
@@ -22,7 +22,7 @@ if PROF:
     # with the names of the functions
     subprocess.run(['node','build.mjs'],cwd=lib.ROOT,env={**os.environ,'PLAIN':'1','OUT':OUTD+'/plain'},check=True,stdout=subprocess.DEVNULL);lib.URL='file://'+OUTD+'/plain/static.html'
 MS=A[0].split('+');SEC=float(O.get('sec',240));lib.ARGS+=['--enable-precise-memory-info','--js-flags=--max-semi-space-size=16','--disable-background-timer-throttling']
-mid=lambda M:'front' if M.startswith('front') else 'bro' if M=='fall' else M
+mid=lambda M:'front' if M.startswith('front') else 'bro' if M=='fall' else 'lastbus' if M in BUS else M
 CAMP=mid(MS[0]) in('tur','daggry','kroner','blokk','bro')
 init=camp.MOCK+open('cost.js').read()+f";localStorage.setItem('frontlinje.set',JSON.stringify({{look:4,quality:'{O.get('quality','med')}'}}));Object.defineProperty(window,'devicePixelRatio',{{value:2}});"
 def report(M,R,end,t0):
@@ -53,6 +53,8 @@ with chrome() as c:
     for M in MS:
         MID=mid(M);g.evaluate("G.state!=='menu'&&G.toMenu();COST.rows=[];COST.gc=0;0")
         if MID=='blind': g.evaluate(open('blind.js').read());g.evaluate("Object.assign(PI,{way:'know',late:.18,off:.7,v:30,turns:1});G.set.mode='acro';G.snd.start=snd0;window.brain0=()=>{pilot();step()};0")
+        elif MID=='lastbus':
+            g.evaluate(open('buspilot.js').read()+";G.set.mode='angle';G.snd.start=snd0;G.start('lastbus');window.BP=busPilot('B',5);G.toMenu();navigator.getGamepads=()=>[{id:'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)',index:0,connected:true,mapping:'',timestamp:performance.now(),axes:BP.P.axes.slice(),buttons:Array.from({length:24},()=>({pressed:false,value:0}))}];window.brain0=()=>{const S=G.story;if(S&&!S.wait&&!S.failed&&!S.film)BP.fly(S);step()};BP.fresh();0")
         elif CAMP: g.evaluate(camp.skill(MID,{'blokk':'B','bro':'B','kroner':'B'}.get(MID,'good'))+';window.brain0=go1;0')
         else: g.evaluate("G.set.mode=G.mid==='course'?G.set.mode:'angle';window.WV=1;window.SUP=1;window.TT=null;window.S={};WHO='B';window.one=window.one0||(window.one0=window.step);window.brain0=()=>{brain();wits();help();step()};0")
         if MID=='front':
@@ -67,6 +69,7 @@ with chrome() as c:
         g.evaluate("simSeed(4711);COST.skip=true;window.step=()=>COST.frame();0")
         # the bridge comes down: from its own checkpoint
         if M=='fall': g.evaluate("G.camp.from={id:'bro',beat:'fall',m:{line:1,lost:{},hurt:{},own:0}};G.start('bro');window.lastS=G.story;0")
+        elif M in BUS: g.evaluate("(b)=>{G.start('lastbus');const m={eve:0};G.story.def.skip({m},b);G.toMenu();G.camp.from={id:'lastbus',beat:b,m};G.start('lastbus');window.lastS=G.story}",BUS[M])
         elif MID!='front': g.evaluate(f"ui.brief('{MID}');COST.frame();document.querySelector('#b-start').click();window.lastS=G.story;0")
         else: g.evaluate("G.m.resume(G);0")
         if PROF: s.send('Profiler.setSamplingInterval',{'interval':200});s.send('Profiler.start');s.send('HeapProfiler.startSampling',{'samplingInterval':4096,'includeObjectsCollectedByMajorGC':True,'includeObjectsCollectedByMinorGC':True})
