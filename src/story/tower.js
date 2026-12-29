@@ -784,7 +784,7 @@ export const TOWER = {
           S.near = `${Math.round(d / 5) * 5} m`;
           // the gun on the bed cannot be raised further than this: straight down on it is safe
           const q = G.q.p;
-          gun.on.reach = q[1] - v.y < Math.hypot(q[0] - v.x, q[2] - v.z) * 0.9 ? 70 : 1; // not 0: that would mean the usual, 150
+          gun.on.reach = q[1] - v.y < Math.hypot(q[0] - v.x, q[2] - v.z) * 0.9 ? 70 / G.threats.eye : 1; // eye: they see further when he is high, and it would be twice as far. Not 0: that would mean the usual, 150
           if (d < 90 && R() < 0.35) S.stage.shot(v.x, v.y + 2.8, v.z, c.x + rr(-5, 5), c.y + rr(0, 1.5), c.z + rr(-5, 5), 0);
           if (S.hold <= 0) return fail(S, 'road');
         }
