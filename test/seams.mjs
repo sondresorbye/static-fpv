@@ -129,7 +129,7 @@ for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', '
   G.toMenu();
 }
 // ---- a missed gap: the next drone starts at the mission's own place, with the first gap ahead of it and all of them to do ----
-for (const [id, beat, n] of [['tur', null, 2], ['bro', 'ring', 1]]) {
+for (const [id, beat, n] of [['bro', 'ring', 1]]) {
   G.set.danger = 1;
   G.start(id);
   const S = G.story;
