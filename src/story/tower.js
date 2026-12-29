@@ -376,8 +376,8 @@ export const TOWER = {
     S.ground = S.stage.mesh(Q.ground, null, { shadow: false });
     if (!G.world.tarnTower) {
       G.world.tarnTower = 1;
-      const w = Q.t.w(4, 0, 18);
-      G.world.clearing(w[0], w[2], 96);
+      const w = Q.t.w(2, 0, 24);
+      G.world.clearing(w[0], w[2], 142);
     }
     S.heap = heap(S);
     S.foes = [];

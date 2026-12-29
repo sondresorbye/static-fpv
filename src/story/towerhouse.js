@@ -24,6 +24,9 @@ const TS = 0.3,
   C2 = '#8d897e',
   GLASS = ['#2b3b42', '#324650', '#263339', '#3a4d52'],
   JUNK = ['#8f8a7e', '#7f7a70', '#a29c8e', '#6b6359', '#b8b2a4'];
+// in the way of whoever falls close along the front: x, floor, metres out. And the cradle: x, floor, z
+export const LEDGE = [[-9.4, 21, 2.4], [0.4, 18, 2.6], [11.6, 12, 2.4], [6.8, 8, 2.8], [-4.6, 5, 2.6], [-8, 14, 2.2]],
+  CRADLE = [7.4, 15, 16.6];
 export const SITE = { x: -392, z: 585 };
 const PLACE = { w: (x, y, z) => [x, y, z], yaw: 0 };
 // the big holes in the slabs: x, slab, z, half sizes
@@ -65,6 +68,7 @@ class Kept extends Bld {
   }
   // what has been built since the last time becomes meshes of its own
   cut(mat, name) {
+    for (const c of this.cols) if (!c.done) (c.done = 1), (c[0].part = name);
     const B = this.sh.constructor;
     for (const [k, shadow] of [['sh', true], ['dt', false]]) {
       if (!this[k].k) continue;
@@ -91,9 +95,10 @@ class Tower extends Kept {
       const r = this.room(f, -HALF, HALF, -HALF, HALF, {});
       for (let s = 0; s < 4; s++) for (let i = 0; i < 6; i++) if (this.kind(f, s, i) !== 'g') this.lamp(r, f, s, i);
       this.floor(f);
-      if ([5, 11, 17, 22].includes(f)) this.cut(this.W.ruinMat, f);
+      if ([5, 11, 17, 22, 24].includes(f)) this.cut(this.W.ruinMat, f);
     }
     this.top();
+    this.dress();
   }
   // darker in the middle than in the ruins of the town, and light along the edge
   ao(...a) {
@@ -226,6 +231,41 @@ class Tower extends Kept {
           for (let j = 0; j < 4; j++) this.beam([E[0], E[1], E[2] + this.rr(-0.7, 0.7)], [E[0] - s * 0.1, E[1] - this.rr(0.3, 0.8), E[2] + this.rr(-0.7, 0.7)], 0.024, '#4a3529');
         }
   }
+  // What hangs off the front. It is what tells how fast one falls, and some of it has to be flown round
+  dress() {
+    const Z = HALF + 0.35,
+      rag = ['#b9a27a', '#8c3f35', '#5f7f8a', '#c9c4b5', '#7a6a86'];
+    // slabs that have been balconies: x, floor, how far out
+    for (const [x, f, d] of LEDGE) {
+      const y = f * FH;
+      this.box(x, y - 0.2, HALF + d / 2, 4.2, 0.34, d, C1, { shell: 1, solid: 1, ao: 1, kind: K.plaster, roll: 0.03 });
+      this.box(x, y + 0.9, HALF + d - 0.1, 4.2, 0.07, 0.07, '#4b4e4c', { shell: 1, ao: 1 });
+      for (let i = 0; i < 6; i++) this.box(x - 2 + i * 0.8, y + 0.4, HALF + d - 0.1, 0.05, 1, 0.05, '#4b4e4c', { ao: 1 });
+      for (const s of [-1, 1]) this.beam([x + s * 1.7, y - 0.3, HALF + d], [x + s * 1.9, y - this.rr(1, 2), HALF + d + 0.3], 0.03, '#4a3529', 0, { ao: 1 });
+    }
+    // the cradle of the window cleaners, on its two cables
+    const [gx, gf, gz] = CRADLE,
+      gy = gf * FH + 1;
+    this.box(gx, gy, gz, 5.4, 0.2, 1.1, '#c08a2c', { shell: 1, ao: 1, roll: 0.09 });
+    for (const s of [-1, 1]) this.box(gx, gy + 0.6, gz + s * 0.52, 5.4, 0.9, 0.06, '#c08a2c', { shell: 1, ao: 1, roll: 0.09, kind: K.metal });
+    this.solid(gx, gy - 0.3, gz, 5.4, 1.5, 1.2);
+    for (const s of [-1, 1]) this.beam([gx + s * 2.5, gy + 0.9, gz], [gx + s * 2.4, N * FH + 0.6, gz], 0.05, '#2b2a28', 0, { ao: 1 });
+    // curtains out of the open bays, and cables that have come loose
+    for (let f = 3; f < 24; f++)
+      for (let s = 0; s < 4; s++)
+        for (let i = 0; i < 6; i++) {
+          const k = this.kind(f, s, i),
+            u = (i - 2.5) * BAY,
+            [x, z] = this.at4(s, u + this.rr(-1.3, 1.3), Z),
+            side = s % 2;
+          if (k !== 'g' && this.R() < (s ? 0.3 : 0.6)) {
+            const h = this.rr(1.8, 4.4),
+              w = this.rr(0.7, 1.6);
+            this.box(x, f * FH + 1.2 - h / 2, z, side ? 0.05 : w, h, side ? w : 0.05, this.pick(rag), { ao: 1, [side ? 'pitch' : 'roll']: this.rr(-0.1, 0.1), nb: 1 });
+          }
+          if (!s && this.R() < 0.14) this.beam([x, f * FH, z + 0.1], [x + this.rr(-1, 1), f * FH - this.rr(5, 15), z + this.rr(0.1, 0.5)], 0.05, '#23221f', 0, { ao: 1 });
+        }
+  }
   top() {
     const y = N * FH;
     this.slab(y, -HALF, HALF, -HALF, HALF, { a: '#5f5c56', ka: 0, ext: 1, p: { rebar: 1, step: 3 } });
@@ -261,7 +301,13 @@ const BZ = -7.6, // the front wall of hall B
   BX = 8;
 export const POST = [2.6, DECK, -31.4]; // the firing post
 export const DOORS = { b: [5, HB], room: [-5, CR] };
+const WHITE = '#d9d3c0',
+  OCHRE = '#c79a45',
+  BLUE = '#6f97a6';
 class Market extends Kept {
+  at4(s, u, n) {
+    return [[u, n], [n, u], [u, -n], [-n, u]][s];
+  }
   make() {
     const T1 = 0.4,
       brick = { col: '#8a5a45', kind: K.brick, ext: 1 },
@@ -308,16 +354,37 @@ class Market extends Kept {
     }
     this.sign(0, 7.4, AE - 0.05, 5.6, 1.6);
     // ---- hall B ----
-    shell('z', BZ - 0.2, -BX - 0.4, BX + 0.4, DECK - 0.6, ROOF, 1, { v: DECK, col: '#a7ab94' });
-    for (const s of [-1, 1]) shell('x', s * (BX + 0.2), RB, BZ, DECK - 0.6, ROOF, s, { v: DECK, col: '#a7ab94' });
-    shell('z', RB - 0.2, -BX - 0.4, BX + 0.4, DECK - 0.6, ROOF, -1, { v: DECK });
+    shell('z', BZ - 0.2, -BX - 0.4, BX + 0.4, DECK - 0.6, ROOF, 1, { v: DECK, col: WHITE });
+    // each room has its own colour: the hall is whitewashed, the corridor is yellow, the last room is blue
+    for (const s of [-1, 1]) {
+      shell('x', s * (BX + 0.2), HB, BZ, DECK - 0.6, ROOF, s, { v: DECK, col: WHITE });
+      shell('x', s * (BX + 0.2), CR, HB, DECK - 0.6, ROOF, s, { v: DECK, col: OCHRE });
+      shell('x', s * (BX + 0.2), RB, CR, DECK - 0.6, ROOF, s, { v: DECK, col: BLUE });
+    }
+    shell('z', RB - 0.2, -BX - 0.4, BX + 0.4, DECK - 0.6, ROOF, -1, { v: DECK, col: BLUE });
     this.slab(ROOF + 0.3, -BX - 0.4, BX + 0.4, RB - 0.4, BZ, { a: '#6d4a3c', ka: 0, b: '#a39d8c', ext: 1, p: { rebar: 1, step: 2.4 } });
     // the wall at the back of the hall with its one door, the corridor, and the last room
     const [bx] = DOORS.b,
       [rx] = DOORS.room,
-      wall = (c, x, v1) => this.panel({ ax: 'z', c: c, u0: -BX, u1: BX, v0: DECK, v1, t: 0.24, ops: [[x - 1.35, x + 1.35, DECK, DECK + 2.9]], A: inn(DECK, '#a7ab94'), B: inn(DECK, '#9a9c88'), E: '#80594a', ek: 6, O: '#5d584e', step: 3, whole: 1 });
-    wall(HB, bx, ROOF);
-    wall(CR, rx, DECK + 3.6);
+      wall = (c, x, v1, A, B) => this.panel({ ax: 'z', c: c, u0: -BX, u1: BX, v0: DECK, v1, t: 0.24, ops: [[x - 1.35, x + 1.35, DECK, DECK + 2.9]], A: inn(DECK, A), B: inn(DECK, B), E: '#80594a', ek: 6, O: '#5d584e', step: 3, whole: 1 });
+    wall(HB, bx, ROOF, WHITE, OCHRE);
+    wall(CR, rx, DECK + 3.6, OCHRE, BLUE);
+    // light through both doors: a lit window stands straight across from each, and the frames are pale
+    for (const [x, z] of [[bx, HB], [rx, CR]]) {
+      for (const s of [-1, 1]) this.box(x + s * 1.44, DECK + 1.5, z, 0.18, 3, 0.36, '#c9bfa2', { shell: 1, ao: 0.9, sh: 1 });
+      this.box(x, DECK + 3, z, 3.06, 0.2, 0.36, '#c9bfa2', { shell: 1, ao: 0.9, sh: 1 });
+    }
+    this.glowbox(bx, DECK + 1.9, CR + 0.16, 2.2, 1.5, 0.06);
+    this.light(this.rf[1][0], bx, DECK + 1.5, HB + 0.3, 0, 1, 6, 1.1);
+    this.light(this.rf[2][0], bx, DECK + 1.9, CR + 0.3, 0, 1, 7, 1.4);
+    this.light(this.rf[2][0], rx, DECK + 2.6, CR + 0.4, 0, 1, 5, 1.1);
+    // shelves along the hall, what is left of a shop
+    for (const [x, z, n] of [[-7.35, -13, 3], [7.35, -17.2, 3], [-2.6, -22.4, 2]]) {
+      const zed = n === 2;
+      for (let k = 0; k < 4; k++) this.box(x, DECK + 0.25 + k * 0.62, z, zed ? 3 : 0.6, 0.06, zed ? 0.6 : 2.6, '#6f7a78', { kind: K.metal });
+      for (let k = 0; k < 11; k++) this.box(x + (zed ? this.rr(-1.3, 1.3) : this.rr(-0.15, 0.15)), DECK + 0.42 + (k % 4) * 0.62, z + (zed ? 0 : this.rr(-1.1, 1.1)), 0.26, 0.3, 0.26, this.pick(['#8c3f35', '#b8a23c', '#5f7f8a', '#c9c4b5']), { nb: 1 });
+      this.solid(x, DECK, z, zed ? 3 : 0.6, 2.2, zed ? 0.6 : 2.6);
+    }
     this.slab(DECK + 3.9, -BX, BX, RB, HB, { a: '#6f6c64', p: { whole: 1 } });
     this.light(this.rf[2][0], bx, DECK + 1.4, HB, 0, -1, 9, 1.1);
     this.light(this.rf[3][0], rx, DECK + 1.4, CR, 0, -1, 6, 0.5);
@@ -327,20 +394,40 @@ class Market extends Kept {
       this.light(this.rf[3][0], x, DECK + 2.2, RB, 0, 1, 3, 1);
     }
     // things in the hall, all along the walls
-    for (const [x, z, w, h, d, c] of [[-7.2, -9.6, 1.2, 1.1, 2.6, '#7a5f42'], [-7.2, -16.6, 1.2, 1.1, 3, '#6b5138'], [7.2, -11, 1.2, 1.1, 2.8, '#7a5f42'], [-6.2, -21.9, 3.2, 2, 0.9, '#5f6a64'], [0, -22.4, 2.6, 1.2, 0.8, '#8a7253']]) this.box(x, DECK + h / 2, z, w, h, d, c, { solid: 1, kind: K.plank });
+    for (const [x, z, w, h, d, c] of [[-7.2, -9.6, 1.2, 1.1, 2.2, '#7a5f42'], [-7.2, -17, 1.2, 1.1, 2.6, '#6b5138'], [7.2, -11, 1.2, 1.1, 2.8, '#7a5f42'], [-6.4, -21.9, 2.6, 2, 0.9, '#5f6a64']]) this.box(x, DECK + h / 2, z, w, h, d, c, { solid: 1, kind: K.plank });
     for (const s of [-1, 1]) for (const z of [-9, -14, -19]) this.box(s * 7.75, DECK + 3.4, z, 0.5, 6.7, 0.5, '#b0ab9c', { shell: 1, solid: 1, kind: K.plaster });
     this.scrap(0, DECK + 0.05, -14, 30, 5.5, JUNK, { sz: 1.2 });
     this.scrap(0, DECK + 0.05, -30, 18, 5.5, JUNK, { sz: 0.5 });
     this.box(-7.4, DECK + 0.9, -24.8, 0.8, 1.8, 2.4, '#6f7a78', { solid: 1, kind: K.metal });
-    // red paint on the corners of the two holes, and the edge of hall B in white: what to look for upside down
-    const edge = (z, w, col) => {
-      for (const s of [-1, 1]) {
-        this.box(s * (w + 0.75), ROOF + 0.34, z, 0.5, 0.06, w * 2 + 1.6, col, { ao: 1, sh: 1.25, nb: 1 });
-        this.box(0, ROOF + 0.34, z + s * (w + 0.75), w * 2 + 1.6, 0.06, 0.5, col, { ao: 1, sh: 1.25, nb: 1 });
+    // The kerb the skylights stood in: pale concrete, knocked to pieces, with the bars bent up out of it
+    const edge = (x, z, w) => {
+      for (let k = 0; k < 4; k++)
+        for (let u = -w - 0.4; u < w + 0.4; ) {
+          const l = this.rr(0.5, 1.5),
+            v = u + l / 2,
+            n = w + 0.5,
+            h = this.R() < 0.2 ? 0.08 : this.rr(0.26, 0.5),
+            [a, b] = this.at4(k, v, n);
+          if (this.dmg(x + a, ROOF + 0.1, z + b) > 0.1) this.box(x + a, ROOF + 0.3 + h / 2, z + b, k % 2 ? 0.45 : l - 0.05, h, k % 2 ? l - 0.05 : 0.45, this.pick(['#a39d8e', '#958f81', '#aea797']), { ao: 1, sh: 0.95, yaw: this.rr(-0.06, 0.06), roll: this.rr(-0.05, 0.05), kind: K.plaster });
+          if (this.R() < 0.55) this.beam([x + a * 0.96, ROOF + 0.2, z + b * 0.96], [x + a * this.rr(0.72, 0.9), ROOF + this.rr(0.5, 1.3), z + b * this.rr(0.72, 0.9)], 0.035, '#5a3a29', 0, { ao: 1 });
+          u += l;
+        }
+      for (let i = 0; i < 16; i++) {
+        const a = this.R() * 6.28,
+          q = w + this.rr(0.9, 2.2),
+          k = this.rr(0.12, 0.4);
+        if (Math.abs(Math.cos(a) * q) < 5.6) this.box(x + Math.cos(a) * q, ROOF + 0.33 + k * 0.2, z + Math.sin(a) * q, k * 1.7, k * 0.5, k, '#c2bba8', { ao: 1, nb: 1, yaw: a * 3, pitch: this.rr(-0.3, 0.3) });
       }
     };
-    edge(0, WIDE, '#b9b3a4');
-    edge(BACK, WIDE + 0.2, '#e0d9c4');
+    edge(0, 0, WIDE);
+    edge(0.3, BACK, WIDE + 0.2);
+    // The red cloth over the edge of the second one: an awning that has blown up there. It hangs into the hall too, so it is seen from both sides
+    for (let i = 0; i < 5; i++) {
+      const z = BACK - 2 + i * 0.95,
+        h = 2.6 + (i % 3) * 0.7;
+      this.box(0.3 + WIDE + 1.5, ROOF + 0.72 - (i % 2) * 0.05, z, 3, 0.05, 0.97, i % 2 ? '#c23a2a' : '#d9d2ba', { ao: 1, sh: 1.2, roll: 0.05 });
+      this.box(0.3 + WIDE + 0.02, ROOF + 0.7 - h / 2, z, 0.05, h, 0.97, i % 2 ? '#c23a2a' : '#d9d2ba', { ao: 1, sh: 1.2, roll: 0.05 });
+    }
   }
   room(f, x0, x1, z0, z1, o) {
     const r = { f, x0, x1, z0, z1, x: (x0 + x1) / 2, z: (z0 + z1) / 2, ops: [], ...o };
@@ -373,6 +460,164 @@ class Market extends Kept {
 
 // ---- everything round about, one mesh ----
 class Quarter extends Kept {
+  // an office block that is shut: the glass is boarded or black with soot, and nothing of it looks like a way in. skel: floors on top
+  // that have lost their walls and stand open, half of them gone
+  office(x, z, w, d, n, o = {}) {
+    const h = 3.5,
+      y0 = this.gy(x, z),
+      H = n * h,
+      col = o.col || '#9c988c',
+      band = o.band || '#b3ad9f';
+    this.box(x, y0 + H / 2 - 2, z, w, H + 4, d, col, { shell: 1, solid: 1, ao: 0.9, kind: K.plaster });
+    for (let f = 0; f < n; f++) {
+      const y = y0 + f * h + 1.9,
+        c = this.pick(o.glass || GLASS);
+      this.box(x, y, z, w + 0.1, 1.75, d + 0.1, c, { shell: 0, ao: 1, sh: 0.8 + this.R() * 0.5 });
+      this.box(x, y - 1.35, z, w + 0.3, 0.7, d + 0.3, f % 4 ? band : col, { shell: 1, ao: 1, kind: K.plaster });
+      // boards, curtains and soot in some of the windows
+      for (let i = 0; i < (w + d) / 5; i++) {
+        const s = (this.R() * 4) | 0,
+          l = s % 2 ? d : w,
+          u = this.rr(-l / 2 + 1.5, l / 2 - 1.5),
+          [a, b] = [[u, d / 2 + 0.08], [w / 2 + 0.08, u], [u, -d / 2 - 0.08], [-w / 2 - 0.08, u]][s],
+          g = this.rr(1.2, 2.6);
+        this.box(x + a, y + 0.05, z + b, s % 2 ? 0.08 : g, 1.6, s % 2 ? g : 0.08, this.pick(['#7a5f42', '#8a7253', '#c2bba8', '#1d1c1a', '#8f8a7e']), { ao: 1, nb: 1 });
+      }
+    }
+    for (const s of [0, 1, 2, 3]) {
+      const l = s % 2 ? d : w,
+        k = Math.round(l / 3.6);
+      for (let i = 0; i <= k; i++) {
+        const u = -l / 2 + (i / k) * l,
+          [a, b] = [[u, d / 2 + 0.12], [w / 2 + 0.12, u], [u, -d / 2 - 0.12], [-w / 2 - 0.12, u]][s];
+        this.box(x + a, y0 + H / 2, z + b, 0.42, H, 0.42, band, { shell: 1, ao: 1, kind: K.plaster });
+      }
+    }
+    // the floors on top
+    let a = w,
+      b = d,
+      cx = x,
+      cz = z;
+    for (let f = 0; f <= (o.skel || 0); f++) {
+      const y = y0 + H + f * h;
+      this.box(cx, y + 0.1, cz, a, 0.3, b, C2, { shell: 1, solid: 1, ao: 1, kind: K.plaster });
+      if (f === (o.skel || 0)) break;
+      const na = a * this.rr(0.68, 0.95),
+        nb = b * this.rr(0.68, 0.95),
+        nx = cx + ((a - na) / 2) * (o.lean ?? 1),
+        nz = cz + ((b - nb) / 2) * (this.R() < 0.5 ? -1 : 1);
+      for (const i of [-1, 0, 1]) for (const j of [-1, 1]) this.box(nx + (i * (na - 1)) / 2, y + h / 2, nz + (j * (nb - 1)) / 2, 0.5, h, 0.5, C1, { shell: 1, solid: 1, ao: 1, kind: K.plaster });
+      for (let i = 0; i < 5; i++) {
+        const p = cx - (a / 2) * (o.lean ?? 1),
+          q = cz + this.rr(-b / 2, b / 2);
+        this.beam([p, y + 0.1, q], [p + this.rr(-0.8, 0.8), y - this.rr(-1.2, 1.4), q + this.rr(-0.5, 0.5)], 0.05, '#4a3529', 0, { ao: 1 });
+      }
+      (a = na), (b = nb), (cx = nx), (cz = nz);
+    }
+    if (o.heap) this.heap(x + o.heap[0], z + o.heap[1], o.heap[2], o.heap[2] * 0.4, '#7d7466', { y: this.gy(x + o.heap[0], z + o.heap[1]) - 0.2, ao: 1 });
+  }
+  // a low house with a roof of tiles
+  low(x, z, w, d, n, yaw, col) {
+    const y = this.gy(x, z),
+      h = n * 3;
+    this.box(x, y + h / 2 - 1, z, w, h + 2, d, col, { shell: 1, solid: 1, ao: 0.95, yaw, kind: K.brick });
+    this.box(x, y + h + 1.2, z, w + 0.7, 2.5, d + 0.7, this.pick(['#7a4a3a', '#6b4a40', '#5d5650']), { shell: 1, ao: 1, yaw, tz: 0.08 });
+    for (let f = 0; f < n; f++) this.box(x, y + f * 3 + 1.7, z, w * 0.82, 1.2, d + 0.08, '#2a2c2c', { ao: 1, yaw });
+    for (let i = 0; i < 4; i++) this.box(x + (i - 1.5) * w * 0.27 * Math.cos(yaw), y + h / 2, z - (i - 1.5) * w * 0.27 * Math.sin(yaw), w * 0.12, h, d + 0.14, col, { ao: 1, yaw });
+  }
+  // The frame of a house that never got finished: floors, columns and a shaft for the lifts. All of it stands open. One of them lies up here,
+  // on the squad's floor, behind a wall with two windows
+  frame() {
+    const { x, z, w, d } = BARE;
+    for (let f = 0; f <= TOP + 1; f++) this.box(x, f * FH - 0.15, z, w, 0.3, d, f % 2 ? C2 : C1, { shell: 1, solid: 1, ao: 0.85, kind: K.plaster });
+    const y0 = this.gy(x, z) - 1,
+      H = (TOP + 1) * FH - y0;
+    for (const a of [-1, -0.34, 0.34, 1]) for (const b of [-1, -0.34, 0.34, 1]) this.box(x + a * (w / 2 - 0.5), y0 + H / 2, z + b * (d / 2 - 0.5), 0.6, H + 2.2, 0.6, C1, { shell: 1, solid: 1, ao: 0.8, kind: K.plaster });
+    this.box(x - 4, y0 + H / 2, z - 3, 4.4, H + 3, 5, '#8f8b80', { shell: 1, solid: 1, ao: 0.75, kind: K.plaster });
+    for (let i = 0; i < 16; i++) for (const s of [-1, 1]) this.beam([x + s * (w / 2 - 0.5), H + y0 + 1, z + (i / 15 - 0.5) * (d - 1)], [x + s * (w / 2 - 0.5) + this.rr(-0.3, 0.3), H + y0 + this.rr(1.6, 2.8), z + (i / 15 - 0.5) * (d - 1)], 0.05, '#4a3529', 0, { ao: 1 });
+    // the wall with the two windows
+    const wx = x + w / 2 - 0.2,
+      y = TOP * FH,
+      col = '#a5695a';
+    let u = z - d / 2;
+    for (const [a, b] of [...BARE.win.map((v) => [v - 1.8, v + 1.8]), [z + d / 2, 0]]) {
+      this.box(wx, y + 1.75, (u + a) / 2, 0.3, 3.5, a - u, col, { shell: 1, solid: 1, ao: 0.9, kind: K.brick });
+      if (b) {
+        this.box(wx, y + 0.4, (a + b) / 2, 0.3, 0.8, b - a, col, { shell: 1, solid: 1, ao: 0.9, kind: K.brick });
+        for (let i = 0; i < 3; i++) this.box(wx - 0.4, y + 0.95 + (i % 2) * 0.02, a + 0.5 + i * 1.2, 0.5, 0.26, 0.9, '#8a7d5e', { ao: 0.9 });
+      }
+      u = b;
+    }
+    // pallets, sacks and a plank on the other floors, and nets that flap from the edges
+    for (let i = 0; i < 26; i++) {
+      const f = 1 + ((this.R() * (TOP - 1)) | 0);
+      this.box(x + w / 2 + 0.15, f * FH - 1.7, z + this.rr(-d / 2 + 2, d / 2 - 2), 0.05, 3.1, this.rr(1.5, 4), this.pick(['#4f6b57', '#6f7a5c', '#8f8a7e']), { ao: 1, nb: 1, pitch: this.rr(-0.06, 0.06) });
+    }
+  }
+  // the chimney of the boiler house, red and white: what hangs down into the picture when one is on one's back over the market
+  chimney(x, z) {
+    const y = this.gy(x, z);
+    for (let i = 0; i < 10; i++) this.cyl(x, y + 3.2 + i * 6.4, z, 3.1 - i * 0.14, 6.4, i % 2 ? '#d8d2c2' : '#b0402f', { shell: 1, ao: 1, seg: 14 });
+    this.solid(x, y, z, 5, 64, 5);
+    this.box(x + 9, y + 4, z + 2, 14, 9, 12, '#8a5a45', { shell: 1, solid: 1, ao: 1, kind: K.brick });
+  }
+  tram(x, z) {
+    const y = this.gy(x, z);
+    for (const s of [-0.75, 0.75]) this.rail(z + s);
+    for (const [u, v, a, c] of [[0, 0, 0.02, '#a8483a'], [14.6, 0.7, 0.13, '#a8483a']]) {
+      const X = x + u,
+        Z = z + v;
+      this.box(X, y + 0.55, Z, 12.6, 0.7, 2.3, '#2b2a28', { shell: 1, yaw: a, ao: 0.7 });
+      this.box(X, y + 1.5, Z, 13.4, 1.3, 2.6, c, { shell: 1, yaw: a, ao: 1, kind: K.metal });
+      this.box(X, y + 2.6, Z, 13.2, 1, 2.5, '#22282b', { shell: 1, yaw: a, ao: 1 });
+      this.box(X, y + 3.3, Z, 13.4, 0.5, 2.6, '#d8d2c2', { shell: 1, yaw: a, ao: 1, kind: K.metal });
+      for (let i = 0; i < 8; i++) this.box(X + (i - 3.5) * 1.75 * Math.cos(a), y + 2.6, Z - (i - 3.5) * 1.75 * Math.sin(a), 0.2, 1.05, 2.64, '#d8d2c2', { yaw: a, ao: 1 });
+      this.solid(X, y, Z, 13.4, 3.6, 2.6, a);
+    }
+  }
+  rail(z) {
+    for (let x = -118; x < 126; x += 8) this.box(x + 4, (this.gy(x + 1, z) + this.gy(x + 7, z)) / 2 + 0.17, z, 8, 0.08, 0.12, '#5b5148', { ao: 1, nb: 1 });
+  }
+  outer() {
+    // the rest of the quarter, from the square and outwards
+    this.D = [];
+    this.office(-98, 14, 22, 24, 13, { skel: 3, lean: -1, col: '#a39a88', heap: [16, 4, 6] });
+    this.office(-94, 66, 24, 20, 9, { skel: 2, col: '#8f9488', band: '#a7a08c' });
+    this.office(-44, -56, 26, 18, 14, { skel: 3, col: '#8d8a86', band: '#c2bba8' });
+    this.cut(this.W.ruinMat, 'w');
+    this.office(2, -62, 34, 16, 9, { skel: 1, lean: -1, col: '#a58a70', band: '#b8a88c', heap: [6, 13, 6] });
+    this.office(102, -12, 22, 26, 13, { skel: 4, col: '#97a0a0', band: '#c9c4b5' });
+    this.office(106, 34, 20, 20, 8, { skel: 2, lean: -1, col: '#a7a08c', heap: [-14, 3, 5] });
+    this.chimney(98, 76);
+    this.cut(this.W.ruinMat, 'e');
+    this.office(-22, 108, 30, 18, 12, { skel: 3, col: '#9c988c', band: '#8a8274' });
+    this.office(30, 112, 36, 18, 7, { skel: 2, lean: -1, col: '#a58a70', band: '#c2bba8' });
+    this.office(-70, 104, 22, 20, 7, { skel: 1, col: '#8f9488' });
+    for (const [x, z, w, d, n, a, c] of [[72, 108, 14, 9, 3, 0.1, '#a58a70'], [92, 110, 12, 9, 2, 0, '#b8a88c'], [112, 104, 13, 9, 3, 1.5, '#9a7a68'], [-112, 100, 13, 9, 2, 1.5, '#a39a88'], [-114, -20, 12, 9, 3, 1.57, '#a58a70'], [-116, -44, 14, 9, 2, 1.5, '#b8a88c'], [-84, -62, 13, 9, 3, 0, '#9a7a68'], [36, -66, 12, 9, 3, 0.05, '#a58a70'], [120, -48, 13, 9, 3, 1.57, '#b8a88c'], [-90, -36, 12, 9, 2, 0.1, '#a39a88'], [124, 62, 12, 9, 2, 1.5, '#a58a70']]) this.low(x, z, w, d, n, a, c);
+    this.cut(this.W.ruinMat, 's');
+    // the streets: wrecks along the kerbs, lamps, the tram that stopped, and lines on the asphalt
+    this.tram(26, 58);
+    for (let i = 0; i < 26; i++) {
+      const [x, z, a] = i < 13 ? [-112 + i * 18.5 + this.rr(-4, 4), i % 2 ? 27.5 : 50.5, 1.57 + this.rr(-0.5, 0.5)] : [i % 2 ? -77 + this.rr(-2, 2) : 84 + this.rr(-2, 2), -56 + (i - 13) * 13 + this.rr(-3, 3), this.rr(-0.4, 0.4)];
+      if (Math.abs(x) < 38 && z > 20) continue;
+      const y = this.gy(x, z),
+        c = this.pick(['#6b4230', '#59463a', '#4f4a44', '#5d6a72', '#7a5a46', '#8a8577']);
+      this.box(x, y + 0.72, z, 1.8, 0.8, 4.2, c, { shell: 1, yaw: a, solid: 1, ao: 1, kind: K.metal });
+      this.box(x, y + 1.3, z, 1.5, 0.5, 2, '#26221f', { yaw: a, ao: 1, tx: 0.84, tz: 0.7 });
+    }
+    for (let x = -108; x < 124; x += 19)
+      for (const z of [24.6, 53]) {
+        if (Math.abs(x) < 30) continue;
+        const y = this.gy(x, z),
+          s = z < 40 ? 1 : -1;
+        this.cyl(x, y + 3.9, z, 0.09, 7.8, '#4b4e4c', { shell: 1, ao: 1, solid: 1, seg: 7 });
+        this.beam([x, y + 7.7, z], [x, y + 8, z + s * 1.9], 0.09, '#4b4e4c', 0, { ao: 1 });
+        this.box(x, y + 7.95, z + s * 2, 0.24, 0.12, 0.6, '#c9c4b5', { ao: 1 });
+      }
+    for (let x = -112; x < 128; x += 6) this.box(x, this.gy(x, 39) + 0.16, 39, 2.6, 0.02, 0.16, '#a7a294', { ao: 1, nb: 1 });
+    for (const x of [-77, 84]) for (let z = -70; z < 20; z += 6) this.box(x, this.gy(x, z) + 0.16, z, 0.16, 0.02, 2.6, '#a7a294', { ao: 1, nb: 1 });
+    for (const [x, z] of [[-60, 40], [64, 38]]) for (let i = 0; i < 7; i++) this.box(x, this.gy(x, z) + 0.16, z - 9 + i * 3, 3, 0.02, 1.2, '#a7a294', { ao: 1, nb: 1 });
+  }
   make() {
     const [a, b] = [this.W, this];
     // a block with floors that stand open: what the war has left of the street
@@ -396,7 +641,6 @@ class Quarter extends Kept {
     block(52, 8, 20, 22, 9, { col: '#9c988c', kind: K.panel, hit: [[-8, 28, 10, 8, 7, 7], [9, 12, 8, 3, 4, 4]], heap: [-4, 14, 5, 2.4] }); // the other end of the bridge
     block(-64, 58, 22, 16, 4, { col: '#a58a70', hit: [[6, 13, -6, 7, 5, 6]] }); // the gun on its roof looks over the market from one side
     block(72, 66, 22, 18, 5, { col: '#8f9488', hit: [[-7, 17, 6, 7, 5, 6]] }); // and from the other
-    block(-62, -8, 18, 30, 5, { col: '#a7a08c', kind: K.brick, hit: [[4, 16, 8, 9, 6, 9], [8, 6, -9, 3, 3.5, 4]], heap: [13, 6, 5, 2.6] });
     block(54, -34, 26, 16, 4, { col: '#a39a88', hit: [[-8, 13, 4, 8, 5, 8]] });
     // the bridge between the tower and the block, broken off in the middle
     const y = 8 * FH;
@@ -413,6 +657,9 @@ class Quarter extends Kept {
     this.carpark(-40, 34);
     this.crane(-33, 17);
     this.street();
+    this.frame();
+    this.cut(this.W.ruinMat, 'q');
+    this.outer();
   }
   // three open decks on columns. Empty but for a few wrecks
   carpark(x, z) {
@@ -494,15 +741,17 @@ class Quarter extends Kept {
     return 0.8;
   }
 }
+// the house that never got finished: middle, size, and where its two windows are along z
+export const BARE = { x: -58, z: 2, w: 22, d: 28, win: [0, 11] };
 export const CRANE = { x: -31.2, y: TOP * FH + 1.2, z: 15 };
 
 // Asphalt laid over the ground, kerbs and joints painted in the colours of its corners
 function paving(h) {
-  const x0 = -78,
-    x1 = 88,
-    z0 = -44,
-    z1 = 80,
-    s = 2,
+  const x0 = -130,
+    x1 = 134,
+    z0 = -78,
+    z1 = 126,
+    s = 3,
     nx = (x1 - x0) / s,
     nz = (z1 - z0) / s,
     P = [],
@@ -515,9 +764,9 @@ function paving(h) {
         x = x0 + Math.max(1, Math.min(nx - 1, i)) * s,
         z = z0 + Math.max(1, Math.min(nz - 1, j)) * s,
         w = h.w(x, 0, z),
-        road = z > 26 && z < 52,
-        k = (road ? 0.115 : 0.2) * (0.8 + 0.45 * noise(x * 0.21 + 3, z * 0.21));
-      P.push(w[0], h.W.height(w[0], w[2]) + (e ? 0.13 : -0.4), w[2]);
+        road = (z > 26 && z < 52) || (z > -44 && z < -32) || (z > 82 && z < 95) || Math.abs(x + 77) < 6 || Math.abs(x - 84) < 6,
+        k = (road ? 0.105 : 0.21) * (0.8 + 0.45 * noise(x * 0.21 + 3, z * 0.21));
+      P.push(w[0], h.W.height(w[0], w[2]) + (e ? 0.14 : -0.5), w[2]);
       C.push(k, k * 0.97, k * 0.9);
     }
   for (let j = 0; j < nz; j++)
