@@ -3,7 +3,8 @@ import { staticPass } from './story/fail.js';
 // The first time a thing is drawn the browser builds its shader and sends its shape and pictures to the graphics card, and that can
 // stop the picture for a tenth of a second. So everything there is in the scene is drawn once before the drone takes off, seen or not,
 // into the same kind of targets as in play. Nobody sees that picture: the next one is drawn over it.
-let done = false;
+let done = false,
+  kept = null; // the house that can be seen through: its shaders live as long as something is made of them
 export function warm(G) {
   const { r, scene: S, post: P, cam } = G,
     was = S.onBeforeRender,
@@ -43,6 +44,16 @@ export function warm(G) {
       back();
       r.shadowMap.autoUpdate = false; // the small pictures use the shadows of the large one
     }
+    const s = G.story,
+      see = s && s.def.glass && !kept && !(s.film && s.film.glass) && s.def.glass(s)(G);
+    if (see) {
+      see.set(0.5);
+      r.setRenderTarget(P.rt);
+      r.render(S, cam);
+      back();
+      see.end(1);
+    }
+    if (see) kept = see; // once is enough for as long as the page is open
     r.setRenderTarget(null);
     r.render(G.ops.cut.s, G.ops.cut.o);
     staticPass(G).render(0, 1, 0);

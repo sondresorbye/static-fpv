@@ -173,7 +173,10 @@
   C.ev = [];
   C.what = () => {
     const w = C.ev.splice(0).join(' ');
-    return w + (G.story && G.story.failed ? ' failed' : '') + (G.obsOn ? ' observer' : '') + (G.ops.stake.fin ? ' end' : '');
+    return w + (G.story && G.story.failed ? ' failed' : '') + (G.obsOn ? ' observer' : '') + (() => {
+      const R = G.reel || G.story, k = R && (R.film ? ' clip' : R.side ? ' corner clip' : '');
+      return k || '';
+    })() + (G.ops.stake.fin ? ' end' : '');
   };
   C.listen = (G) => {
     for (const e of ['start', 'spawn', 'boom', 'kill', 'lost', 'strike', 'hurt', 'reward', 'checkpoint', 'gap', 'request', 'end']) G.bus.on(e, () => C.ev.push(e));
