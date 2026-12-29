@@ -97,7 +97,7 @@ export function escape(S, o) {
   return (dt) => {
     if (gone) return;
     const q = G.q,
-      up = !q.dead && !G.lost && !G.ops.launch.hold && S.up24,
+      up = !q.dead && !G.lost && !G.ops.launch.hold && !(G.ops.launch.air > 0) && S.up24, // air: it still holds itself up, he has not touched the throttle
       p = up ? [...local(h, q.p)] : null;
     if (S.down) {
       // the house goes, and all this with it, inside the dust

@@ -21,7 +21,7 @@ const FAILS = {
   pinned: { text: 'The snipers got the squad.', hint: 'Do not hang still. Every one you take buys them time.' },
   tower: { text: 'The tank brought the tower down.', hint: 'Out of the window, straight down, and hit the roof.' },
   mines: { text: 'They blew the tower with the squad in it.', hint: 'Up through the hole, over on your back, down through the next one.' },
-  road: { text: 'The truck reached the squad on the square.', hint: 'Lead it a little, and come down on it from above.' },
+  road: { text: 'The truck reached the squad.', hint: 'Lead it a little, and come down on it from above.' },
   own: { text: 'You killed one of ours.', hint: 'Ours have green bands.' },
   empty: { text: 'You ran out of drones.', hint: 'Slower through the holes. There is time for that.' },
 };
@@ -197,7 +197,7 @@ export function collapse(S, v0 = 0) {
       }
       // glass and plaster off the front on the way
       const f = h.w(rr(-14, 14), Math.max(2, rr(0.2, 1) * N * FH - y), 14.6);
-      puff(S, f, rr(1, 2.4), 2);
+      puff(S, f, rr(1.4, 3), 2, [0.23, 0.215, 0.19]);
     }
     const q = S.G.q;
     if (!q.dead && !S.failed) {
@@ -333,12 +333,13 @@ function fail(S, id) {
 // In those a drone cannot go over on its back. One friendly sentence, and one key. The part can be flown without, only slower.
 function acro(S, text) {
   const G = S.G;
-  if (G.mode === 'acro' || G.set.mode === 'acro') return;
-  const pad = !G.input.keysOnly && G.set.mode !== 'auto';
-  S.hint(`${text} <b>Enter</b> switches to ACRO${pad ? '' : ', M switches back'}.`, 11);
-  G.input.hitKey('Enter');
   S.go(
     (function* () {
+      yield 0.1; // until then G.mode is that of the flight before this one
+      if (G.mode === 'acro' || G.set.mode === 'acro') return;
+      const pad = !G.input.keysOnly && G.set.mode !== 'auto';
+      S.hint(`${text} <b>Enter</b> switches to ACRO${pad ? '' : ', M switches back'}.`, 11);
+      G.input.hitKey('Enter');
       const on = yield [() => G.input.hitKey('Enter'), 11];
       if (!on) return;
       G.set.mode = 'acro';

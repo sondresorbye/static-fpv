@@ -40,9 +40,33 @@ await Promise.all([
   on('fails') &&
     (async () => {
       const g = await open();
-      for (const [beat, id] of [['floors', 'pinned'], ['drop', 'tower'], ['loop', 'mines'], ['fall', 'road']]) {
+      for (const [beat, id] of [['floors', 'pinned'], ['drop', 'tower'], ['loop', 'mines'], ['fall', 'road'], ['floors', 'own'], ['floors', 'empty']]) {
         await g.evaluate(`at('${beat}');run(3);G.story.def.lose(G.story,'${id}');0`);
-        for (const t of [1, 1.6, 1.6]) await g.evaluate(`run(${t})`), await shot(g, `fail_${id}_${t}`);
+        let i = 0;
+        for (const t of [1, 1.6, 1.6]) await g.evaluate(`run(${t})`), await shot(g, `fail_${id}_${i++}`);
+      }
+    })(),
+  // the truck gets there while nobody does anything about it
+  on('road') &&
+    (async () => {
+      const g = await open();
+      await g.evaluate(`at('fall');{let n=0;while(!G.story.failed&&n++<60*60){G.ops.launch.air=9;G.fly(1/60)}}0`);
+      let i = 0;
+      for (const t of [0.4, 0.6, 0.6, 1]) await g.evaluate(`run(${t})`), await shot(g, `road_${i++}`);
+      console.log(await g.evaluate('G.story.failed&&G.story.failed.o.id'));
+    })(),
+  // a player in ANGLE presses Enter when he is told to
+  on('enter') &&
+    (async () => {
+      const g = await open();
+      for (const beat of ['drop', 'loop']) {
+        await g.evaluate(`G.set.mode='angle';G.camp.from={id:'tower',beat:'${beat}',m:{legs:1}};G.start('tower');run(1.5);0`);
+        const q = 'JSON.stringify([G.mode,G.set.mode,document.body.innerText.match(/[^\\n]*ACRO[^\\n]*/g)])';
+        console.log(beat, 'before', await g.evaluate(q));
+        await shot(g, `enter_${beat}`);
+        await g.keyboard.press('Enter');
+        await g.evaluate('run(.3)');
+        console.log(beat, 'after', await g.evaluate(q));
       }
     })(),
   on('end') &&
