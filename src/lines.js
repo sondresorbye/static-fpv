@@ -7,7 +7,8 @@
 //   dir     direction for the actor. tag: audio tag for the voice service. ctx: what is going on
 // Lines that differ only in a last number (hit.1, hit.2) are a pool: pool('hit') is the list, and the radio never picks the
 // same one twice in a row. Several ids in a row (['hit.1', 'down.3']) are played one after another as one message.
-// This file has no imports but the names of the places, so that node can read it (voice/csv.mjs, build.mjs).
+// This file has no imports but the names of the places and of the two countries, so that node can read it (voice/csv.mjs, build.mjs).
+import { THEM, US } from './names.js';
 import { LANES, place } from './frontpos.js';
 
 // name: what the campaign calls them. role: what the other missions call them, where nobody has been introduced.
@@ -56,6 +57,12 @@ export const textOf = (ids) => [].concat(ids).map((i) => LINES[i].text).join(' '
 
 // ==== 0. THE OPENING ====
 // story/intro.js. The night the line broke, and the morning after somebody has to take over. New lines, not recorded.
+add('odell', 'The opening. A map on a table, a lamp. She tells the new pilot where we are, in as few words as she can.', [
+  ['in.river', 'One river. One bridge that will take a tank.', 'low, dry, close. She draws while she talks', { ctx: 'A pencil follows the river on the map and stops at the bridge.' }],
+  ['in.wants', `${THEM} wants it. We're ${US}. We're in the way.`, 'the same tone. The last sentence is as near to a joke as she gets', { ctx: 'Their column on the road.' }],
+  ['in.ostrey', 'Ten days ago nine thousand people lived here.', 'no weight on it. The number does that', { ctx: 'A street, first with lights in the windows, then empty.' }],
+  ['in.nine', 'Nine people, in a trench dug for thirty.', 'slower. She knows all nine', { ctx: 'She counts them on the map.' }],
+]);
 add('odell', 'The opening. Night, the attack. She sees it from above and talks to Teague, the pilot before you, a friend.', [
   ['in.twenty', 'Magpie. I count twenty.', 'low and even. She has already counted twice', { ctx: 'The attack is on its way to the trench.' }],
   ['in.magpie', 'Magpie.', 'quiet. She knows. It is hardly a question', { ctx: 'The picture is gone, and so is the one who flew it. Nobody answers.' }],

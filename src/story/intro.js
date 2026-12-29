@@ -1,7 +1,8 @@
-// THE OPENING of the game, about 70 seconds. The night the line broke, seen through the last three drones of the pilot before you.
+// THE OPENING of the game, a little over a minute. The night the line broke, seen through the last three drones of the pilot before you.
 // It is a film in the sense of campaign.js: Last Light stands still while it runs (EVENING.jordet in clipplan.js), and it ends in the
 // first picture of that mission, S.bed.eye(0), so nobody sees where the one stops and the other begins.
 // Each scene: { len, open(), step(t, dt), shoot(camera, t), look(uniforms, t), pic(t), close() }. pic: how it is seen, see `pic` below.
+//   map.js     where we are and who they are, 20 s
 //   night.js   the night, 26 s
 //   here       the title, and the bed of the pickup
 // Any scene may be left with Enter or a button on the radio, and then the mission begins.
@@ -9,6 +10,7 @@ import * as T from 'three';
 import { clamp, smooth } from '../util.js';
 import { letters, C } from '../brand.js';
 import { Score } from './score.js';
+import { map } from './map.js';
 import { night } from './night.js';
 const $ = (s) => document.querySelector(s),
   mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k),
@@ -26,7 +28,7 @@ export class Intro {
     this.i = -1;
     this.min = 0.4;
     this.keep = { left: S.G.left, sent: S.G.sent };
-    this.scenes = [night(this), title(this), pickup(this)];
+    this.scenes = [map(this), night(this), title(this), pickup(this)];
   }
   get s() {
     return this.scenes[this.i];
