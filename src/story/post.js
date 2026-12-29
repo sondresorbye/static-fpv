@@ -84,9 +84,9 @@ function crawl(S, a, dt) {
     const g = who.m,
       e = Math.atan2(m.x - g.x, m.z - g.z) - g.yaw,
       in_ = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) < 0.6;
-    S.found += dt * (near < 3.4 ? 1.6 : in_ ? 0.75 : 0);
+    S.seenJoss += dt * (near < 3.4 ? 1.6 : in_ ? 0.75 : 0);
     S.finder = g;
-  } else S.found = Math.max(0, S.found - dt * 0.4);
+  } else S.seenJoss = Math.max(0, S.seenJoss - dt * 0.4);
   if (S.still || !P.length) return;
   a.walk(P[0][0], P[0][1], num(S, NUM.post.crawl), dt, 'prone');
   if (d2(m, ...P[0]) < 1.2) P.shift();
@@ -115,7 +115,7 @@ export const POST1 = {
     S.tilt = 24;
     S.cease = true; // nobody in the trench may shoot: he lies in between
     G.left = num(S, Q.drones);
-    S.found = 0;
+    S.seenJoss = 0;
     S.angry = S.frozen = -1;
     S.way = [...WAY.map((p) => p.slice()), [hx, end[1] - 3]];
     S.pairs = [pair(S, 0, 4, 381), pair(S, 1, -40, 398), pair(S, 2, 22, 414)];
@@ -171,7 +171,7 @@ export const POST1 = {
           S.pairs[i] = p;
           S.note('more of them');
         }
-      if (S.found > 1.3) {
+      if (S.seenJoss > 1.3) {
         const e = S.finder;
         e.yaw = Math.atan2(L.x - e.x, L.z - e.z);
         return void S.fail('joss', {
