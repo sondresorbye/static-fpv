@@ -101,6 +101,7 @@ export function inside() {
   g.box(0, 2.86, 0, 2.1, 0.06, 10.1, '#6f6a58').box(0, 0.5, 0, 2.3, 0.06, 10.1, '#2a241d');
   for (const s of [-1, 1]) for (let z = -4; z < 3; z += 1.1) g.box(s * 0.78, 1, z, 0.75, 0.12, 0.45, '#5c2f26').box(s * 0.78, 1.35, z - 0.22, 0.75, 0.75, 0.08, '#5c2f26');
   g.box(0, 1.9, L - 0.2, 0.07, 1.1, 0.07, c).box(0, 1.35, L - 0.3, 2.2, 0.14, 0.4, c).box(0, 2.6, L - 0.3, 2.2, 0.3, 0.2, c);
+  g.box(0, 0.88, L - 0.12, 2.3, 0.86, 0.06, '#3a3f3a').box(0, 2.79, L - 0.22, 2.2, 0.14, 0.3, c);
   g.cyl(0.55, 1.4, L - 0.75, 0.24, 0.04, '#141414', 14, 'y');
   return g;
 }
@@ -115,7 +116,8 @@ export class Bus {
     this.life = o.life ?? 1;
     this.v.update = (dt) => this.step(dt);
     this.v.damage = (n) => {
-      if (n > 6) this.hurt(Math.min(0.45, n / 90), 'you'); // twice is the end of it
+      // it is not live for the first seconds: they send it off right over his roof. After that, twice is the end of him
+      if (n > 6) this.hurt(S.G.flown < 5 ? 0.03 : Math.min(0.45, n / 90), 'you');
       return false;
     };
     this.tilt = [0, 0, 0, 0]; // pitch and its speed, roll and its speed
@@ -201,6 +203,7 @@ export class Bus {
       G = S.sky.glow,
       st = this.f.state;
     this.lt = (this.lt || 0) + dt;
+    if (S.failed) return; // the camera is in here
     // he flashes the headlamps when he cannot see you
     const call = st === 'lost' && this.lt % 1.6 < 0.5 && this.lt % 0.25 < 0.14;
     for (const x of [-0.88, 0.88]) {

@@ -15,8 +15,8 @@ Eleven wounded, a medic and a driver. If the bus is lost, the mission is lost. H
 ## The parts
 | | What you do | What hunts you | The choice | The price |
 |---|---|---|---|---|
-| 1. Find a way | Lead the bus from the depot to the square | An enemy carrier comes down behind it, street by street | Which street, and whether to spend a drone on the carrier | A wrong street must be backed out of. The carrier fires when it sees the bus |
-| 2. The bell | Kill the sniper in the bell tower, through the belfry from behind | The sniper. He hears you, unless the bell rings | Which ring to go on, and which roofs to hide behind | Miss the opening and he shoots you down. Bus in the square too early: lost |
+| 1. Find a way | Lead the bus from the depot to the square | An enemy carrier comes down behind it, street by street. A launcher waits at the end of Tanner's Row | Which street, and what to spend drones on: the carrier behind him or the launcher in front | A wrong street must be backed out of. Go high and he stops, but every second the carrier is closer |
+| 2. The bell | Kill the sniper in the bell tower, through the belfry from behind | The sniper. He hears you, unless the bell rings. The carrier creeps up on the bus at the corner | Rush for the first ring, or stop the carrier and wait for the next | Miss the opening and he shoots you down |
 | 3. Market street | Get past two ambush teams | One team on each side of the covered market | Take one team, or lead the bus through the market hall | Hall: slow and tight. Street: the other team gets its shot |
 | 4. The hunter | Shake off an enemy drone | It goes for the bus, and for you | Lose it round corners and under arches, or make it hit a wall | Your last drones |
 | 5. The gate | One exact hit to open the way out | Everything behind you | None. One drone | Miss, and the town closes |
@@ -26,7 +26,7 @@ Eleven wounded, a medic and a driver. If the bus is lost, the mission is lost. H
 **Failure:** the camera is inside the bus, looking out. A flash, static, MISSION FAILED, and one sentence that says why.
 
 ## Checkpoints
-At the start of every part, and in part 1 also when the bus is past the first crossing. The state of the bus is kept.
+At the start of every part. The state of the bus is kept.
 
 ## The town
 About 250 by 250 m, centre at x -325, z 562. North is up. Streets are 5 to 9 m wide.

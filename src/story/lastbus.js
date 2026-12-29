@@ -7,8 +7,8 @@ import { CX, CZ, STREETS, NODES, BUS, Rig, pointOn } from './townmap.js';
 import { Bus, inside } from './bus.js';
 import { Ambush } from './ambush.js';
 // low sun in the west and north-west: it comes in along the roofs and over the square, and most streets are in the shade
-const DAY = { top: [0.07, 0.12, 0.21], hor: [0.62, 0.42, 0.25], air: [0.36, 0.28, 0.21], sun: [1, 0.62, 0.32], sky: [0.8, 0.82, 0.94], i: 3.6, h: 1.0, fog: 0.0016, cov: 0.32, cum: 0.35, wisp: 0.6, cl: [0.5, 0.5], az: 3.5, el: 0.19, wind: 2.5, turb: 0.3, exp: 1.35, sat: 0.84 };
-const EVENING = { sun: [1, 0.62, 0.32], i: 3.6, sky: [0.8, 0.82, 0.94], h: 1.0, fog: [0.36, 0.28, 0.21], d: 0.0017, mist: 0.08, exp: 1.35, murk: 1e9, wind: 2.5, turb: 0.3 };
+const DAY = { top: [0.045, 0.095, 0.19], hor: [0.85, 0.38, 0.16], air: [0.36, 0.23, 0.16], sun: [1, 0.5, 0.22], sky: [0.62, 0.68, 0.9], i: 4.6, h: 0.66, fog: 0.0018, cov: 0.1, cum: 0.42, wisp: 1, cl: [0.4, 0.26], az: 3.62, el: 0.13, wind: 2.5, turb: 0.3, exp: 1.08, sat: 0.98 };
+const EVENING = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0.08, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
 const level = (S, a, b, c) => ({ low: a, high: c })[S.G.set.danger] ?? b,
   dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
   world = (n) => ({ x: CX + n[0], z: CZ + n[1] });
@@ -221,6 +221,7 @@ function lose(S, id) {
   const I = S.stage.mesh(inside(), [0, 0, 0, 0]);
   I.position.set(0, 0, 0);
   v.o.add(I);
+  v.hull.visible = false; // its windows are painted on the outside
   let t0 = 0;
   S.fail(id, {
     at: v,
@@ -228,7 +229,6 @@ function lose(S, id) {
     hit: 1.7,
     bang: () => {
       S.G.fx.blast(...B.at(0, 1.5, BUS.L / 2 + 1), 1.4, { metal: 1 });
-      B.v.hull.visible = false;
     },
     live: (dt) => {
       if ((t0 -= dt) < 0) {
@@ -241,10 +241,35 @@ function lose(S, id) {
   });
 }
 
+// Everything goes to the graphics card in the first two pictures, also what is behind you: nothing may be made ready in the middle of a street
+function warm(S) {
+  const n = (S.warmed = (S.warmed || 0) + 1),
+    l = S.town.meshes;
+  if (n === 1) {
+    for (const m of l) m.frustumCulled = false;
+    // made for the picture they are drawn in, or they would all be made again
+    const r = S.G.r;
+    if (r.compile && S.G.post.rt) {
+      const was = r.getRenderTarget();
+      r.setRenderTarget(S.G.post.rt);
+      r.compile(S.G.scene, S.G.cam);
+      r.setRenderTarget(was);
+    }
+  } else if (n === 4) for (const m of l) m.frustumCulled = true;
+}
+
 // ---- shared by the parts ----
 const SAY = { hold: 'waiting at the corner', follow: 'following you', last: 'driving to where he saw you', wait: 'waiting for you', lost: 'cannot see you', high: 'waiting, you are over the roofs', back: 'backing out', shut: 'the street is shut', none: 'waiting' };
 const row = (S) => ['The bus', () => SAY[S.bus.f.state]],
   chase = (S) => ['The carrier', () => (S.hunter && S.hunter.v.alive ? (S.hunter.sees ? 'firing at the bus' : `${Math.round(dist(S.hunter.v, S.bus.v))} m behind the bus`) : 'not in sight')];
+// under the bar with the bus: what he does now, so that you never have to look back
+const told = (S) => {
+  const f = S.bus.f,
+    q = S.G.q.p,
+    d = Math.round(Math.hypot(q[0] - S.bus.v.x, q[2] - S.bus.v.z)),
+    t = SAY[f.state];
+  return t[0].toUpperCase() + t.slice(1) + (/follow|wait/.test(f.state) && !S.G.q.dead ? `, ${d} m away` : '');
+};
 const aboard = (S) => Math.max(1, Math.ceil(WOUNDED * clamp(S.bus.life * 1.15, 0, 1)));
 function goal(S, text, ...more) {
   S.G.obj = [[text, () => ''], row(S), ...more];
@@ -254,13 +279,20 @@ function launch(S) {
   const r = S.bus.f.rig,
     p = r.tr.p,
     at = (m) => p[Math.max(0, Math.min(p.length - 1, Math.round(m / 0.25)))];
+  // the first one hangs outside the garage and looks at him: that is who you are going to lead
+  if (r.s < 10 && S.G.sent < 2) {
+    const a = at(r.s + 19),
+      b = at(r.s + 4);
+    return { x: CX + a[0], z: CZ + a[1], yaw: Math.atan2(a[0] - b[0], a[1] - b[1]), v: 0.6, h: 2.6 };
+  }
   let l = null;
-  // straight up from the hatch, or a little further on when a line or a balcony is in the way
-  for (const m of [1.5, 0, 3, -2, 5, -4]) {
+  // from the street behind him, so that you fly in over his roof and see that he is there. Or from the hatch when a line is in the way
+  for (const m of [-13, -11, -15, -9, 1.5, 0, 3, -2, 5]) {
+    if (r.s + m < 6) continue;
     const a = at(Math.max(r.s, 6) + m),
       b = at(Math.max(r.s, 6) + m + 6),
       yaw = b === a || Math.hypot(b[0] - a[0], b[1] - a[1]) < 2 ? r.pose().yaw + Math.PI : Math.atan2(a[0] - b[0], a[1] - b[1]);
-    for (const h of [4.6, 5.4]) {
+    for (const h of [4.8, 5.4]) {
       const o = { x: CX + a[0], z: CZ + a[1], yaw, v: 3, h };
       l ||= o;
       if (S.G.ops.launch.lane(o.x, o.z, o.yaw, o.v, h)) return o;
@@ -280,7 +312,7 @@ function* chatter(S) {
     if (f.shut && !S.told[f.shut.id]) (S.told[f.shut.id] = 1), S.say(f.shut.why === 'low' ? 'lb.low' : 'lb.fallen', { now: 1 });
     else if (f.state === 'lost' && t > 2.5) S.aside('lb.lost', 24);
     else if (f.state === 'high' && t > 2.5) S.aside('lb.high', 24);
-    if (S.bus.hitT && S.t - S.bus.hitT < 0.5 && !S.told.hit) (S.told.hit = 1), S.say(['lb.lie', 'lb.hit'], { now: 1 });
+    if (S.bus.hitT && S.t - S.bus.hitT < 0.5 && !S.told.hit) (S.told.hit = 1), S.say('lb.lie', { now: 1 }), S.say('lb.hit', { old: 5 });
   }
 }
 
@@ -303,8 +335,8 @@ export const LASTBUS = {
     S.town = town(W);
     S.town.raise(st);
     townLight.uSunD.value.copy(W.sunDir);
-    townLight.uSunC.value.setRGB(1.5, 0.85, 0.4);
-    townLight.uSkyC.value.setRGB(0.42, 0.4, 0.42);
+    townLight.uSunC.value.setRGB(2.1, 0.98, 0.4);
+    townLight.uSkyC.value.setRGB(0.3, 0.29, 0.36);
     S.told = {};
     S.m.bus ||= { f: { r: [['yard', true]], s: 8, k: [] }, life: 1 };
     S.bus = new Bus(S, S.m.bus);
@@ -327,6 +359,7 @@ export const LASTBUS = {
     const B = S.bus;
     if (!B) return;
     if (S.failed) return;
+    warm(S);
     S.bell.update(dt);
     S.sniper && S.sniper.update(dt);
     S.row && S.row.update(dt);
@@ -336,14 +369,14 @@ export const LASTBUS = {
       shootBus(S, k, k.v, dt, 1.2);
     }
     // street lamps are out. Two that nobody has shot still burn
-    for (const i of [2, 9]) if (S.town.lamps[i]) S.sky.glow.add(...S.town.lamps[i], 1.6, [2.4, 1.7, 0.8], 0.4);
+    for (const i of [2, 9]) if (S.town.lamps[i]) S.sky.glow.add(...S.town.lamps[i], 0.6, [1.5, 0.85, 0.32], 0.35);
     if (B.life <= 0) lose(S, B.by === 'you' ? 'lb.you' : B.by === 'rocket' ? 'lb.rocket' : k.sees && B.by === 'carrier' && !(S.hunter && S.hunter.sees) ? 'lb.lane' : 'lb.carrier');
     else if (S.G.left <= 0 && S.G.lost && S.G.lost.t > 1.2 && !S.next && !S.wait) lose(S, 'lb.drones');
   },
   stake(S) {
     if (!S.bus) return null;
     const hit = S.bus.hitT && S.t - S.bus.hitT < 1;
-    return { name: 'The bus', hold: S.bus.life, trend: hit ? -1 : 0, near: hit ? 'Under fire' : '', left: null };
+    return { name: 'The bus', hold: S.bus.life, trend: hit ? -1 : 0, near: hit ? 'Under fire' : told(S), left: null };
   },
   skip(S, id) {
     if (id === 'bell') S.m.bus = { f: { r: [['yard', true], ['kiln', true], ['tanner', true], ['tanner2', true]], s: 126, k: [] }, life: 1 };
@@ -361,8 +394,9 @@ export const LASTBUS = {
         S.place('Ostrey', 'Day 13, 18:40');
         S.snd.music('tense');
         goal(S, 'Lead the bus to the square', chase(S), ['Wounded on board', () => aboard(S)]);
-        S.mark(() => S.row.seen && S.row.alive && { u: S.row.a.m, label: 'Launcher', up: 2 }, () => S.hunter && S.hunter.v.alive && S.seen && { u: S.hunter.v, label: 'Carrier', up: 3.2 }, () => ({ u: B.v, label: 'Bus', own: true, up: 3.6, side: true }), () => ({ ...world(NODES.ne), y: G.world.height(CX + NODES.ne[0], CZ + NODES.ne[1]) + 3, label: 'Square', side: true }));
-        S.say(['lb.eleven', 'lb.go'], { gap: 0.1 });
+        S.mark(() => S.row.seen && S.row.alive && { u: S.row.a.m, label: 'Launcher', up: 2 }, () => S.hunter && S.hunter.v.alive && S.seen && { u: S.hunter.v, label: 'Carrier', up: 3.2 }, () => ({ u: B.v, label: 'Bus', own: true, up: 3.6, side: true }), () => ({ ...world(NODES.ne), y: G.world.height(CX + NODES.ne[0], CZ + NODES.ne[1]) + 3, label: 'Square', own: true, side: true }));
+        S.say('lb.eleven');
+        S.say('lb.go');
         S.go(chatter(S), true);
         // the clock: they come down the north road
         S.go(
@@ -418,7 +452,8 @@ export const LASTBUS = {
         // the first ring is for the one who hurries. The next one comes after the carrier
         if (!S.bell.ringing) S.bell.t = S.bell.every - level(S, 16, 13, 12);
         S.mark(() => S.hunter && S.hunter.v.alive && { u: S.hunter.v, label: 'Carrier', up: 3.2 }, () => S.sniper.alive && { u: S.sniper.m, label: 'Marksman', up: 1.2 }, () => ({ u: B.v, label: 'Bus', own: true, up: 3.6, side: true }));
-        S.say(['lb.tower', 'lb.square']);
+        S.say('lb.tower');
+        S.say('lb.square');
         S.say('lb.bell', { old: 14 });
         // the clock: it comes on slowly, feeling its way round the corners
         B.f.hold = true;
@@ -457,7 +492,7 @@ export const LASTBUS = {
         S.say('lb.across', { old: 8 });
         S.snd.music('rise');
         goal(S, 'Lead the bus across the square', chase(S), ['Wounded on board', () => aboard(S)]);
-        S.mark(() => ({ ...world(NODES.j7), y: G.world.height(CX + NODES.j7[0], CZ + NODES.j7[1]) + 3, label: 'Market Street' }), () => ({ u: B.v, label: 'Bus', own: true, up: 3.6, side: true }));
+        S.mark(() => ({ ...world(NODES.j7), y: G.world.height(CX + NODES.j7[0], CZ + NODES.j7[1]) + 3, label: 'Market Street', own: true }), () => ({ u: B.v, label: 'Bus', own: true, up: 3.6, side: true }));
         const r = B.f.rig;
         yield () => /^sq/.test(B.f.street.id) && r.route[r.leg + 1] === undefined ? r.s > r.tr.len - 16 : /market|hall/.test(B.f.street.id);
         S.note('across');
