@@ -2,7 +2,7 @@
 // It goes for the bus until you fly close in front of it: then it wants you. It is fast and turns badly, so a corner takes it. Or give a
 // drone for it. New ones come as long as he is on this road, so the pilot who leads well meets fewer of them.
 import { CX, CZ, NODES, STREETS } from './townmap.js';
-import { aboard, chatter, goal, level, world } from './busride.js';
+import { aboard, mend, chatter, goal, level, world } from './busride.js';
 const len = (a) => Math.hypot(...a);
 export class Fpv {
   constructor(S) {
@@ -148,7 +148,7 @@ export const DUEL = {
     const B = S.bus,
       r = B.f.rig,
       G = S.G;
-    S.m.bus = B.save();
+    mend(S);
     B.f.hold = false;
     S.shells && (S.shells.on = false);
     S.snd.music('rise');
@@ -169,7 +169,7 @@ export const DUEL = {
     S.fpv.stop();
     S.note('at the last corner');
     B.f.hold = true;
-    S.m.bus = B.save();
+    mend(S);
     yield 0.8;
   },
 };

@@ -3,7 +3,7 @@
 import { rr } from './stage.js';
 import { CX, CZ, NODES } from './townmap.js';
 import { Ambush } from './ambush.js';
-import { aboard, chatter, goal, level, world } from './busride.js';
+import { aboard, mend, chatter, goal, level, world } from './busride.js';
 
 // ---- the mortars ----
 // They cannot see him, they have been told where he is. The first one is long, the second is closer, the third is on him.
@@ -94,7 +94,7 @@ export const MARKET = {
     const G = S.G,
       B = S.bus,
       r = B.f.rig;
-    S.m.bus = B.save();
+    mend(S);
     S.snd.music('pulse');
     B.f.hold = false;
     // the one behind stays on the square: from here on it is the mortars that hurry you
@@ -131,7 +131,7 @@ export const MARKET = {
     yield () => B.f.street.id === 'south' || (/market|hall/.test(B.f.street.id) && !r.route[r.leg + 1] && r.s > r.tr.end[r.leg] - 10);
     S.note('past the market');
     S.shells.on = false;
-    S.m.bus = B.save();
+    mend(S);
     yield 0.8;
   },
 };

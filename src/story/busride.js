@@ -62,7 +62,14 @@ export const told = (S) => {
   if (S.shells && S.shells.hot) return 'Standing still. The shells are finding it';
   return t[0].toUpperCase() + t.slice(1) + (/follow|wait|high/.test(f.state) && !S.G.q.dead ? `, ${d} m away` : '');
 };
-export const aboard = (S) => Math.max(1, Math.ceil(WOUNDED * clamp(S.bus.life * 1.15, 0, 1)));
+// it never goes up again, also when they have patched the bus together between two parts
+export const aboard = (S) => (S.m.n = Math.min(S.m.n ?? WOUNDED, Math.max(1, Math.ceil(WOUNDED * clamp(S.bus.life * 1.15, 0, 1)))));
+// A part begins with a bus that can take something, however it came there
+export function mend(S) {
+  aboard(S);
+  S.bus.life = Math.max(S.bus.life, level(S, 0.9, 0.75, 0.6));
+  S.m.bus = S.bus.save();
+}
 export function goal(S, text, ...more) {
   S.G.obj = [[text, () => ''], row(S), ...more];
 }

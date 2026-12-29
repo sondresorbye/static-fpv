@@ -5,7 +5,7 @@ import { CX, CZ, NODES, STREETS } from './townmap.js';
 import { townLight } from './town.js';
 import { Hunter } from './lastbus.js';
 import { Shells } from './market.js';
-import { WOUNDED, aboard, chase, goal, level } from './busride.js';
+import { WOUNDED, aboard, chase, goal, level, mend } from './busride.js';
 
 // bars in front of the armour and over the roof: what hits them goes off too early
 function cage() {
@@ -47,14 +47,14 @@ function shove(S, dt) {
     f = B.at(0, 0, 8.55),
     z = v.z - S.town.at.gate[2];
   if (S.gate.off) return false;
-  if (Math.hypot(v.x - B.v.x, v.z - B.v.z) > 8.6) return false;
+  if (z < 10 && Math.hypot(v.x - B.v.x, v.z - B.v.z) > 8.6) return false;
   if (z < 10) {
     v.x += (f[0] - v.x) * Math.min(1, dt * 6);
     v.z = Math.max(v.z, f[2]);
   } else {
-    v.x += 2.6 * dt;
-    v.z = Math.max(v.z, v.z + (f[2] - v.z) * 0.6);
-    v.yaw += 0.5 * dt;
+    v.x += 3.4 * dt; // the ground falls away beside the road, and it rolls off
+    v.z = Math.max(v.z, Math.min(f[2], v.z + 2 * dt));
+    v.yaw += 0.45 * dt;
     if (v.x > S.town.at.gate[0] + 6) S.gate.off = true;
   }
   v.place();
@@ -75,7 +75,7 @@ export const GATE = {
       B = S.bus,
       g = S.town.at.gate,
       E = S.gate.v;
-    S.m.bus = B.save();
+    mend(S);
     G.left = 1;
     B.f.hold = true;
     S.fpv && S.fpv.stop();
@@ -113,6 +113,8 @@ function down(S) {
 }
 
 // ---- how it ends ----
+// the sun is gone while he pushes the gate open
+const DUSK = { sun: [0.75, 0.42, 0.34], i: 0.35, sky: [0.34, 0.42, 0.74], h: 0.5, fog: [0.1, 0.085, 0.115], d: 0.0021, mist: 0.2, exp: 0.4 };
 function* away(S) {
   const G = S.G,
     B = S.bus,
@@ -131,6 +133,11 @@ function* away(S) {
   B.f.hold = false;
   B.f.auto = true;
   B.f.set([...B.f.rig.route.slice(0, B.f.rig.leg + 1), [STREETS.out, true]]);
+  S.sky.to(DUSK, 13);
+  const c = townLight.uSunC.value.clone(),
+    l = townLight.uLift.value;
+  let k = 0;
+  S.stage.moves.push((dt) => ((k = Math.min(1, k + dt / 13)), townLight.uSunC.value.copy(c).multiplyScalar(1 - 0.92 * k), (townLight.uLift.value = l * (1 - 0.55 * k)), k >= 1));
   S.stage.moves.push((dt) => ((B.f.slow = shove(S, dt) ? 1 : false), S.over));
   S.say('lb.open', { now: 1 });
   // low by the road outside: smoke in the arch, and then he comes through it
@@ -165,7 +172,16 @@ function* away(S) {
 // the lamps one by one, and with each of them some of the windows
 function dark(S) {
   const l = S.lit.slice(),
-    n = l.length;
+    n = l.length,
+    g = NODES.hill,
+    // windows with somebody's lamp in them, on the side of the houses that looks to the hill
+    win = S.town.houses
+      .filter((h, i) => !h.ruin && h.v > 10 && i % 3 < 2)
+      .map((h, i) => {
+        const d = Math.hypot(g[0] - h.u, g[1] - h.v),
+          m = Math.max(h.w, h.d) / 2 + 0.4;
+        return { p: [CX + h.u + ((g[0] - h.u) / d) * m, h.y + 2 + (i % 2) * 2.6, CZ + h.v + ((g[1] - h.v) / d) * m], t: 1.5 + ((i * 7) % 23) * 0.42 };
+      });
   let t = 0;
   return (dt) => {
     t += dt;
@@ -173,6 +189,7 @@ function dark(S) {
     const k = Math.min(n, Math.floor(t / 0.9));
     for (let i = 0; i < k; i++) townLight.uWarm.value[i].w = 0;
     S.lit = l.slice(k);
-    return k >= n && t > n + 1;
+    for (const w of win) if (t < w.t) S.sky.glow.add(...w.p, 1.5, [5, 2.9, 1.05], 0.5);
+    return k >= n && t > 13;
   };
 }

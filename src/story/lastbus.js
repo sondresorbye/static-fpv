@@ -66,7 +66,7 @@ export class Hunter {
       this.sees = !this.mute && d < 62 && S.G.world.sees(v.x, v.y + 2.3, v.z, B.v.x, B.v.y + 2, B.v.z);
     }
     const stop = this.sees && d < 46,
-      want = stop || d < 24 || this.hold > 0 ? 0 : this.pace || level(S, 4, 5.2, 6.2);
+      want = stop || d < 24 || this.hold > 0 ? 0 : this.pace || level(S, 3.8, 4.7, 6);
     this.hold -= dt;
     this.sp += clamp(want - this.sp, -4 * dt, 1.6 * dt);
     if (this.sp > 0.02) R1.move(Math.min(this.sp * dt, Math.max(0, R1.tr.free[R1.route.length - 1] - R1.s))), this.put();
@@ -104,7 +104,7 @@ function wreck(S, h, dt) {
   h.near = far < 0.7 && over > -0.4;
   // he stands with the bumper against it until it gives
   h.block = far < 0.7 && over > 0.12 && z * (B.f.sp || (B.f.back !== null ? -1 : 1)) > 0;
-  if (far > 0.5 || over <= 0) return;
+  if (far > 0.7 || over <= 0) return;
   h.side ||= x < 0 ? -1 : 1;
   const k = Math.min(over, 2.2 * dt) * h.side;
   v.x += bc * k;
@@ -139,7 +139,7 @@ function shootBus(S, who, v, dt, wait) {
   S.stage.flash(x, y, z, 0.8);
   S.snd.cannon(x, y, z, 0.5);
   S.G.fx.strike?.(...t, 'metal');
-  B.hurt(level(S, 0.016, 0.022, 0.028), 'carrier');
+  B.hurt(level(S, 0.016, 0.022, 0.028) * (who === S.parked ? 0.6 : 1), 'carrier'); // the parked one shoots down the length of a street
   S.G.threats.fx.sparks(...t);
 }
 
@@ -317,6 +317,7 @@ export const LASTBUS = {
   clips: TOWN((n, h) => [CX + n[0], h, CZ + n[1]], NODES),
   one: true, // one voice on the screen at a time
   fails: FAILS,
+  map: { STREETS, CX, CZ, track }, // for the pilots in test/buspilot.js
   start: () => ({}),
   build(S, id) {
     const st = S.stage,
@@ -370,7 +371,7 @@ export const LASTBUS = {
     S.sniper = nr > 1 ? null : new Sniper(S);
     // three at the end of Tanner's Row, behind what is left of a cart. They cover the row up to the bend
     S.rows = [];
-    S.row = nr < 1 ? new Ambush(S, { part: 'way', at: [9.5, -27.6], look: [28, -41], men: [[7.2, -29.2], [11.2, -25.6]], need: level(S, 2.4, 1.7, 1.3), rest: level(S, 8, 6, 5), hurt: level(S, 0.3, 0.4, 0.5) }) : null;
+    S.row = nr < 1 ? new Ambush(S, { part: 'way', at: [9.5, -27.6], look: [28, -41], men: [[7.2, -29.2], [11.2, -25.6]], need: level(S, 2.6, 2, 1.5), rest: level(S, 8, 6.5, 5), hurt: level(S, 0.3, 0.38, 0.5) }) : null;
     S.row && S.rows.push(S.row);
     S.shells = S.fpv = null;
     if (nr < 3) market(S);
@@ -418,7 +419,7 @@ export const LASTBUS = {
       id: 'way',
       name: 'the way in',
       cp: true,
-      drones: 4,
+      drones: 6,
       *run(S) {
         const G = S.G,
           B = S.bus;
@@ -432,14 +433,14 @@ export const LASTBUS = {
         // the clock: they come up the south road
         S.go(
           (function* () {
-            yield level(S, 16, 11, 8);
+            yield level(S, 18, 14, 9);
             S.hunter = new Hunter(S);
             S.seen = true;
             S.say('lb.behind', { old: 6 });
             S.say('lb.rear', { old: 5 });
             for (let n = 0; n < 2; n++) {
               yield () => !S.hunter.v.alive;
-              yield level(S, 30, 24, 18);
+              yield level(S, 34, 28, 20);
               S.hunter = new Hunter(S);
               S.say('lb.another', { old: 6 });
             }
