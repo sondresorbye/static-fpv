@@ -13,6 +13,15 @@
     P.t++;
     P.buttons.fill(0);
     if (P.press > 0) P.press--, (P.buttons[6] = 1); // a button without a job: pause, and on again
+    if (P.roll) {
+      // an answer with the sticks: throttle down, from the middle and over. P.roll = 1 yes, -1 no
+      P.rolled = (P.rolled || 0) + 1;
+      a[0] = P.rolled < 12 ? 0 : 0.95 * P.roll;
+      a[1] = a[3] = 0;
+      a[2] = -1;
+      if (P.rolled > 60 || (P.rolled > 12 && G.state === 'fly')) P.roll = P.rolled = 0;
+      return;
+    }
     if (G.state !== 'fly') return;
     const F = G.story ? G.story.failed : G.ops.stake.seq;
     if (F && F.open && G.sent % 2) {

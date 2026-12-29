@@ -68,6 +68,7 @@ export class Replay {
   }
   begin() {
     const { G, s } = this,
+      me = this,
       go = () => {
         this.start0.call(G, ...s.args);
         this.check(sum(G), null, 0);
@@ -96,7 +97,7 @@ export class Replay {
       G.fly = function (dt) {
         if (k++ < n) return;
         G.fly = fly;
-        this.input(s.input); // the reading of this step is in there already
+        me.input(s.input); // the reading of this step is in there already
         go();
       };
       this.inside(() => G.frameStep(us / 1e6));

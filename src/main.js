@@ -454,6 +454,8 @@ class Game {
 
   // ---- one frame ----
   frameStep(dt) {
+    // the picture in which a mission is started or the pause ends is over right there: the flight begins with the next one
+    const still = this.state !== 'fly';
     this.input.poll(dt);
     if (this.state !== 'fly') this.tune.look();
     const I = this.input;
@@ -463,6 +465,7 @@ class Game {
         air = !this.lost && !this.ops.launch.hold && !(this.reel && this.reel.film);
       if (this.state === 'pause') ui.cur === 'pause' && this.resume();
       else if ((!e || e.hidden) && (air || !I.free)) this.pause();
+      if (still && this.state === 'fly') return;
     }
     if (this.state === 'fly') {
       // roll left with the throttle down pauses as well, when no drone is flying
@@ -493,6 +496,7 @@ class Game {
     // A slow picture must not make time slow, that feels like the moon: long frames are flown in several steps.
     for (let i = 0, n = Math.ceil(dt / 0.034); i < n; i++) if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt / n);
     ui.tick(dt);
+    if (still && this.state === 'fly') return;
     if (this.state !== 'pause') {
       if (this.state === 'menu' && CALM) dt = 0; // a still picture
       const k = dt * (this.story || this.ops.stake).rate;

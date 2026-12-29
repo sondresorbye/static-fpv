@@ -44,6 +44,7 @@ export function remember(G, M) {
 }
 export function fresh(G) {
   G.leave(); // the last mission clears up after itself, before the numbers are known
+  if (G.ops.stake.seq) G.ops.stake.seq.end(); // MISSION FAILED on the front: its page and the silence go away, it is not only forgotten
   G.world.weather(G.set.weather);
   for (const [o, keys, v] of was) {
     for (const k of Object.keys(o)) if (!keys.includes(k) && !KEEP.test(k) && field(o, k) && plain(o[k])) delete o[k];
@@ -59,7 +60,6 @@ export function fresh(G) {
   G.units.soldiers.men.length = 0;
   G.fx.clear();
   G.fx.free = was.free.slice();
-  G.fx.P.fill(null);
   G.link.trace && G.link.trace.a && G.link.trace.a.fill(0);
   G.ops.radio.last = {};
   G.threats.free.length = 0; // shots that are used again
