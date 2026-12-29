@@ -4,10 +4,9 @@
 //   node sim/pass.mjs [missions, all without] [part=hunter] [heap=0/4] [how=hang,pass,idle] [all: also the known ones] [trace]
 // idle: does nothing. hang: hangs in the air where the mark is. pass: flies past the marks, to and fro, low and close.
 import { boot, errors, timers } from './sim.mjs';
-// Known exceptions, reported but not counted. Take a mission out of here when its new parts are in: a line for a part that is fine is a FAIL too.
-//   tower:   High Rise, being rebuilt on a branch of its own
-//   lastbus: The Last Bus, the same
-const KNOWN = ['tower', 'lastbus'];
+// Known exceptions, by mission id: reported but not counted. None now. A mission that is being rebuilt can stand here for a while. Take it
+// out when its new parts are in: a line for a part that is fine is a FAIL too.
+const KNOWN = [];
 const A = process.argv.slice(2),
   opt = Object.fromEntries(A.filter((a) => a.includes('=')).map((a) => a.split('='))),
   only = A.filter((a) => !a.includes('=') && !['all', 'trace'].includes(a)),

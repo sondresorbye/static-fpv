@@ -14,7 +14,7 @@ This file has the cast and the direction first, then how the files work, then th
 - Many messages are put together from two or three lines: "Good hit." and "Three down." Where the direction says "end open", the voice must not fall as if it were finished.
 - All the lines of one person must sound like the same person on the same day. Record one speaker at a time.
 - Colver is said COL-ver. The pilot is called Magpie and never speaks.
-- Nobody may sound like a real, known person. The accents suggested below are only there to tell the voices apart. They do not say where anybody is from: the country has no name.
+- Nobody may sound like a real, known person. The accents suggested below are only there to tell the voices apart. They do not say where anybody is from: the countries, Tarnistan (ours) and Voskarya (the enemy), are invented.
 - Every line has its own direction and situation in `lines.csv` (`direction`, `context`). They go before the general notes here.
 
 ## The cast

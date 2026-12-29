@@ -1,6 +1,17 @@
 # Handoff, 28 December 2026
 The work moved here from a Claude chat. This is everything the next session needs.
 
+## Where it stands
+`play/next11` is the next release, made from `play/next10` (0.9.1). In it: pause on the radio, music in the menu and new voice clips, High Rise with the lift shaft, a deed at the end of every part, The Last Bus rebuilt, and from the work on the picture: video, explosions, surfaces and neutral static. Not in it: the opening film (its sound and `in.*` clips are in the folders, but not in the page), the new soldiers (they wait for a fix of the faces) and the vehicles. Version number and publishing are done by hand.
+
+## Standing rules from the owner
+1. A deed ends every part: hit, break, drop or save something. Never passing or arriving. `node test/sim/pass.mjs` checks every checkpoint, and nothing is excepted now.
+2. Only the controller is needed during play. `node test/radioonly.mjs` checks it.
+3. No choice of drone in missions.
+4. Precision at speed: many tight openings and little time.
+5. The enemy is Voskarya and we are Tarnistan, both invented. No real nations or emblems.
+6. Menus are black, grey and white (docs/static.md). No purple.
+
 ## Branches
 - `main`: version 8 in English, playable. New physics, campaign missions 1 and 2, The Front Line, workshop, service record. Catalogue of 645 spoken lines (src/lines.js, voice/lines.csv), player for recorded voices (src/voice.js), campaign script (docs/campaign.md), cast (voice/README.md) and a test for leftover Norwegian (test/english.py). `npm install && node build.mjs`, then open the HTML file in dist/.
 - `static/*`: parts of the Static design on their way into `main`.
