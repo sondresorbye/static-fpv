@@ -110,6 +110,9 @@
       "settings": { "stability": 0.5 }
     }
   },
-  "lines": {},
+  "lines": {
+    "hr.edge": { "tag": "whispers quickly" },
+    "bl.behind2": { "tag": "whispers quickly" }
+  },
   "say": {}
 }
