@@ -320,6 +320,10 @@ void main(){ float el=mix(${SKY_LOW.toFixed(3)},1.5708,u.y*u.y), az=u.x*6.28319;
     this.c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   }
   render(r) {
+    // the same weather again: the picture is there already
+    const k = Object.values(this.u).slice(1).map((u) => (u.value.toArray ? u.value.toArray() : u.value)).join();
+    if (k === this.key) return;
+    this.key = k;
     const old = r.getRenderTarget();
     r.setRenderTarget(this.rt);
     r.render(this.s, this.c);

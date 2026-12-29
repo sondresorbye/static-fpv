@@ -362,6 +362,7 @@ export class Story {
     G.lost = null;
     G.obsOn = false;
     G.spawn();
+    G.warm(); // what the part has built anew
     G.ops.tv.tune();
     if (a && a.line) this.q.unshift({ ids: [a.line], t: 0 });
   }
@@ -541,6 +542,7 @@ export const story = (def) => ({
   calm: { x: def.base.x, z: def.base.z, r: 9000 }, // the war in the background is directed too
   uav: {},
   sortie: def.sortie, // the mission may choose the drone
+  fleet: def.fleet, // and says which there are
   stake: (G) => (G.story && def.stake ? def.stake(G.story) : null),
   setup(G) {
     const S = (G.story = new Story(G, def)),

@@ -5,7 +5,7 @@ import { clamp, Geo } from '../util.js';
 import { SQUAD, CREW, word } from './crew.js';
 import { LINES } from '../lines.js';
 import { rr, R, pick } from './stage.js';
-import { CLIPS, WAY, his } from './block9plan.js';
+import { CLIPS, WAY, glass, his } from './block9plan.js';
 import { house, raise, yard, fall, puff, lowest, FH, LAMP } from './block9house.js';
 const DAY = { top: [0.06, 0.13, 0.3], hor: [0.62, 0.5, 0.38], air: [0.42, 0.38, 0.34], sun: [1, 0.8, 0.56], sky: [0.74, 0.84, 1], i: 5.4, h: 1.05, fog: 0.0011, cov: 0.1, cum: 0.5, wisp: 1, cl: [0.35, 0.3], az: -2.0, el: 0.48, wind: 2.4, turb: 0.25, exp: 1.3, sat: 1.02 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
@@ -649,6 +649,7 @@ export const BLOCK9 = {
     S.sky.glow.add(l[0], l[1] + (S.h.gy(LAMP[0], LAMP[2]) || 0), l[2], S.ph === 'cross' ? 0.9 : 0.5, [0.5, 1.1, 3.2], 0.2);
   },
   clips: CLIPS,
+  glass, // so that it is ready before the first clip, see warm.js
   corner: his,
   rate: RATE,
   fire: FIRE,
