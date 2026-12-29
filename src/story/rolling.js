@@ -185,7 +185,7 @@ function shell(g, s, y, z, d) {
   }
   // the hole in the tip
   col.set('#2f2d29');
-  for (let j = 0; j < N; j++) for (const [q, r] of s < 0 ? [[0, 0], [1, 1], [0, 1]] : [[0, 0], [0, 1], [1, 1]]) {
+  for (let j = 0; j < N; j++) for (const [q, r] of s > 0 ? [[0, 0], [1, 1], [0, 1]] : [[0, 0], [0, 1], [1, 1]]) {
     const a = ((j + q * r) / N) * Math.PI * 2,
       k = q + r ? 0.024 : 0;
     g.p.push(s * 0.76, y + Math.cos(a) * k, z + Math.sin(a) * k), g.n.push(-s, 0, 0), g.c.push(col.r, col.g, col.b);
