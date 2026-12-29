@@ -157,13 +157,13 @@ def save(im, path):
 # every card as 16:9, as it stands on a card 550 wide, and cut to 21:9
 def sheet():
     w, h, k = 550, 310, 236
-    s = Image.new('RGB', (w * 2 + 30, len(CARDS) * (h + 34) + 10), '#16141d')
+    s = Image.new('RGB', (w * 2 + 30, len(CARDS) * (h + 34) + 10), '#141414')
     d = ImageDraw.Draw(s)
     for i, id in enumerate(CARDS):
         im, y = Image.open(f'{OUT}{id}.jpg'), 10 + i * (h + 34)
         s.paste(im.resize((w, h), Image.LANCZOS), (10, y))
         s.paste(im.resize((w, h), Image.LANCZOS).crop((0, (h - k) // 2, w, (h + k) // 2)), (20 + w, y))
-        d.text((12, y + h + 6), id, fill='#e6e3ec')
+        d.text((12, y + h + 6), id, fill='#e6e6e6')
     s.save(TMP + 'sheet.png')
 
 

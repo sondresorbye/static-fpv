@@ -28,12 +28,12 @@ def ratio(a, b):
     return (b + .05) / (a + .05)
 
 
-# text on its surface. veil: rgba(22,20,29,.85) over pure white, the worst there is
-T, D, P, HELD, SNOW, VEIL = '#16141d', '#221f2c', '#3b3650', '#5b5380', '#e6e3ec', '#39373f'
-LOCK = '#221f2f'  # a locked part in the workshop
+# text on its surface. veil: rgba(20,20,20,.85) over pure white, the worst there is
+T, D, P, HELD, SNOW, VEIL = '#141414', '#1f1f1f', '#383838', '#575757', '#e6e6e6', '#383838'
+LOCK = '#1f1f1f'  # a locked part in the workshop
 for n, a, b in [('snow on tube', SNOW, T), ('snow on deck', SNOW, D), ('snow on panel', SNOW, P), ('white on held', '#ffffff', HELD), ('tube on snow', T, SNOW),
-                ('soft on deck', '#d3cfdd', D), ('dim on tube', '#b4aec6', T), ('dim on deck', '#b4aec6', D), ('dim on veil', '#b4aec6', VEIL), ('off on tube', '#928ba8', T), ('off on deck', '#928ba8', D),
-                ('locked part', '#a19ab6', LOCK), ('sky on deck', '#b3a3e6', D), ('sky on veil', '#b3a3e6', VEIL), ('snow on veil', SNOW, VEIL), ('jam on deck', '#f08a98', D), ('jam on veil', '#f08a98', VEIL)]:
+                ('soft on deck', '#d2d2d2', D), ('dim on tube', '#b4b4b4', T), ('dim on deck', '#b4b4b4', D), ('dim on veil', '#b4b4b4', VEIL), ('off on tube', '#919191', T), ('off on deck', '#919191', D),
+                ('locked part', '#a0a0a0', LOCK), ('sky on deck', '#c0c0c0', D), ('sky on veil', '#c0c0c0', VEIL), ('snow on veil', SNOW, VEIL), ('jam on deck', '#f08a98', D), ('jam on veil', '#f08a98', VEIL)]:
     ok(f'{n} {ratio(a, b):.1f}', ratio(a, b) >= 4.5)
 
 with sync_playwright() as p:

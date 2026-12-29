@@ -1,15 +1,15 @@
 // MADE BY brand/tool/build.py from brand/tool/brand.src.js and letters.py. Change those and run it again, not this file.
 // The brand "Static": colours, logo, symbol, tab icon and the headline letters. No imports, and node can read it (build.mjs).
 // How it is used: docs/static.md.
-// Colours, by role. The same values are custom properties in brand.css. Canvas code takes them from here.
+// Colours, by role. The menus are black, grey and white: r = g = b, never a tint. Colour is only for what means something (jam, foe, own, goal). The same values are custom properties in brand.css. Canvas code takes them from here.
 export const C = {
-  tube: '#16141d', // the picture when it is off: page background, dark text on light
-  deck: '#221f2c', // sheets and boxes on top of the tube
-  panel: '#3b3650', // fields, buttons, rules
-  snow: '#e6e3ec', // text, and the one thing to press
-  dim: '#b4aec6', // second text
-  off: '#928ba8', // locked, not available
-  sky: '#b3a3e6', // names on the radio, curves, our own work in the air
+  tube: '#141414', // the picture when it is off: page background, dark text on light
+  deck: '#1f1f1f', // sheets and boxes on top of the tube
+  panel: '#383838', // fields, buttons, rules
+  snow: '#e6e6e6', // text, and the one thing to press
+  dim: '#b4b4b4', // second text
+  off: '#919191', // locked, not available
+  sky: '#c0c0c0', // names on the radio, curves, a level or a new part. Light grey
   jam: '#f08a98', // lost signal and danger
   foe: '#ff5a3c', // the enemy. Only on maps, markers and lists that belong to a map. Never anything else there
   own: '#a9f0b0', // our side, same rule
@@ -111,7 +111,7 @@ export function signalCurve(v, { lost = false, title = 'Signal' } = {}) {
     X = (i) => ((i / n) * (lost ? 378 : 400)).toFixed(1),
     Y = (q) => (106 - Math.min(1, Math.max(0, q)) * 100).toFixed(1),
     line = (c, d) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
-  return `<svg class="curve" role="img" aria-label="${esc(title)}" viewBox="0 0 400 110" preserveAspectRatio="none"><path d="M0 109H400" stroke="#6a6286" vector-effect="non-scaling-stroke"/>${line(C.sky, 'M' + v.map((q, i) => X(i) + ' ' + Y(q)).join('L'))}${lost ? line(C.jam, `M378 ${Y(v[v.length - 1])}V109`) : ''}</svg>`;
+  return `<svg class="curve" role="img" aria-label="${esc(title)}" viewBox="0 0 400 110" preserveAspectRatio="none"><path d="M0 109H400" stroke="#6a6a6a" vector-effect="non-scaling-stroke"/>${line(C.sky, 'M' + v.map((q, i) => X(i) + ' ' + Y(q)).join('L'))}${lost ? line(C.jam, `M378 ${Y(v[v.length - 1])}V109`) : ''}</svg>`;
 }
 
 // The logo that loses its hold: at rest for nine seconds, then sync slips for one. Between the slips nothing runs at all, only a

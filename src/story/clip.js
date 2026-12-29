@@ -47,7 +47,7 @@ export const HUE = {
   foe: C.foe,
   text: C.osd,
 };
-const EDGE = 'rgba(10,9,14,.85)',
+const EDGE = 'rgba(10,10,10,.85)',
   OTHER = /^(Escape|Key[CFILMPTV]|Digit|Numpad\d|Page|Shift|Control|Alt|Meta|Tab|CapsLock|F\d)/, // these do something else, as in strike.js
   LEAD = 0.9,
   LOW = 0.76, // of the height of the picture: no words further down

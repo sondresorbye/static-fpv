@@ -28,6 +28,7 @@ export class Post {
       calm: { value: 0 },
       an: { value: 1 },
       sat: { value: 0.76 },
+      mono: { value: 0 }, // the picture behind the menus: 1 black and white, 2 nearly, with a little warm light left. 0 in flight
       ae: { value: null }, // r = measured light, g = how much of the sun is in view
       sun: { value: new T.Vector3() }, // place in the picture, z = strength
       mv: { value: new T.Vector2() }, // camera turn during the shutter time
@@ -45,7 +46,7 @@ export class Post {
       vertexShader:
         'varying vec2 u; varying vec2 vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vec4 a=texture2D(ae,vec2(.5)); vE=vec2(expo*clamp(exp((-1.75-a.r)*.5),.62,3.2),a.g); gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `
-precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec2 rain; uniform vec4 air,fib; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
+precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float mono,time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec2 rain; uniform vec4 air,fib; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
 float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
 float vn(float x,float s){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(vec2(i,s)),h(vec2(i+1.,s)),f); }
 vec2 lens(vec2 v){ vec2 p=v*2.-1.; if(th<.05) return v; p*=dim; float r=length(p); float s= r<1e-4 ? 1. : tan(min(r*th,1.5))/tan(th)/r; return p*s/dim*.5+.5; }
@@ -121,6 +122,11 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   c=mix(c,sn,clamp(A*1.5-.5*vn(u.y*8.+f2*.35,5.+air.w)-.12*(1.-A),0.,1.));
  }
  if(card>0.){ float ln=floor(u.y*262.); vec4 o=texture2D(osd,u+vec2((h(vec2(ln,fr))-.5)*.0018*A*(1.-calm)+torn*.005*A,0.)); c=mix(c,o.rgb*(1.-.1*A*h(vec2(ln,fr+2.))),o.a*osdA); }
+ if(mono>.5){
+  // like an old war photograph: hard, dark, and grains of silver in it
+  float l=dot(c,vec3(.36,.52,.12)), w=smoothstep(.12,.6,c.r-c.b); l=clamp((l-.045)*1.06,0.,1.); l=mix(l,l*l*(3.-2.*l),.55); l+=(h(floor(gl_FragCoord.xy*.62)+fr*vec2(13.,29.))-.5)*.075*(1.-.5*l);
+  c=vec3(l)*(mono>1.5?mix(vec3(1.),vec3(1.1,.99,.84),w):vec3(1.));
+ }
  vec2 p=(u*2.-1.)*dim; c*=1.-.32*pow(length(p),3.); c*=1.-dark; gl_FragColor=vec4(clamp(c,0.,1.),1.); }`,
     });
     this.s.add(new T.Mesh(new T.PlaneGeometry(2, 2), m));
@@ -339,7 +345,7 @@ export class Osd {
       this.sign(V, x + 8, y - 10, 12);
     } else {
       if (lost) {
-        g.fillStyle = 'rgba(22,20,29,.82)';
+        g.fillStyle = 'rgba(20,20,20,.82)';
         g.fillRect(x - 22, y - 38, w + 44, V.sub ? 76 : 54);
       }
       this.text(V.title, x + gap, y, 'left', z);
