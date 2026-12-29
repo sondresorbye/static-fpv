@@ -124,7 +124,7 @@ window.play=(m,who,lv,seed,beat,o={})=>{ // {ok, why, t, sent}
    if(G.state!=='fly'||S.over||(beat?B.indexOf(S.beat.id)>i0:/^(brannen|tallet|opprop)$/.test(S.beat.id)))return {ok:1,beat:S.beat.id,t:+(n/60).toFixed(1),sent:G.sent-sent0,m:JSON.stringify(S.m)}}
   return {ok:0,why:'time',beat:S.beat.id,t:lim/60,sent:G.sent-sent0}};0
 """
-PARTS={'tur':['jordet','pair','farm','heavy','kvern'],'daggry':['lytteposten','royken','krateret','lettingen','siste']}
+PARTS={'tur':['jordet','pair','bikes','farm','heavy','kvern'],'daggry':['lytteposten','royken','krateret','lettingen','siste']}
 if __name__=='__main__':
     a=sys.argv[1:];opt=dict(x.split('=') for x in a if '=' in x);n=int(opt.get('n',12));lvs=[float(x) for x in opt.get('lv','1').split(',')]
     def open_(p):

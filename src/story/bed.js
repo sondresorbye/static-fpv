@@ -78,7 +78,7 @@ export class Bed {
   // where the drone on the board is. face(): the bearing it is turned to, as the drone counts it
   stand(face) {
     const p = this.at(BOARD[0], BOARD[1] + FEET, BOARD[2]),
-      off = clamp(wrap(face() - this.p.yaw), -1.75, 1.75); // 0 is straight back over the tailgate. Not into the back of the cab
+      off = this.S.ahead ? Math.PI : clamp(wrap(face() - this.p.yaw), -1.75, 1.75); // 0 is straight back over the tailgate. Not into the back of the cab
     // it leans with the truck
     Q.copy(this.p.o.quaternion).multiply(Q2.setFromEuler(E.set(-NOSE, off, 0, 'YXZ')));
     return { p, q: [Q.w, Q.x, Q.y, Q.z], v: this.speed() };
@@ -89,7 +89,7 @@ export class Bed {
         const t = u();
         return t ? Math.atan2(this.p.x - t.x, this.p.z - t.z) : this.p.yaw;
       };
-    const a = face(), // turned before it is let go, not while it spins up
+    const a = this.S.ahead ? this.p.yaw + Math.PI : face(), // turned before it is let go, not while it spins up
       off = wrap(a - this.p.yaw),
       s = this.stand(() => this.p.yaw + off),
       begun = this.start; // the start of the mission says when
