@@ -380,7 +380,22 @@ export const SKY = (farm) => {
     },
     wing: (S) => S.hunt.a.alive && beside(S.hunt.a, { r: 15, fov: 0.42, m: 2.6 }),
     // both of them, and that the small one goes round the other. Not what it does when it hears you
-    escort: (S) => S.hunt.a.alive && beside(S.hunt.a, { r: 44, fov: 0.75, m: 3.4 }),
+    escort: (S) => {
+      const h = S.hunt.air.h;
+      if (!S.hunt.a.alive || !h) return false;
+      // from the other side of the plane, so that both are in it all the time
+      const see = () => {
+        const p = S.hunt.a.p,
+          d = p.map((v, i) => v - h.p[i]),
+          l = Math.hypot(...d) || 1;
+        return [p.map((v, i) => v + (d[i] / l) * 13 + [2, 3.5, 2][i]), p.map((v, i) => v - (d[i] / l) * 6)];
+      };
+      return {
+        ...beside(S.hunt.a, { r: 13, fov: 0.4, m: 2.4, also: [{ u: craft(h), up: 0, r: 1.4, t: 0.9, col: 'foe' }] }),
+        h: undefined,
+        keys: () => [[0, ...see(), 0.4], [3.8, ...see(), 0.4]],
+      };
+    },
     // only what is left to lose. What comes is seen when it comes
     big: (S) => ({
       len: 3.8,
@@ -392,7 +407,6 @@ export const SKY = (farm) => {
         [3.8, at(S, -16, 28, 14), at(S, 0, -2, 1), 0.42],
       ],
       spots: ours(S, 0.6),
-      area: { at: at(S, 0, 0, 0.3), r: 15, t: 1.6, text: 'Their guns are looking for this', to: [0, -90] },
     }),
   };
 };
