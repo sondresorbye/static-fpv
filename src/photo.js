@@ -126,7 +126,7 @@ export class Photo {
       // through the person, over the chest so that the face is left alone, and through the name. Two passes, pressed harder the first time
       const a = [px - h * 0.6, py + h * 0.72],
         b = [px + h * 0.66, py + h * 0.36];
-      lines.push(`<g data-l="${id}">${pencil(stroke(a, b, 5 + i * 7, 2), 4.6, 'a')}${pencil(stroke([a[0] + h * 0.05, a[1] + 5], [b[0] - h * 0.09, b[1] + 1], 8 + i * 3, 2), 3, 'a')}${pencil(stroke([nx - w / 2 - 14, ny - 11], [nx + w / 2 + 20, ny - 19], 3 + i * 5, 2), 3.4, 'b')}</g>`);
+      lines.push(`<g data-l="${id}">${pencil(stroke(a, b, 5 + i * 7, 2), 4.6, 'a')}${pencil(stroke([a[0] + h * 0.05, a[1] + 1], [b[0] - h * 0.09, b[1] + 3], 8 + i * 3), 2.6, 'a')}${pencil(stroke([nx - w / 2 - 14, ny - 11], [nx + w / 2 + 20, ny - 19], 3 + i * 5, 2), 3.4, 'b')}</g>`);
     });
     $('#ui').insertAdjacentHTML(
       'beforeend',
@@ -192,7 +192,7 @@ export class Photo {
     let last = performance.now();
     const f = (now) => {
       if (window.ui.cur !== 'nine') return;
-      this.step(Math.min(0.1, (now - last) / 1000));
+      this.step(Math.min(0.25, (now - last) / 1000));
       last = now;
       requestAnimationFrame(f);
     };

@@ -995,6 +995,8 @@ class Game {
     // Behind the menus thirty pictures a second is plenty, like the camera itself, and the machine stays cool. Not where the sticks move.
     const slow = this.state === 'menu' && /^(menu|brief|settings|keys)$/.test(ui.cur);
     if (slow && now - this.last < (CALM ? 480 : 30)) return;
+    // the photograph covers everything, so the world behind it is not drawn
+    if (ui.cur === 'nine') return (this.last = now), this.input.poll();
     const raw = now - (this.last || now);
     this.last = now;
     const dt = clamp(raw / 1000, 0.0005, 0.1); // real time down to 10 pictures a second
