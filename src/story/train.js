@@ -5,7 +5,7 @@ import { clamp, lerp, smooth } from '../util.js';
 import { R, rr } from './stage.js';
 import { Line, VIA, LAT, GAL, TRE, TRACK } from './railway.js';
 import { Train } from './rolling.js';
-const DAY = { top: [0.035, 0.062, 0.15], hor: [0.86, 0.36, 0.13], air: [0.3, 0.19, 0.15], sun: [1, 0.5, 0.22], sky: [0.6, 0.72, 1], i: 4.2, h: 0.8, fog: 0.0012, cov: 0.1, cum: 0.5, wisp: 0.9, cl: [0.36, 0.26], az: 2.12, el: 0.095, wind: 2.4, turb: 0.3, exp: 1.0, sat: 1.05 },
+const DAY = { top: [0.035, 0.062, 0.15], hor: [0.86, 0.36, 0.13], air: [0.3, 0.19, 0.15], sun: [1, 0.5, 0.22], sky: [0.6, 0.72, 1], i: 4.2, h: 0.8, fog: 0.0012, cov: 0.1, cum: 0.5, wisp: 0.9, cl: [0.36, 0.26], az: -1.95, el: 0.095, wind: 2.4, turb: 0.3, exp: 1.0, sat: 1.05 },
   SKY = {
     dusk: { sun: [1, 0.52, 0.24], i: 4.4, sky: [0.62, 0.74, 1], h: 0.95, fog: [0.3, 0.19, 0.13], d: 0.0011, mist: 0.12, exp: 1.05, murk: 1e9 },
     late: { sun: [1, 0.42, 0.17], i: 3.1, sky: [0.5, 0.64, 1], h: 0.95, fog: [0.19, 0.135, 0.12], d: 0.0013, mist: 0.16, exp: 1.2, murk: 1e9 },
@@ -113,6 +113,7 @@ function through(S) {
   S.stage.moves.push(() => (lay(), !S.G.gaps.rows.includes(row)));
   return row;
 }
+const bogieZ = (c) => c.len / 2 - 2.5;
 // lamps, smoke, sparks, dust and noise
 function dress(S, dt) {
   const T = S.train,
@@ -123,6 +124,7 @@ function dress(S, dt) {
     e = T.engine,
     P = [0, 0, 0],
     far = Math.hypot(e.x - c.x, e.z - c.z);
+  S.line.near(c);
   const h = e.len / 2;
   for (const [x, y, z, k] of [[-0.85, 1.75, h - 0.1, 1], [0.85, 1.75, h - 0.1, 1], [0, 3.42, h - 1, 1.3]]) {
     T.world(e, x, y, z, P);
@@ -147,36 +149,70 @@ function dress(S, dt) {
       F.emit(P[0], P[1], P[2], Math.sin(e.yaw) * T.v * 0.55 + rr(-0.4, 0.4), rr(4, 6.5), Math.cos(e.yaw) * T.v * 0.55 + rr(-0.4, 0.4), 0.3, rr(2.4, 4.2), rr(2, 3.6), [k, k * 0.95, k * 0.9], [k * 2.4, k * 2.3, k * 2.2], 0.3 + 0.35 * up, { drag: 1.3, wind: 0.8 });
     }
   }
-  // dust that the wheels lift, close to the camera only, and sparks from a brake block that hangs
+  // dust and grit that the wheels lift, close to the camera only, and sparks: brake blocks that hang, and flanges against the rail in a curve
   S.grit = (S.grit || 0) - dt;
   if (S.grit < 0) {
-    S.grit = 0.05;
-    const w = T.cars[(R() * T.cars.length) | 0];
-    if (Math.hypot(w.x - c.x, w.z - c.z) < 90) {
-      T.world(w, rr(-1.3, 1.3), 0.1, rr(-0.5, 0.5) * w.len, P);
-      F.emit(P[0], P[1], P[2], Math.sin(w.yaw) * T.v * 0.5, rr(0.3, 1.1), Math.cos(w.yaw) * T.v * 0.5, 0.4, 2, rr(0.7, 1.5), [0.26, 0.21, 0.16], [0.3, 0.25, 0.2], 0.16, { drag: 2 });
+    S.grit = 0.04;
+    const near = T.cars.filter((w) => Math.hypot(w.x - c.x, w.z - c.z) < 46),
+      go = (w, x, y, z, k) => (T.world(w, x, y, z, P), [Math.sin(w.yaw) * T.v * k, Math.cos(w.yaw) * T.v * k]);
+    for (const w of near) {
+      const [a, b] = go(w, rr(-1.3, 1.3), 0.1, rr(-0.5, 0.5) * w.len, 0.5);
+      F.emit(P[0], P[1], P[2], a, rr(0.3, 1.1), b, 0.4, 2, rr(0.6, 1.2), [0.26, 0.21, 0.16], [0.3, 0.25, 0.2], 0.12, { drag: 2 });
+      // small stones that are thrown back
+      const [e, f] = go(w, rr(0.9, 1.5) * (R() < 0.5 ? -1 : 1), 0.0, rr(-0.5, 0.5) * w.len, 0.25);
+      F.emit(P[0], P[1], P[2], e + rr(-1.5, 1.5), rr(1, 3), f + rr(-1.5, 1.5), 0.025, 0.025, rr(0.3, 0.6), [0.2, 0.18, 0.16], [0.2, 0.18, 0.16], 1, { g: 9, fade: 0, wind: 0 });
     }
-    const b = T.van2;
-    if (Math.hypot(b.x - c.x, b.z - c.z) < 120)
-      for (let i = 0; i < 2; i++) {
-        T.world(b, -0.95, 0.06, -4.6, P);
-        F.emit(P[0], P[1], P[2], Math.sin(b.yaw) * T.v * 0.7 + rr(-1, 1), rr(0.3, 2.4), Math.cos(b.yaw) * T.v * 0.7 + rr(-1, 1), 0.02, 0.012, rr(0.15, 0.5), [8, 4.4, 1.4], [4, 1, 0.2], 1, { add: 1, g: 9, fade: 0, wind: 0 });
+    for (const b of T.cars) {
+      const hang = b === T.van2 || b === T.slat || b === T.rear || b === T.front,
+        d = Math.hypot(b.x - c.x, b.z - c.z);
+      if (!hang || d > 130) continue;
+      // in showers, not evenly
+      const n = Math.sin(S.t * 2.3 + b.sway * 7) + Math.sin(S.t * 5.9 + b.sway) > 0.1 ? 5 : 1;
+      for (let i = 0; i < n; i++) {
+        const [e, f] = go(b, b === T.van2 ? -0.95 : 0.92, 0.06, bogieZ(b) * (i % 2 ? 1 : -1), rr(0.45, 0.85));
+        F.emit(P[0], P[1], P[2], e + Math.cos(b.yaw) * rr(-0.4, 1.8), rr(0.3, 2.6), f - Math.sin(b.yaw) * rr(-0.4, 1.8), 0.028, 0.012, rr(0.15, 0.55), [9, 5, 1.7], [4, 1, 0.2], 1, { add: 1, g: 9, fade: 0, wind: 0 });
       }
+    }
   }
-  // the joints under the nearest bogies, the engine, and a hollow boom when it is on something that is not ground
-  S.beatT = (S.beatT || 0) - dt * T.v;
-  if (S.beatT < 0) {
-    S.beatT = 12.5;
+  // The rail joints. There is one every 12.5 m, and it is heard when a bogie runs over it: two beats, a gap, two beats. Close together
+  // from the end of one wagon to the start of the next, and with a hollow boom on a bridge
+  for (const w of T.cars) {
+    const d = Math.hypot(w.x - c.x, w.y - c.y, w.z - c.z);
+    if (d > 60) continue;
+    w.joint ||= [];
+    for (let i = 0; i < 2; i++) {
+      const at = T.s - w.off + (i ? -1 : 1) * bogieZ(w),
+        n = Math.floor(at / 12.5);
+      if (n === w.joint[i]) continue;
+      const first = w.joint[i] === undefined;
+      w.joint[i] = n;
+      if (first) continue;
+      T.world(w, 0, 0.3, (i ? -1 : 1) * bogieZ(w), P);
+      const hol = S.line.built(at) ? 1 : 0;
+      for (const [u, v] of [[0, 1], [1.84 / Math.max(6, T.v), 0.72]]) {
+        S.snd.noise(...P, hol ? 260 : 520, hol ? 90 : 170, hol ? 0.2 : 0.085, 2.6 * v, 'lowpass', 1.6, 13, u, hol ? 0.6 : 0.2);
+        if (d < 25) S.snd.tone(...P, 1240 * rr(0.97, 1.03), 1150, 0.05, 0.16 * v, 'triangle', 0, 9);
+      }
+    }
+  }
+  // steel on steel, all the time, and the air between him and the wagons
+  S.rollT = (S.rollT || 0) - dt;
+  if (S.rollT < 0) {
+    S.rollT = 0.24;
     let n = T.cars[0],
       d = 1e9;
     for (const w of T.cars) {
-      const q = Math.hypot(w.x - c.x, w.y - c.y, w.z - c.z);
+      const q = Math.hypot(...T.local(w, [c.x, c.y, c.z]).map((v, i) => (i === 2 ? Math.max(0, Math.abs(v) - w.len / 2) : v)));
       if (q < d) (d = q), (n = w);
     }
-    if (d < 240) {
-      const hol = S.line.built(T.s - n.off) ? 1 : 0;
-      for (const [w, v] of [[0, 1], [0.12, 0.8]]) S.snd.noise(n.x, n.y, n.z, hol ? 240 : 420, hol ? 90 : 160, hol ? 0.24 : 0.12, 1.5 * v, 'lowpass', 1.2, 30, w);
+    const l = T.local(n, [c.x, c.y, c.z]);
+    if (d < 160) {
+      T.world(n, 0, 0.4, clamp(l[2], -n.len / 2, n.len / 2), P);
+      S.snd.noise(...P, 330 + 12 * T.v, 330 + 12 * T.v, 0.55, 0.8, 'bandpass', 0.7, 16);
+      S.snd.noise(...P, 2300, 2100, 0.55, 0.16, 'bandpass', 3, 8);
+      if (R() < 0.12 && d < 40) S.snd.tone(...P, rr(1700, 2600), rr(1500, 2900), rr(0.3, 0.8), 0.07, 'triangle', 23, 12); // a flange in the curve
     }
+    S.snd.wind = 0.4 + 0.8 * clamp(1 - d / 7, 0, 1);
   }
   S.humT = (S.humT || 0) - dt;
   if (S.humT < 0) {
@@ -190,7 +226,7 @@ const metres = (n) => Math.max(0, Math.round(n / 10) * 10) + ' m';
 function guards(S) {
   const T = S.train;
   S.guards = [];
-  for (const [c, x, z, yaw, pose] of [['crates', 0.5, 2.2, 1.9], ['crates', -0.6, -2.4, -2.2], ['pilot', 0.4, -3.6, 0.2], ['front', 1.05, 4.7, 1.6, 'aim'], ['front', -1.05, 4.7, -1.6, 'aim'], ['rear', 1.05, 4.2, 1.6, 'aim'], ['rear', -1.05, -4.1, -1.6, 'aim']]) {
+  for (const [c, x, z, yaw, pose] of [['crates', -1.05, 2.6, -1.4, 'sit'], ['crates', -1.05, -2.2, -1.7, 'sit'], ['pilot', 0.4, -3.6, 0.2], ['front', 1.05, 4.7, 1.6, 'aim'], ['front', -1.05, 4.7, -1.6, 'aim'], ['rear', 1.05, 4.2, 1.6, 'aim'], ['rear', -1.05, -4.1, -1.6, 'aim']]) {
     const a = S.stage.man(T[c].x, T[c].z, {});
     a.ride({ o: T[c].o, get yaw() { return T[c].yaw; } }, x, 1.24, z, pose || 'kneel', yaw);
     a.on.reach = 23; // whoever hangs beside a gun wagon and waits gets to know them
@@ -203,7 +239,7 @@ function prisoners(S) {
   for (let i = 0; i < 7; i++) {
     const a = S.stage.man(T.slat.x, T.slat.z, { own: 1 });
     a.m.dug = 0.001;
-    a.ride({ o: T.slat.o, get yaw() { return T.slat.yaw; } }, (i % 2 ? 1 : -1) * rr(0.95, 1.1), 1.24, [-5.1, -4.6, -3.2, -2.3, 2.5, 4.2, 5.4][i], 'idle', (i % 2 ? 1 : -1) * 1.5);
+    a.ride({ o: T.slat.o, get yaw() { return T.slat.yaw; } }, (i % 2 ? 1 : -1) * rr(0.95, 1.1), 1.24, [-5.4, -4.4, -3.4, -2.3, 2.5, 3.6, 5.0][i], ['call', 'wave', 'idle', 'wave', 'idle', 'call', 'wave'][i], (i % 2 ? 1 : -1) * 1.5);
     S.ours.push(a);
   }
 }
@@ -229,6 +265,55 @@ const hunt = (S) => {
   goal(S, n > 1 ? 'Destroy both gun wagons' : 'Destroy the last gun wagon', ['To the end of the trestle', () => metres(LAST - T.s)]);
   S.mark(...T.guns.map((g) => () => g.alive && { x: g.v.x, y: g.v.y + 2.6, z: g.v.z, u: g.v, label: g.locked ? 'Gun, cannot turn' : 'Gun', side: g.name === 'rear' }));
 };
+// Before the start: the whole train on the viaduct, from the observer drone. It drives while the mission stands still, and is put back after it.
+const FIRST = (S) => {
+  const T = S.train,
+    L = S.line,
+    at = (ds, r, y) => {
+      const p = L.at(T.s - T.len / 2 + ds, r, y);
+      return [p.x, p.y, p.z];
+    },
+    keep = { s: T.s, v: T.v, t: T.t },
+    ride = () => {
+      T.place();
+      for (const a of S.stage.actors) if (a.on) a.seat(0, { active: false });
+      for (const g of T.guns) g.man && g.man.idle();
+    };
+  S.told = false;
+  return {
+    len: 7,
+    title: 'The viaduct',
+    look: 'day',
+    live: 1,
+    moves: 1, // the train goes on meanwhile
+    see: () => ({
+      set() {},
+      step(dt) {
+        T.t += dt;
+        T.v = 16;
+        T.s += T.v * dt;
+        ride();
+        T.rag.step(T.t);
+        dress(S, dt);
+      },
+      end() {
+        Object.assign(T, keep);
+        ride();
+      },
+    }),
+    keys: () => [
+      [0, at(150, -44, 20), at(40, 0, -3), 0.5],
+      [3.4, at(34, -52, 24), at(-8, 0, 0), 0.52],
+      [7, at(-92, -30, 17), at(-30, 0, 1), 0.44],
+    ],
+    cues: [[0.3, () => ((S.told = true), S.say('tn.there'), S.say('tn.below'))]], // the part does not say it again
+    spots: [
+      { u: T.open, r: 4.6, up: 3.5, t: 1.6, col: 'goal', text: 'The open wagon', to: [40, -60] },
+      { u: T.guns[0].v, r: 3, t: 0.7, col: 'goal', ink: 'foe', text: 'Gun wagon', to: [40, -46] },
+      { u: T.guns[1].v, r: 3, t: 3.6, col: 'goal', ink: 'foe', text: 'Gun wagon', to: [-40, -46] },
+    ],
+  };
+};
 export const TRAIN = {
   id: 'train',
   name: 'The Train',
@@ -239,6 +324,8 @@ export const TRAIN = {
   hit: 0.9,
   grain: 0.55,
   rise: 42, // at 70 km/h he leans so far forward that a flatter camera sees nothing but sleepers
+  clips: { open: FIRST },
+  pulse: { hunt: 'weak', last: 'weak' },
   build(S, id) {
     const m = S.m;
     m.dead ||= [];
@@ -247,7 +334,7 @@ export const TRAIN = {
     S.sky.start(DAY, id === 'open' ? SKY.dusk : SKY.late);
     S.line = new Line(S);
     S.line.build();
-    m.s ??= { open: 228, hunt: 905 }[id] ?? 1180;
+    m.s ??= { open: 228, hunt: 905 }[id] ?? 1290; // the last gun: past the lattice, so that only the gallery is left
     S.train = new Train(S, S.line, { s: m.s, dead: m.dead });
     if (id !== 'open') S.train.v = S.train.want();
     guards(S);
@@ -267,7 +354,7 @@ export const TRAIN = {
     if (!T) return;
     T.step(dt);
     dress(S, dt);
-    S.G.threats.plan.hit = level(S, 0.75, 0.95, 1.2);
+    S.G.threats.plan.hit = level(S, 0.8, 1.08, 1.3);
     if (S.lostIt || S.over || S.failed) return;
     const L = S.G.lost;
     if (S.beat.id === 'open' && T.s > LOOKED && !S.seen) fail(S, 'load');
@@ -285,7 +372,7 @@ export const TRAIN = {
       id: 'open',
       name: 'the open wagon',
       cp: true,
-      drones: 4,
+      drones: 3,
       set(S) {
         const p = S.line.at(82, 62);
         let n = 0;
@@ -300,8 +387,7 @@ export const TRAIN = {
         S.row = row;
         S.mark(() => !row.done && { ...xyz(T.world(T.open, 0, 4.6, -T.open.len / 2)), label: 'Open wagon' });
         goal(S, 'Fly through the open wagon', ['To the woods', () => metres(LOOKED - T.s)]);
-        S.say('tn.there', { gap: 0.2 });
-        S.say('tn.below', { old: 8, gap: 0.3 });
+        if (!S.told) S.say('tn.there', { gap: 0.2 }), S.say('tn.below', { old: 8, gap: 0.3 });
         S.say('tn.open', { old: 12 });
         S.go(
           (function* () {
@@ -362,7 +448,7 @@ export const TRAIN = {
         yield () => alive(S).length < 2;
         S.m.dead = T.guns.filter((g) => !g.alive).map((g) => g.name);
         // never so late that nothing can be done from there
-        S.m.s = Math.min(T.s, 1440);
+        S.m.s = clamp(T.s, 1290, 1440);
         S.say(T.guns[1].alive ? 'tn.one.front' : 'tn.one.rear', { now: 1 });
         yield 0.6;
         return alive(S).length ? undefined : 'clear';
@@ -379,6 +465,7 @@ export const TRAIN = {
       *run(S) {
         S.launch = () => beside(S, S.train.guns[0].alive ? 'van2' : 'slat', 16);
         hunt(S);
+        for (const a of S.guards) a.on.reach = 30.5; // now they know what to look for
         S.go(ground(S));
         yield () => !alive(S).length;
       },

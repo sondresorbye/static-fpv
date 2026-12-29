@@ -59,7 +59,7 @@ if (!process.send) {
   };
   let M = {};
   // to a place that drives along: s0 metres in front of the middle of a wagon, x to its left, y over the rails. v: how much faster at most
-  const chase = (S, c, x, y, z, v, up = 9) => {
+  const chase = (S, c, x, y, z, v, up = 9, slow = -9, look = null) => {
     const T = S.train,
       q = G.q.p,
       w = T.world(c, x, y, z),
@@ -69,12 +69,12 @@ if (!process.send) {
       dz = w[2] - q[2],
       al = dx * tx + dz * tz,
       la = dx * tz - dz * tx,
-      f = T.v + cl(al * 0.9, -9, v),
+      f = T.v + cl(al * 0.9, slow, v),
       g = cl(la * 1.5, -11, 11),
       p = [f * tx + g * tz, cl((w[1] - q[1]) * 2.2, -8, up), f * tz - g * tx],
       floor = G.world.height(q[0] + p[0] * 0.45, q[2] + p[2] * 0.45) + 1.1;
     if (q[1] < floor) p[1] = Math.max(p[1], (floor - q[1]) * 5);
-    vel(p, Math.atan2(tx, -tz));
+    vel(p, look ? Math.atan2(look[0] - q[0], -(look[2] - q[2])) : Math.atan2(tx, -tz));
     return { al, la, dy: w[1] - q[1] };
   };
   const straight = (t, v = 26) => {
@@ -94,7 +94,7 @@ if (!process.send) {
     if (S.beat.id === 'open') {
       const c = S.row && S.row.done ? T.slat : T.open;
       if (w === 'S') return straight(T.world(c, 0, 2.4, 0));
-      if (S.row.done) return S.seen ? void chase(S, T.slat, 5, 2.1, -9, 6) : void chase(S, T.open, -0.46, 2.6, 14, 6);
+      if (S.row.done) return S.seen ? void chase(S, T.slat, 4.4, 2.6, -8.5, 6, 9, -4.5, T.world(T.slat, 0, 2.6, 1)) : void (T.local(T.crates, q)[2] < -5 ? chase(S, T.crates, -0.3, 3.3, 5, 6) : chase(S, T.van3, 4.4, 3.8, -9, 5, 9, -4));
       // low beside it until he is behind, then in over the bare wagon
       const l = T.local(T.bare, q);
       if (M.ph === 0) {
@@ -135,7 +135,7 @@ if (!process.send) {
     }
   };
   process.on('message', ([p, w, i]) => {
-    G.camp.from = { id: 'train', beat: p, m: p === 'last' ? { dead: ['rear'], s: 1180 } : {} };
+    G.camp.from = { id: 'train', beat: p, m: p === 'last' ? { dead: ['rear'], s: 1290 } : {} };
     G.camp.mem.d.at = null;
     G.start('train');
     G.set.mode = 'angle';

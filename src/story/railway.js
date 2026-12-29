@@ -2,6 +2,7 @@
 // hillside and a steel trestle. It is built for one mission (train.js) and is gone after it: stage.undo puts the land back.
 // s: metres along the line, from the east. r: metres to the side, + is to the left of the train (south while it drives west). y: over the rail.
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, Geo, noise, matte } from '../util.js';
 import { rr, R } from './stage.js';
 const WAY = [[1168, -1064], [1040, -1046], [900, -1022], [740, -1012], [560, -1020], [380, -1036], [200, -1034], [20, -1012], [-160, -1000], [-330, -1016], [-480, -1034], [-640, -1022], [-790, -976], [-930, -896], [-1020, -790], [-1040, -690], [-985, -625], [-880, -606], [-740, -628], [-560, -650], [-360, -640], [-160, -622], [40, -628], [240, -640], [440, -634], [640, -612], [820, -600], [980, -606]];
@@ -40,6 +41,24 @@ function masonry() {
     );
   };
   m.customProgramCacheKey = () => 'masonry';
+  return m;
+}
+
+// Ballast: every stone its own shade, as long as a stone is more than a pixel. Not on the rails (light) and the sleepers (brown)
+function gravel() {
+  const m = matte({ side: T.DoubleSide }),
+    f = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => {
+    f.call(m, s, r);
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <lights_lambert_fragment>',
+      `#include <lights_lambert_fragment>
+ if(vWN.y>.6){ vec2 w=vW.xz/.085; float fw=max(length(dFdx(w)),length(dFdy(w))), on=(1.-smoothstep(.35,1.1,fw))*(1.-smoothstep(.18,.22,vColor.r))*(1.-smoothstep(1.7,1.85,vColor.r/max(vColor.b,.001)));
+  if(on>.01){ vec2 c=floor(w), o; float d=9., id=0.; for(int i=-1;i<2;i++) for(int j=-1;j<2;j++){ vec2 q=c+vec2(i,j); float h=fract(sin(dot(q,vec2(12.99,78.23)))*43758.5); o=q+vec2(h,fract(h*57.3))*.8+.1; float e=length(w-o); if(e<d){d=e;id=fract(h*91.7);} }
+   diffuseColor.rgb*=mix(1.,(.65+2.*id*id)*(1.2-.9*smoothstep(.3,.75,d)),on); material.diffuseColor=diffuseColor.rgb; } }`,
+    );
+  };
+  m.customProgramCacheKey = () => 'gravel';
   return m;
 }
 
@@ -256,7 +275,7 @@ export class Line {
     // and no leaves or twigs from the wood it runs through
     put(W.ltex, W.lush.subarray(1), Math.sqrt(W.lush.length / 4), 4, (x, z) => {
       const f = this.find(x, z, F);
-      return f && Math.abs(f.r) < 7 ? 0 : undefined;
+      return f && Math.abs(f.r) < 30 ? 0 : undefined;
     });
     // no maize and no sunflowers on it, and none of the big weeds from the field it lies on
     const over = (x, z, e) => {
@@ -320,7 +339,8 @@ export class Line {
   earth() {
     let mat = this.st.mat;
     this.W.terrainGroup.traverse((o) => o.isMesh && o.material.map && (mat = o.material));
-    const wall = new Geo();
+    const wall = new Geo(),
+      banks = [];
     for (const [a, b] of this.pieces()) {
       const p = [],
         uv = [],
@@ -363,10 +383,11 @@ export class Line {
         g.setIndex(ix.map((v, i) => ix[i - (i % 3) + (2 - (i % 3))]));
         g.computeVertexNormals();
       }
-      this.st.mesh(g, null, { mat });
+      banks.push(g);
       // where the bank ends at a bridge it is held by a wall across it
       for (const [e, d] of [[a, -1], [b, 1]]) if (this.built(e + d * 1)) this.abutment(wall, e, d);
     }
+    for (let i = 0; i < banks.length; i += 4) this.st.mesh(mergeGeometries(banks.slice(i, i + 4)), null, { mat });
     this.st.mesh(wall);
   }
   abutment(g, s, d) {
@@ -398,20 +419,33 @@ export class Line {
   }
   // ballast, sleepers and rails: written straight into arrays, there are thirteen thousand sleepers
   track() {
-    const end = this.n * D;
-    for (let a = 0; a < end; a += 132) {
-      const b = Math.min(end, a + 132),
-        p = [],
-        n = [],
-        c = [],
-        ix = [],
-        col = new T.Color();
-      const quad = (P, N, hex, k = 1) => {
-        const o = p.length / 3;
-        col.set(hex).multiplyScalar(k);
-        for (const v of P) p.push(...v), n.push(...N), c.push(col.r, col.g, col.b);
-        ix.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    const end = this.n * D,
+      grit = gravel();
+    // two sets: what is always seen, and what only counts close to the camera (stones, the sides of rails and sleepers), see near()
+    this.fine = [];
+    const set = () => ({ p: [], n: [], c: [], ix: [] }),
+      col = new T.Color(),
+      done = (e) => {
+        const g = new T.BufferGeometry();
+        g.setAttribute('position', new T.Float32BufferAttribute(e.p, 3));
+        g.setAttribute('normal', new T.Float32BufferAttribute(e.n, 3));
+        g.setAttribute('color', new T.Float32BufferAttribute(e.c, 3));
+        g.setIndex(e.ix);
+        return this.st.mesh(g, null, { shadow: false, mat: grit });
       };
+    let far = set(),
+      near = set(),
+      to = far;
+    const quad = (P, N, hex, k = 1) => {
+      const { p, n, c, ix } = to,
+        o = p.length / 3;
+      col.set(hex).multiplyScalar(k);
+      for (const v of P) p.push(...v), n.push(...N), c.push(col.r, col.g, col.b);
+      ix.push(o, o + 1, o + 2, o, o + 2, o + 3);
+    };
+    for (let a = 0; a < end; a += 66) {
+      const b = Math.min(end, a + 66);
+      to = far;
       const at = (q, r, y, f = 0) => [q.x + q.tz * r + q.tx * f, q.y + y, q.z - q.tx * r + q.tz * f];
       for (let s = a; s < b - 0.01; s += 4) {
         const q = this.at(s),
@@ -429,9 +463,11 @@ export class Line {
         for (const t of [-2.1, 2.1])
           for (const w of [-0.755, 0.755]) {
             strip(t + w + 0.036, 0, t + w - 0.036, 0, up, t < 0 ? '#a9adad' : '#8f8a80');
+            to = near;
             strip(t + w + 0.036, -0.17, t + w + 0.036, 0, left, '#4a3a2e');
             strip(t + w - 0.036, 0, t + w - 0.036, -0.17, right, '#4a3a2e');
             strip(t + w + 0.075, -0.155, t + w - 0.075, -0.155, up, '#4a3a2e');
+            to = far;
           }
       }
       for (let s = a + 0.3; s < b; s += 0.66) {
@@ -441,17 +477,39 @@ export class Line {
             h = WOOD[(s * 3) % 3 | 0],
             A = (r, y, f) => at(q, t + r, y, f + j);
           quad([A(1.28, -0.17, -0.13), A(1.28, -0.17, 0.13), A(-1.28, -0.17, 0.13), A(-1.28, -0.17, -0.13)], [0, 1, 0], h, 0.8 + 0.4 * noise(s * 3, t));
+          to = near;
           quad([A(-1.28, -0.24, -0.13), A(1.28, -0.24, -0.13), A(1.28, -0.17, -0.13), A(-1.28, -0.17, -0.13)], [-q.tx, 0, -q.tz], h, 0.6);
           quad([A(1.28, -0.24, 0.13), A(-1.28, -0.24, 0.13), A(-1.28, -0.17, 0.13), A(1.28, -0.17, 0.13)], [q.tx, 0, q.tz], h, 0.6);
+          to = far;
         }
       }
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-      g.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
-      g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
-      g.setIndex(ix);
-      this.st.mesh(g, null, { shadow: false });
+      // loose stones that stand up: on the shoulders, between the tracks and along the rails. They are what rushes past when you fly low
+      const { p, n, c, ix } = near;
+      for (let s = a; s < b; s += 0.42)
+        for (const [r0, r1, y] of [[4.0, 4.7, -0.3], [-0.75, 0.75, -0.24], [2.95, 4.0, -0.24]]) {
+          const q = this.at(s + rr(0, 0.42)),
+            r = rr(r0, r1),
+            k = rr(0.035, 0.08),
+            f = rr(0, 6),
+            P = [0, 2.1, 4.2].map((e) => at(q, r + Math.cos(f + e) * k, y - 0.02, Math.sin(f + e) * k)),
+            t = at(q, r, y + k * rr(0.35, 0.7)),
+            o = p.length / 3,
+            c0 = rr(0.05, 0.13);
+          p.push(...P[0], ...P[1], ...P[2], ...t);
+          for (const e of [0, 2.1, 4.2]) n.push(Math.cos(f + e) * 0.7 * q.tz + Math.sin(f + e) * 0.7 * q.tx, 0.7, -Math.cos(f + e) * 0.7 * q.tx + Math.sin(f + e) * 0.7 * q.tz);
+          n.push(0, 1, 0);
+          for (let e = 0; e < 4; e++) c.push(c0, c0 * 0.94, c0 * 0.86);
+          ix.push(o, o + 1, o + 3, o + 1, o + 2, o + 3, o + 2, o, o + 3);
+        }
+      const mid = this.at((a + b) / 2);
+      this.fine.push({ m: done(near), x: mid.x, z: mid.z });
+      near = set();
+      if (((a / 66) | 0) % 6 === 5 || b >= end) done(far), (far = set());
     }
+  }
+  // what only counts close to the camera
+  near(c) {
+    for (const f of this.fine) f.m.visible = Math.hypot(f.x - c.x, f.z - c.z) < 95;
   }
   // a bar from a to b, points in the frame [r, y, s'] of q, and something to fly into all along it
   bar(g, q, a, b, w, c, solid = true, h = w) {
@@ -796,6 +854,13 @@ export class Line {
       if (this.built(s, 1) || (s > GAL[0] && s < GAL[1])) continue;
       const q = this.at(s, 5);
       g.at(q.x, q.y + BED, q.z, q.yaw).box(0, 0.45, 0, 0.18, 1, 0.1, '#b9b5a6').box(0, 0.82, 0, 0.2, 0.1, 0.12, '#1d1d1b');
+    }
+    // low posts with a pale top along the free track, close together: they tell you how fast you are
+    for (let s = 34; s < end; s += 11) {
+      if (this.built(s, 3) || (s > GAL[0] - 4 && s < GAL[1] + 4) || Math.abs(((s + 50) % 100) - 50) < 3) continue;
+      const q = this.at(s, 4.98);
+      g.at(q.x, q.y + BED, q.z, q.yaw, rr(-0.06, 0.06), rr(-0.05, 0.05)).box(0, 0.42, 0, 0.13, 0.96, 0.13, CONC[(s | 0) % 3]).box(0, 0.86, 0, 0.14, 0.16, 0.14, '#c9c4b4');
+      this.st.solid(q.x, q.y + BED, q.z, 0.14, 0.94, 0.14, q.yaw);
     }
     this.signals = [];
     for (const [s, red] of [[640, 0], [1080, 1], [1560, 0], [2210, 1]]) {

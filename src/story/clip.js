@@ -24,6 +24,7 @@
 //   area     { at, r, t, text, to } somewhere in here: a ring on the ground
 //   hide     [vehicle, man or { o: mesh }] what must not be given away is left out of the picture, until a cue calls clip.bare()
 //   live     1: what it looks at moves: the frame h (see pin), or keys, which may be a function then
+//   moves    1: `see` drives something while the mission stands still, and puts it back in end()
 //   cues     [[seconds, (S) => ...]] what happens on the way
 //   look     'day', 'grey' or 'heat' (people are white, the rest is grey)
 //   see      (G) => something that changes the scene for as long as it lasts: set(k) from 0 to 1 and back, and end(). To see through a

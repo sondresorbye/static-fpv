@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { clamp, lerp, Geo, matte, rng } from '../util.js';
 import { TYPES } from '../units.js';
+import { C as COL } from '../brand.js';
 import { rr, R } from './stage.js';
 import { TRACK, LAT, GAL } from './railway.js';
 const GREY = '#4a4f48',
@@ -44,6 +45,8 @@ function under(g, len) {
     for (const w of [-0.92, 0.92]) g.cyl(0, 0.46, z0 + w, 0.08, 1.5, '#3b3630', 6, 'x');
   }
 }
+const rr1 = (d, k) => (d() * 2 - 1) * k;
+const SLOT = 1.52; // the middle of the opening in the wagon with the prisoners, over its floor
 const bogie = (len) => len / 2 - 2.5;
 const rivets = (g, x, y0, y1, z0, z1, n, face, col) => {
   for (let i = 0; i < n; i++) {
@@ -60,30 +63,32 @@ function van(len, o) {
     top = 3.62,
     w = 1.46,
     d = rng(o.seed || 3);
+  let load = null;
   under(g, len);
   g.box(0, DECK - 0.07, 0, 2.86, 0.14, len - 0.1, IRON);
   if (o.open || o.slat) for (let i = 0; i < 22; i++) g.box(0, DECK + 0.02, -h + (i + 0.5) * (len / 22), 2.8, 0.05, len / 22 - 0.02, PLANK[(d() * 4) | 0]);
   for (const s of [-1, 1]) {
     if (o.slat) {
-      // cattle wagon: the upper half has gaps as wide as a hand
-      for (let i = 0; i < 6; i++) g.box(s * (w - 0.03), DECK + 0.14 + i * 0.21, 0, 0.06, 0.2, len - 0.1, PLANK[(d() * 4) | 0]);
-      for (let i = 0; i < 4; i++) g.box(s * (w - 0.03), DECK + 1.42 + i * 0.31, 0, 0.055, 0.13, len - 0.1, PLANK[(d() * 4) | 0]);
-      // arms through the gaps: sleeve, wrist, a hand that holds on to the board or is held out
-      for (const [z, k, out] of [[-5.3, 0, 1], [-4.9, 0, 0], [-3.4, 1, 1], [-2.5, 0, 0], [2.3, 0, 1], [2.7, 1, 0], [4.1, 0, 1], [5.4, 1, 0]]) {
-        const y = DECK + 1.575 + k * 0.31,
-          skin = ['#8a6248', '#7a5540', '#9a7156'][(d() * 3) | 0],
-          q = z + (s > 0 ? 0.25 : 0);
-        if (out) {
-          g.cyl(s * (w + 0.12), y, q, 0.05, 0.34, '#4a4f3c', 7, 'x').cyl(s * (w + 0.33), y, q, 0.03, 0.12, skin, 6, 'x').box(s * (w + 0.43), y, q, 0.1, 0.035, 0.085, skin);
-          for (let f = 0; f < 4; f++) g.box(s * (w + 0.515), y - 0.008 * f, q - 0.033 + f * 0.022, 0.08, 0.018, 0.017, skin);
-        } else {
-          g.box(s * (w + 0.02), y - 0.075, q, 0.05, 0.05, 0.09, skin);
-          for (let f = 0; f < 4; f++) g.box(s * (w + 0.018), y - 0.115, q - 0.036 + f * 0.024, 0.03, 0.09, 0.019, skin);
-        }
+      // cattle wagon: a long opening at the height of a face, with one rail along the middle of it, so that nothing larger than an arm gets through
+      for (let i = 0; i < 5; i++) g.box(s * (w - 0.03), DECK + 0.14 + i * 0.21, 0, 0.06, 0.2, len - 0.1, PLANK[(d() * 4) | 0]);
+      g.box(s * (w - 0.03), DECK + SLOT, 0, 0.05, 0.05, len - 0.1, PLANK[2]);
+      for (let i = 0; i < 2; i++) g.box(s * (w - 0.03), DECK + 2.02 + i * 0.25, 0, 0.055, 0.2, len - 0.1, PLANK[(d() * 4) | 0]);
+      // arms out between the boards as far as they reach: sleeve, our band, wrist, an open hand
+      for (const [z, k, l] of [[-6.2, 0, 0.5], [-5.6, 1, 0.66], [-4.7, 0, 0.7], [-3.6, 0, 0.42], [-3.2, 1, 0.62], [-2.3, 0, 0.68], [2.2, 1, 0.6], [2.9, 0, 0.7], [4.0, 0, 0.5], [4.5, 1, 0.68], [5.6, 0, 0.64]]) {
+        const y = DECK + SLOT + (k ? 0.13 : -0.17),
+          skin = ['#c08f6e', '#a5765a', '#cf9f7c'][(d() * 3) | 0],
+          q = z + (s > 0 ? 0.25 : 0),
+          e = l + 0.05; // the wrist, from the inside of the wall
+        // each at its own angle, up, down and to the side. The sleeve ends at the elbow
+        g.at(s * (w - 0.12), y, q, s > 0 ? rr1(d, 0.5) : Math.PI + rr1(d, 0.5), 0, rr1(d, 0.42) + (k ? 0.1 : -0.05));
+        g.cyl(e * 0.27, 0, 0, 0.06, e * 0.54, '#565c44', 7, 'x', 0.056).cyl(e * 0.42, 0, 0, 0.066, 0.055, COL.cloth, 7, 'x');
+        g.cyl(e * 0.77, 0, 0, 0.046, e * 0.48, skin, 7, 'x', 0.03).box(e + 0.06, 0, 0, 0.11, 0.04, 0.095, skin).box(e + 0.04, 0.01, 0.065, 0.09, 0.03, 0.03, skin);
+        for (let f = 0; f < 4; f++) g.box(e + 0.155, -0.008 * f, -0.038 + f * 0.025, 0.09, 0.022, 0.019, skin);
+        g.at(0, 0, 0);
       }
     } else g.box(s * (w - 0.03), (DECK + top) / 2, 0, 0.06, top - DECK, len - 0.1, c);
     // pressed ribs, or posts and a cross in the frames
-    const n = Math.round(len / 1.02);
+    const n = Math.round(len / (o.slat ? 2.04 : 1.02));
     for (let i = 0; i <= n; i++) {
       const z = -h + 0.1 + (i * (len - 0.2)) / n,
         door = Math.abs(z) < 1.75;
@@ -142,7 +147,7 @@ function van(len, o) {
       B.push(S(x, DECK, e * (h - 0.05), 0.92, top - DECK, 0.12));
     }
     B.push(S(0, top - 0.25, h - 0.07, 2.9, 0.3, 0.14), S(0, top - 0.25, -h + 0.07, 2.9, 0.3, 0.14));
-    cargo(g, B, S, len, d);
+    cargo(g, (load = new Geo()), B, S, len, d);
   } else {
     for (const e of [-1, 1]) {
       g.box(0, (DECK + top) / 2 + 0.1, e * (h - 0.05), 2.84, top - DECK + 0.3, 0.07, o.slat ? PLANK[0] : c);
@@ -152,10 +157,42 @@ function van(len, o) {
     }
     if (!o.slat) B.push(S(0, DECK, 0, 2.6, top - DECK, len - 0.2));
   }
-  return { g, B, len };
+  return { g, B, len, load };
+}
+// One shell, turned on a lathe so that the light runs round it: worn paint, a copper band, a thin dull ring, bare steel at the nose
+const COPPER = '#765c3a',
+  TURN = [[1.41, 0.09], [1.32, 0.0965], [1.29, 0.094], [1.07, 0.094], [1.045, 0.094], [0.96, 0.091], [0.87, 0.071], [0.815, 0.05], [0.79, 0.034], [0.76, 0.024]],
+  COAT = [['#55573f', '#4c4f3b', '#5e5d47', '#494a3c'], ['#7f7d75', '#6b6961', '#8b867a']];
+function shell(g, s, y, z, d) {
+  const N = 12,
+    coat = COAT[0][(d() * 4) | 0],
+    nose = COAT[1][(d() * 3) | 0],
+    worn = d(),
+    col = new T.Color();
+  const put = (i, j, n, c) => {
+    const [x, r] = TURN[i],
+      a = (j / N) * Math.PI * 2;
+    g.p.push(s * x, y + Math.cos(a) * r, z + Math.sin(a) * r);
+    g.n.push(-s * n, Math.cos(a) * Math.sqrt(1 - n * n), Math.sin(a) * Math.sqrt(1 - n * n));
+    g.c.push(c.r, c.g, c.b);
+  };
+  // how much the side leans towards the nose, at each ring of points
+  const lean = TURN.map((p, i) => (i < 5 ? 0 : [0.12, 0.3, 0.42, 0.6, 0.9][i - 5]));
+  for (let i = 1; i < TURN.length - 1; i++) {
+    col.set(i === 1 ? COPPER : i === 3 ? '#86784c' : i > 6 ? nose : coat);
+    if (i > 1 && i < 7) col.multiplyScalar(0.8 + 0.4 * worn);
+    for (let j = 0; j < N; j++) for (const [a, b] of s < 0 ? [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]] : [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) put(i + a, j + b, lean[i + a], col);
+  }
+  // the hole in the tip
+  col.set('#2f2d29');
+  for (let j = 0; j < N; j++) for (const [q, r] of s < 0 ? [[0, 0], [1, 1], [0, 1]] : [[0, 0], [0, 1], [1, 1]]) {
+    const a = ((j + q * r) / N) * Math.PI * 2,
+      k = q + r ? 0.024 : 0;
+    g.p.push(s * 0.76, y + Math.cos(a) * k, z + Math.sin(a) * k), g.n.push(-s, 0, 0), g.c.push(col.r, col.g, col.b);
+  }
 }
 // shells: racks of them along both sides, crates above and below. The middle is free from the floor to the roof.
-function cargo(g, B, S, len, d) {
+function cargo(g, load, B, S, len, d) {
   const h = len / 2;
   for (const s of [-1, 1]) {
     for (let z = -h + 1.1; z < h - 1.4; z += 1.24) {
@@ -163,15 +200,7 @@ function cargo(g, B, S, len, d) {
       g.box(s * 1.14, DECK + 0.26, z, 0.5, 0.42, 1.14, c).box(s * 1.14, DECK + 0.26, z - 0.38, 0.52, 0.44, 0.06, STRAP).box(s * 1.14, DECK + 0.26, z + 0.38, 0.52, 0.44, 0.06, STRAP);
       g.box(s * 0.885, DECK + 0.28, z, 0.012, 0.13, 0.42, '#c9c3a4');
       // three rows of shells lying across, noses towards the middle
-      for (let r = 0; r < 3; r++)
-        for (let k = 0; k < 5; k++) {
-          const y = DECK + 0.62 + r * 0.24,
-            q = z - 0.48 + k * 0.24;
-          const m = s > 0 ? [0.034, 0.094] : [0.094, 0.034],
-            t = s > 0 ? [0.012, 0.034] : [0.034, 0.012];
-          g.cyl(s * 1.2, y, q, 0.094, 0.42, '#4e5438', 12, 'x').cyl(s * 0.9, y, q, m[0], 0.18, '#4a5035', 12, 'x', m[1]).cyl(s * 0.79, y, q, t[0], 0.05, '#8a8272', 8, 'x', t[1]);
-          g.cyl(s * 1.03, y, q, 0.0965, 0.014, '#7c3a2a', 12, 'x').cyl(s * 1.3, y, q, 0.0965, 0.02, '#8f6d3c', 12, 'x');
-        }
+      for (let r = 0; r < 3; r++) for (let k = 0; k < 5; k++) shell(load, s, DECK + 0.62 + r * 0.24, z - 0.48 + k * 0.24, d);
       g.box(s * 1.16, DECK + 0.5, z, 0.52, 0.04, 1.2, PLANK[1]);
       g.box(s * 1.12, DECK + 1.36, z, 0.56, 0.05, 1.2, PLANK[2]);
     }
@@ -336,6 +365,71 @@ TYPES.railgun = {
   },
   ty: 0.02,
 };
+const ARM = 16; // triangles in an arm
+// Somebody waves a cloth, out on both sides: an arm and a rag in the wind of the train. In the frame of the wagon, new every step.
+export class Rag {
+  constructor(tr) {
+    const g = (this.g = new T.BufferGeometry()),
+      c = [],
+      col = new T.Color();
+    this.n = 0;
+    this.p = [];
+    this.at(0);
+    const side = this.n / 6; // points on one side
+    for (let i = 0; i < side * 2; i++) {
+      const k = (i % side) / 3; // which triangle
+      col.set(k < ARM / 2 ? '#565c44' : k < ARM ? '#a87a5c' : '#e4decb');
+      c.push(col.r, col.g, col.b);
+    }
+    g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+    g.computeVertexNormals();
+    this.o = new T.Mesh(g, tr.st.loc);
+    this.o.frustumCulled = false;
+    this.o.castShadow = true;
+    tr.slat.o.add(this.o);
+  }
+  // the points at the time t
+  at(t) {
+    const P = this.p;
+    let n = 0;
+    const tri = (...l) => {
+      for (const v of l) (P[n] = v[0]), (P[n + 1] = v[1]), (P[n + 2] = v[2]), (n += 3);
+    };
+    for (const s of [-1, 1]) {
+      const b = Math.sin(t * 5.2 + s),
+        z0 = -4.15,
+        a = [s * 1.4, DECK + SLOT + 0.12, z0],
+        h = [s * 2.2, DECK + SLOT + 0.42 + 0.4 * b, z0 + 0.12 * Math.cos(t * 5.2 + s)],
+        r = 0.05,
+        mid = a.map((v, i) => (v + h[i]) / 2);
+      for (const [A, B] of [[a, mid], [mid, h]]) {
+        const c = [[0, r, 0], [0, 0, r], [0, -r, 0], [0, 0, -r]].map((e) => [A.map((v, i) => v + e[i]), B.map((v, i) => v + e[i] * 0.8)]);
+        for (let i = 0; i < 4; i++) {
+          const [u, v] = c[i],
+            [x, y] = c[(i + 1) % 4];
+          s > 0 ? (tri(u, v, y), tri(u, y, x)) : (tri(u, y, v), tri(u, x, y));
+        }
+      }
+      const q = (i, j) => {
+        const k = i / 5,
+          f = 0.13 * k * Math.sin(t * 13 - k * 5 + j);
+        return [h[0] + f, h[1] + 0.06 - j * 0.29 - 0.18 * k * k - 0.28 * b * k + f * 0.6, h[2] - 0.95 * k];
+      };
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) {
+        const [u, v, x, y] = [q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)];
+        tri(u, v, x), tri(u, x, y), tri(u, x, v), tri(u, y, x);
+      }
+    }
+    this.n = n;
+  }
+  step(t) {
+    this.at(t);
+    const a = this.g.attributes.position;
+    a.array.set(this.p);
+    a.needsUpdate = true;
+  }
+}
 export const PARTS = [
   ['flat', () => flat(11, { bags: 1, seed: 8 })],
   ['engine', () => engine(18.4)],
@@ -378,7 +472,7 @@ export class Train {
     PARTS.forEach(([kind, make], i) => {
       const m = (made[kind] ||= (() => {
         const q = make();
-        return { geo: q.g.build(), B: q.B, len: q.len };
+        return { geo: q.g.build(), B: q.B, len: q.len, load: q.load && q.load.build() };
       })());
       off += i ? GAP / 2 : 0;
       const c = { kind, name: NAMES[i], len: m.len, off: off + m.len / 2, B: [], x: 0, y: 0, z: 0, yaw: 0, tilt: 0, sway: rr(0, 6) };
@@ -386,6 +480,12 @@ export class Train {
       c.o = new T.Mesh(m.geo, st.loc);
       c.o.castShadow = c.o.receiveShadow = true;
       st.g.add(c.o);
+      if (m.load) {
+        // the shells lie in the shadow of the wagon, and nobody sees them from far away
+        this.load = new T.Mesh(m.load, st.loc);
+        this.load.receiveShadow = true;
+        c.o.add(this.load);
+      }
       for (const b of m.B) {
         const q = { x: 0, z: 0, y0: 0, y1: 0, hx: b.w / 2, hz: b.d / 2, c: 1, s: 0, b, car: c, at: null };
         c.B.push(q);
@@ -396,6 +496,7 @@ export class Train {
     });
     this.len = off;
     for (const [c, n] of [[this.front, 'front'], [this.rear, 'rear']]) this.guns.push(new Gun(this, c, n, (o.dead || []).includes(n)));
+    this.rag = new Rag(this);
     this.place();
     // walls that move: what counts is how fast you meet them
     const hit = W.collide;
@@ -488,9 +589,12 @@ export class Train {
     this.v += clamp(this.want() - this.v, -0.7 * dt, 0.5 * dt);
     this.s += this.v * dt;
     this.place();
+    this.rag.step(this.t);
     for (const g of this.guns) g.after(dt);
   }
   place() {
+    const eye = this.S.G.cam.position;
+    this.load.visible = Math.hypot(this.open.x - eye.x, this.open.z - eye.z) < 75;
     for (const c of this.cars) {
       const s = this.s - c.off,
         b = bogie(c.len),
