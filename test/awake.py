@@ -1,5 +1,6 @@
-# Does the screen stay on? python3 awake.py: with a stand-in for the wake lock and a clock that jumps, then once with the real one over http://localhost.
-# The page runs in real time here (no #test). Exit code 1 if anything fails.
+# Does the screen stay on? python3 awake.py [clock without real]: with a stand-in for the wake lock and a clock that jumps, in a browser without
+# one, and once with the real one over http://localhost. The page runs its own loop here (no #test). Exit code 1 if anything fails.
+import simlib;simlib.parts(logic='clock without',pictures='real')
 from lib import *
 import threading,functools,http.server
 exec(open(ROOT+'/test/radio.py').read().split('ok=lambda')[0].split('from lib import *')[1]) # MOCK, the simulated radio
@@ -18,7 +19,7 @@ def ok(n,c,x=''):
     global bad;bad+=not c;print(('OK   ' if c else 'FAIL ')+n,x,flush=True)
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self,*a): pass
-with sync_playwright() as p:
+def clock(p):
     b,g=page(p,480,300,test=False,init=MOCK+FAKE);errs=[];g.on('pageerror',lambda e:errs.append(str(e)))
     J=g.evaluate
     def wait(ms=1500): g.wait_for_timeout(ms)
@@ -57,13 +58,11 @@ with sync_playwright() as p:
     ok('overlapping requests: one lock',held(1) and J('W.most')==1,J('W.most'))
     J("drop();0");wait(2500);J("P.axes[0]*=-1;0");g.wait_for_timeout(700);J("skip+=6*60000;0");wait(3000);ok('no longer wanted when the answer comes: let go',J('W.open')==0)
     ok('no errors',not errs,errs);b.close()
-
-    # a browser without it
+def without(p):
     errs=[];b,g=page(p,480,300,test=False,init=MOCK+"Object.defineProperty(navigator,'wakeLock',{value:undefined});addEventListener('unhandledrejection',e=>{window.rej=1});")
     g.on('pageerror',lambda e:errs.append(str(e)));g.evaluate("G.snd.start=()=>{};G.start('free','five');0");g.wait_for_timeout(2000)
     ok('without the API: plays, no errors',g.evaluate("G.state==='fly'&&!window.rej") and not errs,errs);b.close()
-
-    # the real one
+def real(p):
     s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=os.path.dirname(FILE)));threading.Thread(target=s.serve_forever,daemon=True).start()
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);g=b.new_page(viewport={'width':480,'height':300});g.set_default_timeout(240000)
     g.add_init_script(MOCK+CLOCK+"window.L=[];window.E=[];if(navigator.wakeLock){const f=navigator.wakeLock.request.bind(navigator.wakeLock);navigator.wakeLock.request=async(t)=>{try{const l=await f(t);L.push(l);return l}catch(e){E.push(e.name+': '+e.message);throw e}}}")
@@ -74,4 +73,6 @@ with sync_playwright() as p:
     g.evaluate("G.pause();skip+=5.1*60000;0");g.wait_for_timeout(2000);r=st();ok('real: let go after 5 minutes in pause',r['locks']>0 and r['open']==0,r)
     g.evaluate("P.on=true;P.axes[0]=.6;0");g.wait_for_timeout(3000);r=st();ok('real: back when the stick moves',r['open']==1,r)
     b.close();s.shutdown()
+with sync_playwright() as p:
+    for a in sys.argv[1:]:globals()[a](p)
 print('failed:',bad);sys.exit(1 if bad else 0)

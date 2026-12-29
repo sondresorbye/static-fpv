@@ -1,7 +1,7 @@
-// The observer's clips for Last Light, Under the Canopy, The Bridge and The Front Line. One entry for each part: what an entry can hold is
+// The observer's clips for Last Light, Under the Canopy, Blind Them, The Bridge and The Front Line. One entry for each part: what an entry can hold is
 // in clip.js. Block 9 has its own file (block9plan.js), because there one sees through the house.
 // They show the place, not the answer: neither where the second rider sits, the hunter, the way in from the north at Colver, nor what
-// happens to the wreck on the bridge.
+// happens to the wreck on the bridge, nor how large the last plane over the farm is.
 import * as T from 'three';
 import { pin } from './clip.js';
 const line = (at, to, ...p) => Object.assign(p, { at, to }),
@@ -322,4 +322,91 @@ export const LINE = {
       ...(u ? { spots: [{ u, r: 4, up: 1.5, t: 0.3, col: 'goal' }] } : { area: { at: p(), r, t: 0.3 } }),
     };
   },
+};
+
+// ---- Blind Them ----
+// An aircraft as something a clip can follow
+const craft = (a) => ({
+  get x() {
+    return a.p[0];
+  },
+  get y() {
+    return a.p[1];
+  },
+  get z() {
+    return a.p[2];
+  },
+  get yaw() {
+    return a.yaw;
+  },
+});
+// In the corner, from beside and behind it, because a plane that stands still in the air is no plane
+const beside = (a, o) => ({
+  h: pin(craft(a)),
+  live: 1,
+  corner: 1,
+  len: 3.8,
+  look: 'day',
+  keys: [
+    [0, [o.r, o.r * 0.3, -o.r * 0.75], [0, 0, 0], o.fov],
+    [3.8, [o.r * 0.9, o.r * 0.24, -o.r * 0.4], [0, 0, 0], o.fov],
+  ],
+  spots: [{ u: craft(a), up: 0, r: o.m, t: 0.3, col: 'goal' }, ...(o.also || [])],
+});
+export const SKY = (farm) => {
+  const at = (S, x, z, h) => up(S.G, farm[0] + x, farm[1] + z, h),
+    // our people, from the yard
+    ours = (S, t) => S.crew.map((m, i) => ({ u: m, r: 1.3, up: 0.9, t: t + i * 0.4, col: 'own', text: ['Odell', 'Bram'][i], to: [i ? 44 : -44, -34] }));
+  return {
+    // who it is about, and then what looks at them. It hangs still, so it can stand still
+    eye: (S) => {
+      const p = S.hunt.a.p,
+        a = at(S, 9, 15, 6),
+        l = Math.hypot(p[0] - a[0], p[1] - a[1], p[2] - a[2]),
+        far = a.map((v, i) => v + ((p[i] - v) * 40) / l);
+      return {
+        len: 6.6,
+        title: 'The farm',
+        ease: 1,
+        look: 'day',
+        keys: [
+          [0, at(S, 10, 16, 6.5), at(S, 1, 0, 1), 0.42],
+          [3, at(S, 9.4, 15.4, 6.2), at(S, 1, 0, 1), 0.38],
+          [4.4, a, far, Math.max(0.05, 9 / l)],
+          [6.6, a, far, Math.max(0.04, 7 / l)],
+        ],
+        spots: [...ours(S, 0.7), { u: craft(S.hunt.a), up: 0, r: 1.6, t: 4.2, col: 'goal', ink: 'foe', text: 'Their eyes', to: [46, -34] }],
+      };
+    },
+    wing: (S) => S.hunt.a.alive && beside(S.hunt.a, { r: 15, fov: 0.42, m: 2.6 }),
+    // both of them, and that the small one goes round the other. Not what it does when it hears you
+    escort: (S) => {
+      const h = S.hunt.air.h;
+      if (!S.hunt.a.alive || !h) return false;
+      // from the other side of the plane, so that both are in it all the time
+      const see = () => {
+        const p = S.hunt.a.p,
+          d = p.map((v, i) => v - h.p[i]),
+          l = Math.hypot(...d) || 1;
+        return [p.map((v, i) => v + (d[i] / l) * 13 + [2, 3.5, 2][i]), p.map((v, i) => v - (d[i] / l) * 6)];
+      };
+      return {
+        ...beside(S.hunt.a, { r: 13, fov: 0.4, m: 2.4, also: [{ u: craft(h), up: 0, r: 1.4, t: 0.9, col: 'foe' }] }),
+        h: undefined,
+        keys: () => [[0, ...see(), 0.4], [3.8, ...see(), 0.4]],
+      };
+    },
+    // only what is left to lose. What comes is seen when it comes
+    big: (S) => ({
+      len: 3.8,
+      title: 'The farm',
+      hide: [{ o: S.hunt.a.g }],
+      look: 'day',
+      keys: [
+        [0, at(S, -26, 40, 22), at(S, 0, -4, 1), 0.5],
+        [3.8, at(S, -16, 28, 14), at(S, 0, -2, 1), 0.42],
+      ],
+      spots: ours(S, 0.6),
+    }),
+  };
 };

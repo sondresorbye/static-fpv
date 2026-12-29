@@ -961,8 +961,8 @@ export class Veg {
     this.near = this.models.map((m, v) => {
       const low = isLow(v);
       return [m.hi, m.lo].map((g, l) => {
-        const o = new T.InstancedMesh(g, (low ? small : big)[l], 64);
-        o.instanceColor = new T.InstancedBufferAttribute(new Float32Array(64 * 3), 3);
+        const o = new T.InstancedMesh(g, (low ? small : big)[l], 384); // room for a thick wood: to make it larger in the air costs a jolt
+        o.instanceColor = new T.InstancedBufferAttribute(new Float32Array(384 * 3), 3);
         o.instanceMatrix.setUsage(T.DynamicDrawUsage);
         o.instanceColor.setUsage(T.DynamicDrawUsage);
         o.frustumCulled = false;
@@ -975,6 +975,7 @@ export class Veg {
       });
     });
     this.list = this.models.map(() => [[], []]);
+    this.ord = [];
     this.fr = new T.Frustum();
     this.pm = new T.Matrix4();
     this.sp = new T.Sphere();
@@ -1304,7 +1305,7 @@ vec3 board(vec3 V,out vec3 q){ float az=(atan(V.z,V.x)+iP.w)/6.2831853*8.; az=mo
         o.count = n;
         if (!n) return;
         if (n > o.instanceMatrix.count) {
-          const cap = Math.ceil(n * 1.5);
+          const cap = n * 2;
           o.dispose();
           o.instanceMatrix = new T.InstancedBufferAttribute(new Float32Array(cap * 16), 16).setUsage(T.DynamicDrawUsage);
           o.instanceColor = new T.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(T.DynamicDrawUsage);
@@ -1312,7 +1313,10 @@ vec3 board(vec3 V,out vec3 q){ float az=(atan(V.z,V.x)+iP.w)/6.2831853*8.; az=mo
         const M = o.instanceMatrix.array,
           K = o.instanceColor.array;
         // nearest first, so that what is behind is thrown away early
-        const ord = Array.from({ length: n }, (_, i) => i).sort((x, y) => a[x * 2 + 1] - a[y * 2 + 1]);
+        const ord = this.ord;
+        ord.length = n;
+        for (let i = 0; i < n; i++) ord[i] = i;
+        ord.sort((x, y) => a[x * 2 + 1] - a[y * 2 + 1]);
         for (let i = 0; i < n; i++) {
           const k = a[ord[i] * 2];
           for (let e = 0; e < 16; e++) M[i * 16 + e] = this.mats[k * 16 + e];

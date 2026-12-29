@@ -48,7 +48,7 @@ export const HUE = {
   text: C.osd,
 };
 const EDGE = 'rgba(10,9,14,.85)',
-  OTHER = /^(Escape|Key[CFLMPTV]|Digit|Numpad\d|Page|Shift|Control|Alt|Meta|Tab|CapsLock|F\d)/, // these do something else, as in strike.js
+  OTHER = /^(Escape|Key[CFILMPTV]|Digit|Numpad\d|Page|Shift|Control|Alt|Meta|Tab|CapsLock|F\d)/, // these do something else, as in strike.js
   LEAD = 0.9,
   LOW = 0.76, // of the height of the picture: no words further down
   MIN = 0.4; // nothing skips it before this, or the button that started the mission would
@@ -572,7 +572,7 @@ export class Clip {
 // Something is after him just now: a missile or a hunter. No second picture then
 export const hunted = (G) => {
   const A = G.threats.air;
-  return !!(A.m || A.lock || A.h);
+  return !!(A.m || A.lock || (A.h && !A.h.guards)); // guards: it stays with a plane and has not seen him
 };
 // The same for a mission that is not a story: The Front Line. Only what a clip needs of one
 export class Reel {

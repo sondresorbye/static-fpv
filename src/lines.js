@@ -114,13 +114,10 @@ add('bram', 'Last Light. The jeep behind him is shooting his pickup to pieces. H
 add('tully', 'Daybreak. It went wrong, and the pilot is back at the checkpoint.', [
   ['db.again.joss', "Once more. He's still out there. Please.", 'whispers. He has never said please on the radio', { ctx: 'The scouts found Joss, the youngest in his squad.' }],
   ['db.again.pit', "Once more. They're still in that hole.", 'tight, keeps it short', { ctx: 'The machine gun got the two in the crater.' }],
-  ['db.bags2', "That went into the sandbags. You have to get in behind it.", 'loud, over the machine gun', { ctx: 'The pilot hit the front of the machine-gun nest. It does nothing there.' }],
-  ['db.cage', "They've welded a scrapyard on it. The back's still bare.", 'quick, almost admires it', { ctx: 'The last tank has a cage over the roof and the front.' }],
+  ['db.cage', "They've welded a scrapyard on it. And it turns it at you.", 'quick, almost admires it', { ctx: 'The last tank has a wall of scrap on the turret, and keeps it between itself and the drone.' }],
   ['db.again.ours', 'Once more. And not so close to us.', 'level, he does not blame the pilot', { ctx: 'The pilot hit his own side.' }],
 ]);
 add('odell', 'Daybreak. The line of tanks. The battery has one salvo.', [
-  ['db.again.line', "Again. One salvo. Pick the place, and take the rest yourself.", 'low, even', { ctx: 'A tank reached the trench.' }],
-  ['db.rest4', "That's all they had. The rest are yours, Magpie.", 'level, quick', { ctx: 'The salvo has landed and stopped some of the tanks. The others still come.' }],
 ]);
 add('bram', 'Last Light. He drives for the barn. Machine guns on both sides of the field open up.', [
   ['ll.covered', "They've got the whole field covered. Barn's the only way in.", 'quick and clear, he is about to do it himself', { ctx: 'The pilot has to fly through the barn too.' }],
@@ -205,6 +202,13 @@ add('odell', 'Daybreak. She sees only gray from the search drone.', [
   ['db.waiting', "There are more behind them with engines running. They're waiting for something.", 'thinking aloud'],
   ['db.tracks.o', "Tracks. Further east. That one's heavier.", 'concentrated'],
   ['db.tracers', 'Follow the tracers back. And not from the front.', 'a teacher\'s calm'],
+  ['db.tracersin', 'Follow the tracers back, Magpie. Wait for the belt, then go.', "a teacher's calm, a little faster than she wants"],
+  ['db.holes', 'It shoots through the holes. So those are open.', 'dry, works it out', { ctx: 'The gun stands behind three walls. Everything around them is covered.' }],
+  ['db.rearonly', "It keeps the cage towards you. You won't outrun it.", 'quick, already sure'],
+  ['db.itsmoke', "Smoke. It can't see you. Change sides and go in.", 'quick, a teacher even now'],
+  ['db.lure', "They can't see you, but they can hear you. Lead them off him.", 'quiet, quick, works it out as she says it'],
+  ['db.bang', "They're running for the bang. Flare's up. He can't move.", 'level, warning'],
+  ['db.light', "It's getting light. He has to move.", 'tight'],
   ['db.dugin', "It's dug in. You have to come at it from behind.", 'patient, says it once'],
   ['db.listen', 'Listen.', 'almost a whisper'],
   ['db.dontknow', "I don't know.", 'honest, and she does not like it', { ctx: 'Hollis asks what the sun will show when the fog lifts.' }],
@@ -240,6 +244,47 @@ add('hollis', 'Daybreak.', [
   ['db.odell', 'Odell?', 'one word, quiet', { ctx: 'After the battle. She wants to know if it is over.' }],
   ['db.rest', 'Rest while you can.', 'kind, and she knows more than she says'],
 ]);
+// the lights in the fog. .j is Joss, .o is Odell when he is gone
+for (const [w, by, how] of [['j', 'joss', 'whispers, back in the trench, listening with his eyes shut'], ['o', 'odell', 'concentrated. She does the job Joss should have done']])
+  add(by, 'Daybreak. Headlights in thick fog. Only some of them have an engine under them.', [
+    ['db.five.' + w, 'Five pairs of lights. I can only hear two engines.', how + '. Slowly, after counting twice'],
+    ['db.behindit.' + w, "But there's an engine there. Right there. Behind it.", how + '. Does not trust it at first', { ctx: 'The truck with the lights on is empty.' }],
+    ['db.oneleft.' + w, 'One engine left.', how],
+    ['db.noengine.' + w, 'No engines.', how + '. Lets the breath go'],
+    ['db.nearright.' + w, 'One of them is close. On the right.', how + ', faster'],
+    ['db.nearmid.' + w, 'One of them is close. Straight ahead.', how + ', faster'],
+    ['db.nearleft.' + w, 'One of them is close. On the left.', how + ', faster'],
+  ]);
+add('odell', 'Daybreak. She sees what the drone sees. Lights in the fog, and most of them are bait.', [
+  ['db.three', 'Then three of them are nothing. Go in and look, Magpie.', 'works it out while she talks'],
+  ['db.flare1', 'Flare. Get down behind something, Magpie.', 'fast, sharp. In two seconds they can all see the drone'],
+  ['db.flare2', 'Flare. Down.', 'fast'],
+  ['db.poles', 'Two lamps on a stick. Leave it.', 'dry'],
+  ['db.poles2', 'Another stick.', 'dry, already looking at the next one'],
+  ['db.lanterns', 'That car burned last week. Somebody hung lanterns in it.', 'a little impressed, against her will'],
+  ['db.men', "Men in the back. That's a real one.", 'quick, sharp'],
+  ['db.nobody', "Nobody in the back. Nobody at the wheel.", 'slower on the second half. Something is wrong with it'],
+  ['db.pushing', "There. Behind it, no lights. It's pushing the truck.", 'fast. Now she sees it'],
+  ['db.stillruns', 'That one was empty. The engine is still running.', 'level, no blame'],
+  ['db.wrong', 'That was a lamp on a stick.', 'level. She lets him think about it'],
+  ['db.wrong2', 'And that was another one.', 'very dry'],
+  ['db.again.lights', 'Again. Look at them before you hit them.', 'low, even', { ctx: 'The wrong lights were hit, and the real one got through.' }],
+]);
+add('odell', 'Daybreak. The fog has lifted. She measures the enemy line from the picture of a drone that flies along it, very low, under fire.', [
+  ['db.along', "It's too long for one point. Fly along it, Magpie. Low, close, end to end. I'll count.", 'a surveyor at work. The last three words are a promise'],
+  ['db.along2', 'Same line. End to end. Go.', 'short'],
+  ['db.gunfront', 'Gunner. Pass behind that one.', 'clipped, breaks into her own counting', { ctx: 'A gunner stands on the next truck and covers everything in front of it.' }],
+  ['db.gunback', 'Gunner on the back. Pass in front.', 'clipped, breaks into her own counting'],
+  ['db.high', 'Too high.', 'clipped, in the middle of counting'],
+  ['db.wide', 'Too wide.', 'clipped, in the middle of counting'],
+  ['db.slow', 'Too slow.', 'clipped, in the middle of counting'],
+  ['db.enough', "That's enough to fire on. Come home over the trench, or go again.", 'quick. It is his choice'],
+  ['db.notenough', "That's not enough. Turn around.", 'quick, no blame'],
+  ['db.lostrun', 'I lost the picture. From the start.', 'swallows it, goes on'],
+  ['db.again.run', "Again. I need them all in one run.", 'low, even', { ctx: 'The battery had to move before she had measured enough of the line.' }],
+]);
+add('odell', 'Daybreak. She counts vehicles out loud while the drone passes them at eighty kilometers an hour, half a second for each. Same rhythm every time.', NUM.slice(1, 15).map((w, i) => ['db.m.n' + (i + 1), cap(w) + '.', i < 6 ? 'one word, flat, working' : 'one word, a little tighter than the one before']));
+add('hollis', 'Daybreak. The fog is gone and the whole enemy line stands there.', [['db.battery1', 'I have one battery and one salvo. In a minute it has to move.', 'exact. It cost her something to get it']]);
 add('linden', 'Daybreak. A marksman in the fog.', [
   ['db.less', 'One less.', 'low, unmoved'],
   ['db.noshot', "I can't see anything to shoot at.", 'low, irritated'],
@@ -472,6 +517,62 @@ add('tully', 'The Bridge. The squad is in the trench a long way off.', [
   ['br.heard', 'We heard that from here. Was that you?', 'awe, tries to hide it'],
 ]);
 add('odell', 'The Bridge. Too many got over, and it starts again from the checkpoint.', [['br.toomany', "That's too many. There's nobody left to stop.", 'flat, empty']]);
+
+// ==== 5. BLIND THEM ====
+add('odell', 'Blind Them. Day, high sun. She stands in the farmyard and looks up. Enemy aircraft are looking for her.', [
+  ['bt.farm', "That's us down there. Two people and a pickup. Keep it that way.", 'dry, warm underneath. She is one of the two', { ctx: 'The drone flies over the farm where Odell and Bram stand.' }],
+  ['bt.look', "Look up. North, over the trees. A dot that doesn't move.", 'low, calm. She has been watching it for a while'],
+  ['bt.blind', "It sees what's in front of it. Not what's under it. Not what's in the sun.", 'practical, unhurried. This is how it is done'],
+  ['bt.runs.1', "It's seen you. It's running.", 'quick, level'],
+  ['bt.runs.2', "It's seen you again.", 'quick, dry'],
+  ['bt.near.1', 'You touched the air around it.', 'dry, a held breath behind it'],
+  ['bt.near.2', 'Close. Go again.', 'quick, level'],
+  ['bt.lost.1', "It's still up there. Next one's yours.", 'level'],
+  ['bt.lost.2', 'Again. Higher this time.', 'level'],
+  ['bt.eye.down', "It's coming down. All of it.", 'quiet, satisfied'],
+  ['bt.wing.see', 'Wings. From the west. Small, and fast.', 'short, reads it off'],
+  ['bt.turns.1', "It's turning for home. Cut the corner.", 'quick, an order'],
+  ['bt.turns.2', 'Same turn as last time. Be there first.', 'quick, dry'],
+  ['bt.wing.off', "It's lost a wing. It's done.", 'quiet, satisfied'],
+  ['bt.wing.down', "That's the plane. It's done.", 'quiet, satisfied'],
+  ['bt.esc.see', "Another one. This one brought a friend.", 'dry, tired of them'],
+  ['bt.esc.on.1', "The hunter's coming for you.", 'quick, level'],
+  ['bt.esc.on.2', "It's on you again.", 'quick, dry'],
+  ['bt.esc.shut.1', "It's in your way. Turn off, and it'll follow you.", 'quick, she has just worked it out', { ctx: 'The hunter drone has put itself between the drone and the plane.' }],
+  ['bt.esc.shut.2', "It's in your way again.", 'quick, dry'],
+  ['bt.esc.back', "It's going back to its plane. Go now.", 'quick, an order', { ctx: 'The hunter drone has turned round. The plane has no guard for a few seconds.' }],
+  ['bt.esc.gone', "Its guard is in pieces. The plane's alone.", 'level, pleased'],
+  ['bt.esc.new', "They've sent up another hunter.", 'flat, expected it'],
+  ['bt.esc.down', "That's two. They'll send something bigger.", 'level, already looking north'],
+  ['bt.big.see', "There. High. That's not a toy.", 'low, watching it'],
+  ['bt.big.engine', "Engine's dead. It's gliding. Finish it.", 'quick, level'],
+  ['bt.big.wing', "It felt that, but it's still flying. You want the engine.", 'level'],
+  ['bt.big.slid', 'It slid off. Come up from below.', 'quick, level', { ctx: 'The drone hit the engine from right behind, and the charge glanced off.' }],
+  ['bt.big.rush', 'It heard you coming. Slower.', 'quick, level', { ctx: 'The big plane throws itself to the side because the drone came too fast.' }],
+  ['bt.big.wash', "You're in its wind. Come from below.", 'quick', { ctx: 'The air from the propeller throws the drone about.' }],
+  ['bt.big.down', "That's it. That was the last of their eyes.", 'quiet, lets go of a breath'],
+  ['bt.sh.1', "That was for us. They're walking them in.", 'level, does not raise her voice', { ctx: 'The first shell lands two hundred meters from the farm.' }],
+  ['bt.sh.2', 'A hundred meters.', 'flat, counts'],
+  ['bt.sh.3', 'Fifty. Bram, get down.', 'quick, not loud'],
+  ['bt.end.2', "I don't hear anything.", 'tired, honest'],
+  ['bt.end.4', "Wind's turning.", 'looks north, quiet'],
+  ['bt.end.6', "Then that's when they'll move. All of them.", 'low, she has seen it before', { ctx: 'She means the enemy vehicles, which will use the storm as cover. The next mission is The Bridge.' }],
+  ['bt.closer', 'Every lap is closer to us.', 'level, does not like it'],
+  ['bt.again.found', "We've moved everything ten meters. They'll look again.", 'dry, out of breath'],
+  ['bt.again.away', "There's another one up already. Don't let it see you coming.", 'level'],
+]);
+add('bram', 'Blind Them. He sits by a screen in the farmyard, with batteries on the charger.', [
+  ['bt.picture', "That's their picture, bottom left. They don't even scramble it.", 'dry, a little offended by the poor work', { ctx: "The enemy camera's video is shown in the corner of the screen." }],
+  ['bt.camera', 'I tilted your camera up. Lean on it, or all you see is sky.', 'dry, practical', { ctx: 'The drone has to lean far forward to go fast.' }],
+  ['bt.esc.how', "The small one goes round it. It can't be on both sides at once.", 'a mechanic explaining a machine'],
+  ['bt.big.how', "The engine's in the back. Take that first. Come up from below, and slowly.", 'practical, quicker than usual'],
+  ['bt.end.1', 'Listen.', 'whispers almost'],
+  ['bt.end.3', "No. That's what I mean.", 'warm, dry', { ctx: 'No more shells are falling. It is quiet for the first time that day.' }],
+  ['bt.end.5', "That's not wind. That's weather. Nothing flies in that.", 'dry, a little worried'],
+  ['bt.road', "That's the road up to us.", 'low'],
+  ['bt.roof', "That's our roof. I can see our roof.", 'low, quicker than he usually talks'],
+  ['bt.hears', 'It hears your video. When you get close, it turns.', 'matter of fact, a mechanic explaining a machine'],
+]);
 
 // ==== THE TRAIN (story/train.js) ====
 add('odell', 'The Train. Dusk. An armoured train at 60 km/h, seen from her own drone high up. She reads it off, and then she sees something she did not want to see.', [

@@ -97,6 +97,7 @@ export class World {
     this.feat = new Hash();
     this.solids = new Hash();
     this.trunks = new Hash();
+    this.shadeMem = []; // the last long shadows, see bake()
     this.time = 0;
     this.uni = { uTime: { value: 0 }, uWind: { value: new T.Vector2(1, 0) }, uCam: { value: new T.Vector3() } };
     this.trenches = [];
@@ -516,8 +517,12 @@ export class World {
       k = N / S,
       X = (v) => Math.round((v + HALF) * k);
     for (let j = X(z - r); j <= X(z + r); j++)
-      for (let i = X(x - r); i <= X(x + r); i++) if (Math.hypot((i + 0.5) / k - HALF - x, (j + 0.5) / k - HALF - z) < r) this.lush[(j * N + i) * 4] = 0;
-    this.ltex.needsUpdate = true;
+      for (let i = X(x - r); i <= X(x + r); i++) {
+        const o = (j * N + i) * 4;
+        if (!this.lush[o] || Math.hypot((i + 0.5) / k - HALF - x, (j + 0.5) / k - HALF - z) >= r) continue;
+        this.lush[o] = 0;
+        this.ltex.needsUpdate = true; // only when something was growing there: the picture is large
+      }
   }
   groundMat() {
     const m = new T.MeshLambertMaterial({ map: this.gtex });
@@ -528,11 +533,17 @@ export class World {
     return m;
   }
   // Runs before a picture is drawn, does something only after the weather changed: draws the sky, and the long shadows
-  // that are too far away for the shadow map.
+  // that are too far away for the shadow map. A return to a checkpoint sets the same weather over the same things: then both are
+  // already there, and nothing is drawn. It is half a second of standstill otherwise.
   bake(r) {
     if (!this.dirty) return;
     this.dirty = false;
     this.skyB.render(r);
+    const key = this.shades();
+    if (key === this.shadeKey) return;
+    this.shadeKey = key;
+    const old = this.shadeMem.find((m) => m.key === key);
+    if (old) return this.shade(old.a);
     const N = 2048,
       k = N / S,
       c = document.createElement('canvas');
@@ -585,9 +596,32 @@ export class World {
         quad(P.map((p) => at(p, t)));
         for (let i = 0; i < 4; i++) quad([at(P[i], b), at(P[(i + 1) % 4], b), at(P[(i + 1) % 4], t), at(P[i], t)]);
       }
-    const d = g.getImageData(0, 0, N, N).data;
-    for (let i = 3; i < d.length; i += 4) this.lush[i] = d[i];
+    const d = g.getImageData(0, 0, N, N).data,
+      A = this.shadeMem.length < 3 ? new Uint8Array(N * N) : this.shadeMem.pop().a;
+    for (let i = 0; i < A.length; i++) A[i] = d[i * 4 + 3];
+    this.shadeMem.unshift({ key, a: A });
+    this.shade(A);
+  }
+  shade(A) {
+    const L = this.lush;
+    for (let i = 0; i < A.length; i++) L[i * 4 + 3] = A[i];
     this.ltex.needsUpdate = true;
+  }
+  // what the long shadows depend on: where the sun is, and everything that stands
+  shades() {
+    const D = this.sunDir;
+    let n = 0,
+      a = 0;
+    const seen = new Set();
+    for (const list of this.solids.m.values())
+      for (const o of list) {
+        if (seen.has(o)) continue;
+        seen.add(o);
+        n++;
+        // the order in the lists does not matter for the picture, so it does not here
+        a = (a + Math.sin(o.x * 12.9898 + o.z * 78.233 + o.y1 * 37.719 + o.y0 * 9.151 + o.hx * 53.17 + o.hz * 17.31 + o.c * 5.77 + o.s * 3.13) * 1e9) | 0;
+      }
+    return [D.x, D.y, D.z, n, a].join();
   }
   terrain() {
     const C = 32,

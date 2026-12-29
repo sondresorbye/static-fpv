@@ -1,23 +1,28 @@
 # "Frontlinjen". python3 front.py [alone N] [helped N] [bot N] [edge] [time] [line]
 # alone: the battle without a player. helped: a stand-in takes the target of a request now and then. bot: the scripted pilot
 # flies for real. edge: what happens when we already hold the last step. time: ms per step with 90 men. line: the time line of one battle.
+import simlib,sys
+if __name__=='__main__' and 'time' not in sys.argv: simlib.nodraw() # time is measured in Chrome
 from lib import *
 import json
 src=open('play.py').read();exec(src.split('with sync_playwright')[0])
 SIM="""
 G.snd.start=()=>{};G.set.danger=1;
-window.M=()=>G.m;
+window.M=()=>G.m;window.now=window.simClock?simClock.real:()=>performance.now();
 // one battle without flying. skill: chance that the stand-in takes his target, every 'every' seconds
 window.battle=(T,o={})=>{G.start('front');const off={active:false,p:[0,-99,0],v:[0,0,0]},dt=1/30,D=G.front,F=D.F;let next=o.every||1e9,tm=0,n=0,most=0,mx=0;G.q.p=[20,-50,900];G.q.dead=true;
- for(let i=0;i<T/dt;i++){G.t+=dt;const a=performance.now();G.units.update(dt,off);G.m.tick(G,dt);const b=performance.now()-a;tm+=b;n++;mx=Math.max(mx,b);most=Math.max(most,F.men());
+ for(let i=0;i<T/dt;i++){G.t+=dt;const a=now();G.units.update(dt,off);G.m.tick(G,dt);const b=now()-a;tm+=b;n++;mx=Math.max(mx,b);most=Math.max(most,F.men());
   if(F.t>next){next+=o.every*(.7+Math.random()*.6);if(Math.random()<o.skill){const r=D.req.filter(r=>r.told).sort((a,b)=>a.t0-b.t0)[0];if(r){const m=r.marks()[0];if(m){if(m.u)m.u.damage(999,[0,0,0]);else{let k=0;const c=F.squads.filter(s=>!s.side&&s.alive).sort((a,b)=>Math.hypot(a.cx-m.x,a.cz-m.z)-Math.hypot(b.cx-m.x,b.cz-m.z))[0];if(c)for(const q of c.men)if(q.alive&&k<3){q.alive=false;q.by='drone';k++}}}}}}
   const r=G.m.check(G);if(r){G.result={win:r==='win',why:r};break}}
  return {t:Math.round(F.t),f:F.f.join(),f0:F.f0.join(),m:F.gained(),own:F.fallen.own,foe:F.fallen.foe,pool:F.pool,asked:D.tally.asked,ok:D.tally.ok,no:D.tally.no,quiet:+D.quietMax.toFixed(1),most,ms:+(tm/n).toFixed(2),mx:+mx.toFixed(1),res:G.result?(G.result.win?'holdt':'tapt'):'-',fin:D.final,why:JSON.stringify(F.cause)}};0
 """
-def runs(g,name,n,arg):
+def ready(p):
+    b,g=page(p,1280,800,init=MOCK);g.evaluate(BOT);g.evaluate(SIM);g.evaluate(PILOT)
+    if 'level' in sys.argv:g.evaluate(f"localStorage.setItem('frontlinje.front.level','{opt('level',1)}');0")
+    return b,g
+def runs(p,name,n,arg):
     R=[]
-    for i in range(n):
-        r=json.loads(g.evaluate(f"JSON.stringify(battle(640,{arg}))"));R.append(r);print(name,i+1,json.dumps(r),flush=True)
+    for r in simlib.pool(ready,lambda g,i:json.loads(g.evaluate(f"JSON.stringify(battle(640,{arg}))")),range(n),p=p): R.append(r);print(name,len(R),json.dumps(r),flush=True)
     m=sorted(r['m'] for r in R);print(f"== {name}: meter snitt {sum(m)/len(m):.0f}, median {m[len(m)//2]}, fra {m[0]} til {m[-1]}. tapt {sum(r['res']=='tapt' for r in R)} av {n}, tidligst {min(r['t'] for r in R)} s. oppdrag {sum(r['asked'] for r in R)/n:.1f}, lengste stille {max(r['quiet'] for r in R)} s, falne egne {sum(r['own'] for r in R)/n:.0f} fiender {sum(r['foe'] for r in R)/n:.0f}, ms {max(r['ms'] for r in R)}",flush=True)
 # an armour attack is stopped, and the last counterattack starts, in lanes where we hold step 3: there is no step 4 to send anybody to
 EDGE="""(()=>{const o=[],off={active:false,p:[0,-99,0],v:[0,0,0]},on=(k)=>{G.start('front');const F=G.front.F;G.q.p=[20,-50,900];G.q.dead=true;for(const l of k)F.f[l]=3;G.front.t=F.t=100;return F};
@@ -45,14 +50,13 @@ def opt(k,d):
     return (int(a[a.index(k)+1]) if k in a and a.index(k)+1<len(a) and a[a.index(k)+1].isdigit() else d) if k in a else 0
 if __name__=='__main__':
     with sync_playwright() as p:
-        b,g=page(p,1280,800,init=MOCK);g.evaluate(BOT);g.evaluate(SIM)
-        if 'level' in sys.argv:g.evaluate(f"localStorage.setItem('frontlinje.front.level','{opt('level',1)}');0")
+        b,g=ready(p)
         if opt('line',1):
             r=g.evaluate("JSON.stringify([battle(640,{every:28,skill:.6}),G.front.line,G.front.F.events.map(e=>[Math.round(e.t),e.w,e.text])])");r=json.loads(r);print(r[0]);print('\n'.join(f"{t//60}:{t%60:02d} {s}" for t,s in r[1]));print(r[2])
-        if opt('alone',20):runs(g,'alene',opt('alone',20),'{}')
-        if opt('helped',10):runs(g,'hjelp',opt('helped',10),'{every:28,skill:.65}')
+        if opt('alone',20):runs(p,'alene',opt('alone',20),'{}')
+        if opt('helped',10):runs(p,'hjelp',opt('helped',10),'{every:28,skill:.65}')
         if opt('bot',4):
-            g.evaluate(PILOT);R=[bot(g,i) for i in range(opt('bot',4))];print('== bot: meter',[r['m'] for r in R],'oppdrag',[f"{r['ok']}/{r['ok']+r['no']}" for r in R])
+            R=list(simlib.pool(ready,bot,range(opt('bot',4)),p=p));print('== bot: meter',[r['m'] for r in R],'oppdrag',[f"{r['ok']}/{r['ok']+r['no']}" for r in R])
         if 'edge' in sys.argv:
             for n,k,x in g.evaluate(EDGE):print('OK  ' if k else 'FEIL',n,x,flush=True)
         if 'time' in sys.argv:

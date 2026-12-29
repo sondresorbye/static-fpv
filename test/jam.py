@@ -1,8 +1,10 @@
 # The jammer: how big the bubble is, and whether it gives a choice. Scripted pilots fly the real game (physics, link, sticks), and see no more
 # than the picture gives them: the worse it is the later and the less exactly they steer, and without one they hold the sticks where they were.
 # python3 jam.py [size] [fly 40] [parts 30] [guns 40] [front 8] [free 8] [look] [lost] [request] [brief]     pictures in /tmp/jam
+import simlib,sys
+if not {'look','lost','brief'}&set(sys.argv): simlib.nodraw()
 from lib import *
-import sys,os
+import os
 ns={};exec(open('play.py').read().split('with sync_playwright')[0],ns)
 VEL=open('dodge.py').read().split('// one trial.')[0].split('JS="""')[1]
 O='/tmp/jam/';os.makedirs(O,exist_ok=True)
@@ -62,10 +64,14 @@ def size(g):
      run('behind a hill, 4 m up',best[1],best[2],4,1);run('behind a hill, 10 m up',best[1],best[2],10,1);run('behind a hill, 40 m up',best[1],best[2],40,1);run('behind a hill, 4 m up, Anti-jam',best[1],best[2],4,.55);
      const c={x:flat[1].x+Math.sin(flat[2])*18,z:flat[1].z+Math.cos(flat[2])*18},w=W.solid(null,c.x,W.base(c.x,c.z)-2,c.z,22,12,1,flat[2]);run('open land, a house 18 m from it',flat[1],flat[2],6,1);w.y0=w.y1=-999;
      const v={...flat[1],reach:130};run('on the move in a column',v,flat[2],10,1);Math.random=R;return o.join('\\n')})()"""))
+P=[None]
+# a game of their own for the pilots. The numbers do not depend on how many are used
+def ready(p):
+    b,g=page(p,320,200,init=ns['MOCK']);g.evaluate(ns['BOT']);g.evaluate(JS);return b,g
 def fly(g,n,o='{}',tag=''):
     print('guns' if 'guns' in o else 'nobody shoots',flush=True)
     for k in ['straight','brave','around','low','dive','first']:
-        a=[q for _ in range(n) for q in g.evaluate(f"many({k!r},1,{o})")];x=''
+        a=[q for l in simlib.pool(ready,lambda g,i:g.evaluate(f"many({k!r},1,{o})"),range(n),p=P[0]) for q in l];x=''
         if k=='first':x=f"the jammer itself: {pc([q['one']['ok'] for q in a])} of dives, {av([q['one']['blind'] for q in a]):.1f} s blind. Then the truck, jammer dead {pc([q['ok'] for q in a if q['one']['ok']])}, still on {pc([q['ok'] for q in a if not q['one']['ok']])}. Hits for each drone sent: {sum(q['ok']+q['one']['ok'] for q in a)/2/n*100:.0f} %"
         print(f"{tag}{k:9s} through {pc([q['ok'] for q in a])}   no picture {av([q['blind'] for q in a]):4.1f} s   snow {av([q['snow'] for q in a]):4.1f} s   link lost {pc([q['link'] for q in a])}   shot {pc([q['shot'] for q in a])}   flight {av([q['t'] for q in a]):4.1f} s   {x}",flush=True)
 # In the real missions, on Normal, with everybody shooting. Two ways to the jammer: high and straight at it, and low where the map shows holes in the zone, clear of the guns.
@@ -124,7 +130,7 @@ def brief(g):
 if __name__=='__main__':
     A=sys.argv[1:] or ['size','fly'];num=lambda k,d:int(A[A.index(k)+1]) if k in A and A.index(k)+1<len(A) and A[A.index(k)+1].isdigit() else d
     with sync_playwright() as p:
-        look='look' in A
+        P[0]=p;look='look' in A
         b,g=page(p,960 if look else 320,560 if look else 200,init=ns['MOCK']);g.evaluate(ns['BOT']);g.evaluate(JS)
         if 'size' in A:size(g)
         if 'fly' in A:

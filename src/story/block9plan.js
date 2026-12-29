@@ -74,7 +74,7 @@ export const WAY = {
 };
 
 // see through the house. What is put up in it, like the boards for the windows, is left out
-const glass = (S) => (G) => new Glass(G, S.h, { shell: S.h.meshes, hide: S.stage.g.children.filter((m) => m.isMesh && m.inside), plan, box: [LEN + 0.2, 5 * FH, DEEP + 0.2] }),
+export const glass = (S) => (G) => new Glass(G, S.h, { shell: S.h.meshes, hide: S.stage.g.children.filter((m) => m.isMesh && m.inside), plan, box: [LEN + 0.2, 5 * FH, DEEP + 0.2] }),
   line = (at, to, ...p) => Object.assign(p, { at, to }),
   Y = 3 * FH;
 

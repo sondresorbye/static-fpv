@@ -1,6 +1,7 @@
 # Are the flying lines through the ruins open? Slides a sphere of radius .3 m (the drone is about .13) along every
 # planned route. Then shoots a drone at 40 m/s into thin walls and checks that it never comes out on the other side,
 # and that soldiers inside cannot see through walls.
+import simlib;simlib.nodraw()
 from lib import *
 with sync_playwright() as p:
     b,g=page(p,400,300)

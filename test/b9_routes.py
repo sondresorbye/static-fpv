@@ -1,5 +1,6 @@
 # Block 9: can the ways through it be flown, and can a wall be flown through? python3 b9_routes.py
 # Every route is walked with a ball that is wider than the drone, whole and torn. Then a drone at 40 m/s into walls and floors from all sides.
+import simlib;simlib.nodraw()
 exec(open('b9.py').read())
 with sync_playwright() as p:
     b,g=boot(p,400,300)

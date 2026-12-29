@@ -18,6 +18,7 @@ import { TUR } from './story/tur.js';
 import { DAGGRY } from './story/daggry.js';
 import { BLOCK9 } from './story/block9.js';
 import { CANOPY } from './story/canopy.js';
+import { BLIND } from './story/blind.js';
 import { Failed, tail, chime } from './story/fail.js';
 import { Cue } from './story/xray.js';
 import { Clip, hunted } from './story/clip.js';
@@ -70,6 +71,7 @@ export class Story {
     this.hush = false;
     this.G.obj = [];
     this.tilt = this.def.tilt;
+    this.turn = 0;
   }
   note(what) {
     this.log.push([this.t, this.beat ? this.beat.id : '', what]);
@@ -361,6 +363,7 @@ export class Story {
     G.lost = null;
     G.obsOn = false;
     G.spawn();
+    G.warm(); // what the part has built anew
     G.ops.tv.tune();
     if (a && a.line) this.q.unshift({ ids: [a.line], t: 0 });
   }
@@ -503,7 +506,7 @@ export class Story {
       if (this.side) this.side.update(dt), this.side && hunted(G) && this.side.end();
       if (this.later && !G.lost && !G.q.dead) this.t - this.later.t > 8 ? (this.later = null) : this.show(this.later.o);
     }
-    this.lens = this.tilt === undefined ? undefined : (this.lens ?? this.tilt) + clamp(this.tilt - (this.lens ?? this.tilt), -7 * dt, 7 * dt);
+    this.lens = this.tilt === undefined ? undefined : (this.lens ?? this.tilt) + clamp(this.tilt - (this.lens ?? this.tilt), -(this.turn || 7) * dt, (this.turn || 7) * dt); // turn: degrees in a second
     this.sky.update(dt);
     this.stage.update(dt);
     if (this.def.tick && !hold && !this.over) this.def.tick(this, dt);
@@ -525,6 +528,8 @@ export const story = (def) => ({
   own: true,
   range: def.range || 120,
   hit: def.hit,
+  up: def.up, // the camera is tilted at least this much, see tilt() in main.js
+  plan: def.plan, // who waits with a missile, see PLAN in threats.js
   glide: 3,
   grain: def.grain,
   trees: def.trees, // factors on where trees change model, see borders() in veg.js
@@ -539,18 +544,21 @@ export const story = (def) => ({
   calm: { x: def.base.x, z: def.base.z, r: 9000 }, // the war in the background is directed too
   uav: {},
   sortie: def.sortie, // the mission may choose the drone
+  fleet: def.fleet, // and says which there are
   stake: (G) => (G.story && def.stake ? def.stake(G.story) : null),
   setup(G) {
     const S = (G.story = new Story(G, def)),
       f = G.camp.take(def.id);
-    S.m = f ? JSON.parse(JSON.stringify(f.m)) : def.start ? def.start(S) : {};
-    const id = f ? f.beat : def.beats[0].id;
+    // a save from an older version may lack something the mission has begun to remember since
+    S.m = { ...(def.start ? def.start(S) : {}), ...(f ? JSON.parse(JSON.stringify(f.m || {})) : {}) };
+    const m0 = JSON.parse(JSON.stringify(S.m)),
+      id = f ? f.beat : def.beats[0].id;
     G.left = (f && f.left) || 0;
     S.set(id);
     S.begin(id);
     if (f) S.due = null; // he has seen it
     S.pump(0); // so that the beat has said where the first drone comes from
-    if (f) S.cp = { id, m: JSON.parse(JSON.stringify(f.m)), left: f.left || 0 };
+    if (f) S.cp = { id, m: JSON.parse(JSON.stringify(m0)), left: f.left || 0 };
     if (S.cp) S.cp.sum = null; // nothing is counted yet
   },
   tick(G, dt) {
@@ -565,6 +573,7 @@ export const story = (def) => ({
   close(G) {
     if (!G.story) return;
     if (G.story.failed) G.story.failed.end();
+    if (def.close) def.close(G.story);
     if (G.story.film) G.story.film.end();
     if (G.story.side) G.story.side.end();
     G.story.stage.strike();
@@ -585,7 +594,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), bro: story(BRIDGE), train: story(TRAIN) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN) };
 
 // all of them, in order. id: the mission. soon: not made yet.
 export const LIST = [
@@ -593,6 +602,7 @@ export const LIST = [
   { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.', sky: 'Fog', cap: 'Day 12, before sunrise', intro: 'Day twelve, half an hour before sunrise. Fog lies thick over the line, and the listening post has stopped answering.' },
   { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', sky: 'High sun', cap: 'Day 12, midday', intro: 'Midday, day twelve. Three motorcycles have been behind us since before the fog. They have drawn everything they saw, and they are on their way home through the woods.' },
   { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', sky: 'Low sun', cap: 'Day 13, morning', intro: 'Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor.' },
+  { id: 'blind', name: 'Blind Them', line: 'They see everything we do. Take their eyes.', sky: 'High sun', cap: 'Day 13, early afternoon', intro: 'Early afternoon, day thirteen. Since this morning their guns have hit everything on the road with the first shell. Something up there is telling them where, and it is looking for the farm.' },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 13, evening', intro: 'Dusk, day thirteen. The river stopped their vehicles, so the shells for the morning come by rail. The train has left, and nothing else we have can keep up with it.' },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
@@ -835,7 +845,7 @@ ${old ? '<div class="foot"><button id="c-open">Unlock all</button></div>' : ''}<
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, BRIDGE, TRAIN],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, BLIND, BRIDGE, TRAIN],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

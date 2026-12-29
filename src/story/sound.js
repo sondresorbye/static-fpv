@@ -237,7 +237,7 @@ export class StorySound {
     s.b.frequency.setTargetAtTime(f / 2, t, 0.09);
     s.nf.frequency.setTargetAtTime(200 + f * 5, t, 0.1);
     s.lp.frequency.setTargetAtTime((E.low * (1 + r) * 1.4) / (1 + d / (110 - 60 * m)) + 70, t, 0.1);
-    s.g.gain.setTargetAtTime(((E.v * 0.62) / (1 + d / 42)) * (0.55 + 0.6 * clamp(r + rev, 0, 1)), t, 0.1);
+    s.g.gain.setTargetAtTime((((v.loud || 1) * E.v * 0.62) / (1 + d / 42)) * (0.55 + 0.6 * clamp(r + rev, 0, 1)), t, 0.1);
     s.p.pan.setTargetAtTime(this.pan(v.x, v.y, v.z), t, 0.06);
     if (s.kg) {
       const k = clamp(sp / 6, 0, 1) * E.track * 0.5;

@@ -1,6 +1,9 @@
 import * as T from 'three';
 import { Quad, FRAMES, HOVER, DEFAULT_RATES, rateCurve, throttleCurve, DEG } from './quad.js';
 import { Input, Wizard, presetFor, store, isRadio } from './input.js';
+import { warm } from './warm.js';
+import { Pace } from './pace.js';
+import { perf } from './perf.js';
 import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
 import { Units } from './units.js';
@@ -57,6 +60,7 @@ const DEF = {
   music: 55,
   launch: {}, // start point per mission, near or base
   season: 'summer',
+  perf: 0, // the Performance readout, see perf.js
   thrMid: 25, // percent, about where it hovers. No expo: a straight line, as on a real drone out of the box
   thrExpo: 0,
   rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
@@ -109,7 +113,7 @@ class Game {
     this.R = rng((Math.random() * 1e9) | 0);
     this.t = 0;
     this.msgs = [];
-    this.fpsA = 16;
+    this.pace = new Pace();
     this.obj = [];
     const r = (this.r = new T.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance', stencil: false }));
     r.setPixelRatio(1);
@@ -198,7 +202,12 @@ class Game {
     this.heard = this.units.hear = F.x.hear;
     paintMaterial(this.skin, s.paint);
     for (const id in this.models) this.models[id].visible = false;
-    const old = this.models[this.frame],
+    this.build(this.frame, F);
+  }
+  // the model of a drone with the parts the pilot has chosen, kept until those change
+  build(id, F) {
+    const s = F.s,
+      old = this.models[id],
       key = JSON.stringify(s);
     if (old && old.key === key) return;
     if (old) {
@@ -207,12 +216,12 @@ class Game {
       this.cam.remove(old.nose);
       old.nose.geometry.dispose();
     }
-    const m = (this.models[this.frame] = droneModel(this.frame, F.f, s, this.skin, { tilt: set['tilt' + cfg(this.frame)] }));
+    const m = (this.models[id] = droneModel(id, F.f, s, this.skin, { tilt: set['tilt' + cfg(id)] }));
     m.key = key;
     m.visible = false;
-    m.nose = noseMesh(this.frame, s.load, this.skin);
+    m.nose = noseMesh(id, s.load, this.skin);
     m.nose.visible = false;
-    if (this.frame === 'bomber') this.bomb.mount(m);
+    if (id === 'bomber') this.bomb.mount(m);
     this.scene.add(m);
     this.cam.add(m.nose);
   }
@@ -271,9 +280,19 @@ class Game {
     if (!m.story) this.log(m.pick ? 'Ready for takeoff.' : 'Follow the arrow to the target.', true);
     this.spawn();
     this.uav.start();
+    this.warm();
     ui.show(null);
     this.state = 'fly';
+    this.last = performance.now(); // what all this took is not time in the air
     $('#hud').hidden = false;
+  }
+  // draws everything once, before the drone is in the air
+  warm() {
+    // the other drones of the mission, or they are built in the air when one of them is next
+    const F = this.career.fit;
+    for (const id of this.m.fleet || []) if (id !== this.frame) this.build(id, this.career.ready(id));
+    this.career.fit = F;
+    warm(this);
   }
   // the last mission may have changed the weather or put things on the map
   leave() {
@@ -330,8 +349,15 @@ class Game {
     this.ops.radio.tell(k);
   }
   // the oldest line goes, but a call for help stays the longest, and so does a line that is still being said
+  // In a mission with a story there is only one at a time, and what the story says stays until it has been said
   trim() {
     const L = this.msgs;
+    if (this.story && L.length > 1) {
+      const n = L[L.length - 1],
+        o = this.story.talk > 0 && n.rank !== 3 && L.find((m) => m.rank === 3);
+      L.splice(0, 99, o || n);
+      return;
+    }
     while (L.length > (this.ops.fast ? 2 : 3)) {
       const i = L.slice(0, -1).findIndex((m) => !(m.rank > 1) && !(m.live > performance.now()));
       L.splice(Math.max(0, i), 1);
@@ -427,6 +453,11 @@ class Game {
       }
       if (I.hitKey('KeyC')) this.chase = !this.chase;
       if (I.hitKey('KeyL')) this.threats.air.call();
+      if (I.hitKey('KeyI')) {
+        set.perf = set.perf ? 0 : 1;
+        saveSet();
+        this.perf = perf(this, set.perf);
+      }
       if (I.hitKey('KeyT')) {
         set.nav = set.nav ? 0 : 1;
         saveSet();
@@ -540,6 +571,7 @@ class Game {
     if (!film) this.t += dt;
     if (this.later.length && !this.lost && this.ops.tv.now.n < 0.05) {
       this.msgs.push(...this.later.splice(0)); // the new drone's picture is up
+      this.trim();
       ui.msgs(this.msgs);
     }
     for (const m of this.msgs) m.t -= dt;
@@ -729,12 +761,16 @@ class Game {
       }
     L.pp = p.slice();
   }
+  // the least the mission tilts the camera. Not in assist, which does not lean far: there his own angle is right
+  get up() {
+    return (this.mode !== 'assist' && this.m.up) || 0;
+  }
   // Slow missions indoors use a flatter camera, or the picture is mostly ceiling.
   tilt() {
     const s = set['tilt' + cfg(this.frame)],
       cap = this.m.tilt ?? 90,
-      min = this.m.rise ?? 0; // a mission so fast that he would only see the ground. His own angle again when he changes it
-    if (s < min && this.own !== this.m) return min;
+      up = this.up;
+    if (up > s) return Math.min(this.lean ?? up, cap); // a drone that hunts in the air has its camera turned up, or it only sees the ground at speed
     return cap < s ? Math.min(this.lean ?? cap, cap) : s;
   }
   // Tilts the camera in flight: the arrows when the sticks are on a radio, Page Up and Page Down always. A degree for each press,
@@ -755,7 +791,7 @@ class Game {
     }
     if (!n) return;
     const cap = Math.floor(this.m.tilt ?? 90),
-      own = cap >= set[key],
+      own = cap >= set[key] && !(this.up > set[key]),
       want = Math.round(this.tilt()) + n,
       v = clamp(want, 0, Math.min(60, cap));
     if (own) {
@@ -943,6 +979,7 @@ class Game {
     if (!this.story) this.ops.stake.over();
     else if (F) F.draw();
     else if (this.story.shut < 1) tail(this, this.story.shut);
+    if (this.story && this.story.feed) this.story.feed.draw(dt); // what the enemy sees, see story/feed.js
     this.view = { diag, curve };
     this.cam.updateMatrixWorld();
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
@@ -961,26 +998,13 @@ class Game {
     const raw = now - (this.last || now);
     this.last = now;
     const dt = clamp(raw / 1000, 0.0005, 0.1); // real time down to 10 pictures a second
-    this.frameStep(dt);
+    if (this.perf) {
+      const t = performance.now();
+      this.frameStep(dt);
+      this.perf.frame(raw, performance.now() - t);
+    } else this.frameStep(dt);
     // keep the frame rate by trading resolution
-    if (raw < 200 && !slow) {
-      this.fpsA += (raw - this.fpsA) * 0.03;
-      this.adT = (this.adT || 0) + raw;
-      if (this.adT > 1200) {
-        if (this.fpsA > 19.5 && this.post.scale > 0.5) {
-          this.post.scale *= 0.88;
-          this.capT = 0;
-          this.adT = 0;
-        } else {
-          this.capT = (this.capT || 0) + 1;
-          this.adT = 0;
-          if (this.fpsA < 17.4 && this.capT > 12 && this.post.scale < 1) {
-            this.post.scale = Math.min(1, this.post.scale * 1.06);
-            this.capT = 0;
-          }
-        }
-      }
-    }
+    if (raw < 200 && !slow && this.pace.add(raw)) this.post.scale = this.pace.scale;
   }
 }
 
@@ -1337,6 +1361,7 @@ const ui = {
         set[k] = e.type === 'range' || e.dataset.num ? +e.value : e.value;
         sh();
         saveSet();
+        if (k === 'perf') G.perf = perf(G, set.perf);
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
         if (k === 'vol' || k === 'music') G.camp.snd.level();
@@ -1504,6 +1529,7 @@ window.boot = () => {
   keepAwake(() => G.state === 'fly' || !!ui.wz, G.input); // flying or calibrating
   G.idle();
   G.world.update(0, G.cam.position); // the sun, for the first picture
+  G.perf = perf(G, set.perf);
   if (!TEST) requestAnimationFrame((t) => G.loop(t));
   window.ready = 1;
 };

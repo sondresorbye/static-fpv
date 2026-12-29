@@ -85,6 +85,7 @@ export class OpsHud {
     if (O.log.length) z.push({ n: 'strike log', x: this.left(H), y: 0.195 * H, w: this.logW(O.log), h: O.log.length * 19 + 4 });
     if (O.fast && !G.m.story) z.push({ n: 'support', ...this.box(W, H), solid: true });
     if (this.obs()) z.push({ n: 'observer', ...O.cut.rect(W, H), solid: true });
+    if (G.story && G.story.feed && G.story.feed.shown) z.push({ n: 'their picture', ...O.cut.rect(W, H), solid: true });
     if (G.bomb.eyeOn) z.push({ n: 'grenade camera', ...G.bomb.eyeRect(H), solid: true });
     return z;
   }

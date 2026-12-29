@@ -19,11 +19,13 @@ with sync_playwright() as p:
         print('saved   ',json.dumps(a[0]))
         R=[]
         for i in range(2):
-            g.evaluate("G.m.resume(G);G.m.tick(G,1/60);0");s=g.evaluate("sum()")
+            # they are counted before the first step: in it, a squad too many in a lane may turn round and go, as it would have done anyway
+            foe=g.evaluate("(G.m.resume(G),sum().foe)");g.evaluate("G.m.tick(G,1/60);0");s=g.evaluate("sum()");s['foe']=foe
             if i==0:print('restored',json.dumps(s))
             for q in ('f','pool','own','foe','ifv','tally','part','score','guns'):
                 if s[q]!=a[0][q] and not (q=='pool' and abs(s[q]-a[0][q])<2):print('   DIFFERENT',q,a[0][q],s[q]);bad+=1
             g.evaluate("go(24,{})");R.append(g.evaluate("G.front.line.slice()"))
         A,B=[[x for x in r if x[1][0]=='+'][:2] for r in R];print('   same calls twice:',A==B,A,B if A!=B else '');bad+=A!=B
         g.evaluate("G.m.resume(G);G.m.tick(G,1/60);0")
-    print('faults',bad);b.close()
+    print('FAIL' if bad else 'OK','faults',bad);b.close()
+raise SystemExit(bad>0)

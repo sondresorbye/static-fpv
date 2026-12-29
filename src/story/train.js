@@ -323,7 +323,7 @@ export const TRAIN = {
   range: 80,
   hit: 0.9,
   grain: 0.55,
-  rise: 42, // at 70 km/h he leans so far forward that a flatter camera sees nothing but sleepers
+  up: 42, // at 70 km/h he leans so far forward that a flatter camera sees nothing but sleepers
   clips: { open: FIRST },
   pulse: { hunt: 'weak', last: 'weak' },
   build(S, id) {

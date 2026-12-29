@@ -6,7 +6,7 @@
 //            on      what it is fastened to: a vehicle, a soldier, a point, or a function. Without on: beside `at`, close and low
 //            offset  [right, up, forward] metres on it, turned the way it is turned
 //            look    [right, up, forward] from the camera, or what it looks at: a vehicle, a soldier, or a function that gives [x, y, z]
-//            fov     half the diagonal of the view, in radians. shake: metres
+//            fov     half the diagonal of the view, in radians. shake: metres. sat: how much colour is left, 0.75 if not given
 //          With `on` the camera is torn loose in the bang and dies in the middle of the movement. Without it, it stands outside and sees it.
 // o.hit    seconds from the cut to this camera until the bang (1.6 with a camera that dies, 0.5 from outside)
 // o.bang   function called at the bang: blows up what is lost. Left out: `at` blows up if it is a vehicle. null: nothing explodes
@@ -32,7 +32,7 @@ const $ = (s) => document.querySelector(s),
   rr = (a, b) => a + Math.random() * (b - a),
   ease = (x) => 1 - (1 - x) * (1 - x);
 // keys the pilot has his fingers on when it happens. They only count when the choice stands on the screen
-const FLYING = /^(Key[ASWDEQ]|Arrow|Shift|Control|Alt|Meta|Tab|CapsLock|Digit|F\d|Key[CFLMPTV]|Escape)/;
+const FLYING = /^(Key[ASWDEQ]|Arrow|Shift|Control|Alt|Meta|Tab|CapsLock|Digit|F\d|Key[CFILMPTV]|Escape)/;
 
 export class Failed {
   constructor(S, o) {
@@ -196,7 +196,7 @@ export class Failed {
     u.osdA.value = 0;
     u.dark.value = 0;
     // the colour drains out of it
-    u.sat.value *= on ? 0.75 : 1 - 0.85 * clamp((this.t - this.hit * 0.5) / 1.1, 0, 1);
+    u.sat.value *= on ? (this.cam.sat ?? 0.75) : 1 - 0.85 * clamp((this.t - this.hit * 0.5) / 1.1, 0, 1);
     return this.cam.fov || (on ? 0.72 : 0.46);
   }
 
@@ -311,6 +311,7 @@ void main(){
  vec2 p=u*2.-1.; c*=1.-.3*pow(length(p)*.72,3.); gl_FragColor=vec4(clamp(c,0.,1.),a); }`;
 let P = null;
 const pass = (G) => (P ||= new Pass(G));
+export { pass as staticPass };
 class Pass {
   constructor(G) {
     this.r = G.r;

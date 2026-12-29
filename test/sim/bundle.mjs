@@ -45,6 +45,23 @@ export class WebGLRenderer {
 }
 for (const k of ['setPixelRatio', 'clear', 'clearDepth', 'setViewport', 'setScissor', 'setScissorTest', 'compile', 'readRenderTargetPixels', 'initTexture', 'initRenderTarget', 'copyTextureToTexture', 'copyFramebufferToTexture', 'dispose', 'forceContextLoss', 'resetState', 'setAnimationLoop'])
   WebGLRenderer.prototype[k] = none;`;
+// What a file of the game keeps for the whole life of the page is handed to clock.js, so that simFresh() can start it over: every row of
+// random numbers, the noise in the drone's sensors, the plan of the next battle on the front
+const KEPT = {
+  'util.js': [/^export function rng\((\w+)\) \{/m, 'export function rng(s) { return simRng(s, rng0); }\nfunction rng0($1) {'],
+  'quad.js': [/^let seed = (\d+);/m, 'let seed = $1; simKept((n) => (seed = $1 + n));'],
+  // the shape of a stack of crates is made the first time, with the same row of numbers as the men
+  'units.js': [/^let geoCache = \{\};/m, 'let geoCache = {}; simKept(() => (geoCache = {}));'],
+  'frontplan.js': [/^let P = null;/m, 'let P = null; simKept(() => (P = null));'],
+};
+// three.js takes four random numbers for the name of every object it makes. Some things are made the first time they are needed, so the
+// flight would depend on what was flown before. The names get numbers of their own (clock.js)
+export function names(js) {
+  let n = 0;
+  js = js.replace(/Math\.random\(\)( ?\* ?(?:4294967295|0xffffffff))/g, (m, r) => (n++, 'simId()' + r));
+  if (n !== 4) throw new Error('generateUUID() in three.js looks different, see test/sim/bundle.mjs');
+  return js;
+}
 // plain: a ** b becomes Math.pow(a, b), for same.py
 export async function bundle({ plain = false } = {}) {
   const r = await build({
@@ -63,11 +80,18 @@ export async function bundle({ plain = false } = {}) {
         setup(b) {
           b.onResolve({ filter: /^three$/ }, (a) => (a.namespace === 'gl' ? undefined : { path: 'three', namespace: 'gl' }));
           b.onLoad({ filter: /.*/, namespace: 'gl' }, () => ({ contents: GL, resolveDir: ROOT }));
+          b.onLoad({ filter: /src[\\/](util|quad|frontplan|units)\.js$/ }, (a) => {
+            const s = fs.readFileSync(a.path, 'utf8'),
+              [from, to] = KEPT[path.basename(a.path)],
+              t = s.replace(from, to);
+            if (s === t) throw new Error(a.path + ' has changed, see KEPT in test/sim/bundle.mjs');
+            return { contents: t };
+          });
         },
       },
     ],
   });
-  return { js: r.outputFiles[0].text, html: page() };
+  return { js: names(r.outputFiles[0].text), html: page() };
 }
 // index.html as build.mjs fills it in, without the style sheet and the code
 function page() {

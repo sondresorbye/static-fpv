@@ -1,6 +1,8 @@
-# Everything on the picture at once, in every mission with its own mix, at three sizes: does any text cover other text, or the sight?
+# Everything on the picture at once, in every mission with its own mix: does any text cover other text, or the sight?
 # Also turns the drone all the way round in every mission, level, nose down and nose up, so that every marker is seen at every place on
-# the picture, with full, normal and weak conditions. Pictures in /tmp/screen. python3 screen.py [runs]
+# the picture, with full, normal and weak conditions. With pics: pictures in /tmp/screen.
+# python3 screen.py [first second] [runs] [all] [pics]: half the missions each. In one size of window, the tightest, or with all in three
+import simlib;simlib.parts(pictures='first second')
 from lib import *
 import all as W, feel
 import os
@@ -28,29 +30,31 @@ window.round=()=>{const q=G.q,out=new Set(),R=G.post.render,Z=G.r.render,p=q.p.s
   if(i%6===0)crowd();if(i%6===3){G.ops.support.stock={watch:0,swarm:0,arty:0};G.ops.log.length=0;G.msgs.splice(1);G.showMsgs();G.link.c=1}G.osd.k=0;boxes();const m=G.m.targets&&G.set.nav?G.bomb.targets(G.m.targets(G)).filter(t=>t.main&&!t.map).length:0,w=TB.filter(t=>t.l==='nav').length;n+=m;if(m>w){const has=TB.filter(t=>t.l==='nav').map(t=>t.s);none+=m-w;G.bomb.targets(G.m.targets(G)).filter(t=>t.main&&!t.map&&!has.some(s=>s.startsWith(t.label||'')&&t.label)).forEach(t=>{const p=G.nav.proj(t.x,t.y,t.z);out.add('no label: '+JSON.stringify([t.label||'(empty)',Math.round(p.x*innerWidth),Math.round(p.y*innerHeight),+(p.z||0).toFixed?.(2),Math.round(p.d)+' m','yaw '+(i*15),'pitch '+pitch,'has '+has.join('/')]))})}extra().forEach(s=>out.add(s))}
  G.post.render=R;G.r.render=Z;q.p=p;if(none)out.add('markers without a label: '+none+' of '+n);return [...out]};
 window.idle=()=>bot([G.q.p[0],G.world.height(G.q.p[0],G.q.p[2])+12,G.q.p[2]-20],{hold:99,agl:12});0"""
-STORY=['tur','daggry','kroner','blokk','bro']
-SHOW=[('front',''),('storm','bomber'),('storm',''),('supply','bomber'),('course',''),('free',''),('tur',''),('daggry',''),('kroner',''),('blokk',''),('bro','')]
+STORY=['tur','daggry','kroner','blokk','blind','bro']
+SHOW=[('front',''),('storm','bomber'),('storm',''),('supply','bomber'),('course',''),('free',''),('tur',''),('daggry',''),('kroner',''),('blokk',''),('blind',''),('bro','')]
 
 if __name__=='__main__':
-    bad=0
+    bad=0;A=sys.argv[1:];LIST=[x for i,x in enumerate(SHOW) if ('first','second')[i%2] in A]
     with sync_playwright() as p:
-        for run in range(int((sys.argv[1:] or ['1'])[0])):
-            before=bad
-            for w,h in [(1280,745),(1440,780),(1920,1080)]:
-                b,g=W.ready(p,w,h,0)
-                g.evaluate("window.draw0=G.draw;0");g.evaluate(feel.BOXES);g.evaluate(MORE)
+        for run in range(int(next((a for a in A if a.isdigit()),1))):
+            before=bad;b,g=W.ready(p,1280,745,0)
+            g.evaluate("window.draw0=G.draw;0");g.evaluate(feel.BOXES);g.evaluate(MORE)
+            for w,h in [(1280,745),(1440,780),(1920,1080)] if 'all' in A else [(1280,745)]:
+                size(g,w,h)
+                def pic(n):
+                    if 'pics' in A: g.evaluate('draw0.call(G,.001);0');g.screenshot(path=f'{O}{n}.png')
                 def say(m,k,what,r):
                     global bad
                     bad+=len(r);print('FEIL' if r else 'OK  ',run+1,w,m,k,what,r[:9],flush=True)
-                for m,k in SHOW:
+                for m,k in LIST:
                     fly='idle' if m in STORY else 'brain'
                     r=g.evaluate(f"""(()=>{{G.set.tempo='high';G.start('{m}','{k}');window.S={{}};window.job=null;window.TT=null;window.vi=0;for(let i=0;i<60*22&&!(i>60*14&&!G.lost&&G.agl>4);i++){{{fly}();step()}}
                       G.camT={{t:9,s:'CAM 15\u00b0, MISSION MAX'}};if(G.frame==='bomber')G.ops.tv.note={{V:{{hit:'miss',title:'MISS, 10 M SHORT'}},t:0}};G.osd.k=0;const out=new Set();crowd();boxes();extra().forEach(s=>out.add('fly '+s));return [...out]}})()""")
-                    g.screenshot(path=f'{O}{m}{k}_{w}.png');say(m,k,'',r)
+                    pic(f'{m}{k}_{w}');say(m,k,'',r)
                     say(m,k,'round',g.evaluate("(()=>{for(let i=0;i<60*20&&(G.lost||G.ops.launch.hold);i++){%s();step()}G.ops.tv.note=null;return round()})()"%fly))
                     if (m!='storm' or k) and m not in ('course','free',*STORY):
                         r=g.evaluate("""(()=>{const out=new Set();if(!G.lost){G.ops.launch.t=99;G.ops.launch.hold='';G.loadLive=true;G.lose('crash')}for(let i=0;i<5;i++)step();if(!G.lost)return ['ikke tapt'];crowd();boxes();extra().forEach(s=>out.add('tapt '+s));return [...out]})()""")
-                        g.screenshot(path=f'{O}{m}{k}_tapt_{w}.png');say(m,k,'tapt',r)
-                b.close()
+                        pic(f'{m}{k}_tapt_{w}');say(m,k,'tapt',r)
+            b.close()
             print('run',run+1,'feil:',bad-before,flush=True)
     print('\nfeil:',bad)
