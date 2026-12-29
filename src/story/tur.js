@@ -1,5 +1,6 @@
 // 1. Last Light. Evening, three minutes. The script is in docs/campaign.md. What people say is in lines.js (ll.).
 // The internal names (tur, jordet, tunet, KVELD) are older than the English text. Saved games use them.
+import { EVENING } from './clipplan.js';
 import { roadX } from '../world.js';
 import { RUINS } from '../ruins.js';
 import { clamp, Geo } from '../util.js';
@@ -274,7 +275,9 @@ function* fire(S) {
 
 export const TUR = {
   id: 'tur',
+  pulse: { veien: 'on', hill: 'on', kvern: 'on' }, // not in the fields: there is one jeep, and you are behind it
   name: 'Last Light',
+  clips: EVENING,
   line: 'A pickup coming home over the fields, and somebody behind it.',
   brief: 'Evening, day eleven. Last night eighteen vehicles drove straight through our line, and nobody knows where they went. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.',
   base: { x: 246, z: 1112, yaw: 0 }, // far enough from the yard that the load is live there
@@ -285,7 +288,7 @@ export const TUR = {
   was: { tunet: 'jordet', bakken: 'hill' },
   fails: {
     jeep: { text: "You failed to protect Bram's truck.", hint: 'Hit the jeep before it gets close to him.', say: 'll.again.jeep' },
-    own: { text: "You hit Bram's truck.", hint: 'His has the blue roof. Come in on the jeep from the side.', say: 'll.again.own' },
+    own: { text: "You hit Bram's truck.", hint: 'His has the green roof. Come in on the jeep from the side.', say: 'll.again.own' },
     house: { text: 'The trucks reached the house.', hint: 'Go through the barn at once, and hit the first truck.', say: 'll.again.house' },
     warned: { text: 'The truck got back to Colver.', hint: 'The men in the back all load at once. Close in then.', say: 'll.again.warned' },
     tank: { text: 'The tank got away from Colver.', hint: 'Nobody watches the north. Or open the net with one drone first.', say: 'll.again.tank' },
@@ -330,13 +333,13 @@ export const TUR = {
         const G = S.G,
           N = NUM.fields;
         G.left = num(S, N.drones);
+        S.told = false;
         S.place('Last Light', 'Evening, day eleven. The fields by the farm.');
         S.go(shells(S));
         S.go(hesitate(S));
         S.go(barn(S), true);
         yield 0.35;
-        S.say('ll.picture');
-        S.say('ll.pickup');
+        if (!S.told) S.say('ll.picture'), S.say('ll.pickup'); // or the clip has it
         S.mark({ u: S.pick, label: 'Bram', own: true });
         yield 0.75;
         S.go(chase(S));

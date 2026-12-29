@@ -2,7 +2,6 @@ import { LANES, nodeZ, place, bend } from './frontpos.js';
 import { C, FONT } from './brand.js';
 // What "The Front Line" draws on the maps: the live line, the positions, and the map on the result page.
 const RED = C.foe,
-  BLUE = C.own,
   EDGE = 'rgba(10,9,14,.85)';
 const text = (g, s, x, y, col, size = 19, align = 'center') => {
   g.font = `700 ${size}px ${FONT.body}`;
@@ -33,7 +32,7 @@ const line = (g, pts, X, Z, col, w = 5, dash) => {
 const dot = (g, x, y, own, r = 8) => {
   g.beginPath();
   own ? g.rect(x - r * 0.85, y - r * 0.85, r * 1.7, r * 1.7) : g.arc(x, y, r, 0, 7);
-  g.fillStyle = own ? BLUE : RED;
+  g.fillStyle = own ? C.own : RED;
   g.fill();
   g.lineWidth = 2.5;
   g.strokeStyle = C.snow;
@@ -59,7 +58,7 @@ export const frontMap = {
   brief(g, X, Z, k, p) {
     const L = start(p.start);
     line(g, L.enemy, X, Z, RED);
-    line(g, L.own, X, Z, BLUE);
+    line(g, L.own, X, Z, C.own);
     names(g, X, Z, p.start);
     // where the main attack is expected
     const l = LANES[p.effort],
@@ -82,12 +81,12 @@ export const frontMap = {
     g.fill();
     text(g, 'Main attack expected', Math.min(x, 610), y0 - 46, C.snow, 24);
     text(g, 'Enemy line', X(p.effort ? -275 : 370), Z(p.effort ? -72 : -58), RED, 24);
-    text(g, 'Our line', X(-315), Z(385), BLUE, 24);
+    text(g, 'Our line', X(-315), Z(385), C.own, 24);
   },
   result(g, X, Z, k, F) {
     const S = F.start,
       E = start(F.f); // what is held, not who is running where
-    // ground won and lost between the two blue lines
+    // ground won and lost between our two lines
     for (let i = 1; i < E.own.length; i++) {
       const a = S.own[i - 1],
         b = S.own[i],
@@ -105,7 +104,7 @@ export const frontMap = {
     }
     line(g, E.enemy, X, Z, RED);
     line(g, S.own, X, Z, C.snow, 3, [9, 8]);
-    line(g, E.own, X, Z, BLUE);
+    line(g, E.own, X, Z, C.own);
     for (let l = 0; l < 3; l++)
       for (let d = 0; d < 4; d++) {
         if (d !== 1 && F.f[l] !== d && F.f0[l] !== d) continue;
@@ -118,7 +117,7 @@ export const frontMap = {
     g.fillRect(0, 0, 760, 48);
     [
       [18, C.snow, 'Our line at the start', [9, 8]],
-      [330, BLUE, 'Our line now'],
+      [330, C.own, 'Our line now'],
       [555, RED, 'Enemy now'],
     ].forEach(([x, c, s, dash]) => {
       line(g, [[x, y], [x + 40, y]], (v) => v, (v) => v, c, 4, dash);

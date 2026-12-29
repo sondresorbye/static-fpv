@@ -1,12 +1,10 @@
 import { Euler, Matrix4 } from 'three';
 import { clamp } from './util.js';
-import { roadX } from './world.js';
-import { RUINS } from './ruins.js';
 import { TYPES } from './units.js';
 import { ThreatFX } from './threatfx.js';
 import { ThreatSound } from './threatsnd.js';
 import { Air } from './airthreats.js';
-import { LEVEL, WEAPON, eyeAt, HEAT, RANGE, HEARD, GRACE } from './danger.js';
+import { LEVEL, WEAPON, eyeAt, HEAT, HEARD, GRACE } from './danger.js';
 // Everything that is fired at the drone. Nothing here is decided by dice: a round hurts only if it goes through the drone.
 //
 // You dodge the aim, not the bullet. A gun needs a firing solution: where the drone will be if it keeps its course. The first
@@ -67,31 +65,8 @@ TYPES.nest = {
   tz: 0.35,
 };
 
-const town = (x, z) => {
-    const t = RUINS.town,
-      c = Math.cos(t.yaw),
-      s = Math.sin(t.yaw);
-    return [t.x + x * c + z * s, t.z - x * s + z * c];
-  },
-  FRONT = [
-    [-128, -26, 0.15],
-    [172, -20, -0.15],
-  ].map((n) => [...n, { range: 120 }]); // the crossing has gaps between their arcs
 // What waits where. hit: under 1 makes the whole mission calmer. nests: x, z, heading (0 is south), other numbers than the usual. team: where the two missile men are. when: not before this is true.
 const PLAN = {
-  forest: { hunter: { first: 55 } },
-  ruins: {
-    nests: [
-      // they cover the streets, and a drone that comes in just over the roofs
-      [...town(38, 3), Math.PI / 2 + RUINS.town.yaw, { range: 125, steep: 0.6 }],
-      [...town(-20, -66), Math.PI + RUINS.town.yaw, { range: 110, steep: 0.6 }],
-    ],
-    guards: [town(66, 1), town(40, -7), town(20, -3), town(8, -30)], // men in the street, who look up
-  },
-  convoy: {
-    nests: [...FRONT, [roadX(-430) - 26, -430, 0.3]],
-    missile: { first: 9, by: 'ifv' },
-  },
   front: { missile: { first: 70, by: 'ifv' }, hunter: { first: 150 } }, // the nests come from frontplan.js
   free: { nests: [[-40, 236, 0.1]], team: [96, 262], missile: { first: 0, call: true } },
 };
@@ -135,8 +110,6 @@ export class Threats {
       v.crew = U.man(x - Math.sin(yaw) * 0.55, z - Math.cos(yaw) * 0.55, { nest: v });
       v.crew.yaw = yaw;
     }
-    if (RANGE[G.mid]) U.range *= RANGE[G.mid];
-    for (const p of P.guards || []) U.man(p[0], p[1]);
     if (P.shotgun) U.man(...P.shotgun).shotgun = 1;
     this.air.start(P);
   }
@@ -459,6 +432,7 @@ export class Threats {
         }
       }
     }
+    if (down) for (const g of guns) this.G.uav.shot(g.who);
     if (down && guns[0]) this.mark('fire', guns[0].who, 0.55);
   }
   done(g, W, x, y, z) {
@@ -506,6 +480,7 @@ export class Threats {
     this.bullet(x, y, z, aim, W.v, W.r, s, (s.i = (s.i || 0) + 1) % 2 === 1 || s.aim); // an aimed stream is all tracers, so it can be read
     this.fx.flash(x, y, z, W.r * 22);
     this.G.units.shots.push([x, y, z]);
+    this.G.uav.shot(s.who);
   }
   // A single round on its way. show: a tracer, otherwise it is only heard and felt.
   bullet(x, y, z, aim, v, r, s, show = true, hot = false) {
@@ -931,19 +906,6 @@ export class Threats {
     for (const m of this.marks) m.t -= dt;
     this.fx.gear(G.units.men);
     this.fx.end();
-  }
-  // One shell from the air defence at the forest. near, far: how wide it goes, in metres.
-  shell(x, y, z, near, far) {
-    const q = this.G.q,
-      d = Math.hypot(q.p[0] - x, q.p[1] - y, q.p[2] - z),
-      V = 720,
-      a = R() * 6.28,
-      r = near + Math.sqrt(R()) * (far - near),
-      aim = q.p.map((p, i) => p + (q.v[i] * d) / V);
-    aim[0] += (Math.cos(a) * r * (q.p[2] - z)) / d;
-    aim[2] -= (Math.cos(a) * r * (q.p[0] - x)) / d;
-    aim[1] += Math.sin(a) * r;
-    this.bullet(x, y, z, aim, V, 0.04, null, true);
   }
 }
 // distance to where a ray enters a box, or Infinity. Thin posts do not count.

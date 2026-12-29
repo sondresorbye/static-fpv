@@ -1,11 +1,12 @@
 # The voices
 
-Everything that is said over the radio is in `src/lines.js`: 933 lines, 16 speakers, 33,768 characters. Each line can be recorded once and shipped as a sound file. 638 lines were recorded on 28 December 2026. 631 of them are in the game. The other seven (`fr.act.storm.*`, `fr.act.own.*`, `fr.act.foe`) belong to the old version of The Front Line: the files stay here, and build.mjs leaves them out of the page. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
+Everything that is said over the radio is in `src/lines.js`: 898 lines, 16 speakers, 32,681 characters. Each line can be recorded once and shipped as a sound file. 860 are recorded, all on 28 December 2026: 638 in the first round and 222 in the second. 852 of them are in the game. The other eight belong to what is gone: `fr.act.storm.*`, `fr.act.own.*` and `fr.act.foe` to the old version of The Front Line, and `own.3`. The files stay here, and build.mjs leaves them out of the page. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
 
 This file has the cast and the direction first, then how the files work, then the tool that makes them. The story behind the people is in `docs/campaign.md`.
 
-**The owner has approved the cast, Dylan as East included.** On 28 December 2026 he had the lines recorded that were the same in `main` and in the branches in progress. Lines that are new in those branches are not recorded yet: ask him first. Six lines in `main` were left out:
-- `clear.*`, six lines, are only said in The Ruins, which may be deleted.
+**The owner has approved the cast, Dylan as East included.** He has approved each round of recording: ask him before the next. Not recorded, with the reason:
+- New lines of The Front Line (`fr.*`, and `st.hollis.*`, which are said there) and of Daybreak (`db.*`), which are being rewritten.
+- Lines that may be rewritten: `ll.net` and `ll.again.tank` (how to come in at Colver), `br.wait`, `bl.closer`. `ll.sign`, about the same thing, was recorded in the first round.
 
 ## For every voice
 - This is radio traffic between people who know each other. Nobody performs. The more serious it gets, the less they put into it.
@@ -21,7 +22,7 @@ This file has the cast and the direction first, then how the files work, then th
 
 | Speaker | On the screen outside the story | Who | Age | Lines | Characters |
 |---|---|---|---|---|---|
-| Odell | Observer | Observer, once a surveyor, woman | 52 | 404 | 12,959 |
+| Odell | Observer | Observer, once a surveyor, woman | 52 | 399 | 12,914 |
 | Tully | Squad leader | Squad leader, man | 24 | 133 | 4,084 |
 | Bram | Workshop | Mechanic, man | 58 | 63 | 2,471 |
 | Hollis | Command | Command, woman | 47 | 126 | 5,509 |
@@ -33,9 +34,9 @@ This file has the cast and the direction first, then how the files work, then th
 | Pike | Rifleman | Rifleman, man | (30s) | 4 | 70 |
 | Linden | Marksman | Marksman, man | (30s) | 3 | 47 |
 | Vance | Radio operator | Radio operator, man | (20s) | 3 | 73 |
-| West | Squad number | Squad in the west of the front, man | (30s) | 50 | 2,431 |
+| West | Squad number | Squad in the west of the front, man | (30s) | 35 | 1,908 |
 | Center | Squad number | Squad in the center, man | (30s) | 35 | 1,912 |
-| East | Squad number | Squad in the east, man | (30s) | 50 | 2,403 |
+| East | Squad number | Squad in the east, man | (30s) | 35 | 1,884 |
 | Carrier | Carrier | Drives our armored carrier, man | (40s) | 2 | 123 |
 
 ### Odell
@@ -161,7 +162,7 @@ East was Callum. That voice is gone from the service, so on 28 December East got
 
 ### The plan and the cost
 - The plan is Starter, bought 28 December 2026: 35,808 characters a month, 35,507 left after the sample, and three lines with Dylan took 74 more. New ones come on 28 January.
-- **What was paid: 0.4 for each character of text**, in all runs on Starter, both by the answers and by the account. The last 616 lines, 25,481 characters of text, took 10,194, and seven second versions 184. On 28 December the account said 10,753 used and 25,055 left. On the free plan it was 1 for each character. We found no explanation, so do not count on it: the limits below are checked against the full price before a run.
+- **What was paid: 0.4 for each character of text**, in all runs on Starter, both by the answers and by the account. The last 616 lines, 25,481 characters of text, took 10,194, and seven second versions 184. The second round, 222 lines, 10,161 characters of text, took 4,066. The account counted all of it at the same price. After that about 21,000 were left. On the free plan it was 1 for each character. We found no explanation, so do not count on it: the limits below are checked against the full price before a run.
 
 ### The license
 - The price page lists "Commercial License" under Starter. The help page says that all paid plans have it, **except for what is made with Beta Services**, which may not be used commercially.
@@ -218,3 +219,4 @@ The radio sound in the file is worked out in `voice/tool/radio.mjs`, the same wa
 - `eleven_v4` took the values of `stability` in `cast.json` for all 16 voices in `infinity`.
 - Several short lines in one request are cut apart well: 638 lines came from 369 recordings, none failed, and a speech recogniser found the right line in each clip.
 - A recogniser (Whisper small, on this machine) read all the clips without the radio, and 33 of 638 were not letter for letter the same. Most of them only sound alike ("wrecks" and "rex"). Six were made once more and version 2 was chosen: `db.one`, `ll.barn`, `fr.mg.no.b`, `fr.as.ok.a.east`, `fr.mg.ask.b.w0` and `fr.mg.ask.b.w1`. In `fr.mg.ask.b.w2` it hears "one done" for "one gun" in both versions, so version 1 is kept. Nobody has listened to them all.
+- In the second round one group was cut 0.2 s too late: `bl.eyes` had the start of `bl.atus` on its end. The recogniser did not hear it, the level at the end of the file showed it. Both were cut again from the same recording. Of the 222, the recogniser hears a word wrong in `br.arch` ("art"), `br.stopped` ("rose") and `br.ready2` ("a left motor").

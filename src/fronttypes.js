@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { C } from './brand.js';
 import { Geo, matte, rng } from './util.js';
 import { roadX } from './world.js';
 import { POSTS, LANES, nodeZ } from './frontpos.js';
@@ -9,7 +10,7 @@ const wheels = (g, xs, zs, r, w) => {
   for (const x of xs) for (const z of zs) g.cyl(x, r, z, r, w, '#1d1b19', 12, 'x').cyl(x * 1.02, r, z, r * 0.5, w, '#4b4a40', 8, 'x');
 };
 const BAG = ['#75694c', '#6a5f45', '#7d7156'],
-  BLUE = '#2a74dc',
+  OURS = C.cloth,
   RED = '#d8321f';
 Object.assign(TYPES, {
   // used until threats.js brings its own nest
@@ -55,7 +56,7 @@ Object.assign(TYPES, {
       h.at(0, 0, 0).box(-1.0, 0.18, -0.7, 0.8, 0.34, 0.42, '#5f5b3b').box(-1.0, 0.5, -0.72, 0.8, 0.3, 0.42, '#6e6140').box(1.05, 0.18, -0.5, 0.42, 0.34, 0.8, '#5f5b3b');
     },
   },
-  // ours: eight wheels, a small turret, and blue panels so the pilots can tell
+  // ours: eight wheels, a small turret, and panels in our colour so the pilots can tell
   ownifv: {
     hp: 58,
     name: 'Our carrier',
@@ -69,8 +70,8 @@ Object.assign(TYPES, {
         .box(0, 1.68, -0.5, 2.8, 0.75, 5.5, c, 0.82, 0.97)
         .box(0, 1.5, 2.75, 2.75, 0.75, 1.5, c, 0.84, 0.2, 0, -0.55)
         .box(0, 1.1, -3.45, 1.7, 1.1, 0.12, '#33402f');
-      for (const s of [-1, 1]) h.box(s * 1.36, 1.7, -0.4, 0.05, 0.3, 2.4, BLUE).box(s * 1.42, 1.12, -0.2, 0.1, 0.35, 5.4, '#2f3a2b');
-      h.box(0, 2.075, -2.2, 1.7, 0.04, 1.35, BLUE);
+      for (const s of [-1, 1]) h.box(s * 1.36, 1.7, -0.4, 0.05, 0.3, 2.4, OURS).box(s * 1.42, 1.12, -0.2, 0.1, 0.35, 5.4, '#2f3a2b');
+      h.box(0, 2.075, -2.2, 1.7, 0.04, 1.35, OURS);
       t.cyl(0, 0.26, 0, 0.8, 0.52, d, 10, 'y', 0.72).cyl(0, 0.3, 1.5, 0.05, 2.3, '#2a3127', 6, 'z').box(-0.35, 0.62, 0.05, 0.3, 0.24, 0.4, '#1c211b');
     },
     ty: 2.05,
@@ -92,8 +93,8 @@ Object.assign(TYPES, {
         .box(-0.81, 1.55, 0.2, 0.05, 0.42, 1.3, '#14181a')
         .box(0, 1.12, -1.55, 1.6, 0.06, 1.8, '#2d332a');
       for (const s of [-1, 1]) h.box(s * 0.88, 1.3, -1.55, 0.08, 0.45, 1.95, c);
-      h.box(0, 1.3, -2.5, 1.8, 0.45, 0.08, c).box(0, 1.9, 0.2, 1.1, 0.04, 0.9, BLUE);
-      for (const s of [-1, 1]) h.box(s * 0.935, 1.0, 0.2, 0.03, 0.22, 1.5, BLUE);
+      h.box(0, 1.3, -2.5, 1.8, 0.45, 0.08, c).box(0, 1.9, 0.2, 1.1, 0.04, 0.9, OURS);
+      for (const s of [-1, 1]) h.box(s * 0.935, 1.0, 0.2, 0.03, 0.22, 1.5, OURS);
       h.box(0.3, 1.32, -1.2, 0.6, 0.34, 0.8, '#5f5b3b').box(-0.35, 1.3, -1.8, 0.55, 0.3, 0.7, '#4a5136');
     },
   },
@@ -139,14 +140,14 @@ export class Dressing {
     const m = new T.Mesh(g.build(), mat);
     m.castShadow = m.receiveShadow = true;
     o.add(m);
-    // one flag in each position, red or blue
+    // one flag in each position, theirs or ours
     this.flags = [];
     for (let l = 0; l < 3; l++)
       for (const d of [0, 1, 2, 3]) {
         const x = LANES[l].x + (l === 1 ? -14 : 8),
           z = nodeZ(l, d) + (d === 0 ? 5 : d === 2 ? -5 : 3),
           y = W.height(x, z),
-          pair = [RED, BLUE].map((c) => {
+          pair = [RED, OURS].map((c) => {
             const q = new Geo().at(0, 0, 0);
             q.box(0, 2.6, 0, 0.07, 5.2, 0.07, '#cfcabb').box(0.85, 4.65, 0, 1.7, 1.0, 0.05, c).box(0.85, 4.65, 0, 0.05, 1.0, 0.9, c);
             const f = new T.Mesh(q.build(), mat);

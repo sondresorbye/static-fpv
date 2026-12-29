@@ -2,7 +2,6 @@ import { KINDS } from './support.js';
 import { C, FONT } from './brand.js';
 // What the operation needs on the picture: a short hit mark, a small strike log, and the state of the support.
 const RED = C.foe,
-  BLUE = C.own,
   SANS = FONT.body,
   MONO = FONT.osd,
   VEIL = 'rgba(22,20,29,.85)',
@@ -214,7 +213,7 @@ export class OpsHud {
       const a = Math.min(1, Math.max(0, 9 - l.a));
       if (a <= 0) continue;
       this.text(l.at, x, y, `700 12.5px ${MONO}`, C.dim, 'left', a);
-      this.text(l.s, x + 50, y, `700 12.5px ${SANS}`, l.own ? BLUE : C.snow, 'left', a);
+      this.text(l.s, x + 50, y, `700 12.5px ${SANS}`, l.own ? C.own : C.snow, 'left', a);
       y += 19;
     }
   }
