@@ -185,7 +185,7 @@ def sound(p):
 def choice(p):
     b,g=boot(p,640,360)
     def one(n,each,pick,lo,hi,radio=True):
-        g.evaluate("P.on=true;P.buttons.fill(0);P.axes=[0,0,-.4,0,0,0,0,0];G.start('front');window.z=0;for(let i=0;i<5;i++)st();G.front.stock.strike=9;G.front.stock.seven=9;G.front.pick='strike';G.units.enemies().length;"+("" if radio else "P.on=false;G.input.onlost=null;")+"G.input.poll();0")
+        g.evaluate("P.on=true;P.buttons.fill(0);P.axes=[0,0,-.4,0,0,0,0,0];G.start('front');G.front.reel.next=null;window.z=0;for(let i=0;i<5;i++)st();G.front.stock.strike=9;G.front.stock.seven=9;G.front.pick='strike';G.units.enemies().length;"+("" if radio else "P.on=false;G.input.onlost=null;")+"G.input.poll();0")
         r=g.evaluate("(()=>{const q=G.q;G.ops.launch.hold='';q.p=[300,G.world.height(300,560)+1.2,560];q.v=[0,0,0];const e=G.units.man(300,559,{});G.loadLive=true;const o=run(()=>G.lose('crash'),"+each+");return [o.wait,G.front.pick,G.frame,o.ph.map(x=>x.slice(0,2)),G.input.hasRadio]})()")
         ok('choice: '+n,r[1]==pick and lo<=r[0]<=hi and r[2]==g.evaluate("G.front.pick") and r[4]==radio,r);return r[0]
     K="t=>{if(t>.7&&!window.z){window.z=1;dispatchEvent(new KeyboardEvent('keydown',{code:'%s'}))}if(t>1.1&&window.z===1){window.z=2;dispatchEvent(new KeyboardEvent('keyup',{code:'%s'}))}}"
