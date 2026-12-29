@@ -553,7 +553,7 @@ class Game {
       this.low = low;
     }
     const far = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z),
-      ok = far > 25;
+      ok = far > 25 && !(this.story && this.story.safe); // safe: the last drone of all has nothing on it
     this.loadLive = !!q.f.payload && ok && (c.load === null ? far > 40 : c.load);
     this.loadSw = c.load;
     this.dropSw = c.drop;

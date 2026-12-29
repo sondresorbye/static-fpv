@@ -69,6 +69,7 @@ export class Story {
     this.held = null;
     this.launch = null;
     this.black = 0;
+    this.safe = false; // true: this drone carries nothing that can go off
     this.onLost = this.onKill = null;
     this.gapMin = 0;
     this.wait = false;

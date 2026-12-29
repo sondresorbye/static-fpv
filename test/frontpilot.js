@@ -83,6 +83,15 @@
       q = G.q,
       J = S && S.jar;
     if (!S || q.dead || S.film) return air([0, 0, 0], [q.p[0], 0, q.p[2] - 50]);
+    if (S.beat.id === 'end') {
+      // down in front of them
+      const p = q.p,
+        to = [20.4, 433.15],
+        d = Math.hypot(to[0] - p[0], to[1] - p[2]),
+        g = G.world.height(...to),
+        s = Math.min(9, d * 0.55);
+      return air([((to[0] - p[0]) / (d || 1)) * s, d < 1.2 ? Math.max(-1.6, (g - p[1]) * 0.9) : (g + 3.2 + d * 0.07 - p[1]) * 1.2, ((to[1] - p[2]) / (d || 1)) * s], [23, 0, 445], 6);
+    }
     if (S.beat.id === 'duel' && J && J.alive) return duel(J);
     air([0, 0, 0], [q.p[0], 0, q.p[2] - 50]);
   };

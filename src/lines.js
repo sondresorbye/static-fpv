@@ -331,6 +331,19 @@ add('odell', 'The Front Line. Two drones left over the empty field: ours, and th
   ['fr2.du.waits', "It's waiting. So make it wait.", 'slowly, she has just seen how it can be done'],
   ['fr2.du.alone', "You're alone up there, Magpie. I've looked twice.", 'after a long silence. Relief, and she hardly dares to say it'],
 ]);
+add('hollis', 'The Front Line. Dawn, day eighteen. The relief, three days late.', [['fr2.en.road', "That's the relief. They're on the farm road.", 'quiet. He has waited for this longer than he has said']]);
+add('tully', 'The Front Line. Dawn, and it is over. One drone is left in the air with nothing to do.', [
+  ['fr2.en.land', "Put it down here, Magpie. There's room.", 'worn out and warm, almost a smile'],
+  ['fr2.en.here', 'Here.', 'plain, tired. He stands in front of the others'],
+]);
+// She reads them slowly, and she waits just as long after the ones who do not answer
+for (const n of ['Tully', 'Joss', 'Sabine', 'Duggan', 'Kemp', 'Rafferty', 'Pike', 'Linden', 'Vance'])
+  add('odell', 'The last roll call. Odell reads the names of the squad, one by one. Some of them may not answer.', [['fr2.en.' + n.toLowerCase(), n + '.', 'even and unhurried, reads it from a list']]);
+add('odell', 'The end of the roll call, after the nine.', [
+  ['fr2.en.bram', 'Bram.', 'a little slower than the others'],
+  ['fr2.en.magpie', 'Magpie.', 'a question, almost. She has never asked it before'],
+]);
+add('bram', 'The end of the roll call. He is by the bench, and he is alive.', [['fr2.en.bramhere', 'Here.', 'gruff, a little surprised to be asked']]);
 
 // ==== 3. UNDER THE CANOPY ====
 // Midday, day 12. Three messengers on motorcycles on their way home through the woods behind our line. Tully's squad is on the road to Tarn.
