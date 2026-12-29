@@ -128,7 +128,7 @@
     const W = l.W,
       B = G.world.base,
       [s, d] = W.near(p[0], p[2]);
-    if (sent !== G.sent) (sent = G.sent), (ds = null), (er = [0, 0, 0].map(() => (Math.random() - 0.5) * PI.miss * 0.5));
+    if (sent !== G.sent) (sent = G.sent), (ds = null), (er = [0, 0, 0].map(() => (Math.random() - 0.5) * PI.miss * 1.4));
     const inn = l.at + (l.run ? 14 : 13);
     if (ds === null) {
       const [x, z] = W.at(inn),
@@ -140,11 +140,16 @@
     ds += 1 / 60;
     const y = B(p[0], p[2]) - 0.75 + er[1] * 0.4;
     if (p[1] > y + 0.45 && ds < 3) return air([(W.at(inn)[0] - p[0]) * 2, Math.max(-2.2, (y - p[1]) * 2.2), (W.at(inn)[1] - p[2]) * 2], W.at(s - 4), 9);
-    const [x, z] = W.at(s - 1.7),
-      e = Math.hypot(x + er[0] * 0.4 - p[0], z + er[2] * 0.4 - p[2]) || 1,
-      sp = PI.sp || 5.5;
+    // a hand is not a machine: he sways, more the faster he goes
+    const o = PI.sway ?? PI.miss * 0.6,
+      sw = [Math.sin(ds * 2.3 + er[0] * 9) + 0.6 * Math.sin(ds * 5.1 + er[2] * 9), Math.sin(ds * 2.9 + er[1] * 9)];
+    er[3] = sw[0] * o;
+    er[4] = sw[1] * o * 0.6;
+    const [x, z] = W.at(s - 2.2),
+      e = Math.hypot(x + er[0] * 0.4 - p[0], z + er[2] * 0.4 + er[3] - p[2]) || 1,
+      sp = PI.sp || 7;
     const [lx, lz] = W.at(s - 3.5);
-    air([((x + er[0] * 0.4 - p[0]) / e) * sp, (y - p[1]) * 4, ((z + er[2] * 0.4 - p[2]) / e) * sp], [lx, 0, lz], 14);
+    air([((x + er[0] * 0.4 - p[0]) / e) * sp, (y + er[4] - p[1]) * 4, ((z + er[2] * 0.4 + er[3] - p[2]) / e) * sp], [lx, 0, lz], 14);
   };
   window.pilot = () => {
     const S = G.story,

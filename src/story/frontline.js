@@ -10,8 +10,9 @@ import { END } from './end.js';
 const SKYS = { top: [0.012, 0.024, 0.062], hor: [0.46, 0.2, 0.09], air: [0.075, 0.078, 0.1], sun: [1, 0.56, 0.3], sky: [0.55, 0.7, 1], i: 0.5, h: 0.34, fog: 0.0016, cov: 0.35, cum: 0.1, wisp: 1, cl: [0.22, 0.15], az: 0.35, el: 0.035, wind: 1.6, turb: 0.2, exp: 1.3, sat: 1 },
   LIGHT = { sun: SKYS.sun, i: SKYS.i, sky: SKYS.sky, h: SKYS.h, fog: SKYS.air, d: 0.0026, mist: 0.1, exp: SKYS.exp, murk: 1e9, wind: 1.6, turb: 0.2 };
 // the attack begins in the last of the night, and while it lasts the sky comes
-const NIGHT = { ...LIGHT, i: 0.12, sky: [0.42, 0.55, 1], h: 0.17, fog: [0.03, 0.036, 0.055], d: 0.0034, mist: 0.12, exp: 1.25 },
+const NIGHT = { ...LIGHT, i: 0.12, sky: [0.42, 0.55, 1], h: 0.15, fog: [0.018, 0.022, 0.037], d: 0.0034, mist: 0.12, exp: 0.62 },
   GREY = { ...LIGHT, i: 0.3, h: 0.26, fog: [0.055, 0.06, 0.082], d: 0.003 };
+const DARK = { ...SKYS, top: [0.006, 0.011, 0.03], hor: [0.05, 0.03, 0.03], air: [0.016, 0.02, 0.034], cl: [0.03, 0.025] };
 export const FRONTLINE = {
   id: 'front',
   name: 'The Front Line',
@@ -30,9 +31,10 @@ export const FRONTLINE = {
   },
   start: () => ({}),
   dawn: GREY,
+  sky: { attack: [DARK, NIGHT], dig: [SKYS, GREY], duel: [SKYS, LIGHT] },
   build(S, id) {
     S.G.base = this.base;
-    S.sky.start(SKYS, id === 'attack' ? NIGHT : id === 'dig' ? GREY : LIGHT);
+    S.sky.start(...(this.sky[id] || this.sky.duel));
     S.habit = new Habit(S);
   },
   tick(S, dt) {

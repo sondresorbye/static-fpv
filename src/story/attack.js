@@ -13,6 +13,7 @@ export const NUM = {
   many: [2, 3, 3], // of them, and one more for each that got over the bridge, two at most
   speed: [2.9, 3.4, 3.8], // m/s
   gap: [17, 13, 11], // s between them
+  flare: [15, 19, 22], // s between our flares
   jam: [58, 72, 80], // m around the jammer
   guns: [34, 44, 54], // m the machine guns reach
   foot: [8, 10, 12],
@@ -122,6 +123,7 @@ export const ATTACK = {
   name: 'the last attack',
   cp: true,
   set(S) {
+    S.sky.start(...S.def.sky.attack);
     ground(S);
     S.foes = [];
     S.ours = line(S);
@@ -181,7 +183,7 @@ export const ATTACK = {
     S.mark(
       ...[0, 1, 2, 3, 4].map((i) => () => {
         const v = L.filter((q) => q.alive).sort((p, q) => q.z - p.z)[i];
-        return v && { u: v, label: v.open, side: i ? 1 : 0, kind: 'goal' };
+        return v && Math.hypot(v.x - G.q.p[0], v.y + 1.5 - G.q.p[1], v.z - G.q.p[2]) > 26 && { u: v, label: v.open, side: i ? 1 : 0, kind: 'goal' };
       }),
       () => J.alive && { u: J, label: 'Jammer', side: 1, kind: 'foe' },
     );
@@ -191,14 +193,31 @@ export const ATTACK = {
     ];
     if (!S.tries) {
       S.say('fr2.at.all');
-      S.go(
-        (function* () {
-          yield () => S.said() && (G.link.jam > 25 || S.t - t0 > 16);
-          if (J.alive) S.say('fr2.at.jam', { old: 5 });
-        })(),
-      );
     }
-    const t0 = S.t;
+    // our own flares: without them there is only dark and engines
+    S.go(
+      (function* () {
+        for (let i = 0; ; i++) {
+          const near = L.filter((v) => v.alive).sort((p, q) => q.z - p.z)[0];
+          S.sky.flare((near ? near.x : 10) + rr(-26, 26), (near ? near.z : 260) - rr(18, 40), { up: 52, life: 17, k: 0.34 });
+          yield num(S, NUM.flare) * rr(0.9, 1.1);
+        }
+      })(),
+      true,
+    );
+    // slits of light in front, and the exhaust behind
+    s.moves.push(() => {
+      if (S.beat.id !== 'attack') return true;
+      for (const v of L)
+        if (v.alive) {
+          const a = Math.sin(v.yaw),
+            c = Math.cos(v.yaw),
+            l = v.d.size[2] / 2;
+          for (const e of [-0.9, 0.9]) S.sky.glow.add(v.x + a * (l + 0.35) + c * e, v.y + 1.35, v.z + c * (l + 0.35) - a * e, 0.13, [5, 3.8, 2.2], 0.3), S.sky.glow.add(v.x + a * (l + 0.35) + c * e, v.y + 1.35, v.z + c * (l + 0.35) - a * e, 1.1, [0.28, 0.2, 0.11], 0.3);
+          S.sky.glow.add(v.x - a * (l + 0.1) + c * 0.6, v.y + 1.3, v.z - c * (l + 0.1) - a * 0.6, 0.6, [0.9, 0.3, 0.07], 0.2);
+        }
+      return false;
+    });
     let sent = 0,
       next = 0.5,
       last = 0;

@@ -7,11 +7,11 @@ import { field } from './duelend.js';
 import { num } from './nightjar.js';
 import { WIDE } from '../yard.js';
 export const NUM = {
-  drones: [8, 7, 6],
-  stay: [17, 13, 10], // s under each cover
+  drones: [7, 5, 4],
+  stay: [14, 8, 6.5], // s under each cover
   run: 3.3, // m/s between them
   sees: [13, 17, 21], // m along the trench they see a drone that is down there with them
-  first: [8, 5, 3], // s more under the first one
+  first: [7, 4, 3], // s more under the first one
 };
 const COVERS = [-104, -76, -48, -20], // x, the middle of each
   HALF = 6.4,
@@ -93,7 +93,7 @@ class Group {
       q.m.dug = 0.18;
       q.idle = () => {};
       this.men.push(q);
-      q.T.hot = rr(0.4, 0.9);
+      q.T.hot = rr(0.25, 0.6);
     }
   }
   get left() {
@@ -148,7 +148,7 @@ class Group {
           m.pose = m.s = j === 2 ? 'aim' : 'kneel';
           m.burst += S.G.threats.engage(m, 'rifle', m.x + Math.sin(m.yaw) * 0.7, m.y + 1.3, m.z + Math.cos(m.yaw) * 0.7, true, dt) || 0;
         }
-      } else a.T.hot = Math.min(a.T.hot + dt, 0.9);
+      } else a.T.hot = Math.min(a.T.hot + dt, 0.6);
     }
   }
 }
@@ -158,6 +158,7 @@ export const DIG = {
   name: 'inside the trench',
   cp: true,
   set(S) {
+    S.sky.start(...S.def.sky.dig);
     field(S);
   },
   *run(S) {
@@ -203,7 +204,7 @@ export const DIG = {
     S.mark(() => {
       const g = first(),
         m = g && g.left[0].m;
-      return g && { x: m.x, y: m.y + 1.1, z: m.z, label: g.run ? 'In the open' : 'Under the cover', kind: 'goal' };
+      return g && Math.hypot(m.x - G.q.p[0], m.z - G.q.p[2]) > 5 && { x: m.x, y: m.y + 1.1, z: m.z, label: g.run ? 'In the open' : 'Under the cover', kind: 'goal' };
     });
     G.obj = [
       ['Clear the trench', () => `<b>${l.filter((g) => g.alive).length}</b> left`],
