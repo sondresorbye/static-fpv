@@ -1,6 +1,6 @@
 # The voices
 
-Everything that is said over the radio is in `src/lines.js`: 1124 lines, 17 speakers, 41,223 characters. Each line can be recorded once and shipped as a sound file. 1093 are recorded: 638 and 222 in two rounds on 28 December 2026, and 114, 21, 51 and 47 on 29 December. 1085 of them are in the game. The other eight belong to what is gone: `fr.act.storm.*`, `fr.act.own.*` and `fr.act.foe` to the old version of The Front Line, and `own.3`. The files stay here, and build.mjs leaves them out of the page. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
+Everything that is said over the radio is in `src/lines.js`: 1164 lines, 17 speakers, 43,488 characters. Each line can be recorded once and shipped as a sound file. 1133 are recorded: 638 and 222 in two rounds on 28 December 2026, and 114, 21, 51, 47 and 40 on 29 December. 1125 of them are in the game. The other eight belong to what is gone: `fr.act.storm.*`, `fr.act.own.*` and `fr.act.foe` to the old version of The Front Line, and `own.3`. The files stay here, and build.mjs leaves them out of the page. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
 
 This file has the cast and the direction first, then how the files work, then the tool that makes them. The story behind the people is in `docs/campaign.md`.
 
@@ -29,7 +29,7 @@ This file has the cast and the direction first, then how the files work, then th
 | Joss | Listening post | Listener, man | 19 | 28 | 630 |
 | Sabine | Medic | Medic, woman | (about 30) | 23 | 879 |
 | Duggan | Machine gun | Machine gunner, man | (40s) | 4 | 61 |
-| Kemp | Rifleman | The oldest in the squad, man | (60 or so) | 2 | 49 |
+| Kemp | Rifleman | The oldest in the squad, man | (60 or so) | 3 | 114 |
 | Rafferty | Rifleman | Rifleman, man | (20s) | 3 | 67 |
 | Pike | Rifleman | Rifleman, man | (30s) | 4 | 70 |
 | Linden | Marksman | Marksman, man | (30s) | 3 | 47 |
@@ -169,7 +169,7 @@ East was Callum. That voice is gone from the service, so on 28 December East got
 
 ### The plan and the cost
 - The plan is Starter, bought 28 December 2026: 35,808 characters a month, 35,507 left after the sample, and three lines with Dylan took 74 more. New ones come on 28 January.
-- **What was paid: 0.4 for each character of text**, in all runs on Starter, both by the answers and by the account. The last 616 lines, 25,481 characters of text, took 10,194, and seven second versions 184. The second round, 222 lines, 10,161 characters of text, took 4,066. The account counted all of it at the same price. After that about 21,000 were left. The third, all that was missing of Blind Them (`bt.*`) and Daybreak (`db.*`), 4,445 characters of text, took 1,774. The fourth, 21 lines that were new in the same two missions, 840 characters of text, took 418 with one second version. The 51 lines of The Train (`tn.*`), 2,203 characters of text, took 986 with one second version. The 47 lines of The Last Bus (`lb.*`), 1,974 characters of text, took 979 with three second versions, and 16,832 characters were left after that. On the free plan it was 1 for each character. We found no explanation, so do not count on it: the limits below are checked against the full price before a run.
+- **What was paid: 0.4 for each character of text**, in all runs on Starter, both by the answers and by the account. The last 616 lines, 25,481 characters of text, took 10,194, and seven second versions 184. The second round, 222 lines, 10,161 characters of text, took 4,066. The account counted all of it at the same price. After that about 21,000 were left. The third, all that was missing of Blind Them (`bt.*`) and Daybreak (`db.*`), 4,445 characters of text, took 1,774. The fourth, 21 lines that were new in the same two missions, 840 characters of text, took 418 with one second version. The 51 lines of The Train (`tn.*`), 2,203 characters of text, took 986 with one second version. The 47 lines of The Last Bus (`lb.*`), 1,974 characters of text, took 979 with three second versions, and 16,832 characters were left after that. The 40 lines of High Rise (`hr.*`), 2,265 characters of text, took 1,022 with one second version, and 15,810 were left. On the free plan it was 1 for each character. We found no explanation, so do not count on it: the limits below are checked against the full price before a run.
 
 ### The license
 - The price page lists "Commercial License" under Starter. The help page says that all paid plans have it, **except for what is made with Beta Services**, which may not be used commercially.
@@ -231,3 +231,4 @@ The radio sound in the file is worked out in `voice/tool/radio.mjs`, the same wa
 - In The Train, 51 lines, "The guards" in `tn.c.rear` sounded like "The cards". Its second version is clear and is the one in use.
 - In the fourth round, 21 lines, "cutting him off" in `db.run.west` sounded like "coming him off". Its second version is clear and is the one in use.
 - In The Last Bus, 47 lines, the recogniser hears "launches" for "launchers" in `lb.two`, "hole" for "hall" in `lb.roof` and `lb.hallclear`, and "Austria" for "Ostrey" in `lb.dark`. The first three were made once more and sounded the same, so it is Odell's British accent, and the first versions are kept.
+- In High Rise, 40 lines, "Two gone" in `hr.leg2` ran together. Its second version is clearer and is the one in use.
