@@ -46,7 +46,7 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **4. Block 9** (day 13). The squad sleeps in the block with the ring around it, and the warning comes too late. At 05:30 they are cut off on the fourth floor. Room by room ahead of them, floor by floor down. Hollis has to say that the relief is late. Then a tank shoots the whole front of the building open, and you look straight in at them, and they look straight out at you. They have to cross the courtyard, and you are the only thing they have between them and the tank.
 
-**5. High Rise** (day 13, late morning). The relief cannot hear the squad, so Tully has carried the radio up the tallest house in Tarn. The enemy wants the mast gone: snipers on the floors around, then a tank that shoots the legs off the house, then charges in the cellar. You fly from the window on the twenty-fourth floor: up through a hole in the ceiling, straight down along the wall, up through one roof and down through the next, and out of the tower while it falls. They get the house, and nobody who was in it.
+**5. High Rise** (day 13, late morning). The relief cannot hear the squad, so Tully has carried the radio up the tallest house in Tarn. The enemy wants the mast gone: snipers on the floors around, then a tank that shoots the legs off the house, then charges in the cellar. You fly from the twenty-fourth floor: up through a hole in the ceiling, straight down the lift shaft, up through one roof and down through the next, and out of the tower while it falls. They get the house, and nobody who was in it.
 
 **6. Blind Them** (day 13, early afternoon). The enemy sees everything we do, and their artillery hits every time. Odell and Bram stand in the yard of the farm with a pickup, and something up there is looking for them. You take their eyes: a small quadcopter that hangs still, a scout plane, the same with a hunter drone beside it, and at last the big one that walks the shells in on the farm. Then it is quiet, for the first time that day. And then the wind turns.
 
@@ -274,7 +274,7 @@ Id `tower`. Files: src/story/tower.js (the parts and all numbers, `TUNE`), tower
 
 **Nothing in the fall runs on a clock.** It waits until the pilot has touched the throttle and starts from where the drone is. What falls can be hit, and where it lies it is solid (`DROPS` in towerhouse.js, `escape()` in towerfall.js).
 
-**How hard.** The pilot in test/tower/pilot.mjs, whole mission without one failure: somebody who sees it for the first time 5 of 42, somebody who knows it 30 of 42. How much he errs is a guess.
+**How hard.** The pilot in test/tower/pilot.mjs, whole mission without one failure: somebody who sees it for the first time 7 of 42, somebody who knows it 31 of 42. How much he errs is a guess.
 
 **Without ACRO.** ANGLE and assist cannot go upside down. The game says so once, in one sentence, and Enter switches. It can still be flown: straight up, level over, straight down.
 
