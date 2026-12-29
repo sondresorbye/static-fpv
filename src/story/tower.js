@@ -533,9 +533,10 @@ export const TOWER = {
         // a short run at the torn door of the lift, and over the edge
         S.launch = () => from(h, 0, Y + 1.7, -11.2, 0, 10);
         // It has its back to the house and the gun turned round over the engine: it is on its way out while it shoots
-        const D = tank(S, [[-5, 28], [0, 32], [0, 48]]),
+        const out = () => local(h, G.q.p)[2] > HALF, // nobody sees into the shaft from the street
+          D = tank(S, [[-5, 28], [0, 32], [0, 48]]),
           one = S.tank,
-          low = [gunner(S, ground(S, -21, 47), { reach: 95, steep: 1.1 }), gunner(S, ground(S, 27, 48), { reach: 95, steep: 1.1 })];
+          low = [gunner(S, ground(S, -21, 47), { reach: 95, steep: 1.1, when: out }), gunner(S, ground(S, 27, 48), { reach: 95, steep: 1.1, when: out })];
         S.mark(() => {
           const p = local(h, G.q.p);
           if (p[1] > Y - 1 && Math.abs(p[0]) < HALF && p[2] < -4.4) return { p: h.w(0, Y + 1.2, -4.4), label: 'Lift shaft', kind: 'way' };

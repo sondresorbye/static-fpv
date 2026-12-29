@@ -32,7 +32,7 @@ await Promise.all([
   on('clips') &&
     (async () => {
       const g = await open();
-      for (const k of ['floors', 'drop', 'loop', 'fall']) {
+      for (const k of ['floors', 'drop', 'loop', 'fall'].filter((k) => !process.env.ONLY || k === process.env.ONLY)) {
         await g.evaluate(`at('${k}');run(.5);G.story.show(G.story.def.clips['${k}'](G.story));0`);
         for (const t of [1.2, 1.8]) await g.evaluate(`run(${t})`), await shot(g, `clip_${k}_${t}`);
       }

@@ -3,6 +3,15 @@
 import { FH, TOP, CRANE, ROOF, DECK, BACK, WIDE, POST } from './towerhouse.js';
 const Y = TOP * FH,
   line = (at, to, ...p) => Object.assign(p, { at, to });
+const EYE = 78,
+  // everything nearer than the middle of the shaft is left out: the near plane of the camera is the knife
+  knife = (G) => {
+    const n = G.cam.near;
+    return {
+      set: (k) => void (G.cam.near = n + (EYE - 0.4 - n) * k),
+      end: () => ((G.cam.near = n), G.cam.updateProjectionMatrix()),
+    };
+  };
 export const CLIPS = {
   floors: (S) => ({
     h: S.h,
@@ -19,19 +28,22 @@ export const CLIPS = {
       { at: [-12, Y + 1.4, 11], text: 'They are all round them', t: 2.4, col: 'foe', to: [-20, -96] },
     ],
   }),
+  // the house cut open from the side: a knife goes in as far as the shaft, and there is the way down
   drop: (S) => ({
     h: S.h,
-    len: 4.4,
-    title: 'The square',
+    len: 5,
+    title: 'The tower, cut open',
     look: 'day',
     keys: [
-      [0, [-74, 74, 78], [4, 47, 26], 1.0],
-      [4.4, [-70, 52, 92], [6, 42, 30], 0.96],
+      [0, [EYE, 42, 15], [0, 41, 15], 1.02],
+      [5, [EYE, 40, 16], [0, 39, 16], 1.0],
     ],
-    way: line(0.8, 2.4, [7, Y + 1.7, 2], [7, Y + 1.7, 14], [7, Y - 4, 20], [7, 50, 32], [6, 12, 42], [6, 2.6, 45]),
+    see: knife,
+    way: line(1.3, 3.1, [0, Y + 1.7, -10.5], [0, Y + 1.7, -4.6], [0, Y - 1, -1.6], [0, 74, 3.4], [0, 50, 7.4], [0, 27, 10], [0, 17, 12.6], [0, 9, 19], [0, 2.4, 29.5]),
     tags: [
-      { at: [7, 2, 45], text: 'Tank. Thin on the roof', t: 0.7, col: 'foe', to: [70, 40], align: 'left' },
-      { at: [7, Y + 1.7, 14], text: 'You start here', t: 0.9, col: 'goal', to: [60, -40], align: 'left' },
+      { at: [0, Y + 1.7, -10.5], text: 'You start here', t: 1.1, col: 'goal', to: [70, -20], align: 'left' },
+      { at: [0, 62, 5], text: 'Lift shaft', t: 1.7, col: 'goal', to: [90, 0], align: 'left' },
+      { at: [0, 2.4, 32], text: 'Tank. Thin at the back', t: 2.6, col: 'foe', to: [-30, -70], align: 'right' },
     ],
   }),
   loop: (S) => ({
