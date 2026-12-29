@@ -181,7 +181,7 @@ function loop(S) {
   if (S.beat.id !== 'loop' || !S.where) return to(me.p, 1);
   if (!B.set) {
     B.set = 1;
-    B.from = -5.2 + gauss() * K.aim * 1.1;
+    B.from = -6 + gauss() * K.aim * 1.1;
     B.wide = gauss() * 1.7 * K.loop * 0.6;
     B.cz = gauss() * 1.7 * K.loop * 0.8;
     B.go = 1 + gauss() * K.hand * 1.5;
@@ -195,20 +195,22 @@ function loop(S) {
   }
   if (B.ph === 1) {
     // nose up under the hole, straight up through it, then round an arc from the one hole to the other
-    const r = 6.9 + B.wide,
-      cz = -6.6 + B.cz,
-      up_ = p[1] < 10.2 && v[2] > -3;
+    // one arc from level to straight up under the hole, and a second one, a little wider, from the one hole to the other
+    const low = p[1] < 11.4 && v[1] > -2 && p[2] > -7.5,
+      cz = low ? -6 : -6.6 + B.cz,
+      far = cl(Math.atan2(p[1] - 11.4, p[2] - cz) / 3, 0, 1),
+      r = low ? 6.1 : (B.r0 ||= Math.hypot(p[1] - 11.4, p[2] - cz)) * (1 - far) + (6.9 + B.wide) * far,
+      cy = low ? Math.max(7.9, p[1] * 0.75) : 11.4;
     let a; // the acceleration he pulls for, in the frame of the market
-    if (up_) a = [-p[0] * 3 - v[0] * 3, 26 * B.go, (0.15 - p[2]) * 9 - v[2] * 5.5];
-    else {
-      const y = p[1] - 11.4,
+    {
+      const y = p[1] - cy,
         z = p[2] - cz,
         d = Math.hypot(y, z) || 1,
         n = [y / d, z / d],
-        sp = 11.5 * B.go,
+        sp = (low ? 11 : 11.8) * B.go,
         vr = v[1] * n[0] + v[2] * n[1],
-        vt = v[1] * n[1] * -1 + v[2] * n[0] * 1, // backwards over the top is minus
-        c = -(vt * vt) / r - (d - r) * 9 - vr * 5,
+        vt = v[2] * n[0] - v[1] * n[1], // backwards over the top is minus
+        c = -(vt * vt) / r - ((d - r) * 5 + vr * 3.5) * (low ? 1 : Math.min(1, far * 1.6)),
         f = (-sp - vt) * 1.5;
       a = [-p[0] * 3 - v[0] * 3, c * n[0] - f * n[1] + 9.81, c * n[1] + f * n[0]];
       if (p[2] < -9 && v[1] < -2 && p[1] < 12.6) return (B.ph = 2), void (B.i = 0);

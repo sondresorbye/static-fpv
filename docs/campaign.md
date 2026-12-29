@@ -1,4 +1,4 @@
-# The campaign: six missions, one squad
+# The campaign: seven missions, one squad
 
 This is the script and the direction. The code is in `src/campaign.js` (the framework) and `src/story/` (the missions). Everything that is said over the radio is in `src/lines.js`. How to make a new mission: the comment at the top of `src/campaign.js` explains the building blocks, and `src/story/tur.js` is a complete example.
 
@@ -248,6 +248,27 @@ How it is lost, everywhere but in the open house: `S.hold` falls for as long as 
 Who lives: everybody who came out of the earlier missions is in the house. Kemp limps after the crater, and is the last one down. If Joss is gone, it is Tully who has to listen.
 
 What is passed on: who was lost here, how many were left (`facts.block9`), and that the tank was stopped (`facts.tank`). What it takes from Under the Canopy is only whether the map was found (`facts.canopy`), and it works without.
+
+## High Rise (day 13, late morning)
+
+Id `tower`. Files: src/story/tower.js (the parts and all numbers, `TUNE`), towerhouse.js (the houses), towerplan.js (the clips). Between Block 9 and Blind Them.
+
+**What it is about.** The relief cannot hear the squad, so Tully carries the radio up the tallest house in Tarn. The enemy wants the mast gone: first with snipers, then with a tank that shoots the legs off the house, then with charges in the cellar. In the end he gets the house, and nobody who was in it.
+
+**The rule of the mission.** It is the freestyle mission, and it never says so. No rings, no points, no prompt for a trick. The walls, the holes and the guns make one way the only sensible one.
+
+| Part | What is asked for | Why it is flown like that | Lost when |
+| --- | --- | --- | --- |
+| The floors | Five snipers: along the floor, up through a hole, down through a hole, up in the far corner, out to the crane | None of them can be reached the same way | The squad's hold runs out |
+| The drop | Two tanks. The first out on the square, the second parked close under the wall | The skirts take everything but a hit from above, and the guns in the street cannot be raised to the sky by the wall | The fourth leg goes, two shells for each |
+| The market | Up through one roof, over on your back, down through the next, catch it, door, corridor, right, firing post | The gates are shut, and two guns look over the roofs: 2.7 s in ACRO, 4.6 s in modes that cannot turn over | The charges go after 46 s and a few seconds to listen |
+| The last drone | Out of a tower that gives way, and down on the truck that is after the squad | The gun on the truck cannot be raised further than about 48 degrees | The truck reaches the squad |
+
+**Without ACRO.** ANGLE and assist cannot go upside down. The game says so once, in one sentence, and Enter switches. It can still be flown: straight up, level over, straight down.
+
+**Physics it is built on** (test/tower/acro.mjs, the real quad.js): a 90 m dive takes about 6 s and ends at 22 to 25 m/s, and pulling out needs 5 m at full throttle and 11 m at half. Loops from 2 to 18 m high. The holes are 6.8 m wide and 13.5 m apart, the drone is 0.26 m wide.
+
+**Dropped:** a shaft to fall down. The camera cannot see down in it, and a drone that hangs in the air drifts more than a narrow shaft forgives.
 
 ## 5. Blind Them
 
