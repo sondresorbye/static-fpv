@@ -44,6 +44,7 @@ export class Intro {
     if (!this.s) return this.finish();
     this.todo = (this.s.cues || []).slice();
     this.s.open && this.s.open();
+    this.s.step && this.s.step(0, 0); // it may be drawn before the next step
   }
   update(dt) {
     const S = this.S;
@@ -116,7 +117,7 @@ export class Intro {
     G.fx.clear();
     G.scenery();
     S.film = null; // set() ends the film that runs, and this one goes on
-    S.set('jordet');
+    S.set(S.def.beats[0].id);
     S.film = S.view = this;
     $('#hud').classList.add('cut');
     G.threats.start();
@@ -144,6 +145,8 @@ export class Intro {
   end() {
     if (this.over) return;
     this.over = true;
+    if (this.s && this.s.close) this.s.close(); // he left in the middle of it
+    this.i = this.scenes.length;
     this.score.stop(this.skipped ? 0.1 : 1.2);
     this.card && this.card.remove();
     this.G.snd.mute(false);

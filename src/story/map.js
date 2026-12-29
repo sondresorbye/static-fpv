@@ -2,8 +2,9 @@
 // column on the road, and a street in Ostrey with lights in the windows and then without.
 // The map is drawn from the ground of the game itself, so what the pencil shows is where the missions are.
 import { clamp, smooth, rng } from '../util.js';
-import { THEM, US } from '../names.js';
+import { THEM, US, PRINTED } from '../names.js';
 import { town, townLight } from './town.js';
+import { neighbours } from './neighbours.js';
 import { roadX } from '../world.js';
 import './bus.js';
 const DAY = { top: [0.05, 0.07, 0.12], hor: [0.26, 0.2, 0.17], air: [0.1, 0.09, 0.095], sun: [1, 0.6, 0.35], sky: [0.7, 0.75, 1], i: 0.5, h: 0.5, fog: 0.0022, cov: 0.3, cum: 0.3, wisp: 0.6, cl: [0.3, 0.3], az: 3.7, el: 0.05, wind: 2, turb: 0.2, exp: 1.1, sat: 0.7 },
@@ -18,7 +19,7 @@ export function map(F) {
   const { G, S } = F,
     h = (x, z, a = 0) => G.world.height(x, z) + a,
     T0 = [-325, 562];
-  let c, sheet, V, bus;
+  let c, sheet, V, bus, folk;
   return {
     len: LEN,
     open() {
@@ -32,8 +33,12 @@ export function map(F) {
         v.i = i;
         return v;
       });
-      bus = G.units.vehicle('bus', ...street(-30, 5.5), Math.PI * 0.5);
+      bus = G.units.vehicle('bus', ...street(-41, 4.2), -1.2);
       bus.place();
+      folk = neighbours(at, [-63.2, 14.6]);
+      folk.g.visible = false;
+      folk.g.name = 'opening';
+      G.scene.add(folk.g);
       c = F.card = document.createElement('canvas');
       c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;background:#000';
       document.body.append(c);
@@ -59,21 +64,24 @@ export function map(F) {
       if (t > COLUMN - 0.5 && t < WARM) column(t - COLUMN, dt);
       const warm = t < EMPTY,
         on = t >= WARM && t < BACK;
+      folk.g.visible = on;
       if (on) {
+        folk.step(warm ? t - WARM : null);
         // the same street twice. First somebody is at home
-        const w = warm ? { i: 1.5, h: 0.62, sun: [1, 0.62, 0.34], sky: [0.7, 0.74, 1], fog: [0.17, 0.12, 0.1], exp: 1.05 } : { i: 0.06, h: 0.5, sun: [0.6, 0.7, 0.8], sky: [0.66, 0.74, 0.84], fog: [0.1, 0.11, 0.125], d: 0.0045, exp: 1.02 };
+        const w = warm ? { i: 0.7, h: 0.4, sun: [1, 0.56, 0.3], sky: [0.6, 0.68, 1], fog: [0.13, 0.095, 0.085], d: 0.002, exp: 1.12 } : { i: 0.06, h: 0.5, sun: [0.6, 0.7, 0.8], sky: [0.66, 0.74, 0.84], fog: [0.1, 0.11, 0.125], d: 0.0045, exp: 1.02 };
         Object.assign(S.sky.now, w);
         townLight.uSunD.value.copy(G.world.sunDir);
         townLight.uSunC.value.setRGB(...w.sun.map((v) => v * w.i * 1.1));
         townLight.uSkyC.value.setRGB(...w.sky.map((v) => v * w.h));
-        townLight.uLit.value = warm ? 1.6 : 0;
+        townLight.uLit.value = warm ? 1.1 : 0;
+        townLight.uHome.value = warm ? 0.62 : 0;
         townLight.uLift.value = 1;
         const near = S.town.lamps
           .map((l) => [Math.hypot(l[0] - T0[0] + 55, l[2] - T0[1] - 10), l])
           .sort((a, b) => a[0] - b[0])
           .slice(0, 8);
         near.forEach(([, l], i) => {
-          townLight.uWarm.value[i].set(l[0], l[1] - 0.4, l[2], warm ? 0.9 : 0);
+          townLight.uWarm.value[i].set(l[0], l[1] - 0.4, l[2], warm ? 1.5 : 0);
           if (warm) S.sky.glow.add(l[0], l[1], l[2], 0.5, [1.6, 0.9, 0.35], 0.3);
         });
         bus.o.visible = !warm;
@@ -108,9 +116,9 @@ export function map(F) {
         F.fov = 0.46;
       } else {
         const u = (t - WARM) * 0.12;
-        cam.position.set(...at(-82 + u, 22 - u * 0.4, 2.2));
-        cam.lookAt(...at(-40, 3, 5.2));
-        F.fov = 0.7;
+        cam.position.set(...at(-79.5 + u, 21 - u * 0.4, 2.0));
+        cam.lookAt(...at(-40, 3, 4.4));
+        F.fov = 0.6;
       }
     },
     look(u, t) {
@@ -118,6 +126,9 @@ export function map(F) {
     },
     close() {
       c.remove();
+      G.scene.remove(folk.g);
+      folk.free();
+      townLight.uHome.value = 0;
       F.engines = null;
       S.town = null;
     },
@@ -134,7 +145,7 @@ export function map(F) {
   }
   function column(t, dt = 0) {
     for (const v of V) {
-      const z = -196 - v.i * 15 + t * 11;
+      const z = -171 - v.i * 14 + t * 11;
       v.x = roadX(z);
       v.z = z;
       v.yaw = Math.atan2(roadX(z + 4) - roadX(z), 4);
@@ -314,11 +325,11 @@ function paper(G, c) {
   M.fillStyle = 'rgba(236,224,196,.75)';
   M.strokeStyle = INK;
   M.lineWidth = 1.4 * k;
-  const [lx, ly] = X(395, 830);
+  const [lx, ly] = X(395, 782);
   M.fillRect(lx, ly, 290 * k, 86 * k);
   M.strokeRect(lx, ly, 290 * k, 86 * k);
-  word(M, 'ТАРНИСТАН', 412, 866, 23, INK, 0, 'left', 'bold');
-  word(M, 'ЛИСТ 14     1:10 000', 412, 896, 14, INK, 0, 'left', 'normal');
+  word(M, PRINTED, 412, 818, 23, INK, 0, 'left', 'bold');
+  word(M, 'ЛИСТ 14     1:10 000', 412, 848, 14, INK, 0, 'left', 'normal');
   // drawn while we look
   const tz = (x) => 430 + 26 * Math.sin(x * 0.006),
     zig = (a, b, s, f) => {
@@ -386,14 +397,14 @@ function paper(G, c) {
     const late = t > 10,
       // the lamp needs two tries
       on = t < 1 ? 0 : t < 1.06 ? 0.7 : t < 1.16 ? 0.15 : t > 19.55 ? 0 : 0.97 + 0.03 * Math.sin(t * 31) * Math.sin(t * 7),
-      zoom = late ? 1.05 + 0.03 * smooth(15.4, 20, t) : 1.36 - 0.012 * t,
+      zoom = late ? 0.98 + 0.03 * smooth(15.4, 20, t) : 1.36 - 0.012 * t,
       hand = (a, b, p, q0) => p + (q0 - p) * smooth(a, b, t);
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalCompositeOperation = 'source-over';
     g.fillStyle = '#000';
     g.fillRect(0, 0, W, H);
     if (!on) return;
-    g.translate(W / 2 + (late ? 0 : W * (0.17 - 0.012 * t)), H / 2 + (late ? -H * 0.01 : H * 0.16));
+    g.translate(W / 2 + (late ? 0 : W * (0.17 - 0.012 * t)), H / 2 + (late ? H * 0.045 : H * 0.16));
     g.rotate(late ? -0.035 : -0.05);
     g.scale(zoom, zoom);
     g.drawImage(m, -w / 2, -q / 2);

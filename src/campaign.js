@@ -647,6 +647,11 @@ export class Campaign {
     $('#b-cp').onclick = () => {
       window.ui.mid === 'front' ? this.front.resume(G) : this.play(this.at.id, true);
     };
+    $('#b-start').insertAdjacentHTML('afterend', '<button id="b-film" hidden>Watch the opening</button>');
+    $('#b-film').onclick = () => {
+      this.watch = true; // see EVENING in story/clipplan.js
+      this.play('tur');
+    };
     const st = $('[data-set=vol]').closest('label');
     st.insertAdjacentHTML('afterend', '<label class="f">Music<input type="range" min="0" max="100" data-set="music" data-unit="%"><output></output></label>');
     G.bus.on('end', (e) => this.end(e.win));
@@ -833,6 +838,7 @@ export class Campaign {
     c.classList.toggle('go', !c.hidden); // the one light button
     $('#b-start').classList.toggle('go', c.hidden);
     $('#b-start').textContent = c.hidden ? 'Start' : 'Start over';
+    $('#b-film').hidden = id !== 'tur' || !this.mem.d.facts.intro || !c.hidden; // the first time it comes by itself, and it never costs him a checkpoint
   }
   paused() {
     const S = this.G.story;
