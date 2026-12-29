@@ -484,8 +484,9 @@ export const TRAIN = {
         S.go(ground(S));
         yield () => alive(S).length < 2;
         S.m.dead = T.guns.filter((g) => !g.alive).map((g) => g.name);
-        // never so late that nothing can be done from there
-        S.m.s = clamp(T.s, 1290, 1440);
+        // Never so late that nothing can be done from there. From 1440 the start is among the trees with one place left where the gun is
+        // still, and a pilot who knows it got through 0 of 24 times. From 1340 it is every second time
+        S.m.s = clamp(T.s, 1290, 1340);
         S.say(T.guns[1].alive ? 'tn.one.front' : 'tn.one.rear', { now: 1 });
         yield 0.6;
         return alive(S).length ? undefined : 'cut';

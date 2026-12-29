@@ -58,6 +58,21 @@ export const SAVES = {
       return r;
     },
   },
+  // The Train and The Last Bus came in 0.8.0, between The Bridge and The Front Line
+  'The Bridge done, before The Train': {
+    store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'blind', 'bro'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: { over: 9, bridge: 1 }, at: null, open: false } }),
+    check: () => {
+      const go = document.querySelector('#c-go').textContent,
+        next = G.camp.next.id;
+      document.querySelector('#c-go').click();
+      const card = ui.cur === 'brief';
+      if (card) document.querySelector('#b-start').click();
+      const r = is({ next: next === 'train', button: /The Train/.test(go), flying: G.state === 'fly' && G.mid === 'train' && G.story.beat.id === 'open', kept: G.camp.mem.d.facts.over === 9 });
+      G.toMenu();
+      Object.assign(G.camp.mem.d, { at: null, done: { ...G.camp.mem.d.done, train: { n: 1, t: 200 } } });
+      return r === true ? is({ then: G.camp.next.id === 'lastbus' }) : r;
+    },
+  },
   // The Forest, The Ruins and The Convoy were deleted. What he earned there stays: the level, the parts and the paint
   'the three missions that were deleted': {
     store: k({

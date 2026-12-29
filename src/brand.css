@@ -153,8 +153,8 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #camp li.lock *, #camp li.soon * { color: var(--off); }
 #camp li button:not(:disabled):is(:hover, :focus-visible) { background: var(--snow); outline-offset: -3px; }
 #camp li button:not(:disabled):is(:hover, :focus-visible) * { color: var(--tube); }
-#camp h3 { margin: 0.2rem 0 -0.6rem; }
-#camp .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; }
+#camp h3 { margin: 0; }
+#camp .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; margin: 0.2rem 0 -0.6rem; }
 #c-open { white-space: nowrap; background: none; padding: 0; font-size: 0.88rem; color: var(--dim); text-decoration: underline; text-underline-offset: 0.2em; }
 #c-open:hover { color: var(--snow); }
 .lv { display: flex; align-items: center; gap: 0.7rem; }
@@ -337,7 +337,7 @@ ol li { margin: 0.3rem 0; }
   #camp { gap: 0.6rem; }
   #camp .now { padding: 0.2rem 0; }
   #camp .now b { font-size: 2rem; }
-  #camp li button { padding: 0.36rem 0.7rem; }
+  #camp li button { padding: 0.2rem 0.7rem; } /* nine of them, and the buttons below have to be on the page too */
   #debrief { gap: 0.55rem; }
   #d-rows div { padding: 0.24rem 0; }
   #settings .f { gap: 0.8rem; }
@@ -352,6 +352,13 @@ ol li { margin: 0.3rem 0; }
   .sl p { line-height: 1.22; }
   #service { gap: 0.55rem; padding-top: 1.1rem; padding-bottom: 0.8rem; }
   .sv dt, .sv dd, .sv ol li { padding: 0.12rem 0; }
+}
+@media (max-height: 660px) {
+  #camp { gap: 0.4rem; }
+  #camp li button { padding: 0.08rem 0.7rem; }
+  #camp .cols span { display: none; }
+  #camp .now span:not(.hl, .sr) { font-size: 0.88rem; line-height: 1.3; }
+  #menu { padding-top: 1rem; padding-bottom: 0.6rem; }
 }
 @media (max-width: 1000px) {
   .sv { grid-template-columns: 1fr; }

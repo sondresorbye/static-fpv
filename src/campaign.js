@@ -1,5 +1,5 @@
 // The campaign: what a mission is made of, what is remembered, and the pages around it. How to write a mission: the lines below, with
-// story/tur.js as a complete example. The script and the direction for all six missions are in docs/campaign.md.
+// story/tur.js as a complete example. The script and the direction for all missions are in docs/campaign.md.
 // Story runs one mission. A mission is a list of beats, a beat is a generator that says what happens and waits in between:
 //   *run(S) { S.say('ll.picture'); yield 2; yield () => truck.gone; S.goal('Stop the truck'); ... }
 // What people say is in lines.js, and is said by id. What stands on the screen is written here.
@@ -759,8 +759,7 @@ export class Campaign {
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
     box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : cp ? `From ${cp.name}.` : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
 <ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol>
-<h3>Practice</h3><div class="cols" id="c-free"></div>
-${old ? '<div class="foot"><button id="c-open">Unlock all</button></div>' : ''}</div>`;
+<div class="foot"><h3>Practice</h3>${old ? '<button id="c-open">Unlock all</button>' : ''}</div><div class="cols" id="c-free"></div></div>`;
     $('#c-now').onclick = () => (cp ? this.front.resume(this.G) : this.play(n.id, !!at));
     this.title(n, at, begun, cp);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);

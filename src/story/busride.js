@@ -3,7 +3,9 @@ import { clamp } from '../util.js';
 import { rr } from './stage.js';
 import { CX, CZ, BUS } from './townmap.js';
 import { inside } from './bus.js';
-export const level = (S, a, b, c) => ({ low: a, high: c })[S.G.set.danger] ?? b,
+// Numbers for Low, Normal and High. The setting is 0 (never), 0.5, 1 or 2. High takes Normal's for now (only their aim is better there): with c the
+// good pilot got through the market 0 of 12 times (test/bus.mjs B market danger=2), so c has to be measured and set first
+export const level = (S, a, b, c) => (S.G.set.danger < 1 ? a : b),
   dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
   world = (n) => ({ x: CX + n[0], z: CZ + n[1] });
 export const WOUNDED = 11;

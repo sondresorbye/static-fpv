@@ -70,5 +70,7 @@ Beginner under 15 %, good pilot 40 to 60 %, flying straight 0. Measured part by 
 
 The whole mission on Normal, last build: beginner 15 % (n=20), good pilot 63 % and 38 % (two runs of 24, 50 % together), straight and high 0 (n=12 each). On High the good pilot gets 1 of 12.
 
+The numbers for High in the code (the last one in every `level(...)`) are not in use: `level()` never found them, and with them the good pilot got 0 of 12 through the market. High is Normal with better aim until they are measured. Low has its own numbers from 0.8.0.
+
 ## Files
 townmap.js the streets, follow.js the driver, bus.js the bus, town.js the houses, ambush.js the launchers. lastbus.js builds it and has parts 1 and 2, market.js part 3, duel.js part 4, gate.js part 5 and the end, busride.js what they share. test/buspilot.js has the pilots.
