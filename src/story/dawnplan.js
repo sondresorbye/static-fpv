@@ -99,7 +99,7 @@ export const GREY = {
             [0, [17, 9, 30], [0, 1, 4], 0.42],
             [3.8, [15, 8, 27], [0, 1, 3], 0.38],
           ],
-          spots: [{ u: S.last, r: 4.2, t: 0.9, col: 'goal', ink: 'foe', text: 'Steel in front and on the roof', to: [-70, 60] }],
+          spots: [{ u: S.last, r: 4.2, t: 0.9, col: 'goal', ink: 'foe', text: 'It keeps the scrap towards us', to: [-70, 60] }],
         }
       : false,
 };

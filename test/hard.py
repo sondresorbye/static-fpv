@@ -74,8 +74,13 @@ if(pi.gs!==G.sent)pi.gs=G.sent,pi.go=0;if(d<42&&to<2.9)pi.go=1;
  // the tank: S straight at it from where he is, A up behind it, B from wreck to wreck, off its tail until he is close
  if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();const w=v.yaw,a=Math.sin(w),c=Math.cos(w),x=q[0]-v.x,z=q[2]-v.z,L=x*a+z*c,A=x*c-z*a,r=Math.hypot(x,z);
   if(pi.straight)return fire(v,{agl:5});const e=pi.err;
-  // B has listened to Odell: beside it, out of the gunners' sight, until the smoke is about to come. Then in behind it
-  if(pi.know){const Q=S.def.num?S.def.num.last.smoke:[9,6.4],k=(S.t-.02)%Q[0],go=k>Q[1]-1.1&&k<Q[0]-.5;if(!go){const o=13*(A>0?1:-1);return chase3(v.x+a*1+c*o,Math.max(v.y+3,G.world.height(q[0],q[2])+2.2),v.z+c*1-a*o,L>12?17:v.driver.sp+Math.max(-3,Math.min(12,(1-L)*.8)))}}
+  // B has listened to Odell: stays out of the gunners' reach on one side, and when it goes blind he flies round it and in where the wall is not
+  // A tries to outrun the turret with his first drone. Then he does the same as B, but goes when he sees the smoke and not when he hears it come
+  if(pi.know||G.sent>1&&!pi.deaf){const k=S.t-.02,i=[15,26,37].find(t=>k>t+(pi.know?-.9:0)&&k<t+(pi.know?5.2:5.8));
+   if(i===undefined){pi.sd=0;const o=34,u=x/r,w2=z/r,ax=-w2*5,az=u*5;return chase3(v.x+u*o+ax*.4+a*v.driver.sp*.8,G.world.height(q[0],q[2])+5,v.z+w2*o+az*.4+c*v.driver.sp*.8,Math.min(16,4+Math.abs(r-o)*.9+v.driver.sp*.6))}
+   const N=a=>Math.atan2(Math.sin(a),Math.cos(a)),F=N(Math.atan2(x,z)-v.wall);if(!pi.sd)pi.sd=Math.abs(N(v.wall+1.9-w))>Math.abs(N(v.wall-1.9-w))?1:-1;const g=F*pi.sd,m=v.driver.sp;
+   if(g>1.5||g<-2.2)return chase3(v.x+a*m*r/16+e[0]*.35,v.y+(r>7?2.6:1.4)+e[1]*.15,v.z+c*m*r/16+e[2]*.35,17,.2);
+   const T=v.wall+pi.sd*2;return chase3(v.x+Math.sin(T)*9+a*m*r/17,v.y+4.6,v.z+Math.cos(T)*9+c*m*r/17,r>16?19:12,.16)}
   if(L<-3&&(r<(pi.know?17:14)||Math.abs(A)<2.2&&r<30)){const t=r/(v.driver.sp+(pi.know?9:7));return chase3(v.x-a*3.3+a*v.driver.sp*t*.5+e[0]*.35,v.y+1.2+e[1]*.15,v.z-c*3.3+c*v.driver.sp*t*.5+e[2]*.35,v.driver.sp+11)}
   const o=(pi.know?11:3)*(A>0?1:-1),m=L>-8?-22:Math.max(L+12,-13);return chase3(v.x+a*m+c*o,Math.max(v.y+2.4,G.world.height(q[0],q[2])+1.8),v.z+c*m-a*o,L>-8?17:v.driver.sp+13)}
  return idle()};
@@ -83,12 +88,12 @@ window.steer=(X,Z,v,agl,look=0)=>{ // towards a point, with bank and yaw, the he
   const q=G.q.p,d=Math.hypot(X-q[0],Z-q[2])||1,g=40/d;bot([q[0]+(X-q[0])*g,0,q[2]+(Z-q[2])*g],{v,agl,dive:.01});
   const f=G.q.rotate(0,0,-1,[]),a=Math.atan2(X-q[0],-(Z-q[2]))-Math.atan2(f[0],-f[2]),A=Math.atan2(Math.sin(a),Math.cos(a)),V=Math.atan2(G.q.v[0],-G.q.v[2]),c=Math.atan2(X-q[0],-(Z-q[2]))-V,C=Math.atan2(Math.sin(c),Math.cos(c));
   P.axes[0]=cl(C*1.5,-.85,.85);P.axes[3]=cl(A*1.5,-.9,.9)};
-window.chase3=(X,Y,Z,v)=>{ // towards a point that moves: speed towards it, height held, nose on it
+window.chase3=(X,Y,Z,v,k=.09)=>{ // towards a point that moves: speed towards it, height held, nose on it
   const q=G.q,dx=X-q.p[0],dz=Z-q.p[2],r=Math.hypot(dx,dz)||1,n=q.rotate(0,0,-1,[]),h=Math.atan2(n[0],-n[2]),e=Math.atan2(dx,-dz)-h,E=Math.atan2(Math.sin(e),Math.cos(e)),
    A=G.world.height(q.p[0]+n[0]*9,q.p[2]+n[2]*9)+1.6,wy=cl((Math.max(Y,r>12?A:-99)-q.p[1])*1.8,-6,6),tilt=Math.max(.5,q.rotate(0,1,0,[])[1]);
   const wx=dx/r*v-q.v[0],wz=dz/r*v-q.v[2],s=Math.sin(h),c=Math.cos(h),F=wx*s-wz*c,R=wx*c+wz*s;
   window.vi=cl((window.vi||0)+(wy-q.v[1])*.0006,-.2,.25);
-  P.axes=[cl(R*.09,-.7,.7),cl(F*.09+.2+v*.012,-.6,.85),cl(q.hover/tilt+(wy-q.v[1])*.06+window.vi,0,1)*2-1,cl(E*1.5,-.8,.8),0,0,0,0]};
+  P.axes=[cl(R*k,-.7,.7),cl(F*k+.2+v*.012,-.6-(k>.1?.25:0),.85),cl(q.hover/tilt+(wy-q.v[1])*.06+window.vi,0,1)*2-1,cl(E*1.5,-.8,.8),0,0,0,0]};
 window.thread=(g,a,d,e,off,Y,v)=>{ // along the line through an opening: held sideways and in height, the way a person lines up for a gap
   const q=G.q,s=q.v[0]*g.rx+q.v[2]*g.rz,f=q.v[0]*g.fx+q.v[2]*g.fz,u=q.v[1],n=q.rotate(0,0,-1,[]),h=Math.atan2(n[0],-n[2])-Math.atan2(g.fx,-g.fz),k=Math.max(.35,Math.cos(h)),
    ws=cl((off+e-a[0])*1.1,-5,5),wy=cl((Y-q.p[1])*2,-5,5),tilt=Math.max(.5,q.rotate(0,1,0,[])[1]);

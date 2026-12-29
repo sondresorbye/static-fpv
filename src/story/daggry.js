@@ -42,9 +42,10 @@ export const NUM = {
   // need: the share of them he must measure in one run. How far to the side, how high and how slow still counts. clock: s. guns, men: how far they reach a drone. Short, because they stand in a row:
   // whoever fires along it hits his own
   run: { need: [0.5, 0.7, 0.85], wide: [10, 8, 7], high: [8, 6, 5.5], slow: [11, 14, 16], clock: [85, 64, 54], creep: [0.4, 0.5, 0.6], guns: [34, 50, 64], men: [24, 34, 44], duck: [22, 16, 13], gunner: [30, 38, 46], drones: [6, 4, 4] },
-  // speed: m/s. gun: m the men on the back reach. stall: s it stands still with a track off. smoke: every so many s, from this second on
-  last: { speed: [6.6, 8.2, 9.2], gun: [36, 56, 66], stall: [8, 5, 4], smoke: [9, 7], drones: [5, 3, 3] },
+  // speed: m/s. gun: m the men on the back reach. turn: rad/s its turret follows him. smoke: the seconds it is laid at, puff: for how long, find: s before the turret has found him again
+  last: { speed: [6.6, 7.8, 8.6], gun: [20, 27, 33], turn: [1.2, 1.7, 2.1], smoke: [15, 26, 37], puff: [6.2, 5.2, 4.6], find: [1.6, 1.2, 0.6], drones: [5, 3, 3] },
 };
+const WALL = 1.4; // rad to each side of where the turret points that the wall covers
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0);
 export const num = (S, a) => a[lv(S)],
   tz = (x) => 430 + 26 * Math.sin(x * 0.006); // our trench
@@ -581,39 +582,35 @@ export const DAGGRY = {
 };
 
 // ---- parts of the beats ----
-// The last tank carries a roof of scrap and a wall of it in front. The back is as it was
+// The last tank carries a roof of scrap and a plate in front. The rest hangs on the turret as a wall, half way round, and turns with it
 export function cage(S, v) {
   const g = new Geo().at(0, 0, 0),
-    c = ['#6b4a35', '#55524a', '#7a5a40'];
-  for (let i = 0; i < 9; i++) g.box(-1.6 + i * 0.4, 3.25 + (i % 2) * 0.04, 0.3, 0.3, 0.05, 4.6, c[i % 3]);
-  for (let i = 0; i < 5; i++) g.box(0, 3.18, -1.9 + i * 1.1, 3.5, 0.08, 0.1, '#3a3a34');
-  for (const x of [-1.6, 1.6]) for (const z of [-1.8, 2.4]) g.box(x, 2.3, z, 0.1, 1.9, 0.1, '#3a3a34');
-  for (let i = 0; i < 7; i++) g.box(-1.5 + i * 0.5, 1.3, 3.75, 0.42, 1.1, 0.08, c[(i + 1) % 3]);
+    w = new Geo().at(0, 0, 0),
+    c = ['#6b4a35', '#55524a', '#7a5a40'],
+    rust = ['#9a5a34', '#7d5238', '#a8693c', '#6e6a60'];
+  for (let i = 0; i < 9; i++) g.box(-1.6 + i * 0.4, 3.75 + (i % 2) * 0.04, 0.3, 0.3, 0.05, 4.6, c[i % 3]);
+  for (let i = 0; i < 5; i++) g.box(0, 3.68, -1.9 + i * 1.1, 3.5, 0.08, 0.1, '#3a3a34');
+  for (const x of [-1.6, 1.6]) for (const z of [-1.8, 2.4]) g.box(x, 2.6, z, 0.1, 2.3, 0.1, '#3a3a34');
+  for (let i = 0; i < 7; i++) g.box(-1.5 + i * 0.5, 1.2, 3.75, 0.42, 0.9, 0.08, c[(i + 1) % 3]);
+  for (let i = 0; i < 9; i++) {
+    const a = ((i - 4) / 4) * WALL * 0.94;
+    if (i === 4) continue; // the gun comes out here
+    w.at(Math.sin(a) * 2.55, 0.95 + (i % 3) * 0.07, Math.cos(a) * 2.55, a).box(0, 0, 0, 0.86, 1.55, 0.09, rust[i % 4]);
+    w.at(Math.sin(a) * 2, 0.5, Math.cos(a) * 2, a).box(0, 0, 0, 0.08, 0.08, 1.1, '#3a3a34');
+  }
   S.stage.mesh(g, [0, 0, 0], { to: v.o });
-  // From behind and low, and it is over. In the side it loses its tracks for a while. Everything else goes off in the cage
+  S.stage.mesh(w, [0, 0, 0], { to: v.tur });
+  // Low, and from a side where the wall is not, and it is over. Everything else goes off in the scrap
   const hurt = v.damage;
   v.damage = (n, p) => {
     if (n < 20) return false;
-    const s = Math.sin(v.yaw),
-      c = Math.cos(v.yaw),
-      x = p ? p[0] - v.x : 0,
-      z = p ? p[2] - v.z : 0,
-      L = x * s + z * c,
-      A = Math.abs(x * c - z * s),
-      V = S.G.threats.past(0.12).v, // before it bounced off the armour
-      sp = Math.hypot(V[0], V[2]) || 1,
-      along = !p || (V[0] * s + V[2] * c) / sp > 0.8, // it came the same way as the tank goes
-      low = !p || p[1] - v.y < 2.8,
-      half = v.d.size[2] / 2;
-    if (low && along && L < -half * 0.6 && A < 1.8) return S.note('from behind'), hurt.call(v, 1e3, p);
-    if (low && A > v.d.size[0] / 2 - 0.5 && p[1] - v.y < 1.7) {
-      v.stall = S.t + num(S, NUM.last.stall);
-      S.note('track');
-      S.say('db.track', { now: 1 });
-      return false;
-    }
+    const q = S.G.threats.past(0.12).p, // where it came from
+      from = Math.atan2(q[0] - v.x, q[2] - v.z),
+      off = (a) => Math.abs(Math.atan2(Math.sin(from - a), Math.cos(from - a))),
+      low = !p || p[1] - v.y < 3.1;
+    if (!p || (low && off(v.wall) > WALL && off(v.yaw) > 0.5)) return S.note('past the wall'), hurt.call(v, 1e3, p);
     S.caged = true;
-    S.note('cage ' + [L, A, p ? p[1] - v.y : 0, (V[0] * s + V[2] * c) / sp].map((n) => n.toFixed(1)));
+    S.note(`cage ${off(v.wall).toFixed(1)} ${off(v.yaw).toFixed(1)} ${(p[1] - v.y).toFixed(1)}`);
     S.aside('db.cage', 9);
     return false;
   };

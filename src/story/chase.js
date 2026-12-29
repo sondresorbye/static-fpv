@@ -1,5 +1,6 @@
-// Part five of Daybreak: one tank is left. It winds its way out between the wrecks from the salvo and goes for the trench, with a cage in
-// front and on the roof. Only the back is bare, and two men sit there. They see you when you are straight behind them.
+// Part five of Daybreak: one tank is left. It winds its way out between the wrecks from the salvo and goes for the trench. A wall of scrap
+// hangs on its turret, and the turret follows the drone for as long as it can be seen, so nobody gets round it in the open. Three times it lays
+// smoke, always at the same moments. Then it is blind too, and the wall stays where the drone was last seen: that is when to change sides.
 import { clamp } from '../util.js';
 import { rr } from './stage.js';
 import { hulk } from './sets.js';
@@ -66,49 +67,64 @@ export const CHASE = {
     v.d = { ...v.d, range: 0 }; // its own gun has the trench to look at
     v.loud = 1.4;
     cage(S, v);
-    const d = s.drive(v, W, { sp: 6, want: () => (S.t < (v.stall || 0) ? 0 : num(S, Q.speed)), acc: 2.4, dec: 9, bounce: 0.8, loose: true, dirt: [0.3, 0.22, 0.14] });
-    // two men on the back
+    const d = s.drive(v, W, { sp: 6, want: () => (num(S, Q.speed)), acc: 2.4, dec: 9, bounce: 0.8, loose: true, dirt: [0.3, 0.22, 0.14] });
+    // two men on the back. They have seen him all the way round, but only close by, and not through smoke
     for (const e of [-0.75, 0.75]) {
       const g = s.man(v.x, v.z, {}),
         air = g.air.bind(g);
       g.ride(v, e, 1.75, -2.8, 'aim', Math.PI);
       g.on.reach = num(S, Q.gun);
       S.foes.push(g);
-      g.air = (dt, dr) => {
-        const x = dr.p[0] - v.x,
-          z = dr.p[2] - v.z,
-          r = hyp(x, z) || 1;
-        return S.fog0 <= 0 && (x * Math.sin(v.yaw) + z * Math.cos(v.yaw)) / r < -0.35 && air(dt, dr, num(S, Q.gun));
-      };
+      g.air = (dt, dr) => !S.blind && air(dt, dr, num(S, Q.gun));
     }
-    // The next drone comes from our side, ahead of it, whichever way it drives. Straight at it is into the front or the side: the back takes a turn round a wreck
+    // The next drone comes from ahead of it, whichever way it drives, and out of their reach
     S.launch = () => {
       const a = Math.sin(v.yaw),
         c = Math.cos(v.yaw),
-        o = a > 0 ? -34 : 34, // the side of it that is nearest to our trench
-        x = clamp(v.x + a * 32 + c * o, -90, 165),
-        z = Math.min(tz(x) - 14, v.z + c * 32 - a * o);
-      return { x, z, yaw: Math.atan2(x - v.x, z - v.z), v: 17, h: 5 };
+        o = a > 0 ? -38 : 38, // the side of it that is nearest to our trench
+        x = clamp(v.x + a * 26 + c * o, -90, 165),
+        z = Math.min(tz(x) - 14, v.z + c * 26 - a * o);
+      return { x, z, yaw: Math.atan2(x - v.x, z - v.z), v: 15, h: 5 };
     };
     G.left = num(S, Q.drones);
-    S.fog0 = 0;
+    S.blind = false;
     relay(S, 26, num(S, Q.drones));
     S.marks = [];
-    S.mark({ u: v, label: 'Tank' });
-    G.obj = [['Stop it from behind', () => `<b>${Math.max(0, Math.round(tz(v.x) - v.z))} m</b> to the trench`]];
+    S.mark(() => v.alive && { u: v, label: S.blind ? 'Tank, blind' : 'Tank' });
+    G.obj = [['Hit it where the cage is not', () => `<b>${Math.max(0, Math.round(tz(v.x) - v.z))} m</b> to the trench`]];
     S.snd.music('rise');
     S.go(cannon(S, v), true);
-    // It lays smoke behind itself, always at the same times. Nobody sees through it, not the gunner either
-    let puff = 0;
+    // The wall follows him, and the smoke comes always at the same times. Nobody sees through it
+    let puff = 0,
+      back = 0,
+      last = -1;
+    v.wall = 0; // where it points, in the world
     s.moves.push((dt) => {
       if (!v.alive) return true;
-      const k = (S.t - t0) % Q.smoke[0];
-      S.fog0 = k > Q.smoke[1] ? 1 : 0;
-      if (S.fog0 && (puff -= dt) < 0) {
-        puff = 0.07;
-        const a = Math.sin(v.yaw),
-          c = Math.cos(v.yaw);
-        G.fx.emit(v.x - a * 4 + rr(-1.2, 1.2), v.y + rr(0.4, 1.6), v.z - c * 4 + rr(-1.2, 1.2), -a * 3 + rr(-0.8, 0.8), rr(0.2, 0.9), -c * 3 + rr(-0.8, 0.8), 1.4, rr(4.5, 7), rr(4, 6), [0.5, 0.47, 0.43], [0.62, 0.57, 0.5], 0.5, { drag: 1.1, wind: 0.5, g: -0.02, fade: 0.15 });
+      const t = S.t - t0,
+        i = Q.smoke.findIndex((q) => t > q - 1.1 && t < q + num(S, Q.puff)),
+        on = i >= 0 && t > Q.smoke[i];
+      // a second before: the canisters go off, and that can be heard and seen
+      if (i > last) {
+        last = i;
+        S.note('canisters');
+        for (let k = 0; k < 4; k++) S.snd.tone(v.x, v.y + 2, v.z, 240 - k * 25, 90, 0.16, 0.7, 'square', k * 0.13, 200);
+        S.stage.flash(v.x, v.y + 2.6, v.z, 1.6);
+      }
+      if (on) back = t + num(S, Q.find); // when it has cleared they have to find him again
+      if (on && !S.blind) S.note('blind');
+      S.blind = on;
+      const q = G.q;
+      if (!on && t > back && !q.dead && G.flown > 0.3) {
+        const e = Math.atan2(q.p[0] - v.x, q.p[2] - v.z) - v.wall;
+        v.wall += clamp(Math.atan2(Math.sin(e), Math.cos(e)), -num(S, Q.turn) * dt, num(S, Q.turn) * dt);
+      }
+      v.tur.rotation.y = v.wall - v.yaw;
+      if (on && (puff -= dt) < 0) {
+        puff = 0.06;
+        const a = Math.random() * 6.283,
+          r = 2 + Math.random() * 9;
+        G.fx.emit(v.x + Math.sin(a) * r, v.y + rr(0.4, 2.2), v.z + Math.cos(a) * r, Math.sin(a) * 2.4, rr(0.2, 0.9), Math.cos(a) * 2.4, 1.4, rr(4.5, 7), rr(3.4, 4.6), [0.5, 0.47, 0.43], [0.62, 0.57, 0.5], 0.42, { drag: 1.1, wind: 0.5, g: -0.02, fade: 0.15 });
       }
       return false;
     });
@@ -120,7 +136,7 @@ export const CHASE = {
       told = 0;
     while (v.alive) {
       yield 0.1;
-      if (S.fog0 && !told) (told = 1), S.say('db.itsmoke', { old: 3 });
+      if (S.blind && !told) (told = 1), S.say('db.itsmoke', { old: 3 });
       const m = S.m.line === 2 ? BACK : tz(v.x);
       if (told < 2 && m - v.z < 62 && d.at > d.len * 0.5) (told = 2), S.say('db.straight', { old: 4 });
       if (!gone && v.z > m - 26) {

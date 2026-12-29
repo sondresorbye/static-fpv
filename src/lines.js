@@ -114,13 +114,10 @@ add('bram', 'Last Light. The jeep behind him is shooting his pickup to pieces. H
 add('tully', 'Daybreak. It went wrong, and the pilot is back at the checkpoint.', [
   ['db.again.joss', "Once more. He's still out there. Please.", 'whispers. He has never said please on the radio', { ctx: 'The scouts found Joss, the youngest in his squad.' }],
   ['db.again.pit', "Once more. They're still in that hole.", 'tight, keeps it short', { ctx: 'The machine gun got the two in the crater.' }],
-  ['db.bags2', "That went into the sandbags. You have to get in behind it.", 'loud, over the machine gun', { ctx: 'The pilot hit the front of the machine-gun nest. It does nothing there.' }],
-  ['db.cage', "They've welded a scrapyard on it. The back's still bare.", 'quick, almost admires it', { ctx: 'The last tank has a cage over the roof and the front.' }],
+  ['db.cage', "They've welded a scrapyard on it. And it turns it at you.", 'quick, almost admires it', { ctx: 'The last tank has a wall of scrap on the turret, and keeps it between itself and the drone.' }],
   ['db.again.ours', 'Once more. And not so close to us.', 'level, he does not blame the pilot', { ctx: 'The pilot hit his own side.' }],
 ]);
 add('odell', 'Daybreak. The line of tanks. The battery has one salvo.', [
-  ['db.again.line', "Again. One salvo. Pick the place, and take the rest yourself.", 'low, even', { ctx: 'A tank reached the trench.' }],
-  ['db.rest4', "That's all they had. The rest are yours, Magpie.", 'level, quick', { ctx: 'The salvo has landed and stopped some of the tanks. The others still come.' }],
 ]);
 add('bram', 'Last Light. He drives for the barn. Machine guns on both sides of the field open up.', [
   ['ll.covered', "They've got the whole field covered. Barn's the only way in.", 'quick and clear, he is about to do it himself', { ctx: 'The pilot has to fly through the barn too.' }],
@@ -207,9 +204,8 @@ add('odell', 'Daybreak. She sees only gray from the search drone.', [
   ['db.tracers', 'Follow the tracers back. And not from the front.', 'a teacher\'s calm'],
   ['db.tracersin', 'Follow the tracers back, Magpie. Wait for the belt, then go.', "a teacher's calm, a little faster than she wants"],
   ['db.holes', 'It shoots through the holes. So those are open.', 'dry, works it out', { ctx: 'The gun stands behind three walls. Everything around them is covered.' }],
-  ['db.rearonly', "Cage in front, cage on the roof. Get in behind it.", 'quick, already sure'],
-  ['db.track', "Track's off. It's standing still. Go.", 'fast, a chance she did not expect'],
-  ['db.itsmoke', "It's laying smoke. If you can't see him, he can't see you.", 'quick, a teacher even now'],
+  ['db.rearonly', "The cage is on the turret, and it follows you. You can't outrun it.", 'quick, already sure'],
+  ['db.itsmoke', "Smoke. Now it can't see you. Change sides and go in.", 'quick, a teacher even now'],
   ['db.lure', "They can't see you, but they can hear you. So let them. Lead them off him.", 'quiet, quick, works it out as she says it'],
   ['db.bang', "They're all running for the bang, and there's a flare up. He can't move.", 'level, warning'],
   ['db.light', "It's getting light. He has to move.", 'tight'],
