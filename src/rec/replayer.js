@@ -126,10 +126,16 @@ export class Replay {
         else if (what === 'size') this.o.size && this.o.size(...a);
       });
   }
+  // seconds until the next picture is due, or null when there are no more
+  peek() {
+    this.next ||= this.it.next();
+    return this.next.done ? null : this.next.value.us / 1e6;
+  }
   // one picture of the recording. Returns false when there are no more. onnote: every note as it comes, with the time
   step() {
     if (this.done) return false;
-    const r = this.it.next();
+    const r = this.next || this.it.next();
+    this.next = null;
     if (r.done) return (this.done = true), false;
     const { us, axes, buttons, raw, notes } = r.value,
       { G } = this;
