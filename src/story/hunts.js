@@ -167,8 +167,8 @@ class Hunt {
         p = a.p;
       if (!a.alive || !this.fix) return null;
       if (this.live && this.d < 26) return null; // close enough to be seen for itself
-      if (this.lit > 0.5) return { x: p[0], y: p[1] + 1.6 + this.d * 0.045, z: p[2], label }; // over it, not on it
-      return { x: this.fix.x, y: this.fix.y + 1.6, z: this.fix.z, label, t: this.fix.t, r: 12 };
+      if (this.lit > 0.5) return { x: p[0], y: p[1] + 1.6 + this.d * 0.045, z: p[2], label, kind: 'goal' }; // over it, not on it
+      return { x: this.fix.x, y: this.fix.y + 1.6, z: this.fix.z, label, t: this.fix.t, r: 12, kind: 'goal' };
     };
   }
 }
@@ -524,7 +524,7 @@ export class Escort extends Wing {
     return () => {
       const h = this.air.h;
       if (this.g === 'gone' || this.g === 'chase' || !h || !this.a.alive || !this.live || this.d > 330) return null;
-      return { x: h.p[0], y: h.p[1] + 1, z: h.p[2], label: 'Hunter', side: 1 };
+      return { x: h.p[0], y: h.p[1] + 1, z: h.p[2], label: 'Hunter', side: 1, kind: 'goal' };
     };
   }
   // away with the guard when the plane is down, or the part is over
