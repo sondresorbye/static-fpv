@@ -272,7 +272,7 @@ export class Clip {
       if (o.look === 'heat') G.units.soldiers.plan(1, '#ffffff', '#ffffff', 3);
       else if (this.glass && this.glass.gone) G.units.soldiers.plan(this.k, HUE.foe, HUE.own, 0.75);
     }
-    if (t > MIN && this.pressed()) (this.skipped = true), this.over();
+    if (t > MIN && this.pressed()) (this.skipped = true), this.G.bus.emit('skip', { id: this.S.beat && this.S.beat.id }), this.over();
     else if (t >= this.len) this.over();
   }
   // The picture is over. He gets his own back, and a moment to find the sticks

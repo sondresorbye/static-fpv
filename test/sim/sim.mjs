@@ -4,21 +4,25 @@ import fs from 'fs';
 import vm from 'vm';
 import { install, timers, real } from './browser.mjs';
 import { bundle } from './bundle.mjs';
+import { sound } from './sound.mjs';
 
 export { timers, real };
 export const errors = [];
 // o: seed, width, height, hash ('#test'), calm (less motion), store (what is saved from before), init (scripts to run first),
-//    code ({js, html} from bundle(), or a file with that, to pack only once for many processes), deep (pictures walk through the scene)
+//    steady (the game keeps its own order, as in developer mode: clock.js only holds the time), sound (AudioContext that is silent), voice (the lengths
+//    of the recorded lines, [[id, seconds]]), code ({js, html} from bundle(), or a file with that, to pack only once for many processes), deep (pictures walk through the scene)
 export async function boot(o = {}) {
   const c = typeof o.code === 'string' ? JSON.parse(fs.readFileSync(o.code, 'utf8')) : o.code || (await bundle());
   install({ ...o, html: c.html });
   globalThis.sim = { deep: !!o.deep, timers, wait: (ms) => timers.wait(ms) };
+  if (o.sound) sound();
+  if (o.voice) for (const [id, d] of o.voice) document.body.insertAdjacentHTML('beforeend', `<script type="text/voice" data-v="${id}" data-d="${d}"></script>`);
   globalThis.simSeed(o.seed || 1);
   for (const s of [].concat(o.init || [])) vm.runInThisContext(s, 'init.js');
   vm.runInThisContext(c.js, { filename: 'static-sim.js' });
   timers.wait(60); // the page gives the loading text a moment before it calls boot()
   if (!globalThis.ready) throw new Error('the game did not start');
-  globalThis.simWatch(globalThis.G);
+  if (!o.steady) globalThis.simWatch(globalThis.G);
   return globalThis.G;
 }
 // As in Playwright: an expression or a program. If it gives a function, that is called with arg

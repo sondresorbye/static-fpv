@@ -6,7 +6,7 @@ import { fileURLToPath } from 'url';
 const root = fileURLToPath(new URL('.', import.meta.url)),
   git = (...a) => execFileSync('git', ['--no-optional-locks', ...a], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(),
   MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),
-  MADE_OF = ['src', 'voice', 'build.mjs', 'version.mjs', 'package.json', 'package-lock.json'];
+  MADE_OF = ['src', 'voice', 'build.mjs', 'steady.mjs', 'version.mjs', 'package.json', 'package-lock.json'];
 export function version() {
   const number = 'Version ' + JSON.parse(fs.readFileSync(root + 'package.json', 'utf8')).version;
   try {
