@@ -82,9 +82,9 @@ def few(ready,do,rows,n,p,size=5):
 # Limits in per cent for all missions together. Normal is the goal, Low and High only have to be clearly easier and harder.
 GROUP={'straight and high':['level 15 m','level 30 m','level 60 m','fast 15 m'],'straight and low':['level 5 m','low straight'],'weaving':['low weave','low cover weave'],'hovering':['hover 15 m']}
 # Set from the game as it was in 0.5.0 (three sets of random numbers, 10 drones per cell, which differ by up to 5), not from what we wish for: they tell
-# when a change moves it. What each one protects, and the older goals, is in NOTES.md.
-LIMIT={1:{'straight and high':(0,30),'straight and low':(0,45),'weaving':(65,90)},.5:{'weaving':(75,100)},2:{'straight and high':(0,18),'weaving':(35,65)}}
-DOWN={1:60,2:70} # hovering: at least so many shot down
+# when a change moves it. Set again without the four rows of Daybreak when it was rebuilt: the six that are left were the same before and after. What each one protects, and the older goals, is in NOTES.md.
+LIMIT={1:{'straight and high':(0,42),'straight and low':(0,50),'weaving':(65,90)},.5:{'weaving':(62,100)},2:{'straight and high':(0,28),'weaving':(35,65)}}
+DOWN={1:48,2:57} # hovering: at least so many shot down
 def table(p,n,d):
     def ready(p):
         b,g=page(p,320,200,init=ns['MOCK']);g.evaluate(ns['BOT']);g.evaluate(open('pilots.js').read());return b,g

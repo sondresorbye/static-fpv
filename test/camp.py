@@ -232,7 +232,8 @@ if __name__=='__main__':
         ok=lambda n,c,x='':print(('OK   ' if c else 'FEIL ')+n,x,flush=True)
         if 'cp' in a:
             b,g=boot(p,960,540)
-            W="JSON.stringify([[...G.world.solids.m.values()].reduce((s,l)=>s+l.length,0),G.scene.children.length,G.world.murk>1e6,+G.world.scene.fog.density.toFixed(5),G.units.men.length>99])"
+            # the models of the drones he has flown are kept, one for each frame, and are nothing left behind
+            W="JSON.stringify([[...G.world.solids.m.values()].reduce((s,l)=>s+l.length,0),G.scene.children.length-Object.keys(G.models).length,G.world.murk>1e6,+G.world.scene.fog.density.toFixed(5),G.units.men.length>99])"
             g.evaluate("G.set.danger=0;G.start('tur');G.toMenu();G.camp.mem.d.at=null;ui.show('menu')");w0=g.evaluate(W);g.evaluate(skill('tur','good')+';0')
             ok('Start',g.evaluate("document.querySelector('#c-go').textContent")=='Start: Last Light');g.click('#c-go');ok('  først kortet',g.evaluate("ui.cur+ui.mid")=='brieftur');g.click('#b-start');ok('knappen starter oppdrag 1',g.evaluate("G.state+G.mid+G.story.beat.id")=='flyturjordet')
             g.evaluate("till(S=>S.beat.id=='veien',120)")

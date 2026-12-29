@@ -76,7 +76,7 @@ if(pi.gs!==G.sent)pi.gs=G.sent,pi.go=0;if(d<42&&to<2.9)pi.go=1;
   if(pi.straight)return fire(v,{agl:5});const e=pi.err;
   // B has listened to Odell: stays out of the gunners' reach on one side, and when it goes blind he flies round it and in where the wall is not
   // A tries to outrun the turret with his first drone. Then he does the same as B, but goes when he sees the smoke and not when he hears it come
-  if(pi.know||G.sent>1&&!pi.deaf){const k=S.t-.02,i=[15,26,37].find(t=>k>t+(pi.know?-.9:0)&&k<t+(pi.know?5.2:5.8));
+  if(pi.know||G.sent>1&&!pi.deaf){const k=S.t-S.cpT-.02,i=[15,26,37].find(t=>k>t+(pi.know?-.9:0)&&k<t+(pi.know?5.2:5.8));
    if(i===undefined){pi.sd=0;const o=34,u=x/r,w2=z/r,ax=-w2*5,az=u*5;return chase3(v.x+u*o+ax*.4+a*v.driver.sp*.8,G.world.height(q[0],q[2])+5,v.z+w2*o+az*.4+c*v.driver.sp*.8,Math.min(16,4+Math.abs(r-o)*.9+v.driver.sp*.6))}
    const N=a=>Math.atan2(Math.sin(a),Math.cos(a)),F=N(Math.atan2(x,z)-v.wall);if(!pi.sd)pi.sd=Math.abs(N(v.wall+1.9-w))>Math.abs(N(v.wall-1.9-w))?1:-1;const g=F*pi.sd,m=v.driver.sp;
    if(g>1.5||g<-2.2)return chase3(v.x+a*m*r/16+e[0]*.35,v.y+(r>7?2.6:1.4)+e[1]*.15,v.z+c*m*r/16+e[2]*.35,17,.2);

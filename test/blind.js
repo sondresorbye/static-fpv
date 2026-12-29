@@ -202,7 +202,7 @@
     return a > 1.5 ? null : [(r * x) / h / W, (r * y) / h / H, l];
   };
   // the whole mission or one part, without drawing. Gives what happened
-  window.sim = (o, sec) => {
+  window.trip = (o, sec) => {
     Object.assign(window.PI, o);
     // no two pilots are the same, and none flies the same twice
     PI.v *= 0.93 + 0.14 * Math.random();
