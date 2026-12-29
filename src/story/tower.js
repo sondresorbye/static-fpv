@@ -30,12 +30,12 @@ const level = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
   HASTE = [0.7, 1, 1.15]; // how fast it goes wrong, on Low, Normal and High
 // all the numbers one tunes by
 export const TUNE = {
-  pin: 0.034, // of the squad's hold per second and sniper
+  pin: 0.04, // of the squad's hold per second and sniper
   shell: 3.9, // seconds between the shells of the tank. Two for each leg
   wire: 28, // seconds until they blow the cellar
   over: [2.7, 4.6], // seconds over the roofs before both guns have him: in acro, and in the modes that cannot go over on their back
-  stay: [5, 2.4], // seconds the last sniper stays at a window, and when he hears a drone
-  truck: 5.6, // m/s
+  stay: [4, 2], // seconds the last sniper stays at a window, and when he hears a drone. Nearly twice as long in the slower modes
+  truck: 7, // m/s
 };
 
 // ---- places ----
@@ -496,7 +496,7 @@ export const TOWER = {
         S.go(
           (function* () {
             for (let at = z0; last.alive; ) {
-              for (let t = 0; t < TUNE.stay[last.hears && t > 0.6 ? 1 : 0] && last.alive; t += 0.1) yield 0.1;
+              for (let t = 0; t < TUNE.stay[last.hears && t > 0.6 ? 1 : 0] * (S.G.mode === 'acro' ? 1 : 1.8) && last.alive; t += 0.1) yield 0.1;
               if (!last.alive) return;
               const to = at === z0 ? z1 : z0;
               last.on1 = 0;
@@ -551,9 +551,9 @@ export const TOWER = {
         S.say('hr.shaft', { now: 1 });
         S.say('hr.legs');
         // two floors burn on the way down, and bits of them fall along with you
-        for (const [x, y, z, k] of [[5.4, 13 * FH + 0.4, 0.6, 1.3], [-5.3, 12 * FH + 0.4, 3, 1], [3, 7 * FH + 0.3, 12.6, 0.9]]) {
+        for (const [x, y, z, k] of [[5.4, 13 * FH + 0.4, 0.6, 0.7], [-5.3, 12 * FH + 0.4, 3, 0.6]]) {
           const w = h.w(x, y, z);
-          S.stage.burn(w[0], w[2], k, w[1], 1e9, 7);
+          S.stage.burn(w[0], w[2], k, w[1], 1e9, 3);
         }
         S.go(
           (function* () {
