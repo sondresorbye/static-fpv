@@ -1,4 +1,14 @@
-# The Long Wire: film of the fiber test
+# The Long Wire: films
+
+## `long-wire-inside.mp4` (step 2)
+31 seconds of real flight at real speed with the sound of the game, flown by a scripted pilot in ACRO.
+
+1. 0 to 20 s: INSIDE. Ten openings in one line at 21 to 27 km/h (barn window, back door, gate, front door, hall, stairs, four doorways), then the jammer, with two men on their way to Bram.
+2. 20 to 31 s: the part before it, through the wood between the timber gates, at 27 to 41 km/h.
+
+In this film Odell says "Yes. Hit." although the radio is dead. That was a mistake and is fixed on the branch.
+
+## `long-wire-fiber-test.mp4` (step 1)
 
 `long-wire-fiber-test.mp4`: 21 seconds of real flight with the sound of the game, flown by a scripted pilot in ACRO with the camera at 30 degrees. Drawn without a graphics card, so the edges are rougher than on a Mac.
 
