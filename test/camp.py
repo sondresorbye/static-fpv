@@ -292,7 +292,14 @@ if __name__=='__main__':
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
                 if g.evaluate("G.state")!='fly':break
             ok('hele The Bridge kan hoppes gjennom','house' in seen,seen);g.evaluate("till(null,90)");g.wait_for_timeout(300);g.screenshot(path=OUT+'side_slutt5.png');ok('ferdig, tallet er husket',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.over>=0&&G.camp.mem.d.facts.bridge==1"),g.evaluate("JSON.stringify(G.camp.mem.d.facts)"))
-            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Bridge',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Bridge',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Train' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
+            # The Train: every part skipped, the end seen, and the map as it was
+            g.evaluate("G.start('train');0");seen=[]
+            for i in range(12):
+                g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
+                if g.evaluate("G.state")!='fly':break
+            ok('hele The Train kan hoppes gjennom','engine' in seen,seen);g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig, toget',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.train==1&&G.camp.mem.d.facts.freed==5"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Train',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
             # every checkpoint in the three last missions: the page is closed there, and Continue goes to that very part
             for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('blind',('wing','escort','big')),('bro',('banks','marks','ring'))):

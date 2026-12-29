@@ -1,5 +1,5 @@
 // THE TRAIN, the second half: the coupling, the searchlight, the engine, and how it ends. The first half and what they share is in train.js.
-import { clamp } from '../util.js';
+import { clamp, smooth } from '../util.js';
 import { R, rr } from './stage.js';
 import { PTS, SPUR, BEND, STATION } from './railway.js';
 import { HATCH } from './rolling.js';
@@ -127,7 +127,7 @@ export const CLIPS = {
         [5, beside(S, 'slat', 6.4, 3.4, 12.5), beside(S, 'slat', 0, 1.1, end), 0.3],
       ],
       spots: [
-        { u: spot(S, 'slat', 0, 2.4, 0), r: 4.4, up: 0, t: 0.5, col: 'own', text: 'Our people', to: [-60, -56] },
+        { u: spot(S, 'slat', 0, 2.4, 0), r: 4.4, up: 1.4, t: 0.5, col: 'own', text: 'Our people', to: [-60, -56] },
         { u: spot(S, 'slat', 0, 1.05, end), r: 0.8, up: 0, t: 2.2, col: 'goal', text: 'Cut it here, in the curve', to: [50, -70] },
       ],
       cues: [[0.3, () => ((S.told = true), S.say('tn.next'))]],
@@ -192,12 +192,13 @@ const HOME = (S) => {
         [3.4, at(20, -21, 3.8), at(4, -3.4, 1.4), 0.5],
         [7.5, at(24, -24, 4.4), [T.slat.x, T.slat.y + 1.6, T.slat.z], 0.44],
       ],
-      spots: [{ u: spot(S, 'slat', 0, 2.4, 0), r: 4.4, up: 0, t: 1.4, col: 'own', text: 'Our people', to: [44, -58] }],
+      spots: [{ u: spot(S, 'slat', 0, 2.4, 0), r: 4.4, up: 1.4, t: 1.4, col: 'own', text: 'Our people', to: [44, -58] }],
       cues: [[2.6, () => S.say(S.m.freed > 5 ? 'tn.c.seven' : 'tn.c.five')]],
     },
     false,
   );
 };
+// The end, seen from the field. The game goes on in it: the wreck moves in Train.step()
 const END = (S) => {
   const T = S.train,
     W = S.G.world,
@@ -205,37 +206,28 @@ const END = (S) => {
     at = (a, b, h) => {
       const [x, z] = w.to(a, b);
       return [x, W.height(x, z) + h, z];
-    };
+    },
+    along = (keys) => (t) => {
+      let i = 0;
+      while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+      const [t0, a] = keys[i],
+        [t1, b] = keys[i + 1],
+        k = smooth(t0, t1, t);
+      return a.map((v, n) => v + (b[n] - v) * k);
+    },
+    look = along([[2.2, [0, 0, 0]], [6.2, at(26, 10, 2)], [15, at(18, 11, 3)], [30, at(16, 12, 3)]]);
   return {
-    len: 26,
-    title: '',
-    look: 'day',
-    live: 1,
-    moves: 1,
-    see: () => ({
-      set() {},
-      step(dt) {
-        T.t += dt;
-        w.step(dt);
-        for (const a of S.stage.actors) if (a.on) a.m.gone = true;
-        S.dress(S, dt);
-        const C = S.car; // it brakes, and turns its light on what is left
-        if (C.alive) (C.goal = () => C.s), (C.look = () => w.eye), (T.v = Math.max(0, T.v - 5 * dt));
-        C.step(dt), C.aim(dt, { p: [0, -99, 0], active: false });
-      },
-      end() {
-        w.rest();
-      },
-    }),
-    keys: () => [
-      [0, at(74, 40, 4.5), w.eye, 0.5],
-      [2.6, at(80, 45, 6), w.eye, 0.5],
-      [6.5, at(76, 62, 12), at(26, 10, 2), 0.52],
-      [15, at(66, 82, 21), at(18, 11, 3), 0.52],
-      [26, at(44, 96, 30), at(16, 12, 3), 0.52],
-    ],
-    // three seconds of nothing, and then somebody has to say something
-    cues: [[0.5, () => S.snd.music('hush')], [15.4, () => S.say('tn.end.1')], [17, () => S.snd.music('dawn')], [18.4, () => S.say('tn.end.2')], [22, () => S.say('tn.end.3')]],
+    len: 27,
+    min: 9,
+    fov: 0.52,
+    from: along([[0, at(74, 40, 4.5)], [2.6, at(80, 45, 6)], [6.5, at(76, 62, 12)], [15, at(66, 82, 21)], [30, at(40, 98, 32)]]),
+    // first the engine, then all of it
+    to: (t) => {
+      const k = smooth(2.2, 6.2, t),
+        e = w.eye,
+        l = k > 0 ? look(Math.max(6.2, t)) : e;
+      return e.map((v, n) => v + (l[n] - v) * k);
+    },
   };
 };
 // ---- where the drones come from ----
@@ -486,9 +478,24 @@ export const ENDING = [
     name: 'the last curve',
     *run(S) {
       S.wait = S.cease = S.hush = true;
-      yield 0.75;
-      S.show(END(S));
-      yield 0.2;
+      const T = S.train;
+      if (!T.crash) (T.s = 3735), T.place(), (T.crash = new Wreck(T)); // begun here, without what comes before
+      const C = S.car;
+      for (const a of S.stage.actors) if (a.on) a.m.gone = true;
+      if (C.alive) {
+        // it brakes, and turns its light on what is left
+        const at = C.s + 14;
+        C.goal = () => at;
+        C.look = () => T.crash.eye;
+      }
+      const done = S.shot(END(S));
+      yield () => T.crash.t > 14.6 || done();
+      // three seconds of nothing, and then somebody has to say something
+      S.snd.music('dawn');
+      S.say('tn.end.1', { gap: 1.2 });
+      S.say('tn.end.2', { gap: 1.1 });
+      S.say('tn.end.3', { gap: 1.4 });
+      yield S.said;
       S.over = true;
       yield 99;
     },

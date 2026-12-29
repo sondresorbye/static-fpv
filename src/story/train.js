@@ -240,7 +240,7 @@ function guards(S) {
     const a = S.stage.man(T[c].x, T[c].z, {});
     a.crew = c;
     a.ride({ o: T[c].o, get yaw() { return T[c].yaw; } }, x, 1.24, z, pose || 'kneel', yaw);
-    a.on.reach = level(S, 20, 23, 20); // whoever hangs beside a gun wagon and waits gets to know them
+    a.on.reach = level(S, 20, 23, 23); // whoever hangs beside a gun wagon and waits gets to know them
     S.guards.push(a);
   }
 }
@@ -388,7 +388,7 @@ export const TRAIN = {
     // one message at a time: the last one
     const M = S.G.msgs;
     if (M.length > 1) M.splice(0, M.length - 1), S.G.showMsgs();
-    S.G.threats.plan.hit = level(S, 0.8, 1.08, 1.3);
+    S.G.threats.plan.hit = level(S, 0.8, 1.08, 1.2);
     if (S.lostIt || S.over || S.failed) return;
     const L = S.G.lost;
     if (S.beat.id === 'open' && T.s > LOOKED && !S.seen) fail(S, 'load');
@@ -503,7 +503,7 @@ export const TRAIN = {
         S.launch = () => beside(S, S.train.guns[0].alive ? 'van2' : 'slat', 16);
         const T = S.train;
         hunt(S);
-        for (const a of S.guards) a.on.reach = level(S, 28, 32, 30); // now they know what to look for
+        for (const a of S.guards) a.on.reach = level(S, 28, 32, 29); // now they know what to look for
         S.go(ground(S));
         yield () => !alive(S).length;
         // what is left of the high ground is left out

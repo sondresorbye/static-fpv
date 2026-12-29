@@ -58,7 +58,7 @@ export class RailCar {
     this.yaw = o.yaw ?? -1.2;
     this.dip = 0.1;
     // the light itself, and the air it shines through
-    const l = (this.lamp = new T.SpotLight(0xffe2b0, 0, REACH, CONE * 1.25, 0.45, 0.75));
+    const l = (this.lamp = new T.SpotLight(0xfff0dc, 0, REACH, CONE * 1.25, 0.45, 0.75));
     l.castShadow = true;
     l.shadow.mapSize.set(1024, 1024);
     l.shadow.camera.near = 1.5;
@@ -130,7 +130,7 @@ export class RailCar {
     const l = this.lamp;
     l.position.set(e[0] + d[0] * 0.6, e[1] + d[1] * 0.6, e[2] + d[2] * 0.6);
     l.target.position.set(e[0] + d[0] * 40, e[1] + d[1] * 40, e[2] + d[2] * 40);
-    l.intensity = 95 * on;
+    l.intensity = 80 * on;
     l.shadow.autoUpdate = !!on; // it goes on casting nothing: a light that comes or goes is a new shader for everything
     this.beam.position.copy(l.position);
     this.beam.lookAt(l.target.position);

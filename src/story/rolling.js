@@ -689,6 +689,7 @@ export class Gun {
     this.home = name === 'front' ? 0 : Math.PI; // where it looks when it has to be still
     const v = (this.v = S.U.vehicle('railgun', 0, 0, 0));
     v.gunw = this;
+    if (S.G.set.danger > 1) v.hp = 20; // they shoot better, so one good hit has to be enough
     v.tur.rotation.y = this.home;
     v.update = (dt, dr) => this.aim(dt, dr);
     v.damage = (n, p) => this.hurt(n, p);
