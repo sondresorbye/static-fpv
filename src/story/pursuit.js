@@ -191,7 +191,7 @@ class Hunter extends Driver {
   }
 }
 // It is evening, and they drive with their lights on: two points to find against the sun
-function lamps(S, u) {
+export function lamps(S, u) {
   const a = Math.sin(u.yaw),
     b = Math.cos(u.yaw),
     f = u.box.hz + 0.06,

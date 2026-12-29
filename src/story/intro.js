@@ -9,9 +9,10 @@
 import * as T from 'three';
 import { clamp, smooth } from '../util.js';
 import { letters, C } from '../brand.js';
-import { FilmSound } from '../music.js';
+import { Score } from '../music.js';
 import { map } from './map.js';
 import { night } from './night.js';
+import { lamps } from './pursuit.js';
 const $ = (s) => document.querySelector(s),
   mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k),
   UP = new T.Vector3(0, 1, 0),
@@ -22,8 +23,7 @@ export class Intro {
   constructor(S) {
     this.S = S;
     this.G = S.G;
-    this.music = new FilmSound(S.G); // what sounds when: INTRO in music.js
-    this.music.ready().catch(() => 0); // it catches up when it is decoded
+    this.music = new Score(S.G); // what sounds when: CUES in music.js
     this.fov = 0.8;
     this.t = 0;
     this.i = -1;
@@ -45,6 +45,7 @@ export class Intro {
     if (!this.s) return (this.full = true), this.finish();
     this.todo = (this.s.cues || []).slice().sort((a, b) => a[0] - b[0]);
     this.s.open && this.s.open();
+    this.sound = this.s.sound; // it starts with the next picture, for a scene may take a moment to build
     this.s.step && this.s.step(0, 0); // it may be drawn before the next step
   }
   update(dt) {
@@ -63,7 +64,7 @@ export class Intro {
     }
     this.t += dt;
     const s = this.s;
-    this.music.at(this.scenes.slice(0, this.i).reduce((n, q) => n + q.len, 0) + this.t);
+    if (this.sound) this.music.play(this.sound), (this.sound = null);
     while (this.todo[0] && this.t >= this.todo[0][0]) this.todo.shift()[1]();
     s.step && s.step(this.t, dt);
     if (this.pressed()) (this.skipped = true), S.note('skipped'), this.finish();
@@ -150,8 +151,8 @@ export class Intro {
     this.over = true;
     if (this.s && this.s.close) this.s.close(); // he left in the middle of it
     this.i = this.scenes.length;
-    if (this.full) this.S.stage.undo.push(this.music.leave()); // the last notes sound on into the mission
-    else this.music.stop(0.15, false);
+    if (this.full) this.S.stage.undo.push(() => this.music.stop(0.15)); // the last notes sound on into the mission
+    else this.music.stop(0.15);
     this.card && this.card.remove();
     this.G.snd.mute(false);
     this.S.q.length = 0;
@@ -171,6 +172,7 @@ function title(F) {
   return {
     len: 4.4,
     open() {
+      F.music.stop(0.002); // in the middle of a note
       G.snd.mute(true);
       F.quiet();
       F.back(); // under the black: this is where the next scene is built
@@ -181,7 +183,7 @@ function title(F) {
       W = word(c);
     },
     cues: [
-      [ON, () => G.snd.mute(false)],
+      [ON, () => (G.snd.mute(false), F.music.play('hit'))],
       [3.75, () => S.snd.noise(...G.cam.position, 4200, 2600, 0.12, 0.6, 'highpass', 0.6, 60)],
       [4.05, () => G.ops.radio.click()],
     ],
@@ -260,10 +262,12 @@ function pickup(F) {
     } else Object.assign(v, was);
     v.v = 18;
     v.place();
+    lamps(S, v);
     if (h.man) h.man.step(dt, { active: false }); // the gunner rides with him
   };
   return {
     len: LEN,
+    sound: 'pickup',
     open() {
       F.back();
       B0 = S.bed;

@@ -22,6 +22,7 @@ export function map(F) {
   let c, sheet, V, bus, folk;
   return {
     len: LEN,
+    sound: 'map',
     open() {
       F.clear();
       S.sky.start(DAY, state(DAY));

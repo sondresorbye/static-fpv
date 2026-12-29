@@ -70,6 +70,7 @@ export function night(F) {
   const now = (t) => (t < A + 0.75 ? [one, t, 1] : t < B + 0.95 ? [two, t, 2] : [three, t, 3]);
   return {
     len: END,
+    sound: 'night',
     open() {
       F.clear();
       S.sky.start(NIGHT, { sun: NIGHT.sun, i: NIGHT.i, sky: NIGHT.sky, h: NIGHT.h, fog: NIGHT.air, d: NIGHT.fog, mist: 0, exp: NIGHT.exp, murk: 1e9, wind: NIGHT.wind, turb: NIGHT.turb });

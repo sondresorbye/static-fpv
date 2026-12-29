@@ -1,21 +1,19 @@
-# The intro film's cues after docs/intro.md (play/story). The music is the approved one, note for note: only when it starts and stops is new.
+# The intro film's cues after docs/intro.md and src/story/intro.js (play/intro). The music is the approved one, note for note: only when it starts and stops is new.
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import os,subprocess
 from intro import *
-KB={'map-music':16,'map-sound':18,'line-music':26,'line-sound':28,'static':32,'title':44,'pickup-music':16,'pickup-sound':22}
+KB={'map-music':16,'map-sound':20,'night-music':26,'night-sound':28,'static':48,'hit':44,'pickup-music':16,'pickup-sound':24}
 MONO={'map-music','map-sound','static','pickup-music','pickup-sound'}
-def new1(): # the map: pencil at 1, 2 and 15.4 (nine strokes), the column 6.5 to 10, engines at the end
-    L=23;X=Track(L);X.add(wind(L,.26)*env(N(L),3,3),0,1,.1);r=bp(fx('radio',.5),350,3200);X.add(r,.3,.34,.1);X.add(r[:,::-1],11.5,.14,.1)
-    X.add(keyed(622,.1,'MAGPIE',.4),2.2,.45,.1);X.add(keyed(790,.085,'MAGPIE',.3),13.2,.26,.1)
-    X.add(tick(1.1),1.0,1,.5);X.add(scratch(1.1,.34),1.15,1,.25);X.add(scratch(.9,.34),2.4,1,.25);X.add(scratch(.7,.34),4.4,1,.25)
-    c=lp(fx('column',.5)[:,:N(4.4)],420)*env(N(4.4),1.6,.5);X.add(c,5.9,.95,.15)
-    for k in range(9):X.add(scratch(.2,.42),15.4+k*.3,1,.25);X.add(tick(.6),15.4+k*.3,1,.4)
-    X.add(scratch(1.2,.36),18.2,1,.25);X.add(tick(.8),19.4,1,.6);X.add(lp(fx('guns',.5),500),15.8,.55,.5);e=lp(cross(fx('column',.5),6),260);X.add(e*env(e.shape[1],2.5,2.6),17.4,.5,.15);return X
-def new3():n=N(3);r=noise(n);t=T(n);return (bp(r,900,9000)*.5+bp(r,150,500)*.4)*(.55+.45*np.sign(np.sin(2*np.pi*50*t)))*env(n,.001,.003)*.62*np.linspace(.62,1.15,n)
-def new4(): # the pickup: two blows at 51.4, goggles on at 61.4 and everything is muffled, the picture at 62.2, in the air at 63.2
-    L=21;X=Track(L);c=cross(fx('cab',.6),15.6)*env(N(15.6),.25,2.7);k=N(11.4);w=N(.12);d=lp(c,420)*.8;u=np.clip((np.arange(c.shape[1])-k)/w,0,1);X.add(c*(1-u)+d*u,0,.62,.04)
-    for t,a,g in((1.4,.1,.8),(1.72,1.4,.7),(5.4,.45,.6),(9.0,.05,.7),(10.9,1.4,.8)):X.add(fx('bullets',.8)[:,N(a):N(a+1.1)]*env(N(1.1),.002,.4),t,g,.25)
-    br=np.tanh(bp(fx('breath',.9),180,3600)*1.4)[:,:N(2.6)];X.add(br*env(br.shape[1],.3,.6),11.45,.7,.05);X.add(beeps(),12.2,1,.12);return X
+# What the film makes itself (pencil, lamp, shots, motors, engines, the click at the end) is not here
+def new1(): # the map: radio, Morse far away, the column from 6.5 to 10, engines at the end
+    L=23;X=Track(L);X.add(wind(L,.2)*env(N(L),3,3),0,1,.1);r=bp(fx('radio',.5),350,3200);X.add(r,.3,.34,.1);X.add(r[:,::-1],13.2,.14,.1)
+    X.add(keyed(622,.1,'MAGPIE',.4),2.2,.4,.1);X.add(keyed(790,.085,'MAGPIE',.3),13.6,.26,.1)
+    c=lp(fx('column',.5)[:,:N(4.4)],420)*env(N(4.4),1.6,.5);X.add(c,5.7,.95,.15)
+    X.add(lp(fx('guns',.5),500),15.8,.55,.5);e=lp(cross(fx('column',.5),6),260);X.add(e*env(e.shape[1],2.5,2.6),17.4,.5,.15);return X
+def new3():n=N(1.2);r=noise(n);t=T(n);return (bp(r,900,9000)*.5+bp(r,150,500)*.4)*(.55+.45*np.sign(np.sin(2*np.pi*50*t)))*env(n,.001,.003)*.62*1.6
+def new4(): # the pickup, 11.4 s. The goggles go on at the end
+    L=13;X=Track(L);c=cross(fx('cab',.6),12.4)*env(N(12.4),.25,1.2);X.add(c,0,.62,.04)
+    br=np.tanh(bp(fx('breath',.9),180,3600)*1.4)[:,:N(2.6)];X.add(br*env(br.shape[1],.3,.6),9.7,.6,.05);return X
 if __name__=='__main__':
     n=N(70.6);tot=np.zeros((2,n));F={};R={}
     for name,at,sec,f,tail in PARTS:R[name]=f() # the old order of the random numbers, so that the music is the same
@@ -26,12 +24,12 @@ if __name__=='__main__':
     mu=lambda k,sec,tl:fft_eq(tail(mix(R[k][0],.62),sec,tl),q)*GM[k];so=lambda k,X,sec,tl:tail(mix(X,.7),sec,tl)*GS[k]
     A={}
     A['map-music']=(0,mu('map',22.5,2.5));A['map-sound']=(0,so('map',new1(),22.5,2.5))
-    a,e=N(1.8),N(25.0) # the night ends where she is hit, at 43.2. What is taken away is its first two seconds
+    a,e=N(.8),N(25.0) # the night ends dead where the signal does, 24.2 s in
     x=ramp(mu('line',25.36,.004))[:,a:e];y=ramp(so('line',R['line'][1],25.36,.004))[:,a:e]
     for v in(x,y):v[:,-N(.004):]*=np.linspace(1,0,N(.004))
-    A['line-music']=(20,x);A['line-sound']=(20,y);A['static']=(43.2,new3()*GS['title'])
-    m=R['title'][0];x=mu('title',6.2,1.2)[:,N(1.45):];A['title']=(47.75,x)
-    A['pickup-music']=(50,mu('pickup',20.35,.35));A['pickup-sound']=(50,so('pickup',new4(),16.5,.5))
+    A['night-music']=(20,x);A['night-sound']=(20,y);A['static']=(27,new3()*GS['title'])
+    m=R['title'][0];x=mu('title',6.2,1.2)[:,N(1.45):];A['hit']=(47.75,x)
+    m=mu('pickup',17.4,2.4)[:,N(2.6):];m[:,:N(.5)]*=np.linspace(0,1,N(.5));A['pickup-music']=(50,m);A['pickup-sound']=(50,so('pickup',new4(),12.4,.6)) # the last D of the theme falls where the mission takes over, 11.4 s in
     ref=json.load(open(D+'stems/g.json'))['g'] if os.path.exists(D+'stems/g.json') else None
     if ref is None: # the level of the approved mix
         z,_=(lambda b:(b,0))(np.zeros((2,n)))
