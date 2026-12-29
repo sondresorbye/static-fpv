@@ -7,12 +7,13 @@ We have 15,810 left until 28 January, and one spoken character costs about 0.4.
 
 | | Lines | Characters | One take | Three takes of everything |
 |---|---|---|---|---|
-| The intro | 12 | 361 | 144 | 433 |
+| The intro | 12 | 367 | 147 | 440 |
 | The rest of the story | 48 | 1,371 | 548 | 1,645 |
 | Choosing a voice for Teague: three voices read her three lines | 9 | 240 | 96 | |
-| **All** | **69** | **1,972** | **789** | **2,174** |
+| Their radio (Soroka) | 6 | 123 | 49 | 148 |
+| **All** | **75** | **2,101** | **841** | **2,329** |
 
-So the whole story, with three takes of every line, costs about 14 percent of what is left. The budget is not what limits this script. The rule is still one line where two would do, because the player is flying.
+So the whole story, with three takes of every line, costs about 15 percent of what is left. The budget is not what limits this script. The rule is still one line where two would do, because the player is flying.
 
 Record the intro first and alone. Then missions 3 to 9 in one go. Wait with the night drive, the duel and the end until they can be played: those lines will change.
 
@@ -110,6 +111,18 @@ One thing about the date: the ordinary voices are reported to stop on 31 Decembe
 | `en.bram` | Odell | Bram. | a little slower than the others |
 | `en.bramhere` | Bram | Here. | only in the version before the night drive is built |
 | `en.magpie` | Odell | Magpie. | a question, almost |
+
+### Their radio
+In Russian, with English subtitles, through a bad receiver. See "The other side" in `docs/story.md`. Listened to by somebody who speaks it before it goes in.
+
+| Id | Who | Line | Note |
+|---|---|---|---|
+| `ru.see` | their driver | Вижу Сороку. | "I see Soroka." Under the Canopy, not loud |
+| `ru.whatis` | Vance | That's a magpie. | the only explanation. Vance has a voice already |
+| `ru.nother` | their lookout | Это не она. Та заходила слева. | "That's not her. She came in from the left." High Rise |
+| `ru.go` | their driver | Сороки нет. Пошли. | "No Soroka. Go." The Bridge |
+| `ru.mom` | a soldier | Мам, всё нормально. Связь плохая. | "Mom, I'm fine. It's a bad line." The Train |
+| `ru.come` | their lookout | Сорока, приём. | "Soroka, come in." The Front Line. No answer |
 
 ## Recorded lines in a new place
 | Id | Who | Line | New place |

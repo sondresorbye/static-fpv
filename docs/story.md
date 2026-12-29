@@ -1,14 +1,14 @@
 # The story of STATIC
 
-The whole campaign on one page, then the endings, then what has to change. Second draft, nothing is built. The first 70 seconds have their own script, `docs/intro.md`. The new lines and what they cost are in `docs/story-lines.md`.
+The whole campaign on one page, then the endings, then what has to change. Second draft. Only the opening is built, see `docs/intro.md`. The new lines and what they cost are in `docs/story-lines.md`.
 
 ## The page
 
-**Corrin** has a river along its northern edge. **Varek** is on the other side and wants the one bridge that will take a tank. It lasts eight days, on ground you could walk across in an hour.
+**Tarnistan** has a river along its northern edge. **Voskarya** is on the other side and wants the one bridge that will take a tank. It lasts eight days, on ground you could walk across in an hour.
 
-**You are Magpie.** It is a call sign, not a person. The first one, Teague, was the best pilot on the line, and she always went left. On the tenth night another drone waited for her there. You get her goggles and her name.
+**You are Magpie.** It is a call sign, not a person. The first one, Teague, was the best pilot on the line, and she always went left. On the tenth night another drone was there. It let her drone be and followed the signal home to where she sat. You get her goggles and her name.
 
-**Nightjar** is a pilot like you. Bram names it after a bird that you only know by its eyes in the headlights. You hear its motor first, a little out of tune with yours, and then you see a small red light. First it takes your drone. Then it follows your picture back to where you sit.
+**Nightjar** is a pilot like you. Bram names it after a bird that you only know by its eyes in the headlights. You hear its motor first, a little out of tune with yours, and then you see a small red light. First it takes your drone. Then it follows your picture back to where you sit, as it did with her. Lamp and motor are the only face it has.
 
 **The nine** hold a trench dug for thirty. Between missions you see them in one photograph, with a line through those who are dead. Teague took it. Her shadow is in it.
 
@@ -32,8 +32,8 @@ Outside the nine: **Odell**, who sees everything and was wrong once. **Bram**, w
 3. **Under the Canopy.** *Day 12, midday.* You stop three messengers and leave a hunter in a tree. Then a second one stands in the last gap, looks at you, and goes: it could have taken you. **Ends:** their map has a ring round the house where the squad sleeps tonight.
 4. **Block 9.** *Day 13, dawn.* You take the squad down through a house full of enemies, and when the wall falls, a red light shows the tank where they are. **Ends:** the relief is late, and Hollis knew.
 5. **High Rise.** *Day 14, morning.* Tully's radio mast is shot away under him, while a drone with its lamp on sits on the crane and watches you dive. **Ends:** the relief has heard us. The crane is empty.
-6. **Blind Them.** *Day 14, afternoon.* You take Varek's eyes out of the air, and Nightjar is waiting on your usual side. **Ends:** it flies one circle round Bram's mast and goes home. The wind turns.
-7. **The Bridge.** *Day 15, storm.* Everything Varek has left tries to cross, and you break the bridge. No red light can fly in this. **Ends:** the storm took the relief's road too. Three more days.
+6. **Blind Them.** *Day 14, afternoon.* You take Voskarya's eyes out of the air, and Nightjar is waiting on your usual side. **Ends:** it flies one circle round Bram's mast and goes home. The wind turns.
+7. **The Bridge.** *Day 15, storm.* Everything Voskarya has left tries to cross, and you break the bridge. No red light can fly in this. **Ends:** the storm took the relief's road too. Three more days.
 8. **The Train.** *Day 16, dusk.* You stop tomorrow's shells, with our own people in one of the wagons. **Ends:** a red light goes slowly along the burning wagons, stops, and turns towards you.
 9. **The Last Bus.** *Day 17, evening.* Ostrey falls, and you lead eleven wounded out. The last drone in Gate Road does not want the bus, it wants you. **Ends:** the lamps go out, and Odell sees where the red light is going. "Bram. It's coming to you."
 10. **The Front Line.** *The night to day 18, and dawn.* Bram drives you to the trench without lights, with Nightjar after the antenna on his roof. He lets you off, turns the lights on and drives the other way. Then the last attack, and at the end two drones left over the field.
@@ -64,6 +64,21 @@ One ending, with real people missing from it. No good and bad version, and no po
 
 Bram dies whatever you do. It must not feel as if you flew badly: he chooses it, with the lights on, and the last thing he says on the radio is what he always says. "Tully. Has Joss eaten?" That is recorded already, for the first evening.
 
+## The other side
+It is an army and a regime, not a people. We never call them anything but "they", and once we are allowed to hear that they are people too.
+
+**They have a name for you: Soroka.** It is Russian for magpie. They called her that as well, and they notice that somebody else is flying now. You hear it on the receiver in the trench, between other noise, with English subtitles. Never Nightjar's pilot: these are the ones who drive and wait. Four or five lines in the whole campaign, not more. None of them is in the intro, for there it would explain too much.
+
+| Where | On their radio | Subtitle | What it does |
+|---|---|---|---|
+| 3 Under the Canopy | Вижу Сороку. | I see Soroka. | Nobody on our side knows the word. Vance: "That's a magpie." |
+| 5 High Rise | Это не она. Та заходила слева. | That's not her. She came in from the left. | They knew her too |
+| 7 The Bridge | Сороки нет. Пошли. | No Soroka. Go. | They start to cross because they think you cannot fly in the storm |
+| 8 The Train | Мам, всё нормально. Связь плохая. | Mom, I'm fine. It's a bad line. | The human moment. He sits in a wagon you are about to stop. It is the wagon that is left standing |
+| 10 The Front Line | Сорока, приём. | Soroka, come in. | The last evening, on our own frequency. Nobody answers it |
+
+They need one or two new male voices that speak Russian as their own language, and somebody who knows it should listen before it goes into the game.
+
 ## Should the rival speak?
 No, never, and I would not even let somebody else talk about who it is. The day it says something it is a villain, and we have met him before. As long as it is a sound and a light it is as good as you, and it could be anybody. The chalk number is all we get: over there too somebody writes numbers on the drones.
 
@@ -77,7 +92,7 @@ No, never, and I would not even let somebody else talk about who it is. The day 
 | Change | Size |
 |---|---|
 | **The calendar.** Today missions 4 to 9 all happen on day 13. Spread over days 13 to 17 as above: mission cards, briefs, place names on the screen. No recorded line names a day | small |
-| **Names.** Corrin and Varek on the map in the intro, and in a few briefs. On the radio they are still "they" | small |
+| **Names.** Voskarya and Tarnistan, from `src/names.js`, on the map in the intro and in a few briefs. Units and places on their side sound Slavic, and what is painted on their vehicles is Cyrillic, but never Z, V or O and never a real unit. On the radio they are still "they" | small |
 | **Nightjar as one figure**: model, lamp, motor out of tune, and three things it can do in any mission: watch, leave, attack | medium |
 | **It learns you.** Save side, height and speed for the last seconds before every hit. From Blind Them on it uses the side | medium |
 | **The photograph** between missions, with names and lines through them. Drawn faces, small and worn, so that it does not need the figures from the ending | medium |
@@ -86,7 +101,7 @@ No, never, and I would not even let somebody else talk about who it is. The day 
 ## Mission by mission
 | Mission | Change | Size |
 |---|---|---|
-| **Intro** | See `docs/intro.md` | medium, several parts |
+| **Intro** | Built, see `docs/intro.md` | done |
 | 1 Last Light | The start from the pickup (`play/chase`). Leave out what the intro has said. Make Colver dangerous, as in the review | small and medium |
 | 2 Daybreak | Nothing for the story | none |
 | 3 Under the Canopy | Let the player see the hunter: it crosses in front of you before it turns. Then the second one in the last gap: it watches for three seconds and leaves | medium |
