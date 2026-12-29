@@ -5,6 +5,7 @@ import { TITLE, SLUG } from './src/title.js';
 import { LINES } from './src/lines.js';
 import { seconds } from './voice/length.mjs';
 import { version } from './version.mjs';
+import { steady, names, options } from './steady.mjs';
 const v = version();
 const r = await build({
   entryPoints: ['src/main.js'],
@@ -14,8 +15,10 @@ const r = await build({
   format: 'iife',
   target: 'chrome110',
   legalComments: 'none',
+  plugins: [steady],
+  ...options,
 });
-const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const js = names(r.outputFiles[0].text).replace(/<\/script/gi, '<\\/script');
 const css = (await transform(fs.readFileSync('src/brand.css', 'utf8'), { loader: 'css', minify: true, target: 'chrome110' })).code;
 // the recorded lines, from voice/ or from another folder: VOICE=/tmp/clips node build.mjs
 const dir = process.env.VOICE || 'voice',

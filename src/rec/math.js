@@ -1,6 +1,7 @@
 // The functions that JavaScript leaves to each engine (sin, pow, exp ...), written with + - * / and sqrt only, which are exact everywhere.
 // Node and Chrome have different versions of V8, and theirs differ in the last bit. That is enough to send two flights apart after some
-// seconds. Only same.py uses this, in both, so that what it compares is the game. Good to about 1e-15. Slower than the real ones.
+// seconds. Used in developer mode, so that a recorded flight can be flown again in another program (steady.js), and by test/same.py.
+// Good to about 1e-15. Slower than the real ones.
 {
   const f = new Float64Array(1),
     u = new Uint32Array(f.buffer),
@@ -9,6 +10,7 @@
     P1 = 1.57079632673412561417,
     P2 = 6.07710050650619224932e-11,
     PI = Math.PI,
+    A = [3, 5, 7, 9, 11, 13, 15, 17, 19, 21].map((n, i) => (i % 2 ? 1 : -1) / n),
     { floor, abs, sqrt, round } = Math,
     two = (k) => {
       // 2 to the power k
@@ -23,10 +25,12 @@
       if (x > 709.782712893384) return Infinity;
       if (x < -745.2) return 0;
       const k = round(x * 1.4426950408889634),
-        r = x - k * L1 - k * L2;
-      let s = 1;
-      for (let i = 14; i > 0; i--) s = 1 + (r * s) / i;
-      return s * two(k);
+        hi = x - k * L1,
+        lo = k * L2,
+        r = hi - lo,
+        t = r * r,
+        c = r - t * (1.66666666666666019037e-1 + t * (-2.77777777770155933842e-3 + t * (6.61375632143793436117e-5 + t * (-1.6533902205465251539e-6 + t * 4.13813679705723846039e-8))));
+      return (1 - (lo - (r * c) / (2 - c) - hi)) * two(k);
     },
     log = (x) => {
       if (x !== x || x < 0) return NaN;
@@ -46,29 +50,25 @@
         k++;
       }
       const t = (m - 1) / (m + 1),
-        z = t * t;
-      let s = 0;
-      for (let i = 23; i > 0; i -= 2) s = s * z + 1 / i;
-      return k * L1 + (2 * t * s + k * L2);
-    },
-    ksin = (x) => {
-      const z = x * x;
-      let s = 1;
-      for (let i = 18; i > 0; i -= 2) s = 1 - (z * s) / (i * (i + 1));
-      return x * s;
-    },
-    kcos = (x) => {
-      const z = x * x;
-      let s = 1;
-      for (let i = 19; i > 0; i -= 2) s = 1 - (z * s) / (i * (i + 1));
-      return s;
+        z = t * t,
+        s = z * (6.66666666666673513e-1 + z * (3.999999999940941908e-1 + z * (2.857142874366239149e-1 + z * (2.222219843214978396e-1 + z * (1.818357216161805012e-1 + z * (1.531383769920937332e-1 + z * 1.479819860511658591e-1))))));
+      return k * L1 + (2 * t + t * s + k * L2);
     },
     trig = (x, q) => {
       if (!(abs(x) < 1e15)) return NaN;
-      const n = round(x / (PI / 2)),
-        r = x - n * P1 - n * P2,
-        k = (((n % 4) + 4) % 4 + q) % 4;
-      return k === 0 ? ksin(r) : k === 1 ? kcos(r) : k === 2 ? -ksin(r) : -kcos(r);
+      let k = q,
+        r = x;
+      if (x > 0.7853981633974483 || x < -0.7853981633974483) {
+        const n = round(x * 0.6366197723675814);
+        r = x - n * P1 - n * P2;
+        k += n < 1e9 && n > -1e9 ? n & 3 : ((n % 4) + 4) % 4;
+      }
+      const z = r * r,
+        v =
+          k & 1
+            ? 1 - z * (0.5 - z * (4.16666666666666019037e-2 + z * (-1.38888888888741095749e-3 + z * (2.48015872894767294178e-5 + z * (-2.75573143513906633035e-7 + z * (2.0875723212981748279e-9 - z * 1.13596475577881948265e-11))))))
+            : r + r * z * (-1.66666666666666324348e-1 + z * (8.33333333332248946124e-3 + z * (-1.98412698298579493134e-4 + z * (2.75573137070700676789e-6 + z * (-2.50507602534068634195e-8 + z * 1.58969099521155010221e-10)))));
+      return k & 2 ? -v : v;
     },
     atan = (x) => {
       if (x !== x || x === 0) return x;
@@ -81,9 +81,7 @@
         k *= 2;
       }
       const z = x * x;
-      let s = 0;
-      for (let i = 27; i > 0; i -= 2) s = 1 / i - z * s;
-      return k * x * s;
+      return k * x * (1 + z * (A[0] + z * (A[1] + z * (A[2] + z * (A[3] + z * (A[4] + z * (A[5] + z * (A[6] + z * (A[7] + z * (A[8] + z * A[9]))))))))));
     },
     atan2 = (y, x) => {
       if (x !== x || y !== y) return NaN;
@@ -94,6 +92,7 @@
       return (y < 0 ? -1 : 1) * (x < 0 ? PI - a : a);
     },
     pow = (x, y) => {
+      if (y === 2) return x * x;
       if (y === 0) return 1;
       if (x !== x || y !== y) return NaN;
       if (y === 0.5 && x >= 0) return sqrt(x);

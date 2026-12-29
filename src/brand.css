@@ -382,3 +382,12 @@ ol li { margin: 0.3rem 0; }
 @media (prefers-reduced-motion: reduce) {
   #toast, #h-place { transition: none; }
 }
+/* developer mode: rec/dev.js */
+#recmark { position: fixed; right: 1rem; top: 0.7rem; font: 700 11px/1 var(--mono); letter-spacing: 0.08em; color: var(--snow); opacity: 0.75; }
+#recmark::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.35rem; border-radius: 50%; background: #e5484d; }
+#dev:empty { display: none; }
+#dev { display: flex; flex-direction: column; gap: 0.8rem; }
+#dev p { margin: 0; }
+#dev .scroll { max-height: 19rem; overflow: auto; }
+#dev td { padding: 0.2rem 0.6rem 0.2rem 0; white-space: nowrap; }
+#dev td button { padding: 0.25rem 0.6rem; margin-right: 0.3rem; }

@@ -31,6 +31,7 @@ import { Campaign, tail } from './campaign.js';
 import { keepAwake } from './awake.js';
 import { Gaps } from './gaps.js';
 import * as jamT from './jam.js';
+import { developer } from './rec/dev.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   TEST = location.hash.includes('test');
@@ -61,6 +62,7 @@ const DEF = {
   launch: {}, // start point per mission, near or base
   season: 'summer',
   perf: 0, // the Performance readout, see perf.js
+  dev: 0, // developer mode: every mission is recorded, see rec/dev.js
   thrMid: 25, // percent, about where it hovers. No expo: a straight line, as on a real drone out of the box
   thrExpo: 0,
   rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
@@ -359,9 +361,12 @@ class Game {
       return;
     }
     while (L.length > (this.ops.fast ? 2 : 3)) {
-      const i = L.slice(0, -1).findIndex((m) => !(m.rank > 1) && !(m.live > performance.now()));
+      const i = L.slice(0, -1).findIndex((m) => !(m.rank > 1) && !(m.live > this.ms()));
       L.splice(Math.max(0, i), 1);
     }
+  }
+  ms() {
+    return this.clock ? this.clock() : performance.now(); // a recorded flight has a clock of its own
   }
   showMsgs() {
     ui.msgs(this.msgs);
@@ -1531,6 +1536,7 @@ window.boot = () => {
   G.idle();
   G.world.update(0, G.cam.position); // the sun, for the first picture
   G.perf = perf(G, set.perf);
+  G.rec = developer(G, MISSIONS, set);
   if (!TEST) requestAnimationFrame((t) => G.loop(t));
   window.ready = 1;
 };
