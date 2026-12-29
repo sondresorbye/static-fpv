@@ -126,6 +126,18 @@ function shape(kind) {
   m.cam.g = k(m.cam.g);
   return (geos[kind] = m);
 }
+// One of each kind, never seen: so that warm.js has drawn them before take-off, and none of them is a jolt when it comes
+export function stock(to) {
+  const o = new T.Group();
+  mat ||= matte({ local: true });
+  for (const k of Object.keys(KINDS)) {
+    const S = shape(k);
+    for (const g of [S.body, S.cam.g, ...S.parts.map((p) => p.g)]) o.add(new T.Mesh(g, mat));
+  }
+  o.add(spinner(1, 'y'));
+  o.visible = false;
+  to.add(o);
+}
 // A propeller at speed is a thin gray disc with two darker sweeps in it
 function spinner(r, axis) {
   if (!disc) {

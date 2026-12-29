@@ -33,7 +33,7 @@ export class HighAir {
       geo.keep = true;
       mat = new T.ShaderMaterial({
         side: T.DoubleSide,
-        uniforms: { t: { value: 0 }, fog: { value: null }, d: { value: 0 } },
+        uniforms: { t: { value: 0 }, fog: { value: new T.Color(0.33, 0.41, 0.49) }, d: { value: 0 } },
         vertexShader: `attribute vec4 o; uniform float t; varying float f; void main(){ vec3 p=position; float w=sin(t*(8.+sin(o.w))+o.w)*step(-.55,sin(t*.7+o.w));
  p.y=p.y*w*.3; p+=o.xyz+vec3(sin(t*.6+o.w)*1.6,sin(t*.9+o.w*2.)*1.1,cos(t*.5+o.w)*1.8); vec4 q=modelViewMatrix*vec4(p,1.); f=-q.z; gl_Position=projectionMatrix*q; }`,
         fragmentShader: 'uniform vec3 fog; uniform float d; varying float f; void main(){ gl_FragColor=vec4(mix(fog,vec3(.022,.021,.024),exp(-d*f)),1.); }',

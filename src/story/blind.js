@@ -6,6 +6,7 @@ import { Eye, Wing, Escort, Big, NUM, FARM, num } from './hunts.js';
 import { HighAir } from './highair.js';
 import { Feed } from './feed.js';
 import { blow } from './fail.js';
+import { stock } from '../aircraft.js';
 import { SKY } from './clipplan.js';
 // High sun in the south, behind a pilot who comes from the farm. Loose cloud, and wind up there
 const DAY = { top: [0.045, 0.13, 0.36], hor: [0.42, 0.5, 0.57], air: [0.33, 0.41, 0.49], sun: [1, 0.93, 0.8], sky: [0.76, 0.86, 1], i: 5.4, h: 1.35, fog: 0.0005, cov: 0, cum: 0.42, wisp: 0.7, cl: [0.75, 0.42], az: 1.9, el: 0.62, wind: 5, turb: 0.6, exp: 1.3, sat: 1.05 },
@@ -96,6 +97,7 @@ export const BLIND = {
     S.charged = -1;
     S.quiet = 0; // their picture is not shown before this
     S.high = new HighAir(S, { birds: [60, 78, 800, 70], smoke: [[-420, 120, 5], [430, -60, 6], [-120, -330, 7]] });
+    stock(S.stage.g);
     farm(S);
   },
   tick(S, dt) {

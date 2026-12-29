@@ -56,6 +56,7 @@ export function warm(G) {
     if (see) kept = see; // once is enough for as long as the page is open
     r.setRenderTarget(null);
     r.render(G.ops.cut.s, G.ops.cut.o);
+    if (s && s.feed) s.feed.warm();
     staticPass(G).render(0, 1, 0);
   } finally {
     back();

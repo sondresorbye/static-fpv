@@ -42,6 +42,14 @@ export class Feed {
     const G = this.G;
     return this.on && !this.S.failed && !this.S.side && G.state === 'fly' && !(G.obsOn && !this.dead) && !window.ui.cur;
   }
+  // once before take-off, see warm.js
+  warm() {
+    const r = this.G.r;
+    r.setRenderTarget(P.rt);
+    r.clear();
+    r.setRenderTarget(null);
+    r.render(P.s, P.o);
+  }
   draw(dt) {
     const G = this.G,
       r = G.r,

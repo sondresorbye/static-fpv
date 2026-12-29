@@ -1,10 +1,10 @@
 # What the game costs, mission by mission, flown by the scripted pilots in Chrome with a picture for every 1/60 s at the size of a MacBook Air.
 # There is no graphics card here, so nothing is painted (cost.js): draw calls, triangles, passes, uploads, compiled shaders, memory and the
 # milliseconds of the game's own code are measured. How long the card needs is not.
-# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk bro fall front5 front6 course free] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med]
+# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk blind bro fall front5 front6 course free] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med]
 import sys,os,json,time,subprocess
 A=[a for a in sys.argv[1:] if '=' not in a and a!='prof'];O=dict(a.split('=') for a in sys.argv[1:] if '=' in a);PROF='prof' in sys.argv
-ALL=['tur','daggry','kroner','blokk','bro','fall','front5','front6','course','free'];OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
+ALL=['tur','daggry','kroner','blokk','blind','bro','fall','front5','front6','course','free'];OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
 if len(A)!=1:
     # one process for each, three at a time
     T=A or ALL;run=[];T=T[:]
@@ -52,7 +52,8 @@ with chrome() as c:
     g.evaluate("G.set.danger=1;G.snd.start=snd0;G.set.voice='on';COST.watch(G);COST.listen(G);0")
     for M in MS:
         MID=mid(M);g.evaluate("G.state!=='menu'&&G.toMenu();COST.rows=[];COST.gc=0;0")
-        if CAMP: g.evaluate(camp.skill(MID,{'blokk':'B','bro':'B','kroner':'B'}.get(MID,'good'))+';window.brain0=go1;0')
+        if MID=='blind': g.evaluate(open('blind.js').read());g.evaluate("Object.assign(PI,{way:'know',late:.18,off:.7,v:30,turns:1});G.set.mode='acro';G.snd.start=snd0;window.brain0=()=>{pilot();step()};0")
+        elif CAMP: g.evaluate(camp.skill(MID,{'blokk':'B','bro':'B','kroner':'B'}.get(MID,'good'))+';window.brain0=go1;0')
         else: g.evaluate("G.set.mode=G.mid==='course'?G.set.mode:'angle';window.WV=1;window.SUP=1;window.TT=null;window.S={};WHO='B';window.one=window.one0||(window.one0=window.step);window.brain0=()=>{brain();wits();help();step()};0")
         if MID=='front':
             # the battle without a player up to the part that is asked for, then on from its checkpoint
