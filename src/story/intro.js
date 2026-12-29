@@ -43,7 +43,7 @@ export class Intro {
     this.i++;
     this.t = 0;
     if (!this.s) return (this.full = true), this.finish();
-    this.todo = (this.s.cues || []).slice();
+    this.todo = (this.s.cues || []).slice().sort((a, b) => a[0] - b[0]);
     this.s.open && this.s.open();
     this.s.step && this.s.step(0, 0); // it may be drawn before the next step
   }

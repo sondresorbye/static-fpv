@@ -32,6 +32,23 @@ const NIGHT = { top: [0.004, 0.006, 0.012], hor: [0.022, 0.027, 0.036], air: [0.
     ['tank', -48, 222, 8.2],
     ['truck', 74, 214, 8.2],
   ],
+  // shells that fall round her, and none on anybody: when, x, z, how large
+  SHELLS = [
+    [0.3, -8, 452, 0.9],
+    [0.9, 26, 448, 0.8],
+    [1.6, 2.5, 456, 0.75],
+    [2.3, 24, 412, 0.9],
+    [2.9, -15, 417, 0.9],
+    [3.6, 16, 388, 0.85],
+    [4.4, 19, 366, 0.9],
+    [5.0, -4, 353, 0.8],
+    [5.8, -17, 357, 0.8],
+    [7.9, -14, 381, 0.8],
+    [9.3, -30, 396, 0.7],
+    [10.4, -4, 408, 0.8],
+    [11.2, 16, 446, 0.8],
+  ],
+  RUN = [[9.6, 390], [12, 386], [0.4, 384], [-1.5, 392], [15, 394], [-7, 388], [21, 391], [-22, 386], [26, 384], [30, 393], [-11, 394], [37, 388]],
   A = 7.0, // the first one hits
   B = 12.0, // the second
   C0 = 13, // the third is up
@@ -41,7 +58,7 @@ const NIGHT = { top: [0.004, 0.006, 0.012], hor: [0.022, 0.027, 0.036], air: [0.
   DUG = [30, 451]; // where she sits
 export function night(F) {
   const { G, S } = F;
-  let V, one, two, three, jar, own, left, fall, cam, beams, red, home, L0;
+  let V, M, I, one, two, three, jar, own, left, fall, cam, beams, red, home, L0;
   const h = (x, z, a = 0) => G.world.height(x, z) + a,
     pt = (t, x, a, z) => [t, x, h(x, z, a), z],
     // where vehicle i is
@@ -69,7 +86,19 @@ export function night(F) {
           m = G.units.man(x, trench(x), { trench: 1, own: 1 });
         m.yaw = Math.PI + rr(-0.3, 0.3);
         m.pose = m.s = 'aim';
+        if (i % 3 === 1) m.goes = [i < 5 ? 3.6 : -3.4, 3 + i * 0.3]; // to where he is needed: metres a second, and until when
       }
+      M = G.units.men.slice();
+      // and theirs, who run between the vehicles
+      I = RUN.map(([x, z]) => {
+        const m = G.units.man(x, z, {});
+        m.yaw = 0;
+        m.pose = m.s = 'run';
+        m.pace = rr(4, 4.9);
+        return m;
+      });
+      S.stage.lens = 1.5; // tracers may cross close to her camera
+      F.shells = SHELLS.slice();
       dugout();
       beams = light(S.stage);
       red = false;
@@ -78,11 +107,12 @@ export function night(F) {
         t2 = pos(0, B),
         q2 = pos(0, B - 0.5);
       one = new Flight(
-        [pt(0, 13, 7, 508), pt(1.3, 10, 4.2, 473), pt(2.6, 7, 2.6, 437), pt(3.7, 6.5, 2.1, 407), pt(4.7, 8, 2.2, 381), pt(5.3, 3, 2.6, 368.5), pt(5.9, -9, 2.4, 367), pt(6.5, -21, 2.1, 370), [A, tk[0] + 1.2, h(tk[0], tk[1], 1.7), tk[1]]],
+        [pt(0, 13, 7, 508), pt(1.3, 10, 4.2, 473), pt(2.6, 7, 2.6, 437), pt(3.7, 6.5, 2.1, 407), pt(4.7, 8, 2.2, 381), pt(5.3, 3, 2.6, 368.5), pt(5.9, -9, 2.4, 367), pt(6.5, -21, 2.1, 370), [A, tk[0] + 3.3, h(tk[0], tk[1], 1.7), tk[1]]],
         { tilt: 34, seed: 1 },
       );
       two = new Flight(
-        [pt(7.6, 26, 5, 493), pt(8.8, 20, 3.2, 467), pt(9.7, 15.5, 2.2, 446), pt(10.35, 12.5, 1.9, 433), pt(10.85, 7, 2.1, 427.5), pt(11.25, q2[0] + 0.2, 1.9, 432), pt(B - 0.35, q2[0], 1.8, t2[1] - 12.5), [B, t2[0], h(t2[0], t2[1], 1.75), t2[1] - 3.6]],
+        // past what the first one did, after the others from behind, and a hook to the left
+        [pt(7.6, -29, 3.4, 341), pt(8.7, -29.2, 2.6, 370), pt(9.5, -30.5, 2.3, 392), pt(10.4, -25, 2.1, 416.5), pt(11.3, -11, 2, 436.5), [B, t2[0], h(t2[0], t2[1], 1.75), t2[1] - 5.4]],
         { tilt: 30, seed: 4 },
       );
       const wx = t2[0], // what is left of the tank
@@ -112,12 +142,13 @@ export function night(F) {
       // it hangs behind the wreck, listens for a moment, and goes
       const by = three.at(PASS).p; // a hand's width from her camera
       own = new Flight(
-        [pt(20, -3.4, 1.6, 463.2), pt(21, -3.3, 1.75, 463.5), pt(22, -3.5, 1.85, 463.6), pt(22.5, -3.2, 1.9, 464.2), [PASS, by[0] + 0.1, by[1] + 0.36, by[2] - 0.5], pt(23.4, 11, 2.6, 465.5), pt(23.8, 20.5, 2.3, 458.5), [HOME, DUG[0] - 1.5, h(...DUG, 0.9), DUG[1] + 0.4]],
+        [pt(16, -2, 1.1, 451), pt(17.1, -1.5, 2.7, 451.5), pt(18.1, -2.5, 1.1, 452), pt(19.7, -4.6, 1.3, 458), pt(21, -3.3, 1.75, 463.5), pt(22, -3.5, 1.85, 463.6), pt(22.5, -3.2, 1.9, 464.2), [PASS, by[0] + 0.1, by[1] + 0.36, by[2] - 0.5], pt(23.4, 11, 2.6, 465.5), pt(23.8, 20.5, 2.3, 458.5), [HOME, DUG[0] - 1.5, h(...DUG, 0.9), DUG[1] + 0.4]],
         {
           tilt: 0,
           seed: 9,
           aim: [
-            [20, 2, 0, 468.5],
+            [16, 22, 0, 465],
+            [20, 8, 0, 466],
             [22.5, 2.5, 0, 469],
             [PASS, 14, 0, 466],
             [23.4, 26, 0, 454],
@@ -127,17 +158,20 @@ export function night(F) {
       );
       F.wreck = [wx, wz];
       L0 = G.fx.lights.map((l) => [l.color.clone(), l.distance]);
-      S.sky.flare(-30, 330, { up: 52, life: 22, k: 0.22 });
-      S.sky.flare(58, 372, { up: 46, life: 14, k: 0.16 });
+      S.sky.flare(-70, 300, { up: 52, life: 20, k: 0.13, core: 1 });
       G.warm();
     },
     cues: [
       [0.8, F.say('in.twenty')],
       [3.0, F.say('in.three')],
-      [A, () => boom(2)],
+      // the light comes on over everything, and goes across, so that the shadows run
+      [0.1, () => S.sky.flare(-26, 392, { up: 38, life: 5.2, k: 0.34, core: 1, dx: 9, dz: -2 })],
+      [6.2, () => S.sky.flare(-6, 402, { up: 34, life: 6, k: 0.3, core: 1, dx: -8, dz: 3 })],
+      [A - 0.05, () => boom(2)],
       [A + 0.35, F.say('db.m.n1')],
       [8.4, F.say('in.behind')],
-      [B, () => boom(0)],
+      [8.0, () => S.stage.fireball(pos(2, A)[0], h(...pos(2, A), 1.4), pos(2, A)[1], 0.9)], // its tank goes when the next one comes past
+      [B - 0.05, () => boom(0)],
       [B + 0.35, F.say('db.m.n2')],
       [16.8, F.say('in.alone')],
       [19.6, F.say('ll.yes')],
@@ -165,13 +199,19 @@ export function night(F) {
         if (v.dust > 2.4) (v.dust = 0), G.fx.emit(v.x + rr(-1, 1), v.y + 0.4, v.z - 3, rr(-0.5, 0.5), 0.8, -1, 0.8, rr(2.6, 4), 2.8, [0.3, 0.26, 0.2], [0.34, 0.3, 0.24], 0.32, { drag: 0.8 });
       }
       fire(t, dt);
+      people(t, dt);
+      while (F.shells[0] && t >= F.shells[0][0]) {
+        const [, x, z, k] = F.shells.shift();
+        G.fx.blast(x, h(x, z, 0.2), z, k);
+        G.snd.boom(Math.hypot(x - cam?.p[0] || 0, z - cam?.p[2] || 0), k);
+      }
       G.units.soldiers.update(G.units.men, dt, { active: false });
       // the camera
       const s = f.at(clamp(t, f.t0, f.t1));
       cam = { p: s.p, q: s.cam, n, sp: s.sp, om: s.om, v: s.v };
       if (t > HOME + 0.1) drop(t, dt, s);
       // the other one
-      jar.visible = t > 20 && t < HOME;
+      jar.visible = t > 16 && t < HOME;
       if (jar.visible) {
         const j = own.at(t);
         jar.position.set(...j.p);
@@ -182,7 +222,7 @@ export function night(F) {
         const near = own.at(t + 0.05),
           c = (d - Math.hypot(near.p[0] - cam.p[0], near.p[1] - cam.p[1], near.p[2] - cam.p[2])) / 0.05;
         G.threats.snd.hunter(clamp(0.98 - d / 75, 0, 1), clamp(1.2 + j.om * 0.5 + c * 0.006, 0.7, 2.1), G.threats.pan(...j.p));
-      } else if (t > 14.5 && t < 20) G.threats.snd.hunter(0.16 + 0.05 * (t - 14.5), 0.98 + 0.03 * Math.sin(t * 2), -0.5);
+      } else if (t > 14.5 && t < 16) G.threats.snd.hunter(0.16 + 0.05 * (t - 14.5), 0.98 + 0.03 * Math.sin(t * 2), -0.5);
       else G.threats.snd.hunter(0, 1, 0);
       lamps(t);
       S.stage.update(dt);
@@ -235,8 +275,8 @@ export function night(F) {
   }
   // static over the picture: between two drones, and at the end
   function snow(t) {
-    if (t > A && t < A + 0.95) return t < A + 0.7 ? 1 : 1 - (t - A - 0.7) / 0.25;
-    if (t > B && t < B + 1.2) return t < B + 0.9 ? 1 : 1 - (t - B - 0.9) / 0.3;
+    if (t > A + 0.05 && t < A + 0.95) return t < A + 0.7 ? 1 : 1 - (t - A - 0.7) / 0.25;
+    if (t > B + 0.05 && t < B + 1.2) return t < B + 0.9 ? 1 : 1 - (t - B - 0.9) / 0.3;
     if (t > HOME + 1.25) return Math.min(1, (t - HOME - 1.25) * 9);
     return 0;
   }
@@ -277,11 +317,20 @@ export function night(F) {
     const st = S.stage;
     F.g = (F.g || 0) - dt;
     if (F.g > 0) return;
-    F.g = t < B ? rr(0.03, 0.09) : rr(0.12, 0.5);
+    F.g = t < B ? rr(0.02, 0.06) : rr(0.12, 0.5);
+    // somebody has seen her, or fires at the noise. It goes past in front of the camera
+    if (t < B && cam && R() < 0.4) {
+      const near = V.filter((v) => v.alive && v.type !== 'truck' && Math.hypot(v.x - cam.p[0], v.z - cam.p[2]) > 14),
+        g = near[(R() * near.length) | 0],
+        k = 0.12 + Math.hypot(g.x - cam.p[0], g.z - cam.p[2]) / 560;
+      st.flash(g.x, g.y + 2.5, g.z + 2, 0.7);
+      for (let i = 0; i < 2; i++) st.shot(g.x, g.y + 2.5, g.z + 2, cam.p[0] + cam.v[0] * k + rr(-3, 3), cam.p[1] + rr(-0.6, 1.8), cam.p[2] + cam.v[2] * k + rr(-3, 3), 0);
+      return;
+    }
     const v = V[(R() * 12) | 0];
     if (!v.alive || v.z > 520) return;
     if (R() < 0.45 && v.z < trench(v.x) - 14) {
-      const m = G.units.men[(R() * 9) | 0];
+      const m = M[(R() * 9) | 0];
       st.flash(m.x, m.y + 1.5, m.z - 0.9, 0.35);
       st.shot(m.x, m.y + 1.5, m.z - 0.9, v.x + rr(-1.5, 1.5), v.y + rr(0.8, 2.2), v.z, 1);
     } else if (v.type !== 'truck' || R() < 0.4) {
@@ -290,6 +339,32 @@ export function night(F) {
         z = a > 0 ? Math.max(trench(x), v.z + 30) : v.z - 40;
       st.flash(v.x, v.y + 2.5, v.z + 2.6 * a, 0.7);
       for (let i = 0; i < 3; i++) st.shot(v.x, v.y + 2.5, v.z + 2.6 * a, x + rr(-2, 2), h(x, z) + rr(0, 1.6), z, 0);
+    }
+  }
+  function people(t, dt) {
+    for (const m of M) {
+      if (!m.goes) continue;
+      const run = t < m.goes[1];
+      m.pose = m.s = run ? 'run' : 'aim';
+      if (!run) m.yaw = Math.PI;
+      else {
+        m.x += m.goes[0] * dt;
+        m.z = trench(m.x);
+        m.yaw = m.goes[0] > 0 ? Math.PI / 2 : -Math.PI / 2;
+        m.y = h(m.x, m.z);
+      }
+    }
+    for (const m of I) {
+      m.hide = t > A; // the next two see other parts of the field
+      if (m.hide) continue;
+      if (m.z < trench(m.x) - 16) {
+        m.z += m.pace * dt;
+        m.y = h(m.x, m.z);
+      } else m.pose = m.s = 'aim';
+      if (R() < dt * 2.5) {
+        S.stage.flash(m.x, m.y + 1.3, m.z + 0.8, 0.35);
+        S.stage.shot(m.x, m.y + 1.3, m.z + 0.8, m.x + rr(-6, 6), h(m.x, trench(m.x), 0.6), trench(m.x), 0);
+      }
     }
   }
   // ---- light ----
@@ -305,35 +380,32 @@ export function night(F) {
         const p = [v.x + a * l + b * e, v.y + 1.05, v.z + b * l - a * e];
         g.add(...p, 0.15, [3, 2.6, 1.9], 0.4);
         g.add(...p, 0.8, [0.09, 0.075, 0.05], 0.3);
-        g.add(v.x - a * l + b * e, v.y + 1, v.z - b * l - a * e, 0.13, [1.3, 0.05, 0.02], 0.4);
+        g.add(v.x - a * l + b * e, v.y + 1, v.z - b * l - a * e, 0.07, [0.5, 0.05, 0.02], 0.4);
       }
     }
     beams(V, h, cam.p);
     if (!home) g.add(DUG[0] - 1.2, h(...DUG, 1), DUG[1] + 1.75, 0.5, [0.35, 0.2, 0.07], 0.5); // light through the blanket in her door
-    // Something red shines on the wreck before we see what it is
-    red = false;
-    if (t > 16.2 && t < 20) {
-      const k = smooth(16.2, 16.8, t) * (0.75 + 0.25 * Math.sin(t * 2.3)) * (t > 18.2 ? smooth(19.4, 18.6, t) : 1);
-      red = { p: [-2.5, h(-2.5, 457.5, 1.6), 457.5], k: 16 * k };
-      if (R() < 0.4) G.fx.emit(-3.4 + rr(-1, 1), h(-3, 457, 1), 457 + rr(-1, 1), 0.2, 0.7, 0, 0.6, 2.4, 1.6, [0.3 * k, 0.012 * k, 0.006 * k], [0.05 * k, 0, 0], 0.35, { add: 0.8, wind: 0.4 });
-    }
+    if (!jar.visible) red = false;
   }
   function eyes(j, t) {
     const g = S.sky.glow,
-      f = new T.Vector3();
+      f = new T.Vector3(),
+      // Behind the wreck there are two small points, once, for half a second. Whoever sees them has seen the film before. They grow when it comes
+      d = Math.hypot(j.p[0] - cam.p[0], j.p[1] - cam.p[1], j.p[2] - cam.p[2]),
+      k = 0.3 + 0.7 * smooth(20.6, 22.4, t),
+      halo = smooth(9, 2, d);
     for (const e of [-0.085, 0.085]) {
       f.set(e, 0.0, -0.46).applyQuaternion(j.q);
       const p = [j.p[0] + f.x, j.p[1] + f.y, j.p[2] + f.z];
-      g.add(...p, 0.045, [9, 0.5, 0.18], 0.15);
-      g.add(...p, 0.2, [0.5, 0.012, 0.006], 0.15);
+      g.add(...p, 0.036, [11 * k, 0.6 * k, 0.2 * k], 0.15);
+      if (halo) g.add(...p, 0.16, [0.4 * halo, 0.01 * halo, 0.005 * halo], 0.15);
     }
     // and one behind, so that it can be followed home
     f.set(0, 0.05, 0.42).applyQuaternion(j.q);
-    g.add(j.p[0] + f.x, j.p[1] + f.y, j.p[2] + f.z, 0.09, [7, 0.4, 0.14], 0.1);
-    g.add(j.p[0] + f.x, j.p[1] + f.y, j.p[2] + f.z, 0.6, [0.4, 0.01, 0.005], 0.1);
+    g.add(j.p[0] + f.x, j.p[1] + f.y, j.p[2] + f.z, 0.06, [9, 0.5, 0.18], 0.1);
+    g.add(j.p[0] + f.x, j.p[1] + f.y, j.p[2] + f.z, 0.3, [0.3, 0.008, 0.004], 0.1);
     f.set(0, 0, -0.9).applyQuaternion(j.q);
-    red = { p: [j.p[0] + f.x, j.p[1] + f.y + 0.1, j.p[2] + f.z], k: 11 };
-    if (t < 20.1) red.k *= (t - 20) * 10;
+    red = { p: [j.p[0] + f.x, j.p[1] + f.y + 0.1, j.p[2] + f.z], k: 11 * smooth(20.4, 22, t) };
   }
   // a roof of logs with earth on it, a door with a blanket, and two antennas: this is what it finds
   function dugout() {

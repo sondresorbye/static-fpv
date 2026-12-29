@@ -39,7 +39,7 @@ export class Sky {
   // A parachute flare: climbs, opens, sinks slowly. It is the sun while it burns, so the shadows walk.
   flare(x, z, o = {}) {
     const y = this.W.base(x, z);
-    this.flares.push({ x, y, z, y0: y, t: 0, up: o.up || 36, life: o.life || 16, k: o.k || 1 });
+    this.flares.push({ x, y, z, y0: y, t: 0, up: o.up || 36, life: o.life || 16, k: o.k || 1, core: o.core, dx: o.dx ?? 0.7, dz: o.dz || 0 }); // core: seen through clear air, a hard point and not a ball in the fog
   }
   get lit() {
     return this.flares.reduce((s, f) => s + (f.a || 0), 0);
@@ -59,7 +59,8 @@ export class Sky {
       if (f.t < r) f.y = f.y0 + f.up * (1 - (1 - u) * (1 - u));
       else {
         f.y -= dt * 1.5;
-        f.x += dt * 0.7;
+        f.x += dt * f.dx;
+        f.z += dt * f.dz;
       }
       const e = f.t - r;
       f.a = e < 0 ? 0 : clamp(e / 0.35, 0, 1) * clamp((f.life - e) / 2.2, 0, 1) * (0.93 + 0.07 * Math.sin(f.t * 31)) * f.k;
@@ -102,7 +103,14 @@ export class Sky {
       W.wind[2] = Math.sin(0.7) * n.wind;
       W.turb = n.turb ?? 0.3;
     }
-    for (const q of this.flares) if (q.a > 0.01) this.glow.add(q.x, q.y, q.z, 2.4, [9 * q.a, 7.4 * q.a, 5 * q.a], 1), this.glow.add(q.x, q.y, q.z, 24, [0.5 * q.a, 0.4 * q.a, 0.26 * q.a], 0.35);
+    for (const q of this.flares)
+      if (q.core && q.a > 0.01) {
+        this.glow.add(q.x, q.y, q.z, 0.42, [60, 54, 42], 0.1);
+        this.glow.add(q.x, q.y, q.z, 3.2, [0.8 * q.a, 0.66 * q.a, 0.42 * q.a], 0.3);
+        // burning drops fall from it
+        if (R() < 0.35) this.G.fx.emit(q.x, q.y - 0.3, q.z, R() - 0.5, -1.5, R() - 0.5, 0.09, 0.03, 0.9, [9, 7.5, 5], [5, 2, 0.6], 1, { add: 1, g: 5, fade: 0 });
+      }
+    for (const q of this.flares) if (!q.core && q.a > 0.01) this.glow.add(q.x, q.y, q.z, 2.4, [9 * q.a, 7.4 * q.a, 5 * q.a], 1), this.glow.add(q.x, q.y, q.z, 24, [0.5 * q.a, 0.4 * q.a, 0.26 * q.a], 0.35);
   }
   stop() {
     this.flares.length = 0;
@@ -113,7 +121,8 @@ export class Sky {
   }
 }
 // Lamps and fires seen through fog: a bright point with a halo that grows with the fog between you and it. One draw call.
-const MAX = 260;
+const MAX = 260,
+  R = Math.random;
 class Glow {
   constructor(scene) {
     const g = (this.g = new T.InstancedBufferGeometry());
