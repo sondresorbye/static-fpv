@@ -1,6 +1,6 @@
 # Daybreak, the whole mission
 Scripted pilots, game sound, no recorded voices, about 12 seconds of each part. Filmed before the observer clips were added.
-- 1-post.mp4: leading the torches away from Joss
+- 1-post.mp4: Joss runs, and the drone draws their fire away from him
 - 2-lights.mp4: between the lights, a lamp on a stick and a burnt car
 - 3-gun.mp4: through the holes in the farm with the hunter behind, which hits the wall
 - 4-line.mp4: a run along the line that is shot down after seven, and the start of the next one
