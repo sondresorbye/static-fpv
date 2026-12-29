@@ -120,6 +120,17 @@ A jammer is a bubble round a vehicle (signal.js has the rules, jam.js the pictur
 - test/menu.py: does every page fit at 1440x780, 1280x745 and 1440x900, contrast measured against the real picture, keys, Back, the slip, cost, reduced motion. Pictures in /tmp/menu.
 - What is at stake (stake.js, siege.js, frontsave.js): a mission has `stake(G)` = `{name, hold 0..1, near, left, at, look}`, and stake.js shows it, talks about it and runs the end. Every number is in `TUNE` in stake.js. The Front Line is six parts (`ACTS` in frontplan.js, `script` is what always comes, `kinds` what chance adds) with a checkpoint in each breather. A squad that has lost fewer than `nerve` men to the pilot always takes the position. Drones come only at checkpoints and for answered calls, and running out loses. `steady()` gives lost trenches back in the breather, so a checkpoint is never a lost battle. Tests: `stake.py` (idle, A, B, S; `TRIES=1` for tries per part), `front_cp.py`.
 
+## Keeping it smooth
+- A single long picture is worse for flying than a lower average. The three things that made them, and what stops them now:
+  - **The first time a thing is drawn** its shader is built and its shape is sent to the graphics card. `src/warm.js` draws everything in the scene once, seen or not, before take-off and when a part is set up again after a failure (`G.warm()`). So: make what a mission needs in `set()`, hidden if it comes later. A mesh with an empty shape is not drawn and not warmed: give it one point (see the lightning in story/storm.js).
+  - **The sky and the long shadows** (`World.bake`) are made only when the weather or anything that stands is new. The last three are kept.
+  - **Growing a buffer**: the lists of near plants have room for 384 of each kind from the start.
+- An InstancedMesh must never share a material, nor the one for its shadow, with a single mesh: three.js then looks for the shader again at every change between them. Use `crowd()` in util.js.
+- pace.js lowers the resolution when the average is under 60 a second, in small steps, and never for a single hitch. A step up that did not hold makes the next try wait longer. If the lowest does not help (a 50 Hz screen, a battery saver) it goes back to sharp.
+- perf.js is the Performance readout for the owner's own machine: Settings, or I while flying. When it is off there is nothing of it. test/perf_readout.py.
+- **test/budget.py** (about a minute): what a mission may cost, in draw calls, triangles, memory per picture, shaders and shapes in flight. Run it after adding things to a mission. The limits are at the top.
+- **test/cost.py** [moments]: the whole account, with where the milliseconds go and which picture was long. `prof`: which functions use memory and time. `gc=1`: memory cleaning. `jobs=1` for honest milliseconds. Nothing is painted, so it does not say how long the graphics card needs. Only a real Mac does.
+
 ## Tests: what to run when
 - **While working: `node test/quick.mjs`** (about 30 s on 4 cores, no Chrome and no built page needed). Language, physics, build, every mission started from its card and flown, a drone lost and the next one, MISSION FAILED and back to the checkpoint, the report, the menu, old saves. `node test/quick.mjs tur blokk`: only those missions, 6 s. A new mission is in it by itself. A new kind of save gets a line in test/sim/saves.mjs.
 - physics.mjs compares feel_phys.mjs with the numbers in physics.json. After a change of physics that was meant: `node test/physics.mjs save`, and commit the file.

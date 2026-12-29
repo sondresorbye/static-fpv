@@ -202,7 +202,12 @@ class Game {
     this.heard = this.units.hear = F.x.hear;
     paintMaterial(this.skin, s.paint);
     for (const id in this.models) this.models[id].visible = false;
-    const old = this.models[this.frame],
+    this.build(this.frame, F);
+  }
+  // the model of a drone with the parts the pilot has chosen, kept until those change
+  build(id, F) {
+    const s = F.s,
+      old = this.models[id],
       key = JSON.stringify(s);
     if (old && old.key === key) return;
     if (old) {
@@ -211,12 +216,12 @@ class Game {
       this.cam.remove(old.nose);
       old.nose.geometry.dispose();
     }
-    const m = (this.models[this.frame] = droneModel(this.frame, F.f, s, this.skin, { tilt: set['tilt' + cfg(this.frame)] }));
+    const m = (this.models[id] = droneModel(id, F.f, s, this.skin, { tilt: set['tilt' + cfg(id)] }));
     m.key = key;
     m.visible = false;
-    m.nose = noseMesh(this.frame, s.load, this.skin);
+    m.nose = noseMesh(id, s.load, this.skin);
     m.nose.visible = false;
-    if (this.frame === 'bomber') this.bomb.mount(m);
+    if (id === 'bomber') this.bomb.mount(m);
     this.scene.add(m);
     this.cam.add(m.nose);
   }
@@ -284,6 +289,10 @@ class Game {
   }
   // draws everything once, before the drone is in the air
   warm() {
+    // the other drones of the mission, or they are built in the air when one of them is next
+    const F = this.career.fit;
+    for (const id of this.m.fleet || []) if (id !== this.frame) this.build(id, this.career.ready(id));
+    this.career.fit = F;
     warm(this);
   }
   // the last mission may have changed the weather or put things on the map

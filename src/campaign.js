@@ -459,6 +459,7 @@ export const story = (def) => ({
   calm: { x: def.base.x, z: def.base.z, r: 9000 }, // the war in the background is directed too
   uav: {},
   sortie: def.sortie, // the mission may choose the drone
+  fleet: def.fleet, // and says which there are
   stake: (G) => (G.story && def.stake ? def.stake(G.story) : null),
   setup(G) {
     const S = (G.story = new Story(G, def)),

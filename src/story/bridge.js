@@ -800,6 +800,7 @@ export const BRIDGE = {
   grain: 0.62,
   tilt: 26,
   sortie,
+  fleet: ['strike', 'seven'], // built before take-off
   start(S) {
     const n = S.mem.d.facts.missing || 11;
     return { n: clamp(9 + Math.round((n - 8) / 2), 9, 12), over: 0 };
