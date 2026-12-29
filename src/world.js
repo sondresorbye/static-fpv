@@ -687,6 +687,24 @@ export class World {
       const k = Math.floor((c.x + HALF) / w) + '_' + Math.floor((c.z + HALF) / w);
       dens[k] = (dens[k] || 0) + c.r;
     }
+    // a chunk of 21 x 21 points, the hem around it included, with every other point left out
+    const thin = [],
+      at = [0, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 20];
+    for (let j = 0; j < 11; j++)
+      for (let i = 0; i < 11; i++) {
+        const [a, b, c, d] = [[j, i], [j + 1, i], [j, i + 1], [j + 1, i + 1]].map(([y, x]) => at[y] * 21 + at[x]);
+        thin.push(a, b, c, c, b, d);
+      }
+    // the brook, craters and steep banks keep all their points
+    const flat = (p) => {
+      for (let j = 1; j < 20; j++)
+        for (let i = 1; i < 20; i++) {
+          const k = j * 21 + i,
+            q = i & 1 ? (j & 1 ? 0 : 21) : j & 1 ? 1 : 20; // the two kept points it lies between
+          if (Math.abs((p.getY(k - q) + p.getY(k + q)) / 2 - p.getY(k)) > 0.4) return false;
+        }
+      return true;
+    };
     // Blocks of 4 x 4 chunks: one merged simple mesh far away, detail only close by. Keeps the number of draw calls low.
     const B = 4,
       merged = (list, ox, oz) => {
@@ -732,7 +750,16 @@ export class World {
         if (plain.length) near.add(merged(plain, bx, bz));
         block.position.set(bx, 0, bz);
         block.addLevel(near, 0);
-        block.addLevel(merged(all, bx, bz), 230 * this.q.lod + 160);
+        const kept = all.map((c) => (flat(c.geometry.attributes.position) ? thin : c.geometry.index.array)),
+          far = merged(all, bx, bz);
+        block.addLevel(far, 230 * this.q.lod + 160);
+        // furthest out: every other point of the same mesh, a quarter of the triangles. There a picture point is metres wide
+        const half = new T.Mesh(new T.BufferGeometry(), mat);
+        half.geometry.attributes = far.geometry.attributes;
+        half.geometry.setIndex(kept.flatMap((l, n) => Array.from(l, (i) => n * 441 + i)));
+        half.receiveShadow = true;
+        half.position.copy(far.position);
+        block.addLevel(half, 700 * this.q.lod);
         grp.add(block);
       }
     // land beyond the map edge
