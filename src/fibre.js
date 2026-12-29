@@ -250,16 +250,17 @@ export function around(W) {
 }
 
 // ---- in the game ----
-const VERT = `attribute vec3 dir; attribute vec3 at; varying float vS,vH,vD,vG; uniform vec2 px; uniform vec3 sun; uniform vec4 k;
+const VERT = `attribute vec3 dir; attribute vec3 at; varying float vS,vH,vD,vG,vX; uniform vec2 px; uniform vec3 sun; uniform vec4 k;
 // a ribbon that always turns its broad side to the camera, never thinner than a pixel and a half and never thick, also where it runs past the camera
 void main(){ vec4 c=viewMatrix*vec4(position,1.); vec3 d=mat3(viewMatrix)*dir, e=cross(d,c.xyz); float l=length(e); e=l>1e-5?e/l:vec3(1.,0.,0.);
  vec3 v=normalize(position-cameraPosition), h=normalize(sun-v); float th=dot(dir,h); vG=pow(max(0.,1.-th*th),60.);
  vS=at.y; vH=at.z; vD=length(c.xyz); float one=2.*vD/(projectionMatrix[1][1]*px.y);
- c.xyz+=e*at.x*clamp(.0015,.75*one,1.7*one)*(1.+1.6*at.z*k.y); gl_Position=projectionMatrix*c; }`,
-  FRAG = `varying float vS,vH,vD,vG; uniform vec4 k; uniform vec3 lit; float h1(float x){ return fract(sin(x*12.9898)*43758.5453); }
+ vX=at.x; c.xyz+=e*at.x*clamp(.002,.8*one,1.5*one)*(1.+1.1*at.z*k.y); gl_Position=projectionMatrix*c; }`,
+  FRAG = `varying float vS,vH,vD,vG,vX; uniform vec4 k; uniform vec3 lit; float h1(float x){ return fract(sin(x*12.9898)*43758.5453); }
 void main(){ float c=floor(vS*3.),t=fract(vS*3.); float g=h1(c),q=smoothstep(.72,1.,.5+.5*sin(k.x*(1.5+3.*g)+g*40.))*smoothstep(.5,.0,abs(t-.5))*step(.45,g);
- vec3 a=lit*(.62+1.5*vG+1.4*q); float al=(.5+.4*vG+.5*q)*(1.-.75*smoothstep(25.,110.,vD))*smoothstep(.08,.5,vD);
- float p=.75+.25*sin(k.x*(9.+20.*k.y)+vS*3.); vec3 hot=mix(vec3(.8,.4,.08),vec3(.85,.13,.0),k.y)*(.7+.6*k.y)*p; float hh=vH*smoothstep(.15,.6,k.y);
+ vec3 a=lit*(.55+1.9*vG+2.6*q)*(1.1-.6*vX*vX); float al=(.4+.5*vG+.6*q)*(1.-.75*smoothstep(25.,110.,vD))*smoothstep(.08,.5,vD);
+ float p=.75+.25*sin(k.x*(9.+20.*k.y)+vS*3.); vec3 hot=mix(vec3(1.7,1.55,1.2),vec3(2.1,1.3,.7),k.y)*(.9+.7*k.y)*p; // light that leaks out of glass: white, and warmer the tighter it is
+ float hh=vH*smoothstep(.15,.6,k.y);
  gl_FragColor=vec4(mix(a,hot,hh),clamp(al+hh,0.,1.)*k.z); }`;
 export class Fibre {
   constructor(G) {
@@ -290,6 +291,14 @@ export class Fibre {
     this.mesh.visible = false;
     this.mesh.renderOrder = 4;
     G.scene.add(this.mesh);
+    // the one before lies where it was flown
+    this.last = new T.Mesh(new T.BufferGeometry(), this.mesh.material.clone());
+    Object.assign(this.last.material.uniforms, { px: this.u.px, sun: this.u.sun, lit: this.u.lit, k: { value: new T.Vector4(0, 0, 0.8, 0) } });
+    this.last.frustumCulled = this.last.visible = false;
+    this.last.renderOrder = 4;
+    for (const k of ['position', 'dir', 'at']) this.last.geometry.setAttribute(k, new T.BufferAttribute(new Float32Array(N * 6), 3));
+    this.last.geometry.setIndex(g.index);
+    G.scene.add(this.last);
     g.setDrawRange(0, 6);
     G.snd.onfibre = () => this.hush();
   }
@@ -300,6 +309,7 @@ export class Fibre {
     return [q.p[0] + r[0], q.p[1] + r[1], q.p[2] + r[2]];
   }
   lay(from, ...on) {
+    if (this.on && this.mesh.visible && this.line.n.length > 2) this.leave();
     this.line.near.fresh();
     this.line.start(from, ...on);
     this.on = true;
@@ -312,7 +322,17 @@ export class Fibre {
     this.mesh.visible = true;
     this.dirty = true;
   }
+  leave() {
+    for (const k of ['position', 'dir', 'at']) {
+      const a = this.last.geometry.attributes[k];
+      a.array.set(this.geo.attributes[k].array);
+      a.needsUpdate = true;
+    }
+    this.last.geometry.setDrawRange(0, this.geo.drawRange.count);
+    this.last.visible = true;
+  }
   off() {
+    this.last.visible = false;
     if (!this.on) return;
     this.on = false;
     this.bends = [];
@@ -374,7 +394,7 @@ export class Fibre {
     // a new corner is heard, and the more there are the higher it sounds
     const up = s - (this.step1 || 0);
     if (up > 0.055 || s < (this.step1 || 0) - 0.055) {
-      if (up > 0 && s > F.creak * 0.6) this.creak(s, 1);
+      if (up > 0 && s > F.creak * 0.6) this.creak(s, 1, this.bends.at(-1)); // the new one is the last
       else if (up < 0) this.ease(s);
       G.bus.emit('fibre', { what: up > 0 ? 'corner' : 'free', strain: s });
       this.step1 = s;
@@ -384,7 +404,7 @@ export class Fibre {
     this.top = Math.max(this.top, s);
     if (s > F.tight && (this.creakT -= dt) < 0) {
       this.creakT = lerp(0.85, 0.16, clamp((s - F.tight) / (1.05 - F.tight), 0, 1)) * (0.7 + 0.6 * Math.random());
-      this.creak(s, 0.8);
+      this.creak(s, 0.8, this.bends.reduce((a, b) => (b.a > a.a ? b : a))); // from the worst of them
     }
     this.over = s > 1 ? this.over + dt * (s > 1.25 ? 1.6 : 1) : Math.max(0, this.over - dt * F.heal);
     this.sound(dt);
@@ -394,8 +414,11 @@ export class Fibre {
   get worry() {
     return clamp((this.strain - FIBRE.tight) / (1 - FIBRE.tight), 0, 1);
   }
+  get tight() {
+    return this.on && this.gone < 0 && this.strain > lerp(FIBRE.tight, 1, 0.45);
+  }
   warn(W) {
-    if (this.on && this.gone < 0 && this.strain > lerp(FIBRE.tight, 1, 0.45)) W.push(['FIBER TIGHT', 1]);
+    if (this.tight) W.push(['FIBER TIGHT', 1]);
   }
   // The picture: clear as glass, and what it loses when the light leaks out in the corners. u: the uniforms of post.js
   look(u, dt) {
@@ -436,7 +459,7 @@ export class Fibre {
     // the light that leaks out in a corner shines a metre along the string to both sides
     const glow = (p) => {
       let h = 0;
-      for (const b of hot) h = Math.max(h, clamp(b.a / 45, 0, 1) * Math.exp(-len(sub(p, b.p)) * 0.7));
+      for (const b of hot) h = Math.max(h, clamp(b.a / 45, 0, 1) * Math.exp(-len(sub(p, b.p)) * 1.3));
       return h;
     };
     const put = (p, d, h) => {
@@ -529,7 +552,7 @@ export class Fibre {
     for (const g of [this.n.g, this.n.og, this.n.wg]) g.gain.setTargetAtTime(0, t, 0.03);
   }
   // Glass under strain: a row of small clicks that come closer together, higher the tighter it is
-  creak(s, v) {
+  creak(s, v, from) {
     const S = this.G.snd;
     if (!S.on) return;
     const X = S.x,
@@ -550,7 +573,9 @@ export class Fibre {
     g.gain.linearRampToValueAtTime((0.16 + 0.42 * k) * v, t + 0.02);
     g.gain.setValueAtTime((0.16 + 0.42 * k) * v, t + d * 0.7);
     g.gain.linearRampToValueAtTime(0, t + d);
-    o.connect(f).connect(g).connect(S.m);
+    const w = X.createStereoPanner();
+    w.pan.value = from ? clamp(this.G.threats.pan(...from.p) * 1.2, -1, 1) : 0;
+    o.connect(f).connect(g).connect(w).connect(S.m);
     o.start(t);
     o.stop(t + d + 0.02);
   }

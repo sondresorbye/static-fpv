@@ -1,16 +1,16 @@
 // The Long Wire. Day thirteen, two o'clock. A jammer has taken every radio and every drone. Bram has one that is steered through a glass fiber.
 // 1 blind: an ordinary drone, and a truck that has to be hit on the line and the speed one has left. 2 wire: the first flight on the fiber, to the generator that
-// holds the gate. 3 inside: into the house and up to the small jammer. 4 shrike: a rival who cuts fibers. 5 big: the jammer in the trees. Then it is quiet.
-// The fiber is in fibre.js, the place in wiresite.js, the numbers and the clips in wireplan.js, the rival in shrike.js, what is said in lines.js (lw.).
+// holds the gate. 3 inside: one line through ten openings and up to the small jammer, while two men follow the old fiber to the reel. 4 nightjar: a rival who cuts fibers. 5 big: the jammer in the trees. Then it is quiet.
+// The fiber is in fibre.js, the place in wiresite.js, the numbers and the clips in wireplan.js, the rival in nightjar.js, what is said in lines.js (lw.).
 // While the big jammer is on the air only Bram is heard: he sits beside the pilot. Everybody else is on the radio.
-import { site, PATH } from './wiresite.js';
+import { site, PATH, LAMPS } from './wiresite.js';
 import { jammer, generator, Leaf, mast, flight, Hum } from './wirekit.js';
-import { NUM, CLIPS, at, FIRST, FAR, EDGE, YARD, GLADE, GEN, BARN, FENCE, HOUSE, WAY, BIG, rack } from './wireplan.js';
-import { Shrike } from './shrike.js';
+import { NUM, CLIPS, at, FIRST, FAR, EDGE, YARD, GLADE, GEN, TRACK, BARN, FENCE, HOUSE, WAY, BIG, rack } from './wireplan.js';
+import { Nightjar } from './nightjar.js';
 import { FIBRE } from '../fibre.js';
 const DAY = { top: [0.045, 0.13, 0.35], hor: [0.43, 0.5, 0.56], air: [0.34, 0.41, 0.48], sun: [1, 0.92, 0.78], sky: [0.76, 0.86, 1], i: 5.2, h: 1.35, fog: 0.0006, cov: 0, cum: 0.5, wisp: 0.7, cl: [0.75, 0.42], az: 2.2, el: 0.66, wind: 2, turb: 0.35, exp: 1.3, sat: 1.05 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
-const ORDER = ['blind', 'wire', 'inside', 'shrike', 'big', 'silence'],
+const ORDER = ['blind', 'wire', 'inside', 'nightjar', 'big', 'silence'],
   after = (id, than) => ORDER.indexOf(id) > ORDER.indexOf(than);
 const up = (S, x, z, h) => [x, S.G.world.height(x, z) + h, z];
 // where the reel stands: on the ground a step behind the drone
@@ -55,6 +55,38 @@ function guard(S, a, b, { wait = 2.5, lag = 0 } = {}) {
   m.away = () => (to[0] - M.x) * (WAY[0].x - M.x) < 0 || Math.abs(M.x - WAY[0].x) > 15; // for the test: he has walked past
   return m;
 }
+// The two who have found the old fiber and follow it to the reel. When they are there it is over. The clock is theirs: they walk as fast as they must.
+// They look at the ground. A drone can be spent on them, and then nobody comes
+function trackers(S) {
+  const T = { t: at(S, NUM.inside.clock), dead: false, men: [] },
+    way = TRACK,
+    leg = way.slice(1).map((p, i) => Math.hypot(p[0] - way[i][0], p[1] - way[i][1])),
+    all = leg.reduce((a, b) => a + b, 0),
+    full = T.t,
+    spot = (d) => {
+      let i = 0;
+      while (i < leg.length - 1 && d > leg[i]) d -= leg[i++];
+      const k = Math.max(0, Math.min(1, d / leg[i]));
+      return [way[i][0] + (way[i + 1][0] - way[i][0]) * k, way[i][1] + (way[i + 1][1] - way[i][1]) * k];
+    };
+  for (const back of [0, 3.2]) {
+    const m = S.stage.man(way[0][0] - back, way[0][1] + back, { yaw: 2.4 });
+    m.idle = (dt) => {
+      const to = spot((1 - T.t / full) * all - back + 1.2);
+      if (T.t > 0) m.walk(to[0], to[1], (all / full) * 1.35, dt, 'walk') && (m.m.pose = m.m.s = 'walk');
+    };
+    T.men.push(m);
+  }
+  T.update = (dt) => {
+    if (T.dead || S.done || S.failed) return;
+    if (T.men.every((m) => !m.m.alive)) return void ((T.dead = true), S.note('trail cut'));
+    const was = T.t;
+    T.t -= dt;
+    if (was > 10 && T.t <= 10) S.say('lw.near', { now: 1 });
+    if (T.t <= 0) S.fail('found', { at: up(S, YARD.x, YARD.z + 1.6, 0.6), cam: { on: up(S, YARD.x + 4.5, YARD.z - 5.5, 1.7), offset: [0, 0, 0], look: () => up(S, YARD.x - 1.2, YARD.z + 0.6, 1), fov: 0.36 }, bang: null, hit: 1.8 });
+  };
+  return T;
+}
 // The big one switches on: from here on nothing that needs a radio works
 function reign(S, on) {
   S.jam = on;
@@ -88,11 +120,12 @@ export const WIRE = {
   clips: CLIPS,
   info: ' ',
   fails: {
-    empty: { text: 'You ran out of drones.', hint: 'Slower. There is time.', say: 'any.empty' },
+    empty: { text: 'You ran out of drones.', hint: 'Look at the next opening, not at the one you are in.', say: 'any.empty' },
+    found: { text: 'They followed the fiber to Bram.', hint: 'One line, no stops. The next opening can be seen from the last one.', say: 'lw.again' },
   },
   noDrones(S) {
     const by = S.G.link.felled && S.G.link.goneBy;
-    if (by === 'fibre') return { text: 'The fiber broke, and it was the last one.', hint: 'The straight way through the narrow openings costs the fiber the least.' };
+    if (by === 'fibre') return { text: 'The fiber broke, and it was the last one.', hint: 'Fewer corners. Never all the way round anything.' };
     if (by === 'cut') return { text: 'He cut the last fiber.', hint: 'Turn round when he dives, and meet him before he is there.' };
     if (S.beat.id === 'blind') return { text: 'The jammer took the last drone.', hint: 'Line up while you can still see, and come fast enough to be carried in.' };
     return {};
@@ -141,12 +174,9 @@ export const WIRE = {
     S.gate = new Leaf(st, { x: FENCE.x - FENCE.gap / 2, y: gy + 0.05, z: FENCE.z, w: FENCE.gap, h: 3.2, col: '#5b5f58', shut: !after(id, 'wire'), sec: 1.6 });
     if (!after(id, 'wire')) S.genOn = st.prop({ x: GEN.x, y: W.height(GEN.x, GEN.z) + 1, z: GEN.z, r: 3.4, need: 0.3, name: 'Generator', hit: () => genDown(S) });
     else wreck(S);
-    const hy = W.height(HOUSE.x, HOUSE.z),
-      D = WAY[2];
-    S.door = new Leaf(st, { x: D.x - D.w / 2, y: hy + 0.02, z: D.z + 0.06, w: D.w, h: 2.25, col: '#59664f', rib: '#46503f', sec: 1.1, open: -2.3 });
     if (!after(id, 'inside')) {
       const r = rack();
-      S.rack = jammer(st, [r.x, r.y - 0.9, r.z, -1.2]);
+      S.rack = jammer(st, [r.x, r.y - 0.9, r.z, 0.1]);
       S.rackOn = st.prop({ ...r, r: 3.4, need: 0.3, name: 'Jammer', hit: () => rackDown(S) });
     }
     // everything of ours that flies at the end. Made here, so that it is ready when it is needed
@@ -162,7 +192,8 @@ export const WIRE = {
   tick(S, dt) {
     S.hum.update(S.failed || S.over);
     S.gate.update(dt);
-    S.door.update(dt);
+    // the lamps in the house
+    if (S.G.q.p[2] < -915 && S.G.q.p[2] > -990) for (const [x, y, z] of LAMPS) S.sky.glow.add(HOUSE.x + x, rack().y - HOUSE.fh - 0.9 + y - 0.05, HOUSE.z + z, 0.24, [2.2, 1.6, 0.8], 0.25);
     if (S.rival) S.rival.update(dt);
     if (S.each && !S.failed) S.each(dt);
   },
@@ -230,7 +261,7 @@ export const WIRE = {
         reign(S, true);
         S.snd.music('low');
         S.goal('Hit the generator behind the barn');
-        S.mark(() => S.genOn && S.genOn.live && { ...WAY[0], y: G.world.height(WAY[0].x, WAY[0].z) + WAY[0].y, label: 'Window', kind: 'gap', main: G.q.p[2] > WAY[0].z, side: G.q.p[2] < WAY[0].z ? 1 : 0, gone: 0 }, () => S.genOn && S.genOn.live && { x: GEN.x, y: G.world.height(GEN.x, GEN.z) + 1.2, z: GEN.z, label: 'Generator', kind: 'goal' });
+        S.mark(() => S.genOn && S.genOn.live && { ...WAY[0], y: WAY[0].y, label: 'Window', kind: 'gap', main: G.q.p[2] > WAY[0].z, side: G.q.p[2] < WAY[0].z ? 1 : 0, gone: 0 }, () => S.genOn && S.genOn.live && { x: GEN.x, y: G.world.height(GEN.x, GEN.z) + 1.2, z: GEN.z, label: 'Generator', kind: 'goal' });
         lose(S);
         if (!S.tries) {
           S.say('lw.dead');
@@ -245,6 +276,7 @@ export const WIRE = {
         yield () => !S.genOn.live;
         S.note('generator');
         S.done = true;
+        S.wait = true; // the next one starts where the next part does
         S.marks = [];
         S.goal('');
         yield 1.2;
@@ -260,57 +292,53 @@ export const WIRE = {
       drones: 2,
       *run(S) {
         const G = S.G,
-          D = WAY[2];
-        S.done = false;
+          p = rack();
+        S.done = S.wait = false;
         G.left = at(S, NUM.inside.drones);
         wired(S, YARD);
         S.snd.music('tense');
         S.goal('Hit the jammer upstairs');
-        const p = rack(),
-          inside = () => !G.q.dead && G.q.p[2] < D.z - 0.4 && Math.abs(G.q.p[0] - HOUSE.x) < HOUSE.w / 2;
-        S.mark(() => S.rackOn.live && !inside() && { x: D.x, y: G.world.height(D.x, D.z) + D.y, z: D.z, label: S.door.to ? 'Door, shut' : 'Door', kind: 'gap' }, () => S.rackOn.live && { ...p, label: 'Jammer', kind: 'goal' });
+        // the next opening in the line, and the jammer. An opening is only a place to aim at: it gives nothing
+        let next = 0,
+          sent = -1;
+        const T = (S.trail = trackers(S));
+        G.obj.push(['They reach Bram in', () => (T.dead ? 'nobody left' : Math.ceil(Math.max(0, T.t)) + ' s')]);
+        S.mark(() => S.rackOn.live && next < WAY.length && { ...WAY[next], kind: 'gap' }, () => S.rackOn.live && { ...p, label: 'Jammer', kind: 'goal' });
         lose(S);
         if (!S.tries) S.say('lw.in', { old: 6 });
-        // They shut the door behind them, and somebody always comes out again. It never shuts on the fiber
-        let t = 0,
-          sent = -1,
-          said = 0;
+        S.say('lw.track', { old: 9 });
         S.each = (dt) => {
-          if (sent !== G.sent) (sent = G.sent), (t = at(S, NUM.door.first)), S.door.set(0);
-          if (G.q.dead || inside()) return void S.door.set(0);
-          if ((t -= dt) > 0) return;
-          const shut = !S.door.to;
-          S.door.set(shut ? 1 : 0);
-          t = shut ? NUM.door.shut : NUM.door.open;
-          if (shut) S.G.snd.tick && S.G.snd.tick(140, 0.12, 0, 0.2);
-          if (shut && !said++) S.say('lw.door', { old: 3 });
+          if (sent !== G.sent) (sent = G.sent), (next = 0);
+          while (next < WAY.length && !G.q.dead && G.q.p[2] < WAY[next].z - 0.2) next++;
+          T.update(dt);
         };
         S.go(teach(S));
         yield () => !S.rackOn.live;
         // the picture of it is taken in the room. From outside there is only a wall
-        if (G.lost && G.lost.at) G.lost.at.set(p.x - 3.6, p.y + 1, p.z - 2.5);
+        if (G.lost && G.lost.at) G.lost.at.set(p.x + 3.4, p.y + 1, p.z + 2.3);
         S.note('jammer upstairs');
         S.done = true;
+        S.wait = true; // the next one starts where the next part does
         S.each = null;
         S.marks = [];
         S.goal('');
         yield 1.4;
         S.say('lw.small', { now: 1 });
         yield 2.6;
-        return 'shrike';
+        return 'nightjar';
       },
     },
     {
-      id: 'shrike',
+      id: 'nightjar',
       name: 'the red light',
       cp: true,
       drones: 2,
       *run(S) {
         const G = S.G,
-          R = (S.rival = new Shrike(S)),
-          need = at(S, NUM.shrike.downs);
-        S.done = false;
-        G.left = at(S, NUM.shrike.drones);
+          R = (S.rival = new Nightjar(S)),
+          need = at(S, NUM.nightjar.downs);
+        S.done = S.wait = false;
+        G.left = at(S, NUM.nightjar.drones);
         wired(S, GLADE);
         S.snd.music('low');
         S.goal('Take down the drone that hunts the fiber');
@@ -326,7 +354,7 @@ export const WIRE = {
           yield () => !G.q.dead && !G.lost;
           R.send();
           if (i) S.say('lw.second', { now: 1 });
-          else if (!S.tries) S.say('lw.red', { old: 4 }), S.say('lw.shrike', { old: 9 });
+          else if (!S.tries) S.say('lw.red', { old: 4 }), S.say('lw.nightjar', { old: 9 });
           S.snd.music('rise');
           yield () => R.down > i;
         }
@@ -350,7 +378,7 @@ export const WIRE = {
           B = S.big;
         if (S.rival) S.rival.stop();
         S.rival = null;
-        S.done = false;
+        S.done = S.wait = false;
         G.left = at(S, NUM.big.drones);
         wired(S, GLADE);
         S.snd.music('pulse');
@@ -383,10 +411,9 @@ function* teach(S) {
   if (!S.m.creak) (S.m.creak = 1), S.say('lw.creak', { now: 1 });
 }
 function crew(S, id) {
-  const wood = BARN.z + 17;
+  const wood = BARN.z + 14;
   S.men = [];
   if (id === 'wire') S.men.push(guard(S, [-287, wood], [-251, wood + 1], { lag: 6 }), guard(S, [-288.5, wood + 1.2], [-252.5, wood + 2.2], { lag: 6.4 }));
-  if (id === 'inside') S.men.push(guard(S, [-276, -929], [-256, -930], { wait: 3 }));
   if (id === 'big') S.men.push(guard(S, [BIG.x - 9, BIG.z + 9], [BIG.x + 11, BIG.z + 8]), guard(S, [BIG.x + 6, BIG.z - 5], [BIG.x + 5, BIG.z + 5], { wait: 4 }));
 }
 // somebody hit it before this part began

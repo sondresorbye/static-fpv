@@ -1,68 +1,92 @@
-// The pilot of The Long Wire, for Node (pilot.mjs) and for Chrome (film.mjs). The hands, the eyes and the mistakes are those of High Rise: the first half of
-// test/tower/pilot.mjs is read in before this. Here is only where he wants to go.
-// Places are world x, metres above the ground, z. v: metres a second on the way there. r: how near counts. look: where he looks. hold: seconds he hangs there
+// The pilot of The Long Wire, for Node (pilot.mjs, whole.mjs) and for Chrome (film.mjs, stills.mjs). The hands, the eyes and the mistakes are those of High
+// Rise: the first half of test/tower/pilot.mjs is read in before this. Here is only where he wants to go.
+// He flies a line, not points: he looks half a second ahead along it and keeps his speed through the openings. A line is [x, y, z, metres a second there]
 const gy = (x, z) => G.world.height(x, z);
-let SCRIPT = [],
-  seq = 0,
-  held = 0,
-  thinking = 0;
-const HB = () => -946;
+let LINE = [],
+  at0 = 0, // how far along it he is
+  legs = [],
+  offs = [];
 const ROUTES = {
-  // the straight way. Upstairs heights are above the ground at the front door
-  best: (v = 1) => [
-    [-269, 1.9, -818, 9 * v, 3], [-269, 1.9, -836, 7 * v, 1.5], [-267.6, 1.9, -848, 6 * v, 1], [-271, 1.9, -860, 5 * v, 1], [-266.8, 1.9, -873, 5 * v, 1], [-266.4, 2.2, -888, 4 * v, 0.9], [-266.4, 2.27, -895, 2.6 * v, 0.35],
-    [-266.4, 2, -902, 3 * v, 0.7], [-266.35, 1.5, -908, 3 * v, 0.6], [-266, 1.6, -916, 3.5 * v, 0.6], [-266, 1.6, -924, 3 * v, 0.7], [-267.8, 1.3, -934, 4 * v, 1],
-    [-268.6, 1.4, -938.4, 2 * v, 0.3], [-268.6, 1.35, -942.5, 2 * v, 0.5], [-268.35, 2.7, -945.4, 1.7 * v, 0.45], [-268.3, 4.55, -949.3, 1.7 * v, 0.4],
-    [-267.6, 4.6, -950.3, 1.3 * v, 0.4, [1, 0, 0]], [-264.8, 4.6, -950.2, 1.8 * v, 0.6, [1, 0, 0.3]], [-263.8, 4.5, -946.4, 1.8 * v, 0.5, [1, 0, 0.4]], [-261.2, 4.4, -945.4, 1.6 * v, 0.6, [1, 0, 0.6]], [-259, 4.3, -943.1, 5, 0.1],
-  ],
-  // the wide openings: the gate of the barn, round the wall in it, and over the palisade
-  wide: (v = 1) => [
-    ...ROUTES.best(v).slice(0, 4), [-271.5, 1.9, -873, 4 * v, 1], [-273.8, 1.7, -888, 6 * v, 1.2], [-273.8, 1.6, -900, 3.5 * v, 1], [-271, 1.6, -905.4, 2 * v, 0.6], [-267, 1.6, -905.2, 2 * v, 0.6], [-266.4, 1.5, -909, 3 * v, 0.7],
-    [-262, 5, -918, 4 * v, 1], [-262, 5, -923, 4 * v, 1], ...ROUTES.best(v).slice(11),
-  ],
-  // for the film: out of the barn, a look back at the fiber, and then all the way round the barn until it breaks
-  round: (v = 1) => [
-    ...ROUTES.best(v).slice(0, 10), [-265.6, 1.9, -912.5, 2.5 * v, 0.6, [-0.1, 0, 1]], [-262.5, 1.9, -911.5, 2.5 * v, 0.6, [-0.45, 0, 1]], [-260, 1.9, -908, 4 * v, 0.7], [-259.6, 1.9, -897, 5 * v, 0.9], [-261.5, 1.9, -893.8, 4 * v, 0.8], [-268, 1.9, -893.4, 5 * v, 0.9],
-    [-277, 1.9, -893.6, 5 * v, 0.9], [-280, 1.9, -897, 4 * v, 0.9], [-280, 1.9, -908, 4 * v, 0.9], [-270, 1.9, -910, 4 * v, 0.9], [-262, 1.9, -910, 4 * v, 0.9],
-  ],
+  // through the wood: over the ground, between the stacks of timber
+  wood: (v) => [[-269, 1.8, -812, 16], [-269, 1.7, -834, 15], [-268.2, 1.4, -845, 14], [-270.4, 1.4, -858, 13], [-267.2, 1.4, -871, 12]].map(([x, y, z, s]) => [x, gy(x, z) + y, z, s * v]),
+  // from in front of the barn to the jammer: the middle of every opening
+  house: (v) => {
+    const W = G.camp.stage.way,
+      r = G.camp.stage.rack,
+      [win, back, gap, door, hall, stairs, a, b, c, d] = W,
+      f = door.y - door.h / 2,
+      m = (o, s, y = o.y) => [o.x, y, o.z, s * v];
+    return [[-266.4, win.y - 0.1, win.z + 6, 7.5 * v], m(win, 6.8), m(back, 7), m(gap, 8.5, gap.y - 0.2), [door.x, door.y + 0.1, door.z + 6, 8 * v], m(door, 7), m(hall, 6.8), [stairs.x, f + 1.3, stairs.z + 5.6, 6.4 * v], [stairs.x, f + 4.35, stairs.z - 1.2, 6.2 * v], m(a, 6.4), m(b, 6.4), m(c, 6.4), m(d, 6.4), [r.x, r.y, r.z, 7 * v]];
+  },
+  best: (v) => [...ROUTES.wood(v), ...ROUTES.house(v)],
+  // the wide gate of the barn, round the wall in it and out at the back
+  wide: (v) => {
+    const h = ROUTES.house(v),
+      y = h[1][1] - 0.6;
+    return [...ROUTES.wood(v), [-273.8, y, -888, 6 * v], [-273.8, y, -899, 4 * v], [-271.2, y, -905.2, 2.4 * v], [-268, y, -905, 2.4 * v], ...h.slice(2)];
+  },
   // round a tree on the way, all the way round, and on
-  loop: (v = 1) => {
-    const t = [...G.world.trunks.m.values()].flat().filter((t) => t.h > 3).sort((a, b) => Math.hypot(a.x + 270, a.z + 862) - Math.hypot(b.x + 270, b.z + 862))[0],
+  loop: (v) => {
+    const t = [...G.world.trunks.m.values()].flat().filter((t) => t.h > 3 && t.z < -850 && t.z > -868).sort((a, b) => Math.hypot(a.x + 268, a.z + 860) - Math.hypot(b.x + 268, b.z + 860))[0],
       c = [];
-    for (let i = 0; i <= 14; i++) c.push([t.x + 1.7 * Math.sin((i * Math.PI) / 5), 1.8, t.z + 1.7 * Math.cos((i * Math.PI) / 5), 3 * v, 0.6]);
-    return [[t.x, 1.9, t.z + 10, 7 * v, 2], ...c, ...ROUTES.best(v).slice(4)];
+    for (let i = 0; i <= 14; i++) c.push([t.x + 1.8 * Math.sin((i * Math.PI) / 5), gy(t.x, t.z) + 1.8, t.z + 1.8 * Math.cos((i * Math.PI) / 5), 3 * v]);
+    return [...ROUTES.wood(v).slice(0, 3), ...c, ...ROUTES.wood(v).slice(4), ...ROUTES.house(v)];
+  },
+  // for the film: out of the barn, a look back at the fiber, and then all the way round the barn until it breaks
+  round: (v) => {
+    const y = gy(-266, -912) + 1.8;
+    return [...ROUTES.wood(v), ...ROUTES.house(v).slice(0, 3), [-264, y, -911.5, 4 * v], [-260.2, y, -909, 4 * v], [-259.6, y, -897, 6 * v], [-262, y, -893.5, 5 * v], [-268, y, -893, 6 * v], [-277, y, -893.6, 6 * v], [-280, y, -897, 5 * v], [-280, y, -908, 5 * v], [-270, y, -910, 5 * v], [-262, y, -910, 5 * v]];
   },
 };
-function begin(name) {
-  SCRIPT = ROUTES[name](K.v);
-  if (G.wt && G.wt.i) SCRIPT = SCRIPT.filter((p) => p[2] < -909);
-  seq = held = 0;
-  B = { off: [gauss() * K.aim * 0.5, gauss() * K.aim * 0.35] };
+function route(l) {
+  LINE = [[...me0(), 6], ...l];
+  legs = LINE.slice(1).map((p, i) => len(sub(p.slice(0, 3), LINE[i].slice(0, 3))));
+  // how far beside the middle of each opening he goes. One standard deviation: 25 cm for one who knows it, 45 for a beginner
+  offs = LINE.map(() => [gauss() * K.aim * 0.95, gauss() * K.aim * 0.5]);
+  offs[0] = [0, 0];
+  at0 = 0;
   old.length = 0;
 }
+const me0 = () => G.q.p.slice();
+// the place s metres along the line, and how fast he wants to be there
+function on(s) {
+  let i = 0;
+  while (i < legs.length - 1 && s > legs[i]) s -= legs[i++];
+  const k = Math.max(0, Math.min(1, s / (legs[i] || 1))),
+    a = LINE[i],
+    b = LINE[i + 1],
+    m = (j) => a[j] + (b[j] - a[j]) * k;
+  return { p: [m(0) + offs[i][0] + (offs[i + 1][0] - offs[i][0]) * k, m(1) + offs[i][1] + (offs[i + 1][1] - offs[i][1]) * k, m(2)], v: m(3), i };
+}
+const begin = (name) => route(ROUTES[name](K.v));
 function follow() {
   see();
-  const p = SCRIPT[Math.min(seq, SCRIPT.length - 1)],
-    up = p[2] < -938 && p[2] > -953,
-    y = (up ? gy(-268.6, -940) : gy(p[0], p[2])) + p[1],
-    near = p[4] < 0.8 ? 0.45 : 1, // he is more careful where it is tight
-    w = [p[0] + B.off[0] * near, y + B.off[1] * near, p[2]],
-    d = sub(w, me.p),
-    n = SCRIPT[seq + 1],
-    l = len(d);
-  if ((l < p[4] + 0.12 + K.aim * 0.3 || (n && p[2] - me.p[2] > 0.2 && Math.hypot(d[0], d[1]) < 0.6 && seq < 9)) && n) {
-    seq++;
-    B.off = [gauss() * K.aim * 0.5, gauss() * K.aim * 0.35];
-    if (p[4] < 0.45) thinking = K.think * (0.3 + 0.5 * R());
+  // where along the line he is: the nearest place, never backwards
+  let b = 1e9,
+    s0 = at0;
+  for (let s = at0; s < at0 + 3; s += 0.1) {
+    const d = len(sub(on(s).p, me.p));
+    if (d < b) (b = d), (s0 = s);
   }
-  if ((thinking -= 1 / 60) > 0) return fly([d[0], d[1], d[2]].map((c) => cl(c, -0.6, 0.6)), p[5] || null, { k: 2.6 });
-  const nx = n ? [n[0] - p[0], 0, n[2] - p[2]] : d,
-    s = Math.min(p[3], n ? n[3] + l * 1.1 : 99);
-  to(w, s, { ram: 1, k: 3, lean: 9, look: p[5] || (l < 1.4 ? nx : Math.hypot(d[0], d[2]) > 0.5 ? d : nx) });
+  at0 = s0;
+  const v = len(me.v),
+    here = on(at0),
+    want = Math.min(here.v, on(at0 + 0.35 * v + 0.6).v + 1.2, on(at0 + 2.5 + v * 0.5).v + 3),
+    a = on(at0 + Math.max(1.1, v * 0.33)).p,
+    look = on(at0 + Math.max(2.2, v * 0.7)).p,
+    d = sub(a, me.p),
+    l = len(d) || 1,
+    off = sub(here.p, me.p);
+  fly([(d[0] / l) * want + off[0] * 1.6, (d[1] / l) * want + off[1] * 2.2, (d[2] / l) * want], sub(look, me.p), { k: 3.6, lean: 16 });
 }
+const done = () => at0 > legs.reduce((a, b) => a + b, 0) - 0.3;
 function sticks() {
   if (!G.q.dead && !G.ops.launch.hold && G.fibre.gone < 0) {
-    if (G.sent !== globalThis.mySent) (globalThis.mySent = G.sent), begin(globalThis.WAYNAME || 'best');
+    if (G.sent !== globalThis.mySent) {
+      globalThis.mySent = G.sent;
+      const n = globalThis.WAYNAME || 'best';
+      G.q.p[2] < -875 ? route(ROUTES.house(K.v)) : begin(n);
+    }
     if (!G.q.armed) st.r = st.p = st.y = st.t = 0;
     else follow(), hands();
   } else st.r = st.p = st.y = st.t = 0;

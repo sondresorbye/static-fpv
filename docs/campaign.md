@@ -365,7 +365,7 @@ Balance, scripted pilots on Normal, 20 of each: one who knows it 19, a first tim
 | lw.door | Bram | They keep shutting that door. Be there when it's open. | whispers | 54 |
 | lw.small | Bram | That's the small one. The big one's in the trees out back. | dry, a little out of breath | 58 |
 | lw.red | Bram | There's a red light up there. That's not ours. | low, slower | 46 |
-| lw.shrike | Bram | I know that whine. Shrike. He doesn't shoot. He cuts. | low, with a kind of respect | 53 |
+| lw.nightjar | Bram | I know that whine. Nightjar. He doesn't shoot. He cuts. | low, with a kind of respect | 53 |
 | lw.dive.1 | Bram | He's going for the fiber! | quick | 25 |
 | lw.dive.2 | Bram | He's coming down on it! | quick, louder | 23 |
 | lw.cut | Bram | He cut it. New reel. Keep him off the line. | angry, quiet | 43 |

@@ -61,7 +61,7 @@ with chrome() as c:
             g.evaluate(open('buspilot.js').read()+";G.set.mode='angle';G.snd.start=snd0;G.start('lastbus');window.BP=busPilot('B',5);G.toMenu();navigator.getGamepads=()=>[{id:'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)',index:0,connected:true,mapping:'',timestamp:performance.now(),axes:BP.P.axes.slice(),buttons:Array.from({length:24},()=>({pressed:false,value:0}))}];window.brain0=()=>{const S=G.story;if(S&&!S.wait&&!S.failed&&!S.film)BP.fly(S);step()};BP.fresh();0")
         elif MID in('wiretest','wire'):
             src=open('tower/pilot.mjs').read()
-            g.evaluate("()=>{const skill='clean',seed=1;"+src[src.index('export const SKILL'):src.index('// ---- the four parts')].replace('export ','')+"let B=null;"+open('wire/hands.js').read()+(open('wire/whole.js').read()+";G.set.danger=0;window.mind=pilotAll" if MID=='wire' else ";window.mind=sticks")+";G.set.mode='acro';window.brain0=()=>{mind();window.step()}}")
+            g.evaluate("()=>{const skill='clean',seed=1;"+src[src.index('export const SKILL'):src.index('// ---- the four parts')].replace('export ','')+""+open('wire/hands.js').read()+(open('wire/whole.js').read()+";G.set.danger=0;window.mind=pilotAll" if MID=='wire' else ";window.mind=sticks")+";G.set.mode='acro';window.brain0=()=>{mind();window.step()}}")
         elif CAMP: g.evaluate(camp.skill(MID,{'blokk':'B','bro':'B','kroner':'B'}.get(MID,'good'))+';window.brain0=go1;0')
         else: g.evaluate("G.set.mode=G.mid==='course'?G.set.mode:'angle';window.WV=1;window.SUP=1;window.TT=null;window.S={};WHO='B';window.one=window.one0||(window.one0=window.step);window.brain0=()=>{brain();wits();help();step()};0")
         if MID=='front':

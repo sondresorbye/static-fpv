@@ -6,7 +6,7 @@ import { NUM, at } from './wireplan.js';
 import { clamp } from '../util.js';
 const len = (a) => Math.hypot(...a),
   sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-export class Shrike {
+export class Nightjar {
   constructor(S) {
     this.S = S;
     this.mode = ''; // wait: round and round up there. dive: down to the fiber. you: after you. '' he is not here
@@ -53,7 +53,7 @@ export class Shrike {
     this.mode = '';
     this.down++;
     this.prop.live = false;
-    this.S.note('shrike down');
+    this.S.note('nightjar down');
   }
   update(dt) {
     const S = this.S,

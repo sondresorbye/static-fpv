@@ -18,7 +18,7 @@ await Promise.all(
     g.on('pageerror', (e) => console.log(part, 'ERR', e.message));
     await g.goto('file://' + dist + '/' + file + '#test');
     await g.waitForFunction('window.ready');
-    await g.evaluate(`G.snd.start=()=>{};{const skill='${skill}',seed=${seed};` + T.slice(T.indexOf('export const SKILL'), T.indexOf('// ---- the four parts')).replace('export ', '') + 'let B=null;' + fs.readFileSync(ROOT + 'test/wire/hands.js', 'utf8') + fs.readFileSync(ROOT + 'test/wire/whole.js', 'utf8') + ';window.pilotAll=pilotAll}0');
+    await g.evaluate(`G.snd.start=()=>{};{const skill='${skill}',seed=${seed};` + T.slice(T.indexOf('export const SKILL'), T.indexOf('// ---- the four parts')).replace('export ', '') + fs.readFileSync(ROOT + 'test/wire/hands.js', 'utf8') + fs.readFileSync(ROOT + 'test/wire/whole.js', 'utf8') + ';window.pilotAll=pilotAll}0');
     await g.evaluate((part) => {
       G.camp.from = { id: 'wire', beat: part, m: {} };
       if (part === 'blind') G.camp.from = null;
@@ -31,14 +31,27 @@ await Promise.all(
       };
     }, part);
     for (const s of secs.split(',')) {
-      const info = await g.evaluate((s) => {
+      const info = await g.evaluate((w) => {
+        const s = parseFloat(w),
+          back = /b$/.test(w); // 13b: at 13 seconds, looking back
         const S = G.story;
+        if (window.turned) G.q.q.splice(0, 4, ...window.turned);
         if (s < 0 && S.i) S.due = S.beat.id;
         if (s < 0) for (let i = 0; i < 60 * 9 && !(S.film && S.film.t > -s); i++) fly1();
         else for (let i = 0; i < 60 * 90 && S.t < s && G.state === 'fly'; i++) fly1();
+        const q = G.q.q.slice();
+        if (back) {
+          const f = G.q.rotate(0, 0, -1, []),
+            a = Math.atan2(-f[0], -f[2]) + Math.PI - 0.12,
+            p = (G.tilt() + 14) * (Math.PI / 360), // the camera sits tilted up: down past that, to where the fiber lies
+            [c, d, e, h] = [Math.cos(a / 2), Math.sin(a / 2), Math.cos(p), Math.sin(p)];
+          G.q.q.splice(0, 4, c * e, -c * h, d * e, d * h);
+          G.camera(0);
+        }
         pic();
+        window.turned = q; // the page draws once more before the picture is taken
         return [S.beat.id, S.t.toFixed(1), G.q.p.map((v) => v.toFixed(1)).join(' '), G.q.dead ? 'dead' : '', S.rival ? S.rival.mode + ' ' + S.rival.left.toFixed(0) : '', document.querySelector('#msgs, .msgs')?.textContent || ''].join(' | ');
-      }, +s);
+      }, s);
       await g.screenshot({ path: `${out}/${part}_${String(s).replace('-', 'clip')}.jpg`, quality: 85, type: 'jpeg' });
       console.log(part, s, info);
     }

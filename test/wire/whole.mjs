@@ -9,7 +9,7 @@ const A = process.argv.slice(2),
   say = A.includes('v'),
   N = +(opt.n || 4),
   seed = +(opt.seed || 1),
-  ORDER = ['blind', 'wire', 'inside', 'shrike', 'big'];
+  ORDER = ['blind', 'wire', 'inside', 'nightjar', 'big'];
 const sum = (rows) => {
   const won = rows.filter((r) => r.won).length,
     P = {};
@@ -46,7 +46,7 @@ const D = new URL('..', import.meta.url).pathname,
 (0, eval)(
   `{const skill='${skill}',seed=${seed};` +
     T.slice(T.indexOf('export const SKILL'), T.indexOf('// ---- the four parts')).replace('export ', '').replace("skill === 'angle'", '/angle/.test(skill)').replace('SKILL[skill]', "SKILL[skill.replace('angle-','')]") +
-    'let B=null;' + fs.readFileSync(D + 'wire/hands.js', 'utf8') + fs.readFileSync(D + 'wire/whole.js', 'utf8') + ';globalThis.pilotAll=pilotAll;globalThis.forget=()=>{for(const k in been)delete been[k]};globalThis.pilotSeq=()=>mode+seq}',
+    fs.readFileSync(D + 'wire/hands.js', 'utf8') + fs.readFileSync(D + 'wire/whole.js', 'utf8') + ';globalThis.pilotAll=pilotAll;globalThis.forget=()=>{for(const k in been)delete been[k]};globalThis.pilotSeq=()=>mode+(legs.length?on(at0).i:0)}',
 );
 G.set.danger = +(opt.danger ?? 1);
 const rows = [];

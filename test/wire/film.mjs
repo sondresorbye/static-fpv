@@ -10,7 +10,7 @@ const ROOT = path.resolve(new URL('../..', import.meta.url).pathname),
   FPS = 30,
   [out, ...want] = process.argv.slice(2);
 const T = fs.readFileSync(ROOT + '/test/tower/pilot.mjs', 'utf8'),
-  PILOT = T.slice(T.indexOf('export const SKILL'), T.indexOf('// ---- the four parts')).replace('export ', '') + 'let B=null;' + fs.readFileSync(ROOT + '/test/wire/hands.js', 'utf8') + fs.readFileSync(ROOT + '/test/wire/whole.js', 'utf8') + ';window.step=step;window.pilotAll=pilotAll;';
+  PILOT = T.slice(T.indexOf('export const SKILL'), T.indexOf('// ---- the four parts')).replace('export ', '') + fs.readFileSync(ROOT + '/test/wire/hands.js', 'utf8') + fs.readFileSync(ROOT + '/test/wire/whole.js', 'utf8') + ';window.step=step;window.pilotAll=pilotAll;';
 const AUDIO = `window.LEN=40;const OA=window.OfflineAudioContext;window.AudioContext=window.webkitAudioContext=function(){const c=new OA(2,48000*LEN,48000);window.AC=c;c.realResume=c.resume.bind(c);c.resume=()=>Promise.resolve();return c};`;
 const NEXT = `window.FR=0;window.sound=()=>{delete G.snd.start;G.snd.start();FR=0};
 window.next=async()=>{step();step();pic();FR++;const p=AC.suspend(FR/30);if(FR===1)window.DONE=AC.startRendering();else AC.realResume();await p};
@@ -37,7 +37,7 @@ await Promise.all(
     await g.evaluate(
       ([part, from]) => {
         // a part of the mission, or a way through the fiber test
-        if (/^(blind|wire|inside|shrike|big|silence)$/.test(part)) {
+        if (/^(blind|wire|inside|nightjar|big|silence)$/.test(part)) {
           G.camp.from = { id: 'wire', beat: part, m: {} };
           G.start('wire');
           window.step = () => (G.input.poll(), pilotAll(), G.fly(1 / 60));

@@ -4,7 +4,7 @@ import { FIBRE } from '../fibre.js';
 import { site, WAY, rack, HOUSE, BARN } from './wiresite.js';
 import { jammer } from './wirekit.js';
 const FIELD = { x: -269, z: -796, yaw: 0 },
-  YARD = { x: -266.4, z: -910.5, yaw: 0 };
+  YARD = { x: -266.4, z: -884.5, yaw: 0 };
 // where the reel is let out from: a peg in the ground beside the drone
 export const peg = (G) => {
   const b = G.base;
@@ -19,9 +19,9 @@ export const TEST = {
   pulse: 'off',
   race: true, // its own way, not the gates in the field
   base: FIELD,
-  safe: 12, // the second start is 30 m from the house
+  safe: 12,
   brief:
-    'No enemies. This drone is steered through a thin glass fiber that it lets out behind itself, so nothing can jam it. The fiber lies the shortest way round everything you have flown around. Every corner strains it. Add them up: one full turn is all it can take, and then it breaks. Fly back round a corner and you get it back. The tight openings lie in a straight line. The wide ones do not. A jammer stands upstairs in the house: hit it.',
+    'No enemies. This drone is steered through a thin glass fiber that it lets out behind itself, so nothing can jam it. The fiber lies the shortest way round everything you have flown around. Every corner strains it. Add them up: one full turn is all it can take, and then it breaks. Fly back round a corner and you get it back. From the wood to the jammer upstairs in the house it is one line through thirteen openings, and it can be flown without stopping.',
   map: { view: [-268, -876, 240], marks: [{ x: BARN.x, z: BARN.z, r: 8, label: 'Barn' }, { x: HOUSE.x, z: HOUSE.z, r: 9, label: 'House' }] },
   setup(G) {
     const st = G.camp.stage,
@@ -32,7 +32,7 @@ export const TEST = {
     this.base = { ...FIELD };
     T.set = () => {
       const p = rack();
-      T.jam = jammer(st, [p.x, p.y - 0.9, p.z, -1.2]);
+      T.jam = jammer(st, [p.x, p.y - 0.9, p.z, 0.1]);
       T.up = true;
       st.props.length = 0;
       st.prop({
@@ -53,7 +53,7 @@ export const TEST = {
     };
     T.set();
     G.obj = [
-      ['Next', () => ['The barn window', 'The gap in the palisade', 'The front door', 'The jammer upstairs'][T.i]],
+      ['Next', () => (WAY[T.i] ? WAY[T.i].label : 'The jammer')],
       ['Corners', () => (G.fibre.on ? Math.round(G.fibre.strain * FIBRE.limit) + ' of ' + FIBRE.limit + ' degrees' : 'none')],
       ['Jammers down', () => T.down],
     ];
@@ -66,8 +66,8 @@ export const TEST = {
       T.i = 0;
       T.set();
     }
-    T.i = Math.min(T.i, 1);
-    G.base = T.i ? YARD : FIELD;
+    G.base = T.i ? YARD : FIELD; // whoever has been in the barn starts in front of it
+    T.i = 0;
     T.t = G.t;
     G.fibre.lay(peg(G));
   },
@@ -75,12 +75,12 @@ export const TEST = {
     const T = G.wt,
       q = G.q,
       g = WAY[T.i];
-    if (g && !q.dead && q.p[2] < g.z - 0.6 && Math.abs(q.p[0] - g.x) < 12 && (T.i < 2 || q.p[1] < G.world.height(g.x, g.z) + 3)) T.i++;
+    if (g && !q.dead && q.p[2] < g.z - 0.3 && Math.abs(q.p[0] - g.x) < 12) T.i++;
   },
   targets(G) {
     const T = G.wt,
       g = WAY[T.i];
-    if (g) return [{ x: g.x, y: G.world.height(g.x, g.z) + g.y, z: g.z, label: ['Window', 'Gap', 'Door'][T.i], main: true, kind: 'gap' }];
+    if (g) return [{ x: g.x, y: g.y, z: g.z, label: g.label, main: true, kind: 'gap' }];
     if (!T.up) return [];
     const p = rack();
     return [{ ...p, label: 'Jammer', main: true, d: 1 }];

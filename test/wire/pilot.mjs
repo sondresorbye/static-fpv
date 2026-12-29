@@ -11,7 +11,7 @@ await boot({ seed, code: process.env.SIMPACK });
 const D = new URL('..', import.meta.url).pathname;
 export const code = (skill, seed) => {
   const t = fs.readFileSync(D + 'tower/pilot.mjs', 'utf8');
-  return `const skill='${skill}',seed=${seed};` + t.slice(t.indexOf('export const SKILL'), t.indexOf('// ---- the four parts')).replace('export ', '').replace("skill === 'angle'", "/angle/.test(skill)").replace('SKILL[skill]', "SKILL[skill.replace('angle-','')]") + 'let B=null;' + fs.readFileSync(D + 'wire/hands.js', 'utf8') + ';globalThis.step=step;globalThis.pilotSeq=()=>seq;';
+  return `const skill='${skill}',seed=${seed};` + t.slice(t.indexOf('export const SKILL'), t.indexOf('// ---- the four parts')).replace('export ', '').replace("skill === 'angle'", "/angle/.test(skill)").replace('SKILL[skill]', "SKILL[skill.replace('angle-','')]") + fs.readFileSync(D + 'wire/hands.js', 'utf8') + ';globalThis.step=step;globalThis.pilotSeq=()=>on(at0).i;';
 };
 (0, eval)(`{${code(skill, seed)}}`);
 globalThis.WAYNAME = way;

@@ -1,32 +1,28 @@
-// The pilot of the whole mission: what he does in each part. Read in after hands.js, which has the way through the wood and the house.
-const BACKS = [[-262, 1.8, -974], [-266.5, 1.8, -988], [-261, 1.8, -1003], [-263, 1.9, -1018]];
+// The pilot of the whole mission: what he does in each part. Read in after hands.js, which has the lines he flies.
 let mode = '',
   blindT = 0,
-  notice = 0,
-  since = 0;
-function route(l) {
-  SCRIPT = l;
-  seq = held = 0;
-  B = { off: [gauss() * K.aim * 0.5, gauss() * K.aim * 0.35] };
-  old.length = 0;
-}
+  since = 0,
+  B = null;
 // Somebody who has never been here. He finds the way by flying it: with the first drone he takes the wide openings, or goes round a tree to look, and from the second
-// he knows the short way. He does not wait for the patrol, and he understands late what the red light is up to
+// he knows the line. He does not wait for anybody, and he understands late what the red light is up to
 const NEW = () => skill.includes('first');
 const been = {};
 function plan(id) {
-  const v = K.v * (NEW() ? 1.2 : 1),
+  const v = K.v,
     first = NEW() && !been[id],
-    b = first && id !== 'inside' ? ROUTES[R() < 0.5 ? 'loop' : 'wide'](v) : ROUTES.best(v);
+    h = (x, z, y) => [x, gy(x, z) + y, z];
   been[id] = 1;
   mode = id;
-  notice = since = blindT = 0;
+  since = blindT = 0;
   old.length = 0;
-  if (id === 'blind') B = { off: [gauss() * K.aim * 1.6, gauss() * K.aim * 0.9] };
-  if (id === 'wire') route([...b.filter((p, i) => i && p[2] > -909.5), [-265.4, 1.5, -910, 3 * v, 0.7], [-259.4, 1.1, -913.5, 6, 0.1]]);
-  if (id === 'inside') route(b.filter((p) => p[2] < -909));
-  if (id === 'shrike') route([[-262, 2.4, -968, 2.5 * v, 1], [-262, 2.6, -978, 2 * v, 1]]);
-  if (id === 'big') route([...BACKS.map((p) => [...p, 5 * v, 1]), [-263, 1.6, -1031, 9, 0.1]]);
+  B = { off: [gauss() * K.aim * (id === 'blind' ? 1.6 : 0.5), gauss() * K.aim * (id === 'blind' ? 0.9 : 0.35)] };
+  if (id === 'wire') {
+    const g = G.story.genOn;
+    route([...(first ? ROUTES[R() < 0.5 ? 'loop' : 'wide'](v) : ROUTES.best(v)).filter((p) => p[2] > -909), [g.x, g.y, g.z, 9 * v]]);
+  }
+  if (id === 'inside') route(ROUTES.house(v));
+  if (id === 'nightjar') route([[...h(-262, -996, 2.4), 6 * v], [...h(-262, -1004, 2.6), 4 * v], [...h(-262, -1007, 2.6), 0.5]]);
+  if (id === 'big') route([...[[-262, -999], [-266.5, -1013], [-260.5, -1028], [-263, -1043]].map(([x, z]) => [...h(x, z, 1.8), 11 * v]), [...h(-263, -1057, 1.6), 10 * v]]);
 }
 function blindly() {
   see();
@@ -43,6 +39,12 @@ function blindly() {
   const v = (NEW() ? 20 : 26) * K.v;
   fly([(d[0] / l) * v, cl(up * 0.7, -4, 4), (d[2] / l) * v], d, { k: 2.4, lean: 12 });
 }
+// hangs still there
+const hover = (p, look) => {
+  const d = sub(p, me.p),
+    n = Math.max(1, len(d) / 3);
+  fly(d.map((c) => (c / n) * 1.5), look, { k: 3 });
+};
 function duel() {
   const R = G.story.rival;
   // he needs a moment to see that the light has begun to move
@@ -55,8 +57,12 @@ function duel() {
       T = cl(l / 22, 0, 0.9),
       e = Math.min(1, l / 14),
       w = p.map((c, i) => c + R.v[i] * T + (i < 2 ? B.off[i] * e : 0));
-    if (R.mode === 'you') return to([me.p[0] + me.v[0], me.p[1], me.p[2] + me.v[2]], 6, { look: sub(p, me.p) });
-    return to(w, 15 * K.v, { ram: 1, k: 3.2, lean: 14, look: sub(p, me.p) });
+    if (R.mode === 'you') return hover([me.p[0] + me.v[0], me.p[1], me.p[2] + me.v[2]], sub(p, me.p));
+    {
+      const d = sub(w, me.p),
+        n = len(d) || 1;
+      return fly(d.map((c) => (c / n) * 15 * K.v), sub(p, me.p), { k: 3.4, lean: 16 });
+    }
   }
   follow();
 }
@@ -67,12 +73,9 @@ function pilotAll() {
   if (G.sent !== globalThis.mySent || (id !== mode && !S.done)) (globalThis.mySent = G.sent), plan(id);
   if (S.done || id === 'silence') return see(), fly([0, 0, 0], null, {}), hands();
   if (id === 'blind') return blindly(), blindT || hands();
-  if (id === 'shrike') return duel(), hands();
-  // before the door: is it open?
-  if (id === 'inside' && S.door.to && G.q.p[2] > -937.5 && SCRIPT[seq] && SCRIPT[seq][2] < -936) return see(), to([-268.3, G.world.height(-268, -936) + 1.4, -936.2], 1.5, { look: [0, 0, -1] }), hands();
-  // the two by the barn: he waits among the last trees until they have gone past
-  if (id === 'wire' && seq === 2 && G.q.p[2] < -851 && !NEW() && S.men.some((m) => m.alive && !m.away())) return see(), to([-269, G.world.height(-269, -854) + 1.8, -854], 2, { look: [0, 0, -1] }), hands();
-  if (id === 'inside' && seq === 1 && G.q.p[2] > -920 && !NEW() && S.men.some((m) => m.alive && !m.away())) return see(), to([-266, G.world.height(-266, -916) + 1.6, -916], 2, { look: [0, 0, -1] }), hands();
+  if (id === 'nightjar') return duel(), hands();
+  // the two by the barn: he waits behind the last timber until they have gone past
+  if (id === 'wire' && !NEW() && G.q.p[2] < -858 && G.q.p[2] > -872 && S.men.some((m) => m.alive && !m.away())) return see(), hover([-267.4, gy(-267, -867) + 1.6, -867], [0, 0, -1]), hands();
   follow();
   hands();
 }
