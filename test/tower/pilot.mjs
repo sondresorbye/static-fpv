@@ -256,22 +256,26 @@ function fall(S) {
 const PART = { floors, drop, loop, fall };
 
 // ---- a run ----
+// one step of thinking: the sticks in st
+function decide(S) {
+  if (!B || B.n !== G.sent) (B = plan()), (old.length = 0);
+  see();
+  if (skill === 'idle') fly([0, 0, 0], null);
+  else if (skill === 'straight') fly([Math.sin(me.y || 0), 0, 0].map((_, i) => (old[0].f[i] * 9) * (i === 1 ? 0 : 1)), null);
+  else if (PART[S.beat.id]) {
+    // something new: another one to find, or a room he comes into for the first time
+    const k = S.beat.id + (S.beat.id === 'floors' ? S.foes.filter((f) => !f.alive).length : S.beat.id === 'drop' ? S.tank && S.tank.alive && S.tank.z.toFixed(0) < 0 : S.inB || 0);
+    if (k !== news) (news = k), (wait = K.think * (0.6 + R() * 0.8));
+    if ((wait -= 1 / 60) > 0) fly([0, 0, 0], null);
+    else PART[S.beat.id](S);
+  }
+  hands();
+}
 function step() {
   const S = G.story;
   G.input.poll();
   if (S && !G.q.dead && !G.ops.launch.hold) {
-    if (!B || B.n !== G.sent) (B = plan()), (old.length = 0);
-    see();
-    if (skill === 'idle') fly([0, 0, 0], null);
-    else if (skill === 'straight') fly([Math.sin(me.y || 0), 0, 0].map((_, i) => (old[0].f[i] * 9) * (i === 1 ? 0 : 1)), null);
-    else if (PART[S.beat.id]) {
-      // something new: another one to find, or a room he comes into for the first time
-      const k = S.beat.id + (S.beat.id === 'floors' ? S.foes.filter((f) => !f.alive).length : S.beat.id === 'drop' ? S.tank && S.tank.alive && S.tank.z.toFixed(0) < 0 : S.inB || 0);
-      if (k !== news) (news = k), (wait = K.think * (0.6 + R() * 0.8));
-      if ((wait -= 1 / 60) > 0) fly([0, 0, 0], null);
-      else PART[S.beat.id](S);
-    }
-    hands();
+    decide(S);
   } else {
     // ready on the throttle: hovering is what takes it over
     st.r = st.p = st.y = 0;
