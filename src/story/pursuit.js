@@ -341,10 +341,11 @@ export function ours(S, at) {
   S.bed = new Bed(S);
   // the way home, the link and the distance are measured from where he sits
   S.G.base = { x: p.x, z: p.z, yaw: 0 };
-  s.moves.push(() => {
+  s.moves.push((dt) => {
     if (S.pick !== p || !S.riding) return S.pick !== p;
     if (S.G.ops.launch.ride || S.G.ops.launch.t < 1) S.bed.me.m.hide = !!S.view || S.ahead; // he bends down when it goes over his head
     else if (!S.failed) S.bed.me.m.hide = !!S.view;
+    if (S.beat.id === 'bikes') S.pd.du -= dt * S.pd.sp * 0.65; // thin dust, or it hides them
     if (S.view || S.G.ops.launch.ride) S.pd.du = -4; // nothing between his eyes and those behind
     S.G.base.x = p.x;
     S.G.base.z = p.z;
@@ -357,7 +358,7 @@ export function ours(S, at) {
   S.G.m.live = 6;
   S.launch = () => {
     if (S.come) S.come();
-    if (S.gate && S.pd.at > 985) S.gate.off = true; // this one starts on the other side of the barn
+    if (S.gate && S.pd.at > 974) S.gate.off = true; // too close to line up for the door: this one is free to go round
     S.ahead = S.gate && !S.gate.off; // it follows us: nose forward, up and over the cab
     S.bed.next((S.nr = ((S.nr || 0) % 8) + 1)); // eight of them in the back, and the next box after that
     return S.bed.launch(() => first(S));
@@ -897,7 +898,12 @@ class Moto extends Hunter {
   }
   lights() {
     const v = this.v;
-    this.S.sky.glow.add(v.x + Math.sin(v.yaw) * 0.98, v.y + 1, v.z + Math.cos(v.yaw) * 0.98, 0.26, [5, 4.2, 3], 0.4);
+    const g = this.S.sky.glow,
+      s = Math.sin(v.yaw),
+      c = Math.cos(v.yaw);
+    g.add(v.x + s * 0.98, v.y + 1, v.z + c * 0.98, 0.42, [7, 6, 4.4], 0.5);
+    g.add(v.x + s * 1.05, v.y + 1, v.z + c * 1.05, 1.5, [0.9, 0.75, 0.5], 0.35);
+    g.add(v.x - s * 1.02, v.y + 0.78, v.z - c * 1.02, 0.24, [6, 0.5, 0.25], 0.5); // and a red one behind, for the one who comes after them
   }
   move(dt) {
     const v = this.v;
