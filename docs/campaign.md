@@ -27,7 +27,7 @@ Everything that decides how hard a mission is stands in one table, `NUM`, at the
 ## The people
 | Name | Role | How they talk | What is at stake |
 |---|---|---|---|
-| **Odell** | Observer, 52. A surveyor before the war, has measured the valley twice | Numbers, distances, compass directions. Never raises her voice. Corrects mistakes without making a point of it | Her house is the white one by the church on the other side. She does not mention it. Bram does, in mission 5 |
+| **Odell** | Observer, 52. A surveyor before the war, has measured the valley twice | Numbers, distances, compass directions. Never raises her voice. Corrects mistakes without making a point of it | Her house is the white one by the church on the other side. She does not mention it. Bram does, in mission 6 |
 | **Tully** | Squad leader, 24. Second in command until eleven days ago | Talks too fast when things are on fire, catches himself and starts again. Counts people | He has promised to get nine people home |
 | **Bram** | Mechanic, 58. Drove a snow plow | Dry. Never asks for anything. Writes numbers on the drones in chalk | Joss is his sister's son. All he ever asks is whether the boy has eaten |
 | **Hollis** | Command, 47 | As few words as possible. Asks, gets an answer, decides | She knows that the relief is two days late, and does not say so until mission 4 |
@@ -46,9 +46,11 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **4. Block 9** (day 13). The squad sleeps in the block with the ring around it, and the warning comes too late. At 05:30 they are cut off on the fourth floor. Room by room ahead of them, floor by floor down. Hollis has to say that the relief is late. Then a tank shoots the whole front of the building open, and you look straight in at them, and they look straight out at you. They have to cross the courtyard, and you are the only thing they have between them and the tank.
 
-**5. The Bridge** (day 13, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
+**5. Blind Them** (day 13, early afternoon). The enemy sees everything we do, and their artillery hits every time. Odell and Bram stand in the yard of the farm with a pickup, and something up there is looking for them. You take their eyes: a small quadcopter that hangs still, a scout plane, the same with a hunter drone beside it, and at last the big one that walks the shells in on the farm. Then it is quiet, for the first time that day. And then the wind turns.
 
-**6. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 5.)
+**6. The Bridge** (day 13, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
+
+**7. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 6.)
 
 What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, and that the messengers were stopped. The number of vehicles in mission 2 is worked out from mission 1.
 
@@ -189,7 +191,44 @@ How it is lost, everywhere but in the open house: `S.hold` falls for as long as 
 Who lives: everybody who came out of the earlier missions is in the house. Kemp limps after the crater, and is the last one down. If Joss is gone, it is Tully who has to listen.
 
 What is passed on: who was lost here, how many were left (`facts.block9`), and that the tank was stopped (`facts.tank`). What it takes from Under the Canopy is only whether the map was found (`facts.canopy`), and it works without.
-## 5. The Bridge
+
+## 5. Blind Them
+
+Day thirteen, early afternoon. High sun, clouds with blue between them. Five minutes. You fly at things that fly.
+
+### What was wrong with the first idea
+- *I fly at a marker in the sky.* **New:** each of the four wants something, sees or hears you in its own way, and gets away from whoever takes the short way. How they fly is forces, the same as for you: a plane has to lean to turn, and pays with speed.
+- *Why the hurry?* **New:** you see it. Their own camera is in the corner of your picture, and it comes closer to a roof you have just flown over.
+- *I cannot see what I hunt.* **New:** the camera is tilted for the speed, sixty degrees. A wing catches the sun, the engine leaves a thin line, and against a cloud it is black.
+- *What would I tell a friend?* That it stood on its wing and was gone, and that I saw their camera go in on the two of them.
+
+| Part | Verb | Task | The choice, and what it costs | Failed when |
+|---|---|---|---|---|
+| **The Eye** (62 s) | Sneak | A quadcopter that hangs still, high up | Out of the sun, which costs a climb and battery, or from right below, where it does not look. Straight at it, and it slips aside | They found Odell |
+| **The Wing** (checkpoint, 74 s) | Cut the turn | A scout plane, nearly as fast as you | It hears you, turns for home and breaks away in front of whoever comes straight behind. Follow the turn and it hangs there, slow. Fly past it, and it is gone | They found Odell. It got away |
+| **The Escort** (checkpoint, 80 s) | Lure | The same plane, and a hunter drone that goes round it | Show yourself, take the hunter with you and come back before it does. Or wait until it is on the far side and go at once. Straight at it: the hunter meets you head on, and the plane runs | The same, and out of drones |
+| **The Big One** (checkpoint, 98 s) | Hit twice | It flies in a circle over the farm, and each shell lands nearer | The engine first, then once more. The engine sits at the back, and the propeller throws whoever comes straight from behind. Come from below, and when it flies into the wind and is slow. A wing or the tail first costs a drone and gives nothing | The same |
+| **The wind** | Listen | | | |
+
+The times are on Normal, and the clock runs at half speed while they flee. `NUM` in `src/story/hunts.js` holds every number, for the three levels. In assist the aircraft are slower, because a keyboard does 45 to 50 km/h.
+
+The failure: *They found Odell.* Their picture fills the screen, goes in on the two of them in two steps, and becomes static.
+
+The end: Bram: listen. Odell: I don't hear anything. Bram: no, that's what I mean. The light goes, dust runs across the yard, and Odell knows what they will use that weather for.
+
+What is passed on: `facts.blind`.
+
+### Not built: one of these in The Front Line
+A small observer quadcopter over the front, now and then, on their side. While it is up, their artillery is as good as it is today. Take it down, and their shells fall wider for a while.
+- **What is there:** `new Aircraft(G, 'eye', { x, y, z })` flies, sounds, glints, can be hit and falls. It needs `fly`, `update` and `sweep` once a step, and `free()` when it is gone. It knows nothing about a story. The way it slips aside is `Eye` in `src/story/hunts.js`: it reads `S.stage`, `S.say` and `S.mark`, and those three have to be handed in.
+- **What to add:** `src/frontair.js` with one class that owns one aircraft: comes after two minutes, hangs 60 to 90 m up over the part of the front where they push, 80 to 150 m behind their trench. Gone when it is hit, a new one after 150 s.
+- **What it does:** one factor on how wide their shells go, where `front.js` picks the point for a fire mission: 1 while it is up, 2.2 for 60 s after it is taken, then back over 20 s. It must be written so that nobody is worse off than today for leaving it alone.
+- **How it is told:** the squad under it sees it first and says so, once. The marker is the ordinary one for an enemy, not the mission's. When it falls: "Their guns are guessing."
+- **The price:** a drone, and the time to climb, while the trench below needs you. High up you are also in sight of the missile.
+- **What it costs to draw:** 10 calls and about 630 triangles (measured), and a little more where it throws a shadow. No camera in the corner there.
+- **To measure before it stays:** how often each side wins without it, with it, and with it taken every time. The Front Line's balance is made without it.
+
+## 6. The Bridge
 
 Day thirteen, storm. Five to seven minutes. Low cloud, hard wind across the valley, rain on the lens. The river has gone over its banks and stands brown between the piers.
 
