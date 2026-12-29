@@ -122,6 +122,7 @@ export class Intro {
     $('#hud').classList.add('cut');
     G.threats.start();
     G.lost = null;
+    S.nr = 0; // the number in chalk begins with 1 again
     G.left = this.keep.left + 1;
     G.sent = this.keep.sent - 1;
     G.spawn();

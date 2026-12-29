@@ -172,6 +172,10 @@ function build() {
     c = mix(c, WORN, clamp(w * (1 - back), 0, 0.7));
     // dark where the parts meet and dirt sits
     const deep = clamp((skin([p[0] + n[0] * 0.004, p[1] + n[1] * 0.004, p[2] + n[2] * 0.004]) - 0.0035) / 0.0006, -4, 0) * -0.3;
+    // the two pieces are sewn together, and so is the thumb: a dark line with stitches in it
+    const edge = Math.abs(back - 0.5) < 0.42 ? 1 - Math.abs(back - 0.5) / 0.42 : 0,
+      root = Math.exp(-((len(p[0] - 0.116, p[1] + 0.034, p[2] - 0.047) - 0.021) ** 2) / 1.2e-6);
+    c = mix(c, STRAP, clamp(Math.max(edge, root * 0.8) * (0.62 + 0.38 * Math.sign(Math.sin((p[0] + p[1] * 1.4 + p[2]) * 1500))), 0, 0.85));
     c = mix(c, DIRT, clamp(deep + 0.22 + 0.3 * n3(p[0] * 75, p[1] * 75, p[2] * 75), 0, 0.85));
     return c;
   }, 0);
@@ -212,12 +216,12 @@ const material = () => {
 varying float vK; varying vec3 vO;
 float h3(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 float n3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+1.),f.x),f.y),f.z); }
-float gr(vec3 p){ if(vK>.5) return .5*sin(p.x*3900.+p.z*2600.)*sin(p.y*3600.)+.8*n3(p*420.); float a=n3(p*1500.),b=n3(p*640.); return .55*a+.9*abs(b-.5)*2.+.6*n3(p*210.); }`,
+float gr(vec3 p){ if(vK>.5) return .5*sin(p.x*3900.+p.z*2600.)*sin(p.y*3600.)+.8*n3(p*420.); float a=n3(p*1500.),b=n3(p*640.); return .3*a+.8*abs(b-.5)*2.+.7*n3(p*210.); }`,
       )
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-{ float g=gr(vO); vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition); vec2 dh=vec2(dFdx(g),dFdy(g))*(vK>.5?.00042:.00034);
+{ float g=gr(vO); vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition); vec2 dh=clamp(vec2(dFdx(g),dFdy(g)),-.6,.6)*(vK>.5?.0003:.00016);
  vec3 r1=cross(dy,normal), r2=cross(normal,dx); float d=dot(dx,r1); normal=normalize(abs(d)*normal-sign(d)*(dh.x*r1+dh.y*r2)); diffuseColor.rgb*=.8+.28*g; }`,
       );
   };
@@ -303,11 +307,17 @@ export function glass(G) {
     uniforms: { t: { value: t }, sun: { value: G.world.sunDir }, sc: { value: G.world.sun.color }, sk: { value: G.world.hemi.color }, fg: { value: G.scene.fog.color } },
     vertexShader: 'varying vec2 u; varying vec3 n,v; void main(){ u=uv; vec4 w=modelMatrix*vec4(position,1.); n=mat3(modelMatrix)*normal; v=w.xyz-cameraPosition; gl_Position=projectionMatrix*viewMatrix*w; }',
     fragmentShader: `uniform sampler2D t; uniform vec3 sun,sc,sk,fg; varying vec2 u; varying vec3 n,v;
-vec3 sky(vec3 d){ float y=d.y; vec3 c=mix(fg*1.5+sc*.12,sk*.34,smoothstep(0.,.55,y)); c=mix(vec3(.05,.036,.02),c,smoothstep(-.03,.02,y)); float s=max(0.,dot(d,normalize(sun))); return c+sc*(pow(s,14.)*.45+pow(s,900.)*18.); }
+float vh(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*437.58); }
+float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(vh(i),vh(i+vec2(1,0)),f.x),mix(vh(i+vec2(0,1)),vh(i+vec2(1,1)),f.x),f.y); }
+vec3 sky(vec3 d){ float y=d.y; vec3 c=mix(fg*1.5+sc*.12,sk*.34,smoothstep(0.,.55,y)); c=mix(vec3(.05,.036,.02),c,smoothstep(-.03,.02,y)); vec2 q=d.xz/(d.y+.18)*7.; float w=0.,a=.5; for(int i=0;i<4;i++){ w+=a*vn(q); q=q*2.1+3.7; a*=.5; } c=mix(c,(sc*.42+sk*.2)*(.6+.5*w),smoothstep(.4,.62,w)*smoothstep(.02,.2,y));
+ float s=max(0.,dot(d,normalize(sun))); return c+sc*(pow(s,14.)*.45+pow(s,900.)*18.); }
 void main(){ vec3 N=normalize(n), V=normalize(v); if(dot(N,V)>0.) N=-N; vec4 k=texture2D(t,u);
  // each splinter stands a little differently
  vec2 q=(u-vec2(.86,.8))*vec2(2.,1.); float a=floor((atan(q.y,q.x)+3.2)*2.1), r=length(q); vec3 N2=normalize(N+(1.-smoothstep(.2,.75,r))*.07*vec3(sin(a*9.1),sin(a*5.3+1.),sin(a*7.7)));
- float f=.045+.955*pow(1.-max(0.,-dot(N2,V)),5.); vec3 c=vec3(.004,.005,.008)+sky(reflect(V,N2))*f*1.25;
+ float f=.045+.955*pow(1.-max(0.,-dot(N2,V)),5.); vec3 rf=reflect(V,N2);
+ // his own head and shoulders are in it, dark against the sky
+ vec2 m=vec2(.52-u.x+.08*rf.x,.6-u.y)*vec2(2.21,1.); float me=min(length(m*vec2(1.25,1.)-vec2(0.,.1))-.24,max(length((m-vec2(0.,-.42))*vec2(.62,1.))-.4,m.y-.02)); float dark=1.-.72*smoothstep(.05,-.05,me+(1.-smoothstep(.2,.75,r))*.03*sin(a*9.1));
+ vec3 c=vec3(.004,.005,.008)+sky(rf)*f*1.6*dark;
  c+=sky(reflect(V,N))*(k.b*.05+.006); c+=k.r*(sky(reflect(V,normalize(N+vec3(.5*sin(u.x*90.),.6,.2))))*.55+.05); gl_FragColor=vec4(c,1.); }`,
   });
   // slightly curved, like a visor
