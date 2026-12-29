@@ -248,6 +248,8 @@ export const TUR = {
   id: 'tur',
   pulse: { kvern: 'on' }, // not on the way home: those who are after you are marked
   name: 'Last Light',
+  glare: 0.4, // he flies straight at the sun, and has to see who comes out of it
+  brisk: true, // a line leaves the screen when it has been said: the next thing happens at once
   clips: EVENING,
   line: 'You are in the back of a pickup, and somebody is right behind you.',
   brief: 'Evening, day eleven. Last night eighteen vehicles drove straight through our line, and nobody knows where they went. You are on the way home across the fields in the back of the mechanic\'s pickup, with the last drones, and you are not alone.',

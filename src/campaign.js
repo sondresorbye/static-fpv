@@ -204,7 +204,7 @@ export class Story {
       text = textOf(e.ids),
       d = V.length(e.ids) || e.stay || clamp(0.75 + text.length / 16.5, 1.3, 5.4);
     this.talk = d + (e.gap ?? 0.25);
-    this.G.ops.radio.say(e.ids, { rank: 3, wait: 0, hold: d, stay: d + (this.def.one ? 0.2 : 1.1), tone: TONE[by] });
+    this.G.ops.radio.say(e.ids, { rank: 3, wait: 0, hold: d, stay: this.def.brisk ? (V.length(e.ids) ? d + 0.3 : clamp(d + 1.1, Math.min(d, 3.4), 3)) : d + (this.def.one ? 0.2 : 1.1), tone: TONE[by] });
     this.note(SPEAKERS[by].name + ': ' + text);
   }
   // The operation layer talks too ("Miss. Three meters left."). Here it waits its turn. Returns whether it may speak.
@@ -537,6 +537,7 @@ export const story = (def) => ({
   glide: 3,
   live: def.live, // metres from where the drone starts until the load is live, when it is not the usual
   grain: def.grain,
+  glare: def.glare, // how much of the sun lies on the glass, 0 to 1
   trees: def.trees, // factors on where trees change model, see borders() in veg.js
   get tilt() {
     const s = window.G.story;
