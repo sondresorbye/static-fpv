@@ -195,7 +195,8 @@ export class FX {
         { drag: 1.7, wind: 0.8, g: -0.5 },
       );
     }
-    for (let i = 0; i < 26 * k; i++) {
+    const up = y - this.world.height(x, z) > 6; // high in the air there is no earth to throw
+    for (let i = 0; i < 26 * k && !up; i++) {
       const a = R() * 6.28,
         v = rr(2, 9) * k;
       this.emit(x, y + 0.2, z, Math.cos(a) * v, rr(6, 19) * k, Math.sin(a) * v, 0.35, rr(0.9, 2.4) * k, rr(0.7, 1.9), D, [0.26, 0.21, 0.16], 0.85, {
@@ -232,7 +233,7 @@ export class FX {
     l.position.set(x, y + 2, z);
     l.t = 1;
     l.k = 900 * k;
-    this.scorch(x, z, 5 * k);
+    if (!up) this.scorch(x, z, 5 * k);
     for (const f of this.listeners) f(x, y, z, k);
   }
   scorch(x, z, s) {

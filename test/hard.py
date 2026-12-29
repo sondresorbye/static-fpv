@@ -4,7 +4,8 @@
 #   without full: every part from its checkpoint, n times: how often it is done on the first try, how it is lost, and tries until done.
 #   tries: how many attempts a part takes for A, who has read the hint after the second failure and flies like B from then on.
 #   full: the whole mission without failing once. The guns that enforce a gap are imitated here while src/gaps.js is missing.
-import sys,os,json,time
+import sys,os,json,time,simlib
+if __name__=='__main__': simlib.nodraw()
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 exec(open('camp.py').read().split("if __name__=='__main__'")[0]);AUTO=0
 HARD=r"""
@@ -49,16 +50,65 @@ window.PIL={
 };
 PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).map(a=>a.m),V=G.units.vehicles.filter(v=>v.alive&&!v.old&&!v.own&&v.type!=='nest'),q=G.q.p,
   idle=()=>bot([24+10*Math.sin(S.t*.2),0,q[2]-60],{hold:Math.abs(q[2]-458)<4?99:q[2]<458?99:0,agl:7,dive:0,v:8});
- if(b==='lytteposten'){if(pi.know&&s<2)return drift();
-  const L=S.sq.q.lo.a.m,l=E.filter(m=>D2(m,L)>5);if(!l.length)return idle();return fire(near(l),{agl:5})}
- if(b==='royken'){const c=V.filter(v=>v.driver&&!v.driver.done);if(pi.know&&c.length)return fire(near(c),{agl:5});const l=V.concat(E);if(!l.length)return idle();return fire(pi.know&&E.length?E.slice().sort((x,y)=>y.z-x.z)[0]:near(l),{agl:5})}
- if(b==='krateret'){const n=S.nest;if(n&&n.alive&&(pi.know||s>6)){if((pi.know||S.sand&&!pi.straight)&&!route([[-120,436,5,14],[-142,372,5,14],[-128,322,5,12]],{id:'n'}))return;return fire(n,{agl:5})}return E.length?fire(near(E),{agl:5}):idle()}
- if(b==='lettingen'){const l=V.filter(v=>/tank|ifv/.test(v.type)),U=G.ops.support;if(S.cease)return idle();
-  if(U.stock.arty&&!pi.straight){window.k3=(window.k3||0)+1;const ok=pi.know?s>0:1;G.input.keys.Digit3=ok&&k3%90>10&&k3%90<60;if(ok&&k3%90===11)G.input.edge.Digit3=1}else G.input.keys.Digit3=false;
-  const o=l.slice().sort((x,y)=>(S.sq.line(x.x)-x.z)-(S.sq.line(y.x)-y.z));return l.length?fire(near(l),{agl:7,dive:36}):idle()}
- if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();
-  if(pi.know||S.caged&&!pi.straight){const e=pi.sd2===G.sent?pi.sx:(pi.sd2=G.sent,pi.sx=q[0]>v.x?1:-1);if(!route([[v.x+e*50,v.z+26,4,12,24],[v.x+e*44,v.z-20,4,12,24],[v.x+e*14,v.z-34,4,9,16],[v.x+e*2,v.z-27,5,8,9]],{id:'l',tight:1}))return;const y=v.yaw;return fire({x:v.x-Math.sin(y)*2.8,z:v.z-Math.cos(y)*2.8,y:v.y,d:v.d,v:v.v,yaw:y,driver:v.driver},{agl:4,dive:18})}return fire(v,{agl:pi.know?4:5,dive:pi.know?18:32})}
+ if(b==='lytteposten'){const L=S.sq.q.lo.a.m,P=S.pairs;if(!P||S.homeward)return idle();const l=P.map(p=>p.find(a=>a.alive)).filter(Boolean).map(a=>a.m);if(!l.length)return idle();if(pi.straight)return fire(near(l),{agl:4});
+  // the pair that is most in his way: stand on its far side from him, B at a good distance, A closer and slower to change
+  if(!pi.lk||S.t>pi.lt){pi.lt=S.t+(pi.know?1.2+rn()*2.6:2.2+rn()*3);pi.lg=(pi.know?26:23)+gs()*(pi.know?3:4);pi.lk=l.slice().sort((a,b)=>Math.hypot(a.x-L.x,a.z-L.z-8)-Math.hypot(b.x-L.x,b.z-L.z-8))[0]}
+  const u=pi.lk,e=u.x>=L.x-(pi.know?6:0)?1:-1,g=pi.lg;return chase3(u.x+e*g,G.world.height(q[0],q[2])+4,cl(u.z+(pi.know?-6:0),372,420),11)}
+ // the lights. S: at the nearest one. A: looks at the nearest one first, and hits what turns out to be real. B: knows which two, and comes at the dark one from the side
+ if(b==='royken'){const Q=S.lights;if(!Q||s<.6)return drift();const D=S.real[1],T=S.real[0],up=Q.filter(l=>l.u.alive);
+  if(pi.straight)return up.length?fire(near(up.map(l=>l.u)),{agl:4}):D.v.alive?fire(D.v,{agl:4}):idle();
+  const knows=pi.know||0,tgt=T.v.alive&&(knows||Q[3].known)?T.v:D.v.alive&&(knows||S.log.some(l=>l[2]==='found dark'))?D.v:null;
+  if(tgt){if(tgt===D.v){const v=D.v,e=q[0]>v.x?1:-1;if(!route([[v.x+e*26,v.z+4,4,11,17]],{id:'dk',tight:1}))return}return fire(tgt,{agl:4,dive:24})}
+  const l=up.filter(l=>!l.known).map(l=>l.u);if(l.length){const u=near(l);return steer(u.x+2,u.z+2,13,4.5)}
+  return D.v.alive&&S.log.some(l=>l[2]==='found empty')?bot([D.v.x+3,0,D.v.z-2],{agl:5.5,dive:.01,v:14,hold:8}):idle()}
+ // the gun: B waits beside the hole for the belt, A goes as he comes, S straight at it
+ if(b==='krateret'){const n=S.nest,R=S.row;if(!n||!n.alive)return bot([q[0]+30,0,q[2]+20],{agl:9,dive:.01,hold:9});if(pi.straight)return fire(n,{agl:5});const g=R.next;if(!g)return fire(n,{agl:2,dive:12});
+  const d=-R.at(g,q)[2],i=R.passed,e=(pi.gn===(pi.gk=G.sent*9+i)?pi.ge:(pi.gn=pi.gk,pi.ge=gs()*(pi.know?.4:.8))),ph=(S.t-S.t0+3.4)%11.3,to=(7.4-ph+11.3)%11.3+.2;
+  // B comes late enough to be at the first hole when he runs dry, and goes all the way in one go
+if(pi.gs!==G.sent)pi.gs=G.sent,pi.go=0;if(d<42&&to<2.9)pi.go=1;
+  const v=!pi.know?13:i||pi.go?15.5:d<42?3:cl((d-40)/Math.max(.5,(to-2.9+11.3)%11.3),5,18),l=Math.max(-3,d-9),off=(!i&&pi.know&&d>22)?4:0;
+  const X=d<4?g.x+g.fx*9:g.x-g.fx*l+g.rx*(off+e),Z=d<4?g.z+g.fz*9:g.z-g.fz*l+g.rz*(off+e);
+  return gapline(g,R.at(g,q),d,e,off,g.y+pi.err[1]*.12+(d>40?1.2:0),v)}
+ // the line. S: straight down the middle. A: tries to pass close, late and wide. B: a smooth bend past all of them, and home over the trench when it is enough
+ if(b==='lettingen'){const A=S.line;if(!A||!A.length||S.cease)return A&&A.length?bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99}):bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99});return along2(S,A,q)}
+ // the tank: S straight at it from where he is, A up behind it, B from wreck to wreck, off its tail until he is close
+ if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();const w=v.yaw,a=Math.sin(w),c=Math.cos(w),x=q[0]-v.x,z=q[2]-v.z,L=x*a+z*c,A=x*c-z*a,r=Math.hypot(x,z);
+  if(pi.straight)return fire(v,{agl:5});const e=pi.err;
+  // B has listened to Odell: stays out of the gunners' reach on one side, and when it goes blind he flies round it and in where the wall is not
+  // A tries to outrun the turret with his first drone. Then he does the same as B, but goes when he sees the smoke and not when he hears it come
+  if(pi.know||G.sent>1&&!pi.deaf){const k=S.t-S.cpT-.02,i=[15,26,37].find(t=>k>t+(pi.know?-.9:0)&&k<t+(pi.know?5.2:5.8));
+   if(i===undefined){pi.sd=0;const o=34,u=x/r,w2=z/r,ax=-w2*5,az=u*5;return chase3(v.x+u*o+ax*.4+a*v.driver.sp*.8,G.world.height(q[0],q[2])+5,v.z+w2*o+az*.4+c*v.driver.sp*.8,Math.min(16,4+Math.abs(r-o)*.9+v.driver.sp*.6))}
+   const N=a=>Math.atan2(Math.sin(a),Math.cos(a)),F=N(Math.atan2(x,z)-v.wall);if(!pi.sd)pi.sd=Math.abs(N(v.wall+1.9-w))>Math.abs(N(v.wall-1.9-w))?1:-1;const g=F*pi.sd,m=v.driver.sp;
+   if(g>1.5||g<-2.2)return chase3(v.x+a*m*r/16+e[0]*.35,v.y+(r>7?2.6:1.4)+e[1]*.15,v.z+c*m*r/16+e[2]*.35,17,.2);
+   const T=v.wall+pi.sd*2;return chase3(v.x+Math.sin(T)*9+a*m*r/17,v.y+4.6,v.z+Math.cos(T)*9+c*m*r/17,r>16?19:12,.16)}
+  if(L<-3&&(r<(pi.know?17:14)||Math.abs(A)<2.2&&r<30)){const t=r/(v.driver.sp+(pi.know?9:7));return chase3(v.x-a*3.3+a*v.driver.sp*t*.5+e[0]*.35,v.y+1.2+e[1]*.15,v.z-c*3.3+c*v.driver.sp*t*.5+e[2]*.35,v.driver.sp+11)}
+  const o=(pi.know?11:3)*(A>0?1:-1),m=L>-8?-22:Math.max(L+12,-13);return chase3(v.x+a*m+c*o,Math.max(v.y+2.4,G.world.height(q[0],q[2])+1.8),v.z+c*m-a*o,L>-8?17:v.driver.sp+13)}
  return idle()};
+window.steer=(X,Z,v,agl,look=0)=>{ // towards a point, with bank and yaw, the height over what is ahead
+  const q=G.q.p,d=Math.hypot(X-q[0],Z-q[2])||1,g=40/d;bot([q[0]+(X-q[0])*g,0,q[2]+(Z-q[2])*g],{v,agl,dive:.01});
+  const f=G.q.rotate(0,0,-1,[]),a=Math.atan2(X-q[0],-(Z-q[2]))-Math.atan2(f[0],-f[2]),A=Math.atan2(Math.sin(a),Math.cos(a)),V=Math.atan2(G.q.v[0],-G.q.v[2]),c=Math.atan2(X-q[0],-(Z-q[2]))-V,C=Math.atan2(Math.sin(c),Math.cos(c));
+  P.axes[0]=cl(C*1.5,-.85,.85);P.axes[3]=cl(A*1.5,-.9,.9)};
+window.chase3=(X,Y,Z,v,k=.09)=>{ // towards a point that moves: speed towards it, height held, nose on it
+  const q=G.q,dx=X-q.p[0],dz=Z-q.p[2],r=Math.hypot(dx,dz)||1,n=q.rotate(0,0,-1,[]),h=Math.atan2(n[0],-n[2]),e=Math.atan2(dx,-dz)-h,E=Math.atan2(Math.sin(e),Math.cos(e)),
+   A=G.world.height(q.p[0]+n[0]*9,q.p[2]+n[2]*9)+1.6,wy=cl((Math.max(Y,r>12?A:-99)-q.p[1])*1.8,-6,6),tilt=Math.max(.5,q.rotate(0,1,0,[])[1]);
+  const wx=dx/r*v-q.v[0],wz=dz/r*v-q.v[2],s=Math.sin(h),c=Math.cos(h),F=wx*s-wz*c,R=wx*c+wz*s;
+  window.vi=cl((window.vi||0)+(wy-q.v[1])*.0006,-.2,.25);
+  P.axes=[cl(R*k,-.7,.7),cl(F*k+.2+v*.012,-.6-(k>.1?.25:0),.85),cl(q.hover/tilt+(wy-q.v[1])*.06+window.vi,0,1)*2-1,cl(E*1.5,-.8,.8),0,0,0,0]};
+window.gapline=(g,a,d,e,off,Y,v)=>{ // along the line through an opening: held sideways and in height, the way a person lines up for a gap
+  const q=G.q,s=q.v[0]*g.rx+q.v[2]*g.rz,f=q.v[0]*g.fx+q.v[2]*g.fz,u=q.v[1],n=q.rotate(0,0,-1,[]),h=Math.atan2(n[0],-n[2])-Math.atan2(g.fx,-g.fz),k=Math.max(.35,Math.cos(h)),
+   ws=cl((off+e-a[0])*1.1,-5,5),wy=cl((Y-q.p[1])*2,-5,5),tilt=Math.max(.5,q.rotate(0,1,0,[])[1]);
+  window.vi=cl((window.vi||0)+(wy-u)*.0006,-.2,.25);
+  P.axes=[cl((ws-s)*.12*k,-.6,.6),cl((v-f)*.09+.25+v*.012,-.5,.8),cl(q.hover/tilt+(wy-u)*.06+window.vi,0,1)*2-1,cl(-Math.atan2(Math.sin(h),Math.cos(h))*1.4,-.7,.7),0,0,0,0]};
+window.along2=(S,A,q)=>{const n=A.length,e=pi.err,B=pi.know,run=S.log.filter(l=>l[2].startsWith('run ')&&!/lost/.test(l[2])).length;
+  if(pi.lr!==G.sent){pi.lr=G.sent;pi.dir=1;pi.runs=run}
+  if(run>pi.runs){pi.runs=run;pi.dir*=-1;pi.turn=S.t;pi.home=S.marks&&S.targets().some(t=>t.label==='Home')}
+  if(pi.home&&pi.runs)return steer(14,470,20,7);
+  const mid=(i)=>A.reduce((s,v)=>s+v.z-0,0)/n,off=pi.straight?0:B?4.2:3.4,D=pi.dir;
+  // where to be beside each of them: on the side towards the middle of the bend
+  const W=A.map((v,i)=>{const c=(A[Math.max(0,i-2)].z+A[Math.min(n-1,i+2)].z+A[Math.max(0,i-1)].z+A[Math.min(n-1,i+1)].z)/4,m=v.z-c,k=Math.sin(i*7.3+G.sent*3.1)*(B?.9:2.6);
+    return [v.x,pi.straight?430+26*Math.sin(v.x*.006)-94+(v.z-v.driver.c.points[0].z)*1:v.z-(Math.abs(m)<.1?1:Math.sign(m))*off+k]});
+  const X=q[0]+D*(B?15:19);let Z;if(X<=W[0][0])Z=W[0][1];else if(X>=W[n-1][0])Z=W[n-1][1];else{const i=W.findIndex((w,k)=>k<n-1&&X>=w[0]&&X<W[k+1][0]),t=(X-W[i][0])/(W[i+1][0]-W[i][0]),u=t*t*(3-2*t);Z=W[i][1]+(W[i+1][1]-W[i][1])*u}
+  return steer(X,Z,pi.straight?24:B?21:19,B?3.6:5)};
 window.mayD=()=>{ // outside the barn, on the far side of the door line: the guns have it
   const S=G.story;if(!S||S.gate||S.beat.id!=='veien'||G.q.dead||S.thru===G.sent||S.failed)return;const B=G.world.ruins['Farm'],q=G.q.p,x=q[0]-B.x,z=q[2]-B.z,u=x*Math.cos(B.yaw)-z*Math.sin(B.yaw),v=x*Math.sin(B.yaw)+z*Math.cos(B.yaw);
   if(u>-B.half-1&&u<B.half+60&&(u>B.half||Math.abs(v)>7)){S.note('gapdeath');G.lose('shot')}};
@@ -76,14 +126,21 @@ window.play=(m,who,lv,seed,beat,o={})=>{ // {ok, why, t, sent}
    if(G.state!=='fly'||S.over||(beat?B.indexOf(S.beat.id)>i0:/^(brannen|tallet|opprop)$/.test(S.beat.id)))return {ok:1,beat:S.beat.id,t:+(n/60).toFixed(1),sent:G.sent-sent0,m:JSON.stringify(S.m)}}
   return {ok:0,why:'time',beat:S.beat.id,t:lim/60,sent:G.sent-sent0}};0
 """
-PARTS={'tur':['jordet','veien','hill','kvern'],'daggry':['lytteposten','royken','krateret','stille','lettingen','siste']}
+PARTS={'tur':['jordet','veien','hill','kvern'],'daggry':['lytteposten','royken','krateret','lettingen','siste']}
 if __name__=='__main__':
     a=sys.argv[1:];opt=dict(x.split('=') for x in a if '=' in x);n=int(opt.get('n',12));lvs=[float(x) for x in opt.get('lv','1').split(',')]
-    with sync_playwright() as p:
+    def open_(p):
         b,g=boot(p,320,200)
         g.evaluate("(()=>{const T=G.threats,n=T.near;T.near=function(b,x,y,z,d){if(b.s&&b.s.aim&&d<4&&window.pi)pi.last=(pi.last||0)+1;return n.call(T,b,x,y,z,d)}})()")
         if 'sd' in opt: g.evaluate("HAND.sd=%s"%opt['sd'])
-        if 'tries' in a:
+        return b,g
+    def work(g,j):
+        (m,w,lv,bt),i=j;r=g.evaluate("([m,w,l,s,b,o])=>play(m,w,l,s,b,o)",[m,w,lv,i+1,bt,{'east':int('east' in a)}])
+        if 'trace' in a and i==n-1: r['log']=g.evaluate("lastS.log.map(l=>l.join(' ')).slice(-60).join(' | ')")
+        return r
+    if 'tries' in a:
+        with sync_playwright() as p:
+            b,g=open_(p)
             for m in [x for x in a if x in PARTS] or ['tur']:
                 for bt in PARTS[m]:
                     T=[]
@@ -93,16 +150,13 @@ if __name__=='__main__':
                         T.append(k)
                     print(f"{m} tries for A, lv{lvs[0]:g} {bt:12s} mean {sum(T)/n:.1f}  median {sorted(T)[n//2]}  most {max(T)}",flush=True)
             b.close();sys.exit()
-        for m in [x for x in a if x in PARTS] or ['tur']:
-            for w in [x for x in a if x in 'ABSN'] or ['A','B','S']:
-                for lv in lvs:
-                    for bt in ([None] if 'full' in a else [opt['part']] if 'part' in opt else PARTS[m]):
-                        T0=time.time();R=[]
-                        for i in range(n): R.append(g.evaluate("([m,w,l,s,b,o])=>play(m,w,l,s,b,o)",[m,w,lv,i+1,bt,{'east':int('east' in a)}]))
-                        ok=[r for r in R if r['ok']];why={}
-                        for r in R:
-                            if not r['ok']: k=(r['beat']+':' if not bt else '')+str(r['why']);why[k]=why.get(k,0)+1
-                        md=lambda l:sorted(l)[len(l)//2] if l else '-'
-                        print(f"{m} {w} lv{lv:g} {bt or 'WHOLE':12s} {len(ok)}/{n}  t ok {md([r['t'] for r in ok])}  t fail {md([r['t'] for r in R if not r['ok']])}  drones {md([r['sent'] for r in R])}  lost {why}  ({time.time()-T0:.0f}s)",flush=True)
-                        if 'trace' in a: print('   ',g.evaluate("lastS.log.map(l=>l.join(' ')).slice(-60).join(' | ')"))
-        b.close()
+    rows=[(m,w,lv,bt) for m in [x for x in a if x in PARTS] or ['tur'] for w in [x for x in a if x in 'ABSN'] or ['A','B','S'] for lv in lvs for bt in ([None] if 'full' in a else [opt['part']] if 'part' in opt else PARTS[m])]
+    with sync_playwright() as p:
+        T0=time.time()
+        for (m,w,lv,bt),R in simlib.rounds(open_,work,rows,n,p):
+            ok=[r for r in R if r['ok']];why={}
+            for r in R:
+                if not r['ok']: k=(r['beat']+':' if not bt else '')+str(r['why']);why[k]=why.get(k,0)+1
+            md=lambda l:sorted(l)[len(l)//2] if l else '-'
+            print(f"{m} {w} lv{lv:g} {bt or 'WHOLE':12s} {len(ok)}/{n}  t ok {md([r['t'] for r in ok])}  t fail {md([r['t'] for r in R if not r['ok']])}  drones {md([r['sent'] for r in R])}  lost {why}  ({time.time()-T0:.0f}s)",flush=True)
+            if 'trace' in a: print('   ',R[-1]['log'])

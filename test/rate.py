@@ -17,7 +17,7 @@ if __name__=='__main__':
     b,g=opened(simlib.Sim());ps=pt or g.evaluate(f"(()=>{{G.start('{m}');const r=G.story.def.beats.filter(b=>b.cp&&!b.still).map(b=>b.id);G.toMenu();return r}})()");f=g.evaluate(f"(()=>{{G.start('{m}');const r=G.story.def.beats[0].id;G.toMenu();return r}})()");g.close()
     for k in sk:
         def work(g,j): g.evaluate(f"{skill(m,k)};window.first='{f}';simSeed({j[1]*7+1});if({j[1]})SK.ph={j[1]*6.2832/N:.3f};0");return j[0],g.evaluate(RUN,[m,j[0],j[1]])
-        R=simlib.pool(opened,work,[(x,i) for x in ps for i in range(N)])
+        R=list(simlib.pool(opened,work,[(x,i) for x in ps for i in range(N)]))
         for x in ps:
             r=[q for y,q in R if y==x];o=[q for q in r if q['ok']];W=Counter(d for q in r for d in q['D'])
             print('%-3s %-8s passed %3d %%  time %5.1f s  drones %.1f '%(k,x,100*len(o)/len(r),sum(q['t'] for q in o)/max(1,len(o)),sum(q['c'] for q in r)/len(r)),dict(Counter(q['why'] for q in r if not q['ok'])),dict(W),flush=True)

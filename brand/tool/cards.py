@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 TMP = '/tmp/s-cards/'
 OUT = ROOT + '/assets/cards/'
 SIZE = (1000, 563)
-MAX = 41000  # bytes for each picture: eight of them are at most 610 kB as base64
+MAX = 41000  # bytes for each picture: nine of them are at most 660 kB as base64
 W, H = 1280, 720  # what the camera sees. the files are SIZE
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
@@ -92,6 +92,10 @@ CARDS = {
         for (let i = 0; i < 40 && !G.story.fell; i++) run(1, h()); run(6.4, h());""",
         "[...G.story.h.w(-5.5,4.6,19.5),'abs'],[...G.story.h.w(3.2,6.3,4),'abs'],{fov:104,roll:-5,expo:.85}"),
     # the middle of the viaduct falls with the column on it, lightning behind
+    # the big spotter plane close above, against the clouds, over the farm
+    'blind': ("""begin('blind'); G.camp.from = { id: 'blind', beat: 'big', m: {} }; G.start('blind'); G.ops.launch.hold = ''; G.camp.hint(''); park(120, 40, 900);
+        run(9, [120, 100, 900]); window.near = (x, y, z) => [...G.story.hunt.a.at(x, y, z, []), 'abs']; G.story.sky.glow.end(); G.story.sky.glow.end(); jamT.jamU.jam.value.set(0, 0, 0, 0);""",
+        "near(-3.4,-2.1,-6.2),near(0,.25,.8),{fov:84,roll:8,expo:1}"),
     'bro': ("""begin('bro'); G.camp.from = { id: 'bro', beat: 'fall', m: { n: 10, over: 1, col: [['tank', 192, 0, 0, 'z'], ['truck', 171, 0, 0, 'z'], ['lorry', 149, 0, 0, 'z'], ['truck', 127, 0, 0, 'z'], ['ifv', 106, 0, 0, 'z'], ['lorry', 84, 0, 0, 'z']], br: [0, 0, 100], order: [0, 1] } }; G.start('bro'); park(-500, 20, 130);
         run(12, [-500, 20, 130], (S) => S.B.down > 1.62); G.story.storm.strike(1, [-900, 60], 900); run(.12, [-500, 20, 130]);""",
         "[-519,-17.8,150,'abs'],[-560,-9.5,133,'abs'],{fov:88,roll:-5,expo:.95}"),

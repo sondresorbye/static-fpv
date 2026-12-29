@@ -1,7 +1,7 @@
 // The game in Node for a Python test (test/lib.py). One line of JSON in, one line out. Not run by hand.
 import fs from 'fs';
 import readline from 'readline';
-import { boot, evaluate, timers } from './sim.mjs';
+import { boot, evaluate, timers, real } from './sim.mjs';
 const send = (o) => fs.writeSync(1, JSON.stringify(o) + '\n'),
   text = (a) => a.map((x) => (typeof x === 'string' ? x : x instanceof Error ? x.stack : JSON.stringify(x))).join(' ');
 for (const k of ['log', 'info', 'warn', 'error']) console[k] = (...a) => send({ con: k, text: text(a) });
@@ -24,7 +24,13 @@ const fail = (e) => ({ error: String((e && e.stack) || e) }),
   DO = {
     boot: async (m) => void (await boot({ ...m, init: m.init })),
     eval: (m) => evaluate(m.code, m.arg),
-    wait: (m) => timers.wait(m.ms),
+    // a little at a time, so that promises get their turn in between
+    wait: async (m) => {
+      for (let t = m.ms; t > 0; t -= 20) {
+        timers.wait(Math.min(20, t));
+        await new Promise((r) => real.setImmediate(r));
+      }
+    },
     click: (m) => {
       const e = find(m.sel);
       e.dispatchEvent(new Event('mousedown', { bubbles: true, button: 0 }));

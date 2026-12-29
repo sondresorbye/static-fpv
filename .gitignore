@@ -13,3 +13,5 @@ voice/tool/sample/
 voice/**/*.part*
 __pycache__
 .DS_Store
+# what test/release.mjs wrote
+test/out

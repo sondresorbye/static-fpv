@@ -1,4 +1,5 @@
 # The service record and the workshop: saving, damaged data, counting, unlocking, export and import, keyboard. Run from test/.
+import simlib;simlib.parts(logic='record damaged load',pictures='files keys')
 from lib import *
 import json,shutil,os
 BAD=[0]
@@ -17,7 +18,7 @@ window.play=(id,o={})=>{G.start(id,o.frame);step(3);let k=0;
   step(o.wait||330);if(o.stop&&k>=o.stop)break}
  return {state:G.state,win:G.result&&G.result.win,men:G.men,hits:G.hits,sent:G.sent}};0"""
 S="JSON.parse(localStorage.getItem('frontlinje.service'))"
-with sync_playwright() as p:
+def record(p):
     b,g=page(p,1440,780);g.evaluate("window.er=[];addEventListener('error',e=>er.push(e.message));0")
     # ---- a new player ----
     ok('ny spiller er nivå 1',g.evaluate("G.career.level===1&&G.career.r.missions===0"))
@@ -30,8 +31,7 @@ with sync_playwright() as p:
     s=g.evaluate(S);ok('første oppdrag gir nivå 2',g.evaluate("G.career.level")>=2,f"erfaring {s['xp']}")
     ok('soldater telt én gang',s['men']==r['men'],f"{s['men']} mot {r['men']}")
     ok('treff og droner telt én gang',s['hits']==r['hits'] and s['sent']==r['sent'] and s['missions']==1)
-    ok('linje på sluttsiden',g.evaluate("!document.querySelector('#d-car').hidden&&document.querySelector('#d-car').offsetHeight>30"),g.evaluate("document.querySelector('#d-car').innerText.replace(/\\n/g,' | ')"))
-    g.evaluate("G.draw(.06)");g.screenshot(path='/tmp/career/debrief.png')
+    ok('linje på sluttsiden',g.evaluate("!document.querySelector('#d-car').hidden"),g.evaluate("document.querySelector('#d-car').innerText.replace(/\\n/g,' | ')"))
     g.click("#d-car button");ok('prøv det nye: rett i verkstedet, montert',g.evaluate("ui.cur==='shop'&&G.pages.sel.prop==='soft'"),g.evaluate("document.querySelector('#sh-fly').textContent"))
     g.evaluate("G.career.close(true);G.bus.emit('end',{win:true});0");ok('sluttmelding to ganger teller ikke to ganger',g.evaluate(S)['missions']==1)
     g.click('#sh-fly');ok('fly igjen med ny propell',g.evaluate("G.state==='fly'&&G.mid==='storm'&&G.q.f.kT<1.95e-6&&G.units.range<130"),g.evaluate("G.units.range"))
@@ -72,8 +72,13 @@ with sync_playwright() as p:
       for(const [n,m,win,why] of [['storm','storm',true,''],['tom','storm',false,'You ran out of drones.']]){G.start(m);step(3);G.men=36;G.ops.st.man=[36,1800];G.end(win,why);see(n);G.toMenu()}return o})()""")
     want=['Command We have their west trench. Hold it.',"Command We hold what we have. There's movement on the other side, so stay sharp.","Command We've lost the roadblock.","Command We've lost the roadblock.",'','Observer You hit our own people.','',"Workshop That's all of them. I'll fetch more."]
     for (n,t),w in zip(r,want): ok('replikk: '+n,t==w,t)
+    print('sidefeil:',g.evaluate("(window.er||[]).join()") or 'ingen');b.close()
+def files(p):
+    b,g=page(p,1440,780);g.evaluate("window.er=[];addEventListener('error',e=>er.push(e.message));0");g.evaluate(SIM)
+    # a record to carry around, and how its line looks in the report
+    g.evaluate("G.start('storm');step(3);G.score=1234;G.end(true,'');G.toMenu()");g.evaluate("play('storm')");g.wait_for_timeout(60);ok('linje på sluttsiden har en høyde',g.evaluate("document.querySelector('#d-car').offsetHeight")>30);g.evaluate("G.draw(.06)");g.screenshot(path='/tmp/career/debrief.png')
     # ---- reload, and a new version of the file with another name in another folder ----
-    g.evaluate("G.career.choose('strike','paint','olive');G.career.choose('strike','batt','light');0");lv=g.evaluate("G.career.level");x=g.evaluate("G.career.r.xp")
+    g.evaluate("G.career.r.xp=20000;G.career.choose('strike','paint','olive');G.career.choose('strike','batt','light');0");lv=g.evaluate("G.career.level");x=g.evaluate("G.career.r.xp")
     g.reload();g.wait_for_function('window.ready');ok('overlever omlasting',g.evaluate("G.career.r.xp")==x and g.evaluate("G.career.build('strike').paint+G.career.build('strike').batt")=='olivelight')
     os.makedirs('/tmp/career/ny mappe',exist_ok=True);shutil.copy(FILE,'/tmp/career/ny mappe/frontlinje v9.html')
     g.goto('file:///tmp/career/ny%20mappe/frontlinje%20v9.html#test');g.wait_for_function('window.ready');ok('ny fil med annet navn i annen mappe har samme tjeneste',g.evaluate("G.career.r.xp")==x)
@@ -90,23 +95,33 @@ with sync_playwright() as p:
     for n,v in [('avkuttet',t[:200]),('endret',t.replace('A','B',3)),('tom',''),('noe helt annet','hei på deg')]:
         g.fill('#s-txt',v);g.click('#s-use');ok('avviser '+n+' tekst',g.evaluate("!document.querySelector('#s-yes')&&/Nothing has changed/.test(document.querySelector('#s-msg').textContent)"))
     g.fill('#s-txt','  '+t.replace('\n','\r\n')+'  ');g.click('#s-use');ok('tåler ekstra linjeskift',g.evaluate("!!document.querySelector('#s-yes')"))
-    # ---- damaged data ----
+    print('sidefeil:',g.evaluate("(window.er||[]).join()") or 'ingen');b.close()
+def damaged(p):
+    b,g=page(p,1440,780)
     for n,v in [('ikke JSON','{"xp":12'),('null','null'),('tall','7'),('liste','[1,2]'),('tekst i tallfelt','{"xp":"mye","men":-4,"kinds":5,"per":null,"builds":{"strike":{"motor":"rakett","paint":9},"ufo":{}},"seen":"x","last":{"rows":[1]}}'),('uendelig','{"xp":1e999,"sec":null}'),('prototype','{"xp":50,"builds":{"strike":{"motor":"constructor","paint":"toString"},"__proto__":{"a":1}}}')]:
         g.evaluate("v=>{localStorage.clear();localStorage.setItem('frontlinje.service',v)}",v);g.reload();g.wait_for_function('window.ready')
         r=g.evaluate("(()=>{for(const p of ['service','shop','menu'])ui.show(p);G.snd.start=()=>{};G.start('free','strike');G.fly(.02);const v=[G.career.level,G.q.f.mass,G.career.r.xp];G.toMenu();return v})()");ok('skadet: '+n,r[0]>=1 and r[1]==.95,r)
     g.evaluate("localStorage.setItem('frontlinje.service.old',JSON.stringify({xp:700,missions:4}));localStorage.setItem('frontlinje.service','{{{');0");g.reload();g.wait_for_function('window.ready');ok('skadet: bruker kopien fra forrige oppdrag',g.evaluate("G.career.r.xp")==700)
-    # ---- keyboard ----
+    print('sidefeil:',g.evaluate("(window.er||[]).join()") or 'ingen');b.close()
+def keys(p):
+    b,g=page(p,1440,780)
     g.evaluate("G.career.wipe();ui.show('menu')");g.focus('#m-sh');g.keyboard.press('Enter');ok('Enter åpner verkstedet',g.evaluate("ui.cur")=='shop')
     g.keyboard.press('ArrowDown');a=g.evaluate("document.activeElement.dataset.i");g.keyboard.press('ArrowRight');c=g.evaluate("document.activeElement.dataset.i");g.keyboard.press('ArrowDown');e=g.evaluate("document.activeElement.dataset.i");ok('piltaster flytter mellom valg og rader',a and c and a!=c and e and e.split('.')[0]!=c.split('.')[0],[a,c,e])
     o=g.evaluate("getComputedStyle(document.activeElement).outlineWidth+' '+getComputedStyle(document.activeElement).outlineStyle");ok('synlig fokus','3px' in o and 'none' not in o,o)
     g.keyboard.press('ArrowRight');g.keyboard.press('Enter');ok('låst del kan ikke monteres, men forklares',g.evaluate("G.career.build(G.pages.id).prop")=='std' and 'level' in g.evaluate("document.activeElement.closest('.sl').querySelector('p').textContent"),g.evaluate("document.activeElement.closest('.sl').querySelector('p').textContent"))
     g.evaluate("G.career.r.xp=20000;G.pages.shop();0");g.evaluate("document.querySelector('[data-i=\"motor.quick\"]').focus()");g.keyboard.press('Enter');ok('Enter monterer',g.evaluate("G.career.build(G.pages.id).motor==='quick'&&document.activeElement.dataset.i==='motor.quick'"))
     g.keyboard.press('Escape');ok('Esc går tilbake',g.evaluate("ui.cur")=='menu')
-    # ---- the load does what it says ----
-    r=g.evaluate("""(()=>{G.snd.start=()=>{};const o={};for(const l of ['std','frag','shaped','light']){G.career.choose('strike','load',l);G.start('free','strike');const x=G.fit.x,U=G.units,z=G.world.height(0,0);const m=[3,5,6.8,9].map(d=>U.man(d,0));for(const q of m)q.y=z;const v=U.vehicle('tank',60,300,0);U.blast([0,z+.8,0],[0,-1,0],null,.7,x);const h=v.hp;U.blast([60,v.y+1,304],[0,0,-1],{u:v,h:9},.7,x);o[l]=[m.filter(q=>!q.alive).length,Math.round(h-v.hp)]}G.toMenu();return o})()""");ok('last: splint tar flest soldater, hulladning biter best på panser',r['frag'][0]>r['std'][0]>=r['shaped'][0] and r['shaped'][1]>r['std'][1]>r['light'][1],json.dumps(r))
     # ---- memory: swapping builds must not leak ----
     g.evaluate("ui.show('shop');G.draw(.06);0");m0=g.evaluate("[G.r.info.memory.geometries,G.r.info.memory.textures]")
     g.evaluate("for(let i=0;i<8;i++){G.career.choose(G.pages.id,'batt',i%2?'long':'light');G.pages.shop();G.draw(.06)};0");m1=g.evaluate("[G.r.info.memory.geometries,G.r.info.memory.textures]");ok('bytte av deler lekker ikke',m1[0]<=m0[0]+1 and m1[1]<=m0[1]+1,[m0,m1])
     print('   tid per bytte, ms:',g.evaluate("(()=>{const t=[];for(const v of ['std','light','long','std']){G.career.choose(G.pages.id,'batt',v);const a=performance.now();G.pages.shop();t.push(Math.round(performance.now()-a))}return t})()"),'trekanter og kall på benken:',g.evaluate("(()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.06);const i=G.r.info.render,o=[i.triangles,i.calls];G.r.info.autoReset=true;return o})()"))
     print('sidefeil:',g.evaluate("(window.er||[]).join()") or 'ingen');b.close()
+def load(p):
+    b,g=page(p,1440,780)
+    g.evaluate("G.career.r.xp=20000;0")
+    r=g.evaluate("""(()=>{G.snd.start=()=>{};const o={};for(const l of ['std','frag','shaped','light']){G.career.choose('strike','load',l);G.start('free','strike');const x=G.fit.x,U=G.units,z=G.world.height(0,0);const m=[3,5,6.8,9].map(d=>U.man(d,0));for(const q of m)q.y=z;const v=U.vehicle('tank',60,300,0);U.blast([0,z+.8,0],[0,-1,0],null,.7,x);const h=v.hp;U.blast([60,v.y+1,304],[0,0,-1],{u:v,h:9},.7,x);o[l]=[m.filter(q=>!q.alive).length,Math.round(h-v.hp)]}G.toMenu();return o})()""");ok('last: splint tar flest soldater, hulladning biter best på panser',r['frag'][0]>r['std'][0]>=r['shaped'][0] and r['shaped'][1]>r['std'][1]>r['light'][1],json.dumps(r))
+    b.close()
+with sync_playwright() as p:
+    for a in sys.argv[1:]:globals()[a](p)
 print('\nAlt i orden' if not BAD[0] else f'\n{BAD[0]} FEIL')
+sys.exit(1 if BAD[0] else 0)

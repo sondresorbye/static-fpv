@@ -1,6 +1,7 @@
 // A small page for Node: elements, text, classes, styles, events, selectors and innerHTML. Nothing has a size and nothing is drawn.
 // It is only as large as the game needs. A test about how a page looks belongs in Chrome.
 const VOID = new Set('area base br col embed hr img input link meta source track wbr'.split(' ')),
+  BLOCK = new Set('ADDRESS ARTICLE DETAILS DIV DL DD DT FOOTER FORM H1 H2 H3 H4 H5 HEADER LI MAIN NAV OL P PRE SECTION SUMMARY TABLE TR UL'.split(' ')),
   RAW = new Set(['SCRIPT', 'STYLE']),
   ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', deg: '\u00b0', middot: '\u00b7' },
   decode = (s) => (s.includes('&') ? s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, k) => (k[0] === '#' ? String.fromCodePoint(/^#x/i.test(k) ? parseInt(k.slice(2), 16) : +k.slice(1)) : (ENT[k] ?? m))) : s),
@@ -39,7 +40,7 @@ export class Target {
     if (up.length && globalThis.window !== this) up.push(globalThis.window);
     else if (this === globalThis.document) up.push(globalThis.window);
     for (const n of up.slice().reverse()) n._fire ? n._fire(e, 'down') : Target.prototype._fire.call(n, e, 'down');
-    this._fire(e, 'at');
+    Target.prototype._fire.call(this, e, 'at');
     if (e.bubbles) for (const n of up) if (!e._stop) Target.prototype._fire.call(n, e, 'up');
     return !e.defaultPrevented;
   }
@@ -326,7 +327,15 @@ export class Element extends Node {
     this.replaceWith(...parse(String(s)));
   }
   get innerText() {
-    return this.textContent;
+    // a new line before and after what is a block, a tab between cells. There is no style sheet here: things side by side with no text of
+    // their own between them are taken for a row (display: flex), as nearly all are in this game, and then each stands on its own line
+    const go = (e) => {
+      const row = e.childNodes.length > 1 && !e.childNodes.some((n) => n instanceof Text && n.data.trim());
+      return e.childNodes.map((n) => (n instanceof Text ? n.data.replace(/\s+/g, ' ') : !(n instanceof Element) || n.hidden || n.style.display === 'none' ? '' : n.tagName === 'BR' ? '\n' : /^T[DH]$/.test(n.tagName) ? go(n) + '\t' : row || BLOCK.has(n.tagName) ? '\n' + go(n) + '\n' : go(n))).join('');
+    };
+    return go(this)
+      .replace(/ *\n[ \n]*/g, '\n')
+      .trim();
   }
   set innerText(s) {
     this.textContent = s;

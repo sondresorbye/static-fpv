@@ -249,16 +249,13 @@
     }
     vel([f[0] * s.v - f[1] * side, over(s.h + up) + lift, f[1] * s.v + f[0] * side], a, S.bk > S.t ? 1 : side ? 0.6 : 0);
   };
-  // the scenes: mission, part of it, and seconds until there is somebody to fly at
+  // the scenes: mission, part of it, and seconds until there is somebody to fly at. Daybreak is not here: its parts are no longer
+  // about flying straight at somebody who shoots, hard.py measures them
   window.SCENES = {
     'Last Light, field': ['tur', 'jordet', 9],
     'Last Light, yard': ['tur', 'tunet', 1],
     'Last Light, road': ['tur', 'veien', 7],
     'Last Light, Colver': ['tur', 'kvern', 2.5],
-    'Daybreak, smoke': ['daggry', 'royken', 12],
-    'Daybreak, crater': ['daggry', 'krateret', 6],
-    'Daybreak, the line': ['daggry', 'lettingen', 18],
-    'Daybreak, last tank': ['daggry', 'siste', 4],
     'The Front Line': ['front', null, 34],
     'Free Flight': ['free', null, 0.2],
   };

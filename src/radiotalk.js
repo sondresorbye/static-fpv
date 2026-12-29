@@ -43,12 +43,14 @@ export class Radio {
   }
   // A warning or a report about the drone, k: a line or a pool. It is on the screen at once. It is heard too, if nobody is
   // in the middle of something that matters.
+  // In a mission with a story it is short, and it is dropped while somebody in the story is talking or about to.
   tell(k) {
-    if ((this.G.story && this.G.story.mute) || this.G.ops.stake.mute) return;
+    const S = this.G.story;
+    if ((S && (S.mute || S.talk > 0 || S.q.length)) || this.G.ops.stake.mute) return;
     const id = this.pick(k);
-    if (!(this.rank && this.voice.busy) && this.say(id, { wait: 0.05, rank: 1, stay: 7 })) return;
+    if (!(this.rank && this.voice.busy) && this.say(id, { wait: 0.05, rank: 1, stay: S ? 2.5 : 7 })) return;
     const p = SPEAKERS[LINES[id].by];
-    this.G.msgs.push({ who: this.G.m && this.G.m.story ? p.name : p.role, s: LINES[id].text, t: 7, rank: 1 });
+    this.G.msgs.push({ who: this.G.m && this.G.m.story ? p.name : p.role, s: LINES[id].text, t: S ? 2.5 : 7, rank: 1 });
     this.G.trim();
     this.G.showMsgs();
   }

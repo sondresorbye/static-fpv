@@ -1187,6 +1187,7 @@ export const FRONT = {
     G.obj = G.front.goals();
     G.ready = 0;
   },
+  fleet: ['strike', 'seven', 'bomber'], // built before take-off
   // called by the game before each new drone: which one, and how many are left before it takes off
   sortie(G) {
     const S = D(G).stock,

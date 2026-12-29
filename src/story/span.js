@@ -3,8 +3,9 @@
 // Everything that rests on the piers follows this.off, one number for each pier: how far it has sunk. So do the solids and floor().
 import * as T from 'three';
 import { VIADUCT } from '../ruins.js';
-import { clamp, lerp, Geo, matte } from '../util.js';
+import { clamp, lerp, Geo, matte, crowd } from '../util.js';
 import { R, rr, pick } from './stage.js';
+const LOC = { local: true, color: 0xa9a69f };
 export const X = VIADUCT.x,
   Z0 = VIADUCT.z0,
   Z1 = VIADUCT.z1,
@@ -46,7 +47,7 @@ export class Bridge {
     this.down = false;
     this.hideOld();
     this.mat = matte({ color: 0xa9a69f });
-    this.loc = matte({ local: true, color: 0xa9a69f });
+    this.loc = matte(LOC);
     this.gy = [];
     for (let i = 0; i <= N; i++) this.gy[i] = Math.min(W.height(X - 3, Z(i)), W.height(X + 3, Z(i))) - 1;
     const g = new Geo();
@@ -263,7 +264,7 @@ export class Bridge {
     for (let i = 0; i < N; i++) if (i !== 4 && i !== 5) for (const s of [-1, 1]) for (let k = 0; k < n; k++) this.wall.push({ i, s, u: (k + 0.5) / n, z: Z(i) + l * (k + 0.5), on: true });
     const g = new Geo().at(0, 0, 0);
     g.box(0, 0.42, 0, 0.32, 0.86, l - 0.04, STONE[1]).box(0, 0.9, 0, 0.44, 0.14, l - 0.02, STONE[2]);
-    this.wm = new T.InstancedMesh(g.build(), this.loc, this.wall.length);
+    this.wm = crowd(g, this.wall.length, LOC);
     this.wm.castShadow = this.wm.receiveShadow = true;
     this.wm.frustumCulled = false;
     this.st.g.add(this.wm);
@@ -592,7 +593,7 @@ class Bits {
     this.n = 0;
     this.l = [];
     const g = new Geo().at(0, 0, 0).box(0, 0, 0, 1, 1, 1, '#ffffff', 0.93, 0.96);
-    this.m = new T.InstancedMesh(g.build(), B.loc, this.max);
+    this.m = crowd(g, this.max, LOC);
     this.m.castShadow = this.m.receiveShadow = true;
     this.m.frustumCulled = false;
     this.m.count = 0;

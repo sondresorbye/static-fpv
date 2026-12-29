@@ -1,6 +1,9 @@
 # The whole game: every mission is started from its briefing, played by a scripted pilot, ended, reported, counted once in the
 # service record and left for the menu. Fails on page errors.
+# The missions are flown in Node (simlib.py). Then Chrome looks at every briefing and every report that came out of it: do they fit on the page?
 # python3 all.py [missions, comma] [drones: kamikaze,bomber] [tempo: high,real]   RUNS=1 DANGER=1 WEAVE=1 SUPPORT=1
+import simlib
+if __name__=='__main__': simlib.nodraw()
 from lib import *
 import json,os,sys
 ns={};exec(open('play.py').read().split('with sync_playwright')[0],ns)
@@ -29,8 +32,9 @@ window.brain=()=>{const m=G.mid;S_.far=false;
  if(m==='free')return bot([150,G.world.height(150,500)+14,500],{hold:40,agl:14});
  PILOT[m]()};
 aims.near=()=>{const p=G.q.p,m=G.units.enemies().filter(m=>m.floor===undefined).sort((a,b)=>Math.hypot(a.x-p[0],a.z-p[2])-Math.hypot(b.x-p[0],b.z-p[2]))[0];return m&&{id:1,x:m.x,z:m.z,r:2.6,wait:.6}};
+window.whole_=(q)=>{const e=document.querySelector(q);return [e.className,e.style.cssText,e.innerHTML]};
 window.whole=(m,kind,tempo,max)=>{const err=[],c0=G.career.r.missions,x0=G.career.r.xp;G.set.tempo=tempo;window.TT=null;window.job=null;window.S={};window.HD=null;window.vi=0;
- G.input.keys={};localStorage.setItem('frontlinje.alt',JSON.stringify(kind));ui.brief(m);if(ui.cur!=='brief')err.push('ingen oppdragsside');if(document.querySelector('#brief').scrollHeight>document.querySelector('#brief').clientHeight+1)err.push('oppdragssiden er for høy '+document.querySelector('#brief').scrollHeight);
+ G.input.keys={};localStorage.setItem('frontlinje.alt',JSON.stringify(kind));ui.brief(m);if(ui.cur!=='brief')err.push('ingen oppdragsside');const page_=whole_('#brief');if(document.querySelector('#brief').scrollHeight>document.querySelector('#brief').clientHeight+1)err.push('oppdragssiden er for høy '+document.querySelector('#brief').scrollHeight);
  document.querySelector('#b-start').click();if(G.state!=='fly')err.push('startet ikke');
  if(kind==='bomber'&&m!=='front'&&G.frame!=='bomber')err.push('feil drone '+G.frame);
  const W={},stop=m==='free'||m==='course'?60*75:60*max;let i=0,bad=0,spam=0,last=null,left=0;const said=[];
@@ -41,8 +45,8 @@ window.whole=(m,kind,tempo,max)=>{const err=[],c0=G.career.r.missions,x0=G.caree
   for(const s of G.msgs)if(!s.cnt){s.cnt=1;said.push(G.t)}}
  for(let k=0;k+7<said.length;k++)if(said[k+7]-said[k]<4)spam++;
  if(left)err.push('missil eller jeger fulgte med '+left+' ganger');
- return {err,win:!!(G.result&&G.result.win),why:G.result?G.result.why:'',t:Math.round(G.t),sent:G.sent,men:G.men,hits:G.hits,tap:W,end:G.state,spam,said:said.length,st:G.threats.stat,dodge:G.ops.st.dodge[0],c0,x0,m:G.front?G.front.F.gained():null,q:G.front?[G.front.tally.ok,G.front.tally.no]:null}};
-window.after=(r)=>{const err=[];if(r.end==='end'){if(ui.cur!=='debrief')err.push('ingen rapport: '+ui.cur);const D=document.querySelector('#debrief');if(!/Score/.test(D.textContent))err.push('rapport uten poeng');if(D.scrollHeight>D.clientHeight+1)err.push('rapporten er for høy '+D.scrollHeight);if(document.querySelector('#d-car').hidden)err.push('tjenesten mangler i rapporten');document.querySelector('#d-menu').click()}else G.toMenu();
+ return {err,brief:page_,win:!!(G.result&&G.result.win),why:G.result?G.result.why:'',t:Math.round(G.t),sent:G.sent,men:G.men,hits:G.hits,tap:W,end:G.state,spam,said:said.length,st:G.threats.stat,dodge:G.ops.st.dodge[0],c0,x0,m:G.front?G.front.F.gained():null,q:G.front?[G.front.tally.ok,G.front.tally.no]:null}};
+window.after=(r)=>{const err=[];window.report_=null;if(r.end==='end'){window.report_=whole_('#debrief');if(ui.cur!=='debrief')err.push('ingen rapport: '+ui.cur);const D=document.querySelector('#debrief');if(!/Score/.test(D.textContent))err.push('rapport uten poeng');if(D.scrollHeight>D.clientHeight+1)err.push('rapporten er for høy '+D.scrollHeight);if(document.querySelector('#d-car').hidden)err.push('tjenesten mangler i rapporten');document.querySelector('#d-menu').click()}else G.toMenu();
  if(G.state!=='menu'||ui.cur!=='menu')err.push('ikke i menyen');if(G.career.r.missions!==r.c0+1)err.push('telt '+(G.career.r.missions-r.c0)+' ganger');if(!(G.career.r.xp>r.x0))err.push('ingen erfaring');
  if(G.units.men.length||G.threats.live.length||G.threats.air.m||G.threats.air.h)err.push('noe er igjen etter oppdraget');return err};0
 """
@@ -56,21 +60,28 @@ if __name__=='__main__':
     A=sys.argv[1:]+['']*3;RUNS=int(os.environ.get('RUNS','1'));bad=0
     M=[m for m in A[0].split(',') if m] or ['front','storm','course','free']
     KIND=[k for k in A[1].split(',') if k] or ['kamikaze','bomber'];TEMPO=[t for t in A[2].split(',') if t] or ['high','real']
+    rows=[(m,k,t) for m in M for k in KIND if not (k=='bomber' and m not in BOTH+BOMBER or k=='kamikaze' and m in BOMBER) for t in TEMPO];PAGE=[]
+    def fly(g,j):
+        (m,k,t),i=j
+        g.evaluate("G.career.wipe();0");r=g.evaluate(f"whole('{m}',{json.dumps('bomber' if k=='bomber' else '')},'{t}',{780 if m=='front' else 600})");g.wait_for_timeout(30)
+        r['err']+=g.evaluate("r=>after(r)",r);r['err']+=g.evaluate("ER.splice(0)");r['report']=g.evaluate('report_');return r
     with sync_playwright() as p:
-        b,g=ready(p,danger=float(os.environ.get('DANGER','1')))
-        for m in M:
-            for k in KIND:
-                if k=='bomber' and m not in BOTH+BOMBER or k=='kamikaze' and m in BOMBER:continue
-                for t in TEMPO:
-                    R=[]
-                    for i in range(RUNS):
-                        g.evaluate("G.career.wipe();0");r=g.evaluate(f"whole('{m}',{json.dumps('bomber' if k=='bomber' else '')},'{t}',{780 if m=='front' else 600})");g.wait_for_timeout(30)
-                        r['err']+=g.evaluate("r=>after(r)",r);er=g.evaluate("ER.splice(0)");r['err']+=er;R.append(r)
-                    e=[x for r in R for x in r['err']];bad+=len(e);n=len(R);av=lambda f:sum(f(r) for r in R)/n
-                    L={}
-                    for r in R:
-                        for w,c in r['tap'].items():L[w]=L.get(w,0)+c
-                    S={x:sum(r['st'].get(x,0) for r in R) for x in ('hits','mhit','ram')}
-                    print(f"{'FEIL' if e else 'OK  '} {m:7s} {k:8s} {'høyt' if t=='high' else 'realistisk':10s} vunnet {sum(r['win'] for r in R)}/{n}  tid {av(lambda r:r['t']):.0f}  droner {av(lambda r:r['sent']):.1f}  menn {av(lambda r:r['men']):.1f}  tap {json.dumps(L)} {json.dumps(S)}"+(f"  meter {[r['m'] for r in R]} hjelp {[r['q'] for r in R]}" if m=='front' else '')+(f"  mas {sum(r['spam'] for r in R)}" if any(r['spam'] for r in R) else '')+f"  {'; '.join(sorted(set(r['why'] for r in R if r['why'])))} {sorted(set(e)) if e else ''}",flush=True)
-        b.close()
-    print('\nfeil:',bad)
+        for (m,k,t),R in simlib.rounds(lambda p:ready(p,danger=float(os.environ.get('DANGER','1'))),fly,rows,RUNS,p):
+            for r in R: PAGE+=[(q,m,k,t,r[w]) for q,w in (('brief','brief'),('debrief','report')) if r[w]]
+            e=[x for r in R for x in r['err']];bad+=len(e);n=len(R);av=lambda f:sum(f(r) for r in R)/n
+            L={}
+            for r in R:
+                for w,c in r['tap'].items():L[w]=L.get(w,0)+c
+            S={x:sum(r['st'].get(x,0) for r in R) for x in ('hits','mhit','ram')}
+            print(f"{'FEIL' if e else 'OK  '} {m:7s} {k:8s} {'høyt' if t=='high' else 'realistisk':10s} vunnet {sum(r['win'] for r in R)}/{n}  tid {av(lambda r:r['t']):.0f}  droner {av(lambda r:r['sent']):.1f}  menn {av(lambda r:r['men']):.1f}  tap {json.dumps(L)} {json.dumps(S)}"+(f"  meter {[r['m'] for r in R]} hjelp {[r['q'] for r in R]}" if m=='front' else '')+(f"  mas {sum(r['spam'] for r in R)}" if any(r['spam'] for r in R) else '')+f"  {'; '.join(sorted(set(r['why'] for r in R if r['why'])))} {sorted(set(e)) if e else ''}",flush=True)
+    if simlib.on():
+        # nothing has a size in Node: the pages the missions made are measured in Chrome
+        os.environ['SIM']='0';from playwright.sync_api import sync_playwright as chrome
+        with chrome() as p:
+            b,g=ready(p);seen=set()
+            for q,m,k,t,html in PAGE:
+                if str(html) in seen: continue
+                seen.add(str(html));h=g.evaluate("([q,m,h])=>{if(q==='brief')ui.brief(m);else ui.show('debrief');const e=document.querySelector('#'+q);[e.className,e.style.cssText,e.innerHTML]=h;return [e.scrollHeight,e.clientHeight]}",[q,m,html])
+                if not 0<h[0]<=h[1]+1: bad+=1;print('FEIL',m,k,t,q,'is too high',h,flush=True)
+            print('OK   ' if seen else 'FEIL ',len(seen),'different briefings and reports measured in Chrome');bad+=not seen;b.close()
+    print('\nfeil:',bad);sys.exit(1 if bad else 0)

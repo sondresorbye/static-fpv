@@ -46,6 +46,18 @@ export const SAVES = {
     store: k({ camp: { v: 1, done: { tur: { n: 2, t: 180 }, gammel: { n: 1, t: 9 } }, lost: { lo: 'daggry' }, facts: {}, at: { id: 'daggry', beat: 'finnesikke', m: {} } } }),
     check: () => is({ next: G.camp.next.id === 'daggry', at: G.camp.at === null }),
   },
+  // Daybreak was rebuilt in 0.7.0. A part that is gone leads to the one it became, and what was not remembered then is filled in
+  'inside the old Daybreak': {
+    store: k({ camp: { v: 1, done: { tur: { n: 2, t: 180 } }, lost: {}, facts: {}, at: { id: 'daggry', beat: 'stille', m: {} } } }),
+    check: () => {
+      const at = G.camp.at;
+      G.camp.from = at;
+      G.start('daggry');
+      const r = is({ at: at.beat === 'lettingen', flies: G.state === 'fly' && G.story.beat.id === 'lettingen', line: G.story.m.line === 1 && !!G.story.cp.m.lost });
+      G.toMenu();
+      return r;
+    },
+  },
   // The Forest, The Ruins and The Convoy were deleted. What he earned there stays: the level, the parts and the paint
   'the three missions that were deleted': {
     store: k({

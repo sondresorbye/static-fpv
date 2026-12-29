@@ -94,6 +94,7 @@ void main(){ vec2 p=w.xz; vec3 V=normalize(cameraPosition-w); float D=length(cam
   }
   makeBolt() {
     const m = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }));
+    m.geometry.setAttribute('position', new T.Float32BufferAttribute(new Array(9).fill(0), 3)); // a point, so that its shader is ready (warm.js)
     m.frustumCulled = false;
     m.visible = false;
     this.S.stage.g.add(m);
