@@ -500,9 +500,9 @@ export class Fibre {
       r = clamp(this.run / 16, 0, 1.2),
       w = clamp((this.strain - FIBRE.tight) / (1.05 - FIBRE.tight), 0, 1),
       o = clamp(this.over / FIBRE.grace, 0, 1);
-    n.g.gain.setTargetAtTime(r ? 0.05 + 0.2 * r : 0, t, 0.08);
+    n.g.gain.setTargetAtTime(r ? 0.12 + 0.5 * r : 0, t, 0.08);
     n.f.frequency.setTargetAtTime(900 + 2600 * r, t, 0.08);
-    n.og.gain.setTargetAtTime(0.045 * Math.min(1, r * 2), t, 0.08);
+    n.og.gain.setTargetAtTime(0.19 * Math.min(1, r * 3), t, 0.08);
     n.o.frequency.setTargetAtTime(210 + 720 * r, t, 0.08);
     n.of.frequency.setTargetAtTime(420 + 1440 * r, t, 0.08);
     n.wg.gain.setTargetAtTime(w * w * 0.035 + o * 0.075, t, 0.06);
