@@ -46,19 +46,22 @@ const D = new URL('..', import.meta.url).pathname,
 (0, eval)(
   `{const skill='${skill}',seed=${seed};` +
     T.slice(T.indexOf('export const SKILL'), T.indexOf('// ---- the four parts')).replace('export ', '').replace("skill === 'angle'", '/angle/.test(skill)').replace('SKILL[skill]', "SKILL[skill.replace('angle-','')]") +
-    'let B=null;' + fs.readFileSync(D + 'wire/hands.js', 'utf8') + fs.readFileSync(D + 'wire/whole.js', 'utf8') + ';globalThis.pilotAll=pilotAll;globalThis.pilotSeq=()=>mode+seq}',
+    'let B=null;' + fs.readFileSync(D + 'wire/hands.js', 'utf8') + fs.readFileSync(D + 'wire/whole.js', 'utf8') + ';globalThis.pilotAll=pilotAll;globalThis.forget=()=>{for(const k in been)delete been[k]};globalThis.pilotSeq=()=>mode+seq}',
 );
 G.set.danger = +(opt.danger ?? 1);
 const rows = [];
 for (let k = 0; k < N; k++) {
   if (opt.from) G.camp.from = { id: 'wire', beat: opt.from, m: {} };
   G.set.mode = /angle/.test(skill) ? 'angle' : 'acro';
+  forget(); // a new man each time
   G.start('wire');
   const S = G.story,
     r = { won: 0, parts: {} };
   let b = '',
     t0 = 0,
-    held = null;
+    held = null,
+    lostAt = -9,
+    was = false;
   for (let i = 0; i < 60 * 1500; i++) {
     G.input.poll();
     pilotAll();
@@ -77,6 +80,10 @@ for (let k = 0; k < N; k++) {
       r.parts[b].lost.push(w);
       if (say) console.log(`   ${b} ${(S.t - t0).toFixed(0)}s lost ${w} at ${G.q.p.map((v) => v.toFixed(1)).join(' ')} top ${G.fibre.top.toFixed(2)} ${pilotSeq()} left ${G.left}`);
     }
+    // the drone that did it is not a lost one
+    if (G.lost && G.lost !== held) lostAt = S.t;
+    if (S.done && !was && S.t - lostAt < 0.5 && !r.parts[b].hit) r.parts[b].lost.pop(), (r.parts[b].hit = 1);
+    was = S.done;
     held = G.lost;
     if (S.failed || G.state !== 'fly') break;
   }

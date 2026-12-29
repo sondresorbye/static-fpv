@@ -3,11 +3,11 @@
 import { BARN, FENCE, HOUSE, WAY, BIG, rack } from './wiresite.js';
 // by level of danger: calm, normal, hard
 export const NUM = {
-  blind: { reach: 370, drones: [6, 5, 4] }, // metres to the edge of the first jammer's bubble in the open
+  blind: { reach: 260, drones: [6, 3, 3] }, // metres to the edge of the first jammer's bubble in the open
   wire: { drones: [5, 3, 3] },
   inside: { drones: [5, 3, 3] },
-  shrike: { drones: [6, 4, 3], downs: [1, 2, 2] }, // how many of his drones have to go
-  big: { drones: [4, 3, 2] },
+  shrike: { drones: [6, 3, 3], downs: [1, 2, 2] }, // how many of his drones have to go
+  big: { drones: [4, 2, 2] },
   // the door of the house, seconds: open when you are sent, then shut, and open again
   door: { first: [40, 30, 24], shut: 6, open: 14 },
   // soldiers. reach: metres at which they see a drone in front of them. near: behind their back. cone: how wide in front is, a cosine. point: seconds they
@@ -53,8 +53,8 @@ export const CLIPS = {
     title: 'Through the wood',
     look: 'day',
     keys: [
-      [0, up(S, -236, -880, 34), up(S, -266, -893, 1), 0.52],
-      [5.2, up(S, -240, -890, 31), up(S, -264, -904, 1), 0.46],
+      [0, up(S, -259.3, -871.4, 25), up(S, -265, -896, 1.5), 0.5],
+      [5.2, up(S, -255.8, -872, 25), up(S, -262, -905, 1.5), 0.44],
     ],
     open: { x: WAY[0].x, y: S.G.world.height(WAY[0].x, WAY[0].z) + WAY[0].y, z: WAY[0].z, w: WAY[0].w, h: WAY[0].h, t: 0.7 },
     spots: [{ at: up(S, GEN.x, GEN.z, 1), r: 2.4, t: 1.6, col: 'goal', text: 'The generator', to: [46, -34] }],
@@ -64,19 +64,20 @@ export const CLIPS = {
     title: 'The house',
     look: 'day',
     keys: [
-      [0, up(S, -276, -922, 12), up(S, -265, -944, 3), 0.5],
-      [5, up(S, -273, -926, 9), up(S, -266, -944, 3), 0.46],
+      [0, up(S, -255.6, -907.5, 19), up(S, -265, -941, 2.6), 0.42],
+      [5, up(S, -259, -906.5, 19), up(S, -265.4, -941, 2.6), 0.36],
     ],
     open: { x: WAY[2].x, y: S.G.world.height(WAY[2].x, WAY[2].z) + WAY[2].y, z: WAY[2].z, w: WAY[2].w, h: WAY[2].h, t: 0.6 },
-    spots: [{ at: [rack().x, rack().y, rack().z], r: 1.8, t: 1.5, col: 'goal', text: 'The jammer, upstairs', to: [44, -40] }],
+    // the window of the room it stands in: it cannot be seen itself
+    spots: [{ at: [HOUSE.x + 4, S.G.world.height(WAY[2].x, WAY[2].z) + HOUSE.fh + 1.9, HOUSE.z + HOUSE.d / 2 + 0.5], r: 1.2, t: 1.5, col: 'goal', text: 'The jammer, upstairs', to: [44, -40] }],
   }),
   shrike: (S) => ({
     len: 4,
     title: 'Behind the house',
     look: 'day',
     keys: [
-      [0, up(S, -248, -944, 17), up(S, -262, -966, 1), 0.5],
-      [4, up(S, -250, -948, 15), up(S, -262, -968, 1), 0.46],
+      [0, up(S, -239.8, -935.4, 10), up(S, -262, -961, 1.4), 0.4],
+      [4, up(S, -240.8, -935, 10.6), up(S, -261, -960, 1.6), 0.33],
     ],
     spots: [own(S, GLADE)],
   }),
@@ -86,7 +87,7 @@ export const CLIPS = {
     look: 'day',
     keys: [
       [0, up(S, -238, -996, 36), up(S, -262, -1012, 2), 0.5],
-      [4.6, up(S, -240, -1008, 32), up(S, -262, -1024, 3), 0.42],
+      [4.6, up(S, -240, -1008, 32), up(S, -262, -1030, 3.4), 0.42],
     ],
     spots: [{ at: up(S, BIG.x, BIG.z, 3), r: 4.5, t: 0.9, col: 'goal', ink: 'foe', text: 'The big one', to: [46, -40] }],
   }),

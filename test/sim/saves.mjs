@@ -69,7 +69,7 @@ export const SAVES = {
       const f = is({ flying: G.state === 'fly' && G.mid === 'tower' && G.story.beat.id === 'floors' });
       G.toMenu();
       Object.assign(G.camp.mem.d, { at: null, done: { ...G.camp.mem.d.done, tower: { n: 1, t: 200 } } });
-      return r !== true ? r : f !== true ? f : is({ then: G.camp.next.id === 'bro' });
+      return r !== true ? r : f !== true ? f : is({ then: G.camp.next.id === 'wire', bridge: !!G.camp.mem.d.kept.bro });
     },
   },
   'in the middle of Blind Them, before High Rise': {
@@ -84,9 +84,33 @@ export const SAVES = {
       return r !== true ? r : f;
     },
   },
+  // The Long Wire came between Blind Them and The Bridge. It is the next one, and whoever had The Bridge open keeps it. Somebody new does not get it for nothing
+  'Blind Them done, before The Long Wire': {
+    store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: {}, at: { id: 'bro', beat: 'banks', m: {} }, open: false, kept: {} } }),
+    check: () => {
+      const at = G.camp.next.id;
+      ui.turn('missions');
+      const b = (id) => document.querySelector(`#missions [data-id=${id}]`),
+        r = is({ at: at === 'bro', open: ['wire', 'bro'].every((id) => !b(id).disabled), locked: b('train').disabled });
+      G.camp.mem.d.at = null;
+      if (r !== true) return r;
+      const n = G.camp.next.id;
+      G.start('wire');
+      const f = G.state === 'fly' && G.story.beat.id === 'blind';
+      G.toMenu();
+      return is({ next: n === 'wire', flying: f });
+    },
+  },
+  'Blind Them done after The Long Wire came': {
+    store: k({ camp: { v: 1, news: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: {}, at: null, open: false, kept: {} } }),
+    check: () => {
+      ui.turn('missions');
+      return is({ next: G.camp.next.id === 'wire', locked: document.querySelector('#missions [data-id=bro]').disabled });
+    },
+  },
   // The Train and The Last Bus came in 0.8.0, between The Bridge and The Front Line
   'The Bridge done, before The Train': {
-    store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: { over: 9, bridge: 1 }, at: null, open: false } }),
+    store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'wire', 'bro'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: { over: 9, bridge: 1 }, at: null, open: false } }),
     check: () => {
       const go = document.querySelector('#c-go').textContent,
         next = G.camp.next.id;

@@ -129,11 +129,12 @@ export const WIRE = {
     // the first truck, in the field. When it has been hit it stands there burnt out
     const a = (S.first = U.vehicle('jammer', FIRST.x, FIRST.z, FIRST.yaw, { reach: NUM.blind.reach }));
     a.known = true;
-    if (after(id, 'blind')) a.alive = false, (a.gone = true);
+    if (after(id, 'blind')) burnt(S, a);
     // the big one, in the trees behind the house. It is silent until the first is gone
     const b = (S.big = U.vehicle('jammer', BIG.x, BIG.z, 0.15, { reach: 1 }));
     S.mast = mast(st, [BIG.x - 3.4, W.height(BIG.x - 3.4, BIG.z - 1), BIG.z - 1, 0.2]);
     b.name = 'big';
+    if (id === 'silence') burnt(S, b);
     // the generator, the gate it holds, and the door of the house
     S.gen = generator(st, [GEN.x, W.height(GEN.x, GEN.z), GEN.z, GEN.yaw]);
     const gy = W.height(FENCE.x, FENCE.z);
@@ -190,7 +191,8 @@ export const WIRE = {
         S.snd.music('tense');
         if (!S.tries) S.place('The Long Wire', "Day thirteen, two o'clock. South of the wood.");
         S.goal('Hit the jammer at the edge of the wood');
-        S.mark(bearing(S, F, 'Jammer'));
+        // the mark is a part of the picture: when that goes, only the line he has is left
+        S.mark(() => F.alive && G.link.v > 0.42 && { u: F, label: 'Jammer', up: 3.4, kind: 'goal' });
         if (!S.tries) S.say('lw.fall'), S.say('lw.where', { old: 12 });
         let n = 0;
         S.onLost = () => F.alive && S.say(['lw.miss.1', 'lw.miss.2'][n++ % 2], { old: 4 });
@@ -285,6 +287,8 @@ export const WIRE = {
         };
         S.go(teach(S));
         yield () => !S.rackOn.live;
+        // the picture of it is taken in the room. From outside there is only a wall
+        if (G.lost && G.lost.at) G.lost.at.set(p.x - 3.6, p.y + 1, p.z - 2.5);
         S.note('jammer upstairs');
         S.done = true;
         S.each = null;
@@ -385,6 +389,13 @@ function crew(S, id) {
   if (id === 'inside') S.men.push(guard(S, [-276, -929], [-256, -930], { wait: 3 }));
   if (id === 'big') S.men.push(guard(S, [BIG.x - 9, BIG.z + 9], [BIG.x + 11, BIG.z + 8]), guard(S, [BIG.x + 6, BIG.z - 5], [BIG.x + 5, BIG.z + 5], { wait: 4 }));
 }
+// somebody hit it before this part began
+function burnt(S, v) {
+  v.alive = false;
+  v.still = 0;
+  v.known = false;
+  v.o.traverse((o) => o.isMesh && (o.material = S.stage.burnt));
+}
 function wreck(S) {
   S.gen.material = S.stage.burnt;
   S.gate.set(0);
@@ -397,7 +408,8 @@ function genDown(S) {
 }
 function rackDown(S) {
   const p = rack();
-  S.stage.g.remove(S.rack);
+  S.rack.material = S.stage.burnt;
+  S.rack.rotation.x = -0.22; // it leans on the wall
   S.stage.drop(...S.rack.cols);
   S.G.fx.blast(p.x, p.y, p.z, 0.6, { metal: 1 });
 }
@@ -421,7 +433,7 @@ function* silence(S) {
   reign(S, false);
   S.hush = true;
   yield 1.4;
-  S.shot({ len: 7, min: 3, fov: 0.62, from: (t) => [-244 + t * 0.2, y(-244, -1004) + 5 + t * 0.12, -1004], to: () => [BIG.x, y(BIG.x, BIG.z) + 3, BIG.z] });
+  S.shot({ len: 7, min: 3, fov: 0.62, from: (t) => [-262.4, y(-262, -1014) + 2.1 + t * 0.1, -1013 + t * 0.25], to: () => [BIG.x - 1.4, y(BIG.x, BIG.z) + 3.2, BIG.z] });
   S.say('lw.listen', { gap: 1.8 });
   S.say('lw.any', { gap: 0.5 });
   S.say('lw.back', { gap: 0.4 });
