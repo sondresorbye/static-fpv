@@ -1,3 +1,6 @@
-# High Rise, first pictures
+# High Rise, pictures
 
-high-rise.mp4: 21 s with the sound of the game. The drop (out of the window on the twenty-fourth floor, down on the first tank) and the loop (up through one roof, over, down through the next, in through the door). Flown by the test pilot with sticks only, on the real physics.
+high-rise-2.mp4: 25 s with the sound of the game, the last round. The dive (nose down along the wall, about 100 km/h, onto the tank), the loop (up through one roof, over with the chimney upside down in the picture, down through the next, and the door), and the way out of the tower while it gives way. Flown by the test pilot with sticks only, on the real physics. No voices: the lines are not recorded yet.
+v2-drop.jpg, v2-loop.jpg, v2-fall.jpg: stills from the same film. v2-quarter.jpg: the quarter from the observer drone.
+
+high-rise.mp4 and 1 to 5: the first version.
