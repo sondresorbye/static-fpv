@@ -113,7 +113,7 @@ const drive = (S, o, keep = true) => {
   };
 };
 // the light of the engine from inside the open door
-const heat = (S) => S.sky.glow.add(...S.train.world(S.train.engine, HATCH.x - 0.55, HATCH.y - 0.1, HATCH.z), 0.85, [1.5, 0.5, 0.12], 0.4);
+const heat = (S) => S.sky.glow.add(...S.train.world(S.train.engine, HATCH.x - 0.7, HATCH.y - 0.35, HATCH.z + S.train.v / 60), 0.75, [0.13, 0.04, 0.008], 0.4);
 const beside = (S, c, x, y, z) => S.train.world(S.train[c], x, y, z);
 export const CLIPS = {
   cut: (S) => {
@@ -425,7 +425,8 @@ export const ENDING = [
       const mid = () => T.at(T.engine),
         bend = () => mid() > BEND[0] - 4 && mid() < BEND[1] + 2;
       let won = false,
-        armed = 0;
+        armed = 0,
+        ajar = T.door();
       const door = S.stage.prop({ x: 0, y: -99, z: 0, r: 1.4, name: 'Engine room', hit: () => {
         if (bend()) return void (won = true);
         if (!S.m.slow) {
@@ -441,6 +442,11 @@ export const ENDING = [
         Object.assign(door, xyz(p));
         if (!door.live && !won && S.t > armed) door.live = true;
         if (S.fire) Object.assign(S.fire, { x: p[0], y: p[1], z: p[2] });
+        // it is heard as well as seen: a squeak when it starts to swing, a bang when it shuts
+        const u = T.door();
+        if (u < 0.02 && ajar >= 0.02) S.snd.clank(...p, 0.8);
+        else if ((u > 0.02 && ajar <= 0.02) || (u < 0.9 && ajar >= 0.9)) S.snd.creak(...p, 0.45);
+        ajar = u;
         // hot air out of it, and the light of the fire inside
         heat(S);
         if (R() < dt * 14) S.G.fx.emit(p[0], p[1] + 0.5, p[2], Math.sin(T.engine.yaw) * T.v * 0.7, rr(1, 2.4), Math.cos(T.engine.yaw) * T.v * 0.7, 0.4, 1.7, rr(0.7, 1.4), [0.16, 0.14, 0.13], [0.2, 0.19, 0.18], 0.35, { drag: 1.5, wind: 0.8 });
@@ -466,9 +472,11 @@ export const ENDING = [
       if (!won) return S.lose('station'), yield 99;
       S.marks = [];
       S.onLost = null;
-      S.wait = S.cease = S.hush = true;
+      S.wait = S.cease = S.hush = S.mute = true; // not a word about the drone while the train comes off
       task(S, () => '');
       S.q.length = 0;
+      S.G.msgs.length = 0;
+      S.G.showMsgs();
       S.snd.music('hush');
       T.crash = new Wreck(T);
     },
@@ -477,7 +485,7 @@ export const ENDING = [
     id: 'end',
     name: 'the last curve',
     *run(S) {
-      S.wait = S.cease = S.hush = true;
+      S.wait = S.cease = S.hush = S.mute = true;
       const T = S.train;
       if (!T.crash) (T.s = 3735), T.place(), (T.crash = new Wreck(T)); // begun here, without what comes before
       const C = S.car;

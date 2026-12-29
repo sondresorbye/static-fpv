@@ -32,3 +32,22 @@ two barrels. Straight along it from behind is in front of one. The way in is alw
 
 **The next mission gets:** `facts.train` (stopped in the curve or on the straight), `facts.freed` (how many), so the enemy in The Front Line can
 run short of shells.
+
+## As it was built
+
+All five parts and the end can be played. How often a scripted pilot gets through a part from its checkpoint (Normal: 16 tries, High: 12 tries).
+A sees it for the first time, B knows it, S flies fast and straight.
+
+| Part | A | B | S | B on High |
+|---|---|---|---|---|
+| 1. Catch it | 13 % | 88 % | 0 % | 58 % |
+| 2. The guns | 0 % | 50 % | 0 % | 25 % |
+| 2. The last gun | 13 % | 44 % | 0 % | 25 % |
+| 3. The coupling | 0 % | 50 % | 0 % | 42 % |
+| 4. The searchlight | 31 % | 38 % | 6 % | 58 % |
+| 5. The engine | 0 % | 81 % | 0 % | 58 % |
+
+Wanted: A under 15, B 40 to 60, S 0. Not there yet: part 1 and part 5 are easy for B, and part 4 does not tell A from B well enough.
+
+**Different from the plan:** one coupling is cut, never two. Five or seven of our people get home, it depends on the guards. The rail car always
+follows into part 5 unless a drone was spent on it. A hit on the open door before the curve only slows the engine and costs a drone.
