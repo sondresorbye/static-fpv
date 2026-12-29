@@ -123,7 +123,7 @@ export class Bus {
     this.v.update = (dt) => this.step(dt);
     this.v.damage = (n) => {
       // it is not live for the first seconds: they send it off right over his roof. After that, twice is the end of him
-      if (n > 6) this.hurt(S.G.flown < 5 ? 0.03 : Math.min(0.45, n / 90), 'you');
+      if (n > 6) this.hurt(S.G.flown < 5 ? 0.03 : S.fpv && S.fpv.on ? 0.08 : Math.min(0.45, n / 90), 'you'); // against what flies the splinters are few
       return false;
     };
     this.tilt = [0, 0, 0, 0]; // pitch and its speed, roll and its speed

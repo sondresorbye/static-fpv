@@ -5,7 +5,10 @@ export const CX = -325,
   HALF = 128;
 // places where streets meet
 export const NODES = {
-  depot: [98, -100],
+  depot: [108, 100],
+  e0: [96, 56],
+  e1: [102, -26],
+  m1: [74, -14],
   j1: [62, -76],
   j2: [64, -40],
   j3: [30, -42],
@@ -15,30 +18,48 @@ export const NODES = {
   nw: [-12, -26],
   j7: [-42, 4],
   j8: [-92, 24],
-  gate: [-80, 98],
-  hill: [-84, 226],
-  north: [48, -127],
+  gate: [-14, 110],
+  hill: [-24, 226],
+  south: [66, 126],
 };
 // a, b: from and to. w: width in metres. p: the bends between. stop, past: metres from a where a bus can go no further, coming from a and from b, and why
 export const STREETS = {
-  yard: { a: 'depot', b: 'j1', w: 9, p: [[86, -86]], name: 'Depot Yard' },
+  yard: { a: 'depot', b: 'e0', w: 9, p: [[105, 78]], name: 'Depot Yard' },
+  canal: { a: 'e0', b: 'e1', w: 8.5, p: [[106, 30], [109, 0]], name: 'Canal Road' },
+  weir: { a: 'e0', b: 'm1', w: 7, p: [[82, 34], [84, 8]], name: 'Weir Street' },
+  rope: { a: 'e1', b: 'j2', w: 6.5, p: [[84, -32]], name: 'Rope Walk' },
+  lane: { a: 'e1', b: 'j1', w: 7.5, p: [[100, -60], [84, -82]], name: 'Mill Lane' },
   mill: { a: 'j1', b: 'nw', w: 8.5, p: [[30, -84], [2, -78], [-10, -54]], stop: 74, past: 86, why: 'fallen', name: 'Mill Street' },
   kiln: { a: 'j1', b: 'j2', w: 7, p: [[68, -58]], name: 'Kiln Street' },
   tanner: { a: 'j2', b: 'j3', w: 6, p: [[46, -34]], name: "Tanner's Row" },
   tanner2: { a: 'j3', b: 'ne', w: 6, p: [[17, -36]], name: "Tanner's Row" },
   arch: { a: 'j3', b: 'j4', w: 5.5, p: [[34, -20], [28, 2]], stop: 20, past: 25, why: 'low', name: 'Arch Lane' },
-  school: { a: 'j2', b: 'j4', w: 7.5, p: [[74, -14], [62, 14]], name: 'School Lane' },
-  school2: { a: 'j4', b: 'se', w: 7, p: [[20, 12]], name: 'School Lane' },
+  school: { a: 'j2', b: 'm1', w: 7.5, p: [], name: 'School Lane' },
+  schools: { a: 'm1', b: 'j4', w: 7.5, p: [[62, 14]], name: 'School Lane' },
+  school2: { a: 'j4', b: 'se', w: 7, p: [[20, 12]], stop: 15, past: 18, why: 'bar', name: 'School Lane' },
   sqn: { a: 'ne', b: 'nw', w: 8, p: [], square: 1, name: 'The Square' },
   sqd: { a: 'ne', b: 'j7', w: 8, p: [[-14, -9]], square: 1, name: 'The Square' },
   sqs: { a: 'se', b: 'j7', w: 8, p: [[-14, -4]], square: 1, name: 'The Square' },
   sqw: { a: 'nw', b: 'j7', w: 8, p: [[-26, -12]], square: 1, name: 'The Square' },
   market: { a: 'j7', b: 'j8', w: 8, p: [[-66, 11]], name: 'Market Street' },
   hall: { a: 'j7', b: 'j8', w: 5, p: [[-52, 27], [-80, 32]], name: 'Market Hall' },
-  south: { a: 'j8', b: 'gate', w: 8, p: [[-96, 52], [-84, 76]], name: 'Gate Road' },
-  out: { a: 'gate', b: 'hill', w: 6.5, p: [[-90, 150]], name: 'Hill Road' },
-  north: { a: 'north', b: 'j1', w: 7, p: [[56, -100]], enemy: 1, name: 'North Road' }, // they come this way, the bus never does
+  south: { a: 'j8', b: 'gate', w: 8, p: [[-98, 52], [-92, 82], [-68, 98], [-14, 90]], name: 'Gate Road' },
+  out: { a: 'gate', b: 'hill', w: 6.5, p: [[-14, 128], [-20, 160]], name: 'Hill Road' },
+  behind: { a: 'south', b: 'e0', w: 7, p: [[82, 88]], enemy: 1, name: 'South Road' }, // they come this way, the bus never does
 };
+// One of the three ways from the depot is barred, and another has a gun in it. Which ones is dealt when the evening starts: fly ahead and look.
+// bar: the street, and metres into it. gun: the street the carrier is parked in, and how far from the crossing it covers
+export const EVENINGS = [
+  { bar: 'lane', at: 44, gun: 'schools', far: 22 }, // Rope Walk is free
+  { bar: 'rope', at: 20, gun: 'schools', far: 22 }, // the long way round is free
+  { bar: 'canal', at: 48, gun: 'rope', far: 27 }, // Weir Street is free, but the gun looks across the crossing at the end of it
+];
+export function evening(n) {
+  const E = EVENINGS[n % EVENINGS.length];
+  for (const e of EVENINGS) delete STREETS[e.bar].stop, delete STREETS[e.bar].past, delete STREETS[e.bar].why;
+  Object.assign(STREETS[E.bar], { stop: E.at, past: E.at + 3, why: 'bar' });
+  return E;
+}
 export const SQUARE = { u0: -36, u1: 11, v0: -30, v1: 7 };
 export const BUS = { L: 10.4, W: 2.5, H: 3.05, base: 5.7, front: 2.5 }; // between the axles, and from the front axle to the bumper
 const STEP = 0.25,

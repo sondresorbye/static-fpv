@@ -323,6 +323,57 @@ export const TOWN = (at, N) => ({
       tags: [{ at: [b[0], b[1] + 3.4, b[2] + 3.2], text: 'In from the back', t: 1.1, col: 'goal', to: [56, -50] }],
     };
   },
+  // the street and the hall, not where they sit: finding them is the job
+  market: (S) => {
+    const p = (n, h) => at(n, S.G.world.height(at(n, 0)[0], at(n, 0)[2]) + h);
+    return {
+      len: 4.6,
+      title: 'Market Street',
+      look: 'day',
+      keys: [
+        [0, p([-22, 30], 34), p([-62, 18], 0), 0.6],
+        [4.6, p([-26, 36], 32), p([-70, 20], 0), 0.56],
+      ],
+      hide: [...S.mktA.men, ...S.mktB.men].map((a) => a.m),
+      spots: [{ u: S.bus.v, r: 7.2, t: 0.3, col: 'own', text: 'The bus', to: [60, -40] }],
+      tags: [
+        { at: p([-68, 14], 2), text: 'Market Street', t: 1.3, col: 'goal', to: [-60, -60] },
+        { at: p([-66, 29.5], 9), text: 'The roof stops shells', t: 2.3, col: 'goal', to: [70, -56] },
+      ],
+    };
+  },
+  hunter: (S) => {
+    const p = (n, h) => at(n, S.G.world.height(at(n, 0)[0], at(n, 0)[2]) + h);
+    return {
+      len: 4.2,
+      title: 'Gate Road',
+      look: 'day',
+      keys: [
+        [0, p([-58, 2], 44), p([-88, 52], 0), 0.6],
+        [4.2, p([-50, 14], 50), p([-72, 72], 0), 0.62],
+      ],
+      spots: [
+        { u: S.bus.v, r: 7.2, t: 0.3, col: 'own', text: 'The bus', to: [-60, -40] },
+        { at: p([-68, 98], 2), r: 9, t: 1.8, col: 'goal', text: 'The last corner', to: [60, -46] },
+      ],
+    };
+  },
+  // from outside: what you have to do, once
+  gate: (S) => {
+    const g = S.town.at.gate,
+      o = (x, y, z) => [g[0] + x, g[1] + y, g[2] + z];
+    return {
+      len: 5.2,
+      title: 'The gate',
+      look: 'day',
+      keys: [
+        [0, o(19, 8.5, 24), o(0, 2.6, 2), 0.5],
+        [5.2, o(15, 7.5, 26), o(0, 2.6, 3), 0.46],
+      ],
+      way: line(1, 3.4, o(0, 4.2, -8), o(0, 4.1, 5), o(-3, 3.6, 13), o(-2, 2.4, 17), o(0, 1.6, 11), o(0, 1.4, 4.4)),
+      tags: [{ at: o(0, 1.4, 3.3), text: 'Hit it here', t: 3.2, col: 'goal', to: [60, -40] }],
+    };
+  },
 });
 
 // ---- The Front Line ----

@@ -18,7 +18,8 @@ export class Ambush {
     };
     this.a = put(o.at, 'kneel');
     this.men = [this.a, ...o.men.map((p) => put(p, 'kneel'))];
-    for (const a of this.men.slice(1)) a.idle = (dt, drone) => a.air(dt, drone, this.o.air);
+    for (const a of this.men.slice(1)) a.idle = (dt, drone) => S.beat.id === o.part && a.air(dt, drone, this.o.air);
+    this.part = o.part;
     this.yaw = yaw;
     this.tube = S.stage.mesh(TUBE(), [0, 0, 0, yaw]);
     this.fly = S.stage.mesh(ROCKET(), [0, -50, 0, 0]);
@@ -33,6 +34,14 @@ export class Ambush {
   }
   get left() {
     return this.men.filter((a) => a.alive).length;
+  }
+  // does he see a bus that stands there? [u, v]. Worked out once for each place
+  covers(p) {
+    const k = p.map(Math.round).join(),
+      c = (this.cov ||= {}),
+      m = this.a.m,
+      W = this.S.G.world;
+    return (c[k] ??= W.sees(m.x, m.y + 1.3, m.z, CX + p[0], W.height(CX + p[0], CZ + p[1]) + 1.6, CZ + p[1]));
   }
   put() {
     const m = this.a.m,

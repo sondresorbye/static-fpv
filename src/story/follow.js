@@ -251,7 +251,7 @@ export class Follow {
     this.at = R.tr;
     this.hits = null;
     // never further than where he still can turn into the next street
-    let e = R.tr.free[R.route.length - 1];
+    let e = this.auto ? R.tr.len : R.tr.free[R.route.length - 1];
     R.route.forEach(([s, f], i) => {
       if (!s.stop) return;
       const a = stopOn(R.tr, R.route, i);
@@ -260,7 +260,8 @@ export class Follow {
     return (this.end = e);
   }
   update(dt, d) {
-    this.look(dt, d);
+    if (this.auto) (this.high = this.shut = this.back = null), (this.to = this.rig.tr.len), (this.think = 9); // the last road: he needs nobody
+    else this.look(dt, d);
     if ((this.think -= dt) <= 0) {
       this.think = 0.2;
       this.plan();
@@ -288,7 +289,7 @@ export class Follow {
       want = Math.min(want, this.bend());
       if (left < 0.25) want = 0;
     }
-    if (this.slow) want = Math.max(-1.4, Math.min(1.8, want)); // past a wreck
+    if (this.slow) want = this.slow > 1 ? 0 : Math.max(-1.4, Math.min(1.8, want)); // past a wreck, or against it until it gives
     // from forward to back takes a moment, he has to look in the mirrors
     if (want * this.sp < 0 || (want && !this.sp && this.dir && want * this.dir < 0)) {
       if (this.sp) this.pause = 0.7;

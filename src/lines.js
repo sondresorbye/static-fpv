@@ -531,10 +531,20 @@ add('marlow', 'The Last Bus. He has driven this line for thirty years. The bus i
   ['lb.hit', "They're hitting us. Get me out of this street.", 'tight, still polite'],
   ['lb.square', "I'll stay behind the corner until you tell me.", 'low'],
   ['lb.across', "All right. I'm coming across.", 'breathes out'],
+  ['lb.bar', "They've barred this one. I have to back out.", 'dry, tired of this town'],
+  ['lb.shell', "That was close. I can't stand here.", 'tight, still polite'],
+  ['lb.road', "Gate Road. Straight down and we're out.", 'hopes a little, and does not want to'],
+  ['lb.fpvhit', "That hit us. We're still rolling.", 'short of breath'],
+  ['lb.open', "It's open. Hold on to something.", 'loud, over the engine'],
+  ['lb.out', "We're out.", 'quiet, does not believe it yet'],
+  ['lb.last', "Thirty years on this line. That was the last bus.", 'slow, to himself'],
 ]);
 add('sabine', 'The Last Bus. She sits on the floor of the bus with the wounded.', [
   ['lb.eleven', 'Eleven on board, and none of them can walk.', 'quick, hands busy'],
   ['lb.lie', 'Everybody down on the floor. Down.', 'sharp, used to being obeyed'],
+  ['lb.all', 'Eleven. I counted twice.', 'laughs a little, close to tears'],
+  ['lb.most', "Not all of them. But most.", 'tired, soft'],
+  ['lb.few', "There's a few of us left.", 'very quiet'],
 ]);
 add('odell', 'The Last Bus. She sees the town from the trench in the north.', [
   ['lb.behind', 'Carrier on the north road. It comes in right behind you.', 'level, quick'],
@@ -548,6 +558,20 @@ add('odell', 'The Last Bus. She sees the town from the trench in the north.', [
   ['lb.rings', "There's the bell. Now.", 'quick, low'],
   ['lb.quiet', "It's stopped. Get away from him.", 'quick'],
   ['lb.clear', "The tower's clear. Bring them over.", 'lets go of her breath'],
+  ['lb.rope', "One of theirs is parked in Rope Walk. Take him another way.", 'quick'],
+  ['lb.mortar', "Mortars. If he stands still, they find him.", 'quick, clear'],
+  ['lb.two', "Two launchers by the market. One for each way through.", 'practical'],
+  ['lb.roof', "The market hall has a roof. Shells can't reach him there.", 'thinking fast'],
+  ['lb.pump', "Launcher by the pump. He covers Market Street.", 'quick, clear'],
+  ['lb.pumpclear', "Market Street is open.", 'short'],
+  ['lb.hall', "Launcher behind the hall. He covers the way through it.", 'quick, clear'],
+  ['lb.hallclear', "You can take him through the hall.", 'short'],
+  ['lb.fpv1', "Enemy drone. It's going for the bus. Get in front of it.", 'sharp'],
+  ['lb.fpv2', "Another drone, over the roofs.", 'sharp'],
+  ['lb.bait', "It wants you now. Take it around a corner.", 'quick, almost pleased'],
+  ['lb.gate', "Carrier in the gate. The front is caged. Go in over it, turn, and hit its back.", 'exact, every word counts'],
+  ['lb.one', "That's the last drone we have.", 'flat'],
+  ['lb.dark', "That was the last light in Ostrey.", 'quiet, watches it from the trench'],
 ]);
 
 // ==== 5. BLIND THEM ====

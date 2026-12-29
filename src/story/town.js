@@ -4,7 +4,7 @@
 // What looks open is open: glass, shutters and doors are shut, and everything you can see through has no collider in it.
 import * as T from 'three';
 import { clamp, lerp, rng, noise, sharedNoise } from '../util.js';
-import { CX, CZ, HALF, STREETS, SQUARE, BUS, sweep } from './townmap.js';
+import { CX, CZ, HALF, NODES, STREETS, SQUARE, BUS, sweep } from './townmap.js';
 
 // ---- the surface ----
 export const K = { plain: 0, plaster: 1, metal: 5, brick: 6, plank: 9, tile: 10, ground: 11, glass: 12, lit: 13, sign: 14, cloth: 15, stone: 16 };
@@ -933,9 +933,8 @@ export class Town {
   }
   // The old gate of the town. The road out goes under it
   gate() {
-    const u = -81,
-      v = 101,
-      f = this.frame(u, v, 0.02),
+    const [u, v] = NODES.gate,
+      f = this.frame(u, v, 0),
       s = '#978d78',
       o = 6.6,
       T2 = 5;
@@ -1029,7 +1028,7 @@ export class Town {
     for (const [a, b] of sq) this.front([a, b], 1, 0.3, { shop: 0.85, n: [3, 3, 2, 4], lit: true });
     for (const [id, o] of [
       ['tanner', { shop: 0.25, n: [3, 2, 3], narrow: 1 }], ['tanner2', { shop: 0.4, n: [3, 3, 2], narrow: 1 }], ['kiln', { shop: 0.3, n: [2, 3, 3] }], ['market', { shop: 0.8, n: [2, 3, 3] }], ['mill', { shop: 0.35, n: [3, 2, 3] }],
-      ['arch', { shop: 0.1, n: [2, 3], narrow: 1 }], ['school', { shop: 0.15, n: [2, 2, 3] }], ['school2', { shop: 0.3, n: [2, 3] }], ['hall', { shop: 0.3, n: [2, 2, 3] }], ['south', { shop: 0.2, n: [2, 2, 1, 3] }], ['yard', { shop: 0, n: [1, 2] }],
+      ['arch', { shop: 0.1, n: [2, 3], narrow: 1 }], ['rope', { shop: 0.2, n: [2, 3, 2], narrow: 1 }], ['weir', { shop: 0.2, n: [2, 2, 3] }], ['canal', { shop: 0.15, n: [2, 1, 2] }], ['lane', { shop: 0.2, n: [2, 2, 3] }], ['school', { shop: 0.15, n: [2, 2, 3] }], ['schools', { shop: 0.15, n: [2, 2, 3] }], ['school2', { shop: 0.3, n: [2, 3] }], ['hall', { shop: 0.3, n: [2, 2, 3] }], ['south', { shop: 0.2, n: [2, 2, 1, 3] }], ['yard', { shop: 0, n: [1, 2] }],
     ]) {
       const s = S[id];
       this.front(s.pts, 1, s.w / 2 + 0.35, o);
@@ -1161,7 +1160,7 @@ export class Town {
     // wires over the streets, from wall to wall, and the washing in Tanner's Row
     const T1 = STREETS.tanner,
       T3 = STREETS.tanner2;
-    for (const [s, d, h, wash] of [[T1, 9, 6.4, 1], [T1, 21, 6.9, 1], [T3, 8, 6.2, 1], [T3, 17, 6.7, 1], [STREETS.kiln, 12, 7.4, 0], [STREETS.kiln, 25, 7, 0], [STREETS.mill, 30, 7.6, 0], [STREETS.mill, 46, 7.2, 0], [STREETS.market, 12, 7.2, 0], [STREETS.market, 27, 7.6, 1], [STREETS.arch, 40, 6.2, 1], [STREETS.school, 34, 7.2, 0]]) {
+    for (const [s, d, h, wash] of [[T1, 9, 6.4, 1], [T1, 21, 6.9, 1], [T3, 8, 6.2, 1], [T3, 17, 6.7, 1], [STREETS.kiln, 12, 7.4, 0], [STREETS.kiln, 25, 7, 0], [STREETS.mill, 30, 7.6, 0], [STREETS.mill, 46, 7.2, 0], [STREETS.market, 12, 7.2, 0], [STREETS.market, 27, 7.6, 1], [STREETS.arch, 40, 6.2, 1], [STREETS.schools, 12, 7.2, 0], [STREETS.rope, 12, 6.8, 1], [STREETS.rope, 28, 7, 1], [STREETS.weir, 24, 7.3, 0], [STREETS.weir, 48, 7.1, 1], [STREETS.lane, 22, 7.6, 0], [STREETS.lane, 60, 7.4, 1], [STREETS.canal, 40, 7.8, 0]]) {
       const p = this.along(s, d),
         yaw = Math.atan2(-p[2], -p[3]),
         w = s.w / 2 + 0.6;
