@@ -1,4 +1,4 @@
-// High Rise. Late morning, high sun, seven minutes in and around an office tower. How the houses are built is in towerhouse.js, the clips
+// High Rise. Late morning, high sun, about three minutes in and around an office tower. How the houses are built is in towerhouse.js, the clips
 // are in towerplan.js. What people say is in lines.js (hr.). Four parts, and in each of them one way of flying is the only sensible one:
 //   floors   five snipers, and none of them is reached the same way: along the floor, up through a hole, down through a hole, out of the
 //            window to the crane
