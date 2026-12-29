@@ -88,7 +88,8 @@ export class Story {
       b = (this.beat = this.def.beats[i]);
     this.i = i;
     this.cue = this.later = null;
-    this.due = !again && this.def.clips && this.def.clips[b.id] ? b.id : null;
+    // a part without a checkpoint is reached again on every try: its clip is for the first time only
+    this.due = !again && (b.cp || !this.tries) && this.def.clips && this.def.clips[b.id] ? b.id : null;
     this.pulse = null;
     this.threads = this.threads.filter((t) => t.keep);
     this.mute = false; // true: nothing at all about the drone, not even on the screen. fail() sets it too
