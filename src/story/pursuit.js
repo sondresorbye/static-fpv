@@ -453,7 +453,7 @@ const drive = (S, end, sec) => {
   S.stage.moves.push(() => {
     if (S.failed || S.leg !== end) return true;
     const left = Math.max(1.5, sec - (S.t - t0));
-    S.pace = clamp((end - S.pd.at) / left, 12.5, 18.5) * (S.harm.n > 2 ? 0.88 : 1);
+    S.pace = clamp((end - S.pd.at) / left, 12.5, 17) * (S.harm.n > 2 ? 0.88 : 1);
     return false;
   });
   S.leg = end;

@@ -98,7 +98,7 @@ G.camp.mem.d.at = { id: 'tur', beat: 'bakken', m: {}, left: 3 };
 ui.show('menu');
 $('#c-go').click();
 st(1);
-ok('an old save of Last Light: the hill', G.mid === 'tur' && G.story && G.story.beat.id === 'hill', G.story && G.story.beat.id);
+ok('an old save of Last Light: the last one', G.mid === 'tur' && G.story && G.story.beat.id === 'heavy', G.story && G.story.beat.id);
 G.toMenu();
 G.camp.mem.d.at = null;
 // ---- the others ----

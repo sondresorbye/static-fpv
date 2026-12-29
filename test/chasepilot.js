@@ -106,6 +106,23 @@
       w = dive ? cl((g[1] / Math.max(4, m)) * own, -11, 8) : cl((y0 + agl - q[1]) * 1.6, -6, 6);
     fly([(g[0] / m) * own, w, (g[2] / m) * own], g);
   };
+  // for pilots that fly through the simulated radio (camp.py, hard.py): what to do with the sticks now, as axes
+  window.chaseAxes = (skill, seed) => {
+    if (!P || P.who !== skill + seed || P.story !== G.story) {
+      s2 = seed * 7919 + 11;
+      K = SK[skill];
+      old = [];
+      drift = { r: 0, p: 0, y: 0, t: 0 };
+      slip = { t: 0, r: 0, p: 0 };
+      P = { sent: -1 };
+    }
+    see();
+    if (P.sent !== G.sent) old.length = 1;
+    think();
+    P.who = skill + seed;
+    P.story = G.story;
+    return [st.r, st.p, st.t * 2 - 1, st.y, 0, 0, 0, 0];
+  };
   window.chaseStep = () => {
     see();
     if (G.q.dead || G.ops.launch.ride || K.idle || G.story.failed) (st.r = st.p = st.y = 0), (st.t = K.idle ? G.q.hover : 0);
