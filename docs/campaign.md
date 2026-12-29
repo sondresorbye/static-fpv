@@ -253,6 +253,31 @@ Who lives: everybody who came out of the earlier missions is in the house. Kemp 
 
 What is passed on: who was lost here, how many were left (`facts.block9`), and that the tank was stopped (`facts.tank`). What it takes from Under the Canopy is only whether the map was found (`facts.canopy`), and it works without.
 
+## High Rise (day 13, late morning)
+
+Id `tower`. Files: src/story/tower.js (the parts and all numbers, `TUNE`), towerfall.js (the way out of the tower, `RUN`, and light and wind), towerhouse.js (the houses), towerplan.js (the clips). Between Block 9 and Blind Them.
+
+**What it is about.** The relief cannot hear the squad, so Tully carries the radio up the tallest house in Tarn. The enemy wants the mast gone: first with snipers, then with a tank that shoots the legs off the house, then with charges in the cellar. In the end he gets the house, and nobody who was in it.
+
+**The rule of the mission.** It is the freestyle mission, and it never says so. No rings, no points, no prompt for a trick. The walls, the holes and the guns make one way the only sensible one.
+
+| Part | What is asked for | Why it is flown like that | Lost when |
+| --- | --- | --- | --- |
+| The floors | Three problems. A man one floor up who shoots down through a hole. Two who see each other, at the end of the floor and in the crane outside. One in the unfinished house across the street who runs between two windows, sooner when he hears a drone | Up through the hole, out of the sight of the second man, and to the window he is on his way to | The squad's hold runs out, or the five drones |
+| The drop | Two tanks. The first out on the square, the second parked close under the wall | The skirts take everything but a hit from above, and the guns in the street cannot be raised to the sky by the wall. A shell every 3.9 s, two for each leg: nose down with the motors on is 95 to 105 km/h and saves a leg against a slow fall. Balconies, a cradle, curtains, cables and smoke hang in the way | The fourth leg goes, or the three drones |
+| The market | Up through one roof, over on your back, down through the next, catch it, door, yellow corridor, blue room, firing post | The gates are shut, and two guns look over the roofs: 2.7 s in ACRO, 4.6 s in modes that cannot turn over. A chimney stands on the line of the loop, so there is something upside down in the picture at the top, and a red awning hangs into the second hole | The charges go after 28 s and a few seconds to listen |
+| The last drone | From the back of the twenty-fourth floor, round two corners and out, and down on the truck that is after the squad | The ceiling comes down behind the drone, never more than 7 m back, however fast it is. The floors above fall in front of the window it is on its way to, and tear the wall to the left open | The truck reaches the squad, or both drones |
+
+**Nothing in the fall runs on a clock.** It waits until the pilot has touched the throttle and starts from where the drone is. What falls can be hit, and where it lies it is solid (`DROPS` in towerhouse.js, `escape()` in towerfall.js).
+
+**How hard.** The pilot in test/tower/pilot.mjs, whole mission without one failure: somebody who sees it for the first time 5 of 42, somebody who knows it 30 of 42. How much he errs is a guess.
+
+**Without ACRO.** ANGLE and assist cannot go upside down. The game says so once, in one sentence, and Enter switches. It can still be flown: straight up, level over, straight down.
+
+**Physics it is built on** (test/tower/acro.mjs, the real quad.js): a 90 m dive takes about 6 s and ends at 22 to 25 m/s, and pulling out needs 5 m at full throttle and 11 m at half. With the nose down and the motors on it reaches 28 m/s on the same way. Loops from 2 to 18 m high. The holes are 6.8 m wide and 13.5 m apart, the drone is 0.26 m wide.
+
+**Dropped:** a shaft to fall down. The camera cannot see down in it, and a drone that hangs in the air drifts more than a narrow shaft forgives.
+
 ## 5. Blind Them
 
 Day thirteen, early afternoon. High sun, clouds with blue between them. Five minutes. You fly at things that fly.

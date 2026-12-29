@@ -95,7 +95,8 @@ export class Sound {
       m.f.frequency.setTargetAtTime(900 + v * 3600 * big, t, 0.03);
     }
     const sp = q.speed;
-    this.air.g.gain.setTargetAtTime(fpv ? clamp(sp / 45, 0, 1) ** 1.6 * 0.5 : 0, t, 0.06);
+    this.air.g.gain.setTargetAtTime(fpv ? clamp(sp / 45, 0, 1) ** 1.6 * 0.5 * (this.gale || 1) : 0, t, 0.06);
+    this.gale = 1; // more wind for one picture: close along a wall, see story/towerfall.js
     this.air.b.frequency.setTargetAtTime(350 + sp * 22, t, 0.06);
     this.prop.g.gain.setTargetAtTime(fpv ? clamp(s / 4, 0, 1) ** 2 * 0.1 + q.wash * 0.35 : 0, t, 0.02);
     this.hiss.g.gain.setTargetAtTime(fpv ? (1 - link.v) ** 2 * 0.09 : 0, t, 0.04);

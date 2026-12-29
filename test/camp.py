@@ -154,6 +154,7 @@ fly.bro=(S)=>{const b=S.beat.id,q=G.q.p,c=S.col,X=-560,K=SK.kind||'B',t=G.flown/
   const zg=S.B.span[3].arch.visible?88.7:171.6,m=(zg+130)/2;if(leg('r2',K==='A'?[[X+34,-14,zg,16],[X-14,-14,zg,14],[X-34,-15,m,10],[X-35,-16,128,8]]:[[X+36,-14.5,zg,17],[X-10,-14.5,zg,14],[X-30,-15,m,10],[X-34,-16,129,7]],7,1))return;return BT(aim,{dive:999})}
  return idle(X+60,118,16)};
 window.Z0b=-8;
+TOWERPILOT
 window.go1=()=>{const S=G.story;if(MINE(S))return tick1(); // Last Light and Daybreak: the pilots in hard.py
  if(S&&!G.q.dead&&!G.ops.launch.hold){SK.slow&&G.sent%2&&(window.sl=window.sls===G.sent?sl+1:0,window.sls=G.sent,sl<SK.slow*60)?bot([G.q.p[0]-Math.sin(G.base.yaw)*9,0,G.q.p[2]-9],{hold:30,agl:9}):fly[S.id](S);if(SK.react&&S.id!=='blokk'){const t=S.t,p=SK.ph||0,w=(a,b)=>(SK.shake||.08)*(Math.sin(t*a+p*3)+Math.sin(t*b+p*5));P.axes[0]+=w(2.1,5.3);P.axes[1]+=w(1.7,4.1);P.axes[3]+=w(1.3,3.7)}}else P.axes=[0,0,-.2,0,0,0,0,0];step()};
 // puts the drone at p (height over the ground) looking towards t, for pictures of a certain moment
@@ -164,6 +165,9 @@ window.info=()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G
 // beats with start and length, and the longest stretch without an event
 window.table=()=>{const S=window.lastS,L=S.log,o=[],B=[];for(const e of L)if(e[2].startsWith('beat '))B.push([e[0],e[2].slice(5),0,0]);B.forEach((b,i)=>{const e=i+1<B.length?B[i+1][0]:S.t;b[2]=e-b[0];let p=b[0],m=0,w=0;for(const x of L)if(x[0]>=b[0]&&x[0]<=e){if(x[0]-p>m){m=x[0]-p;w=p}p=x[0]}if(e-p>m){m=e-p;w=p}b[3]=m;b[4]=w});return B.map(b=>[b[1],+b[0].toFixed(1),+b[2].toFixed(1),+b[3].toFixed(1),+(b[4]||0).toFixed(1)])};
 0"""
+# High Rise: the pilot of tower/pilot.mjs, with his sticks on the axes of the radio
+_T=open('tower/pilot.mjs').read();_T=_T[_T.index('export const SKILL'):_T.index('function step()')].replace('export ','');_T='\n'.join(x for x in _T.split('\n') if not x.startswith('G.input.read'))
+PILOT=PILOT.replace('TOWERPILOT',"(()=>{const skill='clean',seed=1;"+_T+"\nwindow.fly.tower=(S)=>{decide(S);P.axes=[st.r,st.p,st.t*2-1,st.y,0,0,0,0]}})();")
 # good knows the mission, mid sees it for the first time, poor flies straight at the nearest, none does nothing
 FLY={k:"window.pi={...W.%s,who:'%s',err:[0,0,0],east:0};fails=[]"%(w,w) for k,w in dict(good='B',mid='A',poor='S',none='N').items()}
 HARD=open('hard.py').read().split('HARD=r"""')[1].split('"""')[0]
@@ -284,6 +288,14 @@ if __name__=='__main__':
                 if g.evaluate("G.state")!='fly':break
             ok('hele Blind Them kan hoppes gjennom','quiet' in seen,seen);g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.blind==1"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
             g.click('#d-menu');g.wait_for_timeout(100);ok('kartet er som før etter Blind Them',g.evaluate(W)==w0,(w0,g.evaluate(W)))
+            # High Rise: skipped through to the end, with the tower that falls, and the map as it was
+            g.evaluate("window.mode0=G.set.mode;G.set.mode='acro';G.start('tower');0");seen=[] # the pilot flies with the sticks of ACRO
+            for i in range(6):
+                g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"))
+                if seen[-1]=='fall':break
+                g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
+            ok('hele High Rise kan hoppes gjennom',seen==['floors','drop','loop','fall'],seen);g.evaluate("till(null,150)");g.wait_for_timeout(300);ok('ferdig',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.tower==1"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
+            g.evaluate("G.set.mode=mode0;0");g.click('#d-menu');g.wait_for_timeout(100);ok('kartet er som før etter High Rise',g.evaluate(W)==w0,(w0,g.evaluate(W)))
             # The Bridge: lost, back in under two seconds, skipped through, and the map as it was
             g.evaluate("SK={v:22,miss:0,slow:0,kind:'S'};G.start('bro');for(let i=0;i<5400&&!G.story.failed;i++)go1();0");ok('for tidlig er tapt',g.evaluate("!!G.story.failed&&G.story.lostIt")=='early')
             g.evaluate("for(let i=0;i<300;i++)go1();0");r=g.evaluate("(()=>{const h=G.input.hitKey;G.input.hitKey=()=>true;let n=0;while(G.story.failed&&n<300){go1();n++}G.input.hitKey=h;while(G.story.again&&n<300){go1();n++}return [n/60,G.story.beat.id,G.q.dead]})()");ok('tilbake',r[0]<2 and r[1]=='first' and not r[2],r)
@@ -299,17 +311,17 @@ if __name__=='__main__':
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
                 if g.evaluate("G.state")!='fly':break
             ok('hele The Train kan hoppes gjennom','engine' in seen,seen);g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig, toget',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.train==1&&G.camp.mem.d.facts.freed==5"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
-            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Train',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Train',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Last Bus' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
             # every checkpoint in the three last missions: the page is closed there, and Continue goes to that very part
-            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('blind',('wing','escort','big')),('bro',('banks','marks','ring')),('train',('cut','light','engine'))):
+            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('bro',('banks','marks','ring')),('train',('cut','light','engine'))):
                 g.evaluate(f"G.start('{m}');0")
                 for bt in l:
                     g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=fly.train=()=>{};for(let i=0;i<30;i++)go1()}",bt)
                     g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);g.evaluate('fly.blind=fly.train=()=>{};0');t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
                     r=g.evaluate("[G.state,G.story&&G.story.id,G.story&&G.story.beat.id,G.q.dead]");ok(f'  {m}: husket {bt} etter omlasting',r==['fly',m,bt,False],(t,r))
             g.evaluate("G.toMenu()")
-            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk,blind,bro,train');b.close()
+            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk,blind,tower,bro,train');b.close()
         if 'menu' in a:
             for w,h in ((1440,780),(1280,745)):
                 b,g=page(p,w,h,init=MOCK);g.evaluate("ui.turn('missions');G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)
