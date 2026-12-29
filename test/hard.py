@@ -74,6 +74,8 @@ if(pi.gs!==G.sent)pi.gs=G.sent,pi.go=0;if(d<42&&to<2.9)pi.go=1;
  // the tank: S straight at it from where he is, A up behind it, B from wreck to wreck, off its tail until he is close
  if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();const w=v.yaw,a=Math.sin(w),c=Math.cos(w),x=q[0]-v.x,z=q[2]-v.z,L=x*a+z*c,A=x*c-z*a,r=Math.hypot(x,z);
   if(pi.straight)return fire(v,{agl:5});const e=pi.err;
+  // B has listened to Odell: beside it, out of the gunners' sight, until the smoke is about to come. Then in behind it
+  if(pi.know){const Q=S.def.num?S.def.num.last.smoke:[9,6.4],k=(S.t-.02)%Q[0],go=k>Q[1]-1.1&&k<Q[0]-.5;if(!go){const o=13*(A>0?1:-1);return chase3(v.x+a*1+c*o,Math.max(v.y+3,G.world.height(q[0],q[2])+2.2),v.z+c*1-a*o,L>12?17:v.driver.sp+Math.max(-3,Math.min(12,(1-L)*.8)))}}
   if(L<-3&&(r<(pi.know?17:14)||Math.abs(A)<2.2&&r<30)){const t=r/(v.driver.sp+(pi.know?9:7));return chase3(v.x-a*3.3+a*v.driver.sp*t*.5+e[0]*.35,v.y+1.2+e[1]*.15,v.z-c*3.3+c*v.driver.sp*t*.5+e[2]*.35,v.driver.sp+11)}
   const o=(pi.know?11:3)*(A>0?1:-1),m=L>-8?-22:Math.max(L+12,-13);return chase3(v.x+a*m+c*o,Math.max(v.y+2.4,G.world.height(q[0],q[2])+1.8),v.z+c*m-a*o,L>-8?17:v.driver.sp+13)}
  return idle()};

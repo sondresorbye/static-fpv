@@ -135,7 +135,7 @@ What is kept: Joss whispering, the fog that lifts from the whole line, the one s
 ### What building 1, 3 and 5 taught
 - **1: a bang has to cost more than it gives.** Taking the pairs one by one was the old mission again. Now everybody runs to the bang, a flare goes up, Joss lies still under it, and two new men come.
 - **3: the walls are the danger, the fog only hides it.** The holes have fire on both sides and brackets, so that they are seen from 80 m. He fires 7.4 s and loads 3.9 s, the same every time. The hunter comes after 4 s and breaks on the wall when he goes through a hole. It is back if he stays in one room for 8 s. Kemp is lost at 78 percent of the time, Sabine at 100.
-- **5: started behind the tank, it was a straight flight.** Now the drone comes in abeam, from our side. The side takes a track off and stops it for some seconds, which costs a drone. Only from behind, low and the same way as it drives, does it die.
+- **5: started behind the tank, it was a straight flight.** Now the drone comes in ahead of it, on our side, whichever way it drives. Two men on its back shoot at whoever sits behind it, except while it lays smoke. The side takes a track off and stops it for some seconds, which costs a drone. Only from behind, low and the same way as it drives, does it die.
 
 ### The observer drone at each checkpoint
 One short clip each, five seconds or less, and it must not give away the answer.
@@ -152,7 +152,16 @@ One short clip each, five seconds or less, and it must not give away the answer.
 All of them are in `NUM` in `src/story/daggry.js`, for Low, Normal and High. Tuned with the air resistance in quad.js.
 
 Scripted pilots, 12 flights each on Normal (`hard.py daggry A B S`). Won with the drones of one attempt, by one who flies straight / an ordinary one / one who knows the answer. They hold a line better than a person does and are never surprised, so they say what is possible, not how it feels:
-@@TABLE@@
+
+| Part | Straight | Ordinary | Knows it | Drones |
+|---|---|---|---|---|
+| 1 | 0 of 12 | 12 of 12 | 12 of 12 | 3 |
+| 2 | 0 of 12 | 0 of 12 | 6 of 12 | see `NUM` |
+| 3 | 0 of 12 | 9 of 12 | 9 of 12 | 4 |
+| 4 | 0 of 12 | 0 of 12 | 6 of 12 | see `NUM` |
+| 5 | 6 of 24 | 21 of 24 | 5 of 24 | 3 |
+
+**Not solved:** part 1 may be too kind (both who lead the torches always win). In part 5 straight should be about 0 and is a quarter, and the pilot who waits for the smoke does worse than the one who just gets behind it, so waiting does not pay yet. It needs a person with a radio before more numbers are moved.
 
 Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
 

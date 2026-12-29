@@ -81,10 +81,13 @@ export const CHASE = {
         return S.fog0 <= 0 && (x * Math.sin(v.yaw) + z * Math.cos(v.yaw)) / r < -0.35 && air(dt, dr, num(S, Q.gun));
       };
     }
-    // The next drone comes from our side, a little ahead of it. Straight at it is into the front or the side: the back takes a turn round a wreck
+    // The next drone comes from our side, ahead of it, whichever way it drives. Straight at it is into the front or the side: the back takes a turn round a wreck
     S.launch = () => {
-      const x = clamp(v.x - 44, -75, 165),
-        z = Math.min(tz(x) - 26, v.z + 74);
+      const a = Math.sin(v.yaw),
+        c = Math.cos(v.yaw),
+        o = a > 0 ? -34 : 34, // the side of it that is nearest to our trench
+        x = clamp(v.x + a * 32 + c * o, -90, 165),
+        z = Math.min(tz(x) - 14, v.z + c * 32 - a * o);
       return { x, z, yaw: Math.atan2(x - v.x, z - v.z), v: 17, h: 5 };
     };
     G.left = num(S, Q.drones);
