@@ -118,7 +118,7 @@ What is kept: Joss whispering, the fog that lifts from the whole line, the one s
 - **3 is the riskiest one to build.** Rounds that come at you through a hole you have to go through are only fair if the pause is always as long, and heard before it is seen.
 - **4 is only as good as its count.** If he does not hear and see each one that is measured, it is a flight past parked cars. The voice, the click and the mark that goes out have to come in the same moment.
 - **4 has a safe way that must not pay:** slow and high, or straight down the middle. Height and speed have limits, and the line stands in a bend, so that the straight way passes too few of them.
-- **5 is short on purpose.** Once behind it, a good pilot needs ten seconds. The danger is in what stands along the way, and how much of that there is he decided himself in part 4.
+- **5 is 20 to 48 seconds.** The tank reaches the trench after about 48 on Normal. It is blind after 15, 26 and 37 s, and that is when it can be hit.
 - **Three parts out of five are lost to a clock.** In 1 it is the pairs, not a clock. In 5 it is the tank itself. In 3 it is Kemp's voice, not a number on the screen. Only 4 shows seconds.
 
 ### What building 2 and 4 taught
@@ -135,7 +135,7 @@ What is kept: Joss whispering, the fog that lifts from the whole line, the one s
 ### What building 1, 3 and 5 taught
 - **1: a bang has to cost more than it gives.** Taking the pairs one by one was the old mission again. Now everybody runs to the bang, a flare goes up, Joss lies still under it, and two new men come.
 - **3: the walls are the danger, the fog only hides it.** The holes have fire on both sides and brackets, so that they are seen from 80 m. He fires 7.4 s and loads 3.9 s, the same every time. The hunter comes after 4 s and breaks on the wall when he goes through a hole. It is back if he stays in one room for 8 s. Kemp is lost at 78 percent of the time, Sabine at 100.
-- **5: started behind the tank, it was a straight flight.** Now the drone comes in ahead of it, on our side, whichever way it drives. Two men on its back shoot at whoever sits behind it, except while it lays smoke. The side takes a track off and stops it for some seconds, which costs a drone. Only from behind, low and the same way as it drives, does it die.
+- **5: a tank that can be outrun is no climax.** Whoever raced round it always got behind. Now a wall of scrap hangs on the turret and follows the drone faster than anybody flies round it, for as long as it can be seen. Its own smoke makes it blind for some seconds, always at the same times, with a bang and a flash one second before. Then the wall stays where the drone was last seen: change sides in the smoke, and go in low from there. The front and the roof never work. The two men on the back only reach those who hang close to it.
 
 ### The observer drone at each checkpoint
 In `src/story/dawnplan.js`, up to six seconds at the start and about four after that. It must not give away the answer. It sees some of the way through the fog (`sky.thin`), as a heat camera does.
@@ -145,23 +145,23 @@ In `src/story/dawnplan.js`, up to six seconds at the start and about four after 
 | 2 | From high up: five pairs of halos in the fog, and nothing else. Never closer than that, not the poles and not the dark one |
 | 3 | The crater with two people in it. Then the burnt farm, and the first hole in it. Not a word about the hunter |
 | 4 | Only fog. It must not show the line: the player sees that himself when the fog goes. Never shown once it has gone |
-| 5 | The tank between the wrecks, with steel in front and on the roof. Not how it is taken |
+| 5 | The tank between the wrecks, with the wall of scrap turned towards our side. Not how it is taken |
 | 6 | None. It is quiet |
 
 ### The numbers
 All of them are in `NUM` in `src/story/daggry.js`, for Low, Normal and High. Tuned with the air resistance in quad.js.
 
-Scripted pilots, 12 flights each on Normal (`hard.py daggry A B S`). Won with the drones of one attempt, by one who flies straight / an ordinary one / one who knows the answer. They hold a line better than a person does and are never surprised, so they say what is possible, not how it feels:
+Scripted pilots (`hard.py daggry A B S`). Won with the drones of one attempt, by one who flies straight / an ordinary one / one who knows the answer. They hold a line better than a person does and are never surprised, so they say what is possible, not how it feels:
 
-| Part | Straight | Ordinary | Knows it | Drones |
-|---|---|---|---|---|
-| 1 | 0 of 12 | 12 of 12 | 12 of 12 | 3 |
-| 2 | 0 of 12 | 0 of 12 | 6 of 12 | see `NUM` |
-| 3 | 0 of 12 | 9 of 12 | 9 of 12 | 4 |
-| 4 | 0 of 12 | 0 of 12 | 6 of 12 | see `NUM` |
-| 5 | 6 of 24 | 23 of 24 | 7 of 24 | 3 |
+| Part | Straight | Ordinary | Knows it | High, ordinary | High, knows it |
+|---|---|---|---|---|---|
+| 1 | 0 of 24 | 16 of 24 | 21 of 24 | 0 of 12 | 7 of 12 |
+| 2 | 0 of 24 | 0 of 24 | 5 of 24 | 0 of 12 | 1 of 12 |
+| 3 | 0 of 24 | 12 of 24 | 16 of 24 | 0 of 12 | 3 of 12 |
+| 4 | 0 of 24 | 0 of 24 | 15 of 24 | 0 of 12 | 1 of 12 |
+| 5 | 1 of 24 | 10 of 24 | 16 of 24 | 0 of 12 | 6 of 12 |
 
-**Not solved:** part 1 may be too kind (both who lead the torches always win). In part 5 straight should be about 0 and is a quarter, and the pilot who waits for the smoke does worse than the one who just gets behind it, so waiting does not pay yet. It can also be over in seven seconds, and was meant to last 30. It needs a person with a radio before more numbers are moved.
+In part 1 a pair that nobody leads away for some seconds walks to where Joss lies. Keep all three busy, not only the nearest.
 
 Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
 
