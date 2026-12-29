@@ -159,9 +159,9 @@ Scripted pilots, 12 flights each on Normal (`hard.py daggry A B S`). Won with th
 | 2 | 0 of 12 | 0 of 12 | 6 of 12 | see `NUM` |
 | 3 | 0 of 12 | 9 of 12 | 9 of 12 | 4 |
 | 4 | 0 of 12 | 0 of 12 | 6 of 12 | see `NUM` |
-| 5 | 6 of 24 | 21 of 24 | 5 of 24 | 3 |
+| 5 | 6 of 24 | 23 of 24 | 7 of 24 | 3 |
 
-**Not solved:** part 1 may be too kind (both who lead the torches always win). In part 5 straight should be about 0 and is a quarter, and the pilot who waits for the smoke does worse than the one who just gets behind it, so waiting does not pay yet. It needs a person with a radio before more numbers are moved.
+**Not solved:** part 1 may be too kind (both who lead the torches always win). In part 5 straight should be about 0 and is a quarter, and the pilot who waits for the smoke does worse than the one who just gets behind it, so waiting does not pay yet. It can also be over in seven seconds, and was meant to last 30. It needs a person with a radio before more numbers are moved.
 
 Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
 
