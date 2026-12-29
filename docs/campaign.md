@@ -102,7 +102,7 @@ Criticism, from somebody who can fly:
 ### Part by part
 | Part | Verb | You see and hear | The choice, and its price | How it is lost | What you tell a friend |
 |---|---|---|---|---|---|
-| **1. The listening post**, 60 to 90 s. Dark gray, slow and still | Lure | Joss whispers. Three pairs with torches walk towards what they hear, and what they hear is you: far when you are fast, near when you are slow. Lead them off, one pair at a time, and he crawls a few meters every time nobody is near him. When he is through the wire they have all come to where you are | Strike early, and the rest know that somebody is there and run for him. Or stay slow within reach of their torches | One of them stands over him. *They found Joss first.* | They walked past him with three meters to spare, because they were following me |
+| **1. Joss runs**, 60 to 75 s. Dark gray, ten quiet seconds, then a flare | Draw their fire | Joss whispers. Torches search the fog around him. One of them finds him, somebody shouts, a flare goes up, and he runs for the trench with all of them after him. Two at a time get him in their sights and hold him down. Behind a wreck, after a fall, behind some bags, and on his belly under the wire | Dive at the man who shoots at him. He ducks and turns on the drone, the red mark goes out, and Joss gets up and runs. The same man lets himself be scared for a shorter time each time. Hang still and you are shot down. A crash close to Joss throws him flat too. Our own may only fire when he is clear |
 | **2. Lights in the fog**, 45 to 75 s. Halos of headlights between black wrecks | Find out | Five pairs of lights. Joss: I can only hear two engines. Lamps on poles that swing in the wind. A burnt-out car with lanterns in it. A truck full of men. And an empty truck that rolls by itself | Go close enough to see what it is, or strike and hope. A wrong one costs a drone, and the time you do not have | One with an engine gets to the wire. *The real one reached the trench.* | The lights were on an empty truck. The real one was right behind it, dark, pushing |
 | **3. The gun**, 45 to 70 s. Tracers through black ruins | Go up the stream | Sabine and Kemp in the crater. The gun is deep inside a ruined farm and fires out through the holes in three walls. The holes are the only way in, and the tracers come out of them. Then he changes belts | Through one more hole before he is loaded, or in behind the wall and wait one belt. Kemp pays for the waiting | *Sabine and Kemp never got out.* Or the stream takes you | I flew up the barrel of a machine gun while he changed belts |
 | **4. The line**, 60 to 90 s. Fog lifts, gold, long shadows | Run the line | Silence. A bird. Then all of them, from one end to the other. One battery, one salvo, and Odell cannot measure the line from where she is. She measures it from your picture: low, fast and close past each of them, in one run. She counts out loud | What you have after a run is enough for a salvo, or it is not. Turn for home and it is fired on what you have. Or go again for the rest, with the clock running. Get shot down and the run is worth nothing. Each one that is left shoots at you in part 5 | The battery's time is up and too few are measured. *The salvo had nothing to aim at.* | She got to eleven, and the whole line went up behind me |
@@ -114,7 +114,7 @@ The silence is no longer a part with its own checkpoint, it is how part 4 begins
 What is kept: Joss whispering, the fog that lifts from the whole line, the one salvo, the roll call, and every fact that later missions use.
 
 ### Hard questions about this draft
-- **1 can become waiting with a stopwatch.** If they walk slowly and I hover, it is dull again. They must walk at a pace that makes me fly backwards or sideways, and Joss must move only as far as I have made room for. If it is not tense when flown, make it shorter before making it harder.
+- **1 was waiting with a stopwatch, and worse.** The first version asked the pilot to lure them away, and nobody ever shot at the drone, because the order to hold fire counted for both sides. It is gone. Now he runs, they chase, and every second they shoot at you is one they do not shoot at him.
 - **2 is a riddle, and a riddle is fun once.** He who knows the answer flies straight to the two engines. So the flying has to carry the second attempt: wrecks close together, short sight, and the dark one can only be taken from above or behind, because the empty truck is in the way. If that is not enough, the part is too easy for whoever has failed it once.
 - **2 must not feel like cheating.** Everything it does can be seen or heard before it costs anything: the poles swing, the bait makes no engine sound, Joss says the number out loud.
 - **3 is the riskiest one to build.** Rounds that come at you through a hole you have to go through are only fair if the pause is always as long, and heard before it is seen.
@@ -135,7 +135,9 @@ What is kept: Joss whispering, the fog that lifts from the whole line, the one s
 - **The edge is sharp.** Ten meters more reach for the men, and the good pilot goes from always to never. Here the numbers must be moved a little at a time.
 
 ### What building 1, 3 and 5 taught
-- **1: a bang has to cost more than it gives.** Taking the pairs one by one was the old mission again. Now everybody runs to the bang, a flare goes up, Joss lies still under it, and two new men come.
+- **1: a bang has to cost more than it gives.** Taking them one by one was the old mission again. Now a crash scares those around it for half a second only, throws Joss flat if it is close, and new men come out of the fog.
+- **Hold fire has a side.** `S.cease` is for both sides. When only our own wait, it is `S.ours`. A check in seams.mjs hangs a drone in their light and wants it shot down.
+- **2: say what gave it away.** After a failure the card says it at once (lamps on sticks sway, the empty truck is pushed, two have an engine), and Odell says it again when the next try begins.
 - **3: the walls are the danger, the fog only hides it.** The holes have fire on both sides and brackets, so that they are seen from 80 m. He fires 7.4 s and loads 3.9 s, the same every time. The hunter comes after 4 s and breaks on the wall when he goes through a hole. It is back if he stays in one room for 8 s. Kemp is lost at 78 percent of the time, Sabine at 100.
 - **5: a tank that can be outrun is no climax.** Whoever raced round it always got behind. Now a wall of scrap hangs on the turret and follows the drone faster than anybody flies round it, for as long as it can be seen. Its own smoke makes it blind for some seconds, always at the same times, with a bang and a flash one second before. Then the wall stays where the drone was last seen: change sides in the smoke, and go in low from there. The front and the roof never work. The two men on the back only reach those who hang close to it.
 
@@ -143,7 +145,7 @@ What is kept: Joss whispering, the fog that lifts from the whole line, the one s
 In `src/story/dawnplan.js`, up to six seconds at the start and about four after that. It must not give away the answer. It sees some of the way through the fog (`sky.thin`), as a heat camera does.
 | Part | What it shows |
 |---|---|
-| 1 | Three small torches in the gray, walking towards the wire. One man on the ground between them, not moving |
+| 1 | Three small torches in the gray, searching around one man on the ground, not moving |
 | 2 | From high up: five pairs of halos in the fog, and nothing else. Never closer than that, not the poles and not the dark one |
 | 3 | The crater with two people in it. Then the burnt farm, and the first hole in it. Not a word about the hunter |
 | 4 | Only fog. It must not show the line: the player sees that himself when the fog goes. Never shown once it has gone |
@@ -157,13 +159,13 @@ Scripted pilots (`hard.py daggry A B S`). Won with the drones of one attempt, by
 
 | Part | Straight | Ordinary | Knows it | High, ordinary | High, knows it |
 |---|---|---|---|---|---|
-| 1 | 0 of 24 | 16 of 24 | 21 of 24 | 0 of 12 | 7 of 12 |
-| 2 | 0 of 24 | 0 of 24 | 5 of 24 | 0 of 12 | 1 of 12 |
+| 1 | 2 of 40 | 10 of 40 | 18 of 40 | 0 of 40 | 4 of 40 |
+| 2 | 0 of 24 | 0 of 24 | 14 of 24 | 0 of 12 | 1 of 12 |
 | 3 | 0 of 24 | 12 of 24 | 16 of 24 | 0 of 12 | 3 of 12 |
 | 4 | 0 of 24 | 0 of 24 | 15 of 24 | 0 of 12 | 1 of 12 |
 | 5 | 1 of 24 | 10 of 24 | 16 of 24 | 0 of 12 | 6 of 12 |
 
-In part 1 a pair that nobody leads away for some seconds walks to where Joss lies. Keep all three busy, not only the nearest.
+In part 1 the bar shows how much more Joss can stand. It falls while they shoot at him, and slower when he is behind something.
 
 Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
 

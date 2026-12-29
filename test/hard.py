@@ -50,10 +50,19 @@ window.PIL={
 };
 PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).map(a=>a.m),V=G.units.vehicles.filter(v=>v.alive&&!v.old&&!v.own&&v.type!=='nest'),q=G.q.p,
   idle=()=>bot([24+10*Math.sin(S.t*.2),0,q[2]-60],{hold:Math.abs(q[2]-458)<4?99:q[2]<458?99:0,agl:7,dive:0,v:8});
- if(b==='lytteposten'){const L=S.sq.q.lo.a.m,P=S.pairs;if(!P||S.homeward)return idle();const l=P.map(p=>p.find(a=>a.alive)).filter(Boolean).map(a=>a.m);if(!l.length)return idle();if(pi.straight)return fire(near(l),{agl:4});
-  // the pair that is most in his way: stand on its far side from him, B at a good distance, A closer and slower to change
-  if(!pi.lk||S.t>pi.lt){pi.lt=S.t+(pi.know?1.2+rn()*2.6:2.2+rn()*3);pi.lg=(pi.know?26:23)+gs()*(pi.know?3:4);pi.lk=l.slice().sort((a,b)=>Math.hypot(a.x-L.x,a.z-L.z-8)-Math.hypot(b.x-L.x,b.z-L.z-8))[0]}
-  const u=pi.lk,e=u.x>=L.x-(pi.know?6:0)?1:-1,g=pi.lg;return chase3(u.x+e*g,G.world.height(q[0],q[2])+4,cl(u.z+(pi.know?-6:0),372,420),11)}
+ if(b==='lytteposten'){const L=S.sq.q.lo.a.m;if(S.homeward)return idle();const C=S.foes.filter(a=>a.alive&&a.C);if(!C.length)return idle();
+  // quiet: far enough off that nobody lights him up
+  if(!S.hunt)return chase3(L.x+24+8*Math.sin(S.t*.5),G.world.height(q[0],q[2])+7,L.z+54+5*Math.cos(S.t*.5),9);
+  if(pi.straight)return fire(near(C.map(a=>a.m)),{agl:4});
+  // a pass: low over his head and on for a while, then round and in again. A takes the one closest to Joss, B the one who matters now and still can be scared
+  const d=u=>Math.hypot(u.x-q[0],u.z-q[2]),J=a=>Math.hypot(a.m.x-L.x,a.m.z-L.z);
+  if(pi.ps!==G.sent)pi.ps=G.sent,pi.u=null,pi.out=0;
+  if(pi.u&&!pi.out&&(d(pi.u.m)<(pi.know?4:6)||!pi.u.alive||pi.u.C.mad>1))pi.out=S.t+(pi.know?.5:1),pi.far=[G.q.v[0],G.q.v[2]];
+  if(pi.out){const v=Math.hypot(...pi.far)||1;if(S.t<pi.out)return chase3(q[0]+pi.far[0]/v*30,G.world.height(q[0],q[2])+5,q[2]+pi.far[1]/v*30,18);pi.out=0;pi.u=null}
+  if(!pi.u||!pi.u.alive||(pi.know&&pi.u.C.mad>.5)){const w=a=>J(a)+(a.C.on?(pi.know?-30:-14):0)+(pi.know?a.C.n*7+d(a.m)*.25+(a.C.mad>0?60:0)+(a.C.cd>1?20:0):0)+rn()*(pi.know?3:14);pi.u=C.slice().sort((a,b)=>w(a)-w(b))[0];pi.kill=pi.know?(pi.u.C.n>=3||S.peril>.6):S.peril>.8||pi.u.C.n>4}
+  const u=pi.u.m,r=d(u),e=pi.err;
+  if(pi.kill&&r<40)return fire(u,{agl:3,dive:18});
+  return chase3(u.x+e[0]*(pi.know?.4:1.6)+(u.x-q[0])/r*12,u.y+2.6+Math.abs(e[1])*.4,u.z+e[2]*(pi.know?.4:1.6)+(u.z-q[2])/r*12,pi.know?20:17,.14)}
  // the lights. S: at the nearest one. A: looks at the nearest one first, and hits what turns out to be real. B: knows which two, and comes at the dark one from the side
  if(b==='royken'){const Q=S.lights;if(!Q||s<.6)return drift();const D=S.real[1],T=S.real[0],up=Q.filter(l=>l.u.alive);
   if(pi.straight)return up.length?fire(near(up.map(l=>l.u)),{agl:4}):D.v.alive?fire(D.v,{agl:4}):idle();
