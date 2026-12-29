@@ -382,8 +382,8 @@ Day fourteen, evening. Low sun through broken windows. A minute and a half of fl
 |---|---|---|---|---|
 | **The way in** (17 s, 3 drones) | Thread | Two bags at four degrees. The ward window, beds, a swing door, the corridor, the operating room, out round the chimney and back through the long wing | A wire between two drip stands takes the first bag as he flies over it. No opening gives anything | The blood is warm. The bags broke. Out of drones |
 | **The way down** (9 s, 2 drones) | Fall | Over the edge, between hanging slabs, the lift door, under a beam, pipes, an iron door, while the ceiling comes down just behind | The second wire, at Sabine | The same |
-| **The slit** (9 s, 3 drones) | Hit | The covered way: between two ambulances, through a burned out minibus, planks, the garden gate, and a charge through a firing slit 1.15 m wide and 0.64 m high | The gun is gone. A hit on the wall counts for nothing | The gun shot the cellar door to pieces (40 s) |
-| **The way out** (35 s, 3 drones) | Chain | Three stretchers cross the yard. A gunner in the window he came in by, a gun car between the wings, a man on foot with a charge under the covered way | All three are gone, one clean hit each | Any of them reached the stretchers |
+| **The slit** (9 s, 3 drones) | Hit | The covered way: between two ambulances, through a burned out minibus, planks, the garden gate, and a charge through a firing slit 1.15 m wide and 0.64 m high | The gun is gone. A hit on the wall counts for nothing. The window on the north side is wide open: over the fence and round, about three seconds slower | The gun shot the cellar door to pieces (40 s) |
+| **The way out** (30 s, 4 drones) | Chain | Three stretchers cross the yard and never stop. A gunner in the window he came in by, a gun car between the wings, a man on foot with a charge under the covered way. The next one is on its way in the moment the last one is hit | All three are gone, one clean hit each | They walked into his fire. The car or the man reached them. What is left is ground, in metres, never a clock |
 
 **The blood.** The temperature is the clock, on the cooler in the lower edge of the picture and nowhere else. A red frame round it says that one bag has split. Ten degrees, and it is no use. A knock above 2.5 m/s splits a bag, the next one breaks the other, a brush is forgiven. The second bag always starts at 5.6 degrees, so a slow first leg never makes the second one impossible.
 
@@ -391,7 +391,7 @@ Day fourteen, evening. Low sun through broken windows. A minute and a half of fl
 
 **Finding the way down.** The hospital's own things show it: the orange line on the floor to the cellar, warning stripes on the edges that hang low, white door frames, and lamps that still burn in the next room. The ceiling comes down beside the line in view, and dust is pushed out through each opening.
 
-**How hard.** test/blood/pilot.mjs, whole mission without one failure: somebody who sees it for the first time 5 of 72, somebody who knows it 44 of 72. How much he errs is a guess.
+**How hard.** test/blood/pilot.mjs, whole mission without one failure: somebody who sees it for the first time 5 of 48, somebody who knows it 38 of 48. With three drones in the way out instead of four: 1 of 48 and 24 of 48. How much he errs is a guess.
 
 **More than one line.** The middle of the row is the fastest and the tightest. Beside it there are wider doors that cost a second or two.
 

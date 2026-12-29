@@ -18,6 +18,7 @@ export const SITE = { x: -835, z: 1092 };
 export const LAMPS = [
   // x, y, z, size, colour, strength. The ones that burn on batteries are warm, the theatre lamp is white
   [51.6, 9.55, 1.1, 0.5, [7, 7.4, 7.6], 1],
+  [22.4, 10, -1.5, 0.26, [7, 4.8, 2.4], 1], // behind the door out of the ward
   [73, 9.9, B - 3.6, 0.26, [6, 3.6, 1.5], 1],
   [58.2, 10.1, B + 2.6, 0.22, [6, 3.6, 1.5], 1],
   [46, 10.25, B + 0.3, 0.24, [7, 4.6, 2.2], 1],
@@ -212,6 +213,10 @@ export class Hospital extends Kept {
     for (let i = 0; i < 5; i++) this.box(-0.1, 8.3 + i * 0.42, 3.75, 0.07, 0.39, 1.8, ['#7a5f42', '#8a7253', '#6b5138'][i % 3], { kind: K.plank, ao: 0.9 });
     this.solid(-0.1, 8.1, 3.75, 0.2, 2.1, 1.7);
     this.cross(20, 0, f2, TOPY - 0.3, [[-1.55, 0.35, F2, 9.7]], { v0: F2, t: 0.22 });
+    // the narrowest one on the way in: its frame is lit from the corridor behind it, and the light lies on the floor in front of it
+    for (const z of [-1.62, 0.42]) this.box(19.84, F2 + 1.28, z, 0.05, 2.6, 0.15, '#fff1cf', { shell: 1, ao: 1, sh: 2.4 });
+    this.box(19.84, 9.8, -0.6, 0.05, 0.15, 2.2, '#fff1cf', { shell: 1, ao: 1, sh: 2.4 });
+    this.beam([19.8, F2 + 0.02, -0.6], [15.4, F2 + 0.02, -0.1], 0.02, '#ffe2a8', 0, { w: 1.7, shell: 1, ao: 1, sh: 1.25 });
     // the corridor: rooms on both sides that are shut, with panes of milky glass that the sun stands behind
     for (const s of [-1, 1]) {
       this.panel({ ax: 'z', c: s * 2.28, u0: 20, u1: 42, v0: f2, v1: TOPY - 0.3, t: 0.16, [s > 0 ? 'B' : 'A']: { col: WALL, kind: K.paint, v0: F2 }, whole: 1, step: 2.2 });
@@ -533,7 +538,10 @@ export class Yard extends Kept {
     wall('x', x + w / 2, 1, [[z - sw / 2, z + sw / 2, y + sy - sh / 2, y + sy + sh / 2]]);
     wall('x', x - w / 2, -1, []);
     wall('z', z + d / 2, 1, [[x - 1, x + 1, y + 1, y + 1.7]]);
-    wall('z', z - d / 2, -1, []);
+    // the slow way in: the window on the north side, wide open. He has to get over the fence and turn for it
+    wall('z', z - d / 2, -1, [[x - 1.1, x + 1.1, y + 0.75, y + 2.45]]);
+    for (const s of [-1, 1]) this.box(x + s * 1.2, y + 1.6, z - d / 2 - 0.22, 0.2, 1.9, 0.06, '#fffdf2', { ao: 1, sh: 2 });
+    this.box(x, y + 2.56, z - d / 2 - 0.22, 2.6, 0.2, 0.06, '#fffdf2', { ao: 1, sh: 2 });
     this.box(x, y + 3.05, z, w + 1, 0.36, d + 1, '#e8e6da', { shell: 1, solid: 1, kind: K.plaster });
     this.box(x, y + 4, z, w + 0.6, 1.7, d + 0.6, '#a8452f', { shell: 1, solid: 1, tx: 0.35, tz: 0.35 });
     // a dark fence on both sides of it, so that the slit is the only light there

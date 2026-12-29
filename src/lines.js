@@ -563,7 +563,7 @@ add('odell', 'Blood Run. The drone carries blood through a ruined hospital.', [
   ['bd.out', "They see you out there! Get back inside!", 'sharp, sudden'],
   ['bd.down', "One left. Down through the floors, and don't stop. It's coming apart.", 'urgent, low'],
   ['bd.gun', "Gun in the porter's lodge. Put one through the slit.", 'hard, exact'],
-  ['bd.edge', "That was the wall. It has to go inside.", 'flat, no blame'],
+  ['bd.edge', "That was the wall. There's a window round the north side, if you have the time.", 'flat, no blame'],
   ['bd.quiet', "He's quiet. Sabine, go. Go!", 'fast'],
   ['bd.ward', "Machine gun, up in the ward! Come at him from behind.", 'sudden, sharp'],
   ['bd.car', "Car between the wings! Out through the cellar door!", 'sudden, sharp'],

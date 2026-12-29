@@ -20,12 +20,12 @@ export const TUNE = {
   second: 5.6, // and the lower bag, which has been out of the air, when he goes on from the first wire
   warm: 10, // degrees when it is of no use
   rate: { in: 0.295, down: 0.37 }, // degrees a second
-
   soft: 2.5, // m/s against a wall that the bags do not mind
   out: [1.3, 3.4], // seconds outside the house: the first rounds, and when they have him
   bag: 0.09, // kg
   door: 40, // seconds until the gun has shot the cellar door to pieces
-  pin: { ward: 19, car: 7, run: 5.4 }, // seconds the stretchers last under the machine gun and the car, and how fast the runner is, m/s
+  // the way out. walk: how fast they carry, line: where his fire begins (z in the yard), car and run: how fast what comes for them is, m/s
+  pin: { walk: 1.4, line: -9, car: 10.5, run: 6 },
   open: [0.6, 1.9], // seconds over the walls with a charge, as `out`
 };
 const level = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
@@ -34,7 +34,7 @@ const FAILS = {
   empty: { text: 'There is no more blood.', hint: 'Look at the next opening, not at the one you are in.' },
   drones: { text: 'You ran out of drones.', hint: 'Line up on the last opening before you are through the one in front of it.' },
   door: { text: 'The gun shot the cellar door to pieces.', hint: 'Keep your speed. Every drone that turns back costs them the door.' },
-  ward: { text: 'The machine gun got the stretchers.', hint: 'He stands in the window you came in by. Fly the same way back.' },
+  ward: { text: 'They walked into the machine gun.', hint: 'He stands in the window you came in by. Fly the same way back.' },
   car: { text: 'The car got to the stretchers.', hint: 'Out through the door, hard right, and head on.' },
   run: { text: 'He got to the stretchers with the charge.', hint: 'Full speed from the start. He is slower than you are.' },
   own: { text: 'You hit the stretchers.', hint: 'Stay behind what you are chasing.' },
@@ -355,7 +355,7 @@ export const BLOOD = {
       id: 'out',
       name: 'the way out',
       cp: true,
-      drones: 3,
+      drones: 4,
       *run(S) {
         const G = S.G,
           h = S.h;
@@ -371,34 +371,38 @@ export const BLOOD = {
         const C = stretchers(S);
         S.launch = () => from(S, START.back, WEST);
         S.say('bd.out1');
-        C.go(12.5);
-        // ---- one: the window he came in by ----
+        // They walk all the time: the cellar will not hold. So nothing here is a clock. What is left is the ground between them and what
+        // waits for them, or what comes, and that is what the line at the top says in metres
+        const pace = HASTE[level(S)];
+        C.go(-24, TUNE.pin.walk * pace);
+        const near = (what, m, all) => ((S.hold = clamp(m / all, 0, 1)), (S.near = `${what} ${Math.max(0, Math.round(m))} m`));
+        // ---- one: the window he came in by. He has the open ground in front of them under fire, and they walk towards it ----
         const y2 = F2,
           one = gunner(S, 1.5, 0.15, y2, null),
-          at1 = h.w(0.6, y2 + 1.45, 0.1);
+          at1 = h.w(0.6, y2 + 1.45, 0.1),
+          line = TUNE.pin.line,
+          far = C.z() - line;
         S.say('bd.ward', { gap: 0.1 });
         S.goal('Take the gunner in the window');
         S.mark({ u: one.m, label: 'Machine gun', up: 2, kind: 'goal' }, ours(S, C));
         S.wait = false;
-        C.stop();
         let k = 0;
         S.pin = (dt) => {
-          S.hold = clamp(S.hold - (dt * HASTE[level(S)]) / TUNE.pin.ward, 0, 1);
-          S.near = 'Machine gun on them';
+          const m = C.z() - line;
+          near('Into his fire in', m, far);
           if ((k -= dt) < 0) {
             k = 0.085;
-            const t = C.at(R() * 3);
-            S.stage.shot(...at1, t[0] + rr(-3, 3), t[1] + rr(0, 0.8), t[2] + rr(-3, 3), 0);
+            const t = h.w(-43.4 + rr(-3.5, 3.5), 0, line - rr(0, 5));
+            S.stage.shot(...at1, t[0], h.y + h.gy(-43, line) + 0.1, t[2], 0);
             S.stage.flash(...at1, 0.9);
           }
-          if (S.hold <= 0) lose(S, C, 'ward', one.m);
+          if (m <= 0) lose(S, C, 'ward', one.m);
         };
         yield () => !one.alive;
-        yield* between(S, C, -3);
-        // ---- two: the car between the wings, head on ----
-        const pts = [[72, 11.5], [50, 11], [30, 10.8], [14, 12.6], [2, 13], [-7, 12.6], [-13, 11]].map(([x, z]) => [h.w(x, 0, 0)[0], h.w(0, 0, z)[2]]),
+        // ---- two: the car between the wings, head on. It is on its way in the moment the gun is quiet ----
+        const pts = [[72, 11.5], [50, 11], [30, 10.8], [14, 12.6], [2, 13], [-7, 12.6], [-18, 6], [-34, -3]].map(([x, z]) => [h.w(x, 0, 0)[0], h.w(0, 0, z)[2]]),
           v = S.U.vehicle('uaz', pts[0][0], pts[0][1], 0),
-          D = S.stage.drive(v, pts, { sp: 7, want: 10.5 * HASTE[level(S)], acc: 3, dec: 6 }),
+          D = S.stage.drive(v, pts, { sp: 7, want: TUNE.pin.car * pace, acc: 3, dec: 6 }),
           mg = S.stage.man(v.x, v.z, {});
         v.keep = 1;
         v.d = { ...v.d, name: 'Gun car' };
@@ -409,28 +413,24 @@ export const BLOOD = {
         S.say('bd.car', { now: 1 });
         S.goal('Stop the car');
         S.mark({ u: v, label: 'Gun car', up: 2.6, kind: 'goal' }, ours(S, C));
-        S.wait = false;
         S.pin = (dt) => {
-          const through = v.x < h.w(1, 0, 0)[0];
-          S.near = through ? 'The car is on them' : 'Car coming';
-          if (!through) return;
-          C.stop();
-          S.hold = clamp(S.hold - (dt * HASTE[level(S)]) / TUNE.pin.car, 0, 1);
-          if (R() < dt * 11) {
-            const t = C.at(R() * 3);
-            S.stage.shot(v.x, v.y + 2.5, v.z, t[0] + rr(-3, 3), t[1] + rr(0, 0.8), t[2] + rr(-3, 3), 0);
+          const c = C.at(0),
+            m = Math.hypot(v.x - c[0], v.z - c[2]) - 13;
+          near('Car on them in', m, 100);
+          if (v.x < h.w(1, 0, 0)[0] && R() < dt * 11) {
+            // he shoots over his own bonnet: short of them, and closer all the time
+            const e = rr(0.55, 0.9);
+            S.stage.shot(v.x, v.y + 2.5, v.z, v.x + (c[0] - v.x) * e, c[1] - 0.8, v.z + (c[2] - v.z) * e + rr(-2, 2), 0);
             S.stage.flash(v.x, v.y + 2.5, v.z, 0.9);
           }
-          if (S.hold <= 0) lose(S, C, 'car', v);
+          if (m <= 0 || D.done) lose(S, C, 'car', v);
         };
         yield () => !v.alive;
-        void D;
         mg.m.alive = false;
         S.stage.fireball(v.x, v.y + 1, v.z, 1);
-        yield* between(S, C, -17);
         // ---- three: one on foot, under the roof of the covered way, through the same openings as the charge ----
         const r = S.stage.man(h.w(24, 0, 0)[0], h.w(0, 0, -13.3)[2], { yaw: -Math.PI / 2 }),
-          sp = TUNE.pin.run * HASTE[level(S)],
+          sp = TUNE.pin.run * pace,
           way = [[11, null, -14.7], [0, null, -14], [-8, null, -13.7], [-20, null, -17]];
         walk(r, h, way, sp);
         r.hold(S.kit.charge);
@@ -438,15 +438,12 @@ export const BLOOD = {
         S.say('bd.run', { now: 1 });
         S.goal('Catch him');
         S.mark({ u: r.m, label: 'Charge', up: 2, kind: 'goal' }, ours(S, C));
-        S.wait = false;
-        C.stop();
         S.pin = () => {
-          const t = C.at(1),
-            f = Math.hypot(r.m.x - t[0], r.m.z - t[2]);
-          S.hold = clamp((f - 5) / 62, 0, 1);
-          S.near = `${Math.round(f / 5) * 5} m`;
+          const t = C.at(0),
+            m = Math.hypot(r.m.x - t[0], r.m.z - t[2]) - 6;
+          near('He is on them in', m, 62);
           if (!r.q.length) r.go(t[0], t[2], sp);
-          if (f < 6) lose(S, C, 'run', r.m, () => G.fx.blast(r.m.x, r.m.y + 0.8, r.m.z, 1.8));
+          if (m <= 0) lose(S, C, 'run', r.m, () => G.fx.blast(r.m.x, r.m.y + 0.8, r.m.z, 1.8));
         };
         yield () => !r.alive;
         S.pin = null;
@@ -557,12 +554,12 @@ function kit(S) {
   for (const g of [...beds, charge, eye]) S.stage.mesh(g, [...S.h.w(-43, -3, 20), 0]).visible = false;
   return { beds, charge, eye };
 }
-// Three stretchers, two to carry each. They walk from the cellar door to the gate, and go flat when somebody shoots at them
+// Three stretchers, two to carry each. They walk from the cellar door to the gate and never stop
 function stretchers(S) {
   const h = S.h,
     X = -43.4,
     l = [0, 1, 2].map((i) => {
-      const z = 21 + i * 4.2,
+      const z = 12 + i * 4.2, // already out in the yard, so that the door is free for the drone
         men = [-1, 1].map((s) => {
           const w = h.w(X, 0, z + s * 1.35),
             a = S.stage.man(w[0], w[2], { own: 1, yaw: Math.PI });
@@ -572,14 +569,14 @@ function stretchers(S) {
       return { m: S.stage.mesh(S.kit.beds[i], [...h.w(X, 0.9, z), 0]), men, z, f: 0.9 };
     });
   S.crew = l.flatMap((q) => q.men);
-  let end = 21,
-    flat = false;
+  let end = 12,
+    v = 2.7;
   const ground = (z) => (z > 19 ? 0 : Math.max(h.gy(X, z), z > 17 ? (h.gy(X, z) * (19 - z)) / 2 : -9)),
     step = (dt) => {
       for (const [i, q] of l.entries()) {
-        const go = !flat && q.z > end + i * 4.2;
-        if (go) q.z -= 2.7 * dt;
-        q.f += ((flat ? 0.24 : 0.92) - q.f) * Math.min(1, dt * 7);
+        const go = q.z > end + i * 4.2;
+        if (go) q.z -= v * dt;
+        q.f += (0.92 - q.f) * Math.min(1, dt * 7);
         const y = ground(q.z);
         q.m.position.set(...h.w(X, y + q.f, q.z));
         for (const [k, a] of q.men.entries()) {
@@ -587,32 +584,21 @@ function stretchers(S) {
             z = q.z + (k ? 1.35 : -1.35),
             w = h.w(X, ground(z), z);
           if (!m.alive) continue;
-          a.idle = () => ((m.pose = m.s = flat ? 'prone' : go ? 'carry' : 'kneel'), (m.x = w[0]), (m.z = w[2]), (m.y = m.floor = w[1]), (m.yaw = Math.PI));
+          a.idle = () => ((m.pose = m.s = go ? 'carry' : 'kneel'), (m.x = w[0]), (m.z = w[2]), (m.y = m.floor = w[1]), (m.yaw = Math.PI));
         }
       }
     };
   S.stage.moves.push((dt) => void step(dt));
   step(0);
   return {
-    go: (z) => ((end = z), (flat = false)),
-    stop: () => (flat = true),
+    go: (z, sp = 2.7) => ((end = z), (v = sp)),
+    z: () => l[0].z, // how far the first of them has come
     at: (i) => {
       const q = l[Math.min(2, i | 0)];
       return [q.m.position.x, q.m.position.y, q.m.position.z];
     },
     men: l.flatMap((q) => q.men),
   };
-}
-// the breath between two of them: they get up, and he sees how far it is
-function* between(S, C, z) {
-  S.pin = null;
-  S.wait = true;
-  S.marks = [];
-  S.goal('');
-  S.near = '';
-  S.hold = Math.min(1, S.hold + 0.35);
-  C.go(z);
-  yield 2.6;
 }
 function lose(S, C, id, from, bang) {
   S.pin = null;
