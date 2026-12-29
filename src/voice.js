@@ -269,7 +269,7 @@ export class Voice {
   level() {
     const R = this.r;
     if (!R) return;
-    R.out.gain.value = this.G.snd.vol * this.gain * 1.5;
+    R.out.gain.value = this.G.snd.vol * this.gain * 1.5 * (this.soft || 1); // soft: a film has music and guns under the words, see story/intro.js
     R.pan.pan.value = this.G.set.radioSide || 0;
   }
   // What all messages share: volume, side, and a limiter

@@ -60,6 +60,7 @@ export class Intro {
       S.goal('');
       S.place('');
       this.btn = (this.G.input.buttons || []).slice();
+      this.G.ops.radio.voice.soft = 0.4;
       this.next();
     }
     this.t += dt;
@@ -155,6 +156,7 @@ export class Intro {
     else this.music.stop(0.15);
     this.card && this.card.remove();
     this.G.snd.mute(false);
+    this.G.ops.radio.voice.soft = 1;
     this.S.q.length = 0;
     this.S.talk = 0;
     this.quiet();
