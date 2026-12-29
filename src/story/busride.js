@@ -1,4 +1,4 @@
-// What the parts of The Last Bus share: how it is lost, what stands on the screen, and what the driver says about the way you take him.
+// What the parts of The Last Bus share: how it is lost, what stands on the screen, and how the bus is doing.
 import { clamp } from '../util.js';
 import { rr } from './stage.js';
 import { CX, CZ, BUS } from './townmap.js';
@@ -50,7 +50,7 @@ export function lose(S, id) {
 }
 
 // ---- shared by the parts ----
-export const SAY = { hold: 'waiting', follow: 'driving', held: 'stopped, clear the road', wait: 'waiting for you', lost: 'cannot see you', high: 'stopped, you are over the roofs', back: 'backing out', shut: 'the street is shut', none: 'waiting' };
+export const SAY = { hold: 'waiting', follow: 'driving', held: 'stopped, clear the road' };
 export const chase = (S) => ['The carrier', () => (S.hunter && S.hunter.v.alive ? (S.hunter.sees ? 'firing at the bus' : `${Math.round(dist(S.hunter.v, S.bus.v))} m behind the bus`) : 'not in sight')];
 // under the bar with the bus: what he does now, so that you never have to look back
 export const told = (S) => {
@@ -58,7 +58,7 @@ export const told = (S) => {
     q = S.G.q.p,
     d = Math.round(Math.hypot(q[0] - S.bus.v.x, q[2] - S.bus.v.z)),
     t = SAY[f.state];
-  return t[0].toUpperCase() + t.slice(1) + (/follow|wait|high/.test(f.state) && !S.G.q.dead ? `, ${d} m away` : '');
+  return t[0].toUpperCase() + t.slice(1) + (f.state === 'follow' && !S.G.q.dead ? `, ${d} m away` : '');
 };
 // it never goes up again, also when they have patched the bus together between two parts
 export const aboard = (S) => (S.m.n = Math.min(S.m.n ?? WOUNDED, Math.max(1, Math.ceil(WOUNDED * clamp(S.bus.life * 1.15, 0, 1)))));

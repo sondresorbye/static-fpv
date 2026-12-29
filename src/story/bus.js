@@ -138,23 +138,10 @@ export class Bus {
     this.by = by;
     this.hitT = this.S.t;
   }
-  // the drone as the driver knows it
-  drone() {
-    const G = this.S.G,
-      q = G.q;
-    if (q.dead || G.lost || !G.flown) return null;
-    const p = q.p,
-      e = this.eye,
-      W = G.world,
-      d = Math.hypot(p[0] - e[0], p[2] - e[2]);
-    this.look = (this.look || 0) - 1;
-    if (this.look < 0) (this.look = 4), (this.seen = d < 26 || (d < 80 && W.sees(...e, ...p)));
-    return { u: p[0] - CX, v: p[2] - CZ, h: p[1] - W.height(p[0], p[2]), sees: this.seen };
-  }
   step(dt) {
     const f = this.f,
       s0 = f.sp;
-    f.update(dt, this.S.stage.held ? null : this.drone());
+    f.update(dt);
     this.acc = dt ? (f.sp - s0) / dt : 0;
     this.put(dt);
     this.lamps(dt);
@@ -207,7 +194,6 @@ export class Bus {
     b.y1 = v.y + BUS.H;
     b.c = c;
     b.s = s;
-    this.eye = this.at(0.4, 2.1, L - 0.6);
   }
   // a point on it: right as the driver sees it is minus x
   at(x, y, z) {

@@ -131,7 +131,7 @@ function* away(S) {
   S.shells.on = false;
   B.life = Math.max(B.life, 0.05);
   B.f.hold = false;
-  B.f.auto = S.leaving = true;
+  S.leaving = true;
   B.f.goal = null;
   B.f.pace = 0;
   B.f.set([...B.f.rig.route.slice(0, B.f.rig.leg + 1), [STREETS.out, true]]);

@@ -1,4 +1,4 @@
-// The Last Bus. A town falls this evening, and one bus with wounded is left in it. It follows your drone through the streets.
+// The Last Bus. A town falls this evening, and one bus with wounded is left in it. It drives by itself, and you clear the road ahead of it.
 // The plan is docs/town.md, the streets are townmap.js, the driver is follow.js, the houses are town.js.
 import { clamp, Geo } from '../util.js';
 import { rr } from './stage.js';
@@ -103,7 +103,7 @@ function wreck(S, h, dt) {
     far = Math.abs(z) - BUS.L / 2 - (sa * vw + ca * vl) / 2;
   h.near = far < 0.7 && over > -0.4;
   // he stands with the bumper against it until it gives
-  h.block = far < 0.7 && over > 0.12 && z * (B.f.sp || (B.f.back !== null ? -1 : 1)) > 0;
+  h.block = far < 0.7 && over > 0.12 && z > 0;
   if (far > 0.7 || over <= 0) return;
   h.side ||= x < 0 ? -1 : 1;
   const k = Math.min(over, 2.2 * dt) * h.side;
@@ -280,9 +280,9 @@ function launch(S) {
   }
   return l;
 }
-// where he stands when a part is begun from the menu
-// the way that is free each evening, see EVENINGS
+// the way he takes each evening, see EVENINGS
 export const WAYS = [[['canal', true], ['rope', true]], [['canal', true], ['lane', true], ['kiln', true]], [['weir', true], ['school', false]]].map((w) => [['yard', true], ...w, ['tanner', true], ['tanner2', true]]);
+// where he stands when a part begins, metres along his way
 const SPOT = { bell: (t) => t.len - 9, hunter: (t) => t.len - 16, gate: (t) => t.end[0] + 112 };
 // A street they have closed: blocks of concrete, beams and what they found. You go over it, the bus does not
 function bar(S, s) {
@@ -331,18 +331,17 @@ export const LASTBUS = {
     townLight.uSkyC.value.setRGB(0.36, 0.36, 0.42);
     townLight.uLift.value = 2.1;
     townLight.uLit.value = 1;
-    // the lamps that still burn: at the crossings where you have to choose
+    // the lamps that still burn, at the crossings
     S.lit = ['e0', 'e1', 'm1', 'j2', 'j3', 'ne', 'j7', 'j8'].map((n) => S.town.lamps.slice().sort((a, b) => Math.hypot(a[0] - CX - NODES[n][0], a[2] - CZ - NODES[n][1]) - Math.hypot(b[0] - CX - NODES[n][0], b[2] - CZ - NODES[n][1]))[0]).filter((l, i, a) => l && a.indexOf(l) === i);
     S.lit.forEach((l, i) => townLight.uWarm.value[i].set(l[0], l[1] - 0.4, l[2], 0.55));
     S.told = {};
-    S.m.bus ||= { f: { r: [['yard', true]], s: 8, k: [] }, life: 1 };
-    // which streets are barred this evening, and where the gun is. The same when a part is flown again
+    S.m.bus ||= { f: { r: [['yard', true]], s: 8 }, life: 1 };
+    // which way he takes this evening, and which streets are barred. The same when a part is flown again
     S.m.eve ??= Math.floor(Math.random() * EVENINGS.length);
     const E = (S.eve = evening(S.m.eve)),
       nr = LASTBUS.beats.findIndex((b) => b.id === id);
     for (const s of [STREETS[E.bar], STREETS.school2]) bar(S, s);
     S.bus = new Bus(S, S.m.bus);
-    S.bus.f.auto = true; // he knows the way
     S.launch = () => launch(S);
     // what waits for him he does not drive into. Unless he is in the middle of it already
     S.bus.f.halt = (R) => {
@@ -400,8 +399,12 @@ export const LASTBUS = {
     for (const h of S.wrecks) if (!h.v.alive) wreck(S, h, dt), (slow ||= h.block ? 2 : h.near && 1);
     if (!S.leaving) B.f.slow = slow;
     for (const l of S.lit) S.sky.glow.add(...l, 0.6, [1.5, 0.85, 0.32], 0.35);
-    if (B.life <= 0) lose(S, { you: 'lb.you', rocket: 'lb.rocket', shell: 'lb.shell', fpv: 'lb.fpv', truck: 'lb.truck' }[B.by] || (S.beat.id === 'gate' ? 'lb.late' : 'lb.carrier'));
+    if (B.life <= 0) lose(S, { you: 'lb.you', rocket: 'lb.rocket', fpv: 'lb.fpv', truck: 'lb.truck' }[B.by] || (S.beat.id === 'gate' ? 'lb.late' : 'lb.carrier'));
     else if (S.G.left <= 0 && S.G.lost && S.G.lost.t > 1.2 && !S.next && !S.wait) lose(S, S.beat.id === 'gate' ? 'lb.gate' : 'lb.drones');
+  },
+  close(S) {
+    S.fpv && S.fpv.free();
+    S.fpv = null;
   },
   stake(S) {
     if (!S.bus) return null;
@@ -411,7 +414,7 @@ export const LASTBUS = {
   skip(S, id) {
     S.m.eve ??= 0;
     const r = { bell: WAYS[S.m.eve], hunter: [...WAYS[S.m.eve], ['sqd', true]], gate: [['market', true], ['south', true]] }[id];
-    if (r) S.m.bus = { f: { r, s: SPOT[id](track(r.map(([i, f]) => [STREETS[i], f]))), k: [] }, life: 1 };
+    if (r) S.m.bus = { f: { r, s: SPOT[id](track(r.map(([i, f]) => [STREETS[i], f]))) }, life: 1 };
   },
   beats: [
     {
@@ -435,7 +438,7 @@ export const LASTBUS = {
         S.snd.music('tense');
         goal(S, 'Clear the road ahead of the bus', ['Wounded on board', () => aboard(S)]);
         S.mark(...threats(S), bus(S));
-        if (!S.shown) S.say('lb.eleven');
+        S.say('lb.eleven');
         S.say('lb.drive');
         S.go(hits(S), true);
         const truck = (say, o) => (new GunTruck(S, 95), S.say(say, { now: 1, ...o }));
@@ -489,7 +492,7 @@ export const LASTBUS = {
         mend(S);
         S.snd.music('pulse');
         goal(S, 'Hit the marksman from behind', ['Wounded on board', () => aboard(S)]);
-        S.mark(() => S.sniper.alive && { u: S.sniper.m, label: 'Marksman', up: 1.2 }, ...threats(S), bus(S));
+        S.mark(...threats(S), bus(S)); // he has the frame around the opening
         S.say('lb.tower', { now: 1 });
         S.say('lb.t.back', { old: 9 });
         f.hold = true;
@@ -500,16 +503,18 @@ export const LASTBUS = {
           S.hunter.pace = slow;
           S.hunter.hold = 6;
           if (dist(S.hunter.v, B.v) < 62 && !G.world.sees(...G.q.p, S.hunter.v.x, S.hunter.v.y + 2, S.hunter.v.z)) S.hunter.rig.move(dist(S.hunter.v, B.v) - 62), S.hunter.put();
-        } else S.hunter = new Hunter(S, { s: 46, hold: 4, pace: slow });
-        S.go(
-          (function* () {
-            yield 14;
-            S.say('lb.another', { old: 6 });
-          })(),
-        );
+        } else {
+          S.hunter = new Hunter(S, { s: 46, hold: 4, pace: slow });
+          S.go(
+            (function* () {
+              yield 14;
+              S.say('lb.another', { old: 6 });
+            })(),
+          );
+        }
         if (!S.threads.some((t) => t.keep)) S.go(hits(S), true);
         // from behind, through the opening away from the square. Whoever misses it is right in front of him
-        S.gaps([{ id: 'belfry', x: b[0], y: b[1] + 1.6, z: b[2] + 3.2, yaw: 0, w: 2.4, h: 3.2, name: 'Belfry' }], {
+        S.gaps([{ id: 'belfry', x: b[0], y: b[1] + 1.6, z: b[2] + 3.2, yaw: 0, w: 2.4, h: 3.2, name: 'Marksman' }], {
           line: '',
           start: S.launch,
           deny: { half: 9, deep: 12, by: (g, p, dt) => heard(S, p, dt, 1) },

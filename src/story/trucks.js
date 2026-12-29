@@ -19,6 +19,7 @@ export class GunTruck {
     this.burst = 0;
     this.n = 0;
     const v = (this.v = S.U.vehicle('uaz', CX, CZ, 0));
+    v.d = { ...v.d, name: 'Gun truck' };
     this.gun = S.stage.mesh(GUN(), [0, 0, 0, 0]);
     v.o.add(this.gun);
     this.rig = { pose: () => ({ yaw: this.v.yaw }) }; // as wreck() wants it
