@@ -1,6 +1,6 @@
 # The voices
 
-Everything that is said over the radio is in `src/lines.js`: 931 lines, 16 speakers, 33,652 characters. Each line can be recorded once and shipped as a sound file. 638 lines were recorded on 28 December 2026. 631 of them are in the game. The other seven (`fr.act.storm.*`, `fr.act.own.*`, `fr.act.foe`) belong to the old version of The Front Line: the files stay here, and build.mjs leaves them out of the page. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
+Everything that is said over the radio is in `src/lines.js`: 933 lines, 16 speakers, 33,768 characters. Each line can be recorded once and shipped as a sound file. 638 lines were recorded on 28 December 2026. 631 of them are in the game. The other seven (`fr.act.storm.*`, `fr.act.own.*`, `fr.act.foe`) belong to the old version of The Front Line: the files stay here, and build.mjs leaves them out of the page. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
 
 This file has the cast and the direction first, then how the files work, then the tool that makes them. The story behind the people is in `docs/campaign.md`.
 
@@ -21,7 +21,7 @@ This file has the cast and the direction first, then how the files work, then th
 
 | Speaker | On the screen outside the story | Who | Age | Lines | Characters |
 |---|---|---|---|---|---|
-| Odell | Observer | Observer, once a surveyor, woman | 52 | 402 | 12,843 |
+| Odell | Observer | Observer, once a surveyor, woman | 52 | 404 | 12,959 |
 | Tully | Squad leader | Squad leader, man | 24 | 133 | 4,084 |
 | Bram | Workshop | Mechanic, man | 58 | 63 | 2,471 |
 | Hollis | Command | Command, woman | 47 | 126 | 5,509 |
