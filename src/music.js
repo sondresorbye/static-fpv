@@ -1,7 +1,6 @@
-// The music of the menu, and the sound of the intro film. How they are made: music/README.md.
+// The music of the menu, and the sound of the opening. How they are made: music/README.md.
 // The files are packed into the page as text (build.mjs) and are not decoded before they are to be heard.
 import { SOUNDS, play } from './hitsound.js';
-import { clamp } from './util.js';
 const HEAD = 0.5, // the loop has half a second of its own end before it, and of its own start after it, so that the codec makes no seam
   LOOP = 80,
   R = Math.random;
@@ -48,7 +47,6 @@ export class MenuMusic {
     this.G = G;
     this.job = 0;
     this.pos = 0; // where in the loop it is, for when the page has been hidden
-    this.film = false; // the intro film is on, and has its own sound
     this.seen = 0; // when the player last moved in the menu
     const wake = () => this.look(true);
     for (const e of ['pointerdown', 'keydown']) addEventListener(e, wake, { capture: true, passive: true });
@@ -65,7 +63,7 @@ export class MenuMusic {
     });
   }
   get here() {
-    return this.G.state === 'menu' && !this.film;
+    return this.G.state === 'menu';
   }
   get want() {
     const G = this.G;
@@ -276,129 +274,87 @@ SOUNDS.mgo = (X, o, t) => {
   w.stop(t + 0.63);
 };
 
-// ---- the intro film ----
-// Everything that sounds in it, by time, after docs/intro.md. at: seconds into the film. from: how far into the file it starts, len: how much of it is
-// used, vol: how loud (all three may be left out), out: how fast it dies when it is cut short. bus: what decides how loud it is, Music or Volume.
-// To move a scene, change at. To make it shorter, change from or len: the night builds towards its end, so take from its start.
-export const INTRO = {
-  length: 70,
-  cues: [
-    { id: 'map-music', at: 0, bus: 'music' },
-    { id: 'map-sound', at: 0, bus: 'sound' },
-    { id: 'line-music', at: 20, bus: 'music' }, // both of these stop dead at 43.2, where she is hit
-    { id: 'line-sound', at: 20, bus: 'sound' },
-    { id: 'static', at: 27, len: 0.4, from: 1.6, vol: 2, bus: 'sound' }, // drone one hits
-    { id: 'static', at: 32, len: 0.4, from: 1.6, vol: 2, bus: 'sound' }, // drone two
-    { id: 'static', at: 43.2, vol: 2.4, bus: 'sound' }, // drone three. It grows until it is cut
-    { id: 'title', at: 47.75, bus: 'music' }, // the blow, when the logo stands still
-    { id: 'pickup-music', at: 50, bus: 'music' },
-    { id: 'pickup-sound', at: 50, bus: 'sound' }, // goggles on at 61.4: from there it is muffled
+// ---- the opening ----
+// What sounds in each scene of the film before Last Light (src/story/intro.js): [file, seconds into the scene, o].
+// bus: which setting it follows, Music or Volume. from, len: how much of the file. vol: how loud.
+// The film makes the rest itself: pencil, lamp, shots, engines, motors, the click of the radio key.
+// The night builds towards its end, where the signal is lost, 24.2 s in. Make it shorter from its start: change from.
+export const CUES = {
+  map: [
+    ['map-music', 0, { bus: 'music' }],
+    ['map-sound', 0],
   ],
-  cuts: [46.2], // here everything is silenced at once
-  motors: { at: 62.3, up: 1.7 }, // the game's own motors, from still until they carry the drone. In the air at 63.2
+  night: [
+    ['night-music', 0, { bus: 'music' }],
+    ['night-sound', 0],
+    ['static', 7, { len: 0.7 }], // drone one
+    ['static', 12, { len: 0.9 }], // drone two
+    ['static', 25.45, { vol: 1.5 }], // nobody is flying. It is cut off when the title comes
+  ],
+  hit: [['hit', 0, { bus: 'music' }]],
+  pickup: [
+    ['pickup-music', 0, { bus: 'music' }], // its last note falls 11.4 s in, where the mission begins
+    ['pickup-sound', 0],
+  ],
 };
-// the speeds of the four motors where a flight begins, in radians a second. A film that ends in another flight sets carry and speed
-const CARRY = [1187, 984, 1190, 988];
-// Usage: const s = new FilmSound(G); await s.ready(); each picture: s.at(time). At the end s.stop(), and the game has the motors.
-// at() may be called with any time: it catches up after a jump, and nothing is played twice.
-export class FilmSound {
-  constructor(G, plan = INTRO) {
+// play(scene) starts its cues now, stop(s) lets go of everything: s is the time constant, as in setTargetAtTime.
+// The files are unpacked when it is made. One that is not ready in time comes in late, in the right place
+export class Score {
+  constructor(G) {
     this.G = G;
-    this.plan = plan;
-    this.carry = CARRY;
-    this.speed = 27; // m/s through the air at the end, for the wind
-    this.bufs = new Map();
-    this.live = new Map();
-    this.done = new Set();
-    this.last = -1;
+    this.live = [];
+    this.job = 0;
+    this.bufs = {};
+    this.ready = this.load();
   }
-  // decodes what will be heard. Call it from a click or a key
-  async ready() {
-    const G = this.G;
-    G.tune.film = true;
-    G.tune.look();
-    G.snd.start();
-    if (!G.snd.on) return;
-    const X = G.snd.x,
-      lim = limiter(X);
-    this.bus = { music: gain(X, this.vol('music'), lim), sound: gain(X, this.vol('sound'), lim) };
-    await Promise.all(
-      this.plan.cues.map(async (c) => {
-        if (this.vol(c.bus) > 0.001 && !this.bufs.has(c.id)) this.bufs.set(c.id, await load(X, c.id).catch(() => null));
-      }),
-    );
-  }
-  // at the standard settings the two are as in the mix that was approved
-  vol(b) {
+  // the standard settings give the mix that was approved
+  vol(bus) {
     const { set, snd } = this.G;
-    return 0.9 * (b === 'music' ? loud(set, snd.vol) : loud({ music: 55 }, snd.vol));
+    return 0.9 * loud(bus === 'music' ? set : { music: 55 }, snd.vol);
   }
-  level() {
-    const talk = this.G.ops.radio.voice.busy; // the music steps back for the words
-    for (const b in this.bus) this.bus[b].gain.setTargetAtTime(this.vol(b) * (talk ? (b === 'music' ? 0.45 : 0.7) : 1), this.G.snd.x.currentTime, 0.12);
+  load() {
+    if (!this.G.snd.on) return Promise.resolve();
+    const need = {};
+    for (const [id, , o] of Object.values(CUES).flat()) if (has(id) && this.vol(o?.bus) > 0.001) need[id] = 1;
+    return Promise.all(Object.keys(need).map(async (id) => (this.bufs[id] = await load(this.G.snd.x, id))));
   }
-  at(t) {
-    if (!this.bus) return;
+  play(scene) {
+    this.stop(0.07);
+    if (!this.G.snd.on) return;
     const X = this.G.snd.x,
-      now = X.currentTime,
-      P = this.plan;
-    this.level();
-    if (t < this.last - 0.05 || t > this.last + 1) this.silence(0.03), this.done.clear(); // a jump
-    for (const c of P.cuts) if (this.last < c && t >= c && this.last >= 0) this.silence(0.003, true);
-    this.last = t;
-    for (const c of P.cues) {
-      const b = this.bufs.get(c.id),
-        from = c.from || 0;
-      if (!b || this.done.has(c)) continue;
-      const len = Math.min(c.len ?? 1e9, b.duration - from),
-        cut = P.cuts.find((k) => k > c.at) ?? 1e9,
-        end = Math.min(c.at + len, cut);
-      if (t > end) this.done.add(c);
-      else if (t > c.at - 0.15) {
-        const s = X.createBufferSource(),
-          v = c.vol || 1,
-          g = gain(X, v, this.bus[c.bus]),
-          late = Math.max(0, t - c.at),
-          t0 = now + Math.max(0, c.at - t);
-        s.buffer = b;
-        s.connect(g);
-        s.start(t0, from + late);
-        if (c.len) {
-          const e = t0 + len - late;
-          g.gain.setValueAtTime(v, e - 0.03);
-          g.gain.linearRampToValueAtTime(0, e + (c.out || 0.03));
-          s.stop(e + (c.out || 0.03) + 0.01);
-        }
-        this.done.add(c);
-        this.live.set(c, { s, g });
-        s.onended = () => this.live.get(c)?.s === s && this.live.delete(c);
-      }
-    }
-    if (P.motors && t >= P.motors.at) {
-      const u = clamp((t - P.motors.at) / P.motors.up, 0, 1),
-        s = u * u * (3 - 2 * u),
-        r = 0.12 + 0.88 * s + 0.45 * Math.exp(-(((t - P.motors.at - P.motors.up * 0.65) / 0.75) ** 2)) * s; // a little more to get off the ground
-      this.G.snd.drone({ id: 'five', om: this.carry.map((o, i) => o * r * (1 + 0.03 * (1 - u) * Math.sin(t * 9 + i * 2))), eff: [1, 1, 1, 1], speed: this.speed * s, wash: 0 }, { v: 1 }, true);
-      this.spun = true;
-    }
+      t0 = X.currentTime + 0.01,
+      job = this.job,
+      out = (this.out = gain(X, 1, (this.lim ||= limiter(X)))),
+      go = () => {
+        if (job !== this.job) return;
+        for (const [id, at, o = {}] of CUES[scene]) if (this.bufs[id]) this.cue(this.bufs[id], t0 + at, o, out);
+      };
+    Object.keys(this.bufs).length ? go() : this.ready.then(go, (e) => console.warn('music', e.message));
   }
-  silence(sec, cut) {
-    const t = this.G.snd.x.currentTime;
-    for (const [c, l] of this.live) {
-      l.g.gain.setTargetAtTime(0, t, sec / 3);
-      l.s.stop(t + sec * 2 + 0.01);
-      this.live.delete(c);
-    }
-    if (!cut && this.spun) this.G.snd.quiet(), (this.spun = false);
+  cue(buf, at, { bus, from = 0, len = buf.duration - from, vol = 1 }, out) {
+    const X = this.G.snd.x,
+      late = Math.max(0, X.currentTime - at);
+    if (late > len - 0.05) return;
+    const s = X.createBufferSource(),
+      v = vol * this.vol(bus),
+      g = gain(X, v, out);
+    s.buffer = buf;
+    s.connect(g);
+    s.start(at + late, from + late);
+    g.gain.setValueAtTime(v, at + len - 0.02);
+    g.gain.linearRampToValueAtTime(0, at + len);
+    s.stop(at + len + 0.01);
+    this.live.push(s);
   }
-  // the film is over, or was skipped. fly: the player takes over, and the motors run on into the game
-  stop(sec = 0.35, fly = true) {
-    if (this.bus) {
-      if (fly) this.spun = false;
-      this.silence(sec);
-      this.bufs.clear();
-      this.bus = null;
-    }
-    this.G.tune.film = false;
+  stop(s = 0.03) {
+    this.job++;
+    if (!this.out) return;
+    const t = this.G.snd.x.currentTime,
+      o = this.out;
+    this.out = null;
+    o.gain.setTargetAtTime(0, t, s);
+    for (const l of this.live) l.stop(t + s * 8);
+    this.live = [];
+    setTimeout(() => o.disconnect(), s * 8000 + 500);
   }
 }

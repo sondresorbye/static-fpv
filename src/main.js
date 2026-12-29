@@ -8,7 +8,7 @@ import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
 import { Units } from './units.js';
 import { Link } from './signal.js';
-import { FilmSound, MenuMusic } from './music.js';
+import { MenuMusic, Score } from './music.js';
 import { Sound } from './audio.js';
 import { Post, Osd } from './post.js';
 import { MISSIONS } from './missions.js';
@@ -1528,7 +1528,7 @@ window.boot = () => {
     throw e;
   }
   window.ui = ui;
-  if (TEST) Object.assign(window, { MISSIONS, jamT, FilmSound });
+  if (TEST) Object.assign(window, { MISSIONS, jamT, Score });
   ui.bind();
   $('#load').remove();
   ui.show('menu');

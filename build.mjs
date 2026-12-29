@@ -33,7 +33,7 @@ const clips = files.map((f) => {
   sec += d;
   return `<script type="text/voice" data-v="${id}" data-d="${d.toFixed(2)}">${b.toString('base64')}</script>`;
 });
-// the music, from music/. The sound of the intro film is not packed before the film is there: INTRO=1 node build.mjs
+// the music, from music/. The sound of the opening is not packed before the opening is there: INTRO=1 node build.mjs
 const tunes = ['music', ...(process.env.INTRO ? ['music/intro'] : [])].flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.ogg')).map((f) => [f.slice(0, -4), fs.readFileSync(`${d}/${f}`)]) : []));
 const out = process.env.OUT || 'dist';
 fs.mkdirSync(out, { recursive: true });
