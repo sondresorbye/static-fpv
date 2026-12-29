@@ -28,7 +28,7 @@ export async function evaluate(code, arg) {
     v = vm.runInThisContext('(' + code.replace(/;?\s*$/, '') + '\n)', 'evaluate.js');
   } catch (e) {
     if (!(e instanceof SyntaxError)) throw e;
-    v = vm.runInThisContext(code, 'evaluate.js');
+    v = (0, eval)(code + '\n//# sourceURL=evaluate.js'); // as Playwright: let and const stay inside
   }
   if (typeof v === 'function') v = v(arg);
   v = await v;

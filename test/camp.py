@@ -1,11 +1,14 @@
 # The campaign, flown by a scripted pilot. python3 camp.py [run|pics|menu|cp] [tur|daggry] [good|poor] ...
 # run: whole missions, prints when every beat began, what was said, and the longest time nothing happened.
 # pics: a picture through the pilot's camera at each named moment -> /tmp/camp. cp: checkpoints, restart, skipping, leaving. menu: the pages.
+import simlib;simlib.parts(logic='run cp',pictures='menu sound sound2',extra='pics')
 from lib import *
 import json
 exec(open('play.py').read().split('with sync_playwright')[0])
 OUT=os.environ.get('OUT','/tmp/camp/');os.makedirs(OUT,exist_ok=True)
 PILOT=r"""
+// the real time: in Node performance.now() follows the flight
+window.NOW=()=>window.simClock?simClock.real():performance.now();
 G.snd.start=()=>{};window.SK={v:22,miss:0,slow:0};
 window.D2=(a,b)=>Math.hypot(a.x-(b.x??b[0]),a.z-(b.z??b[2]));
 // aims ahead of something that moves
@@ -174,18 +177,20 @@ SKILL={'good':"SK={v:23,miss:0,slow:0}",'mid':"SK={v:20,miss:1.6,slow:2}",'poor'
 HOUSE={'A':"SK={v:20,miss:1.9,slow:0,react:1.9,naive:1}",'B':"SK={v:20,miss:1.9,slow:0,react:.8}",'straight':"SK={v:20,miss:0,slow:0,naive:1,straight:1}"};HOUSE['good']=HOUSE['B']
 # The Bridge has its own three (kind): straight, A and B
 SPAN={'straight':"SK={v:22,miss:0,slow:0,kind:'S'}",'A':"SK={v:20,miss:1.5,slow:0,kind:'A'}",'B':"SK={v:22,miss:.7,slow:0,kind:'B'}"};SPAN['S']=SPAN['straight']
-skill=lambda m,k:{'blokk':HOUSE,'bro':SPAN}[m].get(k,SKILL.get(k)) if m in ('blokk','bro') else SKILL[k]+';'+FLY.get(k,FLY['good'])
+skill=lambda m,k:{'blokk':HOUSE,'bro':SPAN}[m].get(k,SKILL.get(k)) if m in('blokk','bro') else SKILL[k]+';'+FLY.get(k,FLY['good'])
+# everything the pilots need, on a page that is open (same.py uses it too)
+def pilots(g): g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(open('pilots.js').read());g.evaluate(HARD);AUTO and g.evaluate(AGAIN)
 def boot(p,w=1280,h=720):
-    b,g=page(p,w,h,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(open('pilots.js').read());g.evaluate(HARD);AUTO and g.evaluate(AGAIN);return b,g
+    b,g=page(p,w,h,init=MOCK);pilots(g);return b,g
 def snap(g,n): g.evaluate("G.draw(.06);G.draw(.06);ui.ht=0;ui.tick(.3)");g.screenshot(path=OUT+n+'.png');print('   bilde',n,g.evaluate("[+(G.story?G.story.t:0).toFixed(1),G.story&&G.story.beat.id].join(' ')+' '+info()"),flush=True)
 def start(g,m,sk='good',beat=None): g.evaluate(f"{skill(m,sk)};G.set.danger={os.environ.get('DANGER','1')};G.camp.mem.d.at=null;G.start('{m}');lastS=G.story;0")
 def run(g,m,sk,say=False):
-    t0=time.time();start(g,m,sk);r=g.evaluate("till(null,%s)"%os.environ.get("SEC","900"));s=g.evaluate("({t:+G.story.t.toFixed(1),state:G.state,sent:G.sent,left:G.left,fails,m:G.story.m,men:G.men,own:G.ownLost,back:G.story.log.filter(l=>l[2]==='fall back').length,breach:G.story.log.filter(l=>l[2]==='breach').length,retry:G.story.log.filter(l=>l[2]==='retry').length,lost:G.story.log.filter(l=>l[2].startsWith('lost')).map(l=>l[2].slice(5).split(" ")[0]).join(' ')})")
-    print(m,sk,r,json.dumps(s,ensure_ascii=False),'ekte tid',round(time.time()-t0))
-    for r in g.evaluate("table()"): print('   %-10s start %6.1f  varer %5.1f  lengste ro %4.1f (fra %.1f)'%tuple(r))
+    P=[];t0=time.time();start(g,m,sk);r=g.evaluate("till(null,%s)"%os.environ.get("SEC","900"));s=g.evaluate("({t:+G.story.t.toFixed(1),state:G.state,sent:G.sent,left:G.left,fails,m:G.story.m,men:G.men,own:G.ownLost,back:G.story.log.filter(l=>l[2]==='fall back').length,breach:G.story.log.filter(l=>l[2]==='breach').length,retry:G.story.log.filter(l=>l[2]==='retry').length,lost:G.story.log.filter(l=>l[2].startsWith('lost')).map(l=>l[2].slice(5).split(" ")[0]).join(' ')})")
+    P.append((m,sk,r,json.dumps(s,ensure_ascii=False),'ekte tid',round(time.time()-t0)))
+    for r in g.evaluate("table()"): P.append(('   %-10s start %6.1f  varer %5.1f  lengste ro %4.1f (fra %.1f)'%tuple(r),))
     if say:
-        for l in g.evaluate("lastS.log.filter(l=>!/^(blast|nearmiss|radio|hurt|dodged)$/.test(l[2])).slice(0,150)"): print('   %6.1f %-9s %s'%tuple(l))
-    return s
+        for l in g.evaluate("lastS.log.filter(l=>!/^(blast|nearmiss|radio|hurt|dodged)$/.test(l[2])).slice(0,150)"): P.append(('   %6.1f %-9s %s'%tuple(l),))
+    return '\n'.join(' '.join(map(str,x)) for x in P)
 # name, how far to fly first (a condition on the story S, with q = the drone's place), at most so many seconds
 MOMENTS={'blokk':[('01out','fourth','S.t>2.6',9),('02stairs','stairs','S.t>3',20),('03third','third','S.log.some(l=>l[2]=="found")',60),('04gun','gun','S.t>7',20),('05fall','wall','S.log.some(l=>l[2]=="wall"&&S.t-l[0]>.9)',50),('06open','open','S.t>5',20),('07cross','cross','S.t>9',30),('08end',None,'S.beat.id=="cellar"&&S.view&&S.view.t>3',120)],
  'tur':[('01start','S.t>1.3',9),('02jakt','S.t>4.2',9),('02glass','S.harm.n>0',30),('02roek','S.harm.n>1',30),('02hjul','S.harm.n>2',30),('03stolpe','S.log.some(l=>l[2]==="snap")',20),('04lave_inn','q[0]>118',25),('05lave','q[0]>146',9),
@@ -205,13 +210,10 @@ MOMENTS['bro']=[('01start','S.t>1.25',9),('02vent','S.t>9',20,'[-500,9,190],[-56
  ('07ring','marks','S.beat.id=="marks"&&S.flying=="big"&&Math.hypot(q[0]+560,q[2]-S.B.ring[0].at[2])<26',40),('08pilar','S.B.broken==1',40,'[-520,9,104],[-560,110],-.05'),('09bue','S.B.broken==2',60,'[-505,12,130],[-560,130],-.05'),('10under','ring','S.beat.id=="ring"&&S.flying=="big"&&q[0]<-540&&q[0]>-556',40),
  ('11fall','S.beat.id=="fall"&&S.B.down>.9',200),('12fall','S.B.down>2.75',9),('13fall','S.B.down>4.1',9),('14fall','S.B.down>5.8',9),('15fall','S.beat.id=="fall"&&S.B.down>11',9),('16hus','S.beat.id=="house"&&S.t-S.cpT>14',40,'[-585,20,60],[S.window[0],S.window[2]],-.12')]
 if __name__=='__main__':
-    a=sys.argv[1:] or ['run'];ms=[m for m in a if m in('tur','daggry','kroner','blokk','bro')] or ['tur','daggry','kroner','blokk','bro'];sk=[s for s in a if s in SKILL or s in HOUSE or s in SPAN] or ['good','mid','poor']
+    a=sys.argv[1:];ms=[m for m in a if m in('tur','daggry','kroner','blokk','bro')] or ['tur','daggry','kroner','blokk','bro'];sk=[s for s in a if s in SKILL or s in HOUSE or s in SPAN] or ['good','mid','poor']
     with sync_playwright() as p:
         if 'run' in a:
-            b,g=boot(p,640,360)
-            for m in ms:
-                for s in sk: run(g,m,s,'say' in a)
-            b.close()
+            for t in simlib.pool(lambda p:boot(p,640,360),lambda g,j:run(g,*j,'say' in a),[(m,s) for m in ms for s in sk],p=p): print(t,flush=True)
         if 'pics' in a:
             only=[x for x in a if x[:2].isdigit()]
             for m in ms:
@@ -234,7 +236,7 @@ if __name__=='__main__':
             g.evaluate("G.set.danger=0;G.start('tur');G.toMenu();G.camp.mem.d.at=null;ui.show('menu')");w0=g.evaluate(W);g.evaluate(skill('tur','good')+';0')
             ok('Start',g.evaluate("document.querySelector('#c-go').textContent")=='Start: Last Light');g.click('#c-go');ok('  først kortet',g.evaluate("ui.cur+ui.mid")=='brieftur');g.click('#b-start');ok('knappen starter oppdrag 1',g.evaluate("G.state+G.mid+G.story.beat.id")=='flyturjordet')
             g.evaluate("till(S=>S.beat.id=='veien',120)")
-            r=g.evaluate("(()=>{const t=performance.now(),S=G.story,b=S.beat.id;S.fail('house');let n=0;while(S.failed&&n<600){if(n>66)S.failed.go=true;step();n++}return [b,S.beat.id,n/60,performance.now()-t,G.q.dead,G.ops.launch.hold,G.left]})()");ok('mislykket, og tilbake i lufta på under to sekunder',r[0]==r[1]=='veien' and r[2]<2 and not r[4],r)
+            r=g.evaluate("(()=>{const t=NOW(),S=G.story,b=S.beat.id;S.fail('house');let n=0;while(S.failed&&n<600){if(n>66)S.failed.go=true;step();n++}return [b,S.beat.id,n/60,NOW()-t,G.q.dead,G.ops.launch.hold,G.left]})()");ok('mislykket, og tilbake i lufta på under to sekunder',r[0]==r[1]=='veien' and r[2]+r[3]/1000<2 and not r[4],r)
             # the last drone just lost, so that the picture before is over: nothing may start or end while the failure is shown
             r=g.evaluate("(()=>{const S=G.story,f=G.spawn;let n=0,k=0;G.spawn=function(...a){if(S.failed&&!S.again)n++;return f.apply(this,a)};const out=[];for(const left of [3,0]){for(let i=0;i<90;i++)step();G.left=left;G.lose('crash');k=0;if(left)S.fail('house');else while(!S.failed&&G.state==='fly'&&k++<300)step();k=0;while(S.failed&&k<600){if(k>66)S.failed.go=true;step();k++}k=0;while(S.again&&k++<120)step();for(k=0;k<5;k++)step();out.push(G.state,S.beat.id,G.left>0)}delete G.spawn;return [n,...out]})()");ok('ingen ny drone og ingen slutt mens det vises',r==[0,'fly','veien',True,'fly','veien',True],r)
             r=g.evaluate("(()=>{const d=G.camp.mem.d,o=d.at;d.at={...o,id:'tur',beat:'bakken'};const b=G.camp.at&&G.camp.at.beat;d.at=o;return b})()");ok('gammel lagring av bakken virker',r=='hill',r)
@@ -243,7 +245,7 @@ if __name__=='__main__':
             ok('fortsett fra sjekkpunkt',g.evaluate("document.querySelector('#c-go').textContent")=='Continue: Last LightThe barn' and 'the barn' in g.evaluate("document.querySelector('#camp .now').textContent"),g.evaluate("document.querySelector('#c-go').textContent+' | '+document.querySelector('#camp .now').textContent"));g.click('#c-go');ok('  i samme del',g.evaluate("G.story.beat.id")=='veien')
             # everything skipped, one part at a time
             g.evaluate("G.story.tries=2;G.pause()");ok('hopp over vises etter to forsøk',g.evaluate("!document.querySelector('#p-skip').hidden"));g.click('#p-skip');ok('hoppet til',g.evaluate("G.story.beat.id")=='hill',g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0");ok('og videre',g.evaluate("G.story.beat.id")=='kvern')
-            g.evaluate("till(S=>S.view&&!S.film,90)");r=g.evaluate("(()=>{const S=G.story;let n=0;while(S.beat.id==='brannen'&&n<900){P.axes[0]=n>60&&n%40<20?.9:0;step();n++}return [n/60,S.beat.id]})()");ok('film kan hoppes over',4<r[0]<9,r)
+            w=g.evaluate("till(S=>S.view&&!S.film,240)");r=g.evaluate("(()=>{const S=G.story;let n=0;while(S.beat.id==='brannen'&&n<900){P.axes[0]=n>60&&n%40<20?.9:0;step();n++}return [n/60,S.beat.id]})()");ok('film kan hoppes over',4<r[0]<9,(r,w))
             g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig, neste er Daggry',g.evaluate("ui.cur+document.querySelector('#c-next').textContent"),g.evaluate("document.querySelector('#d-why').textContent"));g.screenshot(path=OUT+'side_slutt1.png')
             g.keyboard.press('Enter');g.wait_for_timeout(100);ok('Enter går videre',g.evaluate("G.state+G.mid")=='flydaggry',g.evaluate("JSON.stringify(G.camp.mem.d.facts)"))
             seen=[]
@@ -255,7 +257,7 @@ if __name__=='__main__':
             g.click('#d-menu');g.wait_for_timeout(100);ok('menyen til slutt',g.evaluate("document.querySelector('#camp .now b').textContent")=='Under the Canopy' and g.evaluate(W)==w0,g.evaluate(W))
             # Under the Canopy: lost, back to the same part from the button, then one part at a time to the end
             g.evaluate("SK={v:17,none:1};G.start('kroner');lastS=G.story;till(S=>S.failed&&S.failed.open,90)");ok('Under the Canopy kan tapes',g.evaluate("!lastS.over&&document.querySelector('#fail p').textContent")=='You let the first rider get home.',g.evaluate("document.querySelector('#fail').textContent"))
-            r=g.evaluate("(()=>{const t=performance.now();document.querySelector('#fail .go').click();let n=0;do{step();n++}while(G.q.dead&&n<200);return [G.state,G.story.beat.id,n/60+(performance.now()-t)/1000]})()");ok('  og er tilbake på under to sekunder',r[0]=='fly' and r[1]=='road' and r[2]<2,r)
+            r=g.evaluate("(()=>{const t=NOW();document.querySelector('#fail .go').click();let n=0;do{step();n++}while(G.q.dead&&n<200);return [G.state,G.story.beat.id,n/60+(NOW()-t)/1000]})()");ok('  og er tilbake på under to sekunder',r[0]=='fly' and r[1]=='road' and r[2]<2,r)
             seen=[]
             for i in range(5):
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
@@ -266,7 +268,7 @@ if __name__=='__main__':
             g.evaluate("G.start('blokk');0");seen=[]
             for i in range(9):
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"))
-                r=g.evaluate("(()=>{const S=G.story,b=S.beat.id,t=performance.now();S.retry();let n=0;while(S.again&&n<300){step();n++}return [b,S.beat.id,+(n/60+(performance.now()-t)/1000).toFixed(2)]})()")
+                r=g.evaluate("(()=>{const S=G.story,b=S.beat.id,t=NOW();S.retry();let n=0;while(S.again&&n<300){step();n++}return [b,S.beat.id,+(n/60+(NOW()-t)/1000).toFixed(2)]})()")
                 if r[0]!='wall': ok('  '+r[0]+': tilbake på under to sekunder',r[0]==r[1] and r[2]<2,r)
                 g.evaluate("G.camp.skip();0")
                 if g.evaluate("G.story.beat.id")=='cellar' or seen[-1]=='cross':break
@@ -303,13 +305,13 @@ if __name__=='__main__':
         if 'menu' in a:
             for w,h in ((1440,780),(1280,745)):
                 b,g=page(p,w,h,init=MOCK);g.evaluate("ui.turn('missions');G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)
-                g.evaluate("Object.assign(G.camp.mem.d,{done:{tur:{n:1,t:192}},at:{id:'daggry',beat:'royken',m:{line:1,lost:{}}}});ui.show('menu');ui.turn('missions');document.querySelector('#camp details').open=true;G.draw(.06)");g.screenshot(path=OUT+f'meny2_{h}.png');g.evaluate("ui.brief('daggry');G.draw(.06)");g.screenshot(path=OUT+f'meny3_{h}.png');b.close()
+                g.evaluate("Object.assign(G.camp.mem.d,{done:{tur:{n:1,t:192}},at:{id:'daggry',beat:'royken',m:{line:1,lost:{}}}});ui.show('menu');ui.turn('missions');G.draw(.06)");g.screenshot(path=OUT+f'meny2_{h}.png');g.evaluate("ui.brief('daggry');G.draw(.06)");g.screenshot(path=OUT+f'meny3_{h}.png');b.close()
 
-        if 'sound' in a:
+        for part in [x for x in a if x in ('sound','sound2')]:
             # the real loop with real sound: no errors, and levels that make sense
             b,g=page(p,480,300,test=False);g.click('#c-go');g.click('#b-start');g.evaluate('G.draw=()=>{}');g.keyboard.down('w');g.wait_for_timeout(1500)
             g.evaluate("(()=>{const X=G.snd.x,m=[G.snd.m,G.camp.snd.out,G.camp.snd.mus].map(n=>{const a=X.createAnalyser();a.fftSize=2048;n.connect(a);return a});const d=new Float32Array(2048);window.lev=()=>m.map(a=>{a.getFloatTimeDomainData(d);let s=0,p=0;for(const v of d){s+=v*v;p=Math.max(p,Math.abs(v))}return +Math.sqrt(s/2048).toFixed(3)})})()")
-            for m,bt in (('tur','jordet'),('tur','kvern'),('daggry','lytteposten'),('daggry','royken'),('daggry','lettingen'),('daggry','opprop'),('kroner','road'),('kroner','still'),('kroner','hunter'),('kroner','bridge')):
+            for m,bt in (('tur','jordet'),('tur','kvern'),('daggry','lytteposten'),('daggry','royken'),('daggry','lettingen'),('daggry','opprop'),('kroner','road'),('kroner','still'),('kroner','hunter'),('kroner','bridge'))[part=='sound2'::2]:
                 g.evaluate(f"G.camp.from={{id:'{m}',beat:'{bt}',m:{{line:1,lost:{{}},krok:0,barn:1,fled:0,stop:0,wreck:null,told:0}}}};G.set.danger=0;G.start('{m}')");L=[]
                 for i in range(14):
                     g.wait_for_timeout(700);L.append(g.evaluate("lev()"))

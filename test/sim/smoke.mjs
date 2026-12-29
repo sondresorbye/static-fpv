@@ -72,13 +72,13 @@ function steer() {
     w = Math.sin(G.t * 1.3) * 0.25;
   if (radio.on) {
     const up = q.rotate(0, 1, 0, [])[1];
-    radio.axes = [w, q.speed < 9 ? 0.3 : 0, (!q.armed && !q.dead ? 0 : Math.max(0, Math.min(1, q.hover / Math.max(0.5, up) + (vy - q.v[1]) * 0.08))) * 2 - 1, 0, 0, 0, 0, 0];
+    radio.axes = [w, q.speed < 9 ? 0.3 : 0, (!q.armed && !q.dead ? 0 : G.ops.launch.hold === 'gas' ? q.hover : Math.max(0, Math.min(1, q.hover / Math.max(0.5, up) + (vy - q.v[1]) * 0.08))) * 2 - 1, 0, 0, 0, 0, 0];
   } else {
     const K = G.input.keys;
     K.ArrowUp = q.speed < 9 ? 1 : 0;
     K.ArrowRight = w > 0.1 ? 1 : 0;
     K.ArrowLeft = w < -0.1 ? 1 : 0;
-    K.KeyW = vy > q.v[1] + 0.5 ? 1 : 0;
+    K.KeyW = q.armed && vy > q.v[1] + 0.5 ? 1 : 0; // it does not arm with the throttle held up
     K.KeyS = vy < q.v[1] - 0.5 ? 1 : 0;
   }
 }
@@ -104,6 +104,7 @@ for (const id of list) {
   try {
     radio.on = list.indexOf(id) % 2 === 0; // every other one with the keyboard
     G.set.mode = radio.on ? 'angle' : 'auto';
+    for (const k in G.input.keys) G.input.keys[k] = 0;
     G.input.poll();
     ui.brief(id);
     ok(id + ': the card', ui.cur === 'brief' && $('#b-name').textContent.length > 2 && $('#b-text').textContent.length > 20, ui.cur);

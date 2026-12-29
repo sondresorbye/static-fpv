@@ -1,5 +1,6 @@
 # Gaps (src/gaps.js): is through always counted and never punished, and round it always punished? Scripted pilots, no drawing.
 # python3 gap.py [table] [rules] [race] [pics] [down]      RUNS=3 for more of each. Pictures in /tmp/gap
+import simlib;simlib.parts(logic='table rules turn race',extra='pics down')
 from lib import *
 import os
 src=open('play.py').read();exec(src.split('def shot')[0])
