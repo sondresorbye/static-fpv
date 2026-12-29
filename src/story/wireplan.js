@@ -67,16 +67,16 @@ export const CLIPS = {
       [5, up(S, -259, -906.5, 19), up(S, -265.4, -941, 2.6), 0.36],
     ],
     open: { x: WAY[3].x, y: WAY[3].y, z: WAY[3].z, w: WAY[3].w, h: WAY[3].h, t: 0.6 },
-    // the window of the last room: the jammer itself cannot be seen
-    spots: [{ at: [HOUSE.x + HOUSE.w / 2 + 0.3, rack().y + 0.8, HOUSE.z - 17], r: 1.3, t: 1.5, col: 'goal', text: 'The jammer, upstairs', to: [44, -40] }],
+    // the upper floor from the front: the jammer itself cannot be seen from here
+    spots: [{ at: [HOUSE.x + 2.2, rack().y + 0.6, HOUSE.z + HOUSE.d / 2 + 0.3], r: 1.3, t: 1.5, col: 'goal', text: 'The jammer: upstairs, at the back', to: [44, -40] }],
   }),
   nightjar: (S) => ({
     len: 4,
     title: 'Behind the house',
     look: 'day',
     keys: [
-      [0, up(S, -239.8, -963.4, 10), up(S, -262, -989, 1.4), 0.4],
-      [4, up(S, -240.8, -963, 10.6), up(S, -261, -988, 1.6), 0.33],
+      [0, up(S, -252.6, -981.6, 6), up(S, -262, -990, 0.8), 0.7],
+      [4, up(S, -253.4, -981.4, 6.4), up(S, -262.6, -992, 1.4), 0.62],
     ],
     spots: [own(S, GLADE)],
   }),

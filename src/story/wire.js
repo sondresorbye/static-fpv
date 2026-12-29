@@ -89,7 +89,7 @@ function trackers(S) {
 }
 // The big one switches on: from here on nothing that needs a radio works
 function reign(S, on) {
-  S.jam = on;
+  S.jam = S.hush = on; // the radio is dead: only Bram, who stands beside you, is heard
   S.hum.set(on ? 1 : 0);
 }
 // this part is flown on the fiber, from here

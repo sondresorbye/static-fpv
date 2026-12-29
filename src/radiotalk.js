@@ -46,7 +46,8 @@ export class Radio {
   // In a mission with a story it is short, and it is dropped while somebody in the story is talking or about to.
   tell(k) {
     const S = this.G.story;
-    if ((S && (S.mute || S.talk > 0 || S.q.length)) || this.G.ops.stake.mute) return;
+    // S.jam: the radio is dead, so nobody can report anything (The Long Wire)
+    if ((S && (S.mute || S.jam || S.talk > 0 || S.q.length)) || this.G.ops.stake.mute) return;
     const id = this.pick(k);
     if (!(this.rank && this.voice.busy) && this.say(id, { wait: 0.05, rank: 1, stay: S ? 2.5 : 7 })) return;
     const p = SPEAKERS[LINES[id].by];

@@ -49,12 +49,26 @@ const D = new URL('..', import.meta.url).pathname,
     fs.readFileSync(D + 'wire/hands.js', 'utf8') + fs.readFileSync(D + 'wire/whole.js', 'utf8') + ';globalThis.pilotAll=pilotAll;globalThis.forget=()=>{for(const k in been)delete been[k]};globalThis.pilotSeq=()=>mode+(legs.length?on(at0).i:0)}',
 );
 G.set.danger = +(opt.danger ?? 1);
+// while the big jammer is on, only Bram can be heard
+const radio = G.ops.radio,
+  heard = radio.say.bind(radio),
+  { LINES } = await import('../../src/lines.js');
+let wrong = 0;
+const shown = {},
+  before = new WeakSet(); // what was already on the screen when it came on may stay
+radio.say = (ids, o) => {
+  const said = heard(ids, o),
+    id = [ids].flat()[0];
+  if (said !== false && G.story && G.story.jam && LINES[id] && LINES[id].by !== 'bram' && !wrong++) console.log('ERR heard on a dead radio:', id, LINES[id].by);
+  return said;
+};
 const rows = [];
 for (let k = 0; k < N; k++) {
   if (opt.from) G.camp.from = { id: 'wire', beat: opt.from, m: {} };
   G.set.mode = /angle/.test(skill) ? 'angle' : 'acro';
   forget(); // a new man each time
   G.start('wire');
+  if (G.fibre.gone >= 0 || G.story.done) console.log('ERR something of the last flight is left in this one');
   const S = G.story,
     r = { won: 0, parts: {} };
   let b = '',
@@ -66,6 +80,8 @@ for (let k = 0; k < N; k++) {
     G.input.poll();
     pilotAll();
     G.fly(1 / 60);
+    for (const m of S.jam ? G.msgs : []) if (m.who && m.who !== 'Bram' && m.t > 6 / 60 && !shown[m.who + m.s]) (shown[m.who + m.s] = 1), before.has(m) || console.log('ERR on the screen with a dead radio:', m.who, m.s);
+    if (!S.jam) for (const m of G.msgs) before.add(m);
     const id = S.beat.id;
     if (id !== b) {
       if (r.parts[b]) r.parts[b].won = 1;

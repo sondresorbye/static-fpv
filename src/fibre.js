@@ -333,6 +333,7 @@ export class Fibre {
   }
   off() {
     this.last.visible = false;
+    this.gone = -1; // a fiber that broke in the last flight is not broken in the next
     if (!this.on) return;
     this.on = false;
     this.bends = [];
