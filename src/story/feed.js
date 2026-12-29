@@ -23,6 +23,7 @@ export class Feed {
     this.to = new T.Vector3();
     this.at = new T.Vector3();
     this.fov = 30;
+    this.bat = 0; // what is left in its battery, 0 to 1. 0: not shown
   }
   aim(p, to, fov) {
     this.at.set(...p);
@@ -57,6 +58,7 @@ export class Feed {
       F = this.S.failed;
     this.t += dt;
     u.time.value = this.t % 100;
+    u.bat.value = this.bat;
     if (F && this.full && !F.full) {
       u.full.value = 1;
       u.a.value = clamp(F.t / 0.15, 0, 1);
@@ -130,14 +132,14 @@ function make(G) {
   g.fillStyle = '#fff';
   g.textBaseline = 'middle';
   g.fillText('THEIR CAMERA', 8, 13);
-  const u = { t: { value: rt.texture }, w: { value: new T.CanvasTexture(c) }, ae: G.post.u.ae, expo: { value: 1 }, time: { value: 0 }, a: { value: 1 }, full: { value: 0 }, asp: { value: 1.6 }, gone: { value: 0 } },
+  const u = { t: { value: rt.texture }, w: { value: new T.CanvasTexture(c) }, ae: G.post.u.ae, expo: { value: 1 }, time: { value: 0 }, a: { value: 1 }, full: { value: 0 }, asp: { value: 1.6 }, gone: { value: 0 }, bat: { value: 0 } },
     m = new T.ShaderMaterial({
       uniforms: u,
       depthTest: false,
       depthWrite: false,
       transparent: true,
       vertexShader: 'varying vec2 u; varying float vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vE=expo*clamp(exp((-1.75-texture2D(ae,vec2(.5)).r)*.5),.62,3.2); gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: `precision highp float; varying vec2 u; varying float vE; uniform sampler2D t,w; uniform float time,a,full,asp,gone;
+      fragmentShader: `precision highp float; varying vec2 u; varying float vE; uniform sampler2D t,w; uniform float time,a,full,asp,gone,bat;
 float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float box(vec2 p,vec2 b){ vec2 d=abs(p)-b; return max(d.x,d.y); }
 void main(){ vec2 p=(u-.5)*vec2(asp,1.); float px=full>.5?.0016:.0062;
@@ -149,7 +151,10 @@ void main(){ vec2 p=(u-.5)*vec2(asp,1.); float px=full>.5?.0016:.0062;
  c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.35); c=(c-.5)*1.18+.5; c+=(h(floor(u*vec2(72.,45.))+floor(time*10.)*7.)-.5)*.035;
  c=mix(c,vec3(.95,.96,.9),k*.85);
  float n=h(floor(u*vec2(144.,90.))+floor(time*30.)*13.); c=mix(c,vec3(n*.75+.05),gone);
- vec2 l=vec2(u.x,(u.y-1.+.1333)/.1333); if(l.y>0.){ c*=.5; c=mix(c,vec3(.95,.94,.97),texture2D(w,l).a*(1.-gone*.6)); }
+ vec2 l=vec2(u.x,(u.y-1.+.1333)/.1333); if(l.y>0.){ c*=.5; c=mix(c,vec3(.95,.94,.97),texture2D(w,l).a*(1.-gone*.6));
+  // its battery, up in the corner. Red and blinking at the end
+  if(bat>.001){ vec2 b=vec2(u.x*288.-250.,l.y*24.-7.); float on=step(0.,b.x)*step(b.x,28.)*step(0.,b.y)*step(b.y,10.), in_=step(2.,b.x)*step(b.x,26.)*step(2.,b.y)*step(b.y,8.); vec3 z=bat<.3?vec3(.95,.3,.2)*(.55+.45*step(.5,fract(time*1.6))):vec3(.95,.94,.97);
+   c=mix(c,z,on*(1.-in_)+in_*step(b.x,2.+24.*bat)); } }
  vec2 e=min(u,1.-u)*vec2(288.,180.); if(min(e.x,e.y)<1.5) c=vec3(.90,.89,.93)*.75; gl_FragColor=vec4(c,a); }`,
     }),
     s = new T.Scene();
