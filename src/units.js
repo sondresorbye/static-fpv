@@ -81,7 +81,7 @@ function stack() {
 let geoCache = {};
 const spare = []; // materials of vehicles that are gone, for the next mission
 const geom = (type) => (geoCache[type] ||= A.shapes(type, TYPES[type]));
-const NEAR = 45, // m, further away the simple shape is drawn
+const NEAR = 36, // m, further away the simple shape is drawn
   LOW = 20; // and with Quality on Low
 
 export class Vehicle {
@@ -111,12 +111,12 @@ export class Vehicle {
     const id = Math.abs(Math.floor(Math.sin(x * 12.9 + z * 78.2 + U.vehicles.length * 3.7) * 43758));
     this.u.uV.value.set(id % 4, (id >> 2) % 4, ((id >> 4) % 9) / 4 - 1, 0);
     this.hull = new T.Mesh(g.near.h, this.mat);
-    this.hull.customDepthMaterial = this.mat.userData.depth;
-    this.hull.castShadow = this.hull.receiveShadow = true;
+    A.shaded(this.hull);
+    this.hull.receiveShadow = true;
     this.o.add(this.hull);
     if (g.near.t) {
       this.tur = new T.Mesh(g.near.t, this.mat);
-      this.tur.customDepthMaterial = this.hull.customDepthMaterial;
+      A.shaded(this.tur);
       this.tur.castShadow = true;
       this.tur.position.set(0, this.d.ty, this.d.tz || 0);
       this.o.add(this.tur);
@@ -225,11 +225,7 @@ export class Vehicle {
     else if (!this.burnt) this.u.uDead.value = 1;
     this.burnt = true;
     this.hull.material = this.mat;
-    this.hull.customDepthMaterial = this.mat.userData.depth;
-    if (this.tur) {
-      this.tur.material = this.mat;
-      this.tur.customDepthMaterial = this.mat.userData.depth;
-    }
+    if (this.tur) this.tur.material = this.mat;
   }
   place() {
     this.sprung = true;
@@ -471,6 +467,7 @@ export class Units {
       if (q) {
         const o = new T.Mesh(q, this.shelf.userData.m);
         o.visible = false;
+        A.shaded(o);
         this.shelf.add(o);
       }
   }

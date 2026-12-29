@@ -651,9 +651,9 @@ function roller(k, x, y, z, r, w, col, o = {}) {
 export function lamp(k, x, y, z, r = 0.1, g = false, back = false) {
   const s = back ? -1 : 1,
     m = (L) => (back ? L.map(([a, t, e]) => [a, -t, e]).reverse() : L);
-  if (k.far) return k.with({ kind: LAMP, bevel: 0, thin: 1 }, () => k.quad(...(back ? [[1, -1], [-1, -1], [-1, 1], [1, 1]] : [[-1, -1], [1, -1], [1, 1], [-1, 1]]).map(([a, b]) => [x + a * r * 0.8, y + b * r * 0.8, z + 0.05 * s]), back ? '#7a2018' : '#e2dcc0'));
+  if (k.far) return k.with({ kind: LAMP, bevel: 0, thin: 1 }, () => k.quad(...(back ? [[1, -1], [-1, -1], [-1, 1], [1, 1]] : [[-1, -1], [1, -1], [1, 1], [-1, 1]]).map(([a, b]) => [x + a * r * 0.8, y + b * r * 0.8, z + 0.05 * s]), back ? '#7a2018' : '#565853'));
   k.lathe(x, y, z, 'z', m([[r * 0.4, -0.1], [r * 0.95, -0.04], [r * 1.12, 0.03, 1], [r * 1.02, 0.045, 1], [r * 0.92, 0.03]]), '#3b3d30', 12);
-  k.with({ kind: LAMP }, () => k.lathe(x, y, z, 'z', m([[r * 0.95, 0.028], [r * 0.6, 0.045], [0, 0.055]]), back ? '#8a2016' : '#e8e2c8', 12));
+  k.with({ kind: LAMP }, () => k.lathe(x, y, z, 'z', m([[r * 0.95, 0.028], [r * 0.6, 0.045], [r * 0.3, 0.052]]), back ? '#8a2016' : '#3d403f', 12).lathe(x, y, z, 'z', m([[r * 0.3, 0.052], [0, 0.056]]), back ? '#6a1710' : '#6f6e63', 8));
   if (g) k.with({ thin: 1, kind: METAL }, () => {
     for (const a of [-0.5, 0.5]) k.tube([[x + a * r * 1.6, y - r * 1.3, z - 0.02], [x + a * r * 1.6, y - r * 0.9, z + 0.13], [x + a * r * 1.6, y + r * 0.9, z + 0.13], [x + a * r * 1.6, y + r * 1.3, z - 0.02]], 0.011, '#34362b', 4);
     k.tube([[x - r * 1.4, y, z], [x - r * 1.2, y, z + 0.13], [x + r * 1.2, y, z + 0.13], [x + r * 1.4, y, z]], 0.011, '#34362b', 4);
@@ -1609,9 +1609,9 @@ const BODY = `vec3 col=vC.rgb*vC.rgb; float K=floor(vE.z*9.107+.5), h=vF.x*4., a
  float oil=(1.-gla)*vE.w*smoothstep(.12,.5,vE.w*.8+mid*.5-.15); col=mix(col,vec3(.014,.012,.01),oil*.85);
  // from the ground: dust that lies on everything, thicker low down, and mud thrown up by the wheels
  float up=max(0.,vNl.y), low=smoothstep(1.75,.15,h-uV.z*.3+(big-.5)*1.7+(mid-.5)*.5), keep=1.-pan*.8*smoothstep(6.,30.,length(vViewPosition));
- col=mix(col,uMud*(1.7+.9*fine),keep*(1.-gla*.6)*clamp(low*.62+up*up*.26*smoothstep(.3,.6,mid)+.05,0.,.8)*(1.-.4*lam));
+ col=mix(col,uMud*(1.7+.9*fine),keep*(1.-gla*.6)*clamp(low*.62+up*up*(.2+.34*smoothstep(.3,.6,mid))+.05,0.,.8)*(1.-.4*lam));
  float mud=smoothstep(.5,.6,smoothstep(1.35,.1,h)*.5+mid*.45+(fine-.5)*.5+(1.-ao)*.06-.08); col=mix(col,uMud*(.42+.6*fine),mud*.9*keep); 
- wet0=max(oil,core*paint*.6); gl0=(paint*.1+clo*0.+met*(.12+.35*edge)+rub*.03+gla+lam*.7)*(1.-mud)*(1.-low*.6)+oil*.35+core*paint*.3;
+ wet0=max(oil,core*paint*.6); gl0=(paint*.1+clo*0.+met*(.12+.35*edge)+rub*.03+gla+lam*.7)*(1.-mud)*(1.-low*.6)+oil*.35+core*paint*.3; gl0*=1.-.85*up*(1.-gla)*(1.-lam);
  gEmb=0.; if(uDead>.5){ float old=step(1.5,uDead), hot=(1.-old)*(1.-clamp((uDead-1.)*2.5,0.,1.)); // burnt steel. Just now: soot, ash and bare metal, edges that still glow. Weeks ago:: rust orange and ash, black over the openings, some paint left low down
   float s1=smoothstep(.46,.62,big+(fine-.5)*.5+(mid-.5)*.3); vec3 b=mix(mix(vec3(.05,.049,.048),vec3(.05,.043,.038),old),mix(vec3(.085,.05,.032),vec3(.15,.062,.027),old)*(.55+.9*fine),mix(.35*s1*smoothstep(.48,.6,fine+(mid-.5)*.6),s1*.85+.08,old)); b=mix(b,vec3(.2,.185,.165)*(.6+.7*fine),smoothstep(.47,.66,mid+(fine-.5)*.5)*mix(.35+.65*up,.25+.75*up,old)*mix(.8,.6,old));
   b=mix(b,vec3(.17,.17,.168),(1.-old)*edge*.8*smoothstep(.4,.55,mid));
@@ -1663,21 +1663,38 @@ export function vehicleMat() {
    vec3 rf=mix(sky*vec3(.1,.11,.07),sky*mix(1.1,.45,clamp(r.y*1.6,0.,1.))*(.72+.7*smoothstep(.45,.62,texture2D(uN,r.xz/(abs(r.y)+.3)*.09).r)),hz);
    vec3 inn=uM.y>-1.?cab(vP,normalize(-vEye),sky):vec3(.012);
    reflectedLight.directDiffuse*=gDust; reflectedLight.indirectDiffuse*=gDust;
-   totalEmissiveRadiance+=(1.-gDust)*(mix(inn*(.4+length(sky)*.5),rf,.02+.9*fr)+sun*pow(sp,350.)*5.); }
+   totalEmissiveRadiance+=(1.-gDust)*(mix(inn*(.4+length(sky)*.5),rf,.02+.9*fr)+sun*pow(sp,1800.)*4.); }
   totalEmissiveRadiance+=vec3(1.3,.26,.03)*gEmb;
-  if(gLam>.5) totalEmissiveRadiance+=diffuseColor.rgb*sky*.35+sun*pow(sp,120.)*.8; }`,
+  if(gLam>.5){ float ry=(vec4(reflect(-ve,normal),0.)*viewMatrix).y; totalEmissiveRadiance+=diffuseColor.rgb*sky*.12+sky*(.004+.045*smoothstep(-.05,.3,ry)+.25*fr)+sun*pow(sp,500.)*.8; } }`,
       );
     clouds(s);
   };
   m.customProgramCacheKey = () => 'vehicle';
-  // the same shape in the shadow map: it reads the same numbers, so what is not there throws no shadow either
-  const d = (m.userData.depth = new T.MeshDepthMaterial({ polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 })); // a little further back: the shape that throws the shadow is simpler than the one it falls on
-  d.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u);
-    s.vertexShader = pass(s.vertexShader).replace('#include <begin_vertex>', 'vec3 transformed=veh();');
-  };
-  d.customProgramCacheKey = () => 'vehicleShadow';
   return m;
+}
+// The same shape in the shadow map: it reads the same numbers, so what is not there throws no shadow either. One material for all of them,
+// told whose numbers to use just before each is drawn: a new one for a vehicle that drives in later would be a new shader in the middle of a flight.
+// A little further back too: the shape that throws the shadow is simpler than the one it falls on
+const SHADE = ['uD', 'uL', 'uT', 'uV', 'uDead'];
+let dark = null;
+function whose(r, o, cam, sun, g, d) {
+  const u = o.material.userData.u;
+  if (!u || !d.uniforms) return;
+  for (const k of SHADE) d.uniforms[k].value = u[k].value;
+  d.uniformsNeedUpdate = true;
+}
+export function shaded(o) {
+  if (!dark) {
+    const L = T.ShaderLib.depth,
+      un = T.UniformsUtils.clone(L.uniforms);
+    for (const k of SHADE) un[k] = { value: k === 'uDead' ? 0 : new T.Vector4() };
+    dark = new T.ShaderMaterial({ uniforms: un, vertexShader: pass(L.vertexShader).replace('#include <begin_vertex>', 'vec3 transformed=veh();'), fragmentShader: L.fragmentShader, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 });
+    dark.depthPacking = T.BasicDepthPacking;
+    dark.customProgramCacheKey = () => 'vehicleShadow';
+  }
+  o.castShadow = true;
+  o.customDepthMaterial = dark;
+  o.onBeforeShadow = whose;
 }
 export const MUD = { value: new T.Vector3(0.1, 0.075, 0.05) };
 
@@ -1743,17 +1760,37 @@ export function coach(h, o = {}) {
         b = s < 0 ? -0.03 : 1.0;
       pane(h, [a, 1.5, zf(1.5)], [b, 1.5, zf(1.5)], [b * 0.95, 2.36, zf(2.36)], [a * 0.95, 2.36, zf(2.36)], { wiper: 1 });
       lamp(h, s * 0.88, 0.98, F + 0.01, 0.13);
-      h.with({ kind: LAMP, bevel: 0 }, () => h.box(s * 1.03, 1.2, F - 0.02, 0.12, 0.07, 0.05, '#b06a1e').box(s * 0.98, 0.98, -L - 0.01, 0.18, 0.28, 0.04, '#7c1f18').box(s * 0.98, 1.22, -L - 0.01, 0.18, 0.12, 0.04, '#b06a1e'));
+      h.with({ kind: LAMP, bevel: 0 }, () => h.box(s * 1.03, 1.2, F - 0.02, 0.12, 0.07, 0.05, '#b06a1e').box(s * 0.93, 0.98, -L - 0.03, 0.2, 0.34, 0.07, '#b3190f').box(s * 0.93, 1.23, -L - 0.03, 0.2, 0.13, 0.07, '#b8691a').box(s * 0.84, 2.5, -L - 0.02, 0.14, 0.08, 0.05, '#a3190f'));
       h.with({ kind: METAL }, () => h.tube([[s * 1.12, 2.4, F - 0.2], [s * 1.36, 2.36, F + 0.0], [s * 1.38, 1.9, F + 0.02]], 0.014, '#1c1d1d', 4)).with({ kind: PAINT }, () => h.box(s * 1.38, 2.05, F - 0.02, 0.17, 0.36, 0.06, '#1c1d1d'));
     }
     h.box(0, 2.6, F - 0.18, 1.3, 0.24, 0.08, '#101010').with({ kind: LAMP, bevel: 0 }, () => h.box(0, 2.6, F - 0.135, 1.16, 0.17, 0.01, '#c9b98a')).with({ kind: PAINT, bevel: 0 }, () => h.box(-0.24, 2.6, F - 0.127, 0.46, 0.08, 0.01, '#1c1c1c').box(0.32, 2.6, F - 0.127, 0.12, 0.1, 0.01, '#1c1c1c'));
     h.with({ kind: RUBBER, bevel: 0 }, () => h.box(0, 0.98, F + 0.005, 1.2, 0.28, 0.02, '#0e0e0c'));
     if (!h.far) for (let i = 0; i < 5; i++) h.with({ kind: METAL, bevel: 0 }, () => h.box(0, 0.87 + i * 0.055, F + 0.02, 1.2, 0.018, 0.02, '#8b8c86'));
     h.with({ kind: METAL }, () => h.box(0, 0.55, F + 0.06, 2.34, 0.22, 0.12, '#8f8d84', 1, 1).box(0, 0.55, -L - 0.06, 2.34, 0.22, 0.12, '#8f8d84'));
-    // back: window, lid of the engine, exhaust
-    pane(h, [0.78, 1.65, -L - 0.012], [-0.78, 1.65, -L - 0.012], [-0.78, 2.24, -L - 0.012], [0.78, 2.24, -L - 0.012]);
-    h.box(0, 1.02, -L - 0.02, 1.5, 0.62, 0.05, '#274a61');
-    if (!h.far) for (let i = 0; i < 6; i++) h.with({ kind: RUBBER, bevel: 0 }, () => h.box(0, 0.8 + i * 0.085, -L - 0.05, 1.3, 0.035, 0.02, '#101418'));
+    // back: a window held together with tape, his number, red lamps, the lid of the engine with a dent, exhaust. This is the side he is mostly seen from
+    pane(h, [0.8, 1.6, -L - 0.012], [-0.8, 1.6, -L - 0.012], [-0.8, 2.26, -L - 0.012], [0.8, 2.26, -L - 0.012]);
+    h.with({ kind: PAINT, thin: 1, bevel: 0 }, () => {
+      for (const [x0, y0, x1, y1, w] of [[0.72, 1.64, -0.1, 2.24, 0.05], [0.78, 2.12, 0.02, 1.62, 0.05], [0.3, 1.62, 0.42, 2.24, 0.045], [-0.38, 2.24, -0.78, 1.78, 0.045]]) {
+        const d = unit([y0 - y1, x1 - x0, 0]),
+          q = (x, y, k) => [x + d[0] * w * k, y + d[1] * w * k, -L - 0.03];
+        h.face([q(x0, y0, 0.5), q(x1, y1, 0.5), q(x1, y1, -0.5), q(x0, y0, -0.5)].map((p) => h.pt(p)), unit(sub(h.pt([0, 0, -1]), h.pt([0, 0, 0]))), '#b3aa92');
+      }
+      h.box(0, 2.49, -L - 0.02, 0.62, 0.3, 0.05, '#101112').box(0, 2.585, -L - 0.05, 0.19, 0.045, 0.02, '#e6e1d2');
+      for (let i = 0; i < 4; i++) h.box(-0.065 + i * 0.03, 2.54 - i * 0.045, -L - 0.05, 0.055, 0.048, 0.02, '#e6e1d2');
+    });
+    h.box(0, 1.02, -L - 0.01, 1.52, 0.64, 0.03, '#1a2f3d');
+    {
+      const dent = (x, y) => 0.075 * Math.exp(-(((x + 0.38) / 0.24) ** 2) - ((y - 0.92) / 0.19) ** 2),
+        nx = h.far ? 4 : 12,
+        ny = h.far ? 2 : 8;
+      h.sheet(Array.from({ length: nx + 1 }, (_, i) => Array.from({ length: ny + 1 }, (_, j) => {
+        const x = -0.73 + (1.46 * i) / nx,
+          y = 0.73 + (0.58 * j) / ny;
+        return [x, y, -L - 0.1 + dent(x, y)];
+      })), () => [0, 0, -1], '#2f566e');
+    }
+    if (!h.far) for (let i = 0; i < 5; i++) h.with({ kind: RUBBER, bevel: 0 }, () => h.box(0.32, 0.82 + i * 0.085, -L - 0.105, 0.62, 0.035, 0.02, '#101418'));
+    h.with({ kind: PAINT, bevel: 0 }, () => h.box(-0.3, 1.45, -L - 0.02, 0.5, 0.14, 0.03, '#1b1f22')).text('42-97', [-0.3, 1.45, -L - 0.036], [-1, 0, 0], [0, 1, 0], 0.085);
     h.with({ kind: METAL }, () => h.tube([[0.75, 0.42, -4.3], [0.75, 0.38, -5.32]], 0.05, '#3a2d22', 7)).from(0.75, 0.5, -5.3, 0.8);
     // roof: hatch, rack, stretchers and bags
     h.box(0, 3.06, 2.6, 0.9, 0.08, 0.9, '#8f8973');
@@ -1767,7 +1804,8 @@ export function coach(h, o = {}) {
       h.with({ kind: CLOTH }, () => {
         const G = [];
         for (let i = 0; i <= 10; i++) G.push([-1, -0.98, -0.5, 0, 0.5, 0.98, 1].map((x, j) => [x * 0.98, j % 6 ? 3.455 + (j % 5 === 1 ? -0.02 : 0) + (h.R() - 0.5) * 0.02 : 3.15 + (h.R() - 0.5) * 0.1, -3.25 + i * 0.35]));
-        h.sheet(G, (p) => [p[0] * 0.4, 1, 0], '#c0281c');
+        G.unshift(G[0].map((p, j) => [p[0], 3.2 + (j % 2) * 0.05, -3.3])); // it hangs down behind, where he is mostly seen from
+        h.sheet(G, (p) => [p[0] * 0.4, 1, p[2] < -3.28 ? -2 : 0], '#c0281c');
       });
       h.with({ kind: PANEL, bevel: 0 }, () => {
         h.box(0, 3.482, -0.35, 1.2, 0.02, 0.3, '#f2eee2');
