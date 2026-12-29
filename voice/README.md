@@ -1,6 +1,6 @@
 # The voices
 
-Everything that is said over the radio is in `src/lines.js`: 1077 lines, 16 speakers, 39,249 characters. Each line can be recorded once and shipped as a sound file. 1046 are recorded: 638 and 222 in two rounds on 28 December 2026, and 114, 21 and 51 on 29 December. 1038 of them are in the game. The other eight belong to what is gone: `fr.act.storm.*`, `fr.act.own.*` and `fr.act.foe` to the old version of The Front Line, and `own.3`. The files stay here, and build.mjs leaves them out of the page. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
+Everything that is said over the radio is in `src/lines.js`: 1124 lines, 17 speakers, 41,223 characters. Each line can be recorded once and shipped as a sound file. 1093 are recorded: 638 and 222 in two rounds on 28 December 2026, and 114, 21, 51 and 47 on 29 December. 1085 of them are in the game. The other eight belong to what is gone: `fr.act.storm.*`, `fr.act.own.*` and `fr.act.foe` to the old version of The Front Line, and `own.3`. The files stay here, and build.mjs leaves them out of the page. Where there is no recording, the game shows the text with the click of the key. The browser's own voice is a choice in the setting "Radio voices" ("Computer voice when not recorded"), and does not go through the radio.
 
 This file has the cast and the direction first, then how the files work, then the tool that makes them. The story behind the people is in `docs/campaign.md`.
 
@@ -38,6 +38,7 @@ This file has the cast and the direction first, then how the files work, then th
 | Center | Squad number | Squad in the center, man | (30s) | 35 | 1,912 |
 | East | Squad number | Squad in the east, man | (30s) | 35 | 1,884 |
 | Carrier | Carrier | Drives our armored carrier, man | (40s) | 2 | 123 |
+| Marlow | Bus driver | Drives the last bus out of Ostrey, man | (about 60) | 17 | 664 |
 
 ### Odell
 **Temperament:** calm, exact, dry. She measured this valley twice before the war. Her house is on the other side, and she does not mention it.
@@ -115,11 +116,17 @@ All three: calls for help are clear and loud over noise. When it is over the noi
 **How he talks:** loud, over his own engine.
 **Direction:** big, warm, gallows humor.
 
+### Marlow
+**Temperament:** calm because he has decided to be. Thirty years on the same line, and tired of what is left of the town.
+**How he talks:** short and dry. Polite, also when they are being hit.
+**Direction:** an older man, low and unhurried, close to the microphone in a noisy bus. "Thirty years on this line" is said to himself. Shares the voice Darian with Kemp and the carrier driver, who are never in the same mission. The owner has not heard him yet.
+
 ## The files
 - One file for each line, named after its id: `voice/<id>.mp3`, for example `voice/ll.picture.mp3`. `.ogg` and `.wav` work too. Use only one of them for a line. The files lie directly in `voice/`, not in folders.
 - An id never changes. A recording belongs to it. If a line is rewritten so that the old recording is wrong, it must be recorded again under the same id, or get a new one.
 - `node build.mjs` packs every clip into the HTML file, so the game is still one file. It prints how many lines are recorded, and warns about a file with a name that is not in the catalogue and leaves it out. Clips from another folder: `VOICE=some/folder node build.mjs`.
-- A clip is read when it is needed, so the clips cost nothing at start-up, but they make the file a third bigger than they are themselves. Keep them small. The tool makes mono mp3 at 32 kbps, about 4 kB a second.
+- A clip is read when it is needed, so the clips cost nothing at start-up, but they make the file a third bigger than they are themselves. Keep them small. The tool makes mono mp3 at 24 kbps and 22,050 Hz, about 3 kB a second.
+- **It was 32 kbps until 29 December 2026.** To go back: `"kbps": 32` under `clip` in `voice/tool/cast.json`, then `node voice/tool/generate.mjs --post` (free, about six minutes, needs `voice/tool/raw`). The page gets about 3.5 MB bigger. Measured on 48 clips through the game's radio, against the originals: the bands from 400 to 2700 Hz are off by 1.1 dB on average at 24 and 0.9 at 32, and a recogniser gets 20 of 281 words wrong at both. 16 kbps was clearly worse (1.7 dB). Whispers lose some treble and are lifted a little for it, at most 1.2 dB after the radio in the 15 clips that changed most. The one line that got harder to make out is `bt.return`. No person has compared them.
 - If one part of a joined message has no recording, the whole message is text only (or the browser's voice, if the player has chosen that).
 
 ## The radio sound
@@ -162,7 +169,7 @@ East was Callum. That voice is gone from the service, so on 28 December East got
 
 ### The plan and the cost
 - The plan is Starter, bought 28 December 2026: 35,808 characters a month, 35,507 left after the sample, and three lines with Dylan took 74 more. New ones come on 28 January.
-- **What was paid: 0.4 for each character of text**, in all runs on Starter, both by the answers and by the account. The last 616 lines, 25,481 characters of text, took 10,194, and seven second versions 184. The second round, 222 lines, 10,161 characters of text, took 4,066. The account counted all of it at the same price. After that about 21,000 were left. The third, all that was missing of Blind Them (`bt.*`) and Daybreak (`db.*`), 4,445 characters of text, took 1,774. The fourth, 21 lines that were new in the same two missions, 840 characters of text, took 418 with one second version. The 51 lines of The Train (`tn.*`), 2,203 characters of text, took 986 with one second version. On the free plan it was 1 for each character. We found no explanation, so do not count on it: the limits below are checked against the full price before a run.
+- **What was paid: 0.4 for each character of text**, in all runs on Starter, both by the answers and by the account. The last 616 lines, 25,481 characters of text, took 10,194, and seven second versions 184. The second round, 222 lines, 10,161 characters of text, took 4,066. The account counted all of it at the same price. After that about 21,000 were left. The third, all that was missing of Blind Them (`bt.*`) and Daybreak (`db.*`), 4,445 characters of text, took 1,774. The fourth, 21 lines that were new in the same two missions, 840 characters of text, took 418 with one second version. The 51 lines of The Train (`tn.*`), 2,203 characters of text, took 986 with one second version. The 47 lines of The Last Bus (`lb.*`), 1,974 characters of text, took 979 with three second versions, and 16,832 characters were left after that. On the free plan it was 1 for each character. We found no explanation, so do not count on it: the limits below are checked against the full price before a run.
 
 ### The license
 - The price page lists "Commercial License" under Starter. The help page says that all paid plans have it, **except for what is made with Beta Services**, which may not be used commercially.
@@ -223,3 +230,4 @@ The radio sound in the file is worked out in `voice/tool/radio.mjs`, the same wa
 - In the third round, 114 lines, the recogniser heard every word right but "High" ("Hi") in `bt.big.see` and "it, Magpie" ("at night pie") in `db.along`. They only sound alike, and nothing was made again.
 - In The Train, 51 lines, "The guards" in `tn.c.rear` sounded like "The cards". Its second version is clear and is the one in use.
 - In the fourth round, 21 lines, "cutting him off" in `db.run.west` sounded like "coming him off". Its second version is clear and is the one in use.
+- In The Last Bus, 47 lines, the recogniser hears "launches" for "launchers" in `lb.two`, "hole" for "hall" in `lb.roof` and `lb.hallclear`, and "Austria" for "Ostrey" in `lb.dark`. The first three were made once more and sounded the same, so it is Odell's British accent, and the first versions are kept.

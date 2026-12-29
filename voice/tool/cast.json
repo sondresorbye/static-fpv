@@ -6,7 +6,7 @@
   "language": "en",
   "settings": { "stability": 0.45, "similarity_boost": 0.8 },
   "output_format": "mp3_44100_128",
-  "clip": { "lufs": -18, "rate": 22050, "kbps": 32 },
+  "clip": { "lufs": -18, "rate": 22050, "kbps": 24 },
   "group": { "under": 45, "lines": 8, "chars": 320 },
   "speakers": {
     "Odell": {
@@ -96,6 +96,12 @@
       "infinity": { "id": "gOupLcAkjEnguROwi4oS", "name": "Darian" },
       "default": { "id": "CwhRBWXzGAHq8TQ4Fs17", "name": "Roger" },
       "otherwise": "shouting over noise"
+    },
+    "Marlow": {
+      "who": "man, about 60, bus driver for thirty years. Calm, dry, tired, polite. Shares a voice with Kemp and Carrier, who are never in the same mission",
+      "infinity": { "id": "gOupLcAkjEnguROwi4oS", "name": "Darian" },
+      "default": { "id": "CwhRBWXzGAHq8TQ4Fs17", "name": "Roger" },
+      "settings": { "stability": 0.55 }
     }
   },
   "lines": {},

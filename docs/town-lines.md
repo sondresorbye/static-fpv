@@ -1,6 +1,6 @@
-# The Last Bus: lines to record
+# The Last Bus: the recorded lines
 
-47 lines, 1974 characters. None is recorded yet. The text is from voice/lines.csv, which also has the direction for each.
+47 lines, 1974 characters. All are recorded, 29 December 2026. The text is from voice/lines.csv, which also has the direction for each.
 
 ## Odell: 25 lines, 1158 characters
 
