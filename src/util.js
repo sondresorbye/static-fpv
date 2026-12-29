@@ -222,6 +222,8 @@ export function matte(opts = {}) {
       );
     clouds(s);
   };
+  // or three.js takes the two for the same shader, and the one that is drawn first decides for both
+  m.customProgramCacheKey = () => 'matte' + !!local;
   return m;
 }
 // Many of the same thing in one draw call. It never shares a material with a single thing, not even the one for its shadow: three.js
