@@ -317,7 +317,7 @@ export class Story {
     G.q.dead = true;
     G.q.armed = false;
     this.held = G.lost = { why: 'fail', t: 0, p, dir: [0, 0, 0], boom: false };
-    this.failed = new Failed(this, { text: F.text || (LINES[id] ? textOf([id]) : 'The mission failed.'), at: p, ...o, id, hint: n > 1 || o.always ? o.hint || F.hint : '', say: o.say || F.say });
+    this.failed = new Failed(this, { at: p, ...o, text: o.text || F.text || (LINES[id] ? textOf([id]) : 'The mission failed.'), id, hint: n > 1 || o.always ? o.hint || F.hint : '', say: o.say || F.say });
     return true;
   }
   // how fast the world moves: slower only while a failure is shown

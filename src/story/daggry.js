@@ -447,7 +447,7 @@ export const DAGGRY = {
 
   empty: 'db.empty',
   fails: {
-    joss: { text: 'They caught Joss before he got home.', hint: 'Dive at those who shoot at him. Then they shoot at you.', say: 'db.again.joss' },
+    joss: { text: 'They got to Joss first.', hint: 'Dive at those who shoot at him. Then they shoot at you.', say: 'db.again.joss' },
     atwire: { text: 'They got him at the wire.', hint: 'Save a drone for the last meters.', say: 'db.again.joss' },
     trench: { text: 'They took the trench.', hint: 'Hit the trucks before the men jump off.', say: 'db.again' },
     squad: { text: "Too many of Tully's squad fell.", hint: 'Take those who are closest to the trench first.', say: 'db.again' },
