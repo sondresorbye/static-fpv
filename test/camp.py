@@ -20,7 +20,7 @@ window.way=[];
 window.MINE=(S)=>!!S&&(S.id==='tur'||S.id==='daggry'||S.id==='x');
 window.fly={
  tur(S){if(SK.none)return bot([G.q.p[0],0,G.q.p[2]-30],{hold:200,agl:14,dive:0});const b=S.beat.id,q=G.q.p,B=G.world.ruins['Farm'];
-  if(S.def.beats.findIndex(k=>k.id===b)<4){P.axes=chaseAxes(SK.miss>1?'first':'knows',S.tries+1);return} // the way home, see chasepilot.js
+  if(S.def.beats.findIndex(k=>k.id===b)<5){P.axes=chaseAxes(SK.miss>1?'first':'knows',S.tries+1);return} // the way home, see chasepilot.js
   if(b==='kvern'){if(window.wk!==G.sent){window.wk=G.sent;window.way=SK.direct?[]:[[60,812],[120,790]]}
    const w=window.way[0];if(w){if(Math.hypot(w[0]-q[0],w[1]-q[2])<16)window.way.shift();return bot([w[0],0,w[1]],{v:21,agl:5,dive:0})}
    const e=SK.miss*2*Math.sin(G.sent*2.1);return bot([100+e,G.world.height(100,742)+2,742+e],{v:SK.v,agl:7,dive:38})}
@@ -189,7 +189,7 @@ def run(g,m,sk,say=False):
     return '\n'.join(' '.join(map(str,x)) for x in P)
 # name, how far to fly first (a condition on the story S, with q = the drone's place), at most so many seconds
 MOMENTS={'blokk':[('01out','fourth','S.t>2.6',9),('02stairs','stairs','S.t>3',20),('03third','third','S.log.some(l=>l[2]=="found")',60),('04gun','gun','S.t>7',20),('05fall','wall','S.log.some(l=>l[2]=="wall"&&S.t-l[0]>.9)',50),('06open','open','S.t>5',20),('07cross','cross','S.t>9',30),('08end',None,'S.beat.id=="cellar"&&S.view&&S.view.t>3',120)],
- 'tur':[('01start','S.t>.5',9),('02goggles','S.t>2.6',9),('03bed','S.t>6.1',9),('04jeep','S.hunters.some(h=>h.v.alive&&D2(h.v,q)<16)&&!S.G.q.dead',30),('05two','pair','S.log.some(l=>l[2]==="rocket")',40),('06barn','farm','S.pd.at>985',40),('07guntruck','farm','S.hunters.some(h=>h.v.alive&&D2(h.v,q)<18)&&!S.G.q.dead',40),('08carrier','heavy','S.hunters.some(h=>h.v.alive&&D2(h.v,q)<20)&&!S.G.q.dead',40),
+ 'tur':[('01start','S.t>.5',9),('02goggles','S.t>2.6',9),('03bed','S.t>6.1',9),('04jeep','S.hunters.some(h=>h.v.alive&&D2(h.v,q)<16)&&!S.G.q.dead',30),('05two','pair','S.log.some(l=>l[2]==="rocket")',40),('05bikes','bikes','S.log.some(l=>l[2]==="thrown")',40),('06barn','farm','S.pd.at>985',40),('07guntruck','farm','S.hunters.some(h=>h.v.alive&&D2(h.v,q)<18)&&!S.G.q.dead',40),('08carrier','heavy','S.hunters.some(h=>h.v.alive&&D2(h.v,q)<20)&&!S.G.q.dead',40),
  ('09kvern','kvern','S.t>1',5),('12kvern','S.beat.id=="kvern"&&S.G.flown>3.2',40),('13topp','S.beat.id=="kvern"&&q[1]>1.5&&q[2]<800',30),('14tank','S.beat.id=="kvern"&&D2({x:100,z:742},q)<24',40),
  ('15brann','S.beat.id=="brannen"&&S.view&&S.view.t>.75',40),('16brann2','S.view&&S.view.t>2.6',9),('17taarn','S.k.tower.a>.7',12),('18vann','S.log.some(l=>l[2]=="tower")&&S.view.t>7',12),('19tall','S.beat.id=="tallet"&&S.view&&S.view.t>7',30)],
  'daggry':[(n,None if n[:2]!='01' else 'lytteposten',f,t,*s) for n,f,t,*s in [('01start','S.t>.9',9),('02graven','S.t>2.6',9,'[4,3.4,447],[-6,380],-.5'),('03bluss','S.sky.lit>.6',14,'[-2,5,376],[-10,330],-.35'),('04speider','S.t>8.5',30,'[-15,3.4,374],[-24,346],-.42')]]+[
@@ -241,7 +241,7 @@ if __name__=='__main__':
             g.evaluate("for(let i=0;i<200;i++)go1();G.pause()");g.click('#p-quit');w1=g.evaluate(W);ok('menyen, og kartet er som før',g.evaluate("G.state")=='menu' and w0==w1,(w0,w1))
             ok('fortsett fra sjekkpunkt',g.evaluate("document.querySelector('#c-go').textContent")=='Continue: Last LightTwo behind you' and 'two behind you' in g.evaluate("document.querySelector('#camp .now').textContent"),g.evaluate("document.querySelector('#c-go').textContent+' | '+document.querySelector('#camp .now').textContent"));g.click('#c-go');ok('  i samme del',g.evaluate("G.story.beat.id")=='pair')
             # everything skipped, one part at a time
-            g.evaluate("G.story.tries=2;G.pause()");ok('hopp over vises etter to forsøk',g.evaluate("!document.querySelector('#p-skip').hidden"));g.click('#p-skip');ok('hoppet til',g.evaluate("G.story.beat.id")=='farm',g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();G.camp.skip();for(let i=0;i<30;i++)go1();0");ok('og videre',g.evaluate("G.story.beat.id")=='kvern')
+            g.evaluate("G.story.tries=2;G.pause()");ok('hopp over vises etter to forsøk',g.evaluate("!document.querySelector('#p-skip').hidden"));g.click('#p-skip');ok('hoppet til',g.evaluate("G.story.beat.id")=='bikes',g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();G.camp.skip();for(let i=0;i<30;i++)go1();G.camp.skip();for(let i=0;i<30;i++)go1();0");ok('og videre',g.evaluate("G.story.beat.id")=='kvern')
             w=g.evaluate("till(S=>S.view&&!S.film,240)");r=g.evaluate("(()=>{const S=G.story;let n=0;while(S.beat.id==='brannen'&&n<900){P.axes[0]=n>60&&n%40<20?.9:0;step();n++}return [n/60,S.beat.id]})()");ok('film kan hoppes over',4<r[0]<9,(r,w))
             g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig, neste er Daggry',g.evaluate("ui.cur+document.querySelector('#c-next').textContent"),g.evaluate("document.querySelector('#d-why').textContent"));g.screenshot(path=OUT+'side_slutt1.png')
             g.keyboard.press('Enter');g.wait_for_timeout(100);ok('Enter går videre',g.evaluate("G.state+G.mid")=='flydaggry',g.evaluate("JSON.stringify(G.camp.mem.d.facts)"))

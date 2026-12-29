@@ -66,12 +66,29 @@
     const l = (S.hunters || []).filter((h) => h.v.alive),
       up = () => fly([G.q.v[0] * 0.7, 3, G.q.v[2] * 0.7], me.f);
     if (!l.length || P.t < (K.know ? 0.25 : 0.7)) return up();
+    // after the truck through the barn: in at one end, out at the other, in the middle
+    if (S.gate && !S.gate.done) {
+      const n = S.gate.next,
+        a = [n.x - q[0], n.y - 0.2 - q[1], n.z - q[2]],
+        along = a[0] * n.fx + a[2] * n.fz,
+        off = a[0] * n.rx + a[2] * n.rz, // how far it is to the side of the line through it
+        w = K.know ? 17 : 14,
+        k = cl(off * (along > 22 ? 0.7 : 1.7) + P.e[0] * 0.5, -9, 9);
+      return fly([n.fx * w + n.rx * k, cl((along > 45 ? a[1] + 3 : a[1]) * 1.8, -5, 5), n.fz * w + n.rz * k], [n.fx * 20 + n.rx * k, 0, n.fz * 20 + n.rz * k]);
+    }
     const D = (h) => Math.hypot(h.v.x - q[0], h.v.z - q[2]),
       h = K.know ? l[0] : P.h && P.h.v.alive ? P.h : (P.h = l.sort((a, b) => D(a) - D(b))[0]),
       v = h.v,
       s = Math.sin(v.yaw),
       c = Math.cos(v.yaw),
       ty = v.y + v.d.size[1] * 0.55;
+    // the first jeep hides behind a ridge: one who knows stays high over the truck until it comes out
+    if (K.know && !K.line && S.beat.id === 'jordet' && h.s > 60 && h.s < 146) {
+      const p = S.pick,
+        f = [Math.sin(p.yaw), Math.cos(p.yaw)],
+        e = [p.x - f[0] * 14 - q[0], 0, p.z - f[1] * 14 - q[2]];
+      return fly([f[0] * S.pd.sp + cl(e[0], -9, 9), cl(G.world.height(q[0], q[2]) + 9 - q[1], -4, 4), f[1] * S.pd.sp + cl(e[2], -9, 9)], [-f[0], 0, -f[1]]);
+    }
     let d = D(h),
       aim = [v.x, ty, v.z],
       vy = [s * h.sp, 0, c * h.sp],

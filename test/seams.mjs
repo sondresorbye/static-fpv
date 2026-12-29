@@ -170,6 +170,26 @@ for (const [id, beat, n] of [['bro', 'ring', 1]]) {
   console.log('       ' + S.beat.id + ', ' + Math.round(-d[2]) + ' m before the first gap, ' + Math.round(Math.abs(d[0])) + ' m to the side, turned ' + Math.round(off * 57.3) + ' degrees from it');
   G.toMenu();
 }
+// ---- the barn in Last Light: the start moves. Before the barn the next drone has both doors to do and lies in front of them, after it the row is off ----
+for (const after of [false, true]) {
+  G.set.danger = 1;
+  G.camp.mem.d.at = null;
+  G.camp.from = { id: 'tur', beat: 'farm', m: { krok: 0, harm: 0, barn: 0, fled: 0, down: 3 } };
+  G.start('tur');
+  const S = G.story;
+  st(20, () => S.gate && !G.q.dead && !G.ops.launch.ride && G.ops.launch.t > 0.3);
+  const row = S.gate,
+    g = row.list[0];
+  if (after) st(20, () => ((G.q.p = [S.pick.x, S.pick.y + 9, S.pick.z]), (G.q.v = [0, 0, 0]), S.pd.at > 990 || S.failed));
+  g.ok = true;
+  row.doom = { t: 0, gap: g };
+  const sent = G.sent;
+  G.lose('shot');
+  st(9, () => G.sent > sent && !G.q.dead && !G.ops.launch.ride);
+  const d = row.at(g, G.q.p);
+  ok('Last Light, shot down ' + (after ? 'after the truck is through: the barn is behind us' : 'before the barn: both doors again'), after ? row.off : !row.off && !row.passed && row.list.length === 2 && d[2] < -35 && !S.failed, [row.off, row.passed, d, S.pd.at, !!S.failed]);
+  G.toMenu();
+}
 // ---- Daybreak, part 1: our own hold their fire there, and once that silenced the enemy too. A drone that hangs in their light is shot down
 G.set.danger = 1;
 for (const hunt of [false, true]) {

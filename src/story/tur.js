@@ -265,7 +265,8 @@ export const TUR = {
     own: { text: 'You hit your own truck.', hint: 'It has the green mark. Turn away from it before you dive.', say: 'll.again.own' },
     rocket: { text: 'The launcher got your truck.', hint: 'The jeep on the left has the launcher. Take it first.', say: 'll.again.rocket' },
     rifle: { text: 'The second jeep shot your truck to pieces.', hint: 'When the launcher is gone, go straight for the other one.', say: 'll.again.jeep' },
-    gun: { text: 'The gun truck shot your truck to pieces.', hint: 'It has to go around the barn. Meet it on the other side.' },
+    gun: { text: 'The gun truck shot your truck to pieces.', hint: 'It waits behind the wall after the barn. Follow your truck through, and hit the side as it comes out.' },
+    bikes: { text: 'The motorcycles blew up your truck.', hint: 'Hit them on the way in. Beside the truck, your own blast hurts it too.', say: 'll.again.bikes' },
     cannon: { text: "The carrier's gun got your truck.", hint: 'Steel in front. Fly past it, turn, and hit the side or the back.', say: 'll.again.side' },
     tank: { text: 'The tank got away from Colver.', hint: 'Nobody watches the north. Or open the net with one drone first.', say: 'll.again.tank' },
     empty: { text: 'You ran out of drones.', hint: 'Fly slower the last thirty meters.', say: 'll.empty' },
@@ -287,6 +288,7 @@ export const TUR = {
   beats: [
     { id: 'jordet', name: 'the fields', cp: true, drones: 5, ...PARTS.jordet },
     { id: 'pair', name: 'two behind you', cp: true, drones: 5, ...PARTS.pair },
+    { id: 'bikes', name: 'the motorcycles', cp: true, drones: 6, ...PARTS.bikes },
     { id: 'farm', name: 'the farm', cp: true, drones: 4, ...PARTS.farm },
     { id: 'heavy', name: 'the last one', cp: true, drones: 4, ...PARTS.heavy },
     {

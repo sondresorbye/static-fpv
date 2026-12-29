@@ -1,9 +1,10 @@
 // The first half of Last Light: you sit in the back of Bram's pickup, and somebody is after you all the way home.
-// Four parts, and each ends when the last of those in it is stopped: PARTS.jordet, pair, farm, heavy. The parts of tur.js call them.
+// Five parts, and each ends when the last of those in it is stopped: PARTS.jordet, pair, bikes, farm, heavy. The parts of tur.js call them.
 // The pickup follows a curve. A hunter is steered like a car, after the pickup, and does what the one behind the wheel can see: he weaves,
 // brakes for the banks, keeps off the trees, turns away when he hears the drone. Nothing here is drawn by lot in a way that decides who wins:
 // how long the pickup lasts is the same every time (NUM), and stops for as long as they are busy with the drone.
 import * as T from 'three';
+import { Rider } from './canopy.js';
 import { clamp, Geo } from '../util.js';
 import { Driver, rr, R } from './stage.js';
 import { Bed } from './bed.js';
@@ -16,9 +17,10 @@ export const START = [[-850, 1060], [-780, 1056], [-700, 1050], [-630, 1045], [-
   TRACK = [...START, ...LOOP, ...LOOP, ...LOOP.slice(0, -1)];
 // Low, Normal, High
 export const NUM = {
-  jordet: { at: 0, life: [34, 25, 21], gap: [46, 9], dodge: [2.5, 4, 5], drones: [6, 5, 5] },
+  jordet: { at: 0, life: [38, 29, 24], gap: [62, 9], dodge: [2.5, 4, 5], drones: [6, 5, 5] },
   pair: { at: 430, first: [7, 5, 4.6], every: [12, 6.8, 6], life: [90, 31, 27], dodge: [2.5, 4.3, 5], drones: [6, 5, 5] },
-  farm: { at: 850, life: [36, 24, 21], dodge: [2, 4.2, 4.8], drones: [6, 5, 4] },
+  bikes: { at: 500, first: [6, 3.5, 3], rest: [6, 4, 3.4], hit: [0.2, 0.34, 0.38], dodge: [1, 1.8, 2.4], drones: [7, 6, 5] },
+  farm: { at: 850, life: [34, 19, 17], dodge: [2, 4.2, 4.8], drones: [6, 5, 4] },
   heavy: { at: 1120, first: [5, 4.2, 4], every: [7, 3.7, 3.3], dodge: [1, 2.3, 2.8], drones: [6, 5, 4] },
 };
 export const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
@@ -28,7 +30,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
   BANKS = [300, 610, 850], // metres along the track: low banks of earth between the fields
   BANK = [0.42, 1.5]; // how high, and half as wide
 // where there is only so much room to the sides: from, to (metres along the track), right, left
-const NARROW = [[268, 312, -2.4, 2.6], [664, 706, -8, 8], [962, 990, 16, 28], [990, 1046, 14.5, 18], [1046, 1070, 2, 9]];
+const NARROW = [[268, 312, -2.4, 2.6], [664, 706, -8, 8], [962, 990, 16, 28], [990, 1040, 14.5, 18]];
 
 // The track, metre by metre
 class Way {
@@ -101,6 +103,7 @@ class Hunter extends Driver {
     if (!this.up) return;
     if (this.wreck || !v.alive) return super.move(dt);
     if (!dt || this.st.held) return;
+    if (this.hold && this.hold()) return void ((this.sp = 0), v.place());
     const W = S.way,
       q = S.G.q,
       T0 = S.t;
@@ -111,6 +114,7 @@ class Hunter extends Driver {
       top = this.top || 27;
     const to = this.s + 8 + this.sp * 0.42;
     for (const [a, b, l, r] of NARROW) if (to > a && this.s < b) side = clamp(side, this.wide ? l + 0.6 : l, r);
+    if (this.keep) side = this.keep(side);
     // a pole in the way
     for (const p of S.poles || []) {
       const e = W.near(p.x, p.z, clamp(this.s + 10, 1, W.len));
@@ -125,7 +129,8 @@ class Hunter extends Driver {
     for (const b of BANKS) if (b - this.s > -1 && b - this.s < 13) w = Math.min(w, this.heavy ? 14 : 10.5);
     if (this.fear > 0) w = Math.min(w, S.pd.sp * 0.62);
     if (v.hp < v.d.hp * 0.99) w = Math.min(w, S.pd.sp * 0.97);
-    const a = clamp(w - this.sp, -8 * dt, 6.5 * dt);
+    if (this.hard > 0) (w = Math.min(w, 5.5)), (this.hard -= dt);
+    const a = clamp(w - this.sp, (this.hard > 0 ? -13 : -8) * dt, (this.push || 6.5) * dt);
     this.sp = Math.max(0, this.sp + a);
     this.dip += ((a / dt) * -0.011 - this.dip) * Math.min(1, dt * 6);
     const t = W.at(to, side),
@@ -137,7 +142,7 @@ class Hunter extends Driver {
     v.z += Math.cos(v.yaw) * this.sp * dt;
     this.lean += (clamp(this.tr * this.sp * 0.013, -0.17, 0.17) - this.lean) * Math.min(1, dt * 5);
     v.place();
-    lamps(S, v);
+    this.lights ? this.lights() : lamps(S, v);
     this.dusty(dt);
     // grass and earth fly when he throws it round
     if (Math.abs(this.tr * this.sp) > 7 && R() < dt * 40) this.st.dust(v.x - Math.sin(v.yaw) * 1.6, v.z - Math.cos(v.yaw) * 1.6, 1, 0.55);
@@ -160,6 +165,17 @@ class Hunter extends Driver {
     const near = c > 5 && d < 70 && (d < 26 || d / c < 1.75);
     if (near) this.ear += dt;
     else if (d > 50) this.ear = 0;
+    // the first ones that come at him get all he has: he throws it far out, then he stands on the brake, and it goes past
+    if (this.shy > 0 && this.cool <= 0 && c > 5 && d < 48 && d > 6 && d / c < 1.9 && this.ear > 0.2) {
+      this.shy--;
+      this.hard = this.shy ? 0 : 0.9;
+      this.cool = this.shy ? 1.7 : 2.4;
+      const e = Math.sin(Math.atan2(-x, -z) - v.yaw);
+      this.want1 = (e > 0 ? -1 : 1) * (this.shy ? 7 : 5);
+      this.st.dust(v.x, v.z, 9, 0.8);
+      S.snd.skid && S.snd.skid(v.x, v.y, v.z);
+      return S.note('dodge hard');
+    }
     if (near && this.ear > (this.slow || 0.3) && this.cool <= 0 && d > 7) {
       this.cool = this.quick ? rr(1.5, 1.9) : rr(2.3, 3);
       this.turns = (this.turns || 0) + 1;
@@ -244,14 +260,56 @@ function bank(S, s, w = 46) {
   S.stage.mesh(g, null, { shadow: false });
 }
 
+// a long ridge of earth beside the track, higher than a jeep. l: metres to the left of the track
+function ridge(S, a, b, l) {
+  const P = [],
+    C = [],
+    H = 2.7,
+    W = 2.3,
+    N = 8,
+    n = Math.round((b - a) / 1.6),
+    v = (i, j) => {
+      const u = i / n,
+        k = Math.sin(i * 5.3 + j * 2.9) * 0.5 + 0.5,
+        e = (j / N) * 2 - 1,
+        [x, z] = S.way.at(a + (b - a) * u, l + e * W),
+        h = H * Math.min(1, Math.sin(Math.PI * u) * 2.2) * (1 - e * e) ** 0.7 * (0.88 + 0.12 * k);
+      return [x, S.stage.h(x, z) - 0.1 + h, z, [0.11 + 0.05 * k, 0.1 + 0.03 * k + 0.05 * (1 - e * e), 0.055 + 0.02 * k]];
+    };
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < N; j++) {
+      const q = [v(i, j), v(i, j + 1), v(i + 1, j + 1), v(i + 1, j)];
+      for (const k of [0, 2, 1, 0, 3, 2]) P.push(q[k][0], q[k][1], q[k][2]), C.push(...q[k][3]);
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
+  const up = () => (g.setAttribute('position', new T.Float32BufferAttribute(P, 3)), g.computeVertexNormals(), g.attributes.normal.getY(9 * N + 3) > 0);
+  if (!up()) {
+    for (let i = 0; i < P.length; i += 9) for (let k = 0; k < 3; k++) [P[i + k], P[i + 3 + k]] = [P[i + 3 + k], P[i + k]];
+    up();
+  }
+  S.stage.mesh(g, null, { shadow: false });
+  for (let e = a + 2.5; e < b - 1; e += 3) {
+    const [x, z, y] = S.way.at(e, l);
+    S.stage.solid(x, S.stage.h(x, z) - 0.2, z, 3.4, 1.4, 3.2, y);
+    S.stage.solid(x, S.stage.h(x, z) + 1.2, z, 1.7, 1.25, 3.2, y);
+  }
+}
+export const RIDGE = [78, 150, 6.2]; // the first jeep drives behind it, and cannot be hit from the front there
+
 // ---- the pickup we sit in ----
 export function ours(S, at) {
   const s = S.stage,
     p = (S.pick = S.U.vehicle('pickup', -850, 1060, 1.57));
   p.own = 1;
+  // a drone that goes off beside us takes some of it, and one that hits us takes all
   p.damage = (n) => {
-    if (n > 30) S.fail('own', { at: p, cam: bedcam(S) });
-    else S.aside('ll.wasme', 12);
+    const own = () => S.fail('own', { at: p, cam: bedcam(S) });
+    if (n > 34) own();
+    else {
+      S.aside('ll.wasme', 12);
+      if (n > 8 && !S.harm.safe) S.harm.k + (n - 8) / 110 >= 1 ? own() : hurt(S, (n - 8) / 110, null);
+    }
     return false;
   };
   S.harm = harm(S, p);
@@ -263,6 +321,7 @@ export function ours(S, at) {
   S.pd.floor = (x, z) => ground(S, x, z);
   S.way = new Way(S.pd);
   for (const b of BANKS) bank(S, b);
+  ridge(S, ...RIDGE);
   S.pd.at = at;
   const set = p.place;
   let l = 0;
@@ -284,6 +343,8 @@ export function ours(S, at) {
   S.G.base = { x: p.x, z: p.z, yaw: 0 };
   s.moves.push(() => {
     if (S.pick !== p || !S.riding) return S.pick !== p;
+    if (S.G.ops.launch.ride || S.G.ops.launch.t < 1) S.bed.me.m.hide = !!S.view || S.ahead; // he bends down when it goes over his head
+    else if (!S.failed) S.bed.me.m.hide = !!S.view;
     if (S.view || S.G.ops.launch.ride) S.pd.du = -4; // nothing between his eyes and those behind
     S.G.base.x = p.x;
     S.G.base.z = p.z;
@@ -291,8 +352,13 @@ export function ours(S, at) {
   });
   S.riding = true;
   S.come = null;
+  S.gate = null;
+  S.ahead = false;
+  S.G.m.live = 6;
   S.launch = () => {
     if (S.come) S.come();
+    if (S.gate && S.pd.at > 985) S.gate.off = true; // this one starts on the other side of the barn
+    S.ahead = S.gate && !S.gate.off; // it follows us: nose forward, up and over the cab
     S.bed.next((S.nr = ((S.nr || 0) % 8) + 1)); // eight of them in the back, and the next box after that
     return S.bed.launch(() => first(S));
   };
@@ -466,15 +532,17 @@ const drive = (S, end, sec) => {
     if (S.failed || S.leg !== end) return true;
     const left = Math.max(1.5, sec - (S.t - t0));
     S.pace = clamp((end - S.pd.at) / left, 12.5, 17) * (S.harm.n > 2 ? 0.88 : 1);
+    if (S.gate && !S.gate.off && S.pd.at < 1050) S.pace = 20; // well ahead of the drone, so that they do not meet in the door
     return false;
   });
   S.leg = end;
 };
 const all = (S) => () => !alive(S).length;
 // after a part: what they were is counted, and the damage goes with us
-function done(S) {
+function done(S, few) {
+  S.G.m.live = 6;
   for (const h of S.hunters) h.v.old = true;
-  S.m.down = (S.m.down || 0) + S.hunters.length;
+  if (!few) S.m.down = (S.m.down || 0) + S.hunters.length;
   S.m.harm = S.harm.n;
   S.hunters = [];
   S.fighting = false;
@@ -562,42 +630,79 @@ export const PARTS = {
       S.goal('Stop both jeeps');
       mark(S, ['Launcher', 'Jeep']);
       S.say('ll.two', { now: 1 });
-      S.say('ll.launcher', { old: 5 });
       drive(S, 890, 32);
       yield [up(S), 4];
       S.fighting = true;
       wear(S, r, num(S, N.life), 4);
       S.go(launcher(S, l));
-      yield () => alive(S).length < 2 || all(S)();
-      if (l.v.alive) S.aside('ll.launcher', 0);
       yield all(S);
       done(S);
+      S.goal('');
+      yield 0.5;
+      return 'bikes';
+    },
+  },
+  // Two motorcycles, one on each side, right up to the bed. They throw a charge into it, fall back, and come again
+  bikes: {
+    set(S) {
+      place(S, 'bikes');
+    },
+    *run(S) {
+      const N = NUM.bikes;
+      let l;
+      yield* ready(S, 'bikes', () => (l = [1, -1].map((e, i) => new Moto(S, e, { from: [44 + i * 9, e * 9], dodge: num(S, N.dodge) }))));
+      S.G.m.live = 2.6; // here it has to be live close to us
+      S.goal('Keep the motorcycles off the truck');
+      mark(S, 'Motorcycle');
+      S.say('ll.bikes', { now: 1 });
+      drive(S, 940, 31);
+      l.forEach((h, i) => S.go(rider(S, h, num(S, N.first) + i * 3.2)));
+      yield [up(S), 4];
+      S.fighting = true;
+      yield all(S);
+      done(S, true);
       S.goal('');
       yield 0.5;
       return 'farm';
     },
   },
-  // Through the farm. We go through the barn, he comes in from the side and has to go round it, and then he is behind us
+  // Through the farm. The field round the barn is covered, so we go through, and a gun truck waits behind a wall on the other side: it
+  // shows its side when it comes out, and then it is behind us
   farm: {
     set(S) {
       place(S, 'farm');
+      wall(S);
     },
     *run(S) {
-      const N = NUM.farm;
+      const N = NUM.farm,
+        B = S.G.world.ruins['Farm'],
+        door = (id, u) => {
+          const p = B.w(u, 1.9, 0);
+          return { id, x: p[0], y: p[1], z: p[2], yaw: B.yaw - Math.PI / 2, w: 3.8, h: 3.7, kind: 'door' };
+        };
       let h;
-      yield* ready(S, 'farm', () => (h = guntruck(S, num(S, N.dodge))));
-      S.go(gunner(S, h, { wait: 0.8, turn: 7, rest: 2 }));
+      yield* ready(S, 'farm', () => {
+        h = guntruck(S, num(S, N.dodge));
+        S.gate = S.gaps([door('in', -B.half), door('out', B.half)], { deny: { half: 110 }, line: '' });
+      });
+      S.goal('Follow your truck through the barn');
+      S.mark(() => S.gate && !S.gate.done && !S.gate.passed && { x: door('in', -B.half).x, y: door('in', -B.half).y, z: door('in', -B.half).z, label: 'Barn' }, { u: S.pick, label: 'Your truck', own: true, side: 1, edge: 1 });
+      S.say('ll.covered', { now: 1 });
+      S.go(barn(S), true);
+      drive(S, 1390, 34);
+      yield () => S.pd.at > 940;
+      S.say('ll.barn', { old: 3 });
+      yield () => S.pd.at > WALL[0] - 14 || !h.v.alive;
       S.goal('Stop the gun truck');
       mark(S, 'Gun truck');
-      S.say('ll.gun', { now: 1 });
-      S.go(barn(S), true);
-      drive(S, 1330, 31);
-      yield [up(S), 4];
+      if (h.v.alive) S.say('ll.gun', { now: 1 });
+      S.go(gunner(S, h, { wait: 1.2, turn: 7, rest: 2 }));
+      yield () => !h.hold() || !h.v.alive;
+      if (S.gate && S.pd.at > 1075) S.gate.off = true;
       S.fighting = true;
-      wear(S, h, num(S, N.life), 4);
-      yield () => S.pd.at > 925 || !h.v.alive;
-      if (h.v.alive) S.say('ll.barn', { old: 3 });
+      wear(S, h, num(S, N.life), 3);
       yield all(S);
+      if (S.gate) S.gate.off = true;
       done(S);
       S.goal('');
       yield 0.5;
@@ -649,11 +754,13 @@ function one(S) {
   return jeep(S, {
     from: [25, 3],
     side0: 1,
-    side: () => 0,
-    gap: (h) => (S.failed ? 6.6 : h.t0 === undefined ? (S.bed.start && S.bed.start.t < 3.6 ? 24 : 46) : h.ram ? 5.2 : a + (b - a) * clamp((S.harm.k - (h.k0 ?? (h.k0 = S.harm.k))) * 1.15, 0, 1) ** 0.75),
+    side: (h) => (h.s > RIDGE[0] - 26 && h.s < RIDGE[1] - 6 ? RIDGE[2] + 3.9 : 0), // behind the ridge and out again
+    gap: (h) => (S.failed ? 6.6 : h.t0 === undefined ? (S.bed.start && S.bed.start.t < 3.6 ? 24 : 58) : h.ram ? 5.2 : a + (b - a) * clamp((S.harm.k - (h.k0 ?? (h.k0 = S.harm.k))) * 1.15, 0, 1) ** 0.75),
     dodge: num(S, N.dodge),
+    keep: (l) => (S.hunters[0] && S.hunters[0].s > RIDGE[0] - 12 && S.hunters[0].s < RIDGE[1] ? Math.max(l, RIDGE[2] + 3.9) : l), // not into the ridge
     weave: 3,
     quick: 1,
+    shy: 2,
   });
 }
 // close to the end he drives into the back of us
@@ -705,18 +812,38 @@ function* launcher(S, h) {
   }
 }
 // A truck with a gun on the bed, and three men who hold on
+// what is left of a stone wall beyond the barn. metres along the track, from and to, and to the left of it
+const WALL = [1052, 1066, 11];
+function wall(S) {
+  const g = new Geo().at(0, 0, 0),
+    [x, z, a] = S.way.at((WALL[0] + WALL[1]) / 2, WALL[2]),
+    L = WALL[1] - WALL[0],
+    y = S.stage.h(x, z) - 0.4;
+  let k = 7;
+  const q = () => (k = (k * 48271) % 2147483647) / 2147483647;
+  for (let j = 0; j < 7; j++)
+    for (let i = 0; i < L / 0.8; i++) {
+      const u = (i + (j % 2) * 0.5) * 0.8 - L / 2,
+        top = 5.6 + 1.4 * Math.sin(i * 0.9 + 1);
+      if (j > top || Math.abs(u) > L / 2) continue;
+      g.box(0.05 * (q() - 0.5), 0.22 + j * 0.44, u, 0.5 + 0.06 * q(), 0.43, 0.78, ['#6f675b', '#7b7263', '#665f55', '#837a69'][(q() * 4) | 0]);
+    }
+  S.stage.mesh(g, [x, y, z, a]);
+  S.stage.solid(x, y, z, 0.55, 3, L, a);
+}
 function guntruck(S, dodge) {
   const v = S.U.vehicle('truck', 0, 1000, 0),
     s = S.stage,
     h = new Hunter(S, v, {
-      from: [14, 150],
+      from: [S.pd.at - WALL[0] - 5, WALL[2] + 3.4],
       side0: 1,
       weave: 1.2,
       wide: 1,
-      grip: 10,
-      // in from the side, round the barn, and then behind us
-      side: (h) => (h.s < 990 ? clamp(26 + (930 - S.pd.at) * 0.35, 26, 60) : h.s < 1048 ? 16 : h.s < 1080 ? 5 : 3), // there is a silo behind it on this side
-      gap: (h) => (h.s < 930 ? 9 : h.s < 1040 ? 24 : S.failed ? 9 : 19 - 9 * S.harm.k),
+      grip: 11,
+      push: 10,
+      hold: () => S.pd.at < WALL[1] + 3,
+      side: (h) => (h.s < WALL[1] + 1 ? WALL[2] + 3.4 : 3),
+      gap: () => (S.failed ? 9 : 19 - 9 * S.harm.k),
       dodge,
     });
   h.why = 'gun';
@@ -728,6 +855,114 @@ function guntruck(S, dodge) {
   h.men = [-0.62, 0.62].map((x, i) => s.man(v.x, v.z, {}).ride(v, x, 1.24, -2.1 - i * 0.7, 'sit', x > 0 ? -1.57 : 1.57));
   S.hunters.push(h);
   return h;
+}
+// ---- the motorcycles ----
+// A Hunter on two wheels: the machine, the way it falls and the man on it are those of Under the Canopy
+class Moto extends Hunter {
+  constructor(S, side, o) {
+    const v = S.U.vehicle('moto', S.pick.x, S.pick.z, 0);
+    super(S, v, { side0: side, weave: 0.35, grip: 15, top: 30, push: 9, bounce: 0.6, quick: 1, ...o });
+    this.e = side;
+    this.back = 30;
+    this.why = 'bikes';
+    const [x, z] = [v.x, v.z];
+    this.man = S.stage.man(x, z, { yaw: 0 }).ride(v, 0, 0, 0, 'ride');
+    this.m.dug = 0.4;
+    this.m.seat = v.o.quaternion;
+    this.m.shotgun = 0;
+    this.bag = S.stage.mesh(new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.16, 0.26, '#5c5138').box(0, 0.09, 0, 0.36, 0.03, 0.05, '#2c2a22').box(0, 0, 0.02, 0.06, 0.19, 0.28, '#2c2a22'), [0, -50, 0]);
+    this.bag.visible = false;
+    S.hunters.push(this);
+  }
+  get m() {
+    return this.man.m;
+  }
+  h(x, z) {
+    return this.floor(x, z);
+  }
+  // metres to the left of the track that we are now
+  mid() {
+    const S = this.S;
+    return S.way.side(S.pick.x, S.pick.z, S.pd.at);
+  }
+  side() {
+    return this.mid() + this.e * (this.back > 6 ? 5.5 : 3.3);
+  }
+  gap() {
+    return this.S.failed ? 9 : this.back;
+  }
+  keep(side) {
+    const m = this.mid();
+    return m + this.e * Math.max(2.9, this.e * (side - m)); // never into us
+  }
+  lights() {
+    const v = this.v;
+    this.S.sky.glow.add(v.x + Math.sin(v.yaw) * 0.98, v.y + 1, v.z + Math.cos(v.yaw) * 0.98, 0.26, [5, 4.2, 3], 0.4);
+  }
+  move(dt) {
+    const v = this.v;
+    if (!this.man) return super.move(dt);
+    if (this.cr) return Rider.prototype.slide.call(this, dt);
+    if (!v.alive || !this.man.alive) return Rider.prototype.crash.call(this);
+    this.du = -1; // the wheels of a car do not throw dust here
+    super.move(dt);
+    if (!dt) return;
+    const w = clamp(-Math.atan(((this.tr || 0) * this.sp) / 9.8), -0.8, 0.8);
+    this.bank = (this.bank || 0) + (w - (this.bank || 0)) * Math.min(1, dt * 7);
+    v.o.quaternion.multiply(TIP.setFromAxisAngle(AHEAD, this.bank));
+    this.m.side = -this.bank / 0.86;
+    this.m.tuck = 0.35;
+    Rider.prototype.trail.call(this, dt);
+  }
+}
+const TIP = new T.Quaternion(),
+  AHEAD = new T.Vector3(0, 0, 1);
+function* rider(S, h, wait) {
+  const N = NUM.bikes,
+    ok = () => h.v.alive && h.man.alive && !S.failed;
+  yield wait;
+  while (ok()) {
+    h.back = 0.9;
+    yield () => !ok() || (Math.abs(S.pd.at - h.s - h.back) < 1.8 && h.scare <= 0);
+    // beside the bed. He takes it out, and a drone close to him makes him think of something else
+    let t = 1.3;
+    while (ok() && t > 0 && h.scare <= 0) {
+      h.m.back = 1;
+      yield 0.1;
+      t -= 0.1;
+    }
+    if (!ok()) return;
+    h.m.back = 0;
+    if (t <= 0) charge(S, h);
+    h.back = 12;
+    yield num(S, N.rest) + (t <= 0 ? 0 : -1.5);
+  }
+}
+// It lies in the bed for a moment before it goes off
+function charge(S, h) {
+  const m = h.bag,
+    p = S.pick,
+    a = [h.v.x, h.v.y + 1.5, h.v.z];
+  let t = 0;
+  m.visible = true;
+  S.note('thrown');
+  S.stage.moves.push((dt) => {
+    t += dt;
+    const b = S.bed.at(-0.25 * h.e, 1.38, -2.2),
+      k = Math.min(1, t / 0.55);
+    m.position.set(...a.map((v, i) => v + (b[i] - v) * k));
+    m.position.y += 1.3 * Math.sin(Math.PI * k);
+    m.rotation.set(k * 5, p.yaw, 0);
+    const [x, y, z] = m.position.toArray();
+    S.sky.glow.add(x, y + 0.12, z, 0.3, [6, 3.4, 1], 0.5);
+    S.G.fx.emit(x, y + 0.12, z, rr(-0.5, 0.5), rr(0.5, 1.6), rr(-0.5, 0.5), 0.06, 0.3, 0.5, [0.7, 0.68, 0.62], [0.5, 0.48, 0.45], 0.5, { drag: 1, wind: 0.8 });
+    if (t < 1.15) return false;
+    m.visible = false;
+    S.G.fx.blast(x, y + 0.2, z, 0.5);
+    S.jolt = 3.2;
+    if (!S.failed) ping(S, 22), hurt(S, num(S, NUM.bikes.hit), h);
+    return true;
+  });
 }
 function carrier(S, dodge) {
   const v = S.U.vehicle('ifv', 0, 1000, 0),

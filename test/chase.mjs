@@ -1,22 +1,22 @@
 // The way home in Last Light, flown in Node with the sticks only, by somebody who errs like a person (hands and eyes from test/tower/pilot.mjs).
-//   node test/chase.mjs [jordet pair farm heavy | whole] [first | knows | clean | straight | idle] [n=20] [seed=1] [lv=0.5|1|2] [v: what happens]
+//   node test/chase.mjs [jordet pair bikes farm heavy | whole] [first | knows | clean | straight | idle] [n=20] [seed=1] [lv=0.5|1|2] [v: what happens]
 // first: has never seen it. Takes what is nearest, comes in from where he is, and forgets that they turn away. knows: the order, the lead,
 // and that the last one must be hit from the side. straight: as knows, but dives in a straight line and never corrects the last 25 metres.
-// A part counts as done when it is done on the first try. whole: the four in a row without failing, and Colver is not in it (hard.py has it).
+// A part counts as done when it is done on the first try. whole: the five in a row without failing, and Colver is not in it (hard.py has it).
 import fs from 'fs';
 import { boot } from './sim/sim.mjs';
 const A = process.argv.slice(2),
   opt = Object.fromEntries(A.filter((a) => a.includes('=')).map((a) => a.split('='))),
   say = A.includes('v'),
   skill = A.find((a) => /^(first|knows|clean|straight|idle)$/.test(a)) || 'knows',
-  parts = A.filter((a) => /^(jordet|pair|farm|heavy|whole)$/.test(a)),
+  parts = A.filter((a) => /^(jordet|pair|bikes|farm|heavy|whole)$/.test(a)),
   N = +(opt.n || 20),
   seed = +(opt.seed || 1);
 await boot({ seed, code: process.env.SIMPACK });
 const src = fs.readFileSync(new URL('./chasepilot.js', import.meta.url), 'utf8');
 (0, eval)(src);
 G.snd.start = () => {};
-const IDS = ['jordet', 'pair', 'farm', 'heavy'];
+const IDS = ['jordet', 'pair', 'bikes', 'farm', 'heavy'];
 for (const part of parts.length ? parts : IDS) {
   const R = [];
   for (let i = 0; i < N; i++) {
