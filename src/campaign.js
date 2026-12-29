@@ -376,7 +376,7 @@ export class Story {
   show(o) {
     if (o.corner && (hunted(this.G) || this.G.ops.cut.on || this.G.ops.launch.hold)) return void (this.later = { o, t: this.later && this.later.o === o ? this.later.t : this.t }); // when nothing is after him
     this.later = null;
-    const f = new Clip(this, o);
+    const f = o.film ? o.film(this) : new Clip(this, o);
     if (o.say) this.say(o.say, { old: 6 });
     if (o.corner) {
       if (this.side) this.side.end();
@@ -389,7 +389,7 @@ export class Story {
   // the one that belongs to this part, as soon as there is a drone to fly afterwards
   offer() {
     const G = this.G;
-    if (!this.due || this.film || this.failed || this.again || this.over || this.view || G.lost || G.q.dead || G.ops.tv.busy) return;
+    if (!this.due || this.film || this.failed || this.again || this.over || (this.view && !this.view.eyes) || G.lost || G.q.dead || G.ops.tv.busy) return; // eyes: the start of Last Light, which the opening goes before
     const c = this.def.clips[this.due],
       o = typeof c === 'function' ? c(this) : c;
     if (o === false) return; // not yet
@@ -400,13 +400,15 @@ export class Story {
   play(dt) {
     const G = this.G;
     this.film.update(dt);
+    const F = this.film; // it may be over now
     this.speak(dt);
     G.ops.radio.update(dt);
     G.ops.tv.update(dt);
     this.sky.update(dt);
-    this.snd.update(dt, []);
+    this.snd.update(dt, (F && F.engines) || []);
     this.sky.glow.end();
     G.camera(dt);
+    if (F && F.motors) return G.snd.drone(F.motors, F.hiss, true); // the opening, see story/intro.js
     G.snd.drone(G.q, G.link, !G.obsOn && !G.q.dead); // his own again in the last moment before he flies
   }
   // the opening to use, lit up for a moment. h: the frame it is given in. Shown again when the part is, and when the way is another one

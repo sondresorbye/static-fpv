@@ -10,6 +10,7 @@ import * as T from 'three';
 import { clamp, Geo } from '../util.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rr, R } from './stage.js';
+import { hand, glass } from './hands.js';
 const BOARD = [0, 1.6, -1.78], // on the truck: across the bed, behind him. x is to the left of the truck
   FEET = 0.07, // from the board to the middle of the drone
   NOSE = 0.38, // radians: it stands with its tail up, so that the camera sees the field and not the sky
@@ -58,11 +59,11 @@ export class Bed {
     this.rig.add(this.hands);
     const mat = new T.MeshLambertMaterial({ vertexColors: true });
     const gog = new T.Mesh(goggles(), mat),
-      l = new T.Mesh(glove(1), mat),
-      r = new T.Mesh(glove(-1), mat);
+      l = hand(1),
+      r = hand(-1);
     for (const m of [gog, l, r]) (m.receiveShadow = false), this.hands.add(m);
     this.gog = gog;
-    gog.add(crack());
+    gog.add(glass(this.G));
   }
   // a point on the truck, in the world
   at(x, y, z) {
@@ -232,24 +233,6 @@ const piece = (g, col, m, bump = 0) => {
   return m ? n.applyMatrix4(m) : n;
 };
 const pose = (x, y, z, a = 0, b = 0, c = 0, s = [1, 1, 1]) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(a, b, c, 'YXZ')), new T.Vector3(...s));
-// a rounded bar from a to b
-const bar = (a, b, r, col, r2 = r) => {
-  const A = new T.Vector3(...a),
-    B = new T.Vector3(...b),
-    d = B.clone().sub(A),
-    L = d.length(),
-    g = new T.CapsuleGeometry(r, L, 5, 12),
-    P = g.attributes.position;
-  if (r2 !== r)
-    for (let i = 0; i < P.count; i++) {
-      const k = clamp(P.getY(i) / L + 0.5, 0, 1),
-        f = 1 + (r2 / r - 1) * k;
-      P.setX(i, P.getX(i) * f);
-      P.setZ(i, P.getZ(i) * f);
-    }
-  g.computeVertexNormals();
-  return piece(g, col, new T.Matrix4().compose(A.add(B).multiplyScalar(0.5), new T.Quaternion().setFromUnitVectors(UP, d.normalize()), new T.Vector3(1, 1, 1)));
-};
 // The goggles, a box of plastic with foam on the inside. They look the way he does, along -z. Metres
 function goggles() {
   const L = [],
@@ -262,7 +245,6 @@ function goggles() {
     };
   L.push(piece(round(0.162, 0.088, 0.05, 0.02), '#3b3d3a', pose(0, 0, 0)));
   L.push(piece(round(0.15, 0.072, 0.008, 0.016), '#141a22', pose(0, 0.002, -0.03))); // the glass in front
-  L.push(piece(round(0.138, 0.05, 0.002, 0.012), '#27384a', pose(0, 0.006, -0.0375)));
   L.push(piece(round(0.156, 0.084, 0.026, 0.024), '#141414', pose(0, 0, 0.036), 1)); // foam
   L.push(piece(round(0.12, 0.05, 0.004, 0.018), '#020203', pose(0, 0.002, 0.052)));
   for (const s of [-1, 1]) {
@@ -273,71 +255,6 @@ function goggles() {
     L.push(piece(new T.CylinderGeometry(0.006, 0.006, 0.006, 12), '#5a5b52', pose(s * 0.05, -0.047, -0.006)));
   }
   L.push(piece(new T.BoxGeometry(0.034, 0.012, 0.0015), '#b9b39c', pose(0.044, -0.033, -0.0305))); // a strip of tape
-  const g = mergeGeometries(L);
-  g.computeBoundingSphere();
-  return g;
-}
-// A crack in the glass: from the corner, over half of it, with two branches
-function crack() {
-  const P = [],
-    go = (x, y, a, l, w) => {
-      for (let i = 0; i < l; i++) {
-        const b = a + Math.sin(i * 12.9 + a * 7) * 0.55,
-          d = 0.0075 + 0.003 * Math.sin(i * 4.1),
-          X = x + Math.cos(b) * d,
-          Y = y + Math.sin(b) * d,
-          k = w * (1 - i / l) + 0.00012,
-          nx = -Math.sin(b) * k,
-          ny = Math.cos(b) * k;
-        if (Math.abs(X) > 0.072 || Math.abs(Y - 0.002) > 0.035) return; // no further than the glass
-        P.push(x + nx, y + ny, 0, x - nx, y - ny, 0, X - nx, Y - ny, 0, x + nx, y + ny, 0, X - nx, Y - ny, 0, X + nx, Y + ny, 0);
-        if (w > 0.0004 && (i === 3 || i === 6)) go(X, Y, a + (i === 3 ? 0.95 : -0.8), 5, w * 0.6);
-        x = X;
-        y = Y;
-      }
-    };
-  go(0.066, 0.031, 3.7, 15, 0.001);
-  go(0.066, 0.031, 4.4, 6, 0.0009);
-  const g = new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
-  const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0xdfe9ee, transparent: true, opacity: 0.9, side: T.DoubleSide }));
-  m.position.z = -0.0437;
-  return m;
-}
-// A hand in a work glove that holds one side of the goggles, and the arm down to the elbow. s 1: the right one
-function glove(s) {
-  const L = [],
-    C = '#6b5a3c', // leather, worn
-    D = '#4c402b',
-    W = '#3d4231', // the sleeve
-    X = (p) => [p[0] * s, p[1], p[2]];
-  const b = (a, c, r, col, r2) => L.push(bar(X(a), X(c), r, col, r2));
-  // the palm, beside and under the edge
-  L.push(piece(new T.SphereGeometry(1, 20, 14), C, pose(s * 0.108, -0.026, 0.018, 0.1, s * 0.25, s * 0.42, [0.019, 0.046, 0.04])));
-  L.push(piece(new T.SphereGeometry(1, 16, 12), D, pose(s * 0.104, -0.05, 0.03, 0.2, 0, s * 0.5, [0.024, 0.032, 0.034])));
-  // four fingers round the front, bent twice, and the thumb on the back
-  [[0.024, 0.0098], [0.003, 0.0104], [-0.018, 0.0101], [-0.037, 0.0088]].forEach(([y, r], i) => {
-    const f = 0.004 * Math.sin(i * 2.2);
-    b([0.116, y - 0.008, -0.004], [0.108, y, -0.034], r * 1.05, C, r);
-    b([0.108, y, -0.034], [0.086 + f, y + 0.003, -0.05], r, i % 2 ? C : '#655437', r * 0.95);
-    b([0.086 + f, y + 0.003, -0.05], [0.064 + f, y + 0.002, -0.0475], r * 0.95, D, r * 0.85);
-    L.push(piece(new T.SphereGeometry(r * 1.14, 10, 8), '#7a684a', pose(s * 0.108, y, -0.034))); // the knuckles are worn pale
-  });
-  b([0.112, -0.004, 0.036], [0.088, 0.02, 0.058], 0.0125, C, 0.0112);
-  b([0.088, 0.02, 0.058], [0.062, 0.026, 0.06], 0.0112, D, 0.0095);
-  // the cuff with its strap, and the arm down and out
-  const w0 = [0.115, -0.07, 0.044],
-    w1 = [0.139, -0.125, 0.075],
-    w2 = [0.225, -0.36, 0.2];
-  b(w0, w1, 0.031, C, 0.035);
-  b([0.127, -0.098, 0.06], [0.131, -0.107, 0.065], 0.0355, D);
-  for (let i = 0; i < 7; i++) {
-    // cloth in folds
-    const k = i / 7,
-      p = mix(w1, w2, k),
-      q = mix(w1, w2, k + 0.13);
-    b(p, q, 0.039 + 0.0045 * Math.sin(i * 2.4) + k * 0.012, i % 2 ? W : '#434836');
-  }
   const g = mergeGeometries(L);
   g.computeBoundingSphere();
   return g;

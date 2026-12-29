@@ -113,7 +113,7 @@ export class Sky {
   }
 }
 // Lamps and fires seen through fog: a bright point with a halo that grows with the fog between you and it. One draw call.
-const MAX = 72;
+const MAX = 260;
 class Glow {
   constructor(scene) {
     const g = (this.g = new T.InstancedBufferGeometry());
