@@ -47,15 +47,19 @@ const raw = (x, z) => {
   return a - v * 15 + fbm(x * 0.021, z * 0.021, 2) * 2.4;
 };
 for (const f of FLAT) f.h = raw(f.x, f.z);
+// The same places as bare numbers, x z r h: this is asked hundreds of times a picture, and the objects above are not all made alike.
+// The browser then throws its fast version of the function away again and again, and every number in it becomes rubbish to clean up
+const FL = Float64Array.from(FLAT.flatMap((f) => [f.x, f.z, f.r, f.h]));
 const base = (x, z) => {
   let h = raw(x, z);
-  for (const f of FLAT) {
-    const dx = x - f.x,
-      dz = z - f.z,
-      m = f.r * 1.7;
+  for (let i = 0; i < FL.length; i += 4) {
+    const dx = x - FL[i],
+      dz = z - FL[i + 1],
+      r = FL[i + 2],
+      m = r * 1.7;
     if (dx > m || dx < -m || dz > m || dz < -m) continue;
     const d = Math.sqrt(dx * dx + dz * dz);
-    if (d < m) h = lerp(h, f.h + (fbm(x * 0.03, z * 0.03, 2) - 0.37) * 0.9, 1 - smooth(f.r * 0.75, f.r * 1.7, d));
+    if (d < m) h = lerp(h, FL[i + 3] + (fbm(x * 0.03, z * 0.03, 2) - 0.37) * 0.9, 1 - smooth(r * 0.75, r * 1.7, d));
   }
   return h - brookAt(x, z);
 };
