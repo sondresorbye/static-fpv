@@ -43,11 +43,11 @@ def version(p):
         f=g.evaluate(FIT);ok(f'title fits in {w}x{h}',f[0],f);o=g.evaluate(OVER);ok(f'the version is on the page, on top of nothing and never in the way, {w}x{h}',o==[[],True,-1,'none','none'],o);contrast(g,f'title {w}x{h}')
         g.evaluate("ui.turn('missions')");ok('and only on the title',not g.evaluate("document.querySelector('#m-ver').offsetWidth"))
     b.close()
-PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'missions_open':"document.querySelector('#camp details').open=true",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",'card_front':"ui.brief('front')",'card_forest':"ui.brief('forest')",'card_convoy':"ui.brief('convoy')",'card_ruins':"ui.brief('ruins')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"ui.show('pause')",'settings':"ui.show('settings')"}
+PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",'card_front':"ui.brief('front')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"G.m=MISSIONS.free;ui.show('pause')",'settings':"ui.show('settings')"}
 def pages(p):
         b,g=page(p,1280,745)
         for w,h in ((1280,745),(1440,780),(1440,900)) if ALL else ((1280,745),):
-            size(g,w,h);g.evaluate("document.querySelector('#camp details').open=false;ui.show('menu');0")
+            size(g,w,h);g.evaluate("ui.show('menu');0")
             for n,js in PAGES.items():
                 g.evaluate(js+";"+BEHIND);settle(g);f=g.evaluate(FIT)
                 if PICS: g.screenshot(path=f'{OUT}{n}_{h}.png')
@@ -66,7 +66,7 @@ def keys(p):
         key('ArrowDown');ok('down to the first mission',g.evaluate(AT)=='tur',g.evaluate(AT));key('Enter');ok('the card',g.evaluate("ui.cur+ui.mid")=='brieftur')
         ok('Start is in focus',g.evaluate(AT)=='b-start');g.click('#brief [data-go=radio]');key('Escape');ok('radio, and back to the card',g.evaluate("ui.cur+ui.mid")=='brieftur');key('Escape');ok('back to the missions',g.evaluate(WHERE)=='menu missions')
         for q in ('#menu .list [data-go=keys]','#menu .list [data-go=radio]'): g.click(q);n=g.evaluate("ui.cur");key('Escape');ok(f'{n} from the missions, and back',n in q and g.evaluate(WHERE)=='menu missions')
-        g.click('#missions summary');g.click('#missions [data-id=ruins]');ok('older missions',g.evaluate("ui.cur+ui.mid")=='briefruins');key('Escape');key('Escape');ok('Esc twice to the title',g.evaluate(WHERE)=='menu title');key('Escape');ok('and stays there',g.evaluate(WHERE)=='menu title')
+        g.click('#missions [data-id=course]');ok('a practice card',g.evaluate("ui.cur+ui.mid")=='briefcourse');key('Escape');key('Escape');ok('Esc twice to the title',g.evaluate(WHERE)=='menu title');key('Escape');ok('and stays there',g.evaluate(WHERE)=='menu title')
         for q,n in (('#m-sh','shop'),('#m-sv','service'),('#m-set','settings')): g.click(q);c=g.evaluate("ui.cur");key('Escape');ok(f'{n} from the title, and back',c==n and g.evaluate(WHERE)=='menu title',c)
         g.click('#m-set');g.click('#settings [data-go=keys]');key('Escape');ok('keys from the settings, and back',g.evaluate("ui.cur")=='settings');key('Escape');ok('and out',g.evaluate(WHERE)=='menu title')
         g.focus('#c-go');key('Enter');key('Enter');ok('Enter twice flies the next mission',g.evaluate("G.state+G.mid")=='flytur')
@@ -81,6 +81,10 @@ def keys(p):
         q=g.evaluate("q");ok('the readings slip with it and come back',len(q)>2 and min(map(int,q))<70 and q[-1]=='98',q[:12])
         i=g.evaluate("(()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G.r.info.render;G.r.info.autoReset=true;return [i.calls,i.triangles]})()");g.evaluate("G.start('front');for(let k=0;k<60;k++){G.input.poll();G.fly(1/60)}")
         k=g.evaluate("(()=>{G.r.info.autoReset=false;G.r.info.reset();G.draw(.03);const i=G.r.info.render;G.r.info.autoReset=true;return [i.calls,i.triangles]})()");ok('the picture behind costs no more than the game',i[0]<=max(k[0],200) and i[1]<1.5e6,f'menu {i}, The Front Line {k}');b.close()
+        # a save from when air resistance was a setting: it loads, and the drone flies like everybody else's
+        b,g=page(p,480,300)
+        r=g.evaluate("(()=>{const k='frontlinje.set',s=JSON.parse(localStorage.getItem(k)||'{}');localStorage.setItem(k,JSON.stringify({...s,look:4,feel:2,cam:1,drag:.7,vol:41}));return 1})()");g.reload();g.wait_for_function('window.ready')
+        r=g.evaluate("(()=>{G.start('free','five');const d=G.q.drag;G.toMenu();return [d,G.set.vol,'drag' in G.set,!!document.querySelector('[data-set=drag]')]})()");ok('an old air resistance setting does nothing',r==[1.28,41,False,False],r);b.close()
 def still(p):
         # less motion: nothing moves
         b,g=page(p,1280,745);g.emulate_media(reduced_motion='reduce');g.reload();g.wait_for_function('window.ready');g.evaluate(FLAT)

@@ -5,6 +5,10 @@ export const RHO = 1.225,
   TAU = Math.PI * 2,
   DEG = Math.PI / 180;
 export const VD = 24; // m/s where rotor drag has grown to twice its value at walking pace
+// How much more air resistance the game has than the drones in FRAMES, which are set from typical figures for real ones (1).
+// It was a setting, Low 0.7, Normal 1, High 1.4. The owner flew with High and liked it: 70 % of the way from Normal to High is
+// right for the feel, so everybody has that and the setting is gone. All drag is multiplied by it, nothing else.
+export const AIR = 1.28;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export const FRAMES = {
@@ -166,6 +170,7 @@ const rnd = () => {
 const gauss = () => rnd() + rnd() + rnd() + rnd() - 2; // sd about 0.58
 
 export class Quad {
+  drag = AIR; // only the tests change it: 1 is the plain physical model
   constructor(frame = 'five') {
     this.setFrame(frame);
   }
@@ -273,7 +278,7 @@ export class Quad {
       by = r01 * ax + r11 * ay + r21 * az,
       bz = r02 * ax + r12 * ay + r22 * az;
     const sp = Math.sqrt(bx * bx + by * by + bz * bz),
-      hd = -0.5 * RHO * (this.drag ?? 1), // drag: the player's own setting, 1 is tuned to typical real figures
+      hd = -0.5 * RHO * this.drag,
       hl = hd * Math.sqrt(bx * bx + bz * bz);
     // Along the discs and through them are two separate flows (the cross flow principle). Along: the edge of the
     // frame. Through: the plate and the arms. Adding them as one speed made a level drone glide on.
@@ -348,7 +353,7 @@ export class Quad {
       H += SPIN[i] * f.Jr * o;
       // In-plane rotor drag: the disc throws the air it meets sideways down with it, more and more of it with speed.
       // It follows the rpm, so it stops a level drone and lets go when the throttle is cut.
-      const kh = f.kH * o * (1 + vlat / VD) * (this.drag ?? 1);
+      const kh = f.kH * o * (1 + vlat / VD) * this.drag;
       fx -= kh * vlx;
       fz -= kh * vlz;
       tx += kh * vlz * -0.012;
@@ -476,7 +481,7 @@ export class Quad {
       // self levelling
       const roll = Math.atan2(-ux, uy) * R2D,
         pitch = Math.atan2(uz, Math.sqrt(ux * ux + uy * uy)) * R2D,
-        lim = rc.mode === 'assist' ? 38 : 58,
+        lim = rc.mode === 'assist' ? 44 : 58, // assist: 38 until AIR came. 44 gives the same top speed, or he cannot catch a rider
         gl = f.level;
       sp0 = clamp((rc.r * lim - roll) * gl, -400, 400);
       sp1 = clamp((rc.p * lim - pitch) * gl, -400, 400);

@@ -1,11 +1,11 @@
-# The grenade drone: how close the drops land to the mark, and whole rounds flown by the bot. python3 bomber.py [rules] [mark] [storm] [supply] [convoy] [forest]
+# The grenade drone: how close the drops land to the mark, and whole rounds flown by the bot. python3 bomber.py [rules] [mark] [storm] [supply]
 # pics: in Chrome, with a picture of the last report in /tmp/bo. RUNS=5 flies more rounds, WEAVE=1 lets the pilot weave on the way in and home and break away from missiles, as a player under fire would
 import simlib,sys
 if sys.argv[0].endswith('bomber.py') and 'pics' not in sys.argv: simlib.nodraw()
 from lib import *
 import json,os,sys
 src=open('play.py').read();exec(src.split('with sync_playwright')[0])
-BOT=BOT.replace('Math.max(ahead+agl,0)','(ahead+agl)') # the forest's launch point lies below zero
+BOT=BOT.replace('Math.max(ahead+agl,0)','(ahead+agl)') # some of the ground lies below zero
 what=[a for a in sys.argv[1:] if a!='pics'] or ['rules','mark','storm','supply']
 os.makedirs('/tmp/bo',exist_ok=True)
 def sh(g,n):
@@ -28,9 +28,7 @@ window.pilot=(pick,o={})=>{const B=G.bomb,q=G.q,p=q.p;window.S=window.S||{};if(q
 window.V=m=>({vx:m.pose==='run'?Math.sin(m.yaw)*m.sp:0,vz:m.pose==='run'?Math.cos(m.yaw)*m.sp:0});
 window.aims={
  storm:()=>{const A=G.all.filter(m=>m.alive&&!m.gone&&m.z<405);let b=null,bs=-1;for(const m of A){const n=A.filter(q=>Math.hypot(q.x-m.x,q.z-m.z)<4.5),s=n.length*22+m.z-Math.hypot(m.x-G.q.p[0],m.z-G.q.p[2])*.25;if(s>bs){bs=s;b=[m,n]}}if(!b)return null;const n=b[1].length;return {id:b[0].g,x:b[1].reduce((s,m)=>s+m.x,0)/n,z:b[1].reduce((s,m)=>s+m.z,0)/n,...V(b[0]),r:3,wait:.9}},
- supply:()=>{const v=G.goals.filter(v=>v.alive).sort((a,b)=>Math.hypot(a.x-G.q.p[0],a.z-G.q.p[2])-Math.hypot(b.x-G.q.p[0],b.z-G.q.p[2]))[0];if(!v)return null;return {id:v.tag+v.x,x:v.x,z:v.z,r:1.8,wait:2.2}},
- convoy:()=>{const v=G.trucks.filter(v=>v.alive).sort((a,b)=>b.z-a.z)[0];return v&&{id:v.z>0?1:2,x:v.x,z:v.z,vx:Math.sin(v.yaw)*v.v,vz:Math.cos(v.yaw)*v.v,r:1.6,wait:.35}},
- forest:()=>{const p=G.q.p,m=G.all.filter(m=>m.alive).sort((a,b)=>Math.hypot(a.x-p[0],a.z-p[2])-Math.hypot(b.x-p[0],b.z-p[2]))[0];return m&&{id:1,x:m.x,z:m.z,...V(m),r:2.4,wait:.6}}};0"""
+ supply:()=>{const v=G.goals.filter(v=>v.alive).sort((a,b)=>Math.hypot(a.x-G.q.p[0],a.z-G.q.p[2])-Math.hypot(b.x-G.q.p[0],b.z-G.q.p[2]))[0];if(!v)return null;return {id:v.tag+v.x,x:v.x,z:v.z,r:1.8,wait:2.2}}};0"""
 with sync_playwright() as p:
     b,g=page(p,1440,800,init=MOCK);g.evaluate(BOT);g.evaluate(PUT);g.evaluate(PILOT)
     if 'rules' in what:
@@ -50,7 +48,7 @@ with sync_playwright() as p:
         TR="const L=G.world.enemyLine[20],M=G.world.enemyLine[21],Y=(x,z)=>G.world.height(x,z)+.1;for(let i=0;i<3;i++)G.units.man(L[0]+(M[0]-L[0])*i*.2,L[1]+(M[1]-L[1])*i*.2,{trench:1})"
         print('i graven:',g.evaluate(R%(TR,"[L[0],Y(L[0],L[1]),L[1]]")),' ved siden av:',g.evaluate(R%(TR,"[L[0]+2,Y(L[0]+2,L[1]+4),L[1]+4]")))
         print('treff rett på til det er ødelagt:',g.evaluate("(()=>{const o={};for(const t of ['crates','flatbed','mortar','truck','uaz','ifv','tank']){fresh(100,-300);G.units.clear();const u=G.units.vehicle(t,-20,-230,0);let n=0;while(u.alive&&n<20){n++;G.bomb.bang([u.x,u.y+u.d.size[1],u.z],{u,h:9},{o:G.bomb.pool[0],v:[0,-9,0]})}o[t]=n}return JSON.stringify(o)})()"))
-        r=g.evaluate("(()=>{G.start('storm','bomber');G.start(G.mid,G.frame);const a=G.frame+G.left;G.start('storm');const b=G.frame+G.left+' '+G.bomb.n;G.start('ruins','bomber');return a+' '+b+' '+G.frame})()");ok('fly igjen med samme drone',r.startswith('bomber5 strike') and r.endswith('0 strike'),r)
+        r=g.evaluate("(()=>{G.start('storm','bomber');G.start(G.mid,G.frame);const a=G.frame+G.left;G.start('storm');const b=G.frame+G.left+' '+G.bomb.n;G.start('tur','bomber');return a+' '+b+' '+G.frame})()");ok('fly igjen med samme drone',r.startswith('bomber5 strike') and r.endswith('0 strike'),r)
     if 'mark' in what:
         print('avstand fra merket til nedslaget, 6 slipp hver, meter (snitt / størst)')
         g.evaluate("P.on=false;G.input.poll();G.start('supply');G.set.danger=0;G.set.mode='assist';G.input.keys={};0")
@@ -63,7 +61,7 @@ with sync_playwright() as p:
         print('kast fra stup:',g.evaluate("""(()=>{G.bomb.load(4);G.bomb.cool=0;put(0,150,30,18,0,-9);const z0=G.q.p[2];G.q.v[1]=6;for(let i=0;i<3;i++)step();G.input.edge.KeyE=1;step();const L=G.bomb.live.at(-1);for(let k=0;k<600&&L.o.visible;k++)step();return 'traff '+(z0-G.bomb.see.p[2]).toFixed(0)+' m foran slippstedet'})()"""))
     for m in [w for w in what if w not in ('mark','rules')]:
         for run in range(int(os.environ.get('RUNS','1'))):
-            g.evaluate(f"P.on=true;P.axes=[0,0,-1,0,0,0,0,0];G.input.poll();G.set.mode='angle';G.start('{m}','bomber');G.set.danger=1;window.S={{}};window.L=[];window.trip=[];window.O={'{v:13,agl:15}' if m=='forest' else '{v:11,agl:13}' if m=='storm' else '{}'};G.bus.h={{}};window.T0=0;G.bus.on('home',()=>{{trip.push(Math.round(G.t-T0));}});G.bus.on('kill',e=>L.push(e.what+e.n));0")
+            g.evaluate(f"P.on=true;P.axes=[0,0,-1,0,0,0,0,0];G.input.poll();G.set.mode='angle';G.start('{m}','bomber');G.set.danger=1;window.S={{}};window.L=[];window.trip=[];window.O={'{v:11,agl:13}' if m=='storm' else '{}'};G.bus.h={{}};window.T0=0;G.bus.on('home',()=>{{trip.push(Math.round(G.t-T0));}});G.bus.on('kill',e=>L.push(e.what+e.n));0")
             g.evaluate(f"window.lastN=4;window.WV={os.environ.get('WEAVE','0')};0")
             for i in range(200):
                 g.evaluate(f"(()=>{{for(let i=0;i<240&&G.state==='fly';i++){{pilot(aims['{m}'],O);if(WV&&!G.q.dead&&S.far)P.axes[0]=Math.max(-1,Math.min(1,P.axes[0]+.7*(Math.floor(G.t/.7)%2?1:-1)));{{const A=G.threats.air.m;if(WV&&A&&A.d<48&&!G.q.dead)P.axes[0]=1}}step();if(lastN&&!G.bomb.n)T0=G.t;lastN=G.bomb.n;if(G.lost&&!G.lost.seen){{G.lost.seen=1;L.push('TAPT:'+G.lost.why+' '+Math.round(G.t)+'s')}}}}}})()")

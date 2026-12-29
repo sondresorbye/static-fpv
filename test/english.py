@@ -11,7 +11,7 @@ DASHES=re.compile(r'\\u\{?2014|&mdash;|&#8212;|&#x2014;',re.I)
 # (literals, the files where they may stand, why the player never sees them)
 ALLOW=[
  (('tur','daggry','kroner','blokk'),('src/campaign.js','src/story/*.js'),'mission ids. Saved games use them, the menu shows LIST[].name'),
- (('jordet','veien','bakken','kvern','brannen','tallet'),('src/story/tur.js',),'ids of the parts of a story, saved at a checkpoint. The menu shows name, and a part without a name has no checkpoint'),
+ (('jordet','veien','hill','kvern','brannen','tallet'),('src/story/tur.js',),'ids of the parts of a story, saved at a checkpoint. The menu shows name, and a part without a name has no checkpoint'),
  (('lytteposten','royken','krateret','stille','lettingen','siste','opprop'),('src/story/daggry.js',),'the same'),
  (('kart',),('src/story/block9.js',),'id of the caretaker in Block 9, on the screen he is The caretaker'),
  (('./story/tur.js','./story/daggry.js','./story/canopy.js'),('src/campaign.js',),'file names'),
@@ -303,7 +303,7 @@ def pages(stage,g):
       for(let k=0,n=$$('#sh-o .op button').length;k<n;k+=3)$$('#sh-o .op button')[k].click();G.pages.open(null,'strike','front');catchUp();$('#sh-std').click();paint()}"""
     stage('workshop, everything locked',SHOP,least=10)
     stage('every level',"()=>{const r=G.career.r;for(let x=0;x<13000;x+=x<3000?35:300){r.xp=x;ui.show('menu');ui.show('service');catchUp()}}",least=20)
-    stage('workshop, everything unlocked',"()=>{Object.assign(G.career.r,{xp:20000,inside:9,home:6,won:14,laps:2,longest:1100,missions:19,sec:7400,dist:151000,sent:120,lost:100,attacks:96,hits:71,men:148,lap:38.4,requests:4,dodged:33});G.career.r.kinds=Object.fromEntries(['tank','ifv','truck','jammer','uaz','gun','crates','nest','flatbed','lorry','mortar'].map(k=>[k,4]));G.career.r.per={forest:{n:3,w:2},daggry:{n:1,w:1}};("+SHOP+")()}",least=10)
+    stage('workshop, everything unlocked',"()=>{Object.assign(G.career.r,{xp:20000,inside:9,home:6,won:14,laps:2,longest:1100,missions:19,sec:7400,dist:151000,sent:120,lost:100,attacks:96,hits:71,men:148,lap:38.4,requests:4,dodged:33});G.career.r.kinds=Object.fromEntries(['tank','ifv','truck','jammer','uaz','gun','crates','nest','flatbed','lorry','mortar'].map(k=>[k,4]));G.career.r.per={kroner:{n:3,w:2},daggry:{n:1,w:1}};("+SHOP+")()}",least=10)
     stage('service record, full',"()=>{for(const id in MISSIONS)localStorage.setItem('frontlinje.best.'+id,1234);ui.show('menu');ui.show('service');const t=G.career.pack();$('#sv-out').click();catchUp();$('#sv-txt').click();scan();G.pages.offer('nothing');catchUp();G.pages.offer(t);catchUp();$('#s-copy').click()}",least=10)
     g.wait_for_timeout(100)
     stage('radio and calibration',"""async()=>{const I=G.input,k=(n,dt=1/60)=>{for(let i=0;i<n;i++){G.input.poll();ui.tick(dt)}};G.toMenu();ui.show('radio');P.on=true;stick();k(4,.3);for(let i=0;i<6;i++){stick(i%2?.05*i:0);k(6,.2);catchUp()}
@@ -333,7 +333,7 @@ def flights(stage,g,IDS):
       for(const m of [{wrecks:7,fled:0,krok:0,lost:{},far:3},{wrecks:1,fled:2,krok:1,lost:{lo:1,siv:1,berg:1},far:0,krater:1},{wrecks:12,fled:1,krok:0,lost:{eik:1,myr:1,rim:1,tinde:1,ask:1,vik:1},far:1}]){G.start(id);step(30);Object.assign(G.story.m,m);G.end(true,'');ui.debrief();scan();G.toMenu()}}}""",least=10)
     stage('the front, every request and result',"""()=>{const T=['mg','assault','armour','mortar','trucks','wounded','carrier'];for(const good of [true,false])for(let l=0;l<3;l++){G.start('front');step(120);const d=G.front;for(const t of T){for(let i=0;i<3;i++)d.F.f[i]=1;const r=d.start(t,l,{});if(!r)continue;r.wait=0;step(20);conditions.n=0;r.test=()=>null;for(let i=0;i<3;i++)step(60);if(G.state!=='fly')break;ui.ht=0;ui.tick(.02);paint();catchUp();r.test=()=>good;step(30);G.msgs.length=0}
       const F=d.F;if(G.state==='fly'){for(let i=0;i<3;i++)F.f[i]=good?2:-1;const g=F.gained;for(const v of [90,0,-90]){F.gained=()=>v;G.result=null;G.state='fly';G.end(v>-90||good,v<0?'The trench is lost.':'');ui.debrief();scan()}F.gained=g}G.toMenu()}}""",least=10)
-    stage('the front, to the end',"()=>{G.start('front');let k=0;for(let i=0;i<640&&G.state==='fly';i++){step(60);if(i%5===4)strike(k++)}if(G.state==='fly')G.end(true,'');ui.debrief();scan();G.toMenu()}",least=5)
+    stage('the front, to the end',"()=>{const T=G.ops.stake.table.front,L=T.lost;T.lost=1e9;G.start('front');let k=0;for(let i=0;i<900&&G.state==='fly';i++){G.front.stock.strike=6;step(60);if(i%5===4)strike(k++)}if(G.state==='fly')G.end(true,'');T.lost=L;ui.debrief();scan();G.toMenu()}",least=5)
     stage('laps through the gates',"""()=>{for(const m of ['free','course']){G.start(m,'five');step(30);if(m==='free'){G.threats.air.call();catchUp()}const L=G.m.gates?G.m.gates(G):G.world.gates;for(let r=0;r<2;r++)for(const q of [...L,L[0]]){if(G.q.dead)break;for(const s of [-.6,.6]){G.lap.pp=[q.x-q.nx*.6,q.y,q.z-q.nz*.6];G.q.p=[q.x+q.nx*s,q.y,q.z+q.nz*s];G.q.v=[0,0,0];G.gates()}G.t+=2;paint();ui.ht=0;ui.tick(.02);catchUp()}G.lose('crash');step(200);G.toMenu()}}""",least=0)
 
 if __name__=='__main__':

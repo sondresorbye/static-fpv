@@ -27,7 +27,7 @@ def runs(p,name,n,arg):
 # an armour attack is stopped, and the last counterattack starts, in lanes where we hold step 3: there is no step 4 to send anybody to
 EDGE="""(()=>{const o=[],off={active:false,p:[0,-99,0],v:[0,0,0]},on=(k)=>{G.start('front');const F=G.front.F;G.q.p=[20,-50,900];G.q.dead=true;for(const l of k)F.f[l]=3;G.front.t=F.t=100;return F};
  const run=(name,F,fn)=>{let e='';try{fn();for(let i=0;i<900;i++){G.t+=1/30;G.units.update(1/30,off);G.m.tick(G,1/30)}}catch(x){e=x.message}const far=F.squads.filter(s=>s.d>3||s.d<-1).length;o.push([name,!e&&!far,e||far+' squads outside the steps'])};
- for(let l=0;l<3;l++){const F=on([l]),D=G.front,r=D.start('armour',l,{});r.told=true;const A=F.squads.filter(s=>!s.side&&s.l===l&&s.order==='attack');for(const s of A){s.men.slice(3).forEach(m=>{m.alive=false});F.centre(s)}
+ for(let l=0;l<3;l++){const F=on([l]),D=G.front,r=D.start('armour',l,{tank:1});r.told=true;D.start('assault',l,{n:1});const A=F.squads.filter(s=>!s.side&&s.l===l&&s.order==='attack');for(const s of A){s.men.slice(3).forEach(m=>{m.alive=false});F.centre(s)}
   run('armour stopped, lane '+l+', squads '+A.length,F,()=>{r.g.v.damage(999,[0,0,0]);D.follow(r,1/30)});if(!A.length)o.push(['nobody attacked in lane '+l,false,''])}
  const F=on([0,1,2]);run('last counterattack with all lanes at the end',F,()=>G.front.counter(1));return o})()"""
 PILOT="""

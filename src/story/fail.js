@@ -74,7 +74,7 @@ export class Failed {
       play(G.snd, 'cut');
       this.h = hiss(G.snd);
       G.snd.mute && G.snd.mute(true);
-      this.S.snd.hush();
+      this.S.snd && this.S.snd.hush(); // S may be a stand-in from a mission that is not a story: only G is needed
     }
     if (was(this.cut + WHY)) this.words();
     if (was(this.cut + PICK)) this.choice();
@@ -216,7 +216,7 @@ export class Failed {
   words() {
     const o = this.o,
       e = this.box;
-    e.innerHTML = `<h2 class="sr" data-plain>Mission failed</h2><p>${o.text}</p>${o.hint ? `<small>${o.hint}</small>` : ''}<div class="bar" style="visibility:hidden"><button class="go">From the checkpoint <kbd>${this.G.input.hasRadio ? 'Any button' : 'Enter'}</kbd></button><button>Back to the menu</button></div>`;
+    e.innerHTML = `<h2 class="sr" data-plain>Mission failed</h2><p>${o.text}</p>${o.hint ? `<small>${o.hint}</small>` : ''}<div class="bar" style="visibility:hidden"><button class="go">${o.back || 'From the checkpoint'} <kbd>${this.G.input.hasRadio ? 'Any button' : 'Enter'}</kbd></button><button>Back to the menu</button></div>`;
     e.hidden = false;
     const [a, b] = e.querySelectorAll('button');
     a.onclick = () => (this.go = true);
@@ -275,7 +275,8 @@ export function blow(S, v) {
   delete v.damage;
   v.hp = 0;
   Vehicle.prototype.damage.call(v, 1e3, [v.x, v.y, v.z]);
-  S.stage.fireball(v.x, v.y + 0.8, v.z, 1.25);
+  if (S.stage) S.stage.fireball(v.x, v.y + 0.8, v.z, 1.25);
+  else S.G.fx.blast(v.x, v.y + 0.8, v.z, 1.2);
 }
 
 // ---- the static, full screen ----

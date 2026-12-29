@@ -2,11 +2,12 @@
 # A does not know what is coming: reacts late, takes what is nearest. B knows the order and the ways. S flies straight at the nearest enemy. N does nothing.
 # python3 hard.py [tur|daggry] [A|B|S|N] [n=20] [lv=0.5,1,2] [part=veien] [full] [trace]
 #   without full: every part from its checkpoint, n times: how often it is done on the first try, how it is lost, and tries until done.
+#   tries: how many attempts a part takes for A, who has read the hint after the second failure and flies like B from then on.
 #   full: the whole mission without failing once. The guns that enforce a gap are imitated here while src/gaps.js is missing.
 import sys,os,json,time,simlib
 if __name__=='__main__': simlib.nodraw()
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-exec(open('camp.py').read().split("if __name__=='__main__'")[0])
+exec(open('camp.py').read().split("if __name__=='__main__'")[0]);AUTO=0
 HARD=r"""
 window.rs=1;window.rn=()=>{rs=(rs*16807)%2147483647;return rs/2147483647};window.gs=()=>Math.sqrt(-2*Math.log(rn()+1e-9))*Math.cos(6.283*rn());
 window.W={A:{react:2,know:0},B:{react:.35,know:1},S:{react:.8,know:0,straight:1},N:{none:1}};
@@ -18,11 +19,11 @@ window.bot=eval('('+bot.toString().replace('term&&!o.hold?17:Math.min(o.v||24,6+
 window.fire=(u,o={})=>{ // at something, with this drone's error, ahead of it when it moves
   const q=G.q.p,d=D2(u,q),v=(u.driver?u.driver.sp:u.v||0)||0,t=d/21,s=u.yaw||0,e=pi.err,k=pi.straight?0:1;
   const a=[u.x+Math.sin(s)*v*t*k+e[0],u.y+(u.d?u.d.size[1]*.5:.8)+e[1]*.3-.35*Math.max(0,q[1]-u.y-2),u.z+Math.cos(s)*v*t*k+e[2]];
-  if(window.hand&&!(o.run&&d<45)&&!o.near)return weave(a);
+  if(window.hand&&!(o.run&&d<45)&&(d>24||v>3))return weave(a);
   if(o.run)return bot(a,{v:pi.straight?22:33,agl:3.5,dive:o.run,tv:pi.straight?0:v});
   return bot(a,{v:HAND.v+(o.fast||0),agl:o.agl||6,dive:o.dive||32})};
 // with test/pilots.js there: low, from side to side, breaks away when a round cracks past. B also picks the way in with the fewest eyes on it
-window.weave=(a)=>{if(pi.hs!==G.sent){pi.hs=G.sent;window.vi=0;pi.h={style:{...STYLES[pi.straight?'level 5 m':pi.know&&G.mid==='tur'?'low cover weave':'low weave']},t:0}}
+window.weave=(a)=>{if(pi.hs!==G.sent){pi.hs=G.sent;window.vi=0;pi.h={style:{...STYLES[pi.straight?'level 5 m':pi.know&&G.mid==='tur'&&pi.beat!=="jordet"?'low cover weave':'low weave']},t:0}}
   pi.h.t+=1/60;if(pi.last>(pi.h.t0||0))pi.h.last=pi.h.t,pi.h.t0=pi.last;
   if(pi.hg&&Math.hypot(pi.hg[0]-a[0],pi.hg[2]-a[2])>25)pi.h.way=null;pi.hg=a;return hand(pi.h,a)};
 window.route=(w,o={})=>{ // waypoints for this drone. true when flown
@@ -33,14 +34,14 @@ window.drift=()=>{const q=G.q.p,y=G.base.yaw,f=G.q.rotate(0,0,-1,[]);return bot(
 window.BARN=[[112,1061.5,2.4,6,15],[128,1054.6,2,4,13],[142,1048.7,1.9,4,13],[166,1038.4,1.9,4,13],[184,1030.6,2.4,6,15]];
 window.PIL={
  tur(S,b,s){const K=S.k;
-  if(b==='jordet'){if(S.uaz.alive&&s>3)return fire(S.uaz,{run:16});const p=S.pick;return bot([p.x-20,p.y+3,p.z],{agl:4,dive:0,v:Math.max(8,p.v+(D2(p,G.q.p)-22)*.3)})}
+  if(b==="jordet"){if(s<2.2)return drift();if(S.uaz.alive&&s>3)return fire(S.uaz,{run:16});const p=S.pick;return bot([p.x-20,p.y+3,p.z],{agl:4,dive:0,v:Math.max(8,p.v+(D2(p,G.q.p)-22)*.3)})}
   if(b==='veien'){if(!pi.straight&&S.thru!==G.sent&&!route(BARN,{id:'barn',tight:1}))return;
    const l=S.l.filter(l=>l.v.alive);if(!l.length)return drift();
    const t=pi.know?l[0].v:near(l.map(l=>l.v));
    // the way out of the yard goes north, between the barn and the house
    if(!pi.straight&&!route([[196,1016,5,8]],{id:'out',tight:1}))return;
    return fire(t)}
-  if(b==='bakken'){const v=S.l[1].v;if(!v.alive)return drift();return fire(v,{run:18})}
+  if(b==='hill'){const v=S.l[1].v;if(!v.alive)return drift();return fire(v,{run:18})}
   if(b==='kvern'){const T=K.v.tank;if(T.alive&&T.driver&&pi.know===0)return fire(T);
    const open=K.net.some(n=>n.open);const e=pi.err;
    if(pi.know){if(!route([[90,880,5,14],[215,800,5,14],[200,705,6,14],[140,688,7,12]],{id:'e',tight:1}))return;return bot([102.4+e[0],G.world.height(104,742)+1.8+e[1]*.3,740+e[2]],{v:HAND.v,agl:6,dive:32})}
@@ -49,7 +50,7 @@ window.PIL={
 };
 PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).map(a=>a.m),V=G.units.vehicles.filter(v=>v.alive&&!v.old&&!v.own&&v.type!=='nest'),q=G.q.p,
   idle=()=>bot([24+10*Math.sin(S.t*.2),0,q[2]-60],{hold:Math.abs(q[2]-458)<4?99:q[2]<458?99:0,agl:7,dive:0,v:8});
- if(b==='lytteposten'){if(pi.know&&s<2)return idle();
+ if(b==='lytteposten'){if(pi.know&&s<2)return drift();
   const L=S.sq.q.lo.a.m,l=E.filter(m=>D2(m,L)>5);if(!l.length)return idle();return fire(near(l),{agl:5})}
  if(b==='royken'){const c=V.filter(v=>v.driver&&!v.driver.done);if(pi.know&&c.length)return fire(near(c),{agl:5});const l=V.concat(E);if(!l.length)return idle();return fire(pi.know&&E.length?E.slice().sort((x,y)=>y.z-x.z)[0]:near(l),{agl:5})}
  if(b==='krateret'){const n=S.nest;if(n&&n.alive&&(pi.know||s>6)){if((pi.know||S.sand&&!pi.straight)&&!route([[-120,436,5,14],[-142,372,5,14],[-128,322,5,12]],{id:'n'}))return;return fire(n,{agl:5})}return E.length?fire(near(E),{agl:5}):idle()}
@@ -57,7 +58,7 @@ PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).m
   if(U.stock.arty&&!pi.straight){window.k3=(window.k3||0)+1;const ok=pi.know?s>0:1;G.input.keys.Digit3=ok&&k3%90>10&&k3%90<60;if(ok&&k3%90===11)G.input.edge.Digit3=1}else G.input.keys.Digit3=false;
   const o=l.slice().sort((x,y)=>(S.sq.line(x.x)-x.z)-(S.sq.line(y.x)-y.z));return l.length?fire(near(l),{agl:7,dive:36}):idle()}
  if(b==='siste'){const v=S.last;if(!v||!v.alive)return idle();
-  if(pi.know||S.caged&&!pi.straight){const e=pi.sd2===G.sent?pi.sx:(pi.sd2=G.sent,pi.sx=q[0]>v.x?1:-1);if(!route([[v.x+e*52,v.z+26,4,12,24],[v.x+e*46,v.z-22,4,12,24],[v.x+e*14,v.z-34,4,9,16],[v.x+e*2,v.z-27,5,8,9]],{id:'l',tight:1}))return}return fire(v,{agl:pi.know?4:5,dive:pi.know?18:32})}
+  if(pi.know||S.caged&&!pi.straight){const e=pi.sd2===G.sent?pi.sx:(pi.sd2=G.sent,pi.sx=q[0]>v.x?1:-1);if(!route([[v.x+e*50,v.z+26,4,12,24],[v.x+e*44,v.z-20,4,12,24],[v.x+e*14,v.z-34,4,9,16],[v.x+e*2,v.z-27,5,8,9]],{id:'l',tight:1}))return;const y=v.yaw;return fire({x:v.x-Math.sin(y)*2.8,z:v.z-Math.cos(y)*2.8,y:v.y,d:v.d,v:v.v,yaw:y,driver:v.driver},{agl:4,dive:18})}return fire(v,{agl:pi.know?4:5,dive:pi.know?18:32})}
  return idle()};
 window.mayD=()=>{ // outside the barn, on the far side of the door line: the guns have it
   const S=G.story;if(!S||S.gate||S.beat.id!=='veien'||G.q.dead||S.thru===G.sent||S.failed)return;const B=G.world.ruins['Farm'],q=G.q.p,x=q[0]-B.x,z=q[2]-B.z,u=x*Math.cos(B.yaw)-z*Math.sin(B.yaw),v=x*Math.sin(B.yaw)+z*Math.cos(B.yaw);
@@ -76,15 +77,23 @@ window.play=(m,who,lv,seed,beat,o={})=>{ // {ok, why, t, sent}
    if(G.state!=='fly'||S.over||(beat?B.indexOf(S.beat.id)>i0:/^(brannen|tallet|opprop)$/.test(S.beat.id)))return {ok:1,beat:S.beat.id,t:+(n/60).toFixed(1),sent:G.sent-sent0,m:JSON.stringify(S.m)}}
   return {ok:0,why:'time',beat:S.beat.id,t:lim/60,sent:G.sent-sent0}};0
 """
-PARTS={'tur':['jordet','veien','bakken','kvern'],'daggry':['lytteposten','royken','krateret','stille','lettingen','siste']}
+PARTS={'tur':['jordet','veien','hill','kvern'],'daggry':['lytteposten','royken','krateret','stille','lettingen','siste']}
 if __name__=='__main__':
     a=sys.argv[1:];opt=dict(x.split('=') for x in a if '=' in x);n=int(opt.get('n',12));lvs=[float(x) for x in opt.get('lv','1').split(',')]
     def open_(p):
         b,g=boot(p,320,200)
-        if os.path.exists('pilots.js'): g.evaluate(open('pilots.js').read())
-        g.evaluate(HARD)
-        if os.path.exists('pilots.js'): g.evaluate("(()=>{const T=G.threats,n=T.near;T.near=function(b,x,y,z,d){if(b.s&&b.s.aim&&d<4&&window.pi)pi.last=(pi.last||0)+1;return n.call(T,b,x,y,z,d)}})()")
+        g.evaluate("(()=>{const T=G.threats,n=T.near;T.near=function(b,x,y,z,d){if(b.s&&b.s.aim&&d<4&&window.pi)pi.last=(pi.last||0)+1;return n.call(T,b,x,y,z,d)}})()")
         if 'sd' in opt: g.evaluate("HAND.sd=%s"%opt['sd'])
+        if 'tries' in a:
+            for m in [x for x in a if x in PARTS] or ['tur']:
+                for bt in PARTS[m]:
+                    T=[]
+                    for i in range(n):
+                        k=1
+                        while k<9 and not g.evaluate("([m,w,l,s,b])=>play(m,w,l,s,b)",[m,'A' if k<3 else 'B',lvs[0],i*10+k,bt])['ok']: k+=1
+                        T.append(k)
+                    print(f"{m} tries for A, lv{lvs[0]:g} {bt:12s} mean {sum(T)/n:.1f}  median {sorted(T)[n//2]}  most {max(T)}",flush=True)
+            b.close();sys.exit()
         return b,g
     def work(g,j):
         (m,w,lv,bt),i=j;r=g.evaluate("([m,w,l,s,b,o])=>play(m,w,l,s,b,o)",[m,w,lv,i+1,bt,{'east':int('east' in a)}])

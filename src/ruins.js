@@ -197,7 +197,7 @@ class Frame {
       s = Math.sin(t),
       ex = (Math.abs(w * c) + Math.abs(d * s)) / 2 + 0.6,
       ez = (Math.abs(w * s) + Math.abs(d * c)) / 2 + 0.6;
-    this.W.solids.addBox({ x: a, z: b, y0: this.y + y, y1: this.y + y + h, hx: w / 2, hz: d / 2, c, s }, a - ex, a + ex, b - ez, b + ez);
+    this.W.solids.addBox({ x: a, z: b, y0: this.y + y, y1: this.y + y + h, hx: w / 2, hz: d / 2, c, s, owner: this.name }, a - ex, a + ex, b - ez, b + ez);
     this.W.ruinSolids++;
   }
   // box centred on (x,y,z). o: yaw pitch roll, tx tz shrink the top, solid, kind, sh, ao, skip bottom face with nb
@@ -727,6 +727,7 @@ class Frame {
       this.W.scene.add(m);
       if (!m.isLOD) m.matrixAutoUpdate = false;
     }
+    this.o = o;
     this.sh = this.dt = null;
   }
 }
@@ -2745,6 +2746,7 @@ function viaduct(W, out) {
     S = new Frame(W, x, (z0 + z1) / 2, 0, 401, top),
     Z = (i) => z0 - S.z + L * i,
     C = '#8f8577';
+  S.name = 'Viaduct'; // story/span.js puts another one in its place
   const deck = (i, o = {}) => {
     const a = Z(i) + (o.a || 0),
       b = Z(i + 1) - (o.b || 0);

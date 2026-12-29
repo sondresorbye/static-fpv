@@ -7,18 +7,18 @@ The work moved here from a Claude chat. This is everything the next session need
 
 ## Next steps, in this order
 1. Done: the English version is `main`.
-2. Voices: THE CAST IS APPROVED, Dylan as East included. Everything is to be recorded when the lines are final. They are NOT yet: missions 1 to 5 are being rewritten. Record nothing until then, count again first.
-   - Made 28 December 2026 with the set `infinity`, on Starter, which he bought that day: 19 lines. With radio sound A, which he chose: voice/tool/sample/sample-infinity-A.mp3, 58 s. The first sample, with the set `default` on the free plan, is still there. sample/, raw/ and log/ are not in git. Keep them, they are what is paid for.
+2. Voices: THE CAST IS APPROVED, Dylan as East included. 638 of the 645 lines in `main` were recorded on 28 December 2026 and are in voice/. The rest, and what is new in the branches in progress, is not: ask him first, and count again.
+   - The sample scene with radio sound A, which he chose: voice/tool/sample/sample-infinity-A.mp3, 58 s. The first sample, with the set `default` on the free plan, is still there. sample/, raw/ and log/ are not in git. Keep them, they are what is paid for.
    - The voices in `infinity` come from the library and work without being added to the account. East is a new voice, Dylan, since the old one is gone.
-   - The rest was 626 lines, 25,854 characters of text, before the rewriting. About 35,400 are left until 28 January.
+   - About 25,000 characters are left on the plan until 28 January. The price was 0.4 for each character of text.
    - Licence: Starter has a commercial one, but not for beta services. Nothing found that calls eleven_v4 beta. Look at elevenlabs.io/bsa before a release. Clips from the free plan are not to be released.
    - The tool: voice/tool/generate.mjs. Without --go it only counts. The key goes in `.env` as ELEVENLABS_API_KEY. Everything else is in voice/README.md. Tests: `node voice/tool/test.mjs`, and `python3 voice/tool/radio_test.py` after any change in the radio in src/voice.js or src/hitsound.js.
 3. Static, direction A, is chosen, both the look and the name as the working title, and is being wired in now, on top of the English `main`: TITLE in src/title.js, logo and tab icon, title screen, menus, mission cards, OSD and radio, report, colours and type. See section A in brand/merkevare.html, sources in brand/src/. The mock-ups may show old squad names: use the names in the game. Mention once that the name comes with the design. Trademarks are not checked.
-4. Missions 3 to 5: Under the Canopy, Block 9, The Bridge, outlined in docs/campaign.md. He played mission 1 and said it was "dritgøy": that is the level. Remaining old missions under "Older missions" are deleted as these arrive.
-5. Ask how the new physics feels. He should fly on Normal air resistance first, then High.
+4. Missions 3 to 5: Under the Canopy, Block 9, The Bridge, outlined in docs/campaign.md. He played mission 1 and said it was "dritgøy": that is the level. The last three old missions (The Forest, The Ruins, The Convoy) and the list "Older missions" are deleted.
+5. Air resistance: he liked High. It is fixed at 70 % of the way from Normal to High (`AIR` in quad.js) and the setting is gone.
 
 ## Physics, version 8
-He said it floated like on the moon. Main cause: too little drag when the drone is level (half speed from 80 km/h took 2.6 to 3.7 s, now 1.7 to 2.3 s). Also: launch help held the drone up, hover at too little throttle, slow motion below 20 fps. Numbers: `node test/feel_phys.mjs`. The "real" column is an estimate, not a flight log. Cruise speed at a given angle is up to 15 % below the reference. Convoy got a little harder.
+He said it floated like on the moon. Main cause: too little drag when the drone is level (half speed from 80 km/h took 2.6 to 3.7 s, now 1.7 to 2.3 s). Also: launch help held the drone up, hover at too little throttle, slow motion below 20 fps. Numbers: `node test/feel_phys.mjs`. The "real" column is an estimate, not a flight log. Cruise speed at a given angle was up to 15 % below the reference, and with `AIR` it is up to 28 % below. That is his choice of feel.
 
 ## Not tested by anyone yet
 Frame rate on his Mac, the real radio with this version, real sound and speech. All tests so far ran without a GPU, with a simulated radio. On the Mac you can test for real.

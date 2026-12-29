@@ -59,7 +59,6 @@ const DEF = {
   season: 'summer',
   thrMid: 25, // percent, about where it hovers. No expo: a straight line, as on a real drone out of the box
   thrExpo: 0,
-  drag: 1, // air resistance, 1 is tuned to typical figures for real drones (test/feel_phys.mjs)
   rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
 };
 const set = Object.assign({}, DEF, store.get('set') || {});
@@ -69,6 +68,7 @@ if (set.feel !== 2) {
   if (set.thrMid === 12 && set.thrExpo === 25) Object.assign(set, { thrMid: DEF.thrMid, thrExpo: DEF.thrExpo });
   set.feel = 2;
 }
+delete set.drag; // air resistance was a setting once, see AIR in quad.js
 if (set.cam !== 1) {
   // the standard camera angle became 30. The old standards move with it, an angle he chose himself stays.
   if (set.tiltfive === 28) set.tiltfive = DEF.tiltfive;
@@ -242,8 +242,8 @@ class Game {
     this.msgs = [];
     this.input.edge = {};
     this.units.range = m.range || 130;
+    this.world.veg.borders(...(m.trees || []));
     this.ownLost = 0;
-    this.high = 0;
     this.jam = null;
     this.lap = null;
     this.marks = [];
@@ -293,7 +293,6 @@ class Game {
     this.q.setFrame(this.frame, this.fit.f, this.fit.hover);
     this.q.rates = set.rates[rate(this.frame)];
     this.q.hover = HOVER[this.frame] * this.fit.hover;
-    this.q.drag = set.drag;
     this.q.vi = 0;
     this.q.reset(b.x, this.world.height(b.x, b.z) + 0.04, b.z, b.yaw);
     this.bomb.spawn(); // full rack before the launch works out how much lift it needs
@@ -310,7 +309,6 @@ class Game {
     this.loadLive = false;
     this.vidHit = 0;
     this.threats.fresh();
-    this.high = 0;
     this.flown = 0;
     this.chase = false;
     this.input.k.t = 0;
@@ -445,7 +443,7 @@ class Game {
     ui.tick(dt);
     if (this.state !== 'pause') {
       if (this.state === 'menu' && CALM) dt = 0; // a still picture
-      const k = dt * (this.story ? this.story.rate : 1);
+      const k = dt * (this.story || this.ops.stake).rate;
       this.artillery(k);
       this.world.update(k, this.cam.position);
       this.fx.update(k, this.cam.position);
@@ -530,7 +528,7 @@ class Game {
     this.ops.launch.control(c, thr, mode, dt);
   }
   fly(dt) {
-    if (this.story) dt *= this.story.rate; // slow only while a failure is shown, and then nobody flies
+    dt *= (this.story || this.ops.stake).rate; // slow only while a failure is shown, and then nobody flies
     const q = this.q,
       w = this.world;
     this.t += dt;
@@ -663,56 +661,32 @@ class Game {
     if (this.m.tick && this.state === 'fly') this.m.tick(this, dt);
     this.uav.update(dt);
     this.ops.update(dt, dt);
-    if (this.m.ceiling && !q.dead) this.ceiling(dt);
     this.threats.update(dt);
     if (this.m.pick && !this.m.race) this.gates();
     this.career.tick(dt);
     this.camera(dt);
     this.bomb.camera();
     this.snd.drone(q, this.link, !q.dead && !this.obsOn);
-    if (this.state !== 'fly') return;
-    const r = this.m.check && this.m.check(this),
+    if (this.state !== 'fly' || this.ops.stake.chosen()) return;
+    const K = this.ops.stake,
+      r = K.verdict(this.m.check && this.m.check(this)), // it waits until you have seen how it ends
       L = this.lost;
-    this.ops.final = !!r;
+    this.ops.final = !!r || !!K.fin;
     if (r && (!L || L.t > this.ops.last)) {
       this.end(r === 'win', r === 'win' ? '' : r);
       return;
     }
     if (L) {
       L.t += dt;
-      if (L.t > this.ops.next && !(r && this.ops.fast)) {
+      if (L.t > this.ops.next && !(r && this.ops.fast) && !K.fin) {
         if (this.left > 0) {
           this.spawn();
-        } else this.end(false, 'You are out of drones.');
+        } else if (this.m.due && this.m.due(this)) {
+          // more are on the way
+        } else if (this.m.stake && !this.m.story) K.finish('You ran out of drones.');
+        else this.end(false, 'You are out of drones.');
       }
     }
-  }
-  // Above the treetops the air defence sees you: 2.5 s of warning, then tracers that creep closer, and after 5 s hits.
-  ceiling(dt) {
-    const q = this.q,
-      w = this.world,
-      x0 = q.p[0],
-      z0 = q.p[2],
-      agl = q.p[1] - Math.max(w.base(x0, z0), w.base(x0 + 25, z0), w.base(x0 - 25, z0), w.base(x0, z0 + 25), w.base(x0, z0 - 25));
-    this.agl = agl; // highest ground nearby, so a dip in the terrain is not punished
-    if (agl > this.m.ceiling && this.flown > 1) this.high += dt;
-    else this.high = Math.max(0, this.high - dt * 3);
-    this.aaT = (this.aaT || 0) - dt;
-    if (this.high > 0.05 && this.beepT < 0) {
-      this.snd.beep(1500, 0.05, 0.09);
-      this.beepT = this.high > 2.5 ? 0.16 : 0.4;
-    }
-    if (this.high > 2.5 && this.aaT < 0) {
-      this.aaT = 0.07;
-      const i = (Math.random() * 3) | 0,
-        x = [380, 600, 800][i],
-        z = [40, -90, 60][i],
-        h = this.high - 5; // they find the range: wide for 2.5 s, then the shells begin to go where you are
-      if (h < 0) this.threats.shell(x, w.height(x, z) + 6, z, 1.6 - h, 3.5 - h * 3.4);
-      else this.threats.shell(x, w.height(x, z) + 6, z, 0, Math.max(0.5, 2.3 - h * 0.45));
-      this.snd.shot(90);
-    }
-    if (set.danger && this.high > 12) this.lose('shot');
   }
   gates() {
     const G = this.m.gates ? this.m.gates(this) : this.world.gates,
@@ -798,7 +772,7 @@ class Game {
     if (this.nose !== M.nose) this.nose.visible = false;
     this.nose = M.nose;
     this.nose.visible = false;
-    if (this.story && this.story.shoot(c, dt)) {
+    if ((this.story && this.story.shoot(c, dt)) || this.ops.stake.shoot(c)) {
       this.obsOn = true;
       return;
     }
@@ -883,6 +857,7 @@ class Game {
       sig = L.boom || L.why !== 'reset' ? 0 : sig;
       if (L.why === 'reset') mode = Math.min(mode, 1);
     }
+    if (this.ops.stake.fin && this.ops.stake.fin.dead) mode = sig = 0; // the camera that showed the end is gone
     u.mode.value = mode;
     u.an.value = set.noise * X.grain * (this.m.grain || 1);
     u.q.value = mode === 2 ? 1 : sig;
@@ -930,10 +905,6 @@ class Game {
         if (this.link.jam > 6) W.push(['JAMMING', 1]);
         else if (this.link.c < 0.45) W.push(['WEAK SIGNAL', 1]);
         this.threats.warn(W);
-        if (this.m.ceiling) {
-          if (this.high > 0.05) W.push([this.high > 2.5 ? 'AIR DEFENSE, GET DOWN' : 'TOO HIGH, GET DOWN', 1]);
-          W.push(['ALTITUDE ' + Math.max(0, this.agl || 0).toFixed(0) + ' / ' + this.m.ceiling + ' m', 0]);
-        }
       }
       const mm = this.t | 0;
       this.cam.updateMatrixWorld();
@@ -954,11 +925,12 @@ class Game {
         extra: L ? null : (o) => this.threats.osd(o),
       });
     }
-    const F = this.story && this.story.failed;
+    const F = this.story ? this.story.failed : this.ops.stake.seq;
     if (F) diag = F.look(u);
     if (!F || !F.full) p.render(this.scene, this.cam, diag, curve);
-    if (F) F.draw();
-    else if (this.story && this.story.shut < 1) tail(this, this.story.shut);
+    if (!this.story) this.ops.stake.over();
+    else if (F) F.draw();
+    else if (this.story.shut < 1) tail(this, this.story.shut);
     this.view = { diag, curve };
     this.cam.updateMatrixWorld();
     const nav = set.nav && this.m.targets && this.state === 'fly' && !this.obsOn && !L;
@@ -1352,7 +1324,6 @@ const ui = {
         set[k] = e.type === 'range' || e.dataset.num ? +e.value : e.value;
         sh();
         saveSet();
-        if (k === 'drag') G.q.drag = set.drag;
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
         if (k === 'vol' || k === 'music') G.camp.snd.level();
@@ -1446,7 +1417,7 @@ const ui = {
     on('#p-resume', () => G.resume());
     on('#p-restart', () => G.start(G.mid, G.frame));
     on('#p-quit', () => G.toMenu());
-    on('#d-again', () => G.start(G.mid, G.frame));
+    on('#d-again', () => (G.result && !G.result.win && G.m.checkpoint && G.m.checkpoint() ? G.m.resume(G) : G.start(G.mid, G.frame)));
     on('#d-menu', () => G.toMenu());
     on('#r-cal', () => {
       G.snd.start();

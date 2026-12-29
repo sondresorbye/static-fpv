@@ -43,18 +43,19 @@ def record(p):
     g.evaluate("play('storm',{stop:3});G.bus.emit('end',{win:false});0");ok('modus som slutter bare med hendelsen teller',g.evaluate(S)['missions']==2 and g.evaluate("G.career.r.last.rows[0][1]")==40);g.evaluate("G.toMenu()");ok('og bare én gang',g.evaluate(S)['missions']==2)
     r=g.evaluate("(()=>{G.start('free','five');G.frame='seven';G.spawn();G.fly(.02);G.chase=true;G.fly(.02);G.chase=false;const m=G.q.f.mass;G.toMenu();return m})()");ok('bytte av drone midt i et oppdrag',r==2.1,r)
     # ---- vehicles, longest hit, indoors ----
-    r=g.evaluate("play('convoy',{pick:(m,v)=>v.find(x=>x.type==='truck')})");s=g.evaluate(S);ok('konvoi: biler telt',s['kinds'].get('truck',0)==3 and r['win'],json.dumps(s['kinds']));ok('lengste treff',s['longest']>800,round(s['longest']))
+    # Free Flight with more in it: vehicles far off, men on the floors of the ruins. It never ends by itself, so it is ended as won
+    g.evaluate("window.extra=(put,o)=>{const m=MISSIONS.free,f=m.setup;m.setup=G=>{f(G);put(G)};play('free',o);m.setup=f;G.end(true,'')};window.trucks=(n,o={})=>extra(G=>{for(let i=0;i<n;i++)G.units.vehicle('truck',-60+i*40,-220,0)},{frame:'seven',stop:n,pick:(m,v)=>v.find(x=>x.type==='truck'&&x.z<0),...o});window.indoors=(n,o={})=>extra(G=>{for(const h of G.world.ruinHides)G.units.man(h.x,h.z,{floor:h.y,room:h.r})},{frame:'strike',stop:n,pick:m=>m.find(x=>x.floor!==undefined),...o});0")
+    g.evaluate("trucks(3);0");s=g.evaluate(S);ok('trucks are counted',s['kinds'].get('truck',0)==3,json.dumps(s['kinds']));ok('lengste treff',s['longest']>800,round(s['longest']))
     g.evaluate("G.career.r.per.daggry={n:1,w:1};0");ok('eget mål gir del',g.evaluate("G.career.has('link.anti')"))
-    r=g.evaluate("play('ruins',{pick:(m)=>m.find(x=>x.floor!==undefined)})");s=g.evaluate(S);ok('mål inne i bygninger',s['inside']>=5 and r['win'],s['inside'])
+    g.evaluate("indoors(5);0");s=g.evaluate(S);ok('mål inne i bygninger',s['inside']>=5,s['inside'])
     # ---- coming home ----
     h0=g.evaluate(S)['home']
     g.evaluate("G.start('free','five');step(3);G.q.speed;G.home=300;G.q.v=[0,0,-9];G.career.tick(.016);const b=G.base;G.q.p=[b.x+8,G.world.height(b.x+8,b.z)+.05,b.z];G.home=8;G.q.v=[0,0,0];G.career.tick(.016);G.career.tick(.016);G.bus.emit('home',{});G.career.run.sec=30;G.toMenu();0")
     ok('en drone hjem teller én gang',g.evaluate(S)['home']==h0+1)
     # ---- the pace of unlocking ----
     g.evaluate("localStorage.clear();G.career.wipe();0");got=[]
-    for i,m in enumerate(['storm','forest','ruins','convoy','storm','convoy','forest','ruins','storm','convoy','forest','ruins']):
-        pk={'convoy':"(m,v)=>v.find(x=>x.type==='truck')",'jammer':"(m,v)=>v.find(x=>x.type==='jammer')||v.find(x=>x.type==='tank')",'ruins':"m=>m.find(x=>x.floor!==undefined)"}.get(m,"m=>m[(Math.random()*m.length)|0]")
-        g.evaluate(f"play('{m}',{{miss:{3 if i%3==0 else 2},pick:{pk}}})");n=g.evaluate("G.career.news");got.append(len(n['got']));print('   ',i+1,m,'vunnet' if g.evaluate("G.result.win") else 'tapt','+%d'%n['xp'],'nivå',n['level'],', '.join(n['got']))
+    for i,m in enumerate(['storm','storm','indoors','trucks','storm','trucks','storm','indoors','storm','trucks','storm','indoors']):
+        miss=3 if i%3==0 else 2;g.evaluate(f"play('storm',{{miss:{miss},pick:m=>m[(Math.random()*m.length)|0]}});0" if m=='storm' else f"{m}(6,{{miss:{miss}}});0");n=g.evaluate("G.career.news");got.append(len(n['got']));print('   ',i+1,m,'vunnet' if g.evaluate("G.result.win") else 'tapt','+%d'%n['xp'],'nivå',n['level'],', '.join(n['got']))
     ok('noe nytt etter nesten hvert oppdrag den første timen',got[0]>0 and sum(x>0 for x in got[:10])>=8,got)
     # ---- the report says what happened to the last drone, and the curve belongs to that flight ----
     for n,js,want,lost in [('skutt ned',"G.lose('shot')",'Shot down at',0),('traff bakken',"G.loadLive=false;G.lose('crash')",'Crashed at',0),('tre',"G.lose('tree')",'Flew into a tree at',0),('levert',"const m=G.units.men.find(m=>m.alive&&!m.own);G.q.p=[m.x,m.y+1,m.z];G.loadLive=true;G.lose('crash')",'Delivered on target at',0),('traff ingen',"G.q.p=[500,G.world.height(500,500)+1,500];G.loadLive=true;G.lose('crash')",'without a hit',0),
@@ -68,10 +69,8 @@ def record(p):
     r=g.evaluate("""(()=>{const o=[],see=(n)=>{ui.debrief();const e=document.querySelector('#d-say');o.push([n,e.hidden?'':e.innerText])};
       const front=(n,f0,f,g,win,own)=>{G.start('front');step(3);const F=G.front.F;F.f0=f0;F.f=f;F.gained=()=>g;G.ownLost=own||0;G.end(win,win?'':'The trench is lost.');see(n);G.toMenu()};
       front('fram',[1,1,1],[2,1,1],60,true);front('holdt',[1,1,0],[0,1,1],0,true);front('tilbake',[1,1,1],[1,0,1],-60,true);front('tapt',[0,1,1],[-1,-1,1],-200,false);front('tapt, aldri vår',[0,0,1],[-1,-1,1],-200,false);front('egne',[1,1,1],[2,2,2],150,true,2);
-      const con=(n,dead,arr,win,why)=>{G.start('convoy');step(3);G.trucks.forEach((t,i)=>{t.alive=i>=dead;t.arrived=i>=dead&&i<dead+arr});G.end(win,why||'');see(n);G.toMenu()};
-      con('tre av fire',3,0,true);con('en slapp gjennom',3,1,true);con('to slapp gjennom',1,2,false,'Two trucks reached the front.');con('tom for droner',1,0,false,'You are out of drones.');
-      for(const [n,m,win,why] of [['storm','storm',true,''],['skog','forest',true,''],['ruiner','ruins',true,''],['tid','forest',false,'Time ran out.'],['tom','ruins',false,'You are out of drones.']]){G.start(m);step(3);G.men=36;G.ops.st.man=[36,1800];G.end(win,why);see(n);G.toMenu()}return o})()""")
-    want=['Command We have their west trench. Hold it.',"Command We hold what we have. There's movement on the other side, so stay sharp.","Command We've lost the roadblock.","Command We've lost the roadblock.",'','Observer You hit our own people.','Observer No trucks got through. Good.','','Observer The trucks got through. Expect another attack soon.',"Workshop That's all of them. I'll fetch more.",'','','','',"Workshop That's all of them. I'll fetch more."]
+      for(const [n,m,win,why] of [['storm','storm',true,''],['tom','storm',false,'You ran out of drones.']]){G.start(m);step(3);G.men=36;G.ops.st.man=[36,1800];G.end(win,why);see(n);G.toMenu()}return o})()""")
+    want=['Command We have their west trench. Hold it.',"Command We hold what we have. There's movement on the other side, so stay sharp.","Command We've lost the roadblock.","Command We've lost the roadblock.",'','Observer You hit our own people.','',"Workshop That's all of them. I'll fetch more."]
     for (n,t),w in zip(r,want): ok('replikk: '+n,t==w,t)
     print('sidefeil:',g.evaluate("(window.er||[]).join()") or 'ingen');b.close()
 def files(p):

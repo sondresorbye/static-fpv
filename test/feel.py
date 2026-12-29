@@ -15,7 +15,7 @@ SET=BOT+nb+""";
 window.draw0=G.draw;G.draw=function(dt){const c=this.ops.cut;if(c.t>=0){c.t+=dt;c.k=0}};window.EV=[];window.F=0;
 for(const n of ['start','spawn','boom','kill','ownkill','lost','reward','end','nearmiss','dodged','hurt','home'])G.bus.on(n,d=>EV.push({...d,ev:n,f:F,who:undefined,p:undefined}));
 window.st=(fn)=>{F++;fn&&fn();G.frameStep(1/60)};
-window.nb2=()=>{if(G.mid==='storm'||G.mid==='forest')return nb();if(G.mid==='convoy'){const a=G.trucks.filter(t=>t.alive).sort((a,b)=>b.z-a.z)[0];if(a){const k=a.v*(Math.hypot(a.x-G.q.p[0],a.z-G.q.p[2])/20);bot([a.x+Math.sin(a.yaw)*k,a.y+1.6,a.z+Math.cos(a.yaw)*k],{v:25,agl:16,dive:55})}}else if(G.mid==='jammer'){const u=G.jam.alive?G.jam:G.tank;bot([u.x,u.y+2,u.z],{v:25,agl:12,dive:50})}else{const t=G.m.targets(G)[0];t&&bot([t.x,t.y,t.z],{v:12,agl:9,dive:20})}};
+window.nb2=()=>{if(G.mid==='storm')return nb();const t=G.m.targets(G)[0];t&&bot([t.x,t.y,t.z],{v:12,agl:9,dive:20})};
 G.set.voice='off';0"""
 CAM="""window.until=(c,f,n=1500)=>{while(!c()&&n-->0)st(f);if(n<0)console.log("stopp: "+c+" "+G.state+" "+JSON.stringify(G.lost)+" "+G.q.p.map(Math.round))};
 window.strike=(m)=>{st();G.q.p=[m.x+.4,m.y+1.2,m.z+1];G.q.v=[0,-3,-14];G.loadLive=true;G.lose("crash");st()};window.look=(x,z,h,yaw,v=6)=>{const q=G.q;q.reset(x,G.world.height(x,z)+h,z,yaw);q.armed=true;const o=Math.sqrt(q.f.mass*9.81/4/q.f.kT);q.om=[o,o,o,o];q.v=[-Math.sin(yaw)*v,0,-Math.cos(yaw)*v];G.ops.launch.t=9;G.ops.launch.hold='';G.link.reset();G.lost=null;P.axes=[0,0,-.55,0,0,0,0,0]};
@@ -26,7 +26,7 @@ def go(g,m,**k):
     g.evaluate(s+f"EV.length=0;G.start('{m}');0")
 def play(p):
     b,g=page(p,1280,720,init=MOCK);g.evaluate(SET)
-    for m in ['storm','forest','ruins','convoy']:
+    for m in ['storm']:
         go(g,m,danger=1,tempo='high')
         r=g.evaluate("""(()=>{let n=0,ctl=null,wait=[],gap=[],lost=0,act=[],born=0,err=0;const sup=[];
           while(G.state==='fly'&&n++<60*420){
@@ -47,7 +47,7 @@ def play(p):
     b.close()
 def starts(p):
     b,g=page(p,1280,720,init=MOCK);g.evaluate(SET)
-    for m in ['storm','forest','ruins','convoy']:
+    for m in ['storm','front']:
         for near in ['near','base']:
             go(g,m,danger=1,tempo='high',launch={m:near})
             # 30 starts from places where a drone could have been lost, sticks centred and throttle at the bottom for the first half second
@@ -67,7 +67,7 @@ def starts(p):
 def pics(p,w=1440,h=800,tag=''):
     b,g=page(p,w,h,init=MOCK);g.evaluate(SET);g.evaluate(CAM)
     def P(n):pic(g,tag+n)
-    for m in ['storm','ruins']:
+    for m in ['storm','course']:
         g.evaluate(f"ui.brief('{m}');0");g.wait_for_timeout(150);g.screenshot(path=D+tag+'brief_'+m+'.png')
     go(g,'storm',danger=0,tempo='high');g.evaluate("P.axes=[0,0,-1,0,0,0,0,0];for(let i=0;i<30;i++)st();0");P('hold')
     g.evaluate("G.next=99;G.sq=1;for(let i=0;i<60*4;i++)st(nb2);0")
@@ -99,7 +99,7 @@ window.boxes=()=>{TB.length=0;G.osd.k=0;G.ops.hud.was='';flat(()=>draw0.call(G,.
  const c=G.ops.cut;if(c.on&&!G.obsOn){const r=c.rect(innerWidth,innerHeight);b.push({l:'inset',s:'inset',x0:r.x,x1:r.x+r.w,y0:r.y,y1:r.y+r.h})}
  const bad=[];b.forEach((p,i)=>b.slice(i+1).forEach(q=>{if(p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1&&!(p.l==='ops'&&q.l==='inset'&&(p.s==='OBSERVER DRONE'||p.s==='DROP CAM'))&&!(p.l==='osd'&&q.l==='osd'))bad.push(p.l+':'+p.s+' x '+q.l+':'+q.s)}));
  for(const p of b)if(p.x0<0||p.x1>innerWidth||p.y0<0||p.y1>innerHeight)bad.push('utenfor '+p.s);return bad};0"""
-LM=['storm','forest','ruins','convoy']
+LM=['storm','front']
 def layout(p):
     # the tightest size of window, or with all: both
     b,g=page(p,1280,720,init=MOCK);g.evaluate(SET);g.evaluate(CAM);g.evaluate(BOXES)
@@ -116,7 +116,7 @@ def layout(p):
             r2=g.evaluate("(()=>{const n=boxes(),l={};TB.forEach(b=>l[b.l]=(l[b.l]||0)+1);const t=G.ops.hud.text;G.ops.hud.text=function(s,x,y,...a){return t.call(this,s,x,s==='Artillery'?innerHeight*.93:y,...a)};const o=G.ops.hud.state;G.obsOn=false;G.lost=null;G.ops.hud.state=function(S,W,H){this.text('PRØVE',66,innerHeight*.51,'20px Arial','#fff')};const c=boxes();G.ops.hud.state=o;G.ops.hud.text=t;return {l,c}})()")
             ok('  måleren virker',any('PRØVE' in x for x in r2['c']) and r2['l'].get('osd',0)+r2['l'].get('ops',0)>5,r2)
             ok(f'{w}x{h} {m}: ingen tekst over annen',not r,r[:12])
-            if m=='convoy' and 'pics' in sys.argv:g.evaluate('draw0.call(G,.001);0');g.screenshot(path=f'{D}layout_{w}.png')
+            if m=='front' and 'pics' in sys.argv:g.evaluate('draw0.call(G,.001);0');g.screenshot(path=f'{D}layout_{w}.png')
     b.close()
 def support(p):
     b,g=page(p,1280,720,init=MOCK);g.evaluate(SET);g.evaluate(CAM)
@@ -128,18 +128,18 @@ def support(p):
     # overwatch: live for 20 s, then ordinary sweeps again
     r=g.evaluate("""(()=>{G.ops.support.stock.watch=1;G.input.edge.Digit1=1;let on=0,off=0,err=0,n=0;const hov=()=>{G.q.p=[0,60,330];G.q.v=[0,0,0]};st(hov);while(G.uav.live>0&&n++<2000){st(hov);on++;for(const e of G.uav.pings)err=Math.max(err,Math.hypot(e.x-e.m.x,e.z-e.m.z))}for(let i=0;i<120;i++)st(hov);return [on/60,+err.toFixed(2),G.uav.pings.length>0,G.uav.next>0]})()""");ok('overvåking',19.5<r[0]<20.5 and r[1]<.3 and r[2],r)
     # swarm and artillery from many places, in every mission: takes, time, own losses, walls
-    for m in ['storm','forest','ruins','convoy']:
+    for m in ['storm','front']:
         go(g,m,danger=0,tempo='high')
         r=g.evaluate("""(()=>{const o={swarm:[],arty:[],own:0,refused:0,time:0,through:0};
           for(let k=0;k<8;k++){for(let i=0;i<60*3;i++)G.units.update(1/60,{active:false,p:[0,0,0],v:[0,0,0]});
             G.lost=null;G.spawn();G.ops.launch.hold='';G.ops.launch.t=9;const s=G.ops.launch.from,q=G.q,S=G.ops.support,all=()=>G.units.enemies().length+G.units.vehicles.filter(v=>v.alive).length;
             const hov=()=>{q.p=[s.x,s.y+4,s.z];q.v=[0,0,0];q.w=[0,0,0]};
-            for(const w of ['swarm','arty']){G.all=G.all||[];if(G.mid!=='ruins'&&G.mid!=='forest')for(const e of [-14,14]){const f=[-Math.sin(s.yaw),-Math.cos(s.yaw)];for(let i=0;i<4;i++){const x=s.x+f[0]*120-f[1]*e+i*1.4,z=s.z+f[1]*120+f[0]*e;if(S.clear(x,z,40)){const m=G.units.man(x,z,{goal:[x,z+300]});G.all.push(m)}}}if(all()<3)break;const near=S.target({p:q.p});if(!near)continue;S.stock[w]=1;const key=w==='arty'?'Digit3':'Digit2';G.input.edge[key]=1;if(w==='arty')G.input.keys.Digit3=1;
+            for(const w of ['swarm','arty']){G.all=G.all||[];for(const e of [-14,14]){const f=[-Math.sin(s.yaw),-Math.cos(s.yaw)];for(let i=0;i<4;i++){const x=s.x+f[0]*120-f[1]*e+i*1.4,z=s.z+f[1]*120+f[0]*e;if(S.clear(x,z,40)){const m=G.units.man(x,z,{goal:[x,z+300]});G.all.push(m)}}}if(all()<3)break;const near=S.target({p:q.p});if(!near)continue;S.stock[w]=1;const key=w==='arty'?'Digit3':'Digit2';G.input.edge[key]=1;if(w==='arty')G.input.keys.Digit3=1;
               st(hov);if(w==='arty'){let n=0;while(n++<200&&S.aim&&!S.aim.ok)st(hov);G.input.keys.Digit3=0;st(hov);if(!S.salvo){o.refused++;continue}o.mot=(o.mot||[]);o.mot.push(G.units.enemies().filter(m=>m.floor===undefined&&Math.hypot(m.x-S.salvo.x,m.z-S.salvo.z)<12).length)}
               const f=F;let n=0;while(S.busy&&n++<60*25){const P=S.drones.map(d=>d.p.slice());st(hov);S.drones.forEach((d,i)=>{const e=P[i];if(P.length===S.drones.length&&Math.hypot(d.p[0]-e[0],d.p[1]-e[1],d.p[2]-e[2])<2&&!G.world.sees(e[0],e[1],e[2],d.p[0],d.p[1],d.p[2])&&G.world.base(d.p[0],d.p[2])<d.p[1])o.through++})}
               o.time=Math.max(o.time,(F-f)/60);o[w].push(EV.filter(e=>e.ev==='kill'&&e.how===w).reduce((s,e)=>s+e.n,0));EV.length=0}}
           o.own=G.ownLost;return o})()""")
-        ok('støtte i '+m,len(r['swarm'])>0 and (m in('ruins','forest') or len(r['arty'])>0) and r['own']==0 and sum(r['swarm'])>=len(r['swarm']) and (m in('ruins','forest') or sum(r['arty'])>=.5*sum(1 for x in r.get('mot',[]) if x)) and r['through']<=2,json.dumps(r))
+        ok('støtte i '+m,len(r['swarm'])>0 and len(r['arty'])>0 and r['own']==0 and sum(r['swarm'])>=len(r['swarm']) and sum(r['arty'])>=.5*sum(1 for x in r.get('mot',[]) if x) and r['through']<=2,json.dumps(r))
     # artillery next to our own trench is refused
     go(g,'storm',danger=0);r=g.evaluate("""(()=>{G.input.poll();st();const o=G.units.men.find(m=>m.own&&m.alive),S=G.ops.support;S.stock.arty=1;S.arty({x:o.x+15,z:o.z,ok:S.clear(o.x+15,o.z,27)});return [!!S.salvo,S.stock.arty,G.ops.radio.want.ids.join()]})()""");ok('ikke nær egne',not r[0] and r[1]==1,r)
     # the switch: up picks the heaviest that is ready, artillery fires when it goes back
@@ -185,7 +185,7 @@ def sound(p):
     b.close()
 def cost(p):
     b,g=page(p,1440,800,init=MOCK);g.evaluate(SET);g.evaluate(CAM)
-    for m in ['storm','forest','ruins','convoy']:
+    for m in ['storm','front']:
         go(g,m,danger=0,tempo='high')
         r=g.evaluate("""(()=>{for(let i=0;i<120;i++)st(nb2);G.r.info.autoReset=false;const f=(k)=>{G.r.info.reset();G.ops.cut.k=k;draw0.call(G,.001);return [G.r.info.render.calls,Math.round(G.r.info.render.triangles/1000)]};G.ops.cut.stop();const a=f(9);const q=G.q.p;G.obs=G.ops.cut.stand(q,G.base,false);G.ops.cut.start(G.obs,q);const b=f(-1),c=f(9);
           const t=performance.now();for(let i=0;i<20;i++)G.ops.cut.stand(q,G.base,i%2);const s=(performance.now()-t)/20;const t2=performance.now();for(let i=0;i<20;i++)G.ops.launch.place();G.r.info.autoReset=true;return {vanlig:a,medBilde:b,mellom:c,standMs:+s.toFixed(1),startMs:+((performance.now()-t2)/20).toFixed(1)}})()""")
@@ -193,16 +193,16 @@ def cost(p):
     b.close()
 def again(p):
     # the ordinary game loop, keyboard only: start, fly, lose one, next one, report, Enter
-    b,g=page(p,480,300,test=False);g.click('#m-ms');g.click('#missions summary');g.click("[data-id=forest]");g.click('#b-start');g.wait_for_function("G.state==='fly'&&G.t>1")
-    g.evaluate("G.ops.launch.t=9;const m=G.units.man(G.q.p[0],G.q.p[2]-9,{goal:[20,430]});G.all.push(m);G.q.p[1]=m.y+1;G.loadLive=true;G.q.p[2]=m.z+1;G.lose('crash');0");g.wait_for_function("G.sent>=2",timeout=200000)
+    b,g=page(p,480,300,test=False);g.click('#m-ms');g.click("#missions [data-id=front]");g.click('#b-start');g.wait_for_function("G.state==='fly'&&G.t>1")
+    g.evaluate("G.ops.launch.t=9;const m=G.units.man(G.q.p[0],G.q.p[2]-9,{goal:[20,430]});G.q.p[1]=m.y+1;G.loadLive=true;G.q.p[2]=m.z+1;G.lose('crash');0");g.wait_for_function("G.sent>=2",timeout=200000)
     r=g.evaluate("[G.state,G.sent,!!G.lost,G.q.armed,G.ops.launch.hold,G.ops.st.hit]");ok('vanlig løkke',r[1]>=2 and r[5]==1,r)
     g.evaluate("G.end(false,'Prøve.');0");g.wait_for_selector('#debrief:not([hidden])');n=g.evaluate("document.activeElement.id");g.keyboard.press('Enter');g.wait_for_function("G.state==='fly'")
     r=g.evaluate("[G.state,G.sent,ui.cur,G.score]");ok('Enter starter igjen',r[0]=='fly' and r[1]==1 and n=='d-again',r);b.close()
 def views(p):
     b,g=page(p,1440,800,init=MOCK);g.evaluate(SET);g.evaluate(CAM)
-    for m in ['forest','ruins','convoy']:
-        go(g,m,danger=0,tempo='high',launch={'ruins':'near','convoy':'near'});g.evaluate("for(let i=0;i<150;i++)st(nb2);G.lost=null;G.spawn();for(let i=0;i<8;i++)st();0");pic(g,'start_'+m)
-    g.evaluate("G.ops.cut.stop();G.ops.launch.t=9;const t=G.trucks[0];look(t.x+20,t.z+20,3,0);strike(t);G.lost.t=.3;for(let i=0;i<16;i++)st();0");pic(g,'truck')
+    for m in ['front']:
+        go(g,m,danger=0,tempo='high',launch={'front':'near'});g.evaluate("for(let i=0;i<150;i++)st(nb2);G.lost=null;G.spawn();for(let i=0;i<8;i++)st();0");pic(g,'start_'+m)
+    g.evaluate("G.ops.cut.stop();G.ops.launch.t=9;const t=G.units.vehicle('truck',30,240,0);look(t.x+20,t.z+20,3,0);strike(t);G.lost.t=.3;for(let i=0;i<16;i++)st();0");pic(g,'truck')
     b.close()
 PARTS={'play':play,'starts':starts,'pics':pics,'layout':layout,'support':support,'arm':arm,'real':real,'sound':sound,'cost':cost,'again':again,'views':views}
 if __name__=='__main__':
