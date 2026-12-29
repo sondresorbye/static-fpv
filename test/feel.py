@@ -91,7 +91,8 @@ def pics(p,w=1440,h=800,tag=''):
 # Every piece of text on the picture with its box, from all layers.
 BOXES="""window.TB=[];{const o=CanvasRenderingContext2D.prototype.strokeText;CanvasRenderingContext2D.prototype.strokeText=function(s,x,y){const c=this.canvas,m=this.measureText(s),t=this.getTransform(),k=c===G.osd.c?innerHeight/500:c.id==='ops'?1:c.id==='nav'?1:0;
  if(k)TB.push({l:c===G.osd.c?'osd':c.id,s,x0:(x-m.actualBoundingBoxLeft)*k,x1:(x+m.actualBoundingBoxRight)*k,y0:(y-m.actualBoundingBoxAscent)*k,y1:(y+m.actualBoundingBoxDescent)*k,a:this.globalAlpha});return o.apply(this,arguments)}}
-window.boxes=()=>{TB.length=0;G.osd.k=0;G.ops.hud.was='';draw0.call(G,.06);ui.ht=0;ui.tick(.3);const b=TB.slice();
+// in the order of the game: first the page, then the picture
+window.boxes=()=>{TB.length=0;G.osd.k=0;G.ops.hud.was='';ui.ht=0;ui.tick(.3);draw0.call(G,.06);const b=TB.slice();
  for(const e of document.querySelectorAll('#h-top,#map,#log p,#h-obs')){const r=e.getBoundingClientRect();if(!r.width)continue;let x0=r.left,x1=r.right;b.push({l:'dom',s:e.id||e.textContent,x0,x1,y0:r.top+2,y1:r.bottom-2})}
  const c=G.ops.cut;if(c.on&&!G.obsOn){const r=c.rect(innerWidth,innerHeight);b.push({l:'inset',s:'inset',x0:r.x,x1:r.x+r.w,y0:r.y,y1:r.y+r.h})}
  const bad=[];b.forEach((p,i)=>b.slice(i+1).forEach(q=>{if(p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1&&!(p.l==='ops'&&q.l==='inset'&&(p.s==='OBSERVER DRONE'||p.s==='DROP CAM'))&&!(p.l==='osd'&&q.l==='osd'))bad.push(p.l+':'+p.s+' x '+q.l+':'+q.s)}));
