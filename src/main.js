@@ -449,6 +449,12 @@ class Game {
     this.input.poll(dt);
     const I = this.input;
     I.captureKeys = this.state === 'fly';
+    if (I.pause) {
+      const e = $('#fail'),
+        air = !this.lost && !this.ops.launch.hold && !(this.reel && this.reel.film);
+      if (this.state === 'pause') ui.cur === 'pause' && this.resume();
+      else if ((!e || e.hidden) && (air || !I.free)) this.pause();
+    }
     if (this.state === 'fly') {
       // roll left with the throttle down pauses as well, when no drone is flying
       const bad = $('#fail');
@@ -1305,7 +1311,7 @@ const ui = {
       $('#r-id').textContent = on ? I.id : '';
       $('#r-help').hidden = !!on;
       $('#r-live').hidden = !on;
-      $('#r-cal').disabled = $('#r-sup').disabled = !on;
+      $('#r-cal').disabled = $('#r-sup').disabled = $('#r-pau').disabled = !on;
       $('#r-cal').classList.toggle('go', !!on); // the one light button is what to do now
       $('#r-hid').classList.toggle('go', !on);
     }
@@ -1354,7 +1360,7 @@ const ui = {
               ? 'The sticks are jittering a little. If you are not touching them, calibrate them on the radio itself.'
               : 'You are moving the sticks.';
         const s = (k) => (cal[k] ? (I.sw(cal[k]) ? 'on' : 'off') : 'not set');
-        $('#r-sw').textContent = `Arm: ${s('arm')}. Payload: ${s('load')}. New drone: ${s('reset')}. Drop: ${s('drop')}. Support: ${s('reward')}. Buttons pressed: ${
+        $('#r-sw').textContent = `Arm: ${s('arm')}. Payload: ${s('load')}. New drone: ${s('reset')}. Drop: ${s('drop')}. Support: ${s('reward')}. Pause: ${cal.pause ? s('pause') : cal.pad ? 'not set' : 'any free button in the air'}. Buttons pressed: ${
           I.buttons
             .map((b, i) => (b ? i + 1 : 0))
             .filter(Boolean)
@@ -1527,6 +1533,11 @@ const ui = {
       this.show('wizard');
       this.ws = -1;
       this.wz = new Wizard(G.input, 6 + Wizard.KEYS.indexOf('reward'));
+    });
+    on('#r-pau', () => {
+      this.show('wizard');
+      this.ws = -1;
+      this.wz = new Wizard(G.input, 6 + Wizard.KEYS.indexOf('pause'));
     });
     on('#w-skip', () => this.wz && this.wz.next());
     on('#w-stop', () => this.show('radio'));
