@@ -366,9 +366,12 @@ export class Nav {
         this.corners(g, x, y, U[k * 3 + 2] * (N[k] > 1 ? 1.15 : 1) * (1 + 1.5 * (1 - t) ** 3), e.weak ? 0.14 : 0.2 + 0.2 * a, 0);
         this.ink(g, RED, this.line * (e.t > 0.2 && e.t < 0.34 ? 1.7 : 1.1)); // one short beat when it has him
         if (N[k] > 1) {
-          const r = x + U[k * 3 + 2] * 1.15 + 8;
-          const sight = Math.abs(r - W / 2) < 25 * u + 9 && Math.abs(y - H / 2) < 16 * u + 9;
-          if (!sight && !this.busy(r, y, W, H, 8) && r < W - 14) {
+          // to the right of the frame, or to the left when something is there: the sight, text or another number
+          const out = U[k * 3 + 2] * 1.15 + 8,
+            open = (r) =>
+              !(Math.abs(r - W / 2) < 25 * u + 9 && Math.abs(y - H / 2) < 16 * u + 9) && !this.busy(r, y, W, H, 8) && r > 14 && r < W - 14 && !this.lab.some((q) => Math.abs(q[0] - r) < q[2] + 8 && Math.abs(q[1] - y - 4) < 16),
+            r = open(x + out) ? x + out : x - out;
+          if (open(r)) {
             this.lab.push([r, y + 4, 6]); // names stay clear of it
             g.font = COUNT;
             g.textAlign = 'center';
