@@ -550,8 +550,11 @@ add('sabine', 'High Rise. The stairs, on the way down.', [
 ]);
 add('odell', 'High Rise. She sees the square and the tower from the observer drone.', [
   ['hr.crane', "The last one isn't in the house. He's lying up in the crane, outside.", 'level, she has just found him'],
+  ['hr.far', 'Another one, a floor up, in the far corner.', 'fast, she sees him from outside'],
   ['hr.tank', 'Tank on the square, straight below you.', 'fast, clear'],
   ['hr.legs', "It isn't aiming at you. It's shooting the legs off the tower.", 'a surveyor who understands at once what that means'],
+  ['hr.second', "There's a second one. He's parking right in under your wall. Straight down.", 'fast, clear'],
+  ['hr.both', 'Both of them. The square is burning.', 'level, a breath out'],
   ['hr.street', 'The guns on the street saw you from far off. Stay close to the wall and come straight down.', 'level'],
   ['hr.wire', "They're not finished. There's a wire from the cellar of the tower to the market hall.", 'level, a little slower than usual'],
   ['hr.guns', 'Two guns look over those roofs. Stay up there, and they have you.', 'fast, clear'],

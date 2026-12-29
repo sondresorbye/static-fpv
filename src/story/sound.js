@@ -422,6 +422,7 @@ export class StorySound {
     this.tone(x, y, z, 88, 34, 0.7, 2 * k, 'sine', 0, 130);
   }
   low() {
+    if (!this.X) return;
     // the beat under the bed
     const X = this.X,
       t = X.currentTime,
