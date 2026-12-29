@@ -46,6 +46,7 @@ function chaser(S, x, z, o = {}) {
     C.on = false;
     C.cd -= dt;
     if (S.homeward) return;
+    if (S.failed) return void (m.pose = m.s = 'aim');
     if (a.T.down > 0) {
       if (S.guns.delete(a)) S.gunT = S.t + num(S, Q.next);
       a.T.down -= dt;
@@ -104,7 +105,8 @@ function chaser(S, x, z, o = {}) {
     else if (C.t < 0 || e > num(S, Q.reach) * 1.25) return (C.act = 'run'), (C.t = rr(0.9, 1.5)), undefined;
     C.on = true;
     m.pose = m.s = e < 14 ? 'aim' : 'kneel';
-    a.fire(L, dt, 0, 1.5);
+    // long bursts and big flashes: seen through the fog, it has to be plain who shoots at whom
+    if (a.fire(L, dt, 0, 1.5)) S.stage.flash(m.x + Math.sin(m.yaw), m.y + 1.2, m.z + Math.cos(m.yaw), 0.8), (m.f = Math.min(m.f, rr(0.25, 0.6)));
   };
   return a;
 }
@@ -148,7 +150,7 @@ export const POST1 = {
     S.snd.ambience({ muffle: 0.5, wind: 0.25, birds: 0 });
     // green is Joss. Red is who has him in his sights now, and the one who is about to
     S.mark(
-      { u: L, own: true, side: 1, up: 1.6, label: 'Joss' },
+      { u: L, own: true, up: 1.6, label: 'Joss' }, // the main one: an arrow says where he is when he is out of the picture
       ...[0, 1, 2].map((i) => () => {
         if (!S.hunt) return null;
         const c = S.worst || [];
@@ -160,6 +162,7 @@ export const POST1 = {
     const act = { i: 0, t: 0, free: 0, down: 0, name: '' };
     // ---- Joss
     a.idle = (dt) => {
+      if (S.failed) return void (L.pose = L.s = 'prone');
       const l = onHim(S).length;
       if (!S.hunt) return void (L.pose = L.s = 'prone');
       act.free = l ? 0 : act.free + dt;

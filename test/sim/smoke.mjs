@@ -137,7 +137,7 @@ for (const id of list) {
       S.failed || S.fail(Object.keys(S.def.fails || { x: 1 })[0], { at: { x: G.q.p[0], y: G.q.p[1], z: G.q.p[2] } });
       ok(id + ': MISSION FAILED', !!S.failed);
       fly(9, () => S.failed && S.failed.open);
-      ok(id + ':   says why, and gives a choice', !!S.failed && S.failed.open && !$('#fail').hidden && $('#fail p').textContent.length > 5 && !G.result, $('#fail') && $('#fail').textContent);
+      ok(id + ':   says why, and gives a choice', !!S.failed && S.failed.open && !$('#fail').hidden && $('#fail p').textContent.length > 5 && !/undefined/.test($('#fail').textContent) && !G.result, $('#fail') && $('#fail').textContent);
       $('#fail .go').click();
       fly(4, () => !S.failed && !G.q.dead);
       ok(id + ':   back at the checkpoint', G.state === 'fly' && G.story === S && !S.failed && !G.q.dead && S.beat.id === at && $('#fail').hidden, [G.state, S.beat.id, at]);

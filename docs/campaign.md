@@ -159,8 +159,8 @@ Scripted pilots (`hard.py daggry A B S`). Won with the drones of one attempt, by
 
 | Part | Straight | Ordinary | Knows it | High, ordinary | High, knows it |
 |---|---|---|---|---|---|
-| 1 | 2 of 40 | 10 of 40 | 18 of 40 | 0 of 40 | 4 of 40 |
-| 2 | 0 of 24 | 0 of 24 | 14 of 24 | 0 of 12 | 1 of 12 |
+| 1 | 1 of 160 | 40 of 160 | 83 of 160 | 0 of 40 | 5 of 80 |
+| 2 | 0 of 24 | 0 of 24 | 46 of 80 | 0 of 12 | 1 of 12 |
 | 3 | 0 of 24 | 12 of 24 | 16 of 24 | 0 of 12 | 3 of 12 |
 | 4 | 0 of 24 | 0 of 24 | 15 of 24 | 0 of 12 | 1 of 12 |
 | 5 | 1 of 24 | 10 of 24 | 16 of 24 | 0 of 12 | 6 of 12 |
