@@ -1,3 +1,4 @@
+import { husk } from './armor.js';
 import * as T from 'three';
 import { clamp, lerp, rng, noise, sharedNoise } from './util.js';
 import { boxHit } from './world.js';
@@ -1581,6 +1582,44 @@ function hall(W, S, o) {
 }
 
 // ---- street life ----
+// What stands in the street used to be boxes. The boxes are still asked for, so that every number the town draws afterwards, and the
+// list of things nobody may stand in, stay as they were. They are just not drawn: the shapes come from armor.js.
+const NOWHERE = { v: () => 0, t() {}, f() {} };
+function instead(b, f) {
+  const { sh, dt } = b;
+  b.sh = b.dt = NOWHERE;
+  f();
+  b.sh = sh;
+  b.dt = dt;
+}
+// into: the walls, or the small things that are only drawn nearby. Burnt: rust in patches, soot from below the windows up
+function shape(b, into, name, x, y, z, yaw, col, pitch = 0, soot = 0.5) {
+  const { p, n, c, e } = husk(name),
+    C = rgb(col),
+    t = b.yaw + yaw,
+    co = Math.cos(t),
+    si = Math.sin(t),
+    [X, Y, Z] = b.w(x, y, z),
+    cp = Math.cos(pitch),
+    sp = Math.sin(pitch),
+    q = [0, 0, 0];
+  for (let i = 0; i < p.length; i += 3) {
+    const v = (i / 3) * 4,
+      own = c[i] > 0.8 && c[i + 2] > 0.8,
+      py = p[i + 1] * cp - p[i + 2] * sp,
+      pz = p[i + 1] * sp + p[i + 2] * cp,
+      ny = n[i + 1] * cp - n[i + 2] * sp,
+      nz = n[i + 1] * sp + n[i + 2] * cp,
+      r = noise(p[i] * 2.1 + X * 3 + p[i + 1], p[i + 2] * 1.9 + Z * 3 + p[i + 1] * 2),
+      k = clamp((r - 0.35) * 2.4, 0, 1),
+      d = 1 - soot * clamp((p[i + 1] - 0.55) * 1.3, 0, 1) * (0.5 + 0.5 * r),
+      w = 1 + e[v] * 0.25;
+    for (let j = 0; j < 3; j++) q[j] = (own ? lerp(C[j], EATEN[j], k * 0.75) * d * w : c[i + j]) * 1.05;
+    into.v(X + p[i] * co + pz * si, Y + py, Z - p[i] * si + pz * co, n[i] * co + nz * si, ny, -n[i] * si + nz * co, q, 1, p[i] + p[i + 2], p[i + 1] + p[i] * 0.3, 0, 0.35 + 0.65 * e[v + 1]);
+    if (i % 9 === 6) into.t(into.k - 3, into.k - 2, into.k - 1);
+  }
+}
+const EATEN = [0.2, 0.085, 0.04];
 function car(b, x, z, yaw, col = null) {
   const y = b.gy(x, z),
     c = col || b.pick(['#5a3a2a', '#3a332e', '#6b4a35', '#4a4440']),
@@ -1592,6 +1631,8 @@ function car(b, x, z, yaw, col = null) {
       const p = P(a, e);
       b.box(p[0], y + h, p[1], w, hh, d, cc, { ...o, ...q });
     };
+  const stand = [];
+  instead(b, () => {
   put(0, 0.52, 0, 1.7, 0.5, 4.1, c, { tx: 0.96, tz: 0.97 });
   put(0, 0.8, 1.35, 1.5, 0.12, 1.2, c, { pitch: b.rr(-0.25, 0) });
   put(0, 1.33, -0.25, 1.45, 0.07, 1.6, c, { roll: b.rr(-0.06, 0.06) });
@@ -1602,8 +1643,12 @@ function car(b, x, z, yaw, col = null) {
     for (const q of [-1.3, 1.3])
       if (b.R() < 0.8) {
         const p = P(s * 0.78, q);
+        stand.push(p);
         b.cyl(p[0], y + 0.28, p[1], 0.28, 0.2, '#1c1917', { axis: 'x', seg: 8, det: 1, ao: 0.8 });
       }
+  });
+  shape(b, b.dt, 'car', x, y - 0.06, z, yaw, c);
+  for (const p of stand) shape(b, b.dt, 'rim', p[0], y + 0.2, p[1], yaw, c);
   b.solid(x, y, z, 1.7, 0.85, 4.1, yaw);
   b.solid(x, y + 0.85, z, 1.4, 0.5, 1.7, yaw);
 }
@@ -2170,6 +2215,8 @@ function bus(b, x, z, yaw) {
     co = Math.cos(yaw),
     si = Math.sin(yaw),
     put = (a, h, e, w, hh, d, cc, q = {}) => b.box(x + a * co + e * si, y + h, z - a * si + e * co, w, hh, d, cc, { yaw, ao: 0.9, ...q });
+  const seats = [];
+  instead(b, () => {
   put(0, 0.45, 0, 2.5, 0.25, 10.4, '#2a2622', { solid: 1, shell: 1, ao: 0.5 });
   put(0, 2.75, 0, 2.5, 0.12, 10.4, c, { solid: 1, shell: 1, kind: K.metal });
   for (const s of [-1, 1]) {
@@ -2178,7 +2225,14 @@ function bus(b, x, z, yaw) {
     for (const e of [-3.2, 3.2]) put(s * 1.05, 0.35, e, 0.3, 0.75, 0.75, '#1b1816');
   }
   for (let i = 0; i < 4; i++)
-    for (const s of [-1, 1]) if (b.R() < 0.8) put(s * 0.85, 0.95, -3.4 + i * 1.7, 0.5, 0.75, 0.12, '#38322b', { ao: 0.5, pitch: -0.15 });
+    for (const s of [-1, 1])
+      if (b.R() < 0.8) {
+        put(s * 0.85, 0.95, -3.4 + i * 1.7, 0.5, 0.75, 0.12, '#38322b', { ao: 0.5, pitch: -0.15 });
+        seats.push([s * 0.85, -3.4 + i * 1.7]);
+      }
+  });
+  shape(b, b.sh, 'bus', x, y, z, yaw, c);
+  for (const [a, e] of seats) shape(b, b.dt, 'seat', x + a * co + e * si, y + 0.95, z - a * si + e * co, yaw, c, -0.15);
 }
 function kultur(W, S) {
   const b = hall(W, S, {

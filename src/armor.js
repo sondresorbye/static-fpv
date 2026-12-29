@@ -333,7 +333,7 @@ export class Kit extends Geo {
       E[e + 3] = clamp(this.e[e + 3], 0, 1) * 255;
       F[e] = clamp(this.f[e] / 4, 0, 1) * 255;
       F[e + 1] = clamp(this.f[e + 1], 0, 1) * 255;
-      F[e + 2] = this.f[e + 2] * 100;
+      F[e + 2] = this.f[e + 2] * 50;
       F[e + 3] = clamp(this.f[e + 3], 0, 1) * 255;
       S[i * 2] = this.s[i * 2] * 65535;
       S[i * 2 + 1] = this.s[i * 2 + 1] * 65535;
@@ -443,37 +443,49 @@ export function shade(kits) {
 
 // ---- stencils ----
 // One small picture with all the text, white on black. Numbers have no lone round figure, and no letter stands alone.
-const LINES = ['217', '346', '58-14', '15-32', '73', '681', '42-97', 'ОГНЕОПАСНО', 'НЕ КУРИТЬ', 'БОЕПРИПАСЫ', 'ВЫСОКОЕ НАПРЯЖЕНИЕ', 'НЕ СТОЯТЬ СЗАДИ', 'МАКС 60 КМ/Ч', 'БУКСИР'],
+// The numbers come four times, one row under the other: each vehicle reads its own row (uV.y).
+const ROWS = [
+    ['217', '346', '58-14', '15-32', '73', '681', '42-97'],
+    ['234', '351', '27-63', '48-16', '85', '672', '91-45'],
+    ['162', '327', '64-31', '73-58', '46', '619', '36-82'],
+    ['275', '384', '39-75', '21-94', '67', '653', '57-28'],
+  ],
+  LINES = ['ОГНЕОПАСНО', 'НЕ КУРИТЬ', 'БОЕПРИПАСЫ', 'ВЫСОКОЕ НАПРЯЖЕНИЕ', 'НЕ СТОЯТЬ СЗАДИ', 'МАКС 60 КМ/Ч', 'БУКСИР'],
   STENCIL = {};
 let picture = null;
 function stencils() {
   if (picture) return picture;
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 256;
+  c.width = 1024;
+  c.height = 320;
   const x = c.getContext('2d');
   x.fillStyle = '#000';
-  x.fillRect(0, 0, 512, 256);
-  x.fillStyle = '#fff';
+  x.fillRect(0, 0, 1024, 320);
   x.textBaseline = 'alphabetic';
   let X = 6,
     Y = 0;
-  for (const t of LINES) {
-    const big = t.length < 6,
-      s = big ? 46 : 24,
+  const put = (t, big, key) => {
+    const s = big ? 46 : 24,
       H = big ? 48 : 28;
     x.font = `bold ${s}px "Arial Narrow", Arial, sans-serif`;
     const w = Math.ceil((x.measureText(t) || {}).width || s * 0.6 * t.length) + 6;
-    if (X + w > 506) (X = 6), (Y += H + 4);
+    if (X + w > 1018) (X = 6), (Y += H + 4);
+    x.fillStyle = '#fff';
     x.fillText(t, X + 3, Y + H * 0.86);
-    STENCIL[t] = [X / 512, 1 - (Y + H) / 256, (X + w) / 512, 1 - Y / 256, w / H];
+    if (key) STENCIL[t] = [X / 1024, 1 - (Y + H) / 320, (X + w) / 1024, 1 - Y / 320, w / H];
     // the bridges that hold a stencil together
     x.fillStyle = '#000';
     x.fillRect(X, Y + H * 0.5, w, big ? 2 : 1);
-    x.fillStyle = '#fff';
     X += w + 6;
-    if (t === '42-97') (X = 6), (Y += H + 4);
-  }
+  };
+  ROWS.forEach((r, i) => {
+    X = 6;
+    Y = i * 52;
+    for (const t of r) put(t, true, !i);
+  });
+  X = 6;
+  Y = 208;
+  for (const t of LINES) put(t, false, true);
   picture = new T.CanvasTexture(c);
   picture.generateMipmaps = true;
   picture.anisotropy = 4;
@@ -656,7 +668,7 @@ export function pane(k, a, b, c, d, o = {}) {
     P = [a, b, c, d];
   k.with({ thin: 1, bevel: 0 }, () => {
     if (!k.far) k.with({ kind: RUBBER }, () => P.forEach((p, i) => k.quad(up(p, 0.035, 0.006), up(P[(i + 1) % 4], 0.035, 0.006), up(P[(i + 1) % 4], 0, 0.014), up(p, 0, 0.014), '#1b1b1a')));
-    k.with({ kind: GLASS }, () => k.quad(...P.map((p) => up(p, 0, 0.009)), '#15191b'));
+    k.with({ kind: GLASS, oil: o.wiper ? 1 : 0 }, () => k.face(P.map((p) => k.pt(up(p, 0, 0.009))), unit(cross(sub(k.pt(b), k.pt(a)), sub(k.pt(d), k.pt(a)))), '#15191b', null, null, [[0.01, 0.01], [0.99, 0.01], [0.99, 0.99], [0.01, 0.99]]));
     if (o.wiper && !k.far) {
       const e = unit(sub(b, a)),
         u = unit(sub(d, a));
@@ -667,6 +679,23 @@ export function pane(k, a, b, c, d, o = {}) {
     }
   });
   return k;
+}
+// Our colour, rolled on by hand over whatever was there: o its middle, u and v its directions, w and h its size
+function sign(k, o, u, v, w, h) {
+  const n = cross(u, v),
+    P = (a, b, e = 0.004) => k.pt(add(add(add(o, u, a), v, b), n, e)),
+    b = k.far ? 0 : 0.075,
+    N = unit(sub(P(0, 0, 1), P(0, 0, 0))),
+    x = [-w / 2, -w / 2 + b, w / 2 - b, w / 2],
+    y = [-h / 2, -h / 2 + b, h / 2 - b, h / 2];
+  k.with({ kind: PANEL, thin: 1 }, () => {
+    if (k.far) return k.face([P(x[0], y[0]), P(x[3], y[0]), P(x[3], y[3]), P(x[0], y[3])], N, C.cloth);
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 3; j++) {
+        const I = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+        k.face(I.map(([a, c]) => P(x[a], y[c])), N, C.cloth, null, I.map(([a, c]) => (a % 3 && c % 3 ? 0 : 1)));
+      }
+  });
 }
 // thin line of a door or lid: a dark groove
 function seam(k, pts, col = '#14140f') {
@@ -852,7 +881,8 @@ export function cabin(k, c, o = {}) {
   k.from(0, 1.9, 2.9, 1.3, 'hot').from(0, 1.6, 3.4, 1.0, 'hot').from(1.1, 2.1, 2, 0.8, 'hot').from(-1.1, 2.1, 2, 0.8, 'hot');
 }
 // ribs and canvas over the bed. y0: top of the boards
-export function tarp(k, z0, z1, y0, y1, w, col = CANVAS) {
+// only: shown in one kind of vehicle, see uV
+export function tarp(k, z0, z1, y0, y1, w, col = CANVAS, only = 1) {
   const n = 5,
     arch = (z, r, q = 0) => {
       const L = [];
@@ -871,7 +901,7 @@ export function tarp(k, z0, z1, y0, y1, w, col = CANVAS) {
   k.with({ kind: METAL, thin: 1 }, () => {
     if (!k.far) for (let i = 1; i < n; i++) k.tube(arch(z0 + ((z1 - z0) * i) / n, 0.975), 0.025, '#4a4a3c', 4);
   });
-  k.with({ kind: CLOTH, show: 1 }, () => {
+  k.with({ kind: CLOTH, show: only }, () => {
     const G = [],
       m = k.far ? n : n * 4;
     for (let i = 0; i <= m; i++) {
@@ -888,7 +918,7 @@ export function tarp(k, z0, z1, y0, y1, w, col = CANVAS) {
     }
   });
   if (!k.far) {
-    k.with({ kind: CLOTH, show: 1, thin: 1 }, () => {
+    k.with({ kind: CLOTH, show: only, thin: 1 }, () => {
       roll(k, [-w * 0.75, y1 - 0.2, z0 - 0.04], [w * 0.75, y1 - 0.2, z0 - 0.04], 0.09, col);
       for (const s of [-1, 1]) for (let i = 0; i < 9; i++) k.tube([[s * (w + 0.005), y0 + 0.02, z0 + 0.25 + (i * (z1 - z0 - 0.5)) / 8], [s * (w + 0.03), y0 - 0.2, z0 + 0.25 + ((i + 0.3) * (z1 - z0 - 0.5)) / 8]], 0.008, '#a59a78', 3);
     });
@@ -1077,6 +1107,13 @@ export function ifv(h, t) {
       lamp(h, s * 1.2, 1.2, -3.06, 0.055, false, true);
       if (!h.far) h.with({ kind: GLASS, bevel: 0 }, () => h.quad([s * 0.5 + 0.09, 1.3, -3.178], [s * 0.5 - 0.09, 1.3, -3.178], [s * 0.5 - 0.09, 1.37, -3.165], [s * 0.5 + 0.09, 1.37, -3.165], '#15191b'));
     }
+    // slats along the sides on some, on brackets
+    h.with({ show: 5, thin: 1, bevel: 0, kind: METAL }, () => {
+      for (const s of [-1, 1]) {
+        for (let i = 0; i < (h.far ? 3 : 6); i++) h.box(s * 1.545, 0.98 + i * (h.far ? 0.2 : 0.085), -0.7, 0.016, 0.035, 4.1, '#54503f');
+        for (let i = 0; i < 5; i++) h.box(s * 1.53, 1.19, -2.7 + i, 0.03, 0.5, 0.04, '#4a4638');
+      }
+    });
     h.text('НЕ СТОЯТЬ СЗАДИ', [0, 0.82, -3.186], [-1, 0, 0], [0, 1, 0.05], 0.07, d);
     roll(h, [1.08, 1.72, -1.1], [1.08, 1.72, -2.6], 0.12, '#6d6a50');
     can(h, -1.08, 1.61, -1.25, 0.05);
@@ -1106,13 +1143,37 @@ export function ifv(h, t) {
     t.with({ show: 2 }, () => t.at(-0.12, 0.82, -0.42, 0, -1.2).lathe(0, 0, 0, 'y', [[0, -0.04], [0.26, -0.04], [0.26, 0.04], [0, 0.04]], d, 12).at(0, 0, 0));
   });
 }
+// a net on four posts over a roof, welded together in the field. Only every other vehicle has one
+function cage(k, w, y, z0, z1, y0) {
+  const I = '#5b4c3c',
+    m = (z0 + z1) / 2,
+    L = z1 - z0;
+  k.with({ show: 5, thin: 1, kind: METAL, bevel: 0 }, () => {
+    for (const s of [-1, 1]) {
+      for (const z of [z0, z1]) k.box(s * w * 0.92, (y0 + y) / 2, z, 0.035, y - y0, 0.035, I).box(0, y, z, w * 2, 0.035, 0.035, I);
+      k.box(s * w, y, m, 0.035, 0.035, L, I);
+    }
+    if (k.far) return;
+    for (let i = 1; i < 9; i++) k.box(0, y + 0.012, z0 + (L * i) / 9, w * 2, 0.012, 0.012, I);
+    for (let i = 1; i < 11; i++) k.box(w * (i / 5.5 - 1), y + 0.018, m, 0.012, 0.012, L, I);
+  });
+}
 export function truck(h) {
   const c = GREEN;
   h.with({ sag: 0.56 }, () => {
     chassis(h, GREEN2, { plate: '58-14' });
     cabin(h, c, { num: '58-14', plate: '58-14' });
     bed(h, -3.68, 1.05, 1.24, 0.5, 1.22, GREEN2);
-    tarp(h, -3.66, 1.03, 1.72, 2.94, 1.2, '#74725a');
+    tarp(h, -3.66, 1.03, 1.72, 2.94, 1.2, '#74725a', 3);
+    // or: canvas rolled up behind the cab, and what it carries open to the sky
+    h.with({ show: 4 }, () => {
+      roll(h, [-1.05, 1.98, 0.9], [1.05, 1.98, 0.9], 0.17, '#74725a');
+      roll(h, [-0.7, 1.86, -0.95], [0.85, 1.86, -1.45], 0.13, '#5f624a');
+      crate(h, -0.6, 1.75, 0.2, 0.9, 0.42, 0.7, '#77704c', 0.08);
+      can(h, 0.5, 1.75, -2.4, 0.3);
+      can(h, 0.72, 1.75, -2.5, 0.1, '#5b5a44');
+    });
+    cage(h, 0.95, 2.86, 1.35, 2.72, 2.6);
     // what is under it shows when the canvas has burnt
     for (const [x, z, w] of [[-0.55, 0.3, 1], [0.6, 0.2, 0.9], [0.1, -1.2, 1.1], [-0.6, -2.4, 0.9], [0.55, -2.6, 0.9]]) h.with({ kind: WOOD }, () => h.box(x, 1.5, z, w, 0.5, 0.8, '#5c5638'));
     spare(h, 0, 1.75, 1.22);
@@ -1338,9 +1399,12 @@ export function crates(h, L) {
 // ---- ours: what people had, and what they could weld on it. Grey blue ----
 const BLUE = '#6d7476',
   BLUE2 = '#575e61',
-  RUSTY = '#6e6157';
+  RUSTY = '#6e6157',
+  FADED = '#637b84'; // a blue that has stood in the sun for twenty years
 export function pickup(h) {
-  const c = BLUE,
+  const c = FADED,
+    PALE = '#8a9a96', // the bonnet, bleached most
+    SAND = '#8d8266', // off another car
     W = 0.9,
     yw = (y) => 0.9 - Math.max(0, y - 1.12) * 0.24;
   h.with({ sag: 0.38 }, () => {
@@ -1352,6 +1416,9 @@ export function pickup(h) {
     // a car from the nineties: round nose, bonnet, small cab, bed. The bodies stop at the arches, so that the wheels stand free
     const nose = [[2.5, 0.62, W * 0.93], [2.52, 0.95, W * 0.93], [2.4, 1.06, W * 0.92], [1.1, 1.16, W * 0.92], [1.1, 0.95, W * 0.93]];
     h.prism([...nose, [2.1, 0.95, W * 0.93]], c, 0.05);
+    // bonnet: a lid of its own with a soft fold down the middle
+    h.prism([[2.36, 1.045, 0.74], [2.33, 1.085, 0.72], [1.16, 1.185, 0.72], [1.14, 1.13, 0.74]], PALE, 0.02);
+    h.prism([[2.3, 1.075, 0.3], [2.24, 1.112, 0.26], [1.2, 1.208, 0.26], [1.18, 1.16, 0.3]], PALE, 0.03);
     h.box(0, 0.8, 1.6, 1.16, 0.5, 1.7, '#2c2e2e');
     h.prism([[1.12, 0.5, W], [1.12, 1.12, W], [-0.78, 1.12, W], [-0.78, 0.5, W]], c, 0.03);
     // cabin
@@ -1361,9 +1428,11 @@ export function pickup(h) {
     for (const s of [-1, 1]) {
       h.box(s * 0.85, 1.08, -1.66, 0.09, 0.2, 1.78, c).box(s * 0.85, 0.8, -0.98, 0.1, 0.5, 0.36, c).box(s * 0.85, 0.8, -2.28, 0.1, 0.5, 0.5, c);
       h.box(s * 0.72, 0.92, -1.55, 0.18, 0.28, 0.9, BLUE2);
-      guard(h, s * 0.82, 0.44, 1.6, 0.52, 0.22, -1.5, 1.5, c, 8);
+      guard(h, s * 0.82, 0.44, 1.6, 0.52, 0.22, -1.5, 1.5, s > 0 ? SAND : c, 8);
       guard(h, s * 0.86, 0.44, -1.55, 0.52, 0.14, -1.5, 1.5, c, 8);
-      h.box(s * 0.84, 0.8, 1.11, 0.12, 0.55, 0.12, c).box(s * 0.835, 0.78, 2.28, 0.1, 0.4, 0.4, c);
+      h.box(s * 0.84, 0.8, 1.11, 0.12, 0.55, 0.12, c).box(s * 0.845, 0.8, 2.27, 0.1, 0.46, 0.44, s > 0 ? SAND : c);
+      // the fold that runs along the whole side, and wings that have been changed
+      for (const [a, b, col] of [[2.42, 1.16, s > 0 ? SAND : c], [1.08, -0.74, c], [-0.84, -2.46, c]]) h.prism([[a, 0.9, 0.012], [a, 0.935, 0.012], [b, 0.935, 0.012], [b, 0.9, 0.012]], col, 0, s * (a > 1.2 ? 0.888 : 0.903));
       lamp(h, s * 0.62, 0.86, 2.52, 0.1);
       h.with({ kind: LAMP, bevel: 0 }, () => h.box(s * 0.82, 0.86, 2.49, 0.12, 0.13, 0.03, '#c07a2c').box(s * 0.84, 0.92, -2.54, 0.1, 0.24, 0.03, '#8a2016'));
       const X = (y) => s * (yw(y) + 0.004);
@@ -1376,10 +1445,11 @@ export function pickup(h) {
       // welded plates on the doors, with a slit to look through
       h.with({ kind: PAINT }, () => h.at(s * 0.945, 0.76, 0.24, 0, 0, s * 0.02).box(0, 0, 0, 0.03, 0.28, 1.5, RUSTY).at(s * 0.93, 1.27, -0.2, 0, 0, s * 0.2).box(0, 0, 0, 0.025, 0.24, 0.55, RUSTY).at(0, 0, 0));
       // our colour, where it always is
-      h.with({ bevel: 0 }, () => h.box(s * 0.947, 1.0, 0.2, 0.03, 0.22, 1.5, C.cloth));
+      h.with({ bevel: 0 }, () => h.box(s * 0.935, 1.0, 0.2, 0.05, 0.22, 1.5, FADED));
+      sign(h, [s * 0.961, 1.0, 0.2], [0, 0, -s], [0, 1, 0], 1.5, 0.22);
       h.with({ show: 2 }, () => h.at(s * 0.88, 1.05, 0.98, -s * 2.1).box(0, 0, -0.65, 0.04, 0.95, 1.25, BLUE2).at(0, 0, 0).with({ kind: RUBBER, bevel: 0, hot: 1 }, () => h.box(s * 0.885, 1.05, 0.25, 0.04, 0.95, 1.3, '#040404')));
     }
-    h.box(0, 1.0, -2.5, 1.62, 0.36, 0.07, c);
+    h.box(0, 1.0, -2.5, 1.62, 0.36, 0.07, SAND);
     const zs = (y) => 1.1 - ((y - 1.1) / 0.52) * 0.55;
     pane(h, [-0.78, 1.17, zs(1.17)], [0.78, 1.17, zs(1.17)], [0.7, 1.58, zs(1.58)], [-0.7, 1.58, zs(1.58)], { wiper: 1 });
     pane(h, [0.66, 1.2, -0.722], [-0.66, 1.2, -0.722], [-0.62, 1.54, -0.672], [0.62, 1.54, -0.672]);
@@ -1400,7 +1470,8 @@ export function pickup(h) {
       if (!h.far) for (let i = 1; i < 8; i++) h.tube([[-0.84 + i * 0.21, 1.872, -0.86], [-0.84 + i * 0.21, 1.872, -2.42]], 0.007, I, 3);
     });
     // roof: plate with our colour, a lamp bar, an antenna
-    h.with({ bevel: 0 }, () => h.box(0, 1.9, 0.0, 1.1, 0.04, 0.9, C.cloth));
+    h.with({ bevel: 0 }, () => h.box(0, 1.895, 0.0, 1.1, 0.035, 0.9, FADED));
+    sign(h, [0, 1.914, 0], [1, 0, 0], [0, 0, -1], 1.1, 0.9);
     for (const s of [-1, 1]) for (const z of [-0.38, 0.36]) h.with({ kind: METAL }, () => h.tube([[s * 0.48, 1.66, z], [s * 0.48, 1.89, z]], 0.018, '#50443a', 4));
     whip(h, 0.72, 1.12, 1.0, 1.5);
     // sandbags along the bed, boxes, a can and a roll
@@ -1417,7 +1488,6 @@ export function pickup(h) {
 export function ownifv(h, t) {
   const c = BLUE,
     d = BLUE2,
-    O = C.cloth,
     hw = (y) => (y > 1.42 ? 1.42 - (y - 1.42) * 0.42 : y < 1.0 ? 0.95 + (y - 0.6) * 1.1 : 1.42);
   h.with({ sag: 0.6 }, () => {
     // lower hull, then a wedge with leaning sides
@@ -1430,7 +1500,9 @@ export function ownifv(h, t) {
         guard(h, s * 1.24, 0.6, z, 0.69, 0.4, -0.75, 0.75, d, 5);
       }
       // the old panels stay where they are seen: on the side and on the roof
-      h.at(s * (hw(1.7) + 0.03), 1.7, -0.4, 0, 0, s * 0.397).with({ bevel: 0 }, () => h.box(0, 0, 0, 0.03, 0.31, 2.4, O)).at(0, 0, 0);
+      h.at(s * (hw(1.7) + 0.03), 1.7, -0.4, 0, 0, s * 0.397).with({ bevel: 0 }, () => h.box(0, 0, 0, 0.03, 0.34, 2.44, d));
+      sign(h, [s * 0.016, 0, 0], [0, 0, -s], [0, 1, 0], 2.4, 0.31);
+      h.at(0, 0, 0);
       // slats of steel round it, on brackets
       h.with({ kind: METAL, thin: 1, bevel: 0 }, () => {
         const I = '#5d5148';
@@ -1450,7 +1522,8 @@ export function ownifv(h, t) {
     for (const x of [-0.55, 0.55]) {
       h.at(x, 1.93, 2.06, 0, sl).box(0, 0.05, 0, 0.6, 0.14, 0.42, d).with({ kind: GLASS, bevel: 0 }, () => h.quad([-0.24, 0.0, 0.213], [0.24, 0.0, 0.213], [0.24, 0.1, 0.213], [-0.24, 0.1, 0.213], '#15191b')).at(0, 0, 0);
     }
-    h.with({ bevel: 0 }, () => h.box(0, 2.075, -2.2, 1.7, 0.04, 1.35, O));
+    h.with({ bevel: 0 }, () => h.box(0, 2.06, -2.2, 1.7, 0.05, 1.35, d));
+    sign(h, [0, 2.087, -2.2], [1, 0, 0], [0, 0, -1], 1.7, 1.35);
     for (let i = 0; i < 4; i++) bag(h, (i - 1.5) * 0.56, 2.13, 1.35, 0.05, i % 2 ? '#8a7c5c' : '#7c7052', 0.55);
     for (const s of [-1, 1]) for (let i = 0; i < 2; i++) bag(h, s * 1.02, 2.13, -0.35 - i * 0.55, Math.PI / 2, i ? '#8a7c5c' : '#7c7052', 0.52);
     // back: ramp, a wheel on it, cans
@@ -1478,9 +1551,12 @@ export function ownifv(h, t) {
 
 // ---- the material ----
 // One for each vehicle, all with the same program: what turns, leans or burns is a number in it. So a wreck costs nothing new.
-const HEAD = `attribute vec4 aC,aE,aF,aW; attribute vec2 aS; uniform vec4 uD,uL,uT; uniform float uDead;
+const HEAD = `attribute vec4 aC,aE,aF,aW; attribute vec2 aS; uniform vec4 uD,uL,uT,uV; uniform float uDead;
 // uD: way driven on the right and on the left side, steering. uL: nose down, lean, sink. uT: where the turret sits, and which way it looks
-vec3 vehN; vec3 veh(){ vec3 p=position; vehN=normal; float side=aW.w>0.?uD.x:uD.y;
+// uV: which kit this one has (0 to 3), its row of numbers, how pale it is, and 1 when the turret is drawn together with the hull (far away)
+vec3 vehN; vec3 veh(){ vec3 p=position; vehN=normal; float S=floor(aF.z*5.1+.5); bool jo=aW.w>5.5;
+ if(jo&&uV.w<.5) return vec3(0.,.5,0.);
+ if(S>2.5&&(S<3.5?mod(uV.x,2.)>.5:S<4.5?mod(uV.x,2.)<.5:uV.x<1.5)) return vec3(0.,.5,0.); float side=aW.w>0.?uD.x:uD.y;
  if(uDead<.5){
   if(aW.z>0.){ float st=step(10.,aW.z), r=aW.z-10.*st, a=side/r, c=cos(a), s=sin(a); vec2 q=p.yz-aW.xy; p.yz=aW.xy+vec2(q.x*c-q.y*s,q.x*s+q.y*c); vehN.yz=vec2(vehN.y*c-vehN.z*s,vehN.y*s+vehN.z*c);
    if(st>.5){ c=cos(uD.z); s=sin(uD.z); q=vec2(p.x-aW.w,p.z-aW.y); p.xz=vec2(aW.w,aW.y)+vec2(q.x*c+q.y*s,q.y*c-q.x*s); vehN.xz=vec2(vehN.x*c+vehN.z*s,vehN.z*c-vehN.x*s); } }
@@ -1488,47 +1564,57 @@ vec3 vehN; vec3 veh(){ vec3 p=position; vehN=normal; float side=aW.w>0.?uD.x:uD.
   else if(aW.z<0.){ float a=mod(side,${PITCH})/-aW.z, c=cos(a), s=sin(a); vec2 q=p.yz-aW.xy; p.yz=aW.xy+vec2(q.x*c-q.y*s,q.x*s+q.y*c); vehN.yz=vec2(vehN.y*c-vehN.z*s,vehN.y*s+vehN.z*c); }
   if(aF.y>0.&&aW.z==0.){ bool tu=aW.w>4.; vec3 w=tu?vec3(p.x*uT.w+p.z*uT.z,p.y+uT.x,p.z*uT.w-p.x*uT.z+uT.y):p; float e=w.y-.5;
    vec2 o=vec2(-e*uL.y,e*uL.x); p.y+=uL.z-w.z*uL.x+w.x*uL.y; p.xz+=tu?vec2(o.x*uT.w-o.y*uT.z,o.x*uT.z+o.y*uT.w):o; }
-  if(aF.z>.6) p=vec3(0.,.5,0.);
+  if(S>1.5&&S<2.5) p=vec3(0.,.5,0.);
  } else {
   // burnt: down on the rims, plates bent, loose parts gone
   vec3 b=sin(p.zxy*2.3+vec3(1.,2.6,.4))*sin(p.yzx*3.7+.7); float up=smoothstep(.35,1.4,aF.x*4.);
   p+=b*vec3(.05,.045,.05)*up; p.y-=aF.y*.56*(.85+.13*sign(p.x+.01)*min(1.,abs(p.x))+.03*p.z)*step(.001,aF.y);
-  if(aF.z>.2&&aF.z<.6) p=vec3(0.,.4,0.);
+  if(S>.5&&(S<1.5||S>2.5)&&S<4.5) p=vec3(0.,.4,0.);
  }
+ if(jo){ p=vec3(p.x*uT.w+p.z*uT.z,p.y+uT.x,p.z*uT.w-p.x*uT.z+uT.y); vehN=vec3(vehN.x*uT.w+vehN.z*uT.z,vehN.y,vehN.z*uT.w-vehN.x*uT.z); }
  return p; }
 `;
-const FRAG = `varying vec3 vP,vEye; varying vec4 vC,vE,vF; varying vec2 vS; uniform sampler2D uN,uSt; uniform vec4 uM; uniform float uDead; uniform vec3 uMud; float gl0,wet0,gK; vec3 gGlass;
+const FRAG = `varying vec3 vP,vEye; varying vec4 vC,vE,vF; varying vec2 vS; uniform sampler2D uN,uSt; uniform vec4 uM,uV; uniform float uDead; uniform vec3 uMud; float gl0,wet0;
 // the inside of a cabin through its glass: the man at the wheel, the seats, and light from the other side
-vec3 cab(vec3 p,vec3 d,vec3 sky){ vec3 c=vec3(.008,.009,.01)+sky*.07*smoothstep(.16,.02,abs(d.y+.05)); vec3 m=uM.xyz-p; float a=length(cross(d,m)); vec3 s=m-vec3(0.,.42,.02); s.y-=clamp(s.y,-.16,.16); float b=length(cross(d,s));
+vec3 cab(vec3 p,vec3 d,vec3 sky){ vec3 c=vec3(.006,.007,.007)+sky*.035*smoothstep(.2,.03,abs(d.y+.06)); vec3 m=uM.xyz-p; float a=length(cross(d,m)); vec3 s=m-vec3(0.,.42,.02); s.y-=clamp(s.y,-.16,.16); float b=length(cross(d,s));
  vec3 n=vec3(-uM.x,uM.y-.1,uM.z-.05)-p; n.y-=clamp(n.y,-.3,.05); float e=length(cross(d,n));
- c=mix(c,vec3(.02,.02,.018),smoothstep(.27,.23,e)); if(uM.w>.5){ c=mix(c,vec3(.022,.024,.017),smoothstep(.27,.24,b)); c=mix(c,vec3(.06,.043,.032),smoothstep(.125,.105,a)); c=mix(c,vec3(.018,.02,.014),smoothstep(.135,.12,a)*smoothstep(.0,.05,(p+d*dot(m,d)).y-uM.y)); } return c; }
+ c=mix(c,vec3(.008),smoothstep(.27,.23,e)); if(uM.w>.5){ c=mix(c,vec3(.007,.008,.006),smoothstep(.27,.24,b)); c=mix(c,vec3(.014,.011,.009),smoothstep(.125,.105,a)); c=mix(c,vec3(.006,.007,.005),smoothstep(.135,.12,a)*smoothstep(.0,.05,(p+d*dot(m,d)).y-uM.y)); } return c; }
 `;
-const BODY = `vec3 col=vC.rgb*vC.rgb; float K=floor(vE.z*9.107+.5), h=vF.x*4., ao=vE.y, edge=vE.x; gK=K;
+const BODY = `vec3 col=vC.rgb*vC.rgb; float K=floor(vE.z*9.107+.5), h=vF.x*4., ao=vE.y, edge=vE.x;
  // one look-up for all sides: seen from a corner, and from the corner that no surface is edge on to
- float qs=vNl.x*(.6*vNl.y+.8*vNl.z)>0.?-1.:1.; vec2 q=vec2(vP.z+vP.x*.8*qs,vP.y+vP.x*.6*qs); vec4 n1=texture2D(uN,q*.17+.31), n2=texture2D(uN,q*.83); float big=n1.r, mid=n2.r, fine=n2.g;
+ float qs=vNl.x*(.6*vNl.y+.8*vNl.z)>.02?-1.:1.; vec2 q=vec2(vP.z+vP.x*.8*qs,vP.y+vP.x*.6*qs); vec4 n1=texture2D(uN,q*.17+.31), n2=texture2D(uN,q*.83); float big=n1.r, mid=n2.r, fine=n2.g;
  float cam=1.-step(.5,K), paint=1.-step(1.5,K), rub=step(1.5,K)*(1.-step(2.5,K)), gla=step(2.5,K)*(1.-step(3.5,K)), clo=step(3.5,K)*(1.-step(4.5,K)), woo=step(4.5,K)*(1.-step(5.5,K)), met=step(5.5,K)*(1.-step(6.5,K)), lam=step(6.5,K)*(1.-step(7.5,K)), pan=step(7.5,K);
+ // our colour: brush marks, dirt and bare spots close up. From further away it is as bright as ever, it has to be known at a glance
+ if(pan>.5){ float ne=smoothstep(34.,9.,length(vViewPosition)), bare=smoothstep(.56,.62,edge*.42+(fine-.5)*.8+(mid-.5)*.95+.12); col=mix(col,vec3(.115,.128,.13)*(.7+.6*mid),bare*ne*.92); col*=1.-ne*(.2+.22*smoothstep(.52,.4,big)+.12*smoothstep(.5,.62,fine)); }
  // sprayed on: two more tones in large patches with soft edges
  col=mix(col,col*vec3(.5,.56,.52),cam*.85*smoothstep(.535,.575,big)); col=mix(col,col*vec3(1.42,1.2,.92)+.012,cam*.7*smoothstep(.43,.395,big));
- col*=.86+.28*mid; col=mix(col,vec3(dot(col,vec3(.3,.6,.1)))*vec3(1.1,1.05,.95),.16*(1.-pan)*smoothstep(.45,.62,mid));
+ col*=mix(1.,1.+uV.z*.2,cam+paint); col*=.86+.28*mid; col=mix(col,vec3(dot(col,vec3(.3,.6,.1)))*vec3(1.1,1.05,.95),.16*(1.-pan)*smoothstep(.45,.62,mid));
  col*=1.-clo*.13*smoothstep(.5,.4,fine)-woo*.4*smoothstep(.52,.4,fine);
- if(vS.x>0.){ float t=textureGrad(uSt,vS,dSx,dSy).r; col=mix(col,vec3(.52,.51,.45),smoothstep(.35,.6,t)*smoothstep(.3,.42,fine+.08)*.85); }
+ if(vS.x>0.&&gla<.5){ float t=textureGrad(uSt,vec2(vS.x,vS.y-step(.35,vS.y)*uV.y*.1625),dSx,dSy).r; col=mix(col,vec3(.52,.51,.45),smoothstep(.35,.6,t)*smoothstep(.3,.42,fine+.08)*.85); }
  // edges: paint gone, dark primer, then steel, with rust round it
  float wr=edge*.34+(fine-.5)*.95+(mid-.5)*.7, chip=smoothstep(.36,.46,wr), core=smoothstep(.5,.6,wr); float px=paint*(1.-step(.5,uDead));
  col=mix(col,mix(vec3(.05,.036,.025),vec3(.1,.055,.03),fine),chip*px*.7); col=mix(col,vec3(.2,.195,.18),core*px*.75); col*=1.+edge*.12*px;
  float rust=smoothstep(.57,.72,mid*.55+fine*.35+ (1.-ao)*.22)*(paint*.55+met*.8); col=mix(col,vec3(.15,.07,.033)*(.6+.9*fine),rust*.7);
  col=mix(col,vec3(.3,.29,.27),met*edge*.65*smoothstep(.35,.6,fine));
  // oil and soot of a running engine, dark and wet
- float oil=vE.w*smoothstep(.12,.5,vE.w*.8+mid*.5-.15); col=mix(col,vec3(.014,.012,.01),oil*.85);
+ float oil=(1.-gla)*vE.w*smoothstep(.12,.5,vE.w*.8+mid*.5-.15); col=mix(col,vec3(.014,.012,.01),oil*.85);
  // from the ground: dust that lies on everything, thicker low down, and mud thrown up by the wheels
- float up=max(0.,vNl.y), low=smoothstep(1.75,.15,h+(big-.5)*1.7+(mid-.5)*.5), keep=1.-pan*.8;
+ float up=max(0.,vNl.y), low=smoothstep(1.75,.15,h-uV.z*.3+(big-.5)*1.7+(mid-.5)*.5), keep=1.-pan*.8*smoothstep(6.,30.,length(vViewPosition));
  col=mix(col,uMud*(1.7+.9*fine),keep*(1.-gla*.6)*clamp(low*.62+up*up*.26*smoothstep(.3,.6,mid)+.05,0.,.8)*(1.-.4*lam));
  float mud=smoothstep(.5,.6,smoothstep(1.35,.1,h)*.5+mid*.45+(fine-.5)*.5+(1.-ao)*.06-.08); col=mix(col,uMud*(.42+.6*fine),mud*.9*keep); 
  wet0=max(oil,core*paint*.6); gl0=(paint*.1+clo*0.+met*(.12+.35*edge)+rub*.03+gla+lam*.7)*(1.-mud)*(1.-low*.6)+oil*.35+core*paint*.3;
- if(uDead>.5){ // burnt steel: rust orange and ash, black over the openings, some paint left low down
-  float s1=smoothstep(.46,.62,big+(fine-.5)*.5+(mid-.5)*.3); vec3 b=mix(vec3(.05,.043,.038),vec3(.15,.062,.027)*(.55+.9*fine),s1*.85+.08); b=mix(b,vec3(.2,.185,.165)*(.6+.7*fine),smoothstep(.47,.66,mid+(fine-.5)*.5)*(.25+.75*up)*.6);
-  float so=clamp(vF.w*1.7+(big-.5)*.9+(mid-.5)*.8-.1,0.,1.); b=mix(b,vec3(.011,.0105,.01),so*.9); b=mix(b,vec3(.01),rub*.8+gla); b*=.7+.6*mid;
-  col=mix(col*.55,b,clamp(smoothstep(.25,.95,h+(big-.5)*1.6+(mid-.5)*.8)+vF.w+rub+gla+woo,0.,1.)); if(woo>.5) col=vec3(.016,.014,.013)*(.6+1.6*fine); if(clo>.5) col*=.35; gl0=met*.05; wet0=0.; }
- col*=mix(1.,ao,.35); diffuseColor.rgb*=col; gAo=ao; gLam=lam*(1.-step(.5,uDead)); gGla=gla*(1.-step(.5,uDead));`;
+ gEmb=0.; if(uDead>.5){ float old=step(1.5,uDead), hot=(1.-old)*(1.-clamp((uDead-1.)*2.5,0.,1.)); // burnt steel. Just now: soot, ash and bare metal, edges that still glow. Weeks ago:: rust orange and ash, black over the openings, some paint left low down
+  float s1=smoothstep(.46,.62,big+(fine-.5)*.5+(mid-.5)*.3); vec3 b=mix(mix(vec3(.05,.049,.048),vec3(.05,.043,.038),old),mix(vec3(.085,.05,.032),vec3(.15,.062,.027),old)*(.55+.9*fine),mix(.35*s1*smoothstep(.48,.6,fine+(mid-.5)*.6),s1*.85+.08,old)); b=mix(b,vec3(.2,.185,.165)*(.6+.7*fine),smoothstep(.47,.66,mid+(fine-.5)*.5)*mix(.35+.65*up,.25+.75*up,old)*mix(.8,.6,old));
+  b=mix(b,vec3(.17,.17,.168),(1.-old)*edge*.8*smoothstep(.4,.55,mid));
+  float so=clamp(vF.w*1.7+(big-.5)*mix(1.6,.9,old)+(mid-.5)*.8-mix(-.02,.1,old),0.,1.); b=mix(b,vec3(.011,.0105,.01),so*.9); b=mix(b,vec3(.01),rub*.8+gla); b*=.7+.6*mid;
+  float left=(1.-old)*(cam+paint)*smoothstep(.55,.62,mid+(fine-.5)*.5)*(1.-so);
+  col=mix(col*.5,b,clamp(smoothstep(.25,.95,h+(big-.5)*1.6+(mid-.5)*.8)*(1.-.8*left)+vF.w+rub+gla+woo,0.,1.));
+  gEmb=hot*hot*(woo*.5+clo*.4+edge*(1.-rub))*smoothstep(.5,.66,mid*.6+fine*.5+vF.w*.25); if(woo>.5) col=vec3(.016,.014,.013)*(.6+1.6*fine); if(clo>.5) col*=.35; gl0=met*.05; wet0=0.; }
+ col*=mix(1.,ao,.35); diffuseColor.rgb*=col; gAo=ao; gLam=lam*(1.-step(.5,uDead)); gGla=gla*(1.-step(.5,uDead));
+ // dust on the panes: from the edges in, and not where the wipers go
+ gDust=0.; if(gGla>.5){ float ed=.6; if(vS.x>0.){ vec2 e=min(vS,1.-vS); ed=1.-smoothstep(0.,.2,min(e.x*1.4,e.y)+(mid-.5)*.12); ed=max(ed,.55*smoothstep(.5,0.,vS.y));
+   if(vE.w>.5){ vec2 a=vec2(vS.x-.14,vS.y*.62+.03), b2=vec2(vS.x-.6,a.y); ed=max(ed,.8*smoothstep(.35,.6,mid+.12)); ed*=smoothstep(.375,.4,min(length(a),length(b2))); } }
+  gDust=clamp(ed*(.12+.5*fine),0.,.5); diffuseColor.rgb=vec3(.21,.18,.135); }`;
 const pass = (s) => s.replace('#include <common>', '#include <common>\n' + HEAD);
 export function vehicleMat() {
   const m = new T.MeshLambertMaterial(),
@@ -1537,6 +1623,7 @@ export function vehicleMat() {
       uL: { value: new T.Vector4() },
       uT: { value: new T.Vector4(0, 0, 0, 1) },
       uM: { value: new T.Vector4(0, -9, 0, 0) },
+      uV: { value: new T.Vector4() },
       uDead: { value: 0 },
     });
   m.onBeforeCompile = (s) => {
@@ -1546,7 +1633,7 @@ export function vehicleMat() {
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal=vehN;')
       .replace('#include <begin_vertex>', 'vec3 transformed=vq;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vNl; float gAo,gLam,gGla;\n' + FRAG)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vNl; float gAo,gLam,gGla,gDust,gEmb;\n' + FRAG)
       .replace('#include <color_fragment>', 'vec2 dSx=dFdx(vS), dSy=dFdy(vS);\n' + BODY)
       .replace(
         '#include <lights_fragment_end>',
@@ -1561,34 +1648,29 @@ export function vehicleMat() {
   sky+=hemisphereLights[0].skyColor;
  #endif
   sky*=.5;
-  float fr=pow(1.-max(0.,dot(ve,normal)),4.);
+  float fr=pow(1.-max(0.,dot(ve,normal)),4.6);
   totalEmissiveRadiance+=gl0*(1.-gGla)*(sun*(pow(sp,22.)*.35+pow(sp,90.)*wet0)+sky*fr*.4*gAo);
   if(gGla>.5){ vec3 r=(vec4(reflect(-ve,normal),0.)*viewMatrix).xyz; float hz=smoothstep(-.05,.07,r.y+(texture2D(uN,vec2(atan(r.x,r.z)*.35,.3)).r-.5)*.16);
    vec3 rf=mix(sky*vec3(.1,.11,.07),sky*mix(1.1,.45,clamp(r.y*1.6,0.,1.))*(.72+.7*smoothstep(.45,.62,texture2D(uN,r.xz/(abs(r.y)+.3)*.09).r)),hz);
-   vec3 inn=uM.y>-1.?cab(vP,normalize(-vEye),sky):vec3(.012); float dirt=.12+.5*smoothstep(.42,.62,diffuseColor.r*3.+.4);
-   reflectedLight.directDiffuse*=.3; reflectedLight.indirectDiffuse*=.3;
-   totalEmissiveRadiance+=mix(inn*(.4+length(sky)*.5),rf,.13+.85*fr)+sun*pow(sp,350.)*5.; }
+   vec3 inn=uM.y>-1.?cab(vP,normalize(-vEye),sky):vec3(.012);
+   reflectedLight.directDiffuse*=gDust; reflectedLight.indirectDiffuse*=gDust;
+   totalEmissiveRadiance+=(1.-gDust)*(mix(inn*(.4+length(sky)*.5),rf,.035+.9*fr)+sun*pow(sp,350.)*5.); }
+  totalEmissiveRadiance+=vec3(1.3,.26,.03)*gEmb;
   if(gLam>.5) totalEmissiveRadiance+=diffuseColor.rgb*sky*.35+sun*pow(sp,120.)*.8; }`,
       );
     clouds(s);
   };
   m.customProgramCacheKey = () => 'vehicle';
+  // the same shape in the shadow map: it reads the same numbers, so what is not there throws no shadow either
+  const d = (m.userData.depth = new T.MeshDepthMaterial());
+  d.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = pass(s.vertexShader).replace('#include <begin_vertex>', 'vec3 transformed=veh();');
+  };
+  d.customProgramCacheKey = () => 'vehicleShadow';
   return m;
 }
 export const MUD = { value: new T.Vector3(0.1, 0.075, 0.05) };
-// the same shape in the shadow map. Wheels do not have to turn there, but what has burnt away must not be seen
-const shadowMat = (dead) => {
-  const m = new T.MeshDepthMaterial(),
-    z = () => ({ value: new T.Vector4() });
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uD: z(), uL: z(), uT: { value: new T.Vector4(0, 0, 0, 1) }, uDead: { value: dead } });
-    s.vertexShader = pass(s.vertexShader).replace('#include <begin_vertex>', 'vec3 transformed=veh();');
-  };
-  m.customProgramCacheKey = () => 'vehicleShadow';
-  return m;
-};
-let shadows = null;
-export const shadowOf = (dead) => (shadows ||= [shadowMat(0), shadowMat(1)])[dead];
 
 // ---- shapes, near and far ----
 // where the driver's head is in each type that has windows
@@ -1612,7 +1694,18 @@ export function shapes(type, D) {
     D.make(h, t);
     const k = t.p.length ? [h, t] : [h];
     shade(k);
-    return { h: h.build(), t: t.p.length ? t.build() : null };
+    const g = { h: h.build(), t: t.p.length ? t.build() : null };
+    if (far && g.t) {
+      // one call for the whole vehicle: the turret once more, in the same shape, turned by the shader
+      for (let i = 0; i < t.p.length / 3; i++) t.w[i * 4 + 3] = 6;
+      for (const n of ['p', 'n', 'c', 'e', 'f', 'w', 's']) for (const v of t[n]) h[n].push(v);
+      g.h = h.build();
+      const b = g.h.boundingSphere;
+      b.center.set(0, 1, 0);
+      b.radius = 0;
+      for (let i = 0; i < h.p.length; i += 3) b.radius = Math.max(b.radius, Math.hypot(h.p[i], h.p[i + 1] - 1 + (h.w[(i / 3) * 4 + 3] === 6 ? D.ty : 0), h.p[i + 2]) + Math.abs(D.tz || 0));
+    }
+    return g;
   };
   const g = { near: make(false), far: make(true) };
   if (type !== 'crates') MADE[type] = g; // the dump is another one in each game (units.js)

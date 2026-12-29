@@ -81,7 +81,7 @@ function stack() {
 let geoCache = {};
 const spare = []; // materials of vehicles that are gone, for the next mission
 const geom = (type) => (geoCache[type] ||= A.shapes(type, TYPES[type]));
-const NEAR = 60; // m, further away the simple shape is drawn
+const NEAR = 45; // m, further away the simple shape is drawn
 
 export class Vehicle {
   constructor(U, type, x, z, yaw, o = {}) {
@@ -106,8 +106,11 @@ export class Vehicle {
     this.mat = spare.pop() || A.vehicleMat();
     this.u = this.mat.userData.u;
     this.u.uDead.value = 0;
+    // no two alike: numbers, what it carries, a cage or not, how pale and dusty. From the place, so that no random number is spent on looks
+    const id = Math.abs(Math.floor(Math.sin(x * 12.9 + z * 78.2 + U.vehicles.length * 3.7) * 43758));
+    this.u.uV.value.set(id % 4, (id >> 2) % 4, ((id >> 4) % 9) / 4 - 1, 0);
     this.hull = new T.Mesh(g.near.h, this.mat);
-    this.hull.customDepthMaterial = A.shadowOf(0);
+    this.hull.customDepthMaterial = this.mat.userData.depth;
     this.hull.castShadow = this.hull.receiveShadow = true;
     this.o.add(this.hull);
     if (g.near.t) {
@@ -131,7 +134,7 @@ export class Vehicle {
   look(cam, k, dt) {
     const u = this.u,
       L = (this.l ||= { x: this.x, z: this.z, yaw: this.yaw, a: 0, b: 0, st: 0, v: 0, p: 0, pv: 0, r: 0, rv: 0, h: 0 });
-    if (this.hull.material !== this.mat) this.burn(); // others put on a burnt material of their own
+    if (this.hull.material !== this.mat) this.burn(!this.burnt); // others put on a burnt material of their own
     const near = Math.hypot(cam.x - this.o.position.x, cam.y - this.o.position.y, cam.z - this.o.position.z) * k < NEAR,
       g = near ? this.g.near : this.g.far;
     if (this.hull.geometry !== g.h) {
@@ -139,9 +142,14 @@ export class Vehicle {
       if (this.tur) this.tur.geometry = g.t;
     }
     if (this.tur) {
-      const t = this.tur;
+      // far away hull and turret are one call, unless it has been blown off, tips up and down or carries something
+      const t = this.tur,
+        one = !near && t.parent === this.o && !t.children.length && !t.rotation.x && !t.rotation.z;
+      t.visible = !one;
+      u.uV.value.w = one ? 1 : 0;
       u.uT.value.set(t.position.y, t.position.z, Math.sin(t.rotation.y), Math.cos(t.rotation.y));
     }
+    if (this.fresh !== undefined) u.uDead.value = 1 + 0.4 * Math.min(1, (this.U.clock - this.fresh) / 25); // the edges glow for a while
     const m = A.MAN[this.type];
     if (m) u.uM.value.set(m[0], m[1], m[2], this.alive ? 1 : 0);
     if (!this.alive || !dt) return;
@@ -183,14 +191,17 @@ export class Vehicle {
     u.uL.value.set(L.p, L.r, L.h, 0);
   }
   // the same material and shapes, with one number changed: nothing new for the graphics card
-  burn() {
-    this.u.uDead.value = 1;
+  // old: has stood here for weeks and rusted
+  burn(old) {
+    if (!this.burnt) this.fresh = old ? undefined : this.U.clock;
+    if (old) this.u.uDead.value = 2;
+    else if (!this.burnt) this.u.uDead.value = 1;
     this.burnt = true;
     this.hull.material = this.mat;
-    this.hull.customDepthMaterial = A.shadowOf(1);
+    this.hull.customDepthMaterial = this.mat.userData.depth;
     if (this.tur) {
       this.tur.material = this.mat;
-      this.tur.customDepthMaterial = A.shadowOf(1);
+      this.tur.customDepthMaterial = this.mat.userData.depth;
     }
   }
   place() {
