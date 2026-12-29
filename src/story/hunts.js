@@ -2,6 +2,7 @@
 // is in aircraft.js, the mission itself is in blind.js.
 import { clamp } from '../util.js';
 import { Aircraft } from '../aircraft.js';
+import { ROTORS } from '../airmodel.js';
 // Every number that decides how hard it is, for Low, Normal and High. Metres, seconds, degrees.
 export const NUM = {
   reach: [1.0, 0.75, 0.5], // how far from the skin of it the contact wires on your load still touch
@@ -9,7 +10,14 @@ export const NUM = {
   escort: [5, 3, 3],
   bigs: [6, 5, 4],
   full: 0.55, // what is in the battery: they charge from the van
-  eye: { time: [80, 62, 52], sees: [165, 215, 250], sun: [24, 18, 14], belly: [42, 35, 30], sure: [1.2, 0.8, 0.6], dodge: [0.75, 1, 1.15] },
+  eye: { time: [80, 62, 52], sees: [165, 215, 250], sun: [24, 18, 14], belly: [42, 35, 30], sure: [1.2, 0.8, 0.6], dodge: [0.75, 1, 1.15],
+    passes: [6, 4, 3], // times you can go at it before it has had enough and flies home
+    stays: [60, 45, 34], // s it fights for its place, however few they are
+    lean: [0.35, 0.3, 0.25], // s it leans the way it will go, before it goes
+    tired: [1, 0.66, 0.55], // how worn it can get. 1: it hardly gets out of the way at all
+    late: [1, 0.85, 0.8], // s before you are there: when the step itself begins
+    rest: [2.8, 2.3, 2.1], // s between two dodges, and longer when it is worn out
+    reach: [1.15, 0.95, 0.65] }, // as reach above. It is small, and what looks like a hit should be one
   wing: { time: [95, 74, 62], hears: [50, 75, 90], flee: [23, 25.5, 28], ahead: [0.6, 0.9, 1.5], feels: [0.7, 0.95, 1.05], // it breaks away at 8 m, and this many s earlier the faster you come
     slow: [3.8, 3.1, 2.6], // s after a break before it can do it again. It has no speed left: this is your moment
     stay: [26, 16, 15], // m: this close to it through the turn, or it gets away with it
@@ -105,7 +113,7 @@ class Hunt {
   touch() {
     const S = this.S,
       G = this.G,
-      h = this.a.sweep(this.p0, G.q.p, num(S, NUM.reach) + G.q.f.radius * 0.6);
+      h = this.a.sweep(this.p0, G.q.p, num(S, this.reach || NUM.reach) + G.q.f.radius * 0.6);
     if (h) return this.hit(h);
     const g = this.a.gap;
     if (g < this.min) this.min = g;
@@ -120,7 +128,33 @@ class Hunt {
     T.snd.whoosh(T.pan(...this.a.p), k);
     T.kick((T.pan(...this.a.p) > 0 ? -1 : 1) * 0.5 * k, 1.6 * k);
     this.S.note('close ' + m.toFixed(1));
-    this.S.aside(m < 2 ? 'bt.near.1' : 'bt.near.2', 7);
+    this.nears = (this.nears || 0) + 1;
+    if (!this.passed(m)) this.S.aside(m < 2 ? 'bt.near.1' : 'bt.near.2', 7);
+  }
+  passed() {} // for one that is worn down by it
+  // It got home. The first time that is not the end: it comes back, from somewhere else, and has less far to go to find them
+  slip(line) {
+    if (this.gone) return false;
+    this.gone = true;
+    this.to('away');
+    this.S.say(line, { now: 1 });
+    return true;
+  }
+  // far enough off by now to turn up again
+  get back() {
+    return this.st > 6 && (this.d > 130 || !this.live || this.st > 12);
+  }
+  again(line, x, y, z, yaw) {
+    const f = this.a.fm;
+    f.p[0] = x;
+    f.p[1] = y;
+    f.p[2] = z;
+    f.yaw = yaw;
+    this.k = clamp(this.k + 0.12, 0.3, Math.max(this.k, 0.82));
+    this.fix = null;
+    this.lit = 0;
+    this.min = 99;
+    this.S.say(line, { now: 1 });
   }
   hit(h) {
     const S = this.S,
@@ -166,7 +200,7 @@ class Hunt {
     return () => {
       const a = this.a,
         p = a.p;
-      if (!a.alive || !this.fix) return null;
+      if (!a.alive || !this.fix || (this.s === 'away' && this.st > 2)) return null;
       if (this.live && this.d < 26) return null; // close enough to be seen for itself
       if (this.lit > 0.5) return { x: p[0], y: p[1] + 1.6 + this.d * 0.045, z: p[2], label, kind: 'goal' }; // over it, not on it
       return { x: this.fix.x, y: this.fix.y + 1.6, z: this.fix.z, label, t: this.fix.t, r: 12, kind: 'goal' };
@@ -176,7 +210,9 @@ class Hunt {
 
 // ---- 1. The Eye ----
 // Stands still, looks south and works its way towards the farm. It sees what is in front of its camera: not what is in the sun, not
-// what is right under it, not what comes from behind.
+// what is right under it, not what comes from behind. Seen, it does not run: it fights for its place. It steps aside from each pass, and
+// every one of them costs it battery. It leans before it goes, and never twice within two seconds.
+// After a few it is slow and shaky, and then it tries to get home.
 const POST = [[0, 104, 104, 610], [0.28, 108, 105, 622], [0.42, 150, 100, 694], [0.68, 154, 100, 700], [0.82, 168, 95, 772], [1, 170, 94, 778]],
   LOOK = [[0, 30, 0, 800], [0.12, 62, 0, 872], [0.3, 70, 0, 880], [0.45, 180, 0, 900], [0.6, 255, 0, 985], [0.74, 214, 0, 1080], [0.88, 170, 0, 1046], [1, ...[FARM[0], 0, FARM[1]]]];
 export class Eye extends Hunt {
@@ -188,6 +224,25 @@ export class Eye extends Hunt {
     this.cool = 0;
     this.pace = 1;
     this.order = { v: [0, 0, 0], yaw: 0, turn: 1.2 };
+    this.reach = NUM.eye.reach;
+    this.n = 0; // passes it has stood through from this drone
+    this.tire(0);
+  }
+  // worn: 0 fresh, 1 nearly empty. It leans less and later, and everything takes longer
+  tire(w) {
+    const f = ROTORS.eye;
+    this.worn = w;
+    this.a.fm.f = { ...f, tilt: mix(0.95, 0.42, w), lag: mix(0.12, 0.36, w), top: f.top - 6 * w, up: f.up * (1 - 0.4 * w) };
+    this.S.feed.bat = 1 - 0.88 * w;
+  }
+  passed() {
+    if (this.s !== 'duel' || this.S.t - (this.last ?? -9) < 1.6) return this.s === 'duel';
+    this.last = this.S.t;
+    this.n++;
+    this.tire(Math.max(this.worn, num(this.S, NUM.eye.tired) * Math.min(1, this.n / num(this.S, NUM.eye.passes))));
+    this.S.note('pass ' + this.n);
+    if (this.n < num(this.S, NUM.eye.passes)) this.S.aside(this.n > 2 ? 'bt.tire.2' : this.n < 2 ? 'bt.tire.1' : 'bt.near.2', 3);
+    return true;
   }
   // null, or why it cannot see you
   blind() {
@@ -218,13 +273,13 @@ export class Eye extends Hunt {
       N = NUM.eye;
     this.cool -= dt;
     this.dodge = (this.dodge || 0) - dt;
-    if (this.s !== 'run') {
-      const P = along(POST, this.k),
-        l = along(LOOK, this.k),
-        y = G.world.base(P[0], P[2]) + P[1],
+    const P = along(POST, this.k),
+      y0 = G.world.base(P[0], P[2]) + P[1];
+    if (this.s === 'watch' || this.s === 'back') {
+      const l = along(LOOK, this.k),
         back = this.s === 'back',
         top = back ? 13 : 5.5,
-        v = [(P[0] - p[0]) * 0.55, (y - p[1]) * 0.55, (P[2] - p[2]) * 0.55],
+        v = [(P[0] - p[0]) * 0.55, (y0 - p[1]) * 0.55, (P[2] - p[2]) * 0.55],
         s = Math.hypot(v[0], v[2]);
       if (s > top) (v[0] *= top / s), (v[2] *= top / s);
       o.v = v;
@@ -237,37 +292,83 @@ export class Eye extends Hunt {
       this.why = this.live ? this.blind() : 'far';
       this.sure = this.live && !this.why ? this.sure + dt : Math.max(0, this.sure - dt * 0.7);
       if (this.sure > num(S, N.sure) * (1 + soft(S))) {
-        this.to('run');
-        S.say(this.ran ? 'bt.runs.2' : 'bt.runs.1', { now: 1 });
-        this.ran = (this.ran || 0) + 1;
+        this.to('duel');
+        S.say(this.ran ? 'bt.runs.2' : 'bt.duel', { now: 1 });
+        this.ran = true;
+        if (this.foe !== G.sent) (this.foe = G.sent), (this.n = 0), this.tire(this.worn * 0.5); // a moment to breathe between two drones
       }
       return a.fly(dt, o);
     }
-    // it has seen you: home as fast as it goes, with its camera on you, and a step to the side when you are nearly there
-    this.pace = 0;
+    // it has seen you. Its camera is on you, and only now and then on the ground
+    this.pace = this.s === 'duel' ? 0.3 : 0;
     this.look = q.p.slice();
     this.fov = clamp(1400 / Math.max(20, this.d), 6, 34);
     const x = q.p[0] - p[0],
       y = q.p[1] - p[1],
       z = q.p[2] - p[2],
       d = this.d || 1,
-      in_ = -((q.v[0] - a.v[0]) * x + (q.v[1] - a.v[1]) * y + (q.v[2] - a.v[2]) * z) / d,
+      in_ = this.closing,
       go = d / Math.max(1, in_),
-      h = Math.hypot(x, z) || 1;
-    o.v = [clamp((60 - p[0]) * 0.05, -4, 4), clamp(-y * 0.2, -3.5, 3), mix(-21, -11, soft(S))];
-    if (this.live && go < 1.15 && in_ > 3 && this.cool < 0) {
-      this.side = -this.side;
-      this.cool = 1.7;
-      this.dodge = 0.95;
+      h = Math.hypot(x, z) || 1,
+      w = this.worn,
+      // how far past it you would go
+      by = Math.hypot(...[0, 1, 2].map((i) => q.p[i] - p[i] + (q.v[i] - a.v[i]) * go)),
+      lean = num(S, N.lean);
+    if (this.s === 'duel') {
+      // round its place, a little higher after each pass as long as it can
+      const c = this.st * 0.55,
+        g = [P[0] + Math.cos(c) * 8, y0 + (w < 0.6 ? this.n * 2.5 : -4 * w) + Math.sin(c * 1.7) * 2, P[2] + Math.sin(c) * 8],
+        top = mix(8, 5, w);
+      o.v = [0, 1, 2].map((i) => (g[i] - p[i]) * 0.6);
+      const s = Math.hypot(o.v[0], o.v[2]);
+      if (s > top) (o.v[0] *= top / s), (o.v[2] *= top / s);
+    } else o.v = [clamp((60 - p[0]) * 0.05, -4, 4), clamp(-y * 0.2, -3.5, 3), mix(-21, -9, soft(S))];
+    const why = this.live ? this.blind() : 'far';
+    if (this.live && go < num(S, N.late) + lean && by < 6 && in_ > 3 && this.cool < 0 && why !== 'sun' && why !== 'under') {
+      // fresh, it goes away from the line you are on. Tired, it only goes the other way than last time, and that can be guessed
+      const past = (x + (q.v[0] - a.v[0]) * go) * (-z / h) + (z + (q.v[2] - a.v[2]) * go) * (x / h);
+      this.side = w < 0.4 && Math.abs(past) > 0.2 ? -Math.sign(past) : -this.side;
+      this.cool = num(S, N.rest) + w;
+      this.dodge = lean + 0.9 + 0.3 * w;
+      this.dir = [(-z / h) * this.side, (x / h) * this.side];
+      this.up = y > 0 ? -1 : 1;
       S.note('dodge');
     }
     if (this.dodge > 0) {
-      const w = 17 * num(S, N.dodge) * (1 - 0.5 * soft(S)) * this.side;
-      o.v = [(-z / h) * w, y > 0 ? -4.5 : 6, (x / h) * w - 4];
+      const t = lean + 0.9 + 0.3 * w - this.dodge,
+        k = t < lean ? 0.09 : num(S, N.dodge) * (1 - 0.5 * soft(S)); // first it only leans
+      o.v = [this.dir[0] * 17 * k, t < lean ? 0 : this.up > 0 ? 6 : -4.5, this.dir[1] * 17 * k];
+      if (this.s !== 'duel') o.v[2] -= 5;
+      this.trip = 1.4;
+    } else if ((this.trip = (this.trip || 0) - dt) > 0) {
+      // the step is over, and it was close enough to count
+      if (in_ < 0 && !this.paid && d < 40) (this.paid = true), this.passed();
+      // it has to catch itself, and that gets harder
+      const k = 7 * Math.max(0, w - 0.3) * this.trip;
+      o.v[0] += Math.sin(this.S.t * 8) * k;
+      o.v[2] += Math.cos(this.S.t * 6.6) * k;
+      this.look[0] += Math.sin(this.S.t * 23) * d * 0.05 * w;
+      this.look[1] += Math.sin(this.S.t * 17) * d * 0.05 * w;
     }
+    if (this.dodge > 0) this.paid = false;
     o.yaw = Math.atan2(x, z);
     a.fly(dt, o);
-    if (p[2] < HOME) return S.fail('away', { at: p.slice(), cam: { on: () => [p[0] + 9, p[1] + 3, p[2] + 24], offset: [0, 0, 0], look: () => p, fov: 0.3 }, bang: null, hit: 1.7 });
+    if (this.s === 'away') {
+      if (this.back) {
+        const X = p[0] - 230;
+        this.again('bt.return', X, G.world.base(X, 530) + 88, 530, 1.2);
+        this.tire(0.35);
+        this.n = 0;
+        this.to('back');
+      }
+      return;
+    }
+    if (this.s === 'duel' && this.dodge < 0 && !(this.trip > 0.7) && (this.n >= num(S, N.passes) || this.st > num(S, N.stays))) {
+      S.say(this.n ? 'bt.quits' : 'bt.runs.1', { now: 1 });
+      this.tire(Math.max(0.5, this.worn));
+      return this.to('run');
+    }
+    if (this.s === 'run' && p[2] < HOME && !this.slip('bt.slips')) return S.fail('away', { at: p.slice(), cam: { on: () => [p[0] + 9, p[1] + 3, p[2] + 24], offset: [0, 0, 0], look: () => p, fov: 0.3 }, bang: null, hit: 1.7 });
     if (!this.live ? this.st > 1.6 : d > 250 && this.st > 4) this.to('back');
   }
 }
@@ -285,6 +386,10 @@ export class Wing extends Hunt {
     this.order = { yaw: Math.PI / 2, climb: 0, v: 19 };
     this.pace = 1;
     this.n = 0;
+  }
+  // You were so close that it threw away its speed to get clear. It takes time to get it back: time for you to come round once more
+  passed(m) {
+    if ((this.s === 'turn' || this.s === 'away') && m < 5 && this.paid !== this.G.sent) (this.paid = this.G.sent), (this.spent = 5); // once for each drone
   }
   // the lap it flies now: the middle of it moves
   lap() {
@@ -321,7 +426,13 @@ export class Wing extends Hunt {
     l[1] = G.world.height(l[0], l[2]) + 1;
     this.look = l;
     this.fov = mix(32, 5, clamp((this.k - 0.35) / 0.6, 0, 1));
-    if (this.s !== 'turn') {
+    const off = this.s === 'away';
+    if (off && this.back) {
+      const z = this.lap()[1] - 40;
+      this.again('bt.wing.back', -330, G.world.base(-250, z) + 92, z, Math.PI / 2);
+      this.to('lap');
+    }
+    if (this.s !== 'turn' && !(off && this.s === 'away')) {
       o.yaw = this.round(p);
       o.v = mix(19, this.gentle || 15.5, soft(S));
       o.bank = 0.62;
@@ -340,7 +451,7 @@ export class Wing extends Hunt {
       return a.fly(dt, o);
     }
     // the hard turn, then flat out for a while
-    this.pace = 0.5;
+    this.pace = off ? 0 : 0.5;
     const e = wrap(Math.PI + clamp((40 - p[0]) * -0.004, -0.5, 0.5) - a.fm.yaw);
     o.yaw = Math.abs(e) > 2.2 ? a.fm.yaw + this.way * 1.4 : a.fm.yaw + e;
     o.v = mix(num(S, N.flee), this.gentle || 15.5, soft(S));
@@ -364,9 +475,12 @@ export class Wing extends Hunt {
     if (!o.hard && this.jink > -1 && this.d > num(S, N.stay)) this.lag = 0.4;
     if (o.hard) o.yaw = a.fm.yaw + this.way * 1.5;
     else if (this.jink > -(this.lag || 0)) (o.v = 17), (o.bank = 0.3); // the engine needs time to get it back
+    this.spent = (this.spent || 0) - dt;
+    if (this.spent > 0) o.v = Math.min(o.v, mix(20.5, this.gentle || 15.5, soft(S)));
     a.fly(dt, o);
-    if (p[2] < NORTH) return S.fail('away', { at: p.slice(), cam: { on: () => [p[0] + 7, p[1] + 5, p[2] + 34], offset: [0, 0, 0], look: () => p, fov: 0.32 }, bang: null, hit: 1.7 });
-    if (this.st > 3 && (this.d > num(S, N.back) * (1 - 0.55 * soft(S)) || !this.live || this.calm)) this.to('lap');
+    if (off) return;
+    if (p[2] < NORTH && !this.slip('bt.wing.slips')) return S.fail('away', { at: p.slice(), cam: { on: () => [p[0] + 7, p[1] + 5, p[2] + 34], offset: [0, 0, 0], look: () => p, fov: 0.32 }, bang: null, hit: 1.7 });
+    if (this.s === 'turn' && this.st > 3 && (this.d > num(S, N.back) * (1 - 0.55 * soft(S)) || !this.live || this.calm)) this.to('lap');
   }
 }
 
@@ -506,7 +620,7 @@ export class Escort extends Wing {
     // which side of the plane are you on, and which side is it on?
     const side = ((h.p[0] - a.p[0]) * (q.p[0] - a.p[0]) + (h.p[2] - a.p[2]) * (q.p[2] - a.p[2])) / (RING * (this.d || 1));
     if (this.d > (side > -0.1 ? num(S, N.sees) : num(S, N.far) + Math.max(0, this.closing - 12) * num(S, N.loud)) * (1 - 0.3 * soft(S))) return;
-    if (this.s !== 'turn') this.warned = true;
+    if (this.s !== 'turn' && this.s !== 'away') this.warned = true;
     comes ? this.block() : this.chase();
   }
   // where it has to be to stand in the way: on the line from the plane to him, and where that line will be in a moment

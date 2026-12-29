@@ -62,6 +62,17 @@ const wrong = (S) => {
   S.note('wrong light');
   S.say(S.wasted > 1 ? 'db.wrong2' : 'db.wrong', { old: 4 });
 };
+// what gave the wrong ones away, for the card after a failure and for Odell when he tries again
+const CLUES = {
+  push: 'Nobody drives the empty truck. Hit the carrier behind it.',
+  sway: 'Lamps on sticks sway, and make no sound. A truck bounces.',
+  ear: 'Only two of the five have an engine. Listen, then look.',
+};
+export const clue = (S) => {
+  const [a, b] = S.real || [];
+  S.tell = b && b.v.alive && (!a.v.alive || S.duped) ? 'push' : S.wasted ? 'sway' : 'ear';
+  return { hint: CLUES[S.tell], always: true };
+};
 const lo = (S, id) => id + (S.m.lost.lo ? '.o' : '.j'); // Odell has to listen if Joss is gone
 
 // A drone still in the air from the part before is in the wrong place: the next one takes over where this part begins
@@ -115,7 +126,9 @@ export const LIGHTS = {
     S.tilt = 30;
     S.fell = 0;
     S.wasted = 0;
+    S.duped = false; // he spent a drone on the empty one
     G.left = num(S, Q.drones);
+    S.wait = false;
     // in from the east, low, over the slope: nobody has flown here before
     S.launch = () => ({ x: 158, z: 369, yaw: 1.2, v: 15, h: 4 });
     relay(S, 60, num(S, Q.drones));
@@ -241,7 +254,7 @@ export const LIGHTS = {
             }
           // the empty truck is out of the way: the carrier goes round what is left of it
           if (!e.alive && b.v.alive && !b.round) {
-            b.round = true;
+            b.round = S.duped = true;
             if (!dark.known) S.say('db.stillruns', { old: 5 });
             const x = b.v.x,
               z = b.v.z;
@@ -259,6 +272,7 @@ export const LIGHTS = {
     yield 0.5;
     S.say(lo(S, 'db.five'));
     if (!S.tries) S.say('db.three');
+    else if (S.tell) S.say('db.tell.' + S.tell, { old: 6 });
     S.go(
       (function* () {
         for (const at of FLARES) {
@@ -287,7 +301,7 @@ export const LIGHTS = {
           y = G.world.height(v.x + 2, v.z + 15);
         return void S.fail('lights', {
           at: [v.x, v.y, v.z],
-          hint: r === b ? 'The empty truck does not drive itself.' : undefined,
+          ...clue(S),
           hit: 1.7,
           cam: { on: [v.x + 2, y, v.z + 15], offset: [0, 1.1, 0], look: () => [v.x, v.y + 1.3, v.z], shake: 0.03, fov: 0.66 },
           bang: () => (s.flash(v.x + 1, v.y + 2, v.z + 9, 3), G.fx.blast(v.x + 3, y + 0.3, v.z + 11, 1)),

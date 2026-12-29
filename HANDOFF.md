@@ -7,7 +7,7 @@ The work moved here from a Claude chat. This is everything the next session need
 
 ## Next steps, in this order
 1. Done: the English version is `main`.
-2. Voices: THE CAST IS APPROVED, Dylan as East included. 1025 lines were recorded on 28 and 29 December 2026 and are in voice/. What is left, and why, is in voice/README.md. Ask him before more is recorded, and count again.
+2. Voices: THE CAST IS APPROVED, Dylan as East included. 1046 lines were recorded on 28 and 29 December 2026 and are in voice/. What is left, and why, is in voice/README.md. Ask him before more is recorded, and count again.
    - The sample scene with radio sound A, which he chose: voice/tool/sample/sample-infinity-A.mp3, 58 s. The first sample, with the set `default` on the free plan, is still there. sample/, raw/ and log/ are not in git. Keep them, they are what is paid for.
    - The voices in `infinity` come from the library and work without being added to the account. East is a new voice, Dylan, since the old one is gone.
    - About 25,000 characters are left on the plan until 28 January. The price was 0.4 for each character of text.

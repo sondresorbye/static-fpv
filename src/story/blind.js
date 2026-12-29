@@ -94,6 +94,7 @@ export const BLIND = {
     S.feed = S.feed || new Feed(S);
     S.feed.off();
     S.feed.full = false;
+    S.feed.bat = 0;
     S.charged = -1;
     S.quiet = 0; // their picture is not shown before this
     S.high = new HighAir(S, { birds: [60, 78, 800, 70], smoke: [[-420, 120, 5], [430, -60, 6], [-120, -330, 7]] });
@@ -151,6 +152,7 @@ export const BLIND = {
       cp: true,
       drones: 3,
       set(S) {
+        S.feed.bat = 0;
         S.hunt = new Wing(S);
       },
       *run(S) {
@@ -315,7 +317,7 @@ function* talk(S, H) {
     S.say('bt.picture', { old: 5 });
     yield S.said;
     yield 1;
-    S.say('bt.blind', { old: 6 });
+    if (H.s === 'watch') S.say('bt.blind', { old: 6 }); // not when it has seen him already
     yield S.said;
     yield 2;
     if (H.s === 'watch' && S.G.mode !== 'assist') S.say('bt.camera', { old: 3 });

@@ -170,5 +170,27 @@ for (const [id, beat, n] of [['tur', null, 2], ['bro', 'ring', 1]]) {
   console.log('       ' + S.beat.id + ', ' + Math.round(-d[2]) + ' m before the first gap, ' + Math.round(Math.abs(d[0])) + ' m to the side, turned ' + Math.round(off * 57.3) + ' degrees from it');
   G.toMenu();
 }
+// ---- Daybreak, part 1: our own hold their fire there, and once that silenced the enemy too. A drone that hangs in their light is shot down
+G.set.danger = 1;
+for (const hunt of [false, true]) {
+  G.camp.mem.d.at = null;
+  G.camp.from = { id: 'daggry', beat: 'lytteposten', m: { line: 1, lost: {}, krater: 0 } };
+  G.start('daggry');
+  const S = G.story,
+    n = 'Daybreak, a drone that hangs in their light ' + (hunt ? 'while they chase Joss' : 'before they have found him');
+  st(40, () => S.foes.length && !G.q.dead && !G.ops.launch.hold && G.flown > 1 && !S.film && (!hunt || S.hunt));
+  const u = S.foes.find((a) => a.alive && a.torch).m,
+    s0 = G.threats.stat.fired,
+    hang = () => {
+      G.q.p = [u.x + 5, G.world.height(u.x, u.z) + 3, u.z + 2]; // a new array every step, as after a new drone
+      G.q.v = [0, 0, 0];
+      return G.q.dead;
+    },
+    first = st(6, () => hang() || G.threats.stat.fired > s0),
+    gone = first + st(8, hang);
+  ok(n + ': shot at within 2 s', first < 2 && G.threats.stat.fired > s0, first);
+  ok('  and lost within 6 s', G.q.dead && gone < 6, [gone, G.q.dead]);
+  G.toMenu();
+}
 ok('no errors', !errors.length, errors.slice(0, 2));
 process.exit(bad ? 1 : 0);

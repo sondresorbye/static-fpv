@@ -195,6 +195,20 @@ for (const m of MEN) {
     ]);
   if (m !== 'sabine') add('sabine', 'Daybreak. She has reached a wounded man in the trench.', [['db.patched.' + m, `${n}'s patched up. Going to make it.`, 'short of breath, working']]);
 }
+add('joss', 'Daybreak. They have found him, and he runs for the trench with all of them after him. The drone is all he has.', [
+  ['db.run.up', "They're shooting at you now. I'm running.", 'out of breath, up on his feet already'],
+  ['db.run.up2', "They're off me. Going.", 'out of breath, fast'],
+  ['db.run.pin', "I'm pinned. Get them off me.", 'flat on his face, rounds going over him'],
+  ['db.run.pin2', "I can't get up. They're close.", 'flat on his face, more scared than the first time'],
+  ['db.run.fell', "I fell. I'm fine. I'm fine.", 'the air knocked out of him'],
+  ['db.run.wire', "I'm at the wire. I have to crawl.", 'so close to home that he hardly dares to say it'],
+]);
+add('odell', 'Daybreak. Joss runs for the trench, and she sees who is after him.', [
+  ['db.run.found', "They've seen him. Dive at them, Magpie. Make them shoot at you.", 'fast and clear. There is no time to say it twice'],
+  ['db.run.west', "Two more on the left. They're cutting him off.", 'fast'],
+  ['db.run.learn', "That one doesn't duck any more. Pick another.", 'fast, already looking for the next one'],
+]);
+add('tully', 'Daybreak. Joss is through the wire. At last they can shoot.', [['db.run.clear', "He's clear. Fire. Fire.", 'he has waited a whole minute to say it']]);
 add('odell', 'Daybreak. She sees only gray from the search drone.', [
   ['db.noanswer', "He's not answering, Tully. I hear engines.", 'gentle for half a sentence, then back to work'],
   ['db.north.o', 'Engines. More than one. Due north, on the road.', 'concentrated', { ctx: 'She has to do Joss\'s job, because he is gone.' }],
@@ -268,6 +282,9 @@ add('odell', 'Daybreak. She sees what the drone sees. Lights in the fog, and mos
   ['db.stillruns', 'That one was empty. The engine is still running.', 'level, no blame'],
   ['db.wrong', 'That was a lamp on a stick.', 'level. She lets him think about it'],
   ['db.wrong2', 'And that was another one.', 'very dry'],
+  ['db.tell.sway', "Lamps on a stick sway. A truck bounces. Watch how they move.", 'low, patient. She has thought about what went wrong'],
+  ['db.tell.push', "Nobody drives the empty one. Something is behind it, with no lights.", 'low, sure of it now'],
+  ['db.tell.ear', "Two of them have an engine. Listen first, then look.", 'low, patient'],
   ['db.again.lights', 'Again. Look at them before you hit them.', 'low, even', { ctx: 'The wrong lights were hit, and the real one got through.' }],
 ]);
 add('odell', 'Daybreak. The fog has lifted. She measures the enemy line from the picture of a drone that flies along it, very low, under fire.', [
@@ -523,6 +540,14 @@ add('odell', 'Blind Them. Day, high sun. She stands in the farmyard and looks up
   ['bt.farm', "That's us down there. Two people and a pickup. Keep it that way.", 'dry, warm underneath. She is one of the two', { ctx: 'The drone flies over the farm where Odell and Bram stand.' }],
   ['bt.look', "Look up. North, over the trees. A dot that doesn't move.", 'low, calm. She has been watching it for a while'],
   ['bt.blind', "It sees what's in front of it. Not what's under it. Not what's in the sun.", 'practical, unhurried. This is how it is done'],
+  ['bt.duel', "It's seen you, and it won't give up its place. Stay on it.", 'quick, level', { ctx: 'The small observer drone has noticed the player. It does not run, it dodges.' }],
+  ['bt.tire.1', "Close. It's getting tired.", 'quick, she can hear it'],
+  ['bt.tire.2', "It's shaking. Go again.", 'quick, an order'],
+  ['bt.quits', "It's had enough. It's going home. Run it down.", 'quick, an order', { ctx: 'The observer drone has little battery left and flies for home, slowly.' }],
+  ['bt.slips', "It got home. It'll be back. Stay up there.", 'level, not surprised'],
+  ['bt.return', 'There it is again. Other side this time.', 'low, watching it'],
+  ['bt.wing.slips', "It got away. It'll come round again.", 'level, not surprised'],
+  ['bt.wing.back', "It's back. From the west again.", 'short, reads it off'],
   ['bt.runs.1', "It's seen you. It's running.", 'quick, level'],
   ['bt.runs.2', "It's seen you again.", 'quick, dry'],
   ['bt.near.1', 'You touched the air around it.', 'dry, a held breath behind it'],
