@@ -3,11 +3,12 @@
 A small town between the lines falls this evening. One bus is left in it, with the wounded and Sabine, the medic. The driver cannot see round the corners. You can. **He drives the street you lead him into.**
 
 ## The rule of the bus
-- Fly low along a street and he follows, about ten metres behind the point you showed him. Stop, and he stops.
-- Above the roofs he waits. Climb to look for the way, but up there you are seen and shot at.
-- Out of his sight he drives to where he last saw you, then waits and flashes his lights.
-- Lead him out of a blocked street and he backs to the last crossing. It is slow, and it costs the time you have.
-- One line on the screen always says what he does: FOLLOWING, WAITING, LOST YOU, BACKING.
+- Fly low along the streets and he drives your trail, however far ahead you are, up to about ten metres behind the furthest point. Turn back to look: the trail stays, and he keeps coming. 35 to 45 km/h on the straights.
+- Take another street and the trail goes that way from there. He backs out if he has to. It is slow, and it costs the time you have.
+- Above the roofs he stops and the trail is forgotten. It begins again where he sees you low. Climb to look for the way, but up there you are seen and shot at.
+- What you have seen, he knows: he does not drive into a street you have seen is shut, nor in front of a launcher you have found. What you have not looked at, he drives into.
+- Out of his sight and with no trail he waits and flashes his lights.
+- One line under his bar always says what he does. From the air: a red blanket with a white 7 on the roof, yellow lamps, dust.
 
 ## Stake
 Eleven wounded, a medic and a driver. If the bus is lost, the mission is lost. How badly it is hit decides who gets out alive.
@@ -60,7 +61,7 @@ About 250 by 250 m, centre at x -325, z 562. North is up. Streets are 5 to 9 m w
 - **School Lane** has an enemy carrier parked in it.
 - **The arch** is high enough for a drone, too low for a bus.
 
-Every opening that looks flyable is flyable, and what you see is what you hit. Evening, low sun from the west, light in one or two windows.
+Every opening that looks flyable is flyable, and what you see is what you hit. Evening, low sun from the west, light in some windows, and lamps at the crossings where you choose.
 
 ## Limits
 Made only when the mission starts, then kept. At most 150 draw calls and 1.3 million triangles from the worst view. Nothing is compiled or uploaded in flight.

@@ -476,8 +476,10 @@ add('odell', 'The Bridge. Too many got over, and it starts again from the checkp
 
 // ==== THE LAST BUS (story/lastbus.js) ====
 add('marlow', 'The Last Bus. He has driven this line for thirty years. The bus is full of wounded, and he can only see to the next corner.', [
-  ['lb.go', "I'm behind you. Stay low, so I can see you.", 'an old man, calm because he has decided to be'],
+  ['lb.go', "I'll drive the streets you fly. Get well ahead of me and look.", 'an old man, calm because he has decided to be'],
   ['lb.fallen', "There's a house in the road. I have to back out.", 'dry, tired of this town'],
+  ['lb.seen', "I see it on your picture. Not that way, then.", 'dry, tired of this town'],
+  ['lb.held', "I'm stopping here. Tell me when they're gone.", 'level'],
   ['lb.low', "I don't fit under that. I never did.", 'dry'],
   ['lb.lost', "I can't see you. I'll wait here.", 'level'],
   ['lb.high', "You're over the roofs. I'll wait.", 'level'],
@@ -494,7 +496,7 @@ add('odell', 'The Last Bus. She sees the town from the trench in the north.', [
   ['lb.rear', "Its front is armor. Hit it from the side, or from behind.", 'practical'],
   ['lb.another', "There's another one behind it.", 'flat'],
   ['lb.school', 'One of theirs is parked in School Lane. Not that way.', 'quick'],
-  ['lb.row', "Launcher at the end of the row. Don't bring him around that bend.", 'quick, clear'],
+  ['lb.row', "Launcher at the end of the row. The bus can't pass that bend.", 'quick, clear'],
   ['lb.rowclear', 'Launcher is gone. Bring them on.', 'short'],
   ['lb.tower', "Somebody's in the bell tower. He sees the whole square.", 'low'],
   ['lb.bell', "He hears you coming, unless the bell is ringing. Go around the back and wait for it.", 'thinking, exact'],

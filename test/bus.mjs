@@ -93,7 +93,7 @@ const lead = (S, r, sp, h) => {
     const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (d < b) (b = d), (i = k);
   });
-  return along(r, i * 0.25 + (who === 'A' ? 24 : 20), sp, h);
+  return along(r, i * 0.25 + (who === 'A' ? 32 : 55), sp, h);
 };
 // him from above and behind
 const strike = (v, sp = 17) => {
@@ -135,7 +135,7 @@ function fly(S) {
       if (B.shut || (w === 'school' && S.told['lb.school']) || (w === 'school' && S.bus.hitT)) (mem.back ??= S.t), S.t - mem.back > 2 && (mem.tries.shift(), (mem.back = null));
       return void lead(S, WRONG[w], w === 'arch' ? 7 : 10, w === 'arch' ? 1.3 : 3.6);
     }
-    return void lead(S, RIGHT, 10);
+    return void lead(S, RIGHT, who === 'A' ? 12 : 17);
   }
   if (S.sniper.alive) {
     const h = S.hunter;
@@ -164,7 +164,7 @@ function fly(S) {
     return;
   }
   const r = [['tanner2', true], ['sqd', true], ['market', true]];
-  lead(S, r, 12);
+  lead(S, r, who === 'A' ? 12 : 17);
 }
 // nobody hits exactly where they look: metres off, and it wanders
 const off = (k = 1) => {

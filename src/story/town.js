@@ -8,7 +8,7 @@ import { CX, CZ, HALF, STREETS, SQUARE, BUS, sweep } from './townmap.js';
 
 // ---- the surface ----
 export const K = { plain: 0, plaster: 1, metal: 5, brick: 6, plank: 9, tile: 10, ground: 11, glass: 12, lit: 13, sign: 14, cloth: 15, stone: 16 };
-const uni = { uLit: { value: 1 }, uSunC: { value: new T.Color(1, 0.6, 0.3) }, uSunD: { value: new T.Vector3(0, 0.2, 1) }, uSkyC: { value: new T.Color(0.4, 0.45, 0.55) }, uSign: { value: null } };
+const uni = { uLit: { value: 1 }, uSunC: { value: new T.Color(1, 0.6, 0.3) }, uSunD: { value: new T.Vector3(0, 0.2, 1) }, uSkyC: { value: new T.Color(0.4, 0.45, 0.55) }, uSign: { value: null }, uWarm: { value: Array.from({ length: 8 }, () => new T.Vector4(0, -99, 0, 0)) }, uLift: { value: 1 } };
 export const townLight = uni;
 function townMat() {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
@@ -22,7 +22,7 @@ function townMat() {
       .replace(
         '#include <common>',
         `#include <common>
-varying vec4 vQ; varying vec3 vP; varying vec3 vG; uniform sampler2D uN,uSign; uniform float uLit; uniform vec3 uSunC,uSunD,uSkyC;
+varying vec4 vQ; varying vec3 vP; varying vec3 vG; uniform sampler2D uN,uSign; uniform float uLit,uLift; uniform vec4 uWarm[8]; uniform vec3 uSunC,uSunD,uSkyC;
 float h21(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*437.58); }`,
       )
       .replace(
@@ -68,7 +68,7 @@ float h21(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*437.58); }`,
  diffuseColor.rgb=C;`,
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=E;')
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n float ao=(k==12.||k==13.)?1.:clamp(vQ.w,0.,1.); reflectedLight.indirectDiffuse*=ao; reflectedLight.directDiffuse*=mix(1.,smoothstep(.1,.45,ao),.6);');
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n float ao=(k==12.||k==13.)?1.:clamp(vQ.w,0.,1.); reflectedLight.indirectDiffuse*=ao;\n if(k!=12.&&k!=13.){ vec3 N1=normalize(vG); // light that comes down between the roofs and back up from the street, and what the lamps give\n  reflectedLight.indirectDiffuse+=diffuseColor.rgb*ao*uLift*mix(vec3(.115,.098,.088),vec3(.07,.078,.1),clamp(N1.y,0.,1.));\n  for(int i=0;i<8;i++){ vec3 d=uWarm[i].xyz-vP; float r2=dot(d,d); if(r2<240.) reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.55,.2)*uWarm[i].w*(1.-r2/240.)*(.35+.65*max(0.,dot(N1,d)/sqrt(r2+.01)))/(1.+r2*.09); } } reflectedLight.directDiffuse*=mix(1.,smoothstep(.1,.45,ao),.6);');
   };
   m.customProgramCacheKey = () => 'town';
   return m;
@@ -81,6 +81,7 @@ const SIGNS = [
   ['TOWN BUS', '#1d3f63', '#f2eee2'], ['BUTCHER', '#f0e8da', '#8c2420'], ['HOTEL VESK', '#2b2b30', '#e2c67a'], ['FUEL', '#b5392a', '#f6f1e4'],
   ['TAILOR', '#5a5140', '#f0e8d2'], ['SCHOOL', '#c9bfa6', '#30383c'], ['POST', '#b8862b', '#1d1a14'], ['HEIGHT 2.5 M', '#d8d2c0', '#7c2018'],
 ];
+const TRADES = ['BAKERY', 'PHARMACY', 'ORLO & SONS', 'SHOES', 'CAFE LINNET', 'BOOKS', 'RADIO REPAIR', 'BUTCHER', 'TAILOR', 'POST'];
 function signs() {
   const c = document.createElement('canvas');
   c.width = 1024;
@@ -173,6 +174,7 @@ export class Town {
     this.houses = [];
     this.at = {}; // places the mission needs, in world coordinates
     this.lamps = [];
+    this.shops = [];
     this.busy = new Uint8Array(N2 * N2);
     this.grid();
     this.roads();
@@ -428,7 +430,7 @@ export class Town {
       return;
     }
     const shut = t === 'shut',
-      lit = t === 'lit' && (this.litN = (this.litN || 0) + 1) % 6 === 1, // most people have left
+      lit = t === 'lit' && (this.litN = (this.litN || 0) + 1) % 3 === 1, // most people have left
       id = this.R();
     if (!shut) {
       const i = this.b.n;
@@ -541,7 +543,7 @@ export class Town {
     this.roof(w, d, top, rise, roof, wc, k);
     this.solid(0, deep, 0, w, top - deep, d);
     if (o.shop) {
-      const g = o.sign || this.pick(['BAKERY', 'PHARMACY', 'ORLO & SONS', 'SHOES', 'CAFE LINNET', 'BOOKS', 'RADIO REPAIR', 'BUTCHER', 'TAILOR', 'POST']),
+      const g = this.shop(o.sign || this.pick(TRADES), o.sign),
         W2 = Math.min(3.4, w * 0.5),
         x = this.rr(-0.2, 0.2) * w;
       this.board(x, 2.78, Z + 0.07, W2, W2 / 4, g);
@@ -975,6 +977,14 @@ export class Town {
       t = clamp((d - s.at[i - 1]) / l, 0, 1);
     return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), (b[0] - a[0]) / l, (b[1] - a[1]) / l];
   }
+  // not two of the same trade in sight of each other: the one whose nearest like is furthest away
+  shop(g, sure) {
+    const p = this.world(0, 0, 0),
+      far = (t) => Math.min(999, ...this.shops.filter((s) => s.t === t).map((s) => Math.hypot(s.p[0] - p[0], s.p[2] - p[2])));
+    if (!sure && far(g) < 70) g = TRADES.reduce((a, t) => (far(t) > far(a) ? t : a), g);
+    this.shops.push({ t: g, p });
+    return g;
+  }
   // a room built over Arch Lane, high enough for a drone and not for a bus
   low() {
     const s = STREETS.arch,
@@ -1003,7 +1013,8 @@ export class Town {
         hv = p[1] - g * c * f.s,
         y2 = yaw - (g * Math.PI) / 2;
       if (this.fits(hu, hv, 7.4, 9, yaw)) this.house(hu, hv, y2, 9, 7.8, 3, { balcony: false }), this.mark(hu, hv, 7.8, 9, yaw);
-      else this.missed = (this.missed || '') + ' low' + g;
+      // no room for a house: a wall across the slot, or it would look like a way through
+      else this.box(g * (o / 2 + 1.8), -0.4, 0, 3, 4.4, 0.4, '#7a4c3a', K.brick, { solid: true });
     }
   }
 

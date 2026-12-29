@@ -83,6 +83,12 @@ TYPES.bus = {
     for (const x of [-0.75, 0.75]) h.box(x, 3.2, -1.4, 0.05, 0.05, 4.2, '#3c3d3a');
     for (const z of [-3.4, -2, -0.6, 0.6]) for (const x of [-0.75, 0.75]) h.box(x, 3.12, z, 0.05, 0.2, 0.05, '#3c3d3a');
     [['#5a5a3e', -2.7, 0.9], ['#6d4a34', -1.7, 0.7], ['#4a5560', -0.8, 0.8], ['#7a6c4a', 0.1, 0.7]].forEach(([c, z, w], i) => h.box((i % 2 ? -1 : 1) * 0.15, 3.24, z, 1.1, 0.34, w, c, 0.86, 0.86));
+    // what you know him by from the air: a red blanket over the bags, his number in white, and yellow lamps at the corners of the roof
+    h.box(0, 3.44, -1.5, 1.9, 0.05, 3.5, '#c0281c');
+    for (const s of [-1, 1]) h.box(s * 0.98, 3.3, -1.5, 0.04, 0.32, 3.5, '#a32117');
+    h.box(0, 3.475, -0.35, 1.2, 0.03, 0.3, '#f2eee2');
+    for (let i = 0; i < 9; i++) h.box(-0.42 + i * 0.085, 3.475, -0.6 - i * 0.22, 0.34, 0.03, 0.26, '#f2eee2');
+    for (const z of [L - 0.6, -L + 0.4]) for (const x of [-0.8, 0.8]) h.box(x, 3.0, z, 0.22, 0.12, 0.16, '#c98a1e');
     // wheels in dark arches
     for (const z of [L - BUS.front, L - BUS.front - BUS.base])
       for (const s of [-1, 1]) {
@@ -152,6 +158,17 @@ export class Bus {
     this.acc = dt ? (f.sp - s0) / dt : 0;
     this.put(dt);
     this.lamps(dt);
+    this.dust(dt);
+  }
+  // the street lies full of plaster and brick dust, and he throws it up
+  dust(dt) {
+    const v = Math.abs(this.f.sp);
+    if (v < 2) return;
+    for (this.du = (this.du || 0) + dt * v * 2.2; this.du > 1; this.du--) {
+      const s = Math.random() < 0.5 ? -1 : 1,
+        r = Math.random();
+      this.S.G.fx.emit(...this.at(s * 1.05, 0.25, -3.4 - r), (r - 0.5) * 1.6, 0.5 + r * 0.7, (Math.random() - 0.5) * 1.6, 0.35, 1.5 + v * 0.13, 1.1 + r * 1.3, [0.52, 0.42, 0.31], [0.44, 0.36, 0.28], 0.13 + v * 0.017, { drag: 2 });
+    }
   }
   // both axles on the ground, and the body moves on its springs
   put(dt) {
@@ -211,6 +228,8 @@ export class Bus {
       if (this.f.brake) G.add(...this.at(x, 0.98, -L - 0.1), 0.42, [1.6, 0.1, 0.05], 0.3);
       if (st === 'back') G.add(...this.at(x * 0.7, 0.98, -L - 0.1), 0.4, [1.1, 1.05, 0.9], 0.3);
     }
+    // the lamps on the roof. They blink when he stands still
+    if (this.f.sp || this.lt % 1 < 0.55) for (const z of [L - 0.6, -L + 0.4]) for (const x of [-0.8, 0.8]) G.add(...this.at(x, 3.12, z), 0.34, [2.2, 1.15, 0.2], 0.3);
     if (st === 'back' && this.lt % 1 < dt) S.snd.tone(...this.at(0, 1, -L), 1180, 1180, 0.32, 0.05, 'square');
   }
 }

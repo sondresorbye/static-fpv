@@ -353,6 +353,16 @@ class Pass {
   }
 }
 
+// The picture of the end, made ready beforehand, so that nothing has to be made when it is needed
+export function ready(G) {
+  const p = pass(G),
+    was = p.r.getRenderTarget();
+  p.r.setRenderTarget(null);
+  p.r.initTexture(p.u.txt.value);
+  p.r.compile(p.s, p.c);
+  p.r.setRenderTarget(was);
+}
+
 // ---- sound ----
 // Its own way out, past the game's limiter and past the slow motion.
 function bus(snd) {

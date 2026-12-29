@@ -181,7 +181,7 @@ export class Story {
   }
   speak(dt) {
     // only the story itself is heard and read
-    if (this.mute && this.G.msgs.some((m) => m.rank !== 3)) {
+    if ((this.mute || (this.def.one && this.talk > 0)) && this.G.msgs.some((m) => m.rank !== 3)) {
       this.G.msgs.splice(0, 99, ...this.G.msgs.filter((m) => m.rank === 3));
       this.G.showMsgs();
     }
@@ -200,7 +200,7 @@ export class Story {
       text = textOf(e.ids),
       d = V.length(e.ids) || e.stay || clamp(0.75 + text.length / 16.5, 1.3, 5.4);
     this.talk = d + (e.gap ?? 0.25);
-    this.G.ops.radio.say(e.ids, { rank: 3, wait: 0, hold: d, stay: d + 1.1, tone: TONE[by] });
+    this.G.ops.radio.say(e.ids, { rank: 3, wait: 0, hold: d, stay: d + (this.def.one ? 0.2 : 1.1), tone: TONE[by] });
     this.note(SPEAKERS[by].name + ': ' + text);
   }
   // The operation layer talks too ("Miss. Three meters left."). Here it waits its turn. Returns whether it may speak.
