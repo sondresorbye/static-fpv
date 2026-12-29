@@ -870,7 +870,7 @@ class Game {
     u.expo.value = this.world.exposure * (1 + X.gain * (1 - (this.world.sh ?? 1)));
     u.sat.value = this.world.sat;
     p.sun = this.world.sunDir;
-    p.glare = 1 - (this.world.w.cov || 0);
+    p.glare = (1 - (this.world.w.cov || 0)) * ((this.m && this.m.glare) ?? 1);
     u.hit.value = this.vidHit || 0;
     p.size(innerWidth, innerHeight);
     if (!fly) {
@@ -956,7 +956,7 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !(this.m.story && this.loadLive)) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !(this.m.story && (this.loadLive || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);

@@ -17,9 +17,9 @@ export const START = [[-850, 1060], [-780, 1056], [-700, 1050], [-630, 1045], [-
 // Low, Normal, High
 export const NUM = {
   jordet: { at: 0, life: [34, 25, 21], gap: [46, 9], dodge: [2.5, 4, 5], drones: [6, 5, 5] },
-  pair: { at: 430, first: [7, 5.5, 5], every: [12, 8.8, 7.6], life: [90, 50, 42], dodge: [2.5, 3.8, 4.6], drones: [6, 5, 5] },
-  farm: { at: 850, life: [36, 28, 23], dodge: [2, 3.6, 4.4], drones: [6, 5, 4] },
-  heavy: { at: 1120, first: 5, every: [7, 5, 4.5], dodge: [1, 1.6, 2.2], drones: [6, 5, 4] },
+  pair: { at: 430, first: [7, 5, 4.6], every: [12, 6.8, 6], life: [90, 31, 27], dodge: [2.5, 4.3, 5], drones: [6, 5, 5] },
+  farm: { at: 850, life: [36, 24, 21], dodge: [2, 4.2, 4.8], drones: [6, 5, 4] },
+  heavy: { at: 1120, first: [5, 4.2, 4], every: [7, 3.7, 3.3], dodge: [1, 2.3, 2.8], drones: [6, 5, 4] },
 };
 export const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
   num = (S, a) => (Array.isArray(a) && a.length === 3 ? a[lv(S)] : a);
@@ -137,6 +137,7 @@ class Hunter extends Driver {
     v.z += Math.cos(v.yaw) * this.sp * dt;
     this.lean += (clamp(this.tr * this.sp * 0.013, -0.17, 0.17) - this.lean) * Math.min(1, dt * 5);
     v.place();
+    lamps(S, v);
     this.dusty(dt);
     // grass and earth fly when he throws it round
     if (Math.abs(this.tr * this.sp) > 7 && R() < dt * 40) this.st.dust(v.x - Math.sin(v.yaw) * 1.6, v.z - Math.cos(v.yaw) * 1.6, 1, 0.55);
@@ -187,6 +188,18 @@ class Hunter extends Driver {
     this.st.dust(v.x, v.z, 7, 0.7);
     this.S.snd.skid && this.S.snd.skid(v.x, v.y, v.z);
     this.S.snd.noise(v.x, v.y, v.z, 900, 420, 0.7, 0.6, 'bandpass', 2.5, 90);
+  }
+}
+// It is evening, and they drive with their lights on: two points to find against the sun
+function lamps(S, u) {
+  const a = Math.sin(u.yaw),
+    b = Math.cos(u.yaw),
+    f = u.box.hz + 0.06,
+    w = u.box.hx * 0.74;
+  for (const e of [-w, w]) {
+    const l = [u.x + a * f + b * e, u.y + 1.04, u.z + b * f - a * e];
+    S.sky.glow.add(...l, 0.22, [5, 4.2, 3], 0.4);
+    S.sky.glow.add(...l, 0.8, [0.3, 0.24, 0.15], 0.3);
   }
 }
 const ground = (S, x, z) => {
@@ -316,13 +329,6 @@ function lost(S, by) {
   S.fail(by.why, {
     at: p,
     live() {
-      const a = Math.sin(u.yaw),
-        b = Math.cos(u.yaw);
-      for (const e of [-0.68, 0.68]) {
-        const l = [u.x + a * 2.06 + b * e, u.y + 1.04, u.z + b * 2.06 - a * e];
-        S.sky.glow.add(...l, 0.2, [3.4, 2.9, 2.1], 0.4);
-        S.sky.glow.add(...l, 0.7, [0.16, 0.13, 0.08], 0.3);
-      }
       if (R() < 0.25) G.fx.emit(p.x - Math.sin(p.yaw) * 2.4 + rr(-0.8, 0.8), p.y + 1.2, p.z - Math.cos(p.yaw) * 2.4 + rr(-0.8, 0.8), rr(-1, 1), rr(1, 3), rr(-1, 1), 0.05, 0.05, rr(0.3, 0.7), [0.2, 0.16, 0.1], [0.2, 0.16, 0.1], 1, { g: 9, wind: 0 });
     },
     cam: bedcam(S, u),
@@ -525,7 +531,6 @@ export const PARTS = {
       } else yield up(S);
       S.goal('Stop the jeep behind you');
       mark(S, 'Jeep');
-      S.go(hesitate(S));
       h.t0 = S.t;
       S.fighting = true;
       wear(S, h, num(S, N.life), 3);
@@ -548,8 +553,8 @@ export const PARTS = {
         d = num(S, N.dodge);
       let r, l;
       yield* ready(S, 'pair', () => {
-        r = jeep(S, { from: [62, -13], side0: -1, side: () => -11, gap: (h) => 27 - 9 * S.harm.k, dodge: d, why: 'rifle' });
-        l = jeep(S, { from: [78, 15], side0: 1, side: () => 12, gap: () => 39, dodge: d, why: 'rocket', tube: 1 });
+        r = jeep(S, { from: [56, -12], side0: -1, side: () => -8, gap: () => (S.failed ? 7 : 17 - 14 * clamp(S.harm.k * 1.6, 0, 1)), dodge: d, why: 'rifle' });
+        l = jeep(S, { from: [66, 14], side0: 1, side: () => 9, gap: () => (S.failed ? 9 : 25), dodge: d, why: 'rocket', tube: 1 });
         S.hunters = [l, r];
         tube(S, l);
       });
@@ -711,7 +716,7 @@ function guntruck(S, dodge) {
       grip: 10,
       // in from the side, round the barn, and then behind us
       side: (h) => (h.s < 990 ? clamp(26 + (930 - S.pd.at) * 0.35, 26, 60) : h.s < 1048 ? 16 : h.s < 1080 ? 5 : 3), // there is a silo behind it on this side
-      gap: (h) => (h.s < 930 ? 9 : h.s < 1040 ? 24 : S.failed ? 9 : 25 - 9 * S.harm.k),
+      gap: (h) => (h.s < 930 ? 9 : h.s < 1040 ? 24 : S.failed ? 9 : 19 - 9 * S.harm.k),
       dodge,
     });
   h.why = 'gun';
@@ -727,7 +732,7 @@ function guntruck(S, dodge) {
 function carrier(S, dodge) {
   const v = S.U.vehicle('ifv', 0, 1000, 0),
     s = S.stage,
-    h = new Hunter(S, v, { from: [74, 30], side0: 1, weave: 0.9, heavy: 1, grip: 8, bounce: 0.7, side: () => 1.5, gap: () => (S.failed ? 12 : 34 - 12 * S.harm.k), dodge, slow: 0.55 });
+    h = new Hunter(S, v, { from: [74, 30], side0: 1, weave: 0.9, heavy: 1, grip: 8, bounce: 0.7, side: () => 1.5, gap: () => (S.failed ? 12 : 27 - 10 * S.harm.k), dodge, slow: 0.55 });
   h.why = 'cannon';
   const dmg = v.damage,
     range = [26, 36, 44][lv(S)];
@@ -766,7 +771,7 @@ function* cannon(S, h) {
     v = h.v,
     HIT = [0, 0.26, 0.26, 0.26, 0.3, 0.4, 0.5];
   let n = 0;
-  yield N.first - 1;
+  yield num(S, N.first) - 1;
   while (v.alive && !S.failed) {
     let t = 1;
     while (t > 0) {
@@ -814,14 +819,6 @@ function* shells(S) {
     if (Math.hypot(x - q[0], z - q[2]) > 28) G.fx.blast(x, G.world.height(x, z), z, rr(0.7, 1));
     yield rr(2, 3.4);
   }
-}
-// one line about the keys, for somebody who has not touched them
-function* hesitate(S) {
-  const G = S.G;
-  yield 2.6;
-  if (G.input.hasRadio) return;
-  const K = G.input.keys || {};
-  if (!Object.values(K).some(Boolean)) S.hint('<kbd>W</kbd> <kbd>S</kbd> up and down &nbsp; <kbd>↑</kbd> speed &nbsp; <kbd>A</kbd> <kbd>D</kbd> turn', 7);
 }
 // did the drone go through the barn after us?
 function* barn(S) {
