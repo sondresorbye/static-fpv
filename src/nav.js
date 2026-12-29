@@ -537,7 +537,8 @@ export class Nav {
     g.fillStyle = 'rgba(22,20,29,.82)';
     g.fillRect(0, 0, n, n);
     g.fillStyle = 'rgba(133,124,166,.3)';
-    for (const w of WOODS) {
+    const bare = G.m.bare; // a mission on its own land: nothing of this map is there
+    for (const w of bare ? [] : WOODS) {
       const p = P(w.x, w.z);
       g.beginPath();
       g.arc(p[0], p[1], w.r * k, 0, 7);
@@ -554,10 +555,12 @@ export class Nav {
       g.stroke();
     };
     const road = this.road || (this.road = Array.from({ length: 60 }, (_, i) => [roadX(-HALF + i * 40), -HALF + i * 40]));
-    line(road, 'rgba(180,174,198,.5)', 3);
+    if (!bare) line(road, 'rgba(180,174,198,.5)', 3);
     const live = G.m.lines && G.m.lines(G); // a front that moves
-    line(live ? live.enemy : G.world.enemyLine, RED, 5);
-    line(live ? live.own : G.world.ownLine, C.own, 5);
+    if (!bare) {
+      line(live ? live.enemy : G.world.enemyLine, RED, 5);
+      line(live ? live.own : G.world.ownLine, C.own, 5);
+    }
     if (G.m.nodes)
       for (const [x, z, own] of G.m.nodes(G)) {
         const s = P(x, z);

@@ -1033,3 +1033,24 @@ how('hollis', 'Command, about the trench or the road.', {
   win: ["They're turning back. We held.", "It's over. They're going home."],
   lost: ["We've lost it. Everybody back.", 'They are through. Pull everybody back.'],
 });
+
+// ==== WHITEOUT (story/snow.js) ====
+add('odell', 'Whiteout. Winter, three months later. The pilot flies in under the radar in a snow storm.', [
+  ['sn.start', "Three months to find this place. It's right in front of you, and you won't see a thing.", 'low, dry. She has waited for this'],
+  ['sn.low', 'Stay under five meters, or their radar has you. Follow the lamps.', 'exact'],
+  ['sn.over', 'Too high. Get down!', 'sharp'],
+  ['sn.radar', 'There. The dish. Between the two walls.', 'fast, clear'],
+  ['sn.fence', "They're awake. Stay out of the lights, and kill the generator.", 'fast, level'],
+  ['sn.light', "You're lit. Get out of it!", 'sharp'],
+  ['sn.dark', 'Lights out. Every one of them.', 'one breath out'],
+  ['sn.doors', "They're closing the hangar. The fuel truck, at the back. Go!", 'fast'],
+  ['sn.works', "The long brick hall. That's where they build them. The batteries are at the far end.", 'fast, cold'],
+  ['sn.rows', 'There are hundreds. All of them numbered.', 'quiet, does not like it'],
+  ['sn.red', 'Hollis. Then whose light is that?', 'very quiet. Last line of the mission'],
+]);
+add('hollis', 'Whiteout. Command, behind the drones that follow.', [
+  ['sn.time', 'The others are at the ridge. Twenty seconds.', 'level, urgent'],
+  ['sn.blind', "Their radar's gone. The others are coming in behind you.", 'relieved, brief'],
+  ['sn.burn', "That's every aircraft they had.", 'level'],
+  ['sn.done', "It's gone. All of it. That was the last of them. Come home, Magpie.", 'warm, tired. She believes it'],
+]);

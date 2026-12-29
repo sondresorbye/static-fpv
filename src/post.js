@@ -34,6 +34,7 @@ export class Post {
       uN: { value: sharedNoise() },
       ...jamU, // how a jammer breaks up the picture, see jam.js
       rain: { value: { x: 0, y: 0 } }, // drops on the lens, 0 to 1. story/storm.js
+      ice: { value: { x: 0, y: 0.1 } }, // frost that grows in from the edge of the glass, 0 to 1, and how light it is. story/snowfall.js
     };
     this.s = new T.Scene();
     this.c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -44,7 +45,7 @@ export class Post {
       vertexShader:
         'varying vec2 u; varying vec2 vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vec4 a=texture2D(ae,vec2(.5)); vE=vec2(expo*clamp(exp((-1.75-a.r)*.5),.62,3.2),a.g); gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `
-precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec2 rain; uniform vec4 air; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
+precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec2 rain,ice; uniform vec4 air; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
 float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
 float vn(float x,float s){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(vec2(i,s)),h(vec2(i+1.,s)),f); }
 vec2 lens(vec2 v){ vec2 p=v*2.-1.; if(th<.05) return v; p*=dim; float r=length(p); float s= r<1e-4 ? 1. : tan(min(r*th,1.5))/tan(th)/r; return p*s/dim*.5+.5; }
@@ -66,8 +67,9 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   float fx=fract(x),fy=fract(y); bar=max(smoothstep(.04,.028,min(fx,1.-fx))*smoothstep(.2,.5,S),smoothstep(.055,.04,min(fy,1.-fy))*step(.001,abs(air.z))); v=vec2(fx,fy); }
  v=jamT(v,fr);
  if(rain.x>0.&&A<.5){ vec2 w=(u-.5)*dim; float far=smoothstep(.1,.5,length(w)); v-=(drop(w,17.,0.,.25*far)*.24+drop(w+.37,25.,40.,.1+.34*far)*.15+drop(w*vec2(1.,.93)+.7,41.,80.,.22+.26*far)*.08)/dim; }
+ float frost=0.; if(ice.x>0.&&mode<2&&A<.5){ vec2 w=u*2.-1.; float n1=texture2D(uN,u*vec2(2.3,1.4)+.7).r, n2=texture2D(uN,u*vec2(9.,5.2)).g, e=max(abs(w.x)*1.02,abs(w.y))*.7+length(w)*.36; frost=smoothstep(1.32-.72*ice.x,1.62-.62*ice.x,e+(n1-.5)*.5+(n2-.5)*.34)*(.72+.5*n2); v+=(vec2(n2,n1)-.5)*.035*frost; }
  // dirt and grease on the glass, and stray light from the sun
- float d1=texture2D(uN,u*vec2(.9,.55)+.13).r, d2=texture2D(uN,u*vec2(2.7,1.3)+.4).g; float dirt=smoothstep(.5,.78,d1*.65+d2*.35); smudge=1.-.1*dirt; veil=vec3(0.);
+ float d1=texture2D(uN,u*vec2(.9,.55)+.13).r, d2=texture2D(uN,u*vec2(2.7,1.3)+.4).g; float dirt=smoothstep(.5,.78,d1*.65+d2*.35); smudge=(1.-.1*dirt)*(1.-.72*min(1.,frost)); veil=vec3(.82,.93,1.08)*ice.y*frost*.8;
  if(sun.z>0.){ vec2 sp=(lens(u)-sun.xy)*dim*2.; float sr=length(sp); veil=vec3(1.,.95,.86)*sun.z*vE.y*(.006+.022/(1.+sr*sr*6.)+.35*exp(-sr*7.)+.06*exp(-abs(sp.x)*30.)*exp(-abs(sp.y)*2.2))*(1.+2.*dirt); }
  if(mode==0){
   // cheap analog camera and transmitter: an = how worn the picture is even with a perfect signal
