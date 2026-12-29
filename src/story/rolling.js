@@ -6,7 +6,7 @@ import { clamp, lerp, Geo, matte, rng } from '../util.js';
 import { TYPES } from '../units.js';
 import { C as COL } from '../brand.js';
 import { rr, R } from './stage.js';
-import { TRACK, LAT, GAL } from './railway.js';
+import { TRACK, LAT, GAL, spur } from './railway.js';
 const GREY = '#4a4f48',
   GREY2 = '#424740',
   DARK = '#26282a',
@@ -45,6 +45,7 @@ function under(g, len) {
     for (const w of [-0.92, 0.92]) g.cyl(0, 0.46, z0 + w, 0.08, 1.5, '#3b3630', 6, 'x');
   }
 }
+export const HATCH = { x: 1.34, y: 2.45, z: -3.1 }; // the open door of the engine room
 const rr1 = (d, k) => (d() * 2 - 1) * k;
 const SLOT = 1.52; // the middle of the opening in the wagon with the prisoners, over its floor
 const bogie = (len) => len / 2 - 2.5;
@@ -63,7 +64,8 @@ function van(len, o) {
     top = 3.62,
     w = 1.46,
     d = rng(o.seed || 3);
-  let load = null;
+  let load = null,
+    leaf = null;
   under(g, len);
   g.box(0, DECK - 0.07, 0, 2.86, 0.14, len - 0.1, IRON);
   if (o.open || o.slat) for (let i = 0; i < 22; i++) g.box(0, DECK + 0.02, -h + (i + 0.5) * (len / 22), 2.8, 0.05, len / 22 - 0.02, PLANK[(d() * 4) | 0]);
@@ -134,7 +136,7 @@ function van(len, o) {
     // no doors at the ends: a frame, the leaves folded back along the sides, and what it carries
     for (const e of [-1, 1]) {
       g.box(0, top - 0.1, e * (h - 0.07), 2.9, 0.3, 0.12, c2);
-      for (const s of [-1, 1]) g.box(s * (w + 0.13), (DECK + top) / 2, e * (h - 0.75), 0.06, top - DECK - 0.15, 1.3, c2).box(s * (w + 0.17), DECK + 1.6, e * (h - 0.75), 0.04, 0.09, 1.2, STRAP);
+      for (const s of [-1, 1]) if (s > 0 || e < 0) g.box(s * (w + 0.13), (DECK + top) / 2, e * (h - 0.75), 0.06, top - DECK - 0.15, 1.3, c2).box(s * (w + 0.17), DECK + 1.6, e * (h - 0.75), 0.04, 0.09, 1.2, STRAP);
       for (let k = 0; k < 8; k++) g.box(-1.2 + k * 0.34, DECK + 0.05, e * (h - 0.03), 0.18, 0.06, 0.08, k % 2 ? '#8a7434' : '#24231f');
     }
     // One leaf at each end has come loose and hangs shut: the right one behind, the left one in front. In on one side, out on the other
@@ -148,6 +150,12 @@ function van(len, o) {
     }
     B.push(S(0, top - 0.25, h - 0.07, 2.9, 0.3, 0.14), S(0, top - 0.25, -h + 0.07, 2.9, 0.3, 0.14));
     cargo(g, (load = new Geo()), B, S, len, d);
+    // the other leaf in front has lost its hook, and swings: shut, and wide open again. Hinge in the corner, see door()
+    leaf = new Geo();
+    leaf.box(0.94, (top - DECK) / 2 - 0.1, 0, 1.88, top - DECK - 0.4, 0.07, c2);
+    for (const y of [0.3, 1.15, 1.95]) leaf.box(0.94, y, 0, 1.86, 0.1, 0.11, STRAP);
+    for (let k = 0; k < 5; k++) for (const s of [-1, 1]) leaf.box(1.76, 0.2 + k * 0.44, s * 0.045, 0.16, 0.22, 0.02, k % 2 ? '#8a7434' : '#24231f');
+    B.push({ ...S(-0.5, DECK, h, 1.88, top - DECK - 0.2, 0.1), leaf: 1, turn: 0 });
   } else {
     for (const e of [-1, 1]) {
       g.box(0, (DECK + top) / 2 + 0.1, e * (h - 0.05), 2.84, top - DECK + 0.3, 0.07, o.slat ? PLANK[0] : c);
@@ -157,7 +165,7 @@ function van(len, o) {
     }
     if (!o.slat) B.push(S(0, DECK, 0, 2.6, top - DECK, len - 0.2));
   }
-  return { g, B, len, load };
+  return { g, B, len, load, leaf };
 }
 // One shell, turned on a lathe so that the light runs round it: worn paint, a copper band, a thin dull ring, bare steel at the nose
 const COPPER = '#765c3a',
@@ -347,7 +355,7 @@ function engine(len) {
     g.box(s * 0.62, 3.28, cz + 1.34, 0.8, 0.16, 0.08, '#0e0f10').box(s * 0.62, 3.42, cz + 1.4, 0.9, 0.05, 0.16, GREY2);
   }
   g.cyl(0, 3.42, h - 1.2, 0.24, 0.3, '#17181a', 12, 'z').cyl(0, 3.42, h - 1.04, 0.2, 0.03, '#f7ecc8', 12, 'z');
-  const B = [S(0, 0.3, 0, 3.1, 1.1, len), S(0, 1.4, -2.5, 2.6, 2.3, 12.2), S(0, 1.4, h - 1.9, 2.6, 1.65, 2.9), S(0, 1.4, cz, 2.9, 2.55, 2.75), S(0, 3.6, -0.6, 1.2, 0.8, 0.5)];
+  const B = [S(0, 0.3, 0, 3.1, 1.1, len), S(0, 1.4, -2.5, 2.6, 2.3, 12.2), S(0, 1.4, h - 1.9, 2.6, 1.65, 2.9), S(0, 1.4, cz, 2.9, 2.55, 2.75), S(0, 3.6, -0.6, 1.2, 0.8, 0.5), S(1.66, 1.65, HATCH.z - 0.76, 0.72, 1.6, 0.08), S(1.66, 1.65, HATCH.z + 0.76, 0.72, 1.6, 0.08)];
   return { g, B, len };
 }
 TYPES.railgun = {
@@ -448,6 +456,7 @@ const GAP = 1.15,
   key = (i, j) => (i + 512) * 1024 + j + 512,
   P = {},
   Q = {},
+  SWING = 3.1, // seconds for the loose door, there and back
   E = new T.Euler(0, 0, 0, 'YXZ'),
   V = new T.Vector3();
 // what the mission calls them
@@ -472,7 +481,7 @@ export class Train {
     PARTS.forEach(([kind, make], i) => {
       const m = (made[kind] ||= (() => {
         const q = make();
-        return { geo: q.g.build(), B: q.B, len: q.len, load: q.load && q.load.build() };
+        return { geo: q.g.build(), B: q.B, len: q.len, load: q.load && q.load.build(), leaf: q.leaf && q.leaf.build() };
       })());
       off += i ? GAP / 2 : 0;
       const c = { kind, name: NAMES[i], len: m.len, off: off + m.len / 2, B: [], x: 0, y: 0, z: 0, yaw: 0, tilt: 0, sway: rr(0, 6) };
@@ -485,6 +494,12 @@ export class Train {
         this.load = new T.Mesh(m.load, st.loc);
         this.load.receiveShadow = true;
         c.o.add(this.load);
+      }
+      if (m.leaf) {
+        this.leaf = new T.Mesh(m.leaf, st.loc);
+        this.leaf.castShadow = this.leaf.receiveShadow = true;
+        this.leaf.position.set(-1.44, DECK + 0.05, m.len / 2 + 0.03);
+        c.o.add(this.leaf);
       }
       for (const b of m.B) {
         const q = { x: 0, z: 0, y0: 0, y1: 0, hx: b.w / 2, hz: b.d / 2, c: 1, s: 0, b, car: c, at: null };
@@ -503,8 +518,8 @@ export class Train {
     W.collide = (p, v, r) => {
       const c = this.on(p, 1.2);
       if (!c) return hit.call(W, p, v, r);
-      const a = this.v * Math.sin(c.yaw),
-        b = this.v * Math.cos(c.yaw);
+      const a = this.speed(c) * Math.sin(c.yaw),
+        b = this.speed(c) * Math.cos(c.yaw);
       v[0] -= a;
       v[2] -= b;
       const h = hit.call(W, p, v, r);
@@ -521,11 +536,29 @@ export class Train {
   on(p, room = 0) {
     const s = this.near(p);
     for (const c of this.cars) {
-      if (Math.abs(s - (this.s - c.off)) > c.len / 2 + room + 1) continue;
+      if (Math.abs(s - this.at(c)) > c.len / 2 + room + 1) continue;
       const l = this.local(c, p);
       if (Math.abs(l[0]) < 1.7 + room && Math.abs(l[2]) < c.len / 2 + room && l[1] > -0.5 && l[1] < 5 + room) return c;
     }
     return null;
+  }
+  // how far along the line the middle of a wagon is, and how fast it goes: one that has been cut loose rolls by itself
+  at(c) {
+    return (c.free || this).s - c.off;
+  }
+  speed(c) {
+    return (c.free || this).v;
+  }
+  // Cuts the train in front of this wagon. What is behind it rolls on alone, as one piece.
+  cut(c) {
+    const f = { s: this.s, v: this.v, c, spur: false };
+    for (const w of this.cars.slice(this.cars.indexOf(c))) if (!w.free) w.free = f;
+    return f;
+  }
+  // how far the loose door stands open, 0 to 1, at the time t
+  door(t = this.t) {
+    const u = (((t / SWING) % 1) + 1) % 1;
+    return u < 0.56 ? 1 - 0.06 * Math.sin((u / 0.56) * 9.4) ** 2 : u < 0.68 ? 1 - ((u - 0.56) / 0.12) ** 2 : u < 0.76 ? 0 : 1 - (1 - (u - 0.76) / 0.24) ** 2;
   }
   // how far along the line a point is. Quick, for one that is beside the train
   near(p) {
@@ -586,7 +619,9 @@ export class Train {
   }
   step(dt) {
     this.t += dt;
-    this.v += clamp(this.want() - this.v, -0.7 * dt, 0.5 * dt);
+    if (this.crash) return this.crash.step(dt);
+    const stop = this.halt ? Math.sqrt(Math.max(0, 2.4 * (this.halt - this.s))) : 99; // where it comes to rest
+    this.v += clamp(Math.min(stop, this.want()) - this.v, (stop < 40 ? -4 : -0.7) * dt, 0.5 * dt);
     this.s += this.v * dt;
     this.place();
     this.rag.step(this.t);
@@ -595,11 +630,14 @@ export class Train {
   place() {
     const eye = this.S.G.cam.position;
     this.load.visible = Math.hypot(this.open.x - eye.x, this.open.z - eye.z) < 75;
+    const open = this.door() * 1.72;
+    this.leaf.rotation.y = -open;
     for (const c of this.cars) {
-      const s = this.s - c.off,
+      const s = this.at(c),
         b = bogie(c.len),
-        f = this.line.at(s + b, TRACK, 0, P),
-        r = this.line.at(s - b, TRACK, 0, Q),
+        way = c.free && c.free.spur ? spur : () => TRACK,
+        f = this.line.at(s + b, way(s + b), 0, P),
+        r = this.line.at(s - b, way(s - b), 0, Q),
         k = Math.sin(this.t * 2.1 + c.sway);
       c.x = (f.x + r.x) / 2;
       c.z = (f.z + r.z) / 2;
@@ -612,12 +650,13 @@ export class Train {
         N = Math.sin(c.yaw);
       for (const q of c.B) {
         const o = q.b;
+        if (o.leaf) (o.x = -1.44 + 0.94 * Math.cos(open)), (o.z = c.len / 2 + 0.03 + 0.94 * Math.sin(open));
         q.x = c.x + o.x * C + o.z * N;
         q.z = c.z - o.x * N + o.z * C;
         q.y0 = c.y + o.y - o.z * Math.sin(c.tilt);
         q.y1 = q.y0 + o.h;
-        q.c = C;
-        q.s = N;
+        q.c = o.leaf ? Math.cos(c.yaw - open) : C;
+        q.s = o.leaf ? Math.sin(c.yaw - open) : N;
         this.lay(q);
       }
     }
@@ -625,10 +664,10 @@ export class Train {
   }
   // the front of a wagon, the back of it, on the line
   head(c) {
-    return this.s - c.off + c.len / 2;
+    return this.at(c) + c.len / 2;
   }
   tail(c) {
-    return this.s - c.off - c.len / 2;
+    return this.at(c) - c.len / 2;
   }
 }
 
@@ -694,7 +733,7 @@ export class Gun {
   }
   // inside the lattice and in the gallery they would hit their own bridge and their own roof
   get shut() {
-    const s = this.tr.s - this.car.off;
+    const s = this.tr.at(this.car);
     return (s > LAT[0] - 5 && s < LAT[1] + 5) || (s > GAL[0] - 5 && s < GAL[1] + 5);
   }
   aim(dt, dr) {

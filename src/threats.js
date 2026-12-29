@@ -717,7 +717,7 @@ export class Threats {
       f = q.rotate(0, 0, -1, []),
       a = Math.atan2(o.x - q.p[0], -(o.z - q.p[2])) - Math.atan2(f[0], -f[2]),
       side = ['ahead', 'the right', 'behind', 'the left'][Math.round((Math.atan2(Math.sin(a), Math.cos(a)) / Math.PI) * 2 + 4) % 4],
-      by = o.by || (!w ? 'air defense' : w.shotgun ? 'a shotgun' : !w.d ? 'rifle fire' : w.type === 'nest' ? 'a machine gun' : w.type === 'tank' ? 'a tank' : w.type === 'railgun' ? 'a gun on the train' : 'an armored carrier'),
+      by = o.by || (!w ? 'air defense' : w.shotgun ? 'a shotgun' : !w.d ? 'rifle fire' : w.type === 'nest' ? 'a machine gun' : w.type === 'tank' ? 'a tank' : w.type === 'railgun' ? 'a gun on the train' : w.type === 'railcar' ? 'the rail car' : 'an armored carrier'),
       d = Math.round(Math.hypot(o.x - q.p[0], o.z - q.p[2]) / 10) * 10,
       why = q.speed < 5 ? 'You stood still.' : this.agl > 12 ? `You were ${Math.round(this.agl)} m up, in full view.` : this.even > 1.2 ? `You flew straight for ${Math.round(this.even)} s.` : '';
     G.lost.by = by;

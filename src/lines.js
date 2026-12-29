@@ -579,6 +579,7 @@ add('odell', 'The Train. Dusk. An armoured train at 60 km/h, seen from her own d
   ['tn.there', "There she is, Magpie. On the viaduct.", 'quiet, almost admiring', { ctx: 'The first line of the mission.' }],
   ['tn.below', "Stay below the rails. Those guns can't look down.", 'level, this keeps you alive'],
   ['tn.open', "One wagon is open at both ends. Go through it and show me the load.", 'as if it were an ordinary thing to ask'],
+  ['tn.door', "The front door is loose. It swings. Be there when it's open.", 'dry, precise'],
   ['tn.behind', "Come in from behind, over the bare wagon. Faster than the train, but not much.", 'patient, a teacher'],
   ['tn.woods', "The woods are close. I lose her in there.", 'quicker'],
   ['tn.shells', "Shells. Both sides, floor to roof.", 'reads it off'],
@@ -597,10 +598,39 @@ add('odell', 'The Train. Dusk. An armoured train at 60 km/h, seen from her own d
   ['tn.both', "Both guns are gone.", 'lets go of the breath'],
   ['tn.f.load', "We need to know what's on it. Again.", 'no blame'],
   ['tn.f.guns', "She's over, with her teeth in. Again.", 'no blame'],
+  ['tn.c.where', "The coupling in front of the boards. Not before the curve.", 'exact, she says it once'],
+  ['tn.c.rear', "The guards are off. Our people roll alone now.", 'quiet, impressed', { ctx: 'He cut the rear coupling too, so the wagon with the guards is left behind.' }],
+  ['tn.c.loose', "She's loose. She's rolling.", 'holds her breath'],
+  ['tn.l.light', "Searchlight, on the other track. There's a gun under it.", 'low, quick'],
+  ['tn.l.how', "Stay behind the tall wagons. Cross the low ones when the light moves on.", 'level, a teacher'],
+  ['tn.l.seen.1', "It has you. Get behind a wagon.", 'sharp'],
+  ['tn.l.seen.2', "You're in the light.", 'sharp'],
+  ['tn.l.dead', "The light's out. They're blind.", 'quiet, satisfied'],
+  ['tn.l.side', "The sides are armored. Hit it from above.", 'short'],
+  ['tn.l.there', "That's the engine. You're there.", 'lets go of the breath'],
+  ['tn.e.curve', "One curve before the station. Hit her there and she leaves the rails.", 'slower, it matters'],
+  ['tn.e.slow', "She's burning, but she's still rolling. Once more, in the curve.", 'level, quick'],
+  ['tn.e.wait', "Not here. In the curve.", 'short'],
+  ['tn.e.armor', "That's only armor. The open door, on her left side.", 'short'],
+  ['tn.e.now', "Here's the curve. Now.", 'the loudest she gets'],
+  ['tn.end.2', "It's quiet over there. Nobody is loading anything.", 'slow. She listens'],
+  ['tn.f.early', "It stopped below their post. Again, and wait for the curve.", 'no blame'],
+  ['tn.f.late', "The points are behind us. Again.", 'no blame'],
+  ['tn.f.ours', "That was our people's wagon. Again.", 'very quiet'],
+  ['tn.f.dark', "She's out in the open. Again, from the dark.", 'no blame'],
+  ['tn.f.station', "She's at the platform. Again.", 'no blame'],
 ]);
 add('tully', 'The Train. He is lying by the points further down the line with three people.', [
   ['tn.ours', "Ours. They took them at the river today.", 'very quiet. He knows them'],
   ['tn.next', "I'm at the points. Give me that wagon and I'll take it off her.", 'low, certain'],
+  ['tn.c.now', "Now. Cut it.", 'one breath, low'],
+  ['tn.c.seven', "Seven. That's all of them.", 'he has counted twice'],
+  ['tn.c.five', "Five. The guards got to the others first.", 'flat, he keeps it down'],
+  ['tn.end.3', "We saw it from the woods. Every one of us.", 'low, warm'],
+]);
+add('bram', 'The Train. In the shed, with the picture from the drone on his screen. It is dark outside.', [
+  ['tn.e.door', "She's running hot. They've left an engine room door open, on the left.", 'a mechanic who sees a mistake'],
+  ['tn.end.1', "That was their Wednesday.", 'dry, after a long silence', { ctx: 'The train has just left the rails, and its load has gone off.' }],
 ]);
 // ==== DEFAULT FOR ALL STORIES ====
 add('bram', 'The pilot is out of drones and goes back to a checkpoint.', [['any.empty', "That's all of them. I'll fetch more.", 'unhurried']]);

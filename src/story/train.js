@@ -1,14 +1,17 @@
 // THE TRAIN. Day 13, dusk. Ammunition for the attack on our trench goes by rail, and must not reach the station. The page about the whole
-// mission is docs/train.md. This is the first draft of parts 1 and 2: the open wagon, and the two guns that cover each other.
+// mission is docs/train.md. Here is what all of it shares, and the first half: the open wagon, and the two guns that cover each other.
+// The coupling, the searchlight, the engine and the end are in trainend.js, the rail car in railcar.js, the derailment in wreck.js.
 // The line is in railway.js, the train in rolling.js. s is always metres along the line, and the train drives towards higher s.
 import { clamp, lerp, smooth } from '../util.js';
 import { R, rr } from './stage.js';
 import { Line, VIA, LAT, GAL, TRE, TRACK } from './railway.js';
 import { Train } from './rolling.js';
+import { ENDING, CLIPS, FAILS as LOST, RailCar, view, crew, loose, sided, watch } from './trainend.js';
 const DAY = { top: [0.035, 0.062, 0.15], hor: [0.86, 0.36, 0.13], air: [0.3, 0.19, 0.15], sun: [1, 0.5, 0.22], sky: [0.6, 0.72, 1], i: 4.2, h: 0.8, fog: 0.0012, cov: 0.1, cum: 0.5, wisp: 0.9, cl: [0.36, 0.26], az: -1.95, el: 0.095, wind: 2.4, turb: 0.3, exp: 1.0, sat: 1.05 },
   SKY = {
     dusk: { sun: [1, 0.52, 0.24], i: 4.4, sky: [0.62, 0.74, 1], h: 0.95, fog: [0.3, 0.19, 0.13], d: 0.0011, mist: 0.12, exp: 1.05, murk: 1e9 },
     late: { sun: [1, 0.42, 0.17], i: 3.1, sky: [0.5, 0.64, 1], h: 0.95, fog: [0.19, 0.135, 0.12], d: 0.0013, mist: 0.16, exp: 1.2, murk: 1e9 },
+    night: { sun: [0.55, 0.66, 1], i: 0.42, sky: [0.4, 0.52, 1], h: 0.42, fog: [0.022, 0.028, 0.05], d: 0.0022, mist: 0.72, exp: 1.45, murk: 1e9 },
   };
 const LOOKED = 1096, // where the front of the train is when it is too late to know what is on board
   LAST = TRE[1] + 30; // and when it is too late to stop the guns
@@ -16,7 +19,8 @@ const level = (S, a, b, c) => (S.G.set.danger > 1 ? c : S.G.set.danger < 1 ? a :
 const FAILS = {
   load: ['The train reached the woods and nobody saw the load.', 'Fly low behind the open wagon, faster than the train.'],
   guns: ['The train crossed the trestle with its guns.', 'Hit them from behind while they cannot turn.'],
-  drones: ['You ran out of drones.', 'Below the rails the guns cannot reach you.'],
+  ...LOST,
+  drones: ['You ran out of drones.', 'Use the train and the ground as cover.'],
 };
 // The camera stands in the ballast on the other track. The train goes past it, and it does not stop.
 function fail(S, id) {
@@ -28,15 +32,17 @@ function fail(S, id) {
     e = T.engine,
     q = S.line.at(T.s + 40, 2.9, 0.75),
     [text, hint] = FAILS[id];
+  S.wait = true;
   S.note('failed ' + id);
   S.fail('tn.' + id, {
     at: [q.x, q.y, q.z],
     bang: null,
     hit: clamp(41 / T.v, 1.6, 2.7),
     cam: { on: { x: q.x, y: q.y, z: q.z }, offset: [0, 0, 0], look: () => [e.x, e.y + 2, e.z], shake: 0.05 },
+    ...view(S, id),
     text,
     hint,
-    say: { load: 'tn.f.load', guns: 'tn.f.guns' }[id] || 'any.empty',
+    say: id === 'drones' ? 'any.empty' : 'tn.f.' + id,
   });
 }
 // Where the next drone comes from: beside the train, lower than the rails, already moving. c: the wagon it is abreast of
@@ -153,7 +159,7 @@ function dress(S, dt) {
   S.grit = (S.grit || 0) - dt;
   if (S.grit < 0) {
     S.grit = 0.04;
-    const near = T.cars.filter((w) => Math.hypot(w.x - c.x, w.z - c.z) < 46),
+    const near = T.cars.filter((w) => T.speed(w) > 3 && !w.wr && Math.hypot(w.x - c.x, w.z - c.z) < 46),
       go = (w, x, y, z, k) => (T.world(w, x, y, z, P), [Math.sin(w.yaw) * T.v * k, Math.cos(w.yaw) * T.v * k]);
     for (const w of near) {
       const [a, b] = go(w, rr(-1.3, 1.3), 0.1, rr(-0.5, 0.5) * w.len, 0.5);
@@ -165,7 +171,7 @@ function dress(S, dt) {
     for (const b of T.cars) {
       const hang = b === T.van2 || b === T.slat || b === T.rear || b === T.front,
         d = Math.hypot(b.x - c.x, b.z - c.z);
-      if (!hang || d > 130) continue;
+      if (!hang || d > 130 || T.speed(b) < 3 || T.crash) continue;
       // in showers, not evenly
       const n = Math.sin(S.t * 2.3 + b.sway * 7) + Math.sin(S.t * 5.9 + b.sway) > 0.1 ? 5 : 1;
       for (let i = 0; i < n; i++) {
@@ -178,10 +184,10 @@ function dress(S, dt) {
   // from the end of one wagon to the start of the next, and with a hollow boom on a bridge
   for (const w of T.cars) {
     const d = Math.hypot(w.x - c.x, w.y - c.y, w.z - c.z);
-    if (d > 60) continue;
+    if (d > 60 || w.wr) continue;
     w.joint ||= [];
     for (let i = 0; i < 2; i++) {
-      const at = T.s - w.off + (i ? -1 : 1) * bogieZ(w),
+      const at = T.at(w) + (i ? -1 : 1) * bogieZ(w),
         n = Math.floor(at / 12.5);
       if (n === w.joint[i]) continue;
       const first = w.joint[i] === undefined;
@@ -197,6 +203,8 @@ function dress(S, dt) {
   }
   // steel on steel, all the time, and the air between him and the wagons
   S.rollT = (S.rollT || 0) - dt;
+  for (const l of S.line.lamps) if (T.s > 3100) X.add(l[0], l[1], l[2], 0.9, [3.4, 2.5, 1.3], 0.5);
+  if (T.crash) return void (S.snd.wind = 0.5);
   if (S.rollT < 0) {
     S.rollT = 0.24;
     let n = T.cars[0],
@@ -324,26 +332,41 @@ export const TRAIN = {
   hit: 0.9,
   grain: 0.55,
   up: 42, // at 70 km/h he leans so far forward that a flatter camera sees nothing but sleepers
-  clips: { open: FIRST },
+  clips: { open: FIRST, ...CLIPS },
   pulse: { hunt: 'weak', last: 'weak' },
   build(S, id) {
     const m = S.m;
     m.dead ||= [];
     S.lostIt = null;
     S.lay = null;
-    S.sky.start(DAY, id === 'open' ? SKY.dusk : SKY.late);
+    S.car = S.fire = S.dark = S.found = null;
+    const part = ['open', 'hunt', 'last', 'cut', 'light', 'engine', 'end'].indexOf(id);
+    if (part > 2) m.dead = ['front', 'rear'];
+    S.night = SKY.night;
+    S.dress = dress;
+    S.nearby = (c, back) => beside(S, c, back);
+    S.lose = (why) => fail(S, why);
+    S.newcar = () => {
+      S.car = new RailCar(S.train, { s: S.train.tail(S.train.bare) - 40 });
+      S.stage.undo.push(() => S.car && S.car.lamp.dispose());
+      if (S.m.car === 0) S.car.gone();
+    };
+    S.sky.start(DAY, part < 1 ? SKY.dusk : part < 4 ? SKY.late : SKY.night);
     S.line = new Line(S);
     S.line.build();
-    m.s ??= { open: 228, hunt: 905 }[id] ?? 1290; // the last gun: past the lattice, so that only the gallery is left
+    m.s ??= { open: 228, hunt: 905, cut: 2140, light: 2850, engine: 3400, end: 3700 }[id] ?? 1290; // the last gun: past the lattice, so that only the gallery is left
     S.train = new Train(S, S.line, { s: m.s, dead: m.dead });
     if (id !== 'open') S.train.v = S.train.want();
     guards(S);
     prisoners(S);
+    crew(S);
+    if (part > 3) sided(S), S.train.place(), S.newcar(), watch(S, id);
     S.snd.ambience({ birds: 0.15, wind: 0.5, muffle: 0 });
     S.cease = S.hush = false;
     S.struck = (g, why) => {
       if (why === 'shield') S.say('tn.shield', { old: 4 }), (S.knows = true);
       else if (why === 'low') S.say('tn.under', { old: 4 });
+      else if (why === 'side') S.say('tn.l.side', { old: 4 });
     };
     S.down = () => {
       G_full(S);
@@ -352,18 +375,25 @@ export const TRAIN = {
   tick(S, dt) {
     const T = S.train;
     if (!T) return;
+    loose(S, dt);
     T.step(dt);
+    if (S.car) S.car.step(dt);
     dress(S, dt);
+    // one message at a time: the last one
+    const M = S.G.msgs;
+    if (M.length > 1) M.splice(0, M.length - 1), S.G.showMsgs();
     S.G.threats.plan.hit = level(S, 0.8, 1.08, 1.3);
     if (S.lostIt || S.over || S.failed) return;
     const L = S.G.lost;
     if (S.beat.id === 'open' && T.s > LOOKED && !S.seen) fail(S, 'load');
-    else if (S.beat.id !== 'open' && alive(S).length && T.s > LAST) fail(S, 'guns');
-    else if (S.G.left <= 0 && L && L.t > 0.9 && !S.next) fail(S, 'drones');
+    else if (alive(S).length && T.s > LAST) fail(S, 'guns');
+    else if (S.beat.id === 'light' && T.s > 3440) fail(S, 'dark');
+    else if (S.G.left <= 0 && !S.wait && L && L.t > 0.9 && !S.next) fail(S, 'drones');
   },
   skip(S, id) {
     S.m.s = null;
     S.m.dead = id === 'last' ? ['rear'] : [];
+    S.m.freed ??= 5;
     delete S.m.s;
   },
   beats: [
@@ -389,6 +419,7 @@ export const TRAIN = {
         goal(S, 'Fly through the open wagon', ['To the woods', () => metres(LOOKED - T.s)]);
         if (!S.told) S.say('tn.there', { gap: 0.2 }), S.say('tn.below', { old: 8, gap: 0.3 });
         S.say('tn.open', { old: 12 });
+        S.say('tn.door', { old: 12 });
         S.go(
           (function* () {
             yield 24;
@@ -451,7 +482,7 @@ export const TRAIN = {
         S.m.s = clamp(T.s, 1290, 1440);
         S.say(T.guns[1].alive ? 'tn.one.front' : 'tn.one.rear', { now: 1 });
         yield 0.6;
-        return alive(S).length ? undefined : 'clear';
+        return alive(S).length ? undefined : 'cut';
       },
     },
     {
@@ -464,34 +495,36 @@ export const TRAIN = {
       },
       *run(S) {
         S.launch = () => beside(S, S.train.guns[0].alive ? 'van2' : 'slat', 16);
+        const T = S.train;
         hunt(S);
         for (const a of S.guards) a.on.reach = 30.5; // now they know what to look for
         S.go(ground(S));
         yield () => !alive(S).length;
-      },
-    },
-    {
-      id: 'clear',
-      name: 'the way is open',
-      *run(S) {
-        S.hush = S.cease = true;
+        // what is left of the high ground is left out
+        S.wait = S.cease = true;
         S.marks = [];
         goal(S, '');
-        S.say('tn.both', { now: 1, gap: 0.8 });
-        S.say('tn.next', { gap: 0.8 });
+        S.say('tn.both', { now: 1, gap: 0.6 });
+        S.m.dead = ['front', 'rear'];
+        yield 2.4;
         yield S.said;
-        S.over = true;
-        yield 99;
+        S.m.s = 2140;
+        T.s = Math.max(T.s, S.m.s);
+        T.place();
+        S.wait = S.cease = false;
       },
     },
+    ...ENDING,
   ],
   finish(S, D) {
     D.facts.train = 1;
+    D.facts.freed = S.m.freed ?? 5;
   },
   report(S) {
+    const n = S.m.freed ?? 5;
     return {
-      text: 'Both gun wagons are burning, and the train is still moving. The rest of this mission is not made yet.',
-      top: [['The shells are for our trench', 1], ['Our people are in the wagon with the boards', 1]],
+      text: 'The train lies in the field below the last curve, and nothing it carried reached their guns. ' + (n > 6 ? 'All seven of our people walked out of the woods with Tully.' : 'Five of our people walked out of the woods with Tully. Two did not.'),
+      top: [['The shells for our trench are gone', 1], [n > 6 ? 'All seven of our people are free' : 'Five of seven of our people are free', n > 6 ? 1 : 0], ...(S.m.car === 0 ? [['The searchlight was put out', 1]] : [])],
     };
   },
 };

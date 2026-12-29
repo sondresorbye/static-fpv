@@ -5,11 +5,20 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, lerp, smooth, Geo, noise, matte } from '../util.js';
 import { rr, R } from './stage.js';
-const WAY = [[1168, -1064], [1040, -1046], [900, -1022], [740, -1012], [560, -1020], [380, -1036], [200, -1034], [20, -1012], [-160, -1000], [-330, -1016], [-480, -1034], [-640, -1022], [-790, -976], [-930, -896], [-1020, -790], [-1040, -690], [-985, -625], [-880, -606], [-740, -628], [-560, -650], [-360, -640], [-160, -622], [40, -628], [240, -640], [440, -634], [640, -612], [820, -600], [980, -606]];
+const WAY = [[1168, -1064], [1040, -1046], [900, -1022], [740, -1012], [560, -1020], [380, -1036], [200, -1034], [20, -1012], [-160, -1000], [-330, -1016], [-480, -1034], [-640, -1022], [-790, -976], [-930, -896], [-1020, -790], [-1040, -690], [-985, -625], [-880, -606], [-740, -628], [-560, -650], [-360, -640], [-160, -622], [40, -628], [140, -637], [210, -641], [249, -646], [285, -661], [316, -685], [340, -716], [355, -752], [370, -810], [389, -878], [399, -916]];
 export const VIA = [152, 416], // stone arches over the valley in the east
   LAT = [1124, 1204], // lattice bridge, the main road goes under it
   GAL = [1592, 1742], // gallery through the top of the hill
-  TRE = [1856, 2096]; // steel trestle, the highest place on the line
+  TRE = [1856, 2096], // steel trestle, the highest place on the line
+  PTS = 2640, // the points where our people lie, and the siding into the wood
+  SPUR = 118, // its length
+  BEND = [3668, 3864], // the last curve, to the left, with the wall of the goods dock on the inside
+  STATION = 3892;
+// where the siding is, metres to the side of the middle
+export const spur = (s) => {
+  const k = clamp((s - PTS) / 78, 0, 1);
+  return TRACK - 12.5 * k * k * (3 - 2 * k);
+};
 const D = 2,
   GRADE = 0.022,
   CREST = 5.3, // half the width of the bank at the top
@@ -181,6 +190,8 @@ export class Line {
     this.lattice();
     this.gallery();
     this.trestle();
+    this.siding();
+    this.dock();
     this.poles();
     W.height = (x, z) => Math.max(this.h0(x, z), this.bank(x, z));
     const c0 = W.sees;
@@ -209,7 +220,7 @@ export class Line {
         const f = this.find(x, z, F);
         return f && f.s > -5 && Math.abs(f.r) < w(f);
       },
-      room = (f) => (this.built(f.s, 2) ? 11 : 10.5 + Math.max(0, f.y - this.g[f.i]) * 0.5);
+      room = (f) => (f.s > PTS - 10 && f.s < PTS + SPUR + 12 && f.r < 0 ? 23 : f.s > BEND[0] - 20 && f.r < 0 ? 34 : this.built(f.s, 2) ? 11 : 10.5 + Math.max(0, f.y - this.g[f.i]) * 0.5);
     for (const [k, a] of W.trunks.m) {
       const l = a.filter((t) => (near(t.x, t.z, room) ? (gone.add(t), false) : true));
       if (l.length < a.length) back.push([k, a]), W.trunks.m.set(k, l);
@@ -811,6 +822,88 @@ export class Line {
       this.st.mesh(g);
     }
   }
+  // The siding: a track that leaves the main line to the right and ends in the wood, on a bed of its own
+  siding() {
+    const g = new Geo(),
+      at = (s, r, y) => {
+        const p = this.at(s, r, y);
+        return [p.x, p.y, p.z];
+      },
+      strip = (a, b, r0, y0, r1, y1, c) => g.quad(at(a, spur(a) + r0, y0), at(b, spur(b) + r0, y0), at(b, spur(b) + r1, y1), at(a, spur(a) + r1, y1), c);
+    for (let s = PTS; s < PTS + SPUR; s += 4) {
+      const e = s + 4,
+        q = this.at(s, spur(s)),
+        deep = this.h0(q.x, q.z) - q.y - 0.8;
+      strip(s, e, 1.5, -0.23, -1.5, -0.23, '#55504a');
+      strip(s, e, -1.5, -0.23, -1.5 + deep * 1.5, deep, '#4a4638');
+      if (spur(s) < -8) strip(s, e, 1.5 - deep * 1.5, deep, 1.5, -0.23, '#4a4638');
+      for (const w of [-0.755, 0.755]) strip(s, e, w + 0.036, 0, w - 0.036, 0, '#8b7c6c'), strip(s, e, w - 0.036, 0, w - 0.036, -0.2, '#4a3a2e'), strip(s, e, w + 0.036, -0.2, w + 0.036, 0, '#4a3a2e');
+      this.st.solid(q.x, q.y - 1.2, q.z, 3.4, 1, 4, q.yaw);
+    }
+    for (let s = PTS + 8; s < PTS + SPUR; s += 0.66) {
+      const q = this.at(s, spur(s), -0.2);
+      g.at(q.x, q.y, q.z, q.yaw).box(0, 0, 0, 2.5, 0.1, 0.25, WOOD[(s * 3) % 3 | 0]);
+    }
+    // the stop at the end, and the lever our people hold
+    const q = this.at(PTS + SPUR, spur(PTS + SPUR));
+    g.at(q.x, q.y, q.z, q.yaw).box(0, 0.9, 0.3, 2.6, 0.36, 0.4, '#6f3a2c').box(-0.8, 0.4, 0.5, 0.22, 1.3, 0.3, STEEL2).box(0.8, 0.4, 0.5, 0.22, 1.3, 0.3, STEEL2);
+    const p = this.at(PTS + 1, -5.1);
+    g.at(p.x, p.y, p.z, p.yaw).box(0, -0.35, 0, 0.6, 0.2, 0.9, STEEL2).box(0.05, 0.25, 0.1, 0.07, 1.2, 0.07, '#8b7c6c', 1, 1).box(0.05, 0.86, 0.1, 0.16, 0.16, 0.16, '#a8a08c');
+    g.at(0, 0, 0);
+    this.st.mesh(g);
+  }
+  // The end of the line: the wall of the goods dock along the inside of the last curve, lamps on it, and the station
+  dock() {
+    const [a, b] = BEND,
+      n = 28,
+      L = (b + 14 - a) / n,
+      W0 = 6.3, // to the face of the wall
+      H = 4.6;
+    this.lamps = [];
+    let g = new Geo();
+    for (let i = 0; i < n; i++) {
+      const q = this.at(a + L * (i + 0.5), W0 + 0.6),
+        k = L * (1 - 0.0035 * W0) + 0.12;
+      g.at(q.x, q.y, q.z, q.yaw);
+      for (let u = 0; u < 4; u++) g.box(0, -0.9 + (u + 0.5) * 1.38, 0, 1.2, 1.35, k - 0.04, CONC[(i + u) % 3]);
+      g.box(-0.05, H + 0.02, 0, 1.45, 0.24, k, '#8a877f');
+      for (let u = 0; u < 3; u++) g.box(-0.66, 0.5 + u * 1.2, 0, 0.14, 0.24, k, '#4b4035'); // timber the wagons may rub against
+      if (i % 2) g.box(-0.63, 2.1, k / 2 - 0.3, 0.05, 3.4, 0.35, '#54524a');
+      this.st.solid(q.x, q.y - 1.5, q.z, 1.36, H + 1.7, k, q.yaw);
+      if (i % 4 === 2) {
+        g.cyl(0.3, H + 1.7, 0, 0.06, 3.2, '#3a3d3a', 6).box(-0.35, H + 3.25, 0, 1.3, 0.08, 0.08, '#3a3d3a').box(-0.95, H + 3.14, 0, 0.42, 0.14, 0.3, '#1d1f20');
+        this.lamps.push([q.x - q.tz * 0.95, q.y + H + 3.04, q.z + q.tx * 0.95]);
+      }
+    }
+    g.at(0, 0, 0);
+    this.st.mesh(g);
+    // platforms, a low house with its windows lit, a water tower, crates for the guns
+    g = new Geo();
+    const S0 = STATION;
+    for (const s of [-1, 1])
+      for (let i = 0; i < 6; i++) {
+        const q = this.at(S0 + 6 + i * 12, s * 6.4);
+        g.at(q.x, q.y, q.z, q.yaw).box(0, 0.1, 0, 4.4, 1.7, 12, CONC[i % 3]).box(-s * 2.1, 0.98, 0, 0.35, 0.07, 12, '#b9b5a6');
+        this.st.solid(q.x, q.y - 1.6, q.z, 4.4, 2.55, 12, q.yaw);
+      }
+    const h = this.at(S0 + 40, 14.5);
+    g.at(h.x, h.y - 1.5, h.z, h.yaw).box(0, 3.1, 0, 9, 6.2, 30, '#6e6152').box(-3, 5, 0, 7.6, 0.24, 31, '#3b3631', 1, 1).box(0, 6.9, 0, 10, 1.6, 31.5, '#4d3a32', 0.3, 0.98);
+    for (let i = 0; i < 8; i++) {
+      g.box(-4.53, 3.2, -13 + i * 3.7, 0.06, 1.5, 1.1, i === 2 || i === 5 ? '#1b1a18' : '#e2b56a').box(-6.4, 3.5, -13 + i * 3.7, 0.16, 3, 0.16, '#3a3d3a');
+      if (i % 2) this.lamps.push([h.x - h.tz * 6.2, h.y + 3.3, h.z + h.tx * 6.2 + (i - 3.5) * 3.6 * h.tz]);
+    }
+    this.st.solid(h.x, h.y - 3, h.z, 9, 11, 30, h.yaw);
+    const w = this.at(S0 + 78, -13);
+    for (const [x, z] of [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]]) g.at(w.x, w.y, w.z, w.yaw).box(x, 3, z, 0.24, 9, 0.24, STEEL);
+    g.cyl(0, 9, 0, 2.7, 3.4, '#5a4a3a', 14).cyl(0, 11, 0, 2.9, 0.7, '#3b3631', 14, 'y', 0.4);
+    this.st.solid(w.x, w.y - 2, w.z, 4.6, 13, 4.6, w.yaw);
+    for (let i = 0; i < 9; i++) {
+      const c = this.at(S0 + 8 + i * 5.2, -7 - (i % 3) * 0.7);
+      g.at(c.x, c.y + 0.95, c.z, c.yaw + i * 0.3).box(0, 0.4, 0, 1.1, 0.8, 1.9, ['#59603f', '#525a3b', '#616845'][i % 3]);
+    }
+    g.at(0, 0, 0);
+    this.st.mesh(g);
+  }
   // telegraph poles on the north side, kilometre posts, and signals
   poles() {
     const pos = [],
@@ -819,7 +912,7 @@ export class Line {
       last = null,
       i = 0;
     for (let s = 26; s < end; s += 46, i++) {
-      const b = this.built(s, 3) || (s > GAL[0] - 6 && s < GAL[1] + 6);
+      const b = this.built(s, 3) || (s > GAL[0] - 6 && s < GAL[1] + 6) || (s > PTS - 4 && s < PTS + SPUR + 4) || s > BEND[0] - 10;
       if (b) {
         last = null;
         continue;
@@ -851,13 +944,13 @@ export class Line {
     this.st.g.add(new T.LineSegments(w, new T.LineBasicMaterial({ color: 0x14150f, transparent: true, opacity: 0.6 })));
     g = new Geo();
     for (let s = 100; s < end; s += 100) {
-      if (this.built(s, 1) || (s > GAL[0] && s < GAL[1])) continue;
+      if (this.built(s, 1) || (s > GAL[0] && s < GAL[1]) || s > BEND[0]) continue;
       const q = this.at(s, 5);
       g.at(q.x, q.y + BED, q.z, q.yaw).box(0, 0.45, 0, 0.18, 1, 0.1, '#b9b5a6').box(0, 0.82, 0, 0.2, 0.1, 0.12, '#1d1d1b');
     }
     // low posts with a pale top along the free track, close together: they tell you how fast you are
     for (let s = 34; s < end; s += 11) {
-      if (this.built(s, 3) || (s > GAL[0] - 4 && s < GAL[1] + 4) || Math.abs(((s + 50) % 100) - 50) < 3) continue;
+      if (this.built(s, 3) || s > BEND[0] - 8 || (s > GAL[0] - 4 && s < GAL[1] + 4) || Math.abs(((s + 50) % 100) - 50) < 3) continue;
       const q = this.at(s, 4.98);
       g.at(q.x, q.y + BED, q.z, q.yaw, rr(-0.06, 0.06), rr(-0.05, 0.05)).box(0, 0.42, 0, 0.13, 0.96, 0.13, CONC[(s | 0) % 3]).box(0, 0.86, 0, 0.14, 0.16, 0.14, '#c9c4b4');
       this.st.solid(q.x, q.y + BED, q.z, 0.14, 0.94, 0.14, q.yaw);
