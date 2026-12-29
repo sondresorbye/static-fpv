@@ -321,7 +321,7 @@ if __name__=='__main__':
             g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Last Bus',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
             # every checkpoint in the later missions: the page is closed there, and Continue goes to that very part
-            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('bro',('banks','marks','ring')),('train',('cut','light','engine')),('lastbus',('bell','market','hunter','gate'))):
+            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('blood',('down','slit','out')),('bro',('banks','marks','ring')),('train',('cut','light','engine')),('lastbus',('bell','market','hunter','gate'))):
                 g.evaluate(f"G.start('{m}');0")
                 for bt in l:
                     g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=fly.train=fly.lastbus=()=>{};for(let i=0;i<30;i++)go1()}",bt)

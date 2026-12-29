@@ -34,6 +34,23 @@ export const GATES = {
     g('iron door', -22, 1.55, B - 1.2, 1.9, 2.3, -1, 10.5),
     g('line two', -32, 1.85, B, 2.4, 1.2, -1, 9.5),
   ],
+  // outside, along the covered way north of the wards and into the porter's lodge. up: at[1] is over the ground here
+  slit: [
+    { ...g('ambulances', 38, 1.6, -14.8, 2, 2.4, -1, 12), up: 1 },
+    { ...g('minibus', 25, 1.45, -13.3, 1.9, 1.5, -1, 12), up: 1 },
+    { ...g('planks', 11, 1.6, -14.7, 1.9, 2.6, -1, 12), up: 1 },
+    { ...g('garden gate', -8, 1.5, -13.7, 1.9, 2.2, -1, 12), up: 1 },
+    { ...g('slit', -31.8, 1.55, -14, 1.3, 0.72, -1, 11.5), up: 1 },
+  ],
+  // the way in, the other way: what he has flown through once already, with the sun in his eyes
+  back: [
+    g('duct', 35, 8.03, 0.2, 4.2, 1.65, -1, 11.5),
+    g('cabinet', 27.5, 8.6, 1.1, 2.2, 3, -1, 11.5),
+    g('swing door', 20, 8.5, -0.6, 1.9, 2.5, -1, 11.5),
+    g('beds', 10.5, 8.7, 1.3, 2.1, 2.6, -1, 11.5),
+  ],
+  // out of the cellar by the door they carried them through. It goes along z
+  door: [{ ...g('cellar door', -43.4, 1.35, 20, 2.4, 2.5, 0, 9), z: 1 }],
 };
 // The two lines the box is hung on: a wire between two drip stands, with rags on it and a lamp over it. y: the wire
 export const HOOK = {
@@ -41,4 +58,4 @@ export const HOOK = {
   down: { x: -32, z: B, y: 1.25, w: 2.4, top: 2.55 },
 };
 // where a drone starts
-export const START = { in: [-34, 10.6, -2.5, 11], down: [55, 8.9, B - 0.2, 10] };
+export const START = { in: [-34, 10.6, -2.5, 11], down: [55, 8.9, B - 0.2, 10], slit: [52, 1.7, -14, 11], back: [40.6, 8.5, 0.2, 9], door: [-43.4, 1.45, 30.6, 6] };

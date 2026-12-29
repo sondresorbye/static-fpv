@@ -158,7 +158,55 @@ function follow(S) {
     a = sub(want, me.v).map((c, i) => c * 4.2 + bend[i]);
   pull(a, sub(f, me.p), { lean: 17 });
 }
-const PART = { in: follow, down: follow };
+// a line that is not in or down: through these openings, and then at something. up: the heights are over the ground
+function run(S, k, from, end, v, z) {
+  if (!Z || Z.k !== k || Z.n !== G.sent) Z = { k, n: G.sent, i: 0, off: GATES[from].map(() => [gauss() * K.aim * 0.55, gauss() * K.aim]) };
+  const p = [me.p[0] - S.h.x, me.p[1] - S.h.y, me.p[2] - S.h.z],
+    l = GATES[from],
+    pts = l.flatMap((g, i) => {
+      const y = g.at[1] + (g.up ? S.h.gy(g.at[0], g.at[2]) : 0) + Z.off[i][0];
+      return g.z ? [[g.at[0] + Z.off[i][1], y, g.at[2] + 0.6], [g.at[0] + Z.off[i][1], y, g.at[2] - 0.6]] : [[g.at[0] + 0.7, y, g.at[2] + Z.off[i][1]], [g.at[0] - 0.5, y, g.at[2] + Z.off[i][1]]];
+    }),
+    gone = (q) => (z ? p[2] < q[2] + 0.1 : p[0] < q[0] + 0.1);
+  while (Z.i < pts.length && (gone(pts[Z.i]) || (z ? 0 : 0))) Z.i++;
+  const e = end && end();
+  if (Z.i >= pts.length) {
+    if (!e) return to(me.p, 1);
+    const d = sub(e, me.p);
+    return pull(sub(d.map((c) => (c / (len(d) || 1)) * v * K.v), me.v).map((c) => c * 4.5), d, { lean: 19 });
+  }
+  // onto the line of the next opening early, and straight through it
+  const n = pts[Z.i],
+    sp = Math.max(5, len(me.v)),
+    far = z ? p[2] - n[2] : p[0] - n[0],
+    t = cl(sp * 0.3 / Math.max(far, 0.4), 0, 1),
+    vv = v * K.v,
+    T = Math.max(0.16, (far / vv) * 0.72),
+    want = z ? [cl((n[0] - p[0]) / T, -6, 6), cl((n[1] - p[1]) / T, -4, 4), -vv] : [-vv, cl((n[1] - p[1]) / T, -4, 4), cl((n[2] - p[2]) / T, -7, 7)];
+  void t;
+  pull(sub(want, me.v).map((c, i) => c * (i === 1 ? 5 : 4.6)), z ? [0, 0, -1] : [-1, 0, want[2] / vv / 2], { lean: 17 });
+}
+const slit = (S) => run(S, 'slit', 'slit', () => S.h.w(-36.5, S.h.gy(-34, -14) + 1.5, -14), 12.5);
+function chain(S) {
+  const m = S.marks[0] && S.marks[0].u;
+  if (!m) return to(me.p, 1);
+  const a = G.sent,
+    at = (h) => () => [m.x + Math.sin(m.yaw || 0) * (m.v || 0) * 0.25, m.y + h, m.z + Math.cos(m.yaw || 0) * (m.v || 0) * 0.25];
+  void a;
+  if (S.marks[0].label === 'Machine gun') return run(S, 'back', 'back', at(1.3), 11.5);
+  if (S.marks[0].label === 'Gun car') return run(S, 'door', 'door', at(1.1), Z && Z.k === 'door' && Z.i >= 2 ? 13 : 8, 1);
+  run(S, 'chase', 'slit', at(1), 13);
+}
+// the man on foot is caught on the way, wherever he is: the openings behind him are of no interest
+const catching = (S) => {
+  const m = S.marks[0] && S.marks[0].u;
+  if (m && S.marks[0].label === 'Charge' && Z && Z.k === 'chase' && me.p[0] - m.x < 7 && me.p[0] > m.x - 1) {
+    const d = sub([m.x, m.y + 1, m.z], me.p);
+    return pull(sub(d.map((c) => (c / (len(d) || 1)) * 12), me.v).map((c) => c * 4.5), d, { lean: 19 });
+  }
+  chain(S);
+};
+const PART = { in: follow, down: follow, slit, out: catching };
 export const parts = PART;
 function decide(S) {
   if (old.n !== G.sent) (old.length = 0), (old.n = G.sent);
@@ -206,6 +254,9 @@ if (process.argv[1].endsWith('pilot.mjs')) {
         }
     pp = p;
   };
+  const D = process.env.DRONES; // other numbers of drones in the four parts, to try them: DRONES=3,3,3,4
+  if (D) G.start('blood');
+  if (D) D.split(',').forEach((n, i) => (G.story.def.beats[i].drones = +n));
   for (let i = 0; i < N; i++) {
     G.camp.from = part === 'whole' ? null : { id: 'blood', beat: part, m: { deg: 5.6 } };
     G.camp.mem.d.at = null;

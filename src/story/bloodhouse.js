@@ -5,7 +5,7 @@ import * as T from 'three';
 import { PAT as K } from '../ruins.js';
 import { rng } from '../util.js';
 import { Kept } from './towerhouse.js';
-import { F1, F2, B, HOOK } from './bloodplan.js';
+import { F1, F2, B, HOOK, GATES } from './bloodplan.js';
 const TOPY = 11, // under the roof is TOPY - 0.3
   W = 6, // half the width of a wing
   WALL = '#e9ecdd', // the paint is white over green, the pattern makes the lower half of it
@@ -523,15 +523,64 @@ export class Yard extends Kept {
     this.box(x + w / 2 + 0.22, y + sy + sh / 2 + 0.14, z, 0.06, 0.2, sw + 0.7, '#e8e6da', { ao: 1, sh: 1.2 });
     for (const s of [-1, 1]) this.box(x + w / 2 + 0.22, y + sy, z + s * (sw / 2 + 0.2), 0.06, sh + 0.1, 0.24, '#e8e6da', { ao: 1, sh: 1.2 });
   }
-  // the covered way along the north side of the wards, and what stands in it: the line to the slit
+  // the covered way along the north side of the wards, and what stands in it: the line to the slit, see GATES.slit
   cover() {
-    const z0 = -14;
-    for (let x = 2; x < 52; x += 4) {
-      const y = this.gy(x, z0);
+    const z0 = -14,
+      g = (x, z = z0) => this.gy(x, z),
+      wall = (x, a, b, y0, y1, t, col, kind) => {
+        this.box(x, g(x) + (y0 + y1) / 2, (a + b) / 2, t, y1 - y0, b - a, col, { shell: 1, solid: 1, kind });
+      };
+    for (let x = 2; x < 54; x += 4) {
+      const y = g(x);
       for (const s of [-1.9, 1.9]) this.box(x, y + 1.5, z0 + s, 0.16, 3.6, 0.16, '#5b6b62', { shell: 1 }), this.solid(x, y - 0.5, z0 + s, 0.16, 3.8, 0.16);
       this.box(x, y + 3.2, z0, 0.12, 0.16, 4, '#5b6b62', { shell: 1 });
-      if ((x / 2) % 3 !== 1) this.box(x + 2, y + 3.34, z0, 3.9, 0.06, 4.2, '#8b9791', { shell: 1, kind: K.metal, roll: this.rr(-0.04, 0.04) }), this.solid(x + 2, y + 3.3, z0, 3.9, 0.1, 4.2);
+      if ((x / 2) % 3 !== 1) this.box(x + 2, y + 3.34, z0, 3.9, 0.06, 4.2, '#8b9791', { shell: 1, kind: K.metal, roll: this.rr(-0.04, 0.04) });
+      this.solid(x + 2, y + 3.3, z0, 3.9, 0.1, 4.2);
     }
+    // two ambulances across it, nose against nose, with a gap between them
+    const [ax, , az] = GATES.slit[0].at;
+    for (const s of [-1, 1]) {
+      const y = g(ax),
+        z = az + s * (1 + 2.6);
+      this.box(ax, y + 1.35, z + s * 0.55, 2, 1.9, 4.1, '#dfe2d8', { shell: 1 });
+      this.box(ax, y + 0.95, z - s * 2.02, 1.9, 1.1, 1.1, '#dfe2d8', { shell: 1 });
+      this.box(ax, y + 1.75, z - s * 1.7, 1.7, 0.7, 0.5, '#232b2e', { shell: 1 });
+      for (const e of [-1.02, 1.02]) this.box(ax + e, y + 1.2, z + s * 0.5, 0.04, 0.34, 4, '#1f6b4b', { shell: 1 }), this.box(ax + e, y + 1.75, z + s * 1, 0.05, 0.6, 0.6, '#1f6b4b', { shell: 1 });
+      for (const e of [-0.85, 0.85]) for (const f of [-1.6, 1.5]) this.cyl(ax + e, y + 0.38, z + f, 0.38, 0.26, '#1b1b1a', { axis: 'x', det: 1, seg: 10 });
+      this.solid(ax, y - 0.4, z, 2, 2.75, 5.2);
+      this.box(ax, y + 2.36, z + s * 0.2, 0.3, 0.12, 0.9, '#3a5a7a', { shell: 1 });
+    }
+    // a minibus that has burned out, across the way. Both its doors are gone
+    const [bx, by, bz] = GATES.slit[1].at,
+      y = g(bx),
+      r = '#6b4636';
+    for (const s of [-1, 1]) {
+      const z = bz + s * (0.95 + 0.95);
+      this.box(bx, y + 1.25, z, 1.9, 1.9, 1.9, r, { shell: 1, kind: K.metal });
+      for (const e of [-0.96, 0.96]) this.box(bx + e, y + 1.6, z, 0.03, 0.6, 1.3, '#171614', { shell: 1 }), this.box(bx + e, y + 1.45, bz + s * 0.99, 0.08, 1.6, 0.09, '#c9a66b', { shell: 1 });
+      for (const e of [-0.75, 0.75]) this.cyl(bx + e, y + 0.32, z, 0.32, 0.22, '#171614', { axis: 'x', det: 1, seg: 9 });
+      this.solid(bx, y - 0.4, z, 1.9, 2.7, 1.9);
+    }
+    this.box(bx, y + by + 0.75 + 0.12, bz, 1.9, 0.24, 1.94, r, { shell: 1, kind: K.metal });
+    this.solid(bx, y + by + 0.75, bz, 1.9, 0.9, 1.9);
+    this.box(bx, y + 0.55, bz, 1.9, 0.3, 1.94, '#4b3a30', { shell: 1, kind: K.metal });
+    this.solid(bx, y - 0.4, bz, 1.9, 1.1, 1.9);
+    // planks and bags across, with a man's door in them
+    const [px, , pz] = GATES.slit[2].at;
+    for (const [a, b] of [[-18.6, pz - 0.95], [pz + 0.95, -7]]) {
+      this.solid(px, g(px) - 0.4, (a + b) / 2, 0.4, 3.7, b - a);
+      for (let i = 0; i < 7; i++) this.box(px + this.rr(-0.03, 0.03), g(px) + 0.24 + i * 0.44, (a + b) / 2, 0.08, 0.41, b - a, ['#8a7253', '#7a5f42', '#99805c'][i % 3], { kind: K.plank, shell: 1 });
+    }
+    for (const s of [-1, 1]) this.box(px, g(px) + 1.5, pz + s * 1, 0.2, 3.2, 0.12, '#d9d2bc', { shell: 1 });
+    // the garden wall, and the gate in it
+    const [wx, wy, wz] = GATES.slit[3].at,
+      wt = wy + 1.1;
+    wall(wx, -27, wz - 0.95, -0.6, 3, 0.4, '#8a5a45', K.brick);
+    wall(wx, wz + 0.95, -6.2, -0.6, 3, 0.4, '#8a5a45', K.brick);
+    wall(wx, wz - 0.95, wz + 0.95, wt, 3.3, 0.44, '#b3ad9f', K.plaster);
+    for (const s of [-1, 1]) this.box(wx, g(wx) + wt / 2, wz + s * 1.02, 0.5, wt, 0.16, '#ddd6c2', { shell: 1 });
+    // a lamp behind him, so that the slit is a line of light
+    this.box(LODGE.x - 1.9, g(LODGE.x) + 1.6, LODGE.z, 0.1, 1, 2.4, '#ffd9a0', { shell: 1, sh: 3 });
   }
 }
 let made = null;
