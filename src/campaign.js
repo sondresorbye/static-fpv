@@ -7,7 +7,7 @@
 // value of the yield is true if it happened and false if the time ran out.
 import * as T from 'three';
 import { clamp } from './util.js';
-import { store } from './input.js';
+import { store, YES } from './input.js';
 import { headline, setHead } from './brand.js';
 import { TONE, Memory } from './story/crew.js';
 import { LINES, SPEAKERS, textOf } from './lines.js';
@@ -684,6 +684,8 @@ export class Campaign {
   hint(text, sec = 6) {
     const e = $('#h-hint');
     clearTimeout(this.ht);
+    // with a radio in the hands the answer is given with the sticks, and no key is needed to go back
+    if (text && this.G.input.hasRadio) text = text.replace(/<b>Enter<\/b>/, `<b>${YES}</b>:`).replace(/[,.] M switches back/, '');
     e.hidden = !text;
     e.innerHTML = text || '';
     if (text) this.ht = setTimeout(() => (e.hidden = true), sec * 1000);
