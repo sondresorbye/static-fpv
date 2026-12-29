@@ -10,7 +10,7 @@ import { clamp, Geo } from '../util.js';
 import { SQUAD, CREW } from './crew.js';
 import { rr, R } from './stage.js';
 import { walk, sentry } from './block9.js';
-import { quarter, raise, FH, TOP, CRANE, POST, ROOF, DECK, BACK, WIDE, HALF, N } from './towerhouse.js';
+import { quarter, raise, FH, TOP, CRANE, POST, ROOF, DECK, BACK, HALF, N } from './towerhouse.js';
 import { CLIPS } from './towerplan.js';
 const DAY = { top: [0.07, 0.16, 0.36], hor: [0.6, 0.62, 0.6], air: [0.46, 0.48, 0.5], sun: [1, 0.92, 0.8], sky: [0.74, 0.86, 1], i: 5.6, h: 1.25, fog: 0.0012, cov: 0.25, cum: 0.6, wisp: 1, cl: [0.4, 0.34], az: 0.75, el: 0.86, wind: 2.2, turb: 0.25, exp: 1.18, sat: 0.98 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
@@ -151,7 +151,7 @@ function legs(S, gone = 0) {
   });
 }
 // It sinks into its own dust, the top a little faster than what is under it. Whoever is inside goes with it.
-export function collapse(S) {
+export function collapse(S, v0 = 0) {
   if (S.down) return;
   S.down = 1;
   S.stage.drop(...S.cols);
@@ -161,7 +161,7 @@ export function collapse(S) {
     M = h.meshes;
   let t = 0,
     y = 0,
-    v = 0,
+    v = v0,
     d = 0;
   S.snd.creak(base[0], base[1] + 30, base[2], 1.6);
   S.snd.low();
@@ -170,6 +170,7 @@ export function collapse(S) {
     v = Math.min(34, v + 7.2 * dt);
     y += v * dt;
     S.sunk = y;
+    if (y > 60) S.heap.visible = true;
     const lean = Math.min(0.16, 0.012 + t * t * 0.007);
     for (const m of M) {
       // the whole house leans towards the square and goes straight down
@@ -183,11 +184,14 @@ export function collapse(S) {
     if (d < 0 && t < 6.5) {
       d = 0.05;
       for (let i = 0; i < 5; i++) {
+        // it rolls out over the square and lies there, thicker and darker close to the ground
         const a = R() * 6.28,
-          q = 12 + Math.min(1, t / 3) * 6,
-          p = [base[0] + Math.cos(a) * q, base[1] + rr(0, 7 + t * 2), base[2] + Math.sin(a) * q],
-          s = rr(5, 15) * Math.max(0.3, 1 - t / 8);
-        S.fx.emit(...p, Math.cos(a) * s, rr(1, 8), Math.sin(a) * s, rr(3, 5), rr(12, 22), rr(6, 12), GREY, [0.58, 0.55, 0.5], 0.7, { drag: 0.7, g: -0.05, wind: 0.5, fade: 0.05 });
+          q = 11 + rr(0, 5),
+          up = R() * R(),
+          p = [base[0] + Math.cos(a) * q, base[1] + 1 + up * (10 + t * 3), base[2] + Math.sin(a) * q],
+          s = rr(7, 34) * (1 - up * 0.7) * Math.max(0.35, 1 - t / 9),
+          k = rr(0.2, 0.33);
+        S.fx.emit(...p, Math.cos(a) * s, rr(0, 3) + up * 9, Math.sin(a) * s, rr(3, 5), rr(9, 21), rr(6, 12), [k, k * 0.94, k * 0.85], [k * 1.25, k * 1.18, k * 1.08], 0.75, { drag: 0.75, g: -0.03, wind: 0.6, fade: 0.05 });
       }
       // glass and plaster off the front on the way
       const f = h.w(rr(-14, 14), Math.max(2, rr(0.2, 1) * N * FH - y), 14.6);
@@ -293,7 +297,7 @@ function fail(S, id) {
     return S.fail(id, {
       at: w,
       cam: { on: { x: w[0], y: w[1], z: w[2], yaw: 0 }, offset: [0, 0, 0], look: { x: l[0], y: l[1], z: l[2] }, fov: 0.62 },
-      hit: 3.4,
+      hit: 5.2,
       cut: 0.6,
       bang: null,
       live: (dt, t) => {
@@ -301,7 +305,7 @@ function fail(S, id) {
           S.blew = 1;
           for (const x of [-9, 0, 9]) S.fx.blast(...S.h.w(x, 1.5, 14.5), 2.4);
         }
-        if (t > 0.35) collapse(S);
+        if (t > 0.35) collapse(S, 5);
       },
     });
   }
@@ -375,7 +379,7 @@ export const TOWER = {
       const w = Q.t.w(4, 0, 18);
       G.world.clearing(w[0], w[2], 96);
     }
-    S.shaft = shafts(S);
+    S.heap = heap(S);
     S.foes = [];
     S.guns = new Set(); // for sentry() in block9.js
     S.guns2 = []; // the machine guns
@@ -474,6 +478,7 @@ export const TOWER = {
         S.goal('');
         S.say('hr.quiet', { now: 1 });
         S.say('hr.heard');
+        S.say('hr.window');
         yield S.said;
         yield 0.4;
       },
@@ -721,6 +726,7 @@ export const TOWER = {
           D = S.stage.drive(v, pts, { sp: 0, want: 0, acc: 2.4, dec: 5 }),
           gun = S.stage.man(v.x, v.z, {});
         v.keep = 1;
+        v.d = { ...v.d, name: 'Gun truck' };
         gun.ride(v, 0, 1.4, -1.4, 'aim', 0);
         gun.m.wpn = 'mg';
         S.foes.push(gun);
@@ -785,7 +791,7 @@ export const TOWER = {
         const a = h.w(-58, 30, 84),
           b = h.w(0, 30, 0);
         S.snd.music('dawn');
-        S.shot({ len: 15, min: 3, fov: 0.55, from: (t) => [a[0] + t * 0.7, a[1] + t * 0.5, a[2]], to: (t) => [b[0], b[1] - Math.min(20, t * 2.4), b[2]], shake: 0.5 });
+        S.shot({ len: 30, min: 3, fov: 0.55, from: (t) => [a[0] + t * 0.7, a[1] + t * 0.5, a[2]], to: (t) => [b[0], b[1] - Math.min(20, t * 2.4), b[2]], shake: 0.5 });
         S.say('hr.gone', { gap: 1.4 });
         S.say('hr.end', { gap: 1 });
         S.say('hr.carried', { gap: 1.2 });
@@ -811,8 +817,19 @@ function ground(S, x, z, up = 0) {
   const w = S.h.w(x, 0, z);
   return [w[0], S.stage.h(w[0], w[2]) + up, w[2]];
 }
-// Light that falls in through the two holes: seen from below and from above, so that one knows which way is up
-function shafts(S) {
-  return null;
+// what is left of it
+function heap(S) {
+  const g = new Geo().at(0, 0, 0),
+    col = ['#8f8a7f', '#a29c8e', '#77736a', '#5f5c56', '#8a5f4c'];
+  for (let i = 0; i < 90; i++) {
+    const a = i * 2.4,
+      q = Math.sqrt(i / 90) * 19,
+      h = Math.max(0.4, 8.5 * (1 - q / 20)),
+      w = 2 + ((i * 7) % 5) * 0.9;
+    g.box(Math.cos(a) * q, h * 0.5, Math.sin(a) * q, w, h + ((i * 3) % 4) * 0.5, w * 0.8, col[i % 5]);
+    if (i % 4 === 0) g.cyl(Math.cos(a) * q, h + 0.8, Math.sin(a) * q, 0.12, 4.5, '#3b3a36', 5, i % 8 ? 'x' : 'z');
+  }
+  const m = S.stage.mesh(g, [...S.h.w(0, 0, 0), S.h.yaw]);
+  m.visible = false;
+  return m;
 }
-void WIDE;

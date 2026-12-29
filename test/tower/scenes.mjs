@@ -42,16 +42,21 @@ await Promise.all([
       const g = await open();
       for (const [beat, id] of [['floors', 'pinned'], ['drop', 'tower'], ['loop', 'mines'], ['fall', 'road']]) {
         await g.evaluate(`at('${beat}');run(3);G.story.def.lose(G.story,'${id}');0`);
-        for (const t of [0.8, 1.8, 2.2]) await g.evaluate(`run(${t})`), await shot(g, `fail_${id}_${t}`);
+        for (const t of [1, 1.6, 1.6]) await g.evaluate(`run(${t})`), await shot(g, `fail_${id}_${t}`);
       }
     })(),
   on('end') &&
     (async () => {
+      let k = 0;
       const g = await open();
-      await g.evaluate(`at('fall');run(14.5)`);
+      // the pilot flies it, until the truck is hit
+      const src = fs.readFileSync(ROOT + '/test/tower/pilot.mjs', 'utf8');
+      await g.evaluate(`{const skill='clean',seed=3;${src.slice(src.indexOf('export const SKILL'), src.indexOf('export { step, st }')).replace('export ', '')};window.fly1=step}0`);
+      await g.evaluate(`at('fall');for(let i=0;i<60*4.2;i++)fly1();0`);
       await shot(g, 'end_0');
-      await g.evaluate(`G.story.truck.damage(999,[0,99,0]);run(4)`);
-      for (const t of [0.1, 3, 5, 8]) await g.evaluate(`run(${t})`), await shot(g, `end_${t}`);
+      console.log(await g.evaluate(`{let n=0;while(G.story.ph!=='end'&&!G.story.failed&&n++<60*70)fly1();[G.story.ph,G.story.t,G.story.failed&&G.story.failed.o.id].join()}`));
+      for (const t of [1, 1.2, 1.5, 1.5, 1.5, 3, 5, 8]) await g.evaluate(`for(let i=0;i<60*${t};i++)fly1();0`), await shot(g, `end_${++k}`);
+      console.log(await g.evaluate('G.state'));
     })(),
 ]);
 await b.close();
