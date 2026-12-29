@@ -92,6 +92,12 @@ const O_PACK = 1,
   O_GLASS = 8,
   O_THIGH = 16,
   O_NVG = 32;
+// The nine as in the photograph, with their own faces and heads. Put into A.opt. KNOWN: no scarf over the face and no tape. BARE: hair or a cap
+// instead of the helmet, HAIR(n): its colour
+export const KNOWN = 64,
+  BEARD = 128,
+  BARE = 256,
+  HAIR = (n) => n * 512; // 0 dark, 1 fair, 2 knitted cap, 3 black
 
 // ---- modelling ----
 const sup = (a, e) => Math.sign(a) * Math.pow(Math.abs(a), 2 / e);
@@ -869,7 +875,11 @@ vec4 sk0, sk1, sk2; float sOff;
 void skel(){ int r=int(aI.x+.5), a=int(aA.x+.5)*3; sk0=texelFetch(uB,ivec2(a,r),0); sk1=texelFetch(uB,ivec2(a+1,r),0); sk2=texelFetch(uB,ivec2(a+2,r),0);
  if(aA.z>.001){ a=int(aA.y+.5)*3; sk0=mix(sk0,texelFetch(uB,ivec2(a,r),0),aA.z); sk1=mix(sk1,texelFetch(uB,ivec2(a+1,r),0),aA.z); sk2=mix(sk2,texelFetch(uB,ivec2(a+2,r),0),aA.z); }
  int o=int(aC.y+.5); sOff = (o!=0 && (int(aI.w+.5)&o)==0) ? 1. : 0.; }
-vec3 bend(vec3 p, vec3 n){ p+=n*aC.w*(fract(aI.y*17.3)-.35)*.012; vec4 q=vec4(p,1.); if(sOff>.5) q=vec4(0.,1.2,0.,1.); return vec3(dot(sk0,q),dot(sk1,q),dot(sk2,q)); }`;
+vec3 hairOf(int f){ int h=(f/512)%4; return h==0?vec3(.05,.031,.02): h==1?vec3(.3,.2,.1): h==2?vec3(.09,.11,.075): vec3(.022,.022,.026); }
+bool onHead(){ return aA.x>3.5&&aA.x<4.5; }
+vec3 bare(vec3 p){ int f=int(aI.w+.5), m=int(aA.w+.5); if((f&${BARE})==0 || !onHead() || m==${SKIN} || m==${EYE} || (m==${LENS}&&p.y<1.7)) return p;
+ if((m==${HELM}||m==${TAPE}||m==${STRAP}) && !(m==${STRAP}&&p.y<1.69&&p.z>.02)) return vec3(p.x*.87,1.708+(p.y-1.706)*.68,-.002+p.z*.92); return vec3(0.,1.68,0.); }
+vec3 bend(vec3 p, vec3 n){ p=bare(p); p+=n*aC.w*(fract(aI.y*17.3)-.35)*.012; vec4 q=vec4(p,1.); if(sOff>.5) q=vec4(0.,1.2,0.,1.); return vec3(dot(sk0,q),dot(sk1,q),dot(sk2,q)); }`;
 const palette = () => {
   const o = [];
   for (const k of [0, 1])
@@ -889,12 +899,13 @@ function skinMaterial(U, detail) {
       .replace(
         '#include <beginnormal_vertex>',
         `skel(); vOwn=aI.z; vec3 objectNormal=vec3(dot(sk0.xyz,normal),dot(sk1.xyz,normal),dot(sk2.xyz,normal));
- { int sd=int(aI.z+.5)*${PAL.length}, mt=int(aA.w+.5); float t=fract(aI.y*7.13);
-  if(mt==${SKIN} && position.y<1.638 && fract(aI.y*3.7)<.55) mt=${GAIT};
-  vec3 c=uPal[sd+mt]; vec3 tint=mix(vec3(.86,.88,.92),vec3(1.12,1.08,1.),t);
+ { int sd=int(aI.z+.5)*${PAL.length}, mt=int(aA.w+.5), fl=int(aI.w+.5); float t=fract(aI.y*7.13);
+  if(mt==${SKIN} && position.y<1.638 && ((fl&${KNOWN})!=0 ? (fl&${BEARD})!=0 : fract(aI.y*3.7)<.55)) mt=${GAIT};
+  bool known=(fl&${KNOWN})!=0, hair=known&&((mt==${GAIT}&&position.y>1.53&&(fl&${BEARD})!=0&&onHead()) || ((fl&${BARE})!=0&&onHead()&&(mt==${HELM}||mt==${TAPE}||mt==${STRAP}||(mt==${SKIN}&&position.y>1.72)))); if(known&&mt==${TAPE}) mt=onHead()?${HELM}:${CLOTH};
+  vec3 c=hair?hairOf(fl):uPal[sd+mt]; vec3 tint=mix(vec3(.86,.88,.92),vec3(1.12,1.08,1.),t);
   float fd=smoothstep(.8,2.2,distance((modelMatrix*instanceMatrix*vec4(0.,1.,0.,1.)).xyz,cameraPosition)*uFar);
   if(mt==${SKIN}) c*=mix(.62,1.08,fract(aI.y*5.31)); else if(mt!=${TAPE}) c*=tint;
-  bool cam = mt==${CLOTH}||mt==${HELM}||(mt==${PACK}&&fract(aI.y*11.7)<.4); vC1=c*aC.x; vC2=(cam?uPal[sd+13]*tint:c*.8)*aC.x; vC3=(cam?uPal[sd+14]*tint:c*1.12)*aC.x;
+  bool cam = !hair&&(mt==${CLOTH}||mt==${HELM}||(mt==${PACK}&&fract(aI.y*11.7)<.4)); vC1=c*aC.x; vC2=(cam?uPal[sd+13]*tint:c*.8)*aC.x; vC3=(cam?uPal[sd+14]*tint:c*1.12)*aC.x;
    // far away the tape would be thinner than a pixel, so the side colour spreads over helmet, shoulders and pack
   float sp = mt==${HELM}?1.: (mt==${PACK}||mt==${STRAP})&&position.y>1.1?.75: mt==${CLOTH}?(position.y>1.15?.8:.22): mt==${VEST}&&position.y>1.1?.4: 0.;
   sp*=fd; vec3 tc=uPal[sd+${TAPE}]*mix(1.,aC.x,.5); vC1=mix(vC1,tc,sp); vC2=mix(vC2,tc,sp); vC3=mix(vC3,tc,sp);

@@ -977,7 +977,7 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !(this.m.story && this.loadLive)) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !(this.m.story && (this.loadLive || this.story.safe))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);
@@ -1406,7 +1406,7 @@ const ui = {
     if (this.ht < 0 && !$('#hud').hidden) {
       this.ht = 0.2;
       $('#h-name').textContent = G.m.bare ? '' : G.m.name;
-      $('#h-left').textContent = G.left === Infinity ? '' : 'Drones left: ' + Math.max(0, G.left);
+      $('#h-left').textContent = G.left === Infinity || (G.story && G.story.safe) ? '' : 'Drones left: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
       $('#h-obs').hidden = !G.obsOn;
     }

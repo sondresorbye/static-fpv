@@ -3,12 +3,15 @@
 import * as T from 'three';
 import { clamp, Geo, smooth } from '../util.js';
 import { places, HOW } from '../nine.js';
+import { KNOWN, BARE, BEARD, HAIR } from '../soldier.js';
 import { at, inYard, FACE } from '../yard.js';
 import { CREW } from './crew.js';
 import { whiteHouse } from './bridge.js';
 import { field } from './duelend.js';
 const MORNING = { sun: [1, 0.72, 0.46], i: 3.4, sky: [0.72, 0.8, 1], h: 0.72, fog: [0.42, 0.33, 0.27], d: 0.0017, mist: 0.05, exp: 1.25, murk: 1e9, wind: 1, turb: 0.06 },
   ORDER = ['eik', 'lo', 'siv', 'myr', 'berg', 'rim', 'tinde', 'ask', 'vik'], // the way she reads them
+  // what they have on their heads in the photograph. Pike and Joss wear their helmets there too
+  HEAD = { ask: BARE | HAIR(2), myr: BARE | BEARD, rim: BARE | HAIR(1), tinde: 0, lo: 0, eik: BARE, siv: BARE | HAIR(3), vik: BARE | HAIR(2), berg: BARE | HAIR(3) },
   R = Math.PI / 180,
   BACK = 2.55, // m from the middle of the trench: where the front of the photograph is
   wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
@@ -51,6 +54,7 @@ export class Nine {
     if (!A) return;
     A.how = q.how;
     A.h = q.h;
+    A.opt = KNOWN | HEAD[q.id];
     // the eyes follow the drone, each in his own time
     let up = 0,
       side = 0;
@@ -200,20 +204,20 @@ class Last {
     this.G = S.G;
     this.nine = nine;
     this.t = 0;
-    this.fov = 0.83;
+    this.fov = 0.76;
     this.carried = carried;
     this.dark = carried ? 1 : 0;
     this.to = 0;
     const c = this.G.cam,
-      [x, z] = at(0.12, -0.45),
-      y = floor(S, 0.12, -0.45) + 0.17,
-      [lx, lz] = at(0.0, 2.7);
+      [x, z] = at(0.66, -0.66),
+      y = floor(S, 0.66, -0.66) + 0.17,
+      [lx, lz] = at(0.24, 2.7);
     this.p0 = c.position.clone();
     this.q0 = c.quaternion.clone();
     const o = new T.PerspectiveCamera();
     o.position.set(x, y, z);
     o.up.set(Math.sin(FACE) * 0.02 + 0.035, 1, 0);
-    o.lookAt(lx, y + 1.27, lz);
+    o.lookAt(lx, y + 0.98, lz);
     this.p1 = o.position.clone();
     this.q1 = o.quaternion.clone();
     this.g = this.script();
@@ -345,8 +349,8 @@ class Last {
       const c = G.cam.position,
         [x, y, z] = this.window,
         d = Math.hypot(x - c.x, y - c.y, z - c.z);
-      S.sky.glow.add(x, y, z, 0.8, [3.4, 1.9, 0.7], 0.5);
-      S.sky.glow.add(x, y, z, d * 0.03, [0.5, 0.26, 0.08], 0.2);
+      S.sky.glow.add(x, y, z, 0.62, [2.1, 1.15, 0.4], 0.5);
+      S.sky.glow.add(x, y, z, d * 0.02, [0.34, 0.17, 0.05], 0.2);
     }
   }
   shoot(c) {
@@ -400,7 +404,7 @@ export const END = {
     G.left = 1;
     S.safe = true;
     S.hush = true;
-    S.tilt = 10;
+    S.tilt = -6; // he looks down at where he is going
     S.wait = false;
     S.launch = APPROACH;
     S.sky.to(MORNING, again ? 0.1 : 26);
