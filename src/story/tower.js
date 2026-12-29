@@ -353,7 +353,7 @@ export const TOWER = {
   id: 'tower',
   name: 'High Rise',
   line: 'Twenty-four floors up, and they are shooting the legs off the house.',
-  brief: 'Late morning, day thirteen. The relief cannot hear them, so Tully has carried the radio up the tallest house in Tarn. It works from there. Now the others are in the house below them, there are snipers on the floors around, and something heavy is on its way to the square. You fly from the window on the twenty-fourth floor.',
+  brief: 'Late morning, day thirteen. The relief cannot hear them, so Tully has carried the radio up the tallest house in Tarn. It works from there. Now the others are in the house below them, there are snipers on the floors around, and something heavy is on its way to the square. You fly from the twenty-fourth floor, and the lifts are out.',
   base: { x: -470, z: 700, yaw: 0 },
   range: 60,
   hit: 0.8,
@@ -539,7 +539,7 @@ export const TOWER = {
           low = [gunner(S, ground(S, -21, 47), { reach: 95, steep: 1.1, when: out }), gunner(S, ground(S, 27, 48), { reach: 95, steep: 1.1, when: out })];
         S.mark(() => {
           const p = local(h, G.q.p);
-          if (p[1] > Y - 1 && Math.abs(p[0]) < HALF && p[2] < -4.4) return { p: h.w(0, Y + 1.2, -4.4), label: 'Lift shaft', kind: 'way' };
+          if (p[1] > Y - 1 && Math.abs(p[0]) < HALF && p[2] < -4.4) return spot(h, 0, Y + 1.2, -4.4, 'Lift shaft');
           return S.tank.alive ? { u: S.tank, label: 'Tank', up: 3, kind: 'goal' } : null;
         });
         S.goal('Down the shaft, into its back');

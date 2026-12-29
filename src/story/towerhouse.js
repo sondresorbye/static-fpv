@@ -25,7 +25,7 @@ const TS = 0.3,
   GLASS = ['#2b3b42', '#324650', '#263339', '#3a4d52'],
   JUNK = ['#8f8a7e', '#7f7a70', '#a29c8e', '#6b6359', '#b8b2a4'];
 // in the way of whoever falls close along the front: x, floor, metres out. And the cradle: x, floor, z
-export const LEDGE = [[-9.4, 21, 2.4], [0.4, 18, 2.6], [11.6, 12, 2.4], [6.8, 8, 2.8], [-4.6, 5, 2.6], [-8, 14, 2.2]],
+export const LEDGE = [[-9.4, 21, 2.4], [0.4, 18, 2.6], [11.6, 12, 2.4], [6.8, 8, 2.8], [-9.4, 5, 2.6], [-8, 14, 2.2]],
   CRADLE = [7.4, 15, 16.6];
 export const SITE = { x: -392, z: 585 };
 const PLACE = { w: (x, y, z) => [x, y, z], yaw: 0 };
@@ -160,7 +160,7 @@ c0 = doors(f, s),
         inner = f < 23,
         col = live ? '#a5a394' : f > 11 && f < 15 ? '#4a453e' : f % 5 === 0 ? '#a8864c' : f % 5 === 2 ? '#7f8f86' : '#8f8b80';
       if (!s && f < 23) continue; // torn away
-      this.panel({ ops: c0, O: '#5d584e', ax: zed ? 'z' : 'x', c: (s === 0 || s === 1 ? 1 : -1) * (CORE - 0.15), u0: -CORE, u1: CORE, v0: y, v1: y + FH - TS, t: 0.3, [s < 2 ? 'A' : 'B']: { col, kind: K.paint, v0: y }, whole: 1, step: inner ? 1.25 : 4.7 });
+      this.panel({ ops: c0, O: '#5d584e', ax: zed ? 'z' : 'x', c: (s === 0 || s === 1 ? 1 : -1) * (CORE - 0.15), u0: -CORE, u1: CORE, v0: y, v1: y + FH - TS, t: 0.3, [s < 2 ? 'A' : 'B']: { col: live ? '#a5a394' : '#8f8b80', kind: K.paint, v0: y }, ...(inner && { [s < 2 ? 'B' : 'A']: { col, kind: K.paint, v0: y } }), whole: 1, step: inner ? 1.25 : 4.7 });
     }
     // columns, and what is between them
     for (let s = 0; s < 4; s++)
