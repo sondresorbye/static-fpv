@@ -126,11 +126,11 @@ export class Photo {
       // through the person, over the chest so that the face is left alone, and through the name. Two passes, pressed harder the first time
       const a = [px - h * 0.6, py + h * 0.72],
         b = [px + h * 0.66, py + h * 0.36];
-      lines.push(`<g data-l="${id}">${pencil(stroke(a, b, 5 + i * 7, 2), 4.6, 'a')}${pencil(stroke([a[0] + h * 0.05, a[1] + 1], [b[0] - h * 0.09, b[1] + 3], 8 + i * 3), 2.6, 'a')}${pencil(stroke([nx - w / 2 - 14, ny - 11], [nx + w / 2 + 20, ny - 19], 3 + i * 5, 2), 3.4, 'b')}</g>`);
+      lines.push(`<g data-l="${id}">${pencil(stroke(a, b, 5 + i * 7, 2), 5.2, 'a')}${pencil(stroke([a[0] + h * 0.05, a[1] + 1], [b[0] - h * 0.09, b[1] + 3], 8 + i * 3), 2.6, 'a')}${pencil(stroke([nx - w / 2 - 14, ny - 11], [nx + w / 2 + 20, ny - 19], 3 + i * 5, 2), 4.2, 'b')}</g>`);
     });
     $('#ui').insertAdjacentHTML(
       'beforeend',
-      `<section class="panel" id="nine" hidden><h2 class="sr">The nine</h2><div class="room"><div class="print"><img alt="Nine soldiers in front of a trench. The shadow of the one who took the picture lies in the foreground." src="${NINE}"><i class="grain"></i><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${names.join('')}${lines.join('')}</svg>${ORDER.map((id) => `<button data-id="${id}"></button>`).join('')}</div></div><p class="say" aria-live="polite"></p><div class="bar"><button class="go" id="n-on"></button></div></section>`,
+      `<section class="panel" id="nine" hidden><h2 class="sr">The nine</h2><div class="room"><div class="print"><img alt="Nine soldiers in front of a trench. The shadow of the one who took the picture lies in the foreground." src="${NINE}"><i class="grain"></i><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><filter id="lead" x="-10%" y="-40%" width="120%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 -.95" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>${names.join('')}${lines.join('')}</svg>${ORDER.map((id) => `<button data-id="${id}"></button>`).join('')}</div></div><p class="say" aria-live="polite"></p><div class="bar"><button class="go" id="n-on"></button></div></section>`,
     );
     const e = (this.el = $('#nine'));
     this.print = $('.print', e);
