@@ -1,9 +1,6 @@
-// The Last Bus, part 3: Market Street. Two launchers cover the two ways through, and mortars look for a bus that stands still.
-// The roof of the market hall stops the shells. So: take one of the teams, quickly, and choose the street it covered.
 import { rr } from './stage.js';
-import { CX, CZ, NODES } from './townmap.js';
-import { Ambush } from './ambush.js';
-import { aboard, mend, chatter, goal, level, world } from './busride.js';
+import { CX, CZ } from './townmap.js';
+import { level } from './busride.js';
 
 // ---- the mortars ----
 // They cannot see him, they have been told where he is. The first one is long, the second is closer, the third is on him.
@@ -76,62 +73,3 @@ export class Shells {
     this.fly = this.fly.filter((f) => !f.gone);
   }
 }
-
-// one by the pump at the end of the street, one behind the hall. Made with the rest of the town, they wait until it is their turn
-export function market(S) {
-  const o = { part: 'market', need: level(S, 1.8, 1.2, 1), rest: level(S, 7, 5, 4), hurt: level(S, 0.6, 1.05, 1.2) };
-  S.mktA = new Ambush(S, { ...o, at: [-107.5, 21.5], look: [NODES.j7[0], NODES.j7[1]], reach: 40, men: [[-109.8, 20.2], [-106, 23]] });
-  S.mktB = new Ambush(S, { ...o, at: [-79, 35.5], look: [-62, 27], reach: 32, men: [[-81, 36.8], [-76.6, 37.4]] });
-  S.rows.push(S.mktA, S.mktB);
-}
-
-export const MARKET = {
-  id: 'market',
-  name: 'Market Street',
-  cp: true,
-  drones: 4,
-  *run(S) {
-    const G = S.G,
-      B = S.bus,
-      r = B.f.rig;
-    mend(S);
-    S.snd.music('pulse');
-    B.f.hold = false;
-    // the one behind stays on the square: from here on it is the mortars that hurry you
-    if (S.hunter) (S.hunter.hold = 1e9), (S.hunter.mute = true);
-    S.shells = new Shells(S);
-    S.shells.t = -level(S, 9, 6, 4);
-    goal(S, 'Lead the bus past the market', ['Launchers', () => `${[S.mktA, S.mktB].filter((w) => w.alive).length} left`], ['Wounded on board', () => aboard(S)]);
-    S.mark(
-      () => S.mktA.seen && S.mktA.alive && { u: S.mktA.a.m, label: 'Launcher', up: 2 },
-      () => S.mktB.seen && S.mktB.alive && { u: S.mktB.a.m, label: 'Launcher', up: 2 },
-      () => ({ u: B.v, label: 'Bus', own: true, up: 3.6, side: true }),
-      () => ({ ...world(NODES.j8), y: G.world.height(CX + NODES.j8[0], CZ + NODES.j8[1]) + 3, label: 'Gate Road', side: true }),
-    );
-    if (!S.threads.some((t) => t.keep)) S.go(chatter(S), true);
-    S.say('lb.mortar', { now: 1 });
-    S.say('lb.two', { old: 9 });
-    S.go(
-      (function* () {
-        yield () => S.shells.n > 1;
-        S.say('lb.shell', { now: 1 });
-        S.say('lb.roof', { old: 5 });
-      })(),
-    );
-    for (const [w, a, b] of [[S.mktA, 'lb.pump', 'lb.pumpclear'], [S.mktB, 'lb.hall', 'lb.hallclear']])
-      S.go(
-        (function* () {
-          yield () => w.seen || !w.alive;
-          if (w.alive) S.say(a, { now: 1 });
-          yield () => !w.alive;
-          yield 0.4;
-          S.say(b, { old: 5 });
-        })(),
-      );
-    yield () => B.f.street.id === 'south' || (/market|hall/.test(B.f.street.id) && !r.route[r.leg + 1] && r.s > r.tr.end[r.leg] - 10);
-    S.note('past the market');
-    S.shells.on = false;
-    mend(S);
-    yield 0.8;
-  },
-};
