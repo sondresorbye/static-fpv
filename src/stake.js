@@ -21,14 +21,6 @@ export const TUNE = {
   // a jump of at least this much within 6 s is a turning point
   turn: 0.09,
   end: 4.6, // seconds of the last picture
-  // press: hold lost per second for each enemy who fires. rest: won back per second when nobody does. hit: won for each one taken,
-  // broke: for the whole group. stun: seconds the others keep their heads down. own: our people. first, gap: seconds to the first
-  // wave and between waves. breath: seconds of peace at least when a wave is beaten. waves: groups in each. idle: seconds before it
-  // starts when the pilot does not take off
-  forest: { press: 0.0021, rest: 0.011, hit: 0.018, broke: 0.05, stun: 5, own: 7, first: 6, gap: 42, breath: 9, waves: [2, 2, 2, 3], idle: 20, spare: 5 },
-  ruins: { press: 0.0034, rest: 0.011, hit: 0.03, broke: 0.09, stun: 7, own: 6, first: 6, gap: 48, breath: 10, waves: [1, 1, 2, 2], idle: 20 },
-  // speed of the trucks, seconds they stop when one is hit, and speed after that
-  convoy: { speed: 4.3, halt: 10, after: 5.3 },
   // adv: added to the balance of the level. tide: how much worse it gets through each act. lost: seconds with two trenches gone.
   // help: factor on everything the pilot does for a lane. retake: seconds before we try to take a lost trench back
   // force: how much an attacking soldier weighs when a position is about to change hands.

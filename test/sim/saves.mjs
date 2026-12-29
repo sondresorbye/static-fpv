@@ -46,6 +46,29 @@ export const SAVES = {
     store: k({ camp: { v: 1, done: { tur: { n: 2, t: 180 }, gammel: { n: 1, t: 9 } }, lost: { lo: 'daggry' }, facts: {}, at: { id: 'daggry', beat: 'finnesikke', m: {} } } }),
     check: () => is({ next: G.camp.next.id === 'daggry', at: G.camp.at === null }),
   },
+  // The Forest, The Ruins and The Convoy were deleted. What he earned there stays: the level, the parts and the paint
+  'the three missions that were deleted': {
+    store: k({
+      set: { look: 4, feel: 2, cam: 1, launch: { forest: 'base', ruins: 'near', convoy: 'near' } },
+      service: { xp: 2600, missions: 24, won: 11, men: 90, hits: 40, sent: 80, inside: 6, longest: 1100, kinds: { truck: 9, ifv: 3 }, per: { forest: { n: 9, w: 5 }, ruins: { n: 8, w: 4 }, convoy: { n: 7, w: 2 } }, builds: { strike: { paint: 'leaf' }, seven: { batt: 'long' } }, seen: ['paint.leaf'], last: { name: 'The Convoy', win: true, rows: [['Vehicles', 4, 200]] } },
+      'best.forest': 1500,
+      'rapport.ruins': 2100,
+      'rapport.convoy': 900,
+      alt: 'bomber',
+    }),
+    check: () => {
+      const C = G.career;
+      ui.show('missions');
+      const cards = document.querySelectorAll('#missions [data-id]').length,
+        gone = ['forest', 'ruins', 'convoy'].filter((id) => MISSIONS[id] || document.querySelector(`#missions [data-id=${id}]`));
+      ui.show('service');
+      const text = document.querySelector('#service').textContent;
+      G.start('free', 'strike');
+      const r = is({ level: C.level === 11, leaf: C.has('paint.leaf') && C.r.builds.strike.paint === 'leaf', ruin: C.has('paint.ruin'), haze: C.has('paint.haze'), worn: C.has('paint.worn'), missions: C.r.missions === 24, cards: cards > 6, gone: !gone.length, service: text.length > 200 && !/undefined|NaN/.test(text), flying: G.state === 'fly' });
+      G.toMenu();
+      return r;
+    },
+  },
   'damaged: not JSON': { store: k({ service: '{"xp":12', set: '{{', camp: '[', course: 'x' }), check: () => is({ level: G.career.level === 1, next: G.camp.next.id === 'tur' }) },
   'damaged: the wrong kinds': {
     store: k({ service: { xp: 'much', men: -4, kinds: 5, per: null, builds: { strike: { motor: 'rakett', paint: 9 }, ufo: {} }, seen: 'x', last: { rows: [1] } }, camp: { v: 1, done: [], lost: 3, facts: null, at: 7 } }),

@@ -140,7 +140,7 @@ def pics(p):
     g.evaluate("G.start('gaphigh');0")
     for d in [90,30]:pic(f'sky_{d}',f"{{{B}eye([L.x+4,G.world.height(L.x+4,L.z+{d})+1.2,L.z+{d}],[L.x+1,L.y+1,L.z])}}")
     # between two trunks in the forest
-    g.evaluate("""G.start('forest');{const T=[],W=G.world,seen=new Set();for(const a of W.trunks.m.values())for(const t of a)if(!seen.has(t)&&t.r>.12&&Math.hypot(t.x-585,t.z-300)<130){seen.add(t);T.push(t)}
+    g.evaluate("""G.start('free');{const T=[],W=G.world,seen=new Set();for(const a of W.trunks.m.values())for(const t of a)if(!seen.has(t)&&t.r>.12&&Math.hypot(t.x-585,t.z-300)<130){seen.add(t);T.push(t)}
       let b=null;for(const s of T)for(const t of T){const d=Math.hypot(s.x-t.x,s.z-t.z);if(s.x>=t.x||d<2.6||d>4.2||Math.abs(s.z-t.z)>1.2)continue;const x=(s.x+t.x)/2,z=(s.z+t.z)/2;let n=0;for(const o of T)if(Math.abs(o.x-x)<1.6&&o.z>z&&o.z<z+40)n++;if(!b||n<b.n)b={n,x,z,d,yaw:Math.atan2(-(t.z-s.z),t.x-s.x)}}
       G.row=G.gaps.add([{id:'t',x:b.x,y:G.world.height(b.x,b.z)+1.9,z:b.z,yaw:b.yaw,w:b.d-.4,h:3.2}],{deny:false})};0""")
     for d in [60,9]:pic(f'forest_{d}',f"{{{B}const y=G.world.height(L.x,L.z+{d})+2.2;eye([L.x-.6,y,L.z+{d}],[L.x,L.y+.3,L.z])}}")

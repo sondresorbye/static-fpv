@@ -283,7 +283,7 @@ const into = (S) => (a) => {
 };
 const alive = (S) => S.foes.filter((a) => a.alive);
 // What the ear can tell: roughly where the nearest of them is. Better when Joss is at the post than when he is not.
-function ear(S, list, label, err) {
+function ear(S, list, label, err, kind) {
   let t = 0,
     at = null;
   return () => {
@@ -293,7 +293,7 @@ function ear(S, list, label, err) {
       n = l.slice().sort((a, b) => dist(a, q) - dist(b, q))[0],
       d = dist(n, q);
     // close enough to be seen: then it is what you see
-    if (d < Math.min(48, S.see * 0.62) || S.see > 150) return { u: n, label: S.see > 150 ? label : '' };
+    if (d < Math.min(48, S.see * 0.62) || S.see > 150) return { u: n, label: S.see > 150 ? label : '', kind };
     if (!at || S.t - t > 2.1) {
       t = S.t;
       const e = (err ?? 8) * (S.m.lost.lo ? 1.7 : 1);
@@ -514,6 +514,7 @@ function pair(S, x, z, i) {
 
 export const DAGGRY = {
   id: 'daggry',
+  pulse: { lettingen: 'on', siste: 'on' }, // before the fog lifts Odell sees only gray, and you go by what is heard
   name: 'Daybreak',
   line: 'They hear them before they see them.',
   brief: "Day twelve, half an hour before sunrise. Fog lies thick over the line. Tully's squad is nine people in a trench that was dug for thirty. The youngest lies alone at the listening post, seventy meters out in front of them, and he has just stopped answering.",
@@ -671,7 +672,7 @@ export const DAGGRY = {
         const ear2 = S.m.lost.lo ? '.o' : '.j'; // Odell has to listen if Joss is gone
         S.say('db.north' + ear2);
         S.say('db.smoke');
-        S.mark(ear(S, () => S.lamps.filter((v) => v.alive && v.sp !== 0 && !v.home).concat(units(S.foes)), 'Engines', 9));
+        S.mark(ear(S, () => S.lamps.filter((v) => v.alive && v.sp !== 0 && !v.home).concat(units(S.foes)), 'Engines', 9, 'foe'));
         S.goal('Hold the trench');
         yield 1.2;
         flare(S, 26, 300);
@@ -919,7 +920,7 @@ export const DAGGRY = {
         S.goal('Stop the line');
         const T = A.filter((v) => v.type === 'tank'),
           I = A.filter((v) => v.type === 'ifv');
-        S.mark(...[() => close(S, T.concat(I)), ...T.map((v) => ({ u: v, side: 1 })), ...I.map((v) => ({ u: v, side: 1 }))]);
+        S.mark(...[() => close(S, T.concat(I)), ...T.map((v) => ({ u: v, side: 1, kind: 'goal' })), ...I.map((v) => ({ u: v, side: 1, kind: 'goal' }))]);
         for (const v of T.concat(I)) {
           v.rev = 0;
           const X = clamp(v.x * 0.8, -44, 80);
@@ -1288,7 +1289,7 @@ function* salvo(S) {
   if (left().length) {
     S.say('db.rest4', { old: 4 });
     S.goal('Stop those who are left');
-    S.mark(() => close(S, left()), ...left().map((v) => ({ u: v, side: 1 })));
+    S.mark(() => close(S, left()), ...left().map((v) => ({ u: v, side: 1, kind: 'goal' })));
     S.snd.music('rise');
     yield () => !left().length;
   }
