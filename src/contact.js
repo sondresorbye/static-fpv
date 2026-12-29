@@ -115,7 +115,8 @@ export class Contact {
       K[e + 1] = p.z;
       K[e + 2] = p.y;
       K[e + 3] = v.yaw;
-      this.lay(i, p.x, p.z, v.yaw, v.d.size[0] / 2 + 1.3, v.d.size[2] / 2 + 1.3, 0, k, null, deck ? v.o : null);
+      const b = v.type === 'gun' ? 1.4 : 0; // half of a field gun is a barrel in the air
+      this.lay(i, p.x - Math.sin(v.yaw) * b, p.z - Math.cos(v.yaw) * b, v.yaw, v.d.size[0] / 2 + 1.3, v.d.size[2] / 2 + 1.3 - b, 0, k, null, deck ? v.o : null);
       on = true;
       if (v.alive && !deck && !STILL[v.type] && v.type !== 'moto') {
         const r = (v.rut ||= { x: p.x, z: p.z }),

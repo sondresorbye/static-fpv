@@ -733,7 +733,7 @@ export function crate(k, x, y, z, w, h, d, col = '#6c6644', yaw = 0, txt) {
         k.with({ bevel: 0 }, () => k.box(0, h * 0.42, s * (d / 2 + 0.01), w, 0.05, 0.02, '#5c5638'));
       }
       for (const s of [-1, 1]) k.with({ thin: 1, kind: CLOTH }, () => k.tube([[s * (w / 2 + 0.02), 0.06, -0.12], [s * (w / 2 + 0.06), -0.02, 0], [s * (w / 2 + 0.02), 0.06, 0.12]], 0.013, '#8b7f5c', 4));
-      if (txt) k.text(txt, [0, h * 0.06, d / 2], [1, 0, 0], [0, 1, 0], Math.min(0.13, w * 0.13), col).text(txt, [0, h * 0.06, -d / 2], [-1, 0, 0], [0, 1, 0], Math.min(0.13, w * 0.13), col);
+      if (txt) k.text(txt, [0, h * 0.06, d / 2], [1, 0, 0], [0, 1, 0], Math.min(0.1, w * 0.095), col).text(txt, [0, h * 0.06, -d / 2], [-1, 0, 0], [0, 1, 0], Math.min(0.1, w * 0.095), col);
     }
   });
   return k.set(m);
@@ -1391,7 +1391,7 @@ export function crates(h, L) {
           const x = (i / n - 0.5) * 2,
             z = (j / m - 0.5) * 2,
             e = Math.abs(z),
-            y = e > 0.9 ? 1.45 - ((e - 0.9) / 0.1) * (0.35 + 0.5 * h.R()) : 1.585 + 0.05 * h.R() - (e > 0.75 ? 0.04 : 0);
+            y = e > 0.9 ? 1.45 - ((e - 0.9) / 0.1) * (0.3 + 0.16 * h.R()) : 1.585 + 0.05 * h.R() - (e > 0.75 ? 0.04 : 0);
           r.push([0.35 + x * 1.25 + 0.12 * z * x, y, z * 1.6]);
         }
         G.push(r);
@@ -1585,7 +1585,7 @@ vec3 vehN; vec3 veh(){ vec3 p=position; vehN=normal; float S=floor(aF.z*5.1+.5);
 `;
 const FRAG = `varying vec3 vP,vEye; varying vec4 vC,vE,vF; varying vec2 vS; uniform sampler2D uN,uSt; uniform vec4 uM,uV; uniform float uDead; uniform vec3 uMud; float gl0,wet0;
 // the inside of a cabin through its glass: the man at the wheel, the seats, and light from the other side
-vec3 cab(vec3 p,vec3 d,vec3 sky){ vec3 c=vec3(.006,.007,.007)+sky*.035*smoothstep(.2,.03,abs(d.y+.06)); vec3 m=uM.xyz-p; float a=length(cross(d,m)); vec3 s=m-vec3(0.,.42,.02); s.y-=clamp(s.y,-.16,.16); float b=length(cross(d,s));
+vec3 cab(vec3 p,vec3 d,vec3 sky){ vec3 c=vec3(.006,.007,.007)+sky*.01*smoothstep(.2,.03,abs(d.y+.06)); vec3 m=uM.xyz-p; float a=length(cross(d,m)); vec3 s=m-vec3(0.,.42,.02); s.y-=clamp(s.y,-.16,.16); float b=length(cross(d,s));
  vec3 n=vec3(-uM.x,uM.y-.1,uM.z-.05)-p; n.y-=clamp(n.y,-.3,.05); float e=length(cross(d,n));
  c=mix(c,vec3(.008),smoothstep(.27,.23,e)); if(uM.w>.5){ c=mix(c,vec3(.007,.008,.006),smoothstep(.27,.24,b)); c=mix(c,vec3(.014,.011,.009),smoothstep(.125,.105,a)); c=mix(c,vec3(.006,.007,.005),smoothstep(.135,.12,a)*smoothstep(.0,.05,(p+d*dot(m,d)).y-uM.y)); } return c; }
 `;
@@ -1598,7 +1598,7 @@ const BODY = `vec3 col=vC.rgb*vC.rgb; float K=floor(vE.z*9.107+.5), h=vF.x*4., a
  // sprayed on: two more tones in large patches with soft edges
  col=mix(col,col*vec3(.5,.56,.52),cam*.85*smoothstep(.535,.575,big)); col=mix(col,col*vec3(1.42,1.2,.92)+.012,cam*.7*smoothstep(.43,.395,big));
  col*=mix(1.,1.+uV.z*.2,cam+paint); col*=.86+.28*mid; col=mix(col,vec3(dot(col,vec3(.3,.6,.1)))*vec3(1.1,1.05,.95),.16*(1.-pan)*smoothstep(.45,.62,mid));
- col*=1.-clo*.13*smoothstep(.5,.4,fine)-woo*.4*smoothstep(.52,.4,fine);
+ col*=1.-clo*.13*smoothstep(.5,.4,fine)-woo*.2*smoothstep(.52,.4,fine);
  if(vS.x>0.&&gla<.5){ float t=textureGrad(uSt,vec2(vS.x,vS.y-step(.35,vS.y)*uV.y*.1625),dSx,dSy).r; col=mix(col,vec3(.52,.51,.45),smoothstep(.35,.6,t)*smoothstep(.3,.42,fine+.08)*.85); }
  // edges: paint gone, dark primer, then steel, with rust round it
  float wr=edge*.34+(fine-.5)*.95+(mid-.5)*.7, chip=smoothstep(.36,.46,wr), core=smoothstep(.5,.6,wr); float px=paint*(1.-step(.5,uDead));
@@ -1658,12 +1658,12 @@ export function vehicleMat() {
  #endif
   sky*=.5;
   float fr=pow(1.-max(0.,dot(ve,normal)),4.6);
-  totalEmissiveRadiance+=gl0*(1.-gGla)*(sun*(pow(sp,22.)*.35+pow(sp,90.)*wet0)+sky*fr*.4*gAo);
+  totalEmissiveRadiance+=gl0*(1.-gGla)*(sun*(pow(sp,22.)*.2+pow(sp,90.)*wet0)+sky*fr*.4*gAo);
   if(gGla>.5){ vec3 r=(vec4(reflect(-ve,normal),0.)*viewMatrix).xyz; float hz=smoothstep(-.05,.07,r.y+(texture2D(uN,vec2(atan(r.x,r.z)*.35,.3)).r-.5)*.16);
    vec3 rf=mix(sky*vec3(.1,.11,.07),sky*mix(1.1,.45,clamp(r.y*1.6,0.,1.))*(.72+.7*smoothstep(.45,.62,texture2D(uN,r.xz/(abs(r.y)+.3)*.09).r)),hz);
    vec3 inn=uM.y>-1.?cab(vP,normalize(-vEye),sky):vec3(.012);
    reflectedLight.directDiffuse*=gDust; reflectedLight.indirectDiffuse*=gDust;
-   totalEmissiveRadiance+=(1.-gDust)*(mix(inn*(.4+length(sky)*.5),rf,.035+.9*fr)+sun*pow(sp,350.)*5.); }
+   totalEmissiveRadiance+=(1.-gDust)*(mix(inn*(.4+length(sky)*.5),rf,.02+.9*fr)+sun*pow(sp,350.)*5.); }
   totalEmissiveRadiance+=vec3(1.3,.26,.03)*gEmb;
   if(gLam>.5) totalEmissiveRadiance+=diffuseColor.rgb*sky*.35+sun*pow(sp,120.)*.8; }`,
       );
@@ -1671,7 +1671,7 @@ export function vehicleMat() {
   };
   m.customProgramCacheKey = () => 'vehicle';
   // the same shape in the shadow map: it reads the same numbers, so what is not there throws no shadow either
-  const d = (m.userData.depth = new T.MeshDepthMaterial());
+  const d = (m.userData.depth = new T.MeshDepthMaterial({ polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 })); // a little further back: the shape that throws the shadow is simpler than the one it falls on
   d.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = pass(s.vertexShader).replace('#include <begin_vertex>', 'vec3 transformed=veh();');
@@ -1743,17 +1743,17 @@ export function coach(h, o = {}) {
         b = s < 0 ? -0.03 : 1.0;
       pane(h, [a, 1.5, zf(1.5)], [b, 1.5, zf(1.5)], [b * 0.95, 2.36, zf(2.36)], [a * 0.95, 2.36, zf(2.36)], { wiper: 1 });
       lamp(h, s * 0.88, 0.98, F + 0.01, 0.13);
-      h.with({ kind: LAMP, bevel: 0 }, () => h.box(s * 1.03, 1.2, F - 0.02, 0.12, 0.07, 0.05, '#b06a1e').box(s * 0.98, 0.98, -F - 0.01, 0.18, 0.28, 0.04, '#7c1f18').box(s * 0.98, 1.22, -F - 0.01, 0.18, 0.12, 0.04, '#b06a1e'));
+      h.with({ kind: LAMP, bevel: 0 }, () => h.box(s * 1.03, 1.2, F - 0.02, 0.12, 0.07, 0.05, '#b06a1e').box(s * 0.98, 0.98, -L - 0.01, 0.18, 0.28, 0.04, '#7c1f18').box(s * 0.98, 1.22, -L - 0.01, 0.18, 0.12, 0.04, '#b06a1e'));
       h.with({ kind: METAL }, () => h.tube([[s * 1.12, 2.4, F - 0.2], [s * 1.36, 2.36, F + 0.0], [s * 1.38, 1.9, F + 0.02]], 0.014, '#1c1d1d', 4)).with({ kind: PAINT }, () => h.box(s * 1.38, 2.05, F - 0.02, 0.17, 0.36, 0.06, '#1c1d1d'));
     }
     h.box(0, 2.6, F - 0.18, 1.3, 0.24, 0.08, '#101010').with({ kind: LAMP, bevel: 0 }, () => h.box(0, 2.6, F - 0.135, 1.16, 0.17, 0.01, '#c9b98a')).with({ kind: PAINT, bevel: 0 }, () => h.box(-0.24, 2.6, F - 0.127, 0.46, 0.08, 0.01, '#1c1c1c').box(0.32, 2.6, F - 0.127, 0.12, 0.1, 0.01, '#1c1c1c'));
     h.with({ kind: RUBBER, bevel: 0 }, () => h.box(0, 0.98, F + 0.005, 1.2, 0.28, 0.02, '#0e0e0c'));
     if (!h.far) for (let i = 0; i < 5; i++) h.with({ kind: METAL, bevel: 0 }, () => h.box(0, 0.87 + i * 0.055, F + 0.02, 1.2, 0.018, 0.02, '#8b8c86'));
-    h.with({ kind: METAL }, () => h.box(0, 0.55, F + 0.06, 2.34, 0.22, 0.12, '#8f8d84', 1, 1).box(0, 0.55, -F - 0.06, 2.34, 0.22, 0.12, '#8f8d84'));
+    h.with({ kind: METAL }, () => h.box(0, 0.55, F + 0.06, 2.34, 0.22, 0.12, '#8f8d84', 1, 1).box(0, 0.55, -L - 0.06, 2.34, 0.22, 0.12, '#8f8d84'));
     // back: window, lid of the engine, exhaust
-    pane(h, [0.78, 1.65, -F - 0.012], [-0.78, 1.65, -F - 0.012], [-0.78, 2.24, -F - 0.012], [0.78, 2.24, -F - 0.012]);
-    h.box(0, 1.02, -F - 0.02, 1.5, 0.62, 0.05, '#274a61');
-    if (!h.far) for (let i = 0; i < 6; i++) h.with({ kind: RUBBER, bevel: 0 }, () => h.box(0, 0.8 + i * 0.085, -F - 0.05, 1.3, 0.035, 0.02, '#101418'));
+    pane(h, [0.78, 1.65, -L - 0.012], [-0.78, 1.65, -L - 0.012], [-0.78, 2.24, -L - 0.012], [0.78, 2.24, -L - 0.012]);
+    h.box(0, 1.02, -L - 0.02, 1.5, 0.62, 0.05, '#274a61');
+    if (!h.far) for (let i = 0; i < 6; i++) h.with({ kind: RUBBER, bevel: 0 }, () => h.box(0, 0.8 + i * 0.085, -L - 0.05, 1.3, 0.035, 0.02, '#101418'));
     h.with({ kind: METAL }, () => h.tube([[0.75, 0.42, -4.3], [0.75, 0.38, -5.32]], 0.05, '#3a2d22', 7)).from(0.75, 0.5, -5.3, 0.8);
     // roof: hatch, rack, stretchers and bags
     h.box(0, 3.06, 2.6, 0.9, 0.08, 0.9, '#8f8973');

@@ -1619,7 +1619,7 @@ export function shape(b, into, name, x, y, z, yaw, col, pitch = 0, soot = 0.5, r
     if (i % 9 === 6) into.t(into.k - 3, into.k - 2, into.k - 1);
   }
 }
-const EATEN = [0.2, 0.085, 0.04];
+const EATEN = [0.115, 0.058, 0.034];
 function car(b, x, z, yaw, col = null) {
   const y = b.gy(x, z),
     c = col || b.pick(['#5a3a2a', '#3a332e', '#6b4a35', '#4a4440']),
@@ -2231,7 +2231,7 @@ function bus(b, x, z, yaw) {
         seats.push([s * 0.85, -3.4 + i * 1.7]);
       }
   });
-  shape(b, b.sh, 'bus', x, y, z, yaw, c);
+  shape(b, b.sh, 'bus', x, y, z, yaw, '#6f6a55', 0, 0.75, 0.95);
   for (const [a, e] of seats) shape(b, b.dt, 'seat', x + a * co + e * si, y + 0.95, z - a * si + e * co, yaw, c, -0.15);
 }
 function kultur(W, S) {
