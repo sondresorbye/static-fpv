@@ -121,10 +121,11 @@ if (want('stories')) {
       S.failed = null;
       G.end(true, '');
       run(4, () => ui.cur === 'debrief');
-      const at = G.mid;
+      const at = G.mid,
+        last = document.querySelector('#c-next').hidden; // after the last mission there is no next one: the same again
       run(0.3);
       yes();
-      ok(id + ': yes on the report takes the next one', (G.state === 'fly' || ui.cur === 'brief') && (G.state === 'fly' ? G.mid : ui.mid) !== at, [G.state, ui.cur, G.mid]);
+      ok(id + ': yes on the report takes the next one', last ? id === 'snow' && G.state === 'fly' && G.mid === at : (G.state === 'fly' || ui.cur === 'brief') && (G.state === 'fly' ? G.mid : ui.mid) !== at, [G.state, ui.cur, G.mid]);
       ok(id + ': no key, no mouse', !hands.n, hands.n);
     } catch (e) {
       errors.push(e.stack);
