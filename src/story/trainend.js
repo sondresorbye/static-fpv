@@ -112,6 +112,8 @@ const drive = (S, o, keep = true) => {
     ...o,
   };
 };
+// the light of the engine from inside the open door
+const heat = (S) => S.sky.glow.add(...S.train.world(S.train.engine, HATCH.x - 0.55, HATCH.y - 0.1, HATCH.z), 0.85, [1.5, 0.5, 0.12], 0.4);
 const beside = (S, c, x, y, z) => S.train.world(S.train[c], x, y, z);
 export const CLIPS = {
   cut: (S) => {
@@ -125,8 +127,8 @@ export const CLIPS = {
         [5, beside(S, 'slat', 6.4, 3.4, 12.5), beside(S, 'slat', 0, 1.1, end), 0.3],
       ],
       spots: [
-        { u: spot(S, 'slat', 0, 2.4, 0), r: 4.4, t: 0.5, col: 'own', text: 'Our people', to: [-60, -56] },
-        { u: spot(S, 'slat', 0, 1.05, end), r: 0.8, t: 2.2, col: 'goal', text: 'Cut it here, in the curve', to: [50, -70] },
+        { u: spot(S, 'slat', 0, 2.4, 0), r: 4.4, up: 0, t: 0.5, col: 'own', text: 'Our people', to: [-60, -56] },
+        { u: spot(S, 'slat', 0, 1.05, end), r: 0.8, up: 0, t: 2.2, col: 'goal', text: 'Cut it here, in the curve', to: [50, -70] },
       ],
       cues: [[0.3, () => ((S.told = true), S.say('tn.next'))]],
     });
@@ -140,7 +142,7 @@ export const CLIPS = {
       title: 'The other track',
       keys: () => [
         [0, beside(S, 'bare', 13, 7, -34), beside(S, 'bare', 3, 2, -62), 0.46],
-        [2.4, beside(S, 'bare', 15, 8, -24), beside(S, 'bare', 3, 2, -30), 0.5],
+        [2.6, beside(S, 'bare', 15, 9, -26), beside(S, 'bare', 3, 3, -47), 0.5],
         [5.5, beside(S, 'bare', -16, 9.5, -22), beside(S, 'open', 0, 1, 2), 0.5],
       ],
       step: () => {
@@ -155,12 +157,13 @@ export const CLIPS = {
     drive(S, {
       len: 5,
       title: 'The engine',
+      step: () => heat(S),
       keys: () => [
         [0, beside(S, 'engine', 14, 8, -19), beside(S, 'engine', 0, 2, 2), 0.46],
         [2.6, beside(S, 'engine', 8.5, 4.6, -10), beside(S, 'engine', 1, 2.3, HATCH.z), 0.36],
         [5, beside(S, 'engine', 6.6, 3.5, -7), beside(S, 'engine', 1.2, 2.4, HATCH.z), 0.27],
       ],
-      spots: [{ u: spot(S, 'engine', HATCH.x, HATCH.y, HATCH.z), r: 0.95, t: 1.1, col: 'goal', text: 'Open door', to: [54, -64] }],
+      spots: [{ u: spot(S, 'engine', HATCH.x, HATCH.y, HATCH.z), r: 0.95, up: 0, t: 1.1, col: 'goal', text: 'Open door', to: [54, -64] }],
       cues: [[0.3, () => ((S.told = true), S.say('tn.e.door'))]],
     }),
 };
@@ -189,7 +192,7 @@ const HOME = (S) => {
         [3.4, at(20, -21, 3.8), at(4, -3.4, 1.4), 0.5],
         [7.5, at(24, -24, 4.4), [T.slat.x, T.slat.y + 1.6, T.slat.z], 0.44],
       ],
-      spots: [{ u: spot(S, 'slat', 0, 2.4, 0), r: 4.4, up: 1, t: 1.4, col: 'own', text: 'Our people', to: [44, -58] }],
+      spots: [{ u: spot(S, 'slat', 0, 2.4, 0), r: 4.4, up: 0, t: 1.4, col: 'own', text: 'Our people', to: [44, -58] }],
       cues: [[2.6, () => S.say(S.m.freed > 5 ? 'tn.c.seven' : 'tn.c.five')]],
     },
     false,
@@ -204,7 +207,7 @@ const END = (S) => {
       return [x, W.height(x, z) + h, z];
     };
   return {
-    len: 15.5,
+    len: 26,
     title: '',
     look: 'day',
     live: 1,
@@ -216,7 +219,9 @@ const END = (S) => {
         w.step(dt);
         for (const a of S.stage.actors) if (a.on) a.m.gone = true;
         S.dress(S, dt);
-        S.G.fx.update && 0;
+        const C = S.car; // it brakes, and turns its light on what is left
+        if (C.alive) (C.goal = () => C.s), (C.look = () => w.eye), (T.v = Math.max(0, T.v - 5 * dt));
+        C.step(dt), C.aim(dt, { p: [0, -99, 0], active: false });
       },
       end() {
         w.rest();
@@ -226,8 +231,11 @@ const END = (S) => {
       [0, at(74, 40, 4.5), w.eye, 0.5],
       [2.6, at(80, 45, 6), w.eye, 0.5],
       [6.5, at(76, 62, 12), at(26, 10, 2), 0.52],
-      [15.5, at(66, 82, 21), at(18, 11, 3), 0.52],
+      [15, at(66, 82, 21), at(18, 11, 3), 0.52],
+      [26, at(44, 96, 30), at(16, 12, 3), 0.52],
     ],
+    // three seconds of nothing, and then somebody has to say something
+    cues: [[0.5, () => S.snd.music('hush')], [15.4, () => S.say('tn.end.1')], [17, () => S.snd.music('dawn')], [18.4, () => S.say('tn.end.2')], [22, () => S.say('tn.end.3')]],
   };
 };
 // ---- where the drones come from ----
@@ -272,7 +280,7 @@ function search(S) {
     return T.at(T[low[i]]) + 1.5;
   };
   C.look = (t) => {
-    if (loud > 4.4) return T.world(T[low[i]], -5, 1, -T[low[i]].len / 2 + 4);
+    if (loud > 3.9) return T.world(T[low[i]], -5, 1, -T[low[i]].len / 2 + 4);
     const u = Math.sin(t * 0.62),
       h = T[low[i]].len / 2;
     return T.world(T[low[i]], -8, -0.6, u * (h + (u < 0 && !i ? 0 : 20))); // behind the last wagon there is nothing it can see him against
@@ -357,6 +365,7 @@ export const ENDING = [
       S.m.s = clamp(T.s, 2790, 2830);
       T.s = S.m.s;
       T.place();
+      S.sky.to(S.night, 0.02); // it was a long way to the siding
       S.wait = S.cease = false;
     },
   },
@@ -417,7 +426,7 @@ export const ENDING = [
       S.launch = () => from(S, [[T.tail(T.van2) - 6, -6.2, 2.8], [T.tail(T.van2) - 9, -7, 2.4], [T.tail(T.van3), -11, 3]]);
       S.snd.music('pulse');
       T.k = S.m.slow ? 0.62 : 0.9;
-      S.live = 1.1;
+      S.live = 0.95;
       S.found = null;
       for (const a of S.guards) if (a.on) a.on.reach = 16;
       if (S.car.alive) guard(S);
@@ -441,7 +450,7 @@ export const ENDING = [
         if (!door.live && !won && S.t > armed) door.live = true;
         if (S.fire) Object.assign(S.fire, { x: p[0], y: p[1], z: p[2] });
         // hot air out of it, and the light of the fire inside
-        S.sky.glow.add(p[0], p[1], p[2], 1.1, [1.7, 0.62, 0.16], 0.5);
+        heat(S);
         if (R() < dt * 14) S.G.fx.emit(p[0], p[1] + 0.5, p[2], Math.sin(T.engine.yaw) * T.v * 0.7, rr(1, 2.4), Math.cos(T.engine.yaw) * T.v * 0.7, 0.4, 1.7, rr(0.7, 1.4), [0.16, 0.14, 0.13], [0.2, 0.19, 0.18], 0.35, { drag: 1.5, wind: 0.8 });
         return S.beat.id !== 'engine' || S.train !== T || T.crash;
       });
@@ -480,11 +489,6 @@ export const ENDING = [
       yield 0.75;
       S.show(END(S));
       yield 0.2;
-      S.snd.music('dawn');
-      S.say('tn.end.1', { gap: 1.3 });
-      S.say('tn.end.2', { gap: 1.1 });
-      S.say('tn.end.3', { gap: 1 });
-      yield S.said;
       S.over = true;
       yield 99;
     },
@@ -516,8 +520,8 @@ export function view(S, id) {
   }
   if (id === 'station') {
     // from the platform: she comes in, and she stops
-    T.halt = STATION + 62;
-    const p = L.at(STATION + 74, 5.6, 2.7);
+    T.halt = STATION + 20;
+    const p = L.at(STATION + 30, 5.6, 2.7);
     return { at: [p.x, p.y, p.z], hit: 3, bang: null, cam: { on: { x: p.x, y: p.y, z: p.z }, offset: [0, 0, 0], look: () => [e.x, e.y + 2, e.z], shake: 0.03 } };
   }
   return null;

@@ -9,9 +9,9 @@ import { Train } from './rolling.js';
 import { ENDING, CLIPS, FAILS as LOST, RailCar, view, crew, loose, sided, watch } from './trainend.js';
 const DAY = { top: [0.035, 0.062, 0.15], hor: [0.86, 0.36, 0.13], air: [0.3, 0.19, 0.15], sun: [1, 0.5, 0.22], sky: [0.6, 0.72, 1], i: 4.2, h: 0.8, fog: 0.0012, cov: 0.1, cum: 0.5, wisp: 0.9, cl: [0.36, 0.26], az: -1.95, el: 0.095, wind: 2.4, turb: 0.3, exp: 1.0, sat: 1.05 },
   SKY = {
-    dusk: { sun: [1, 0.52, 0.24], i: 4.4, sky: [0.62, 0.74, 1], h: 0.95, fog: [0.3, 0.19, 0.13], d: 0.0011, mist: 0.12, exp: 1.05, murk: 1e9 },
-    late: { sun: [1, 0.42, 0.17], i: 3.1, sky: [0.5, 0.64, 1], h: 0.95, fog: [0.19, 0.135, 0.12], d: 0.0013, mist: 0.16, exp: 1.2, murk: 1e9 },
-    night: { sun: [0.55, 0.66, 1], i: 0.42, sky: [0.4, 0.52, 1], h: 0.42, fog: [0.022, 0.028, 0.05], d: 0.0022, mist: 0.72, exp: 1.45, murk: 1e9 },
+    dusk: { sun: [1, 0.52, 0.24], i: 4.4, sky: [0.62, 0.74, 1], h: 0.95, fog: [0.3, 0.19, 0.13], d: 0.0011, mist: 0.12, exp: 1.05, tint: [1, 1, 1], murk: 1e9 },
+    late: { sun: [1, 0.42, 0.17], i: 3.1, sky: [0.5, 0.64, 1], h: 0.95, fog: [0.19, 0.135, 0.12], d: 0.0013, mist: 0.16, exp: 1.2, tint: [0.9, 0.9, 1], murk: 1e9 },
+    night: { sun: [0.55, 0.66, 1], i: 0.42, sky: [0.4, 0.52, 1], h: 0.42, fog: [0.022, 0.028, 0.05], d: 0.0022, mist: 0.3, exp: 1.45, tint: [0.045, 0.075, 0.17], murk: 1e9 },
   };
 const LOOKED = 1096, // where the front of the train is when it is too late to know what is on board
   LAST = TRE[1] + 30; // and when it is too late to stop the guns
@@ -135,7 +135,7 @@ function dress(S, dt) {
   for (const [x, y, z, k] of [[-0.85, 1.75, h - 0.1, 1], [0.85, 1.75, h - 0.1, 1], [0, 3.42, h - 1, 1.3]]) {
     T.world(e, x, y, z, P);
     const front = (c.x - P[0]) * Math.sin(e.yaw) + (c.z - P[2]) * Math.cos(e.yaw) > 0;
-    if (front && far > 9) X.add(...P, clamp(far / 110, 0.22, 1.7) * k * clamp((far - 9) / 12, 0, 1), [5 * k, 4.2 * k, 2.7 * k], 0.25);
+    if (front && far > 9 && !(T.crash && T.crash.t > 1.1)) X.add(...P, clamp(far / 110, 0.22, 1.7) * k * clamp((far - 9) / 12, 0, 1), [5 * k, 4.2 * k, 2.7 * k], 0.25);
   }
   for (const x of [-1.2, 1.2]) {
     T.world(T.rear, x, 1.7, -T.rear.len / 2 - 0.1, P);
@@ -203,7 +203,7 @@ function dress(S, dt) {
   }
   // steel on steel, all the time, and the air between him and the wagons
   S.rollT = (S.rollT || 0) - dt;
-  for (const l of S.line.lamps) if (T.s > 3100) X.add(l[0], l[1], l[2], 0.9, [3.4, 2.5, 1.3], 0.5);
+  for (const l of S.line.lamps) if (T.s > 3100) X.add(l[0], l[1], l[2], 0.42, [2.4, 1.6, 0.75], 0.5);
   if (T.crash) return void (S.snd.wind = 0.5);
   if (S.rollT < 0) {
     S.rollT = 0.24;

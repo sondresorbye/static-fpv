@@ -93,6 +93,7 @@ export class Sky {
     W.scene.fog.color.setRGB(...g);
     W.scene.fog.density = n.d * this.thin; // less of it for the observer's camera, see dawnplan.js
     W.skyU.mist.value.set(g[0], g[1], g[2], n.mist);
+    if (n.tint) W.skyU.tint.value.set(...n.tint);
     W.uni.uSd.value.copy(this.S).multiplyScalar(own ? 0.6 : clamp(n.i / 2.5, 0, 1));
     W.exposure = n.exp;
     W.murk = ((n.murk || 1e9) / Math.max(0.05, this.thin)) * (1 + 0.35 * lit);
@@ -107,6 +108,7 @@ export class Sky {
     this.flares.length = 0;
     this.W.murk = 1e9;
     this.W.skyU.mist.value.w = 0;
+    this.W.skyU.tint.value.set(1, 1, 1);
     this.glow.end();
   }
 }

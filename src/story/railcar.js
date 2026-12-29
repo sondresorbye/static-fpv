@@ -62,10 +62,10 @@ export class RailCar {
     l.castShadow = true;
     l.shadow.mapSize.set(1024, 1024);
     l.shadow.camera.near = 1.5;
-    l.shadow.camera.far = 90;
+    l.shadow.camera.far = 42;
     l.shadow.bias = -0.002;
     S.stage.g.add(l, l.target);
-    const n = 20,
+    const n = 48,
       p = [],
       a = [];
     for (let i = 0; i < n; i++) for (const [e, z] of [[i, 0], [i, 1], [i + 1, 1], [i, 0], [i + 1, 1], [i + 1, 0]]) {
@@ -86,7 +86,7 @@ export class RailCar {
         blending: T.AdditiveBlending,
         uniforms: { a: { value: 0 } },
         vertexShader: 'attribute float k; varying float d; varying vec3 n,e; void main(){ d=k; vec4 p=modelViewMatrix*vec4(position,1.); n=normalMatrix*vec3(position.xy/max(length(position.xy),.001),0.); e=-p.xyz; gl_Position=projectionMatrix*p; }',
-        fragmentShader: 'uniform float a; varying float d; varying vec3 n,e; void main(){ float f=abs(dot(normalize(n),normalize(e))); gl_FragColor=vec4(vec3(1.,.86,.6)*a*pow(1.-d,1.7)*smoothstep(0.,.75,f),1.); }',
+        fragmentShader: 'uniform float a; varying float d; varying vec3 n,e; void main(){ float f=abs(dot(normalize(n),normalize(e))); gl_FragColor=vec4(vec3(1.,.86,.6)*a*pow(1.-d,1.7)*smoothstep(0.,.75,f)*smoothstep(1.,14.,length(e)),1.); }',
       }),
     );
     this.beam.frustumCulled = false;
@@ -134,7 +134,7 @@ export class RailCar {
     l.castShadow = !!on;
     this.beam.position.copy(l.position);
     this.beam.lookAt(l.target.position);
-    this.beam.material.uniforms.a.value = 0.17 * on;
+    this.beam.material.uniforms.a.value = 0.05 * on;
     this.beam.visible = !!on;
     if (on) {
       // straight into the lamp it blinds him

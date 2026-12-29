@@ -138,7 +138,6 @@ if (!process.send) {
         // B hangs in the lee of the wagon until it is time, A beside the coupling where everybody sees him
         const o = w === 'B' ? chase(S, c, 3.4 + ex, 0.9 + ey, now ? z + 0.4 : 0.5, 7) : chase(S, c, 6 + ex, 2 + ey, z, 7);
         if (M.now > (w === 'B' ? 0.2 : 1.2) && Math.abs(l[2] - z) < (w === "B" ? 0.7 : 0.9) && Math.abs(l[0]) < 8 && Math.abs(o.dy) < 1) M.ph = 1;
-        if (process.env.TRACE && now) console.log('wait', (l[2] - z).toFixed(2), l[0].toFixed(1), o.dy.toFixed(2), M.now.toFixed(2));
       } else {
         chase(S, c, -0.5 + ex * 0.5, 1.15 + ey * 0.5, z + (w === 'B' ? 0.35 : 0) + ex * 0.4, 5);
         if (Math.abs(l[2] - z) > 3) M.ph = 0;

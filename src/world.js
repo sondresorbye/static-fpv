@@ -1133,6 +1133,7 @@ export class World {
       map: { value: this.skyB.rt.texture },
       sunC: { value: new T.Color() },
       sunD: { value: new T.Vector3() },
+      tint: { value: new T.Vector3(1, 1, 1) }, // the baked sky at another hour. See story/sky.js.
       mist: { value: new T.Vector4(0, 0, 0, 0) }, // fog that hides the sky, and how much of it. See story/sky.js.
     };
     const m = new T.ShaderMaterial({
@@ -1142,7 +1143,7 @@ export class World {
       uniforms: this.skyU,
       vertexShader:
         'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-      fragmentShader: `varying vec3 d; uniform vec3 sunC,sunD; uniform vec4 mist; uniform sampler2D map; void main(){ vec3 n=normalize(d); float el=asin(clamp(n.y,-1.,1.)), v=sqrt(clamp((el-(${SKY_LOW.toFixed(3)}))/(1.5708-(${SKY_LOW.toFixed(3)})),0.,1.)); vec4 c=texture2D(map,vec2(atan(n.z,n.x)/6.28319,v)); float s=max(dot(n,sunD),0.); gl_FragColor=vec4(c.rgb+sunC*c.a*(smoothstep(.99985,.99995,s)*60.+pow(s,1500.)*5.),1.); gl_FragColor.rgb=mix(gl_FragColor.rgb,mist.rgb,clamp(mist.a*(1.75-1.1*n.y)-(1.-mist.a)*.35,0.,1.)); }`,
+      fragmentShader: `varying vec3 d; uniform vec3 sunC,sunD,tint; uniform vec4 mist; uniform sampler2D map; void main(){ vec3 n=normalize(d); float el=asin(clamp(n.y,-1.,1.)), v=sqrt(clamp((el-(${SKY_LOW.toFixed(3)}))/(1.5708-(${SKY_LOW.toFixed(3)})),0.,1.)); vec4 c=texture2D(map,vec2(atan(n.z,n.x)/6.28319,v)); float s=max(dot(n,sunD),0.); gl_FragColor=vec4(c.rgb*tint+sunC*c.a*(smoothstep(.99985,.99995,s)*60.+pow(s,1500.)*5.),1.); gl_FragColor.rgb=mix(gl_FragColor.rgb,mist.rgb,clamp(mist.a*(1.75-1.1*n.y)-(1.-mist.a)*.35,0.,1.)); }`,
     });
     const o = new T.Mesh(new T.SphereGeometry(10, 32, 20), m);
     o.frustumCulled = false;
@@ -1248,6 +1249,7 @@ export class World {
     this.w = W;
     this.weatherId = k;
     this.skyU.mist.value.w = 0;
+    this.skyU.tint.value.set(1, 1, 1);
     const d = this.skyU.sunD.value.set(Math.cos(W.az) * Math.cos(W.el), Math.sin(W.el), Math.sin(W.az) * Math.cos(W.el)),
       B = this.skyB.u;
     B.top.value.setRGB(...W.top);
