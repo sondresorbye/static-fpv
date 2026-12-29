@@ -6,10 +6,11 @@ import { NUM, num, tz, whisper, flare, LO } from './daggry.js';
 const hyp = Math.hypot,
   d2 = (a, x, z) => hyp(a.x - x, a.z - z),
   // where each pair looks when nothing bothers it: from side to side across the way he has to take
+  // Never over the place where he lies: they only come for him when they are left alone too long
   BEAT = [
-    [[16, 384], [-34, 382]],
-    [[-44, 398], [14, 400]],
-    [[24, 414], [-30, 412]],
+    [[20, 384], [-3, 383]],
+    [[-46, 398], [-22, 399]],
+    [[26, 414], [-1, 413]],
   ],
   WAY = [[-12, 380], [-15, 396], [-10, 412]],
   LIGHT = 19; // m, how far a torch reaches in this fog
@@ -24,7 +25,7 @@ function pair(S, i, x, z) {
   });
   l.n = 1;
   l.i = i;
-  l.until = -1;
+  l.until = S.t;
   return l;
 }
 const lead = (p) => p.find((a) => a.alive);
@@ -48,6 +49,12 @@ function search(S, p, dt, dr) {
     to = BEAT[p.i][p.n];
     sp = num(S, NUM.post.walk);
     if (d2(m, ...to) < 1.4) p.n = 1 - p.n;
+    // nobody has led them off for a while: they close in on the place where they think he is
+    if (S.t - p.until > num(S, NUM.post.calm)) {
+      const L = S.sq.q.lo.a.m;
+      to = [L.x + (p.i - 1) * 2, L.z];
+      sp = num(S, NUM.post.close);
+    }
   }
   for (const b of p) {
     if (!b.alive) continue;

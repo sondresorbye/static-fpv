@@ -204,10 +204,10 @@ add('odell', 'Daybreak. She sees only gray from the search drone.', [
   ['db.tracers', 'Follow the tracers back. And not from the front.', 'a teacher\'s calm'],
   ['db.tracersin', 'Follow the tracers back, Magpie. Wait for the belt, then go.', "a teacher's calm, a little faster than she wants"],
   ['db.holes', 'It shoots through the holes. So those are open.', 'dry, works it out', { ctx: 'The gun stands behind three walls. Everything around them is covered.' }],
-  ['db.rearonly', "The cage is on the turret, and it follows you. You can't outrun it.", 'quick, already sure'],
-  ['db.itsmoke', "Smoke. Now it can't see you. Change sides and go in.", 'quick, a teacher even now'],
-  ['db.lure', "They can't see you, but they can hear you. So let them. Lead them off him.", 'quiet, quick, works it out as she says it'],
-  ['db.bang', "They're all running for the bang, and there's a flare up. He can't move.", 'level, warning'],
+  ['db.rearonly', "It keeps the cage towards you. You won't outrun it.", 'quick, already sure'],
+  ['db.itsmoke', "Smoke. It can't see you. Change sides and go in.", 'quick, a teacher even now'],
+  ['db.lure', "They can't see you, but they can hear you. Lead them off him.", 'quiet, quick, works it out as she says it'],
+  ['db.bang', "They're running for the bang. Flare's up. He can't move.", 'level, warning'],
   ['db.light', "It's getting light. He has to move.", 'tight'],
   ['db.dugin', "It's dug in. You have to come at it from behind.", 'patient, says it once'],
   ['db.listen', 'Listen.', 'almost a whisper'],
@@ -252,7 +252,7 @@ for (const [w, by, how] of [['j', 'joss', 'whispers, back in the trench, listeni
     ['db.oneleft.' + w, 'One engine left.', how],
     ['db.noengine.' + w, 'No engines.', how + '. Lets the breath go'],
     ['db.nearright.' + w, 'One of them is close. On the right.', how + ', faster'],
-    ['db.nearmid.' + w, 'One of them is close. Straight in front.', how + ', faster'],
+    ['db.nearmid.' + w, 'One of them is close. Straight ahead.', how + ', faster'],
     ['db.nearleft.' + w, 'One of them is close. On the left.', how + ', faster'],
   ]);
 add('odell', 'Daybreak. She sees what the drone sees. Lights in the fog, and most of them are bait.', [
@@ -271,7 +271,7 @@ add('odell', 'Daybreak. She sees what the drone sees. Lights in the fog, and mos
   ['db.again.lights', 'Again. Look at them before you hit them.', 'low, even', { ctx: 'The wrong lights were hit, and the real one got through.' }],
 ]);
 add('odell', 'Daybreak. The fog has lifted. She measures the enemy line from the picture of a drone that flies along it, very low, under fire.', [
-  ['db.along', "It's too long for one point. I have to measure it. Fly along it, Magpie. Low, close, end to end. I'll count.", 'a surveyor at work. The last three words are a promise'],
+  ['db.along', "It's too long for one point. Fly along it, Magpie. Low, close, end to end. I'll count.", 'a surveyor at work. The last three words are a promise'],
   ['db.along2', 'Same line. End to end. Go.', 'short'],
   ['db.gunfront', 'Gunner. Pass behind that one.', 'clipped, breaks into her own counting', { ctx: 'A gunner stands on the next truck and covers everything in front of it.' }],
   ['db.gunback', 'Gunner on the back. Pass in front.', 'clipped, breaks into her own counting'],

@@ -33,15 +33,15 @@ export const NUM = {
   fall: [5, 4, 3], // so many of the squad gone in one part, and it is lost
   hurt: [0.0022, 0.0034, 0.0045], // the danger for each of ours, for each of theirs that is close
   bleed: [55, 42, 34],
-  // walk: how fast a pair searches, follow: how fast it goes after the sound. hear: m. still: m from a torch where Joss stops. late: s until it is light. more: s until a pair that is gone is replaced
-  post: { walk: [1, 1.7, 2], follow: [2, 2.5, 2.9], hear: [44, 33, 31], still: [11, 15, 16], crawl: [1.6, 1.3, 1.3], flare: [8, 11, 12], late: [96, 70, 66], more: [12, 9, 7], drones: [5, 3, 3] },
+  // close: how fast it closes in on him, calm: s before a pair that nobody leads away closes in on him. walk: how fast a pair searches, follow: how fast it goes after the sound. hear: m. still: m from a torch where Joss stops. late: s until it is light. more: s until a pair that is gone is replaced
+  post: { walk: [1, 1.7, 2], close: [0.7, 1.1, 1.5], follow: [2, 2.5, 2.9], hear: [44, 32, 28], still: [11, 13.5, 17], crawl: [1.6, 1.3, 1.3], flare: [8, 11, 12], late: [92, 56.5, 64], calm: [14, 9, 5.5], more: [12, 9, 7], drones: [5, 3, 3] },
   smoke: { inside: [6, 5, 4], line2: [6, 5, 4] }, // so many in the trench and it is lost
-  lights: { men: [50, 42, 36], push: [84, 72, 62], gun: [26, 32, 40], lit: [48, 74, 80], drones: [6, 4, 4] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
+  lights: { men: [50, 42, 40], push: [84, 72, 70], gun: [26, 32, 33], lit: [48, 74, 72], drones: [6, 4, 5] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
   // time: until the two in the crater are gone, and late: the share of it Kemp has. hunter: s before the other drone is up, dwell: s in one room before it comes back
-  gun: { time: [92, 78, 64], late: 0.78, hunter: [7, 4, 3], dwell: [12, 8, 6], drones: [6, 4, 3] },
+  gun: { time: [92, 78, 74], late: 0.78, hunter: [7, 4, 3], dwell: [12, 8, 7], drones: [6, 4, 4] },
   // need: the share of them he must measure in one run. How far to the side, how high and how slow still counts. clock: s. guns, men: how far they reach a drone. Short, because they stand in a row:
   // whoever fires along it hits his own
-  run: { need: [0.5, 0.7, 0.85], wide: [10, 8, 7], high: [8, 6, 5.5], slow: [11, 14, 16], clock: [85, 64, 54], creep: [0.4, 0.5, 0.6], guns: [34, 50, 64], men: [24, 34, 44], duck: [22, 16, 13], gunner: [30, 38, 46], drones: [6, 4, 4] },
+  run: { need: [0.5, 0.7, 0.7], wide: [10, 8, 7], high: [8, 6, 5.5], slow: [11, 14, 16], clock: [85, 64, 70], creep: [0.4, 0.5, 0.6], guns: [34, 50, 42], men: [24, 34, 29], duck: [22, 16, 13], gunner: [30, 38, 31], drones: [6, 4, 6] },
   // speed: m/s. gun: m the men on the back reach. turn: rad/s its turret follows him. smoke: the seconds it is laid at, puff: for how long, find: s before the turret has found him again
   last: { speed: [6.6, 7.8, 8.6], gun: [20, 27, 33], turn: [1.2, 1.7, 2.1], smoke: [15, 26, 37], puff: [6.2, 5.2, 4.6], find: [1.6, 1.2, 0.6], drones: [5, 3, 3] },
 };
@@ -452,7 +452,7 @@ export const DAGGRY = {
     pit: { text: 'Sabine and Kemp never got out.', hint: 'Go through the holes while he changes belts.', say: 'db.again.pit' },
     lights: { text: 'The real one reached the trench.', hint: 'Five pairs of lights, two engines. Go close and look.', say: 'db.again.lights' },
     short: { text: 'The salvo had nothing to aim at.', hint: 'Low and close past each of them, all in one run.', say: 'db.again.run' },
-    last: { text: 'The last tank broke through.', hint: 'Only the back is bare. A track in the side stops it for a while.', say: 'db.behind' },
+    last: { text: 'The last tank broke through.', hint: 'It turns the cage towards you, but not when it is blind in its own smoke.', say: 'db.behind' },
     empty: { text: 'You ran out of drones.', hint: 'Slow down before you dive.', say: 'db.empty' },
   },
   was: { stille: 'lettingen' }, // parts that are no checkpoint any more, in saved games

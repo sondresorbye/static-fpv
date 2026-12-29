@@ -50,10 +50,10 @@ window.PIL={
 };
 PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).map(a=>a.m),V=G.units.vehicles.filter(v=>v.alive&&!v.old&&!v.own&&v.type!=='nest'),q=G.q.p,
   idle=()=>bot([24+10*Math.sin(S.t*.2),0,q[2]-60],{hold:Math.abs(q[2]-458)<4?99:q[2]<458?99:0,agl:7,dive:0,v:8});
- if(b==='lytteposten'){const L=S.sq.q.lo.a.m,P=S.pairs;if(!P||S.homeward)return idle();const l=P.map(p=>p.find(a=>a.alive)).filter(Boolean).map(a=>a.m);if(pi.straight)return fire(near(l),{agl:4});if(!l.length)return idle();
+ if(b==='lytteposten'){const L=S.sq.q.lo.a.m,P=S.pairs;if(!P||S.homeward)return idle();const l=P.map(p=>p.find(a=>a.alive)).filter(Boolean).map(a=>a.m);if(!l.length)return idle();if(pi.straight)return fire(near(l),{agl:4});
   // the pair that is most in his way: stand on its far side from him, B at a good distance, A closer and slower to change
-  if(!pi.lk||S.t>pi.lt){pi.lt=S.t+(pi.know?1.5:5);pi.lk=l.slice().sort((a,b)=>Math.hypot(a.x-L.x,a.z-L.z-8)-Math.hypot(b.x-L.x,b.z-L.z-8))[0]}
-  const u=pi.lk,e=u.x>=L.x-(pi.know?6:0)?1:-1,g=pi.know?27:22;return chase3(u.x+e*g,G.world.height(q[0],q[2])+4,cl(u.z+(pi.know?-6:0),372,420),11)}
+  if(!pi.lk||S.t>pi.lt){pi.lt=S.t+(pi.know?1.2+rn()*2.6:2.2+rn()*3);pi.lg=(pi.know?26:23)+gs()*(pi.know?3:4);pi.lk=l.slice().sort((a,b)=>Math.hypot(a.x-L.x,a.z-L.z-8)-Math.hypot(b.x-L.x,b.z-L.z-8))[0]}
+  const u=pi.lk,e=u.x>=L.x-(pi.know?6:0)?1:-1,g=pi.lg;return chase3(u.x+e*g,G.world.height(q[0],q[2])+4,cl(u.z+(pi.know?-6:0),372,420),11)}
  // the lights. S: at the nearest one. A: looks at the nearest one first, and hits what turns out to be real. B: knows which two, and comes at the dark one from the side
  if(b==='royken'){const Q=S.lights;if(!Q||s<.6)return drift();const D=S.real[1],T=S.real[0],up=Q.filter(l=>l.u.alive);
   if(pi.straight)return up.length?fire(near(up.map(l=>l.u)),{agl:4}):D.v.alive?fire(D.v,{agl:4}):idle();
@@ -68,7 +68,7 @@ PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).m
 if(pi.gs!==G.sent)pi.gs=G.sent,pi.go=0;if(d<42&&to<2.9)pi.go=1;
   const v=!pi.know?13:i||pi.go?15.5:d<42?3:cl((d-40)/Math.max(.5,(to-2.9+11.3)%11.3),5,18),l=Math.max(-3,d-9),off=(!i&&pi.know&&d>22)?4:0;
   const X=d<4?g.x+g.fx*9:g.x-g.fx*l+g.rx*(off+e),Z=d<4?g.z+g.fz*9:g.z-g.fz*l+g.rz*(off+e);
-  return thread(g,R.at(g,q),d,e,off,g.y+pi.err[1]*.12+(d>40?1.2:0),v)}
+  return gapline(g,R.at(g,q),d,e,off,g.y+pi.err[1]*.12+(d>40?1.2:0),v)}
  // the line. S: straight down the middle. A: tries to pass close, late and wide. B: a smooth bend past all of them, and home over the trench when it is enough
  if(b==='lettingen'){const A=S.line;if(!A||!A.length||S.cease)return A&&A.length?bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99}):bot([q[0]+90,0,q[2]+3],{agl:5,dive:.01,hold:99});return along2(S,A,q)}
  // the tank: S straight at it from where he is, A up behind it, B from wreck to wreck, off its tail until he is close
@@ -94,7 +94,7 @@ window.chase3=(X,Y,Z,v,k=.09)=>{ // towards a point that moves: speed towards it
   const wx=dx/r*v-q.v[0],wz=dz/r*v-q.v[2],s=Math.sin(h),c=Math.cos(h),F=wx*s-wz*c,R=wx*c+wz*s;
   window.vi=cl((window.vi||0)+(wy-q.v[1])*.0006,-.2,.25);
   P.axes=[cl(R*k,-.7,.7),cl(F*k+.2+v*.012,-.6-(k>.1?.25:0),.85),cl(q.hover/tilt+(wy-q.v[1])*.06+window.vi,0,1)*2-1,cl(E*1.5,-.8,.8),0,0,0,0]};
-window.thread=(g,a,d,e,off,Y,v)=>{ // along the line through an opening: held sideways and in height, the way a person lines up for a gap
+window.gapline=(g,a,d,e,off,Y,v)=>{ // along the line through an opening: held sideways and in height, the way a person lines up for a gap
   const q=G.q,s=q.v[0]*g.rx+q.v[2]*g.rz,f=q.v[0]*g.fx+q.v[2]*g.fz,u=q.v[1],n=q.rotate(0,0,-1,[]),h=Math.atan2(n[0],-n[2])-Math.atan2(g.fx,-g.fz),k=Math.max(.35,Math.cos(h)),
    ws=cl((off+e-a[0])*1.1,-5,5),wy=cl((Y-q.p[1])*2,-5,5),tilt=Math.max(.5,q.rotate(0,1,0,[])[1]);
   window.vi=cl((window.vi||0)+(wy-u)*.0006,-.2,.25);

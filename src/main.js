@@ -330,8 +330,15 @@ class Game {
     this.ops.radio.tell(k);
   }
   // the oldest line goes, but a call for help stays the longest, and so does a line that is still being said
+  // In a mission with a story there is only one at a time, and what the story says stays until it has been said
   trim() {
     const L = this.msgs;
+    if (this.story && L.length > 1) {
+      const n = L[L.length - 1],
+        o = this.story.talk > 0 && n.rank !== 3 && L.find((m) => m.rank === 3);
+      L.splice(0, 99, o || n);
+      return;
+    }
     while (L.length > (this.ops.fast ? 2 : 3)) {
       const i = L.slice(0, -1).findIndex((m) => !(m.rank > 1) && !(m.live > performance.now()));
       L.splice(Math.max(0, i), 1);
@@ -540,6 +547,7 @@ class Game {
     if (!film) this.t += dt;
     if (this.later.length && !this.lost && this.ops.tv.now.n < 0.05) {
       this.msgs.push(...this.later.splice(0)); // the new drone's picture is up
+      this.trim();
       ui.msgs(this.msgs);
     }
     for (const m of this.msgs) m.t -= dt;
