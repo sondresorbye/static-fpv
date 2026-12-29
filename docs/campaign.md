@@ -382,10 +382,10 @@ Day fourteen, evening. Low sun through broken windows. A minute and a half of fl
 |---|---|---|---|---|
 | **The way in** (17 s, 3 drones) | Thread | Two bags at four degrees. The ward window, beds, a swing door, the corridor, the operating room, out round the chimney and back through the long wing | A wire between two drip stands takes the first bag as he flies over it. No opening gives anything | The blood is warm. The bags broke. Out of drones |
 | **The way down** (9 s, 2 drones) | Fall | Over the edge, between hanging slabs, the lift door, under a beam, pipes, an iron door, while the ceiling comes down just behind | The second wire, at Sabine | The same |
-| **The slit** (9 s, 3 drones) | Hit | The covered way: between two ambulances, through a burned out minibus, planks, the garden gate, and a charge through a firing slit 1.3 m wide and 0.72 m high | The gun is gone. A hit on the wall counts for nothing | The gun shot the cellar door to pieces (40 s) |
-| **The way out** (35 s, 4 drones) | Chain | Three stretchers cross the yard. A gunner in the window he came in by, a gun car between the wings, a man on foot with a charge under the covered way | All three are gone, one clean hit each | Any of them reached the stretchers |
+| **The slit** (9 s, 3 drones) | Hit | The covered way: between two ambulances, through a burned out minibus, planks, the garden gate, and a charge through a firing slit 1.15 m wide and 0.64 m high | The gun is gone. A hit on the wall counts for nothing | The gun shot the cellar door to pieces (40 s) |
+| **The way out** (35 s, 3 drones) | Chain | Three stretchers cross the yard. A gunner in the window he came in by, a gun car between the wings, a man on foot with a charge under the covered way | All three are gone, one clean hit each | Any of them reached the stretchers |
 
-**The blood.** The temperature is the clock, on the cooler and in the bar. Ten degrees, and it is no use. A knock above 2.5 m/s splits a bag, a harder one or a second one breaks them, a brush is forgiven. The second bag always starts at 5.6 degrees, so a slow first leg never makes the second one impossible.
+**The blood.** The temperature is the clock, on the cooler and in the bar. Ten degrees, and it is no use. A knock above 2.5 m/s splits a bag, the next one breaks the other, a brush is forgiven. The second bag always starts at 5.6 degrees, so a slow first leg never makes the second one impossible.
 
 **More than one line.** The middle of the row is the fastest and the tightest. Beside it there are wider doors that cost a second or two.
 

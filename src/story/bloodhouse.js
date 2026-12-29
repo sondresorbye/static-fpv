@@ -445,7 +445,7 @@ export class Hospital extends Kept {
   }
 }
 // ---- everything round it: the chimney in the turn, the porter's lodge with the gun, walls, wrecks, the houses of Tarn behind ----
-export const LODGE = { x: -34, z: -14, w: 4.4, d: 4.4, slit: [1.3, 0.72, 1.55] }; // width, height and middle of the slit over the ground
+export const LODGE = { x: -34, z: -14, w: 4.4, d: 4.4, slit: [1.15, 0.64, 1.55] }; // width, height and middle of the slit over the ground
 export class Yard extends Kept {
   ao() {
     return 1;

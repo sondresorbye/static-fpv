@@ -354,7 +354,7 @@ export const BLOOD = {
       id: 'out',
       name: 'the way out',
       cp: true,
-      drones: 4,
+      drones: 3,
       *run(S) {
         const G = S.G,
           h = S.h;
@@ -375,8 +375,7 @@ export const BLOOD = {
         const y2 = F2,
           one = gunner(S, 1.5, 0.15, y2, null),
           at1 = h.w(0.6, y2 + 1.45, 0.1);
-        yield 1.6;
-        S.say('bd.ward', { now: 1 });
+        S.say('bd.ward', { gap: 0.1 });
         S.goal('Take the gunner in the window');
         S.mark({ u: one.m, label: 'Machine gun', up: 2, kind: 'goal' }, ours(S, C));
         S.wait = false;
@@ -462,13 +461,15 @@ export const BLOOD = {
         const w = watcher(S),
           a = h.w(-45.4, h.gy(-45, -39) + 2.3, -39),
           b = h.w(-43.6, h.gy(-43, -20) + 1.1, -20),
-          c = h.w(83, 23, 13);
+          c = h.w(83, 24.6, 13);
         S.snd.music('dawn');
         S.say('bd.safe');
-        S.shot({ len: 30, min: 3, fov: 0.5, from: (t) => [a[0] - t * 0.25, a[1] + t * 0.12, a[2]], to: (t) => { const k = clamp((t - 4.2) / 1.8, 0, 1), e = k * k * (3 - 2 * k); return b.map((q, i) => q + (c[i] - q) * e); } });
+        S.shot({ len: 30, min: 3, fov: 0.5, from: (t) => [a[0] - t * 0.25, a[1] + t * 0.12, a[2]], to: () => b });
         yield 4.6;
+        const e = h.w(66, 23.2, 1);
+        S.shot({ len: 30, min: 3, fov: 0.42, from: (t) => [e[0] + t * 0.2, e[1] + t * 0.05, e[2]], to: () => c });
         S.say('bd.eye', { gap: 1 });
-        yield 1.4;
+        yield 1.9;
         w.go();
         yield S.said;
         yield 1.6;
