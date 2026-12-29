@@ -4,6 +4,7 @@ Columns: 5 m, 12 m from the side, 30 m, 12 m from behind driving, 12 m destroyed
 
 - `vehicles/pickup.jpg` (ours)
 - `vehicles/truck.jpg` (theirs)
+- `vehicles/tank.jpg` (theirs)
 
 ## Video effect
 Left is 0.9.0, right is new (`before_after.jpg`, `overcast_fog.jpg`). In `signal_...jpg` the top row is 0.9.0, the bottom row is new, and the signal falls from left to right.
