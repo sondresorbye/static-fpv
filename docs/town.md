@@ -68,5 +68,7 @@ Made only when the mission starts, then kept. At most 150 draw calls and 1.3 mil
 ## Difficulty on Normal
 Beginner under 15 %, good pilot 40 to 60 %, flying straight 0. Measured part by part. `node test/bus.mjs [A|B|straight|high] [way|bell|market|hunter|gate|whole] n=20` flies it without a picture. "whole" counts the first failure as a loss, which a player with checkpoints does not have to.
 
+The whole mission on Normal, last build: beginner 15 % (n=20), good pilot 63 % and 38 % (two runs of 24, 50 % together), straight and high 0 (n=12 each). On High the good pilot gets 1 of 12.
+
 ## Files
 townmap.js the streets, follow.js the driver, bus.js the bus, town.js the houses, ambush.js the launchers. lastbus.js builds it and has parts 1 and 2, market.js part 3, duel.js part 4, gate.js part 5 and the end, busride.js what they share. test/buspilot.js has the pilots.
