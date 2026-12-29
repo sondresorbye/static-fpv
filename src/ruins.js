@@ -1585,7 +1585,7 @@ function hall(W, S, o) {
 // What stands in the street used to be boxes. The boxes are still asked for, so that every number the town draws afterwards, and the
 // list of things nobody may stand in, stay as they were. They are just not drawn: the shapes come from armor.js.
 const NOWHERE = { v: () => 0, t() {}, f() {} };
-function instead(b, f) {
+export function instead(b, f) {
   const { sh, dt } = b;
   b.sh = b.dt = NOWHERE;
   f();
@@ -1593,7 +1593,7 @@ function instead(b, f) {
   b.dt = dt;
 }
 // into: the walls, or the small things that are only drawn nearby. Burnt: rust in patches, soot from below the windows up
-function shape(b, into, name, x, y, z, yaw, col, pitch = 0, soot = 0.5) {
+export function shape(b, into, name, x, y, z, yaw, col, pitch = 0, soot = 0.5, rust = 0.75) {
   const { p, n, c, e } = husk(name),
     C = rgb(col),
     t = b.yaw + yaw,
@@ -1614,7 +1614,7 @@ function shape(b, into, name, x, y, z, yaw, col, pitch = 0, soot = 0.5) {
       k = clamp((r - 0.35) * 2.4, 0, 1),
       d = 1 - soot * clamp((p[i + 1] - 0.55) * 1.3, 0, 1) * (0.5 + 0.5 * r),
       w = 1 + e[v] * 0.25;
-    for (let j = 0; j < 3; j++) q[j] = (own ? lerp(C[j], EATEN[j], k * 0.75) * d * w : c[i + j]) * 1.05;
+    for (let j = 0; j < 3; j++) q[j] = (own ? lerp(C[j], EATEN[j], k * rust) * d * w : c[i + j]) * 1.05;
     into.v(X + p[i] * co + pz * si, Y + py, Z - p[i] * si + pz * co, n[i] * co + nz * si, ny, -n[i] * si + nz * co, q, 1, p[i] + p[i + 2], p[i + 1] + p[i] * 0.3, 0, 0.35 + 0.65 * e[v + 1]);
     if (i % 9 === 6) into.t(into.k - 3, into.k - 2, into.k - 1);
   }

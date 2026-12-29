@@ -81,7 +81,8 @@ function stack() {
 let geoCache = {};
 const spare = []; // materials of vehicles that are gone, for the next mission
 const geom = (type) => (geoCache[type] ||= A.shapes(type, TYPES[type]));
-const NEAR = 45; // m, further away the simple shape is drawn
+const NEAR = 45, // m, further away the simple shape is drawn
+  LOW = 20; // and with Quality on Low
 
 export class Vehicle {
   constructor(U, type, x, z, yaw, o = {}) {
@@ -135,16 +136,15 @@ export class Vehicle {
     const u = this.u,
       L = (this.l ||= { x: this.x, z: this.z, yaw: this.yaw, a: 0, b: 0, st: 0, v: 0, p: 0, pv: 0, r: 0, rv: 0, h: 0 });
     if (this.hull.material !== this.mat) this.burn(!this.burnt); // others put on a burnt material of their own
-    const near = Math.hypot(cam.x - this.o.position.x, cam.y - this.o.position.y, cam.z - this.o.position.z) * k < NEAR,
+    const near = Math.hypot(cam.x - this.o.position.x, cam.y - this.o.position.y, cam.z - this.o.position.z) * k < (this.U.world.veg?.q?.lod < 1 ? LOW : NEAR),
       g = near ? this.g.near : this.g.far;
     if (this.hull.geometry !== g.h) {
       this.hull.geometry = g.h;
       if (this.tur) this.tur.geometry = g.t;
     }
     if (this.tur) {
-      // far away hull and turret are one call, unless it has been blown off, tips up and down or carries something
       const t = this.tur,
-        one = !near && t.parent === this.o && !t.children.length && !t.rotation.x && !t.rotation.z;
+        one = !near && this.whole(); // far away it is one call
       t.visible = !one;
       u.uV.value.w = one ? 1 : 0;
       u.uT.value.set(t.position.y, t.position.z, Math.sin(t.rotation.y), Math.cos(t.rotation.y));
@@ -189,6 +189,33 @@ export class Vehicle {
     this.sprung = false;
     L.v = v;
     u.uL.value.set(L.p, L.r, L.h, 0);
+  }
+  // on: for the shadows
+  simple(on) {
+    const g = this.g,
+      t = this.tur;
+    if (on) {
+      this.was = this.hull.geometry;
+      this.hull.geometry = g.far.h;
+      if (!t) return;
+      const one = this.whole();
+      this.wasV = t.visible;
+      this.wasW = this.u.uV.value.w;
+      t.geometry = g.far.t;
+      t.visible = !one;
+      this.u.uV.value.w = one ? 1 : 0;
+    } else {
+      this.hull.geometry = this.was;
+      if (!t) return;
+      t.geometry = this.was === g.far.h ? g.far.t : g.near.t;
+      t.visible = this.wasV;
+      this.u.uV.value.w = this.wasW;
+    }
+  }
+  // can hull and turret be one call? Not when it has been blown off, tips up and down or carries something
+  whole() {
+    const t = this.tur;
+    return t.parent === this.o && !t.children.length && !t.rotation.x && !t.rotation.z;
   }
   // the same material and shapes, with one number changed: nothing new for the graphics card
   // old: has stood here for weeks and rusted
@@ -422,7 +449,19 @@ export class Units {
     const old = scene.onBeforeRender;
     scene.onBeforeRender = (r, s, cam, ...a) => {
       old.call(scene, r, s, cam, ...a);
-      this.look(cam);
+      this.look(cam, r);
+    };
+  }
+  // Shadows are always drawn from the simple shape, hull and turret in one call. What the picture shows has been picked already when the
+  // shadows are drawn, so the shapes can be changed for that long.
+  shade(r) {
+    this.shades = r;
+    const M = r.shadowMap,
+      old = M.render;
+    M.render = (...a) => {
+      for (const v of this.vehicles) v.simple(true);
+      old.apply(M, a);
+      for (const v of this.vehicles) v.simple(false);
     };
   }
   shelve(g) {
@@ -435,8 +474,9 @@ export class Units {
         this.shelf.add(o);
       }
   }
-  look(cam) {
+  look(cam, r) {
     if (!cam.isPerspectiveCamera) return;
+    if (r && r !== this.shades && r.shadowMap.render) this.shade(r);
     const dt = this.clock - this.drawn,
       k = Math.min(1, Math.tan((cam.fov * Math.PI) / 360) / 0.9);
     this.drawn = this.clock;

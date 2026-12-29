@@ -1430,9 +1430,9 @@ export function pickup(h) {
       h.box(s * 0.72, 0.92, -1.55, 0.18, 0.28, 0.9, BLUE2);
       guard(h, s * 0.82, 0.44, 1.6, 0.52, 0.22, -1.5, 1.5, s > 0 ? SAND : c, 8);
       guard(h, s * 0.86, 0.44, -1.55, 0.52, 0.14, -1.5, 1.5, c, 8);
-      h.box(s * 0.84, 0.8, 1.11, 0.12, 0.55, 0.12, c).box(s * 0.845, 0.8, 2.27, 0.1, 0.46, 0.44, s > 0 ? SAND : c);
+      h.box(s * 0.84, 0.8, 1.11, 0.12, 0.55, 0.12, c).box(s * 0.828, 0.8, 2.27, 0.1, 0.46, 0.44, s > 0 ? SAND : c);
       // the fold that runs along the whole side, and wings that have been changed
-      for (const [a, b, col] of [[2.42, 1.16, s > 0 ? SAND : c], [1.08, -0.74, c], [-0.84, -2.46, c]]) h.prism([[a, 0.9, 0.012], [a, 0.935, 0.012], [b, 0.935, 0.012], [b, 0.9, 0.012]], col, 0, s * (a > 1.2 ? 0.888 : 0.903));
+      for (const [a, b, col] of [[2.42, 1.16, s > 0 ? SAND : c], [1.08, -0.74, c], [-0.84, -2.46, c]]) h.prism([[a, 0.9, 0.012], [a, 0.935, 0.012], [b, 0.935, 0.012], [b, 0.9, 0.012]], col, 0, s * (a > 1.2 ? 0.875 : 0.903));
       lamp(h, s * 0.62, 0.86, 2.52, 0.1);
       h.with({ kind: LAMP, bevel: 0 }, () => h.box(s * 0.82, 0.86, 2.49, 0.12, 0.13, 0.03, '#c07a2c').box(s * 0.84, 0.92, -2.54, 0.1, 0.24, 0.03, '#8a2016'));
       const X = (y) => s * (yw(y) + 0.004);
@@ -1609,7 +1609,7 @@ const BODY = `vec3 col=vC.rgb*vC.rgb; float K=floor(vE.z*9.107+.5), h=vF.x*4., a
   float so=clamp(vF.w*1.7+(big-.5)*mix(1.6,.9,old)+(mid-.5)*.8-mix(-.02,.1,old),0.,1.); b=mix(b,vec3(.011,.0105,.01),so*.9); b=mix(b,vec3(.01),rub*.8+gla); b*=.7+.6*mid;
   float left=(1.-old)*(cam+paint)*smoothstep(.55,.62,mid+(fine-.5)*.5)*(1.-so);
   col=mix(col*.5,b,clamp(smoothstep(.25,.95,h+(big-.5)*1.6+(mid-.5)*.8)*(1.-.8*left)+vF.w+rub+gla+woo,0.,1.));
-  gEmb=hot*hot*(woo*.5+clo*.4+edge*(1.-rub))*smoothstep(.5,.66,mid*.6+fine*.5+vF.w*.25); if(woo>.5) col=vec3(.016,.014,.013)*(.6+1.6*fine); if(clo>.5) col*=.35; gl0=met*.05; wet0=0.; }
+  gEmb=hot*hot*(woo*.3+edge*edge*(1.-rub))*smoothstep(.56,.7,mid*.62+fine*.4+vF.w*.12)*.4; if(woo>.5) col=vec3(.016,.014,.013)*(.6+1.6*fine); if(clo>.5) col*=.35; gl0=met*.05; wet0=0.; }
  col*=mix(1.,ao,.35); diffuseColor.rgb*=col; gAo=ao; gLam=lam*(1.-step(.5,uDead)); gGla=gla*(1.-step(.5,uDead));
  // dust on the panes: from the edges in, and not where the wipers go
  gDust=0.; if(gGla>.5){ float ed=.6; if(vS.x>0.){ vec2 e=min(vS,1.-vS); ed=1.-smoothstep(0.,.2,min(e.x*1.4,e.y)+(mid-.5)*.12); ed=max(ed,.55*smoothstep(.5,0.,vS.y));
@@ -1672,10 +1672,188 @@ export function vehicleMat() {
 }
 export const MUD = { value: new T.Vector3(0.1, 0.075, 0.05) };
 
+// ---- for the campaign: call these from make(h, t) of a type in src/story ----
+// The town bus, 10.4 m long, same outside as before. o.boarded: windows with planks, [side, number], o.mark: the red blanket and the figure on
+// the roof, o.L, o.front and o.base: half the length, front bumper to axle, and between the axles
+export function coach(h, o = {}) {
+  const CREAM = '#a89d82',
+    BLUE = '#2b4556',
+    ROOF = '#b9ae90',
+    RAIL = '#3c3d3a',
+    L = o.L || 5.2,
+    SIDE = [[1.18, 0.42], [1.25, 0.62], [1.25, 1.32], [1.23, 1.4], [1.16, 2.42], [1.08, 2.72], [0.82, 2.93], [0, 3.02]],
+    cut = [-L, -L + 0.05, -L + 0.16, -3.9, -2.2, 0, 2.2, 3.9, L - 0.35, L - 0.1, L - 0.05],
+    k = [0.88, 0.95, 1, 1, 1, 1, 1, 1, 0.985, 0.94, 0.88],
+    n = cut.length - 1,
+    P = (i, j, s) => [s * SIDE[j][0] * k[i], SIDE[j][1] * (i && i < n ? 1 : 0.985) + 0.005, cut[i] - (i > n - 2 ? 0.16 * clamp((SIDE[j][1] - 1.3) / 1.6, 0, 1) : 0)],
+    X = (y, e = 0) => (y < 1.4 ? 1.25 : 1.238 - ((y - 1.4) / 1.02) * 0.07) + e,
+    axles = [L - (o.front || 2.5), L - (o.front || 2.5) - (o.base || 5.7)];
+  h.with({ sag: 0.42 }, () => {
+    h.with({ cell: 1.1 }, () => {
+      for (const s of [1, -1])
+        for (const [a, b, c] of [[0, 2, BLUE], [2, 3, CREAM], [3, 5, CREAM], [5, 7, ROOF]]) {
+          const G = cut.map((_, i) => Array.from({ length: b - a + 1 }, (_, j) => P(i, a + j, s)));
+          h.sheet(G, (p) => [p[0], a > 4 ? 2 : 0, 0], c);
+        }
+      for (const [i, f] of [[n, 1], [0, -1]]) for (let j = 0; j < SIDE.length - 1; j++) h.quad(P(i, j, -f), P(i, j, f), P(i, j + 1, f), P(i, j + 1, -f), j < 2 ? BLUE : CREAM);
+    });
+    h.box(0, 0.43, 0, 2.3, 0.06, 10, '#1a1a1a');
+    // a rubber line and a gutter along the side, lids over the hold
+    for (const s of [-1, 1]) {
+      h.with({ kind: RUBBER, bevel: 0 }, () => h.box(s * 1.256, 1.35, -0.15, 0.02, 0.05, 9.6, '#1d1d1c'));
+      h.with({ kind: METAL }, () => h.tube([[s * 1.09, 2.73, -4.9], [s * 1.09, 2.73, 4.7]], 0.02, '#8f8973', 4));
+      for (const [a, b] of [[-1.7, -0.5], [-0.4, 0.8]]) {
+        seam(h, [[s * 1.255, 0.66, a], [s * 1.255, 1.2, a], [s * 1.255, 1.2, b], [s * 1.255, 0.66, b], [s * 1.255, 0.66, a]]);
+        handle(h, s * 1.25, 1.1, (a + b) / 2, s);
+      }
+    }
+    // windows
+    const boarded = o.boarded || [[1, 1], [1, 4], [-1, 2]];
+    for (const s of [1, -1])
+      [-4.35, -3.1, -1.85, -0.6, 0.65, 1.9, 3.1].forEach((z, i) => {
+        if (s < 0 && i === 6) return; // the door
+        const p = (y, zz, e = 0) => [s * X(y, e), y, zz],
+          a = z - 0.53 * s,
+          b = z + 0.53 * s;
+        pane(h, p(1.46, b, 0.005), p(1.46, a, 0.005), p(2.36, a, 0.005), p(2.36, b, 0.005));
+        if (boarded.some((q) => q[0] === s && q[1] === i)) for (let j = 0; j < 4; j++) h.with({ kind: WOOD }, () => h.at(s * (X(1.56 + j * 0.235) + 0.025), 1.56 + j * 0.235, z, 0, (h.R() - 0.5) * 0.06, s * 0.07).box(0, 0, 0, 0.03, 0.21, 1.16 + h.R() * 0.12, '#6d5a40').at(0, 0, 0));
+        else h.with({ kind: METAL, bevel: 0 }, () => h.box(s * X(2.1, 0.015), 2.1, z, 0.02, 0.025, 1.04, '#6a6c69'));
+        if (!h.far && (i === 3 || i === 5)) for (const [y0, y1, d] of [[1.5, 2.3, 0.42], [2.3, 1.5, 0.42], [1.7, 2.32, 0.2]]) h.with({ kind: PAINT, thin: 1 }, () => h.quad(p(y0, z - d, 0.02), p(y0 + 0.05, z - d, 0.02), p(y1 + 0.05, z + d, 0.02), p(y1, z + d, 0.02), '#a59c84')); // tape over the cracks
+      });
+    // two folding doors on the right hand side
+    for (const z of [2.86, 3.42]) {
+      h.box(-1.24, 1.42, z, 0.04, 1.9, 0.52, '#23485f');
+      pane(h, [-1.265, 0.85, z - 0.19], [-1.265, 0.85, z + 0.19], [-1.215, 2.28, z + 0.19], [-1.215, 2.28, z - 0.19]);
+    }
+    h.with({ kind: RUBBER }, () => h.box(-1.262, 1.42, 3.14, 0.02, 1.9, 0.03, '#141413'));
+    // front: a window in two, the sign, grille, lamps, bumper, mirrors
+    const F = L - 0.05,
+      zf = (y) => F - 0.16 * clamp((y - 1.3) / 1.6, 0, 1) + 0.012;
+    for (const s of [-1, 1]) {
+      const a = s < 0 ? -1.0 : 0.03,
+        b = s < 0 ? -0.03 : 1.0;
+      pane(h, [a, 1.5, zf(1.5)], [b, 1.5, zf(1.5)], [b * 0.95, 2.36, zf(2.36)], [a * 0.95, 2.36, zf(2.36)], { wiper: 1 });
+      lamp(h, s * 0.88, 0.98, F + 0.01, 0.13);
+      h.with({ kind: LAMP, bevel: 0 }, () => h.box(s * 1.03, 1.2, F - 0.02, 0.12, 0.07, 0.05, '#b06a1e').box(s * 0.98, 0.98, -F - 0.01, 0.18, 0.28, 0.04, '#7c1f18').box(s * 0.98, 1.22, -F - 0.01, 0.18, 0.12, 0.04, '#b06a1e'));
+      h.with({ kind: METAL }, () => h.tube([[s * 1.12, 2.4, F - 0.2], [s * 1.36, 2.36, F + 0.0], [s * 1.38, 1.9, F + 0.02]], 0.014, '#1c1d1d', 4)).with({ kind: PAINT }, () => h.box(s * 1.38, 2.05, F - 0.02, 0.17, 0.36, 0.06, '#1c1d1d'));
+    }
+    h.box(0, 2.6, F - 0.18, 1.3, 0.24, 0.08, '#101010').with({ kind: LAMP, bevel: 0 }, () => h.box(0, 2.6, F - 0.135, 1.16, 0.17, 0.01, '#c9b98a')).with({ kind: PAINT, bevel: 0 }, () => h.box(-0.24, 2.6, F - 0.127, 0.46, 0.08, 0.01, '#1c1c1c').box(0.32, 2.6, F - 0.127, 0.12, 0.1, 0.01, '#1c1c1c'));
+    h.with({ kind: RUBBER, bevel: 0 }, () => h.box(0, 0.98, F + 0.005, 1.2, 0.28, 0.02, '#0e0e0c'));
+    if (!h.far) for (let i = 0; i < 5; i++) h.with({ kind: METAL, bevel: 0 }, () => h.box(0, 0.87 + i * 0.055, F + 0.02, 1.2, 0.018, 0.02, '#8b8c86'));
+    h.with({ kind: METAL }, () => h.box(0, 0.55, F + 0.06, 2.34, 0.22, 0.12, '#8f8d84', 1, 1).box(0, 0.55, -F - 0.06, 2.34, 0.22, 0.12, '#8f8d84'));
+    // back: window, lid of the engine, exhaust
+    pane(h, [0.78, 1.65, -F - 0.012], [-0.78, 1.65, -F - 0.012], [-0.78, 2.24, -F - 0.012], [0.78, 2.24, -F - 0.012]);
+    h.box(0, 1.02, -F - 0.02, 1.5, 0.62, 0.05, '#274a61');
+    if (!h.far) for (let i = 0; i < 6; i++) h.with({ kind: RUBBER, bevel: 0 }, () => h.box(0, 0.8 + i * 0.085, -F - 0.05, 1.3, 0.035, 0.02, '#101418'));
+    h.with({ kind: METAL }, () => h.tube([[0.75, 0.42, -4.3], [0.75, 0.38, -5.32]], 0.05, '#3a2d22', 7)).from(0.75, 0.5, -5.3, 0.8);
+    // roof: hatch, rack, stretchers and bags
+    h.box(0, 3.06, 2.6, 0.9, 0.08, 0.9, '#8f8973');
+    h.with({ kind: METAL, thin: 1 }, () => {
+      for (const x of [-0.75, 0.75]) h.tube([[x, 3.21, -3.5], [x, 3.21, 0.7]], 0.022, RAIL, 5);
+      for (const z of [-3.4, -2.04, -0.68, 0.6]) h.tube([[-0.75, 2.96, z], [-0.75, 3.21, z]], 0.02, RAIL, 4).tube([[0.75, 2.96, z], [0.75, 3.21, z]], 0.02, RAIL, 4).tube([[-0.75, 3.05, z], [0.75, 3.05, z]], 0.02, RAIL, 4);
+    });
+    [['#5a5a3e', -2.7, 0.9], ['#6d4a34', -1.7, 0.7], ['#4a5560', -0.8, 0.8], ['#7a6c4a', 0.1, 0.7]].forEach(([c, z, w], i) => h.with({ kind: CLOTH, bevel: 0.07 }, () => h.box((i % 2 ? -1 : 1) * 0.15, 3.24, z, 1.1, 0.34, w, c, 0.86, 0.86)));
+    if (o.mark !== false) {
+      // what you know him by from the air: a red blanket, his number in white
+      h.with({ kind: CLOTH }, () => {
+        const G = [];
+        for (let i = 0; i <= 10; i++) G.push([-1, -0.98, -0.5, 0, 0.5, 0.98, 1].map((x, j) => [x * 0.98, j % 6 ? 3.455 + (j % 5 === 1 ? -0.02 : 0) + (h.R() - 0.5) * 0.02 : 3.15 + (h.R() - 0.5) * 0.1, -3.25 + i * 0.35]));
+        h.sheet(G, (p) => [p[0] * 0.4, 1, 0], '#c0281c');
+      });
+      h.with({ kind: PANEL, bevel: 0 }, () => {
+        h.box(0, 3.482, -0.35, 1.2, 0.02, 0.3, '#f2eee2');
+        for (let i = 0; i < 9; i++) h.box(-0.42 + i * 0.085, 3.482, -0.6 - i * 0.22, 0.34, 0.02, 0.26, '#f2eee2');
+      });
+    }
+    for (const z of [L - 0.6, -L + 0.4]) for (const x of [-0.8, 0.8]) h.with({ kind: LAMP }, () => h.box(x, 3.0, z, 0.2, 0.1, 0.14, '#c98a1e'));
+    // wheels in dark arches with a lip
+    for (const z of axles)
+      for (const s of [-1, 1]) {
+        h.with({ kind: RUBBER }, () => h.lathe(s * 1.215, 0.55, z, 'x', s > 0 ? [[0.6, 0], [0.6, 0.04], [0, 0.041]] : [[0, -0.041], [0.6, -0.04], [0.6, 0]], '#0b0b0b', 20));
+        guard(h, s * 1.245, 0.52, z, 0.6, 0.05, -1.7, 1.7, '#22394a', 12);
+        wheel(h, s * 1.14, 0.48, z, 0.48, 0.3, { steer: z > 0, sag: 0.42, col: '#7b7a72' });
+      }
+    h.from(0, 1.9, 0, 3.2, 'hot').from(0, 1.2, -5.2, 1.0, 'hot');
+  });
+}
+// The open lorry with benches for men, floor at 1.24 m
+export function lorry(h) {
+  h.with({ sag: 0.56 }, () => {
+    chassis(h, GREEN2, { plate: '27-63' });
+    cabin(h, GREEN, { num: '58-14' });
+    bed(h, -3.68, 1.05, 1.24, 0.42, 1.22, GREEN2);
+    for (const s of [-1, 1]) {
+      h.with({ kind: WOOD }, () => h.box(s * 0.95, 1.52, -1.35, 0.4, 0.05, 4.4, PLANK).box(s * 1.22, 1.88, -1.35, 0.03, 0.09, 4.7, PLANK));
+      for (const z of [0.8, -0.7, -2.2, -3.6]) h.with({ kind: METAL }, () => h.box(s * 1.22, 1.76, z, 0.05, 0.3, 0.05, '#383a2e').box(s * 0.95, 1.38, z * 0.95, 0.04, 0.24, 0.04, '#383a2e'));
+    }
+    h.from(0, 1.6, -1.2, 2.4, 'hot');
+  });
+}
+// The enduro: hull is what stays with the frame, t what turns round the steering head at 0, 1.1, 0.4
+export function moto(h, t) {
+  const c = '#4f5638',
+    m = '#6c6b64',
+    dark = '#2a2623',
+    W = (k, y, z, w, r, steer) => {
+      // tyre with blocks, a thin rim, spokes to see through
+      k.with({ wheel: steer ? null : [y, z, r, 0], bevel: 0 }, () => {
+        const a = w / 2;
+        k.with({ kind: RUBBER }, () => k.lathe(0, y, z, 'x', [[r - 0.075, -a * 0.8], [r - 0.03, -a], [r - 0.008, -a * 0.6], [r, 0], [r - 0.008, a * 0.6], [r - 0.03, a], [r - 0.075, a * 0.8]], '#191817', 24));
+        if (!k.far) for (let i = 0; i < 26; i++) k.with({ kind: RUBBER }, () => k.at(0, y + Math.cos(i * 0.2417) * r, z + Math.sin(i * 0.2417) * r, 0, i * 0.2417).box(i % 2 ? a * 0.5 : -a * 0.5, 0, 0, a * 0.8, 0.02, 0.035, '#191817').at(0, 0, 0));
+        k.with({ kind: METAL }, () => {
+          k.lathe(0, y, z, 'x', [[r - 0.095, -a * 0.5], [r - 0.07, -a * 0.8, 1], [r - 0.07, a * 0.8, 1], [r - 0.095, a * 0.5], [r - 0.095, -a * 0.5]], '#8d8b83', 24);
+          k.lathe(0, y, z, 'x', [[0, -0.07], [0.05, -0.06], [0.03, 0], [0.05, 0.06], [0, 0.07]], m, 10).lathe(0, y, z, 'x', [[0.05, a * 0.9], [0.11, a * 0.9], [0.11, a * 0.9 + 0.006], [0.05, a * 0.9 + 0.006]], '#8d8b83', 16);
+          for (let i = 0; i < (k.far ? 6 : 16); i++) {
+            const q = (i / (k.far ? 6 : 16)) * 6.2832;
+            k.with({ thin: 1 }, () => k.tube([[i % 2 ? 0.05 : -0.05, y + Math.cos(q + 0.3) * 0.045, z + Math.sin(q + 0.3) * 0.045], [0, y + Math.cos(q) * (r - 0.09), z + Math.sin(q) * (r - 0.09)]], 0.0035, '#a5a398', 3));
+          }
+        });
+      });
+    };
+  h.with({ sag: 0.1 }, () => {
+    W(h, 0.34, -0.68, 0.12, 0.34);
+    h.with({ kind: METAL }, () => {
+      // tube frame, engine with fins, chain, exhaust
+      for (const s of [-1, 1]) h.tube([[0, 1.02, 0.36], [s * 0.1, 0.72, 0.3], [s * 0.12, 0.28, 0.22], [s * 0.12, 0.28, -0.2], [s * 0.1, 0.5, -0.3], [s * 0.09, 0.82, -0.55]], 0.016, '#2c2d27', 5).tube([[s * 0.09, 0.4, -0.16], [s * 0.085, 0.345, -0.68]], 0.022, '#4b4a44', 5).tube([[s * 0.1, 0.48, -0.5], [s * 0.1, 0.8, -0.36]], 0.022, '#7d7b74', 6);
+      h.box(0, 0.4, 0.02, 0.22, 0.24, 0.36, m).lathe(0.13, 0.4, -0.04, 'x', [[0.1, -0.03], [0.1, 0.02, 1], [0.07, 0.03], [0, 0.03]], '#77756c', 14).lathe(-0.13, 0.4, -0.04, 'x', [[0, -0.03], [0.07, -0.03], [0.1, -0.02, 1], [0.1, 0.03]], '#77756c', 14);
+      for (let i = 0; i < (h.far ? 2 : 6); i++) h.box(0, 0.54 + i * (h.far ? 0.12 : 0.035), 0.1 + i * 0.006, 0.17, h.far ? 0.1 : 0.014, 0.19, '#57564f');
+      h.box(0, 0.63, 0.1, 0.12, 0.22, 0.14, '#3f3e39').box(0, 0.25, 0.03, 0.28, 0.03, 0.42, dark);
+      h.with({ thin: 1 }, () => h.tube([[0.08, 0.46, -0.05], [0.08, 0.41, -0.68], [0.08, 0.27, -0.68], [0.08, 0.34, -0.05]], 0.008, '#2a2926', 3));
+      h.tube([[-0.04, 0.6, 0.2], [-0.1, 0.5, 0.34], [-0.15, 0.32, 0.2], [-0.16, 0.42, -0.12], [-0.15, 0.55, -0.34]], 0.024, '#5a4a3a', 7).at(-0.15, 0.62, -0.52, 0, 0.2).lathe(0, 0, 0, 'z', [[0, -0.28], [0.03, -0.27], [0.05, -0.22, 1], [0.055, 0.12, 1], [0.03, 0.2]], '#55524b', 10).at(0, 0, 0);
+      for (const s of [-1, 1]) h.box(s * 0.19, 0.31, 0.0, 0.12, 0.02, 0.05, dark);
+    });
+    h.from(-0.15, 0.66, -0.82, 0.25);
+    h.prism([[0.42, 0.9, 0.09], [0.4, 0.99, 0.09], [0.18, 1.01, 0.12], [-0.05, 0.9, 0.09], [-0.02, 0.78, 0.1], [0.28, 0.76, 0.12]], c, 0.03);
+    h.with({ kind: METAL }, () => h.lathe(0, 1.0, 0.22, 'y', [[0.035, 0], [0.035, 0.025, 1], [0, 0.03]], '#77756c', 10));
+    h.with({ kind: CLOTH }, () => h.prism([[0.05, 0.88, 0.07], [0.02, 0.93, 0.08], [-0.25, 0.925, 0.12], [-0.6, 0.945, 0.11], [-0.62, 0.89, 0.1], [-0.2, 0.84, 0.1]], dark, 0.025));
+    for (const s of [-1, 1]) h.at(s * 0.125, 0.72, -0.24, 0, 0.1).box(0, 0, 0, 0.02, 0.17, 0.28, c).at(0, 0, 0);
+    h.prism([[-0.5, 0.88, 0.09], [-0.52, 0.91, 0.09], [-0.92, 1.0, 0.07], [-0.92, 0.975, 0.07]], c, 0.01);
+    h.with({ kind: LAMP }, () => h.box(0, 0.93, -0.93, 0.1, 0.05, 0.03, '#7a2018'));
+    h.with({ kind: CLOTH }, () => h.box(0.17, 0.72, -0.5, 0.1, 0.3, 0.38, '#6d5a3a', 0.9).box(0.225, 0.78, -0.5, 0.012, 0.16, 0.36, '#594a30'));
+    roll(h, [-0.21, 1.02, -0.68], [0.21, 1.02, -0.68], 0.085, '#6b6a4b');
+  });
+  t.with({ sag: 0.1 }, () => {
+    W(t, 0.34 - 1.1, 0.32, 0.085, 0.34, true);
+    const f = (y) => 0.155 - Math.tan(0.42) * (y + 0.38);
+    t.with({ kind: METAL }, () => {
+      for (const s of [-1, 1]) t.tube([[s * 0.09, 0.04, f(0.04)], [s * 0.09, -0.4, f(-0.4)]], 0.02, '#a3a197', 7).tube([[s * 0.09, -0.36, f(-0.36)], [s * 0.09, -0.79, f(-0.79)]], 0.03, '#6f6d66', 7);
+      for (const y of [-0.02, -0.2]) t.box(0, y, f(y), 0.24, 0.03, 0.07, '#4b4a44');
+      t.tube([[-0.37, 0.03, -0.09], [-0.2, 0.0, -0.02], [-0.08, 0.02, 0.0], [0.08, 0.02, 0.0], [0.2, 0.0, -0.02], [0.37, 0.03, -0.09]], 0.012, '#2b2b27', 6);
+      if (!t.far) for (const s of [-1, 1]) t.with({ thin: 1 }, () => t.tube([[s * 0.22, 0.01, 0.0], [s * 0.36, 0.03, -0.03]], 0.006, '#8d8b83', 3).tube([[s * 0.2, 0, 0.01], [s * 0.12, -0.08, 0.16], [s * 0.05, -0.3, 0.17]], 0.005, '#1a1a18', 3));
+    });
+    t.with({ kind: RUBBER }, () => {
+      for (const s of [-1, 1]) t.tube([[s * 0.27, 0.012, -0.05], [s * 0.38, 0.032, -0.095]], 0.019, '#191817', 7);
+    });
+    t.prism([[0.62, -0.42, 0.05], [0.4, -0.33, 0.065], [0.05, -0.36, 0.06], [0.05, -0.38, 0.06], [0.4, -0.355, 0.065], [0.62, -0.445, 0.05]], c, 0.006);
+    t.at(0, -0.12, 0.13, 0, -0.3).box(0, 0, 0, 0.2, 0.24, 0.05, c, 0.8).at(0, 0, 0);
+    lamp(t, 0, -0.12, 0.17, 0.07);
+  });
+}
+
 // ---- shapes, near and far ----
 // where the driver's head is in each type that has windows
-export const MAN = { truck: LORRY.man, flatbed: LORRY.man, jammer: [0.52, 2.02, 3.75], uaz: [0.38, 1.36, 0.02], pickup: [0.4, 1.36, 0.12], lorry: [0.5, 1.98, 2.2] };
-const FOE = { tank: 1, ifv: 1, truck: 1, uaz: 1, gun: 1, jammer: 1, flatbed: 1 };
+export const MAN = { truck: LORRY.man, flatbed: LORRY.man, jammer: [0.52, 2.02, 3.75], uaz: [0.38, 1.36, 0.02], pickup: [0.4, 1.36, 0.12], lorry: [0.5, 1.98, 2.2], bus: [0.62, 1.75, 4.2] };
+const FOE = { tank: 1, ifv: 1, truck: 1, uaz: 1, gun: 1, jammer: 1, flatbed: 1, lorry: 1 };
 // for the list of types: takes this builder, and also a plain Geo, which then only gets the coloured triangles
 export const model = (f) => (h, t) => {
   if (h instanceof Kit) return f(h, t);
@@ -1743,6 +1921,39 @@ const HUSK = {
     k.box(0, 0.58, 2.02, 1.5, 0.3, 0.06, c).box(0, 0.38, 2.06, 1.62, 0.14, 0.09, I).box(0, 0.6, -2.02, 1.5, 0.34, 0.06, c).box(0, 0.38, -2.05, 1.6, 0.14, 0.09, I);
     k.with({ bevel: 0 }, () => k.box(0, 0.3, 0, 1.46, 0.06, 3.9, B).box(0, 0.62, 2.055, 0.7, 0.13, 0.02, B).box(0, 0.6, 1.35, 0.8, 0.3, 0.8, I));
     k.box(0, 0.8, 0.72, 1.4, 0.14, 0.24, I).tube([[-0.38, 0.78, 0.58], [-0.38, 0.88, 0.48]], 0.02, B, 4).lathe(-0.38, 0.88, 0.46, 'z', [[0.17, -0.015], [0.18, 0], [0.17, 0.015], [0.15, 0]], B, 12);
+  },
+  // a parked family car, whole: white parts take the colour that is chosen where it stands
+  sedan(k) {
+    const c = '#ffffff',
+      G = '#15191b',
+      D = '#1a1917',
+      yw = (y) => 0.82 - Math.max(0, y - 0.86) * 0.32;
+    k.prism([[2.0, 0.34, 0.8], [2.04, 0.6, 0.8], [1.94, 0.74, 0.79], [0.95, 0.87, 0.8], [-1.5, 0.89, 0.8], [-2.0, 0.84, 0.79], [-2.04, 0.6, 0.8], [-1.98, 0.34, 0.8]], c, 0.05);
+    k.prism([[0.98, 0.84, yw(0.86)], [0.32, 1.32, yw(1.32)], [0.1, 1.37, yw(1.37)], [-0.85, 1.36, yw(1.36)], [-1.05, 1.3, yw(1.3)], [-1.52, 0.86, yw(0.86)]], c, 0.04);
+    k.with({ kind: PAINT }, () => {
+      for (const s of [-1, 1]) {
+        const X = (y) => s * (yw(y) + 0.006);
+        for (const [a, b, l, m] of [[0.76, -0.18, 0.55, 0], [-0.26, -1.22, 0, 0.3]]) {
+          const p = [[X(0.92), 0.92, b], [X(0.92), 0.92, a], [X(1.27), 1.27, a - l], [X(1.27), 1.27, b + m]];
+          k.quad(...(s > 0 ? [p[1], p[0], p[3], p[2]] : p), G);
+        }
+        for (const z of [0.72, -0.22, -1.2]) seam(k, [[s * 0.804, 0.4, z], [s * 0.822, 0.88, z]], D);
+        for (const z of [1.25, -1.25]) {
+          k.lathe(s * 0.765, 0.33, z, 'x', s > 0 ? [[0.36, 0], [0.36, 0.045], [0, 0.046]] : [[0, -0.046], [0.36, -0.045], [0.36, 0]], '#0c0c0b', 18);
+          guard(k, s * 0.8, 0.33, z, 0.37, 0.05, -1.5, 1.5, c, 9);
+          k.lathe(s * 0.74, 0.3, z, 'x', [[0.17, -0.1], [0.27, -0.1], [0.3, -0.07], [0.3, 0.07], [0.27, 0.1], [0.17, 0.1]], D, 16);
+          k.lathe(s * 0.74, 0.3, z, 'x', [[0, -0.09], [0.18, -0.085], [0.18, 0.085], [0, 0.09]], '#77756c', 12);
+        }
+        k.with({ bevel: 0 }, () => k.box(s * 0.58, 0.64, 2.03, 0.3, 0.13, 0.03, '#c9c6b4').box(s * 0.62, 0.7, -2.03, 0.26, 0.13, 0.03, '#6e1f18'));
+        k.box(s * 0.9, 0.96, 0.66, 0.13, 0.1, 0.06, D);
+      }
+      const zf = (y) => 0.98 - ((y - 0.84) / 0.48) * 0.66,
+        zb = (y) => -1.52 + ((y - 0.86) / 0.44) * 0.47;
+      k.quad([-0.7, 0.92, zf(0.92) + 0.015], [0.7, 0.92, zf(0.92) + 0.015], [0.6, 1.28, zf(1.28) + 0.015], [-0.6, 1.28, zf(1.28) + 0.015], G);
+      k.quad([0.68, 0.94, zb(0.94) - 0.015], [-0.68, 0.94, zb(0.94) - 0.015], [-0.6, 1.26, zb(1.26) - 0.015], [0.6, 1.26, zb(1.26) - 0.015], G);
+      k.box(0, 0.42, 2.05, 1.64, 0.14, 0.1, '#3a3b39').box(0, 0.44, -2.05, 1.64, 0.14, 0.1, '#3a3b39');
+      k.with({ bevel: 0 }, () => k.box(0, 0.62, 2.035, 0.8, 0.09, 0.02, D));
+    });
   },
   // a rim that has burnt itself down to the ground. Whether it is still there is decided by the town
   rim(k) {
