@@ -10,7 +10,7 @@ O='/tmp/screen/';os.makedirs(O,exist_ok=True)
 MORE="""
 for(const [k] of [[1]]){const o=window.boxes;window.boxes=()=>{const n=TB.length;const bad=o();return bad}};
 window.extra=()=>{const b=TB.slice(),bad=[],H=innerHeight,u=H/500,add=(s,r)=>r.width&&b.push({l:'dom',s,x0:r.left,x1:r.right,y0:r.top+2,y1:r.bottom-2});
- for(const e of document.querySelectorAll('#h-pick,#h-top,#map,#log p,#h-hint,#h-place.on,#h-obs'))add(e.id||e.textContent,e.getBoundingClientRect());
+ for(const e of document.querySelectorAll('#h-top,#map,#log p,#h-hint,#h-place.on,#h-obs'))add(e.id||e.textContent,e.getBoundingClientRect());
  if(G.bomb.on&&G.bomb.down&&!G.q.dead)b.push({l:'inset',s:'granatkamera',x0:44*u,x1:44*u+128*u*4/3,y0:272*u,y1:400*u});
  // the small pictures have their own name inside them
  const c=G.ops.cut,own=(p,q)=>p.l==='ops'&&q.l==='inset'&&p.s===q.own;b.forEach(q=>{if(q.l==='inset')q.own='DROP CAM'});

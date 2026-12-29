@@ -10,7 +10,7 @@ import { clamp, Geo, sharedNoise } from '../util.js';
 import { rr, R } from './stage.js';
 import { winter, ground, OPEN, RADAR, GEN, FUEL, STORE, TOWERS, HANGAR, LU, K } from './snowbase.js';
 import { Snow, indoors } from './snowfall.js';
-export const LAND = 'Varek'; // whose country it is, see docs/story.md. The only place it is written
+export const LAND = 'Voskarya'; // whose country it is, see docs/story.md. The only place it is written
 const BASE = { top: [0.05, 0.08, 0.16], hor: [0.2, 0.26, 0.36], air: [0.2, 0.26, 0.36], sun: [0.7, 0.8, 1], sky: [0.6, 0.75, 1], i: 0.4, h: 1.2, fog: 0.02, cov: 0.95, cl: [0.1, 0.9], az: 2.417, el: 0.311, wind: 3, turb: 0.3, exp: 1, sat: 1 },
   SKY = {
     storm: { sun: [0.7, 0.82, 1], i: 0.5, sky: [0.66, 0.8, 1], h: 1.3, fog: [0.31, 0.375, 0.46], d: 0.05, mist: 0.98, exp: 1, murk: 120, wind: 3, turb: 0.3 },

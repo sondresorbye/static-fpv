@@ -548,7 +548,7 @@ float y(vec2 v){ vec3 c=max(texture2D(t,v).rgb,0.)*vE; c=c*c/(c+.007)*1.02; c=(c
 void main(){ float fr=floor(time*30.), b=1.-q, ln=floor(u.y*200.); vec2 v=u+vec2((h(vec2(ln,fr))-.5)*(.002*an+b*b*.05),0.);
  float a=y(v), w=(y(v+vec2(.006,0.))+y(v-vec2(.006,0.))+y(v+vec2(0.,.008))+y(v-vec2(0.,.008)))*.25; a+=(a-w)*.9; a=clamp((a-.5)*1.35+.5,0.,1.);
  a+=(h(floor(u*vec2(240.,200.))+fr*vec2(17.,31.))-.5)*(.09*an+b*.5); a*=1.-.08*(.5-.5*sin(u.y*200.*6.2832)); vec2 e=u*2.-1.; a*=1.-.22*dot(e,e)*.5;
- vec2 o=min(u,1.-u)*vec2(240.,180.); vec3 c=vec3(.97,.97,1.)*clamp(a,0.,1.); if(min(o.x,o.y)<1.3) c=vec3(.90,.89,.93)*.75; gl_FragColor=vec4(c,1.); }`,
+ vec2 o=min(u,1.-u)*vec2(240.,180.); vec3 c=vec3(.97,.97,1.)*clamp(a,0.,1.); if(min(o.x,o.y)<1.3) c=vec3(.68); gl_FragColor=vec4(c,1.); }`,
         }),
       ),
     );

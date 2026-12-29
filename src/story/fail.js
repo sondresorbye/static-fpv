@@ -12,6 +12,7 @@
 // o.bang   function called at the bang: blows up what is lost. Left out: `at` blows up if it is a vehicle. null: nothing explodes
 // o.text, o.hint  the reason in one sentence, and what to do differently, shown from the second time. Else from def.fails[id]
 // o.live   function(dt, t) called every step before the bang: who fires at it, dust and so on
+import { YES, NO } from '../input.js';
 import * as T from 'three';
 import { clamp } from '../util.js';
 import { C, letters } from '../brand.js';
@@ -47,10 +48,10 @@ export class Failed {
     this.slow = o.slow ?? this.how.slow;
     this.p = place(val(o.at)) || null;
     this.seed = Math.random();
-    this.mid = {};
     const B = this.G.input;
     this.btn = (B.buttons || []).slice();
     this.keys = B.count || 0;
+    B.fresh && B.fresh();
     $('#hud').hidden = true;
   }
   // how fast the world moves now
@@ -215,8 +216,9 @@ export class Failed {
   }
   words() {
     const o = this.o,
-      e = this.box;
-    e.innerHTML = `<h2 class="sr" data-plain>Mission failed</h2><p>${o.text}</p>${o.hint ? `<small>${o.hint}</small>` : ''}<div class="bar" style="visibility:hidden"><button class="go">${o.back || 'From the checkpoint'} <kbd>${this.G.input.hasRadio ? 'Any button' : 'Enter'}</kbd></button><button>Back to the menu</button></div>`;
+      e = this.box,
+      pad = this.G.input.hasRadio;
+    e.innerHTML = `<h2 class="sr" data-plain>Mission failed</h2><p>${o.text}</p>${o.hint ? `<small>${o.hint}</small>` : ''}<div class="bar" style="visibility:hidden"><button class="go">${o.back || 'From the checkpoint'} <kbd>${pad ? YES : 'Enter'}</kbd></button><button>Back to the menu${pad ? ` <kbd>${NO}</kbd>` : ''}</button></div>`;
     e.hidden = false;
     const [a, b] = e.querySelectorAll('button');
     a.onclick = () => (this.go = true);
@@ -227,7 +229,7 @@ export class Failed {
     this.box.querySelector('.bar').style.visibility = '';
     this.open = true;
   }
-  // A button on the radio, a key. When the choice is on the screen: also a flick on a stick, from the middle and all the way out.
+  // A button on the radio, a key. Throttle down and roll right is Enter, roll left is the menu (input.js).
   pressed() {
     const I = this.G.input,
       L = this.G.lost,
@@ -241,14 +243,7 @@ export class Failed {
     for (const k of ['Enter', 'NumpadEnter', 'Space', 'KeyR']) if (I.hitKey(k)) go = true;
     if (!this.open) return go;
     if (Object.keys(I.edge).some((k) => I.edge[k] && !FLYING.test(k))) go = true;
-    if (I.hasRadio) {
-      const s = I.read(0);
-      for (const k of ['r', 'p', 'y']) {
-        const v = Math.abs(s[k] || 0);
-        if (v < 0.3) this.mid[k] = true;
-        else if (v > 0.8 && this.mid[k]) go = true;
-      }
-    }
+    if (I.no) this.home = true;
     return go;
   }
   end() {
@@ -294,8 +289,8 @@ void main(){
  float s=.36+(n*.66+n2*.34-.5)*1.15*band*mix(1.,.5,calm)+sp*.5*band*(1.-calm)-.1*smoothstep(.5,1.,vn(u.x*2.+u.y*7.-time*.7,9.));
  // it settles: full strength when the picture goes, then darker so that the words can be read
  float rest=smoothstep(.05,.9,t)*(1.-bare), y=(u.y-.52)/.3; s*=1.-rest*(.42+.33*exp(-y*y));
- vec3 c=mix(vec3(.052,.048,.075),vec3(.97,.965,1.),clamp(s,0.,1.));
- c+=vec3(.05,-.02,.06)*(vn(u.x*9.+sd,floor(u.y*50.)+sd)-.5)*(1.-.6*rest);
+ vec3 c=mix(vec3(.052),vec3(.98),clamp(s,0.,1.));
+ c+=.03*(vn(u.x*9.+sd,floor(u.y*50.)+sd)-.5)*(1.-.6*rest);
  if(bare<.5){
   // the words grow a little, and the lines lose their hold in one zone, like in the logo
   float grow=1.+.05*(1.-exp(-t*.7)), l=floor(u.y*262.), fr=floor(time*24.);
@@ -306,7 +301,7 @@ void main(){
   float m=q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.?texture2D(txt,q).a:0.; float gap=torn>0.&&slip>.3?step(.3,fract(u.y*66.)):1.;
   float on=smoothstep(0.,.05,t);
   vec2 sh=q-vec2(.004,-.03); float d=sh.x>0.&&sh.x<1.&&sh.y>0.&&sh.y<1.?texture2D(txt,sh,3.).a:0.; c*=1.-.7*d*on;
-  c=mix(c,vec3(.93,.92,.96)*(.9+.16*n),m*gap*on);
+  c=mix(c,vec3(.93)*(.9+.16*n),m*gap*on);
  }
  vec2 p=u*2.-1.; c*=1.-.3*pow(length(p)*.72,3.); gl_FragColor=vec4(clamp(c,0.,1.),a); }`;
 let P = null;

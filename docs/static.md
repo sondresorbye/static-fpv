@@ -18,20 +18,25 @@ Static is noise on the air, and a front that does not move. The logo is the pict
 6. No red and blue colour split. No scan lines, noise or tearing on menus, buttons or text.
 7. Text has a contrast of at least 4.5 to 1. `shoot.py` checks every pair below.
 
+## Black, grey and white
+The owner did not like the purple the first version had. Since 0.9 everything in the menus and on the panels in flight is neutral: red, green and blue are the same number, never a tint, not even a cold one. Colour is only for what means something: blue is the mission, red the enemy, green ours, and `jam` is danger or a lost signal. Do not bring purple back, and do not add a new accent colour: what has to stand out is white.
+
+The picture behind the menus is graded to black and white, hard and grainy like an old war photograph: `mono` in post.js, `MONO` in main.js (1 black and white, 2 nearly, with a little warm light left). In flight it is 0, and so in the workshop, where the paint has to be seen. The pictures on the mission cards show the game as it is, in colour.
+
 ## Colours
 CSS name, name in `C` in brand.js, value, role.
 
 | CSS | C | Value | Role |
 |---|---|---|---|
-| --tube | tube | #16141d | Background, dark text on light |
-| --deck | deck | #221f2c | Sheets and boxes on the tube |
-| --panel | panel | #3b3650 | Fields, buttons, rules |
-| --held | | #5b5380 | The option that is chosen, with a snow bar under it |
-| --snow | snow | #e6e3ec | Text, and the one thing to press |
-| --soft | | #d3cfdd | Running text |
-| --dim | dim | #b4aec6 | Labels, second text |
-| --off | off | #928ba8 | Locked. Only on tube or deck, never on the picture |
-| --sky | sky | #b3a3e6 | Names on the radio, curves, "new" marks, level bar |
+| --tube | tube | #141414 | Background, dark text on light |
+| --deck | deck | #1f1f1f | Sheets and boxes on the tube |
+| --panel | panel | #383838 | Fields, buttons, rules |
+| --held | | #575757 | The option that is chosen, with a snow bar under it |
+| --snow | snow | #e6e6e6 | Text, and the one thing to press |
+| --soft | | #d2d2d2 | Running text |
+| --dim | dim | #b4b4b4 | Labels, second text |
+| --off | off | #919191 | Locked. Only on tube or deck, never on the picture |
+| --sky | sky | #c0c0c0 | Light grey. Names on the radio, curves, "new" marks, level bar |
 | --jam | jam | #f08a98 | Lost signal and danger. Nothing else |
 | --foe | foe | #ff5a3c | The enemy. Only on maps, markers and lists that belong to a map |
 | --own | own | #a9f0b0 | Our side. Same rule |
@@ -96,14 +101,14 @@ Lettering, text, facts, choices, the light button. The map is the picture. CSS: 
 ### OSD: post.js `Osd`
 White bold letters with a black edge, nine dots, the four-stroke sight. It is almost there. To do: font from `FONT.osd`, dots and sight in white (`C.osd`). Danger stays white and blinks: a real OSD has one colour.
 
-### Radio line: `#log`, `#h-hint`, `#h-pick`
+### Radio line: `#log`, `#h-hint`
 A veil behind each message, the name in sky, the words in snow. CSS only. main.js `msgs()` already gives the right markup. nav.js keeps 100 px free at the bottom for messages: two messages on two lines need 118.
 
 ### Mission box, map and markers: `#h-top`, `#map`, `#ops`, `#nav`
-`#h-top` moved down so it no longer covers the clock. To do: colours from `C` and text from `FONT` in nav.js, frontmap.js and opshud.js. `BONE` becomes snow, `SIG` becomes snow with tube text for "ready", our own support in the air becomes sky. `RED` and `BLUE` are `C.foe` and `C.own`, unchanged. Shapes keep the sides apart as well: squares for ours, circles and diamonds for theirs.
+`#h-top` moved down so it no longer covers the clock. To do: colours from `C` and text from `FONT` in nav.js, frontmap.js and opshud.js. `BONE` becomes snow, `SIG` becomes snow with tube text for "ready", our own support in the air becomes white (`C.osd`). `RED` and `BLUE` are `C.foe` and `C.own`, unchanged. Shapes keep the sides apart as well: squares for ours, circles and diamonds for theirs.
 
 ### Observer picture: cutin.js, `#h-obs`
-A plain frame in the picture: replace the bone edge in the shader (`vec3(.95,.92,.86)*.75`) with snow `vec3(.90,.89,.93)*.75`. The label "OBSERVER DRONE" in OSD letters. No tearing: this link is good.
+A plain frame in the picture: replace the bone edge in the shader (`vec3(.95,.92,.86)*.75`) with grey `vec3(.68)`. The label "OBSERVER DRONE" in OSD letters. No tearing: this link is good.
 
 ### Report: `#debrief`
 Name in lettering, what was said with the speaker in sky (`<b>` in `#d-why`), the signal of the last drone as a curve, readings at the right, one light button. Two columns, made in report.js. The curve is the margin of the video link, up to four values a second (signal.js), not how good the picture was. One sentence under it says how the drone ended. It is hidden with fewer than ten values. The picture behind is drawn without the camera's text (main.js `draw()`).

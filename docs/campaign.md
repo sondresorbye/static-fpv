@@ -62,7 +62,7 @@ What the campaign remembers: which of the nine are alive, whether Joss got in, w
 
 ---
 
-**11. Whiteout** (three months later, winter). After The Front Line, and closed until that is won (how often it is won stands in the career, so old saves count). Its own land: snow, a base with Cyrillic signs, deep inside Varek. The squad has found where the night drones are built.
+**11. Whiteout** (three months later, winter). After The Front Line, and closed until that is won (how often it is won stands in the career, so old saves count). Its own land: snow, a base with Cyrillic signs, deep inside Voskarya. The squad has found where the night drones are built.
 
 | Part | You | Ends when | Lost when |
 |---|---|---|---|

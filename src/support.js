@@ -5,6 +5,7 @@ import { play, whistle } from './hitsound.js';
 import { droneModel, droneMaterial, paintMaterial } from './drone3d.js';
 import { STD } from './parts.js';
 import { FRAMES } from './quad.js';
+import { YES } from './input.js';
 // Support from command. Earned by hits, called in over the radio.
 export const KINDS = [
   { id: 'watch', need: 3, name: 'Overwatch' },
@@ -39,6 +40,7 @@ export class Support {
     this.drones = [];
     this.salvo = null;
     this.aim = null;
+    this.wish = null;
     this.sw = null;
     this.told = 0;
     this.G.uav && (this.G.uav.live = 0);
@@ -78,8 +80,21 @@ export class Support {
     const G = this.G,
       I = G.input,
       K = I.keys;
+    if (this.asks) {
+      // between two drones, with a radio that has no switch for it: he says yes to it, and it comes with the next drone
+      if (G.lost.t > 0.35 && this.shown !== G.lost) {
+        this.shown = G.lost;
+        G.camp.hint(`<b>${YES}</b>: ${this.best.name.toLowerCase()}`, 3);
+      }
+      if (I.yes) {
+        this.wish = { id: this.best.id, t: 0 };
+        play(G.snd, 'ready', 0, 0.55);
+        G.camp.hint('');
+      }
+    }
     // between two drones: keep the key press for the next one
     if (G.q.dead || G.ops.launch.hold) return void (this.aim = null);
+    if (this.wish) this.grant();
     const key = (n) => [I.hitKey('Digit' + n), I.hitKey('Numpad' + n)].some(Boolean);
     const on = c.reward === true,
       up = on && this.sw === false,
@@ -100,6 +115,35 @@ export class Support {
       this.aim = null;
       this.arty(A);
     }
+  }
+  // Is the question on the screen: something is ready, and he has no switch and no key at hand
+  get asks() {
+    const G = this.G,
+      I = G.input;
+    return !!(G.lost && G.left > 0 && !this.wish && this.best && I.hasRadio && !I.forceKeys && !(I.cal && I.cal.reward));
+  }
+  // What he said yes to between the drones. It waits for something to hit, and the shells go where the call is
+  grant() {
+    const G = this.G,
+      W = this.wish;
+    if (!W.t++) G.camp.hint('');
+    if (!this.stock[W.id] || W.t > 900) return void (this.wish = null);
+    if (W.t < 30) return;
+    if (W.id === 'watch') {
+      if (G.uav.live > 0) return;
+      this.watch();
+    } else if (W.id === 'swarm') {
+      if (this.drones.length || !this.target({ p: G.q.p })) return;
+      this.swarm();
+    } else {
+      const g = G.ops.launch.goal(),
+        near = [...G.units.enemies(), ...G.units.vehicles.filter((v) => v.alive && !v.own)]
+          .filter((m) => Math.hypot(m.x - g.x, m.z - g.z) < 90 && this.clear(m.x, m.z, SAFE))
+          .sort((a, b) => Math.hypot(a.x - g.x, a.z - g.z) - Math.hypot(b.x - g.x, b.z - g.z))[0];
+      if (this.salvo || !near) return;
+      this.arty({ x: near.x, y: G.world.base(near.x, near.z), z: near.z, ok: true });
+    }
+    this.wish = null;
   }
   // Where the sight meets the ground or a building.
   point(A) {
