@@ -755,7 +755,9 @@ class Game {
   // Slow missions indoors use a flatter camera, or the picture is mostly ceiling.
   tilt() {
     const s = set['tilt' + cfg(this.frame)],
-      cap = this.m.tilt ?? 90;
+      cap = this.m.tilt ?? 90,
+      min = this.m.rise ?? 0; // a mission so fast that he would only see the ground. His own angle again when he changes it
+    if (s < min && this.own !== this.m) return min;
     return cap < s ? Math.min(this.lean ?? cap, cap) : s;
   }
   // Tilts the camera in flight: the arrows when the sticks are on a radio, Page Up and Page Down always. A degree for each press,
@@ -780,6 +782,7 @@ class Game {
       want = Math.round(this.tilt()) + n,
       v = clamp(want, 0, Math.min(60, cap));
     if (own) {
+      this.own = this.m;
       set[key] = v;
       this.lean = null;
       saveSet();

@@ -338,7 +338,7 @@ ol li { margin: 0.3rem 0; }
 @media (max-height: 880px) {
   #camp:has(details[open]) #c-free .row span { display: none; } /* room for the older ones */
   #camp:has(details[open]) { gap: 0.45rem; }
-  #camp:has(details[open]) li button { padding-block: 0.25rem; }
+  #camp:has(details[open]) li button { padding-block: 0.12rem; }
 }
 @media (max-height: 760px) {
   html, body { font-size: 14px; }

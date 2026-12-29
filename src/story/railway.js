@@ -253,6 +253,11 @@ export class Line {
       const a = Math.abs(f.r);
       return a < 5.9 && this.bank(x, z) > this.h0(x, z) - 0.8 ? 0 : this.bank(x, z) > this.h0(x, z) ? 150 + 100 * noise(x * 0.2, z * 0.2) : undefined;
     });
+    // and no leaves or twigs from the wood it runs through
+    put(W.ltex, W.lush.subarray(1), Math.sqrt(W.lush.length / 4), 4, (x, z) => {
+      const f = this.find(x, z, F);
+      return f && Math.abs(f.r) < 7 ? 0 : undefined;
+    });
     // no maize and no sunflowers on it, and none of the big weeds from the field it lies on
     const over = (x, z, e) => {
       const f = this.find(x, z, F);

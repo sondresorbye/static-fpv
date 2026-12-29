@@ -94,7 +94,7 @@ if (!process.send) {
     if (S.beat.id === 'open') {
       const c = S.row && S.row.done ? T.slat : T.open;
       if (w === 'S') return straight(T.world(c, 0, 2.4, 0));
-      if (S.row.done) return S.seen ? void chase(S, T.slat, 5.5, 1.6, 0, 6) : void chase(S, T.open, -0.46, 2.6, 14, 6);
+      if (S.row.done) return S.seen ? void chase(S, T.slat, 5, 2.1, -9, 6) : void chase(S, T.open, -0.46, 2.6, 14, 6);
       // low beside it until he is behind, then in over the bare wagon
       const l = T.local(T.bare, q);
       if (M.ph === 0) {

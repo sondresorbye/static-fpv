@@ -449,6 +449,7 @@ export const story = (def) => ({
   glide: 3,
   grain: def.grain,
   trees: def.trees, // factors on where trees change model, see borders() in veg.js
+  rise: def.rise,
   get tilt() {
     const s = window.G.story;
     return s ? s.lens : def.tilt;

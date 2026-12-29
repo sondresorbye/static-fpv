@@ -5,7 +5,7 @@ import { clamp, lerp, smooth } from '../util.js';
 import { R, rr } from './stage.js';
 import { Line, VIA, LAT, GAL, TRE, TRACK } from './railway.js';
 import { Train } from './rolling.js';
-const DAY = { top: [0.035, 0.062, 0.15], hor: [0.86, 0.36, 0.13], air: [0.3, 0.19, 0.15], sun: [1, 0.5, 0.22], sky: [0.6, 0.72, 1], i: 4.2, h: 0.8, fog: 0.0012, cov: 0.1, cum: 0.5, wisp: 0.9, cl: [0.36, 0.26], az: 2.75, el: 0.095, wind: 2.4, turb: 0.3, exp: 1.0, sat: 1.05 },
+const DAY = { top: [0.035, 0.062, 0.15], hor: [0.86, 0.36, 0.13], air: [0.3, 0.19, 0.15], sun: [1, 0.5, 0.22], sky: [0.6, 0.72, 1], i: 4.2, h: 0.8, fog: 0.0012, cov: 0.1, cum: 0.5, wisp: 0.9, cl: [0.36, 0.26], az: 2.12, el: 0.095, wind: 2.4, turb: 0.3, exp: 1.0, sat: 1.05 },
   SKY = {
     dusk: { sun: [1, 0.52, 0.24], i: 4.4, sky: [0.62, 0.74, 1], h: 0.95, fog: [0.3, 0.19, 0.13], d: 0.0011, mist: 0.12, exp: 1.05, murk: 1e9 },
     late: { sun: [1, 0.42, 0.17], i: 3.1, sky: [0.5, 0.64, 1], h: 0.95, fog: [0.19, 0.135, 0.12], d: 0.0013, mist: 0.16, exp: 1.2, murk: 1e9 },
@@ -234,11 +234,11 @@ export const TRAIN = {
   name: 'The Train',
   line: 'Ammunition for the attack, and it does not stop.',
   brief: 'Day thirteen, dusk. The river stopped their vehicles, so they send the shells by rail. The train has left, and it is on its way to the guns that will fire at our trench in the morning. It has to be stopped before the station. Stay below the rails: the guns on it cannot look down.',
-  base: { x: 170, z: -820, yaw: Math.PI },
+  base: { x: 450, z: -500, yaw: 0 },
   range: 80,
   hit: 0.9,
   grain: 0.55,
-  tilt: 34,
+  rise: 42, // at 70 km/h he leans so far forward that a flatter camera sees nothing but sleepers
   build(S, id) {
     const m = S.m;
     m.dead ||= [];
@@ -324,9 +324,16 @@ export const TRAIN = {
         S.say('tn.boards', { old: 5 });
         let t = 0;
         const look = () => {
-          const p = S.G.q.p,
-            l = T.local(T.slat, p);
-          if (!S.G.q.dead && Math.abs(l[2]) < 14 && Math.abs(l[0]) < 13 && l[1] > -5 && l[1] < 6) t += 1 / 60;
+          const q = S.G.q,
+            p = q.p,
+            l = T.local(T.slat, p),
+            f = q.rotate(0, 0, -1, []),
+            near = T.world(T.slat, 0, 2.5, clamp(l[2] + 5, -7, 7)), // the boards a little ahead of him
+            dx = near[0] - p[0],
+            dz = near[2] - p[2],
+            see = (dx * f[0] + dz * f[2]) / (Math.hypot(dx, dz) * Math.hypot(f[0], f[2]) + 0.01);
+          // beside it, and with the camera on it
+          if (!q.dead && see > 0.62 && Math.abs(l[2]) < 20 && Math.abs(l[0]) < 14 && l[1] > -5 && l[1] < 7) t += 1 / 60;
           return t > 0.9;
         };
         yield [look, 13];
