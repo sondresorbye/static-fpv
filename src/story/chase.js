@@ -128,7 +128,8 @@ export const CHASE = {
         S.say('db.move', { now: 1 });
         for (const q of S.sq.fit) if (Math.abs(q.a.m.x - v.x) < 13) q.a.go(q.a.m.x + (q.a.m.x > v.x ? 13 : -13), q.a.m.z + 2, 5.4);
       }
-      if (v.z > m - 7) return void S.fail('last', { ...trench(S, v), hit: 1.6 });
+      // the camera lies in the trench, about eight metres from the edge it comes to: it fills the picture just as everything ends
+      if (v.z > m - 14) return void S.fail('last', { ...trench(S, v), hit: Math.min(1.7, 10.5 / Math.max(4, v.driver.sp)) });
     }
     S.note('tank stopped');
     if (G.left < 1) G.left = 1;
