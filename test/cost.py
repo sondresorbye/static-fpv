@@ -1,0 +1,94 @@
+# What the game costs, mission by mission, flown by the scripted pilots in Chrome with a picture for every 1/60 s at the size of a MacBook Air.
+# There is no graphics card here, so nothing is painted (cost.js): draw calls, triangles, passes, uploads, compiled shaders, memory and the
+# milliseconds of the game's own code are measured. How long the card needs is not.
+# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk bro fall front5 front6 course free] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med]
+import sys,os,json,time,subprocess
+A=[a for a in sys.argv[1:] if '=' not in a and a!='prof'];O=dict(a.split('=') for a in sys.argv[1:] if '=' in a);PROF='prof' in sys.argv
+ALL=['tur','daggry','kroner','blokk','bro','fall','front5','front6','course','free'];OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
+if len(A)!=1:
+    # one process for each, three at a time
+    T=A or ALL;run=[];T=T[:]
+    while T or run:
+        while T and len(run)<int(O.get('jobs',3)):
+            m=T.pop(0);run.append((m,subprocess.Popen([sys.executable,__file__,m,*[f'{k}={v}' for k,v in O.items()],*(['prof'] if PROF else [])],stdout=open(f'{OUTD}/{m}.txt','w'),stderr=subprocess.STDOUT)))
+        for r in run[:]:
+            if r[1].poll() is not None: run.remove(r);print(open(f'{OUTD}/{r[0]}.txt').read(),flush=True)
+        time.sleep(.5)
+    sys.exit()
+from lib import *
+import lib,camp,stake
+from playwright.sync_api import sync_playwright as chrome
+if PROF:
+    # with the names of the functions
+    subprocess.run(['node','build.mjs'],cwd=lib.ROOT,env={**os.environ,'PLAIN':'1','OUT':OUTD+'/plain'},check=True,stdout=subprocess.DEVNULL);lib.URL='file://'+OUTD+'/plain/static.html'
+MS=A[0].split('+');SEC=float(O.get('sec',240));lib.ARGS+=['--enable-precise-memory-info','--js-flags=--max-semi-space-size=16','--disable-background-timer-throttling']
+mid=lambda M:'front' if M.startswith('front') else 'bro' if M=='fall' else M
+CAMP=mid(MS[0]) in('tur','daggry','kroner','blokk','bro')
+init=camp.MOCK+open('cost.js').read()+f";localStorage.setItem('frontlinje.set',JSON.stringify({{look:4,quality:'{O.get('quality','med')}'}}));Object.defineProperty(window,'devicePixelRatio',{{value:2}});"
+def report(M,R,end,t0):
+    q=lambda l,p:sorted(l)[min(len(l)-1,int(len(l)*p))] if l else 0
+    D=[r for r in R if r[3]>0];ms=[r[1] for r in D];keys=['physics','AI and mission','effects','HUD','sound','poses and plants','drawing','other']
+    for r in D:r[15]['other']=r[1]-sum(r[15].values())
+    print(f"== {M}  {len(D)} frames, {time.time()-t0:.0f} s, end {end}")
+    print(f"   calls {q([r[3] for r in D],.5):.0f} median, {max(r[3] for r in D)} most | triangles {q([r[4] for r in D],.5)/1e6:.2f} M, {max(r[4] for r in D)/1e6:.2f} M | shadow {q([r[5] for r in D],.5)} calls {q([r[6] for r in D],.5)/1e6:.2f} M | passes {q([r[7] for r in D],.5)}, {max(r[7] for r in D)} | full screen {q([r[8] for r in D],.5)} | gl calls {q([r[9] for r in D],.5)}, {max(r[9] for r in D)}")
+    print(f"   ms {q(ms,.5):.2f} median, {q(ms,.99):.2f} at 99 %, {max(ms):.1f} worst | memory {sum(r[2] for r in D)/len(D)/1024:.0f} kB a frame, {sum(r[2] for r in D)/len(D)*60/1e6:.1f} MB/s, {sum(r[18] for r in D)} collections | uploads {sum(r[13]+r[14] for r in D)/len(D)/1024:.0f} kB a frame")
+    print('   '+'  '.join(f"{k} {sum(r[15].get(k,0) for r in D)/len(D):.2f}/{q([r[15].get(k,0) for r in D],.99):.2f}" for k in keys))
+    late=D[3:];print(f"   in the middle of play: {sum(r[10] for r in late)} shaders in {sum(r[10]>0 for r in late)} frames, {sum(r[11] for r in late)} new textures or targets, {sum(r[12] for r in late)} new buffers")
+    B={}
+    for r in D:B.setdefault(r[0],[]).append(r)
+    for k,l in B.items():
+        if len(l)>60:print(f"     {k:12s} {len(l):6d} frames  calls {q([r[3] for r in l],.5)}/{max(r[3] for r in l)}  tri {q([r[4] for r in l],.5)/1e6:.2f}/{max(r[4] for r in l)/1e6:.2f} M  ms {q([r[1] for r in l],.5):.2f}/{q([r[1] for r in l],.99):.2f}  {sum(r[2] for r in l)/len(l)/1024:.0f} kB")
+    print('   first use: '+' | '.join(f"{r[17]} s {r[0]}: {r[10]} sh {r[11]} tex {r[12]} buf {(r[13]+r[14])/1e6:.1f} MB {r[1]:.0f} ms {r[20][:260]}" for r in late if r[10] or r[11] or r[12]>3)[:3500])
+    print('   longest: '+' | '.join(f"{r[1]:.0f} ms at {r[17]} s {r[0]} ({max(r[15],key=r[15].get)} {max(r[15].values()):.0f}){' gc' if r[18] else ''} {r[20][:50]}" for r in sorted(late,key=lambda r:-r[1])[:12]))
+with chrome() as c:
+    b,g=page(c,1440,790,init=init,clock=int(O.get('seed',1)))
+    g.evaluate("window.snd0=G.snd.start.bind(G.snd);0")
+    if CAMP:
+        g.evaluate(camp.BOT);g.evaluate(camp.PILOT);g.evaluate(open('pilots.js').read());g.evaluate(camp.HARD);g.evaluate(camp.AGAIN)
+    else:
+        import all as W
+        for s in W.PARTS: g.evaluate(s)
+        g.evaluate(open('pilots.js').read());g.evaluate(stake.JS+";hands();0")
+    g.evaluate("G.set.danger=1;G.snd.start=snd0;G.set.voice='on';COST.watch(G);COST.listen(G);0")
+    for M in MS:
+        MID=mid(M);g.evaluate("G.state!=='menu'&&G.toMenu();COST.rows=[];COST.gc=0;0")
+        if CAMP: g.evaluate(camp.skill(MID,{'blokk':'B','bro':'B','kroner':'B'}.get(MID,'good'))+';window.brain0=go1;0')
+        else: g.evaluate("G.set.mode=G.mid==='course'?G.set.mode:'angle';window.WV=1;window.SUP=1;window.TT=null;window.S={};WHO='B';window.one=window.one0||(window.one0=window.step);window.brain0=()=>{brain();wits();help();step()};0")
+        if MID=='front':
+            # the battle without a player up to the part that is asked for, then on from its checkpoint
+            src=open('front_cp.py').read();g.evaluate(open('front.py').read().split('SIM="""')[1].split('"""')[0]);g.evaluate(src.split('JS="""')[1].split('"""')[0])
+            P=int(M[5:] or 1);g.evaluate("G.start('front');0")
+            for k in range(P-1):g.evaluate("(()=>{const r=go(200,{skill:1,every:8,stop:1});G.m.resume(G);G.m.tick(G,1/60);return 0})()")
+            print('part',g.evaluate("G.front.part"),flush=True)
+        ps=None
+        if PROF:
+            s=g.context.new_cdp_session(g);s.send('Profiler.enable');s.send('HeapProfiler.enable')
+        g.evaluate("simSeed(4711);COST.skip=true;window.step=()=>COST.frame();0")
+        # the bridge comes down: from its own checkpoint
+        if M=='fall': g.evaluate("G.camp.from={id:'bro',beat:'fall',m:{line:1,lost:{},hurt:{},own:0}};G.start('bro');window.lastS=G.story;0")
+        elif MID!='front': g.evaluate(f"ui.brief('{MID}');COST.frame();document.querySelector('#b-start').click();window.lastS=G.story;0")
+        else: g.evaluate("G.m.resume(G);0")
+        if PROF: s.send('Profiler.setSamplingInterval',{'interval':200});s.send('Profiler.start');s.send('HeapProfiler.startSampling',{'samplingInterval':4096,'includeObjectsCollectedByMajorGC':True,'includeObjectsCollectedByMinorGC':True})
+        if 'gc' in O: b.start_tracing(page=g,categories=['devtools.timeline','v8','disabled-by-default-v8.gc'])
+        t0=time.time();n=0
+        while n<SEC*60 and time.time()-t0<float(O.get('max',420)):
+            r=g.evaluate("(()=>{let i=0;for(;i<120&&G.state==='fly';i++)brain0();return [G.state,i]})()");n+=120
+            if r[0]!='fly':break
+        g.evaluate("for(let i=0;i<30;i++)COST.frame();0")
+        if 'gc' in O:
+            E=[e for e in json.loads(b.stop_tracing())['traceEvents'] if e.get('ph')=='X'];sm=lambda l:f"{len(l)}, {sum(l)/max(1,len(l)):.2f} ms on average, {max(l,default=0):.1f} longest"
+            print('collections: small',sm([e['dur']/1000 for e in E if e['name']=='MinorGC']),'| large',sm([e['dur']/1000 for e in E if e['name']=='MajorGC']))
+        if PROF:
+            h=s.send('HeapProfiler.stopSampling')['profile'];r=s.send('Profiler.stop')['profile'];N=max(1,g.evaluate('COST.rows.length'))
+            d={}
+            def walk(x):
+                f=x['callFrame'];q=f"{f['functionName'] or 'anon'}:{f['lineNumber']}:{f['columnNumber']}";d[q]=d.get(q,0)+x['selfSize'];[walk(y) for y in x['children']]
+            walk(h['head']);T=sum(d.values());print(f'memory {T/N/1024:.1f} kB a frame')
+            for k,v in sorted(d.items(),key=lambda a:-a[1])[:40]:print(f'  {v/N/1024:7.2f} kB  {k}')
+            d={};nn={x['id']:x for x in r['nodes']}
+            for a,t in zip(r['samples'],r['timeDeltas']):f=nn[a]['callFrame'];q=f"{f['functionName'] or 'anon'}:{f['lineNumber']}:{f['columnNumber']}";d[q]=d.get(q,0)+t
+            T=sum(d.values());print('time')
+            for k,v in sorted(d.items(),key=lambda a:-a[1])[:40]:print(f'  {v/N/1000:7.3f} ms  {k}')
+        R=g.evaluate("COST.rows");json.dump(R,open(f'{OUTD}/{M}.json','w'));end=g.evaluate("[G.state,G.t.toFixed(0),G.sent,G.story?G.story.beat.id:G.front?G.front.part:'']")
+        report(M,R,end,t0)
+    b.close()

@@ -46,6 +46,12 @@ export const fbm = (x, z, o = 4) => {
 };
 
 // Collects boxes and prisms into one vertex coloured mesh.
+const gA = new T.Vector3(),
+  gB = new T.Vector3(),
+  gC = new T.Vector3(),
+  gN = new T.Vector3(),
+  gE = new T.Vector3(),
+  COLS = new Map(); // '#a1b2c3' as numbers
 export class Geo {
   constructor() {
     this.p = [];
@@ -64,12 +70,19 @@ export class Geo {
     return this;
   }
   tri(a, b, c, col, sh = 1) {
-    const A = new T.Vector3(...a).applyMatrix4(this.m),
-      B = new T.Vector3(...b).applyMatrix4(this.m),
-      C = new T.Vector3(...c).applyMatrix4(this.m);
-    const n = B.clone().sub(A).cross(C.clone().sub(A)).normalize();
-    this.col.set(col).multiplyScalar(sh);
-    for (const v of [A, B, C]) {
+    // called some ten thousand times when a part is set up again after a failure, so nothing new is made here
+    const A = gA.fromArray(a).applyMatrix4(this.m),
+      B = gB.fromArray(b).applyMatrix4(this.m),
+      C = gC.fromArray(c).applyMatrix4(this.m),
+      n = gN.copy(B).sub(A).cross(gE.copy(C).sub(A)).normalize();
+    let k = COLS.get(col);
+    if (!k) {
+      k = new T.Color().set(col);
+      if (typeof col === 'string') COLS.set(col, k);
+    }
+    this.col.copy(k).multiplyScalar(sh);
+    for (let i = 0; i < 3; i++) {
+      const v = i ? (i > 1 ? C : B) : A;
       this.p.push(v.x, v.y, v.z);
       this.n.push(n.x, n.y, n.z);
       this.c.push(this.col.r, this.col.g, this.col.b);
@@ -209,5 +222,14 @@ export function matte(opts = {}) {
       );
     clouds(s);
   };
+  // or three.js takes the two for the same shader, and the one that is drawn first decides for both
+  m.customProgramCacheKey = () => 'matte' + !!local;
+  return m;
+}
+// Many of the same thing in one draw call. It never shares a material with a single thing, not even the one for its shadow: three.js
+// then looks for the right shader again at every change between the two, more than a millisecond in each picture.
+export function crowd(geo, n, opts) {
+  const m = new T.InstancedMesh(geo.build(), matte(opts), n);
+  m.customDepthMaterial = new T.MeshDepthMaterial();
   return m;
 }

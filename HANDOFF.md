@@ -21,6 +21,7 @@ The work moved here from a Claude chat. This is everything the next session need
 He said it floated like on the moon. Main cause: too little drag when the drone is level (half speed from 80 km/h took 2.6 to 3.7 s, now 1.7 to 2.3 s). Also: launch help held the drone up, hover at too little throttle, slow motion below 20 fps. Numbers: `node test/feel_phys.mjs`. The "real" column is an estimate, not a flight log. Cruise speed at a given angle was up to 15 % below the reference, and with `AIR` it is up to 28 % below. That is his choice of feel.
 
 ## Not tested by anyone yet
+- How smooth it is on a real Mac. Settings, Performance: On (or I while flying) shows it, and gives a summary to copy after each mission.
 Frame rate on his Mac, the real radio with this version, real sound and speech. All tests so far ran without a GPU, with a simulated radio. On the Mac you can test for real.
 
 ## Running the tests on a Mac

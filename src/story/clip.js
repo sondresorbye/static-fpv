@@ -47,7 +47,7 @@ export const HUE = {
   text: C.osd,
 };
 const EDGE = 'rgba(10,9,14,.85)',
-  OTHER = /^(Escape|Key[CFLMPTV]|Digit|Numpad\d|Page|Shift|Control|Alt|Meta|Tab|CapsLock|F\d)/, // these do something else, as in strike.js
+  OTHER = /^(Escape|Key[CFILMPTV]|Digit|Numpad\d|Page|Shift|Control|Alt|Meta|Tab|CapsLock|F\d)/, // these do something else, as in strike.js
   LEAD = 0.9,
   LOW = 0.76, // of the height of the picture: no words further down
   MIN = 0.4; // nothing skips it before this, or the button that started the mission would
