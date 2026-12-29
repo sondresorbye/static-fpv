@@ -1,25 +1,26 @@
 // High Rise. Late morning, high sun, about three minutes in and around an office tower. How the houses are built is in towerhouse.js, the clips
 // are in towerplan.js. What people say is in lines.js (hr.). Four parts, and in each of them one way of flying is the only sensible one:
-//   floors   five snipers, and none of them is reached the same way: along the floor, up through a hole, down through a hole, out of the
-//            window to the crane
+//   floors   three problems, and none of them is solved like the one before: a man who shoots down through a hole, two who cover each other,
+//            and one across the street who runs between two windows
 //   drop     a tank shoots the legs off the tower. Only its roof is thin, and the guns see everything that comes along the street
 //   loop     out through a hole in one roof, and straight behind it down through a hole in the next one. Two guns look over the roofs
-//   fall     the tower gives way with the last drone in it
+//   fall     the tower gives way with the last drone in it. The way out shuts behind it and in front of it, see towerfall.js
 // Nothing asks for a trick, and nothing is counted. The walls and the guns do it.
 import { clamp, Geo } from '../util.js';
 import { SQUAD, CREW } from './crew.js';
 import { rr, R } from './stage.js';
 import { walk, sentry } from './block9.js';
-import { quarter, raise, FH, TOP, CRANE, POST, ROOF, DECK, BACK, HALF, N } from './towerhouse.js';
+import { escape, light, rush, START } from './towerfall.js';
+import { quarter, raise, FH, TOP, CRANE, BARE, POST, ROOF, DECK, BACK, HALF, N } from './towerhouse.js';
 import { CLIPS } from './towerplan.js';
 const DAY = { top: [0.07, 0.16, 0.36], hor: [0.6, 0.62, 0.6], air: [0.46, 0.48, 0.5], sun: [1, 0.92, 0.8], sky: [0.74, 0.86, 1], i: 5.6, h: 1.25, fog: 0.0012, cov: 0.25, cum: 0.6, wisp: 1, cl: [0.4, 0.34], az: 0.75, el: 0.86, wind: 2.2, turb: 0.25, exp: 1.18, sat: 0.98 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
 const Y = TOP * FH,
   GREY = [0.5, 0.47, 0.42];
 const FAILS = {
-  pinned: { text: 'The snipers got the squad.', hint: 'Take the one who is shooting first. Every one you take buys time.' },
+  pinned: { text: 'The snipers got the squad.', hint: 'Do not hang still. Every one you take buys them time.' },
   tower: { text: 'The tank brought the tower down.', hint: 'Out of the window, straight down, and hit the roof.' },
-  mines: { text: 'They blew the tower with the squad in it.', hint: 'Up through the hole, pull over on your back, down through the next one.' },
+  mines: { text: 'They blew the tower with the squad in it.', hint: 'Up through the hole, over on your back, down through the next one.' },
   road: { text: 'The truck reached the squad on the square.', hint: 'Lead it a little, and come down on it from above.' },
   own: { text: 'You killed one of ours.', hint: 'Ours have green bands.' },
   empty: { text: 'You ran out of drones.', hint: 'Slower through the holes. There is time for that.' },
@@ -28,12 +29,12 @@ const level = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
   HASTE = [0.7, 1, 1.15]; // how fast it goes wrong, on Low, Normal and High
 // all the numbers one tunes by
 export const TUNE = {
-  pin: 0.016, // of the squad's hold per second and sniper
-  shell: 8.4, // seconds between the shells of the tank. Two for each leg
-  wire: 46, // seconds until they blow the cellar
+  pin: 0.034, // of the squad's hold per second and sniper
+  shell: 3.9, // seconds between the shells of the tank. Two for each leg
+  wire: 28, // seconds until they blow the cellar
   over: [2.7, 4.6], // seconds over the roofs before both guns have him: in acro, and in the modes that cannot go over on their back
-  fall: 13, // seconds until the tower goes
-  truck: 5.2, // m/s
+  stay: [5, 2.4], // seconds the last sniper stays at a window, and when he hears a drone
+  truck: 5.6, // m/s
 };
 
 // ---- places ----
@@ -155,6 +156,7 @@ export function collapse(S, v0 = 0) {
   if (S.down) return;
   S.down = 1;
   S.stage.drop(...S.cols);
+  if (S.way) S.way(0);
   for (const l of S.legs || []) l.m.visible = false;
   const h = S.h,
     base = h.w(0, 0, 0),
@@ -215,7 +217,7 @@ function shake(S, k = 1) {
       y = (f + 1) * FH - 0.35;
     for (let i = 0; i < 16 * k; i++) {
       const w = S.h.w(clamp(p[0] + rr(-9, 9), -13.5, 13.5), y, clamp(p[2] + rr(-9, 9), -13.5, 13.5));
-      S.fx.emit(w[0], w[1], w[2], rr(-0.3, 0.3), rr(-1.5, -0.3), rr(-0.3, 0.3), 0.12, rr(0.5, 1.2), rr(0.8, 2), GREY, GREY, 0.42, { drag: 0.7, g: 1.6, wind: 0, fade: 0.05 });
+      S.fx.emit(w[0], w[1], w[2], rr(-0.3, 0.3), rr(-1.5, -0.3), rr(-0.3, 0.3), 0.05, rr(0.25, 0.7), rr(0.8, 2), [0.24, 0.225, 0.2], [0.24, 0.225, 0.2], 0.3, { drag: 0.7, g: 1.6, wind: 0, fade: 0.05 });
       if (i % 2) S.fx.emit(w[0], w[1], w[2], rr(-0.6, 0.6), 0, rr(-0.6, 0.6), rr(0.03, 0.1), 0.05, rr(0.7, 1.1), [0.4, 0.38, 0.34], [0.4, 0.38, 0.34], 1, { g: 9, drag: 0.2, wind: 0 });
     }
     if (!q.dead) S.G.threats.kick(rr(-0.5, 0.5) * k, rr(-0.5, 0.5) * k);
@@ -356,7 +358,7 @@ export const TOWER = {
   grain: 0.4,
   plan: { high: 1 }, // the mission takes place up there: no missile for being high
   pulse: { floors: 'on', drop: 'on', fall: 'on' },
-  fire: { floors: { men: 1, aim: 1, burst: 0.6, rest: 1.9 }, loop: { men: 1, aim: 0.9, burst: 0.5, rest: 2 } },
+  fire: { floors: { men: 2, aim: 0.75, burst: 0.75, rest: 1.3 }, loop: { men: 2, aim: 0.7, burst: 0.6, rest: 1.5 } },
   fails: FAILS,
   tune: TUNE,
   start: () => ({}),
@@ -370,6 +372,7 @@ export const TOWER = {
     S.snd.ambience({ birds: 0.05, wind: 0.8, muffle: 0.1 });
     S.h = Q.t;
     S.mk = Q.m;
+    S.fallen = Q.f;
     S.cols = raise(S.stage, Q.t);
     raise(S.stage, Q.m);
     raise(S.stage, Q.q);
@@ -391,6 +394,17 @@ export const TOWER = {
     S.sunk = S.steep = S.over1 = 0;
     S.pin = S.clockOn = S.failing = S.tank = S.tankHit = S.truck = S.men = S.legs = S.blew = S.inB = null;
     S.down = 0;
+    S.pair = S.way = S.flr = S.open = null;
+    S.lamp = light(S);
+    // smoke out of the front, which one falls through, and columns of it far out
+    for (const [x, f] of [[-2.4, 19], [9.4, 14], [2.4, 7]]) {
+      const w = S.h.w(x, f * FH + 1.6, 14.6);
+      S.stage.burn(w[0], w[2], 0.9, w[1], 1e9, 5);
+    }
+    for (const [x, z] of [[-190, -150], [210, 40], [70, 260], [-230, 120]]) {
+      const w = S.h.w(x, 0, z);
+      S.stage.burn(w[0], w[2], 6, undefined, 1e9, 1.6);
+    }
   },
   tick(S, dt) {
     const G = S.G,
@@ -402,6 +416,10 @@ export const TOWER = {
     } else if (q.dead) S.trail.length = 0;
     if (S.failed || S.over) return;
     if (S.pin) S.pin(dt);
+    if (S.pair) for (const [i, a] of S.pair.entries()) a.ear = S.pair[1 - i].hears && S.pair[1 - i].alive ? 30 : 14;
+    if (flying(S)) rush(S);
+    S.lamp(dt);
+    if (S.way) S.way(dt);
     if (S.over2) S.over2(dt);
     for (const m of S.men || []) if (!m.m.alive && !m.told) (m.told = 1), m.m.by !== 'foe' && fail(S, 'own');
   },
@@ -417,7 +435,7 @@ export const TOWER = {
       id: 'floors',
       name: 'the floors',
       cp: true,
-      drones: 6,
+      drones: 5,
       *run(S) {
         const h = S.h;
         S.ph = 'floors';
@@ -431,9 +449,8 @@ export const TOWER = {
             return l.length ? l[(a.m.ph * l.length) | 0].m : null;
           },
           up = (a) => ((a.at = tgt(a)), (a.on1 = 1), (a.wide = 0.9), a),
-          one = up(foe(S, h, -12.2, Y, 9.6, 80)),
-          two = up(foe(S, h, 10.2, Y + FH, -9.2, 10));
-        // a desk on its side in front of the first one
+          one = up(foe(S, h, 10.2, Y + FH, -8.6, 10));
+        // a desk on its side, for the one at the far end of the floor
         S.stage.mesh(new Geo().at(0, 0, 0).box(-11.2, 0.45, 9.8, 0.06, 0.9, 1.7, '#8c7a5e'), [...h.w(0, Y, 0), h.yaw]);
         S.stage.solid(...h.w(-11.2, Y, 9.8), 0.12, 0.9, 1.7, h.yaw);
         S.pin = (dt) => {
@@ -446,32 +463,45 @@ export const TOWER = {
         S.warned = 0;
         S.goal('Take the snipers');
         const by = (id, k) => S.say(S.men.some((m) => m.id === id) ? k : k + '.t', { old: 9 });
-        const show = (a, label) => S.mark(() => (a.alive ? { u: a.m, label, up: 1.9, kind: 'goal' } : null), { ...spot(h, 12, Y + 1.6, 6, 'Ours'), side: 1, own: 1 });
-        show(one, 'Sniper');
+        const show = (...l) => S.mark(...l.map(([a, label]) => () => (a.alive ? { u: a.m, label, up: 1.9, kind: 'goal' } : null)), { ...spot(h, 12, Y + 1.6, 6, 'Ours'), side: 1, own: 1 });
+        show([one, 'Sniper, one floor up']);
         if (!S.tries) S.say('hr.up');
         S.say('hr.box');
-        S.say('hr.first');
+        by('berg', 'hr.above');
         yield () => !one.alive;
-        if (two.alive) {
-          show(two, 'Sniper, one floor up');
-          by('berg', 'hr.above');
-        }
-        yield () => !two.alive;
-        yield 0.8;
-        // one floor down, in front of the windows
-        const three = up(foe(S, h, -9.6, Y - FH, 9.2, 80));
-        show(three, 'Sniper, one floor down');
-        by('lo', 'hr.below');
-        yield 2.5;
-        const five = up(foe(S, h, -11.4, Y + FH, 6.2, 80));
-        show(five, 'Sniper, one floor up');
-        S.say('hr.far');
-        yield () => !three.alive && !five.alive;
         yield 0.6;
-        const four = up(foe(S, h, CRANE.x + 0.4, CRANE.y, CRANE.z, 100, { ear: 16 }));
-        show(four, 'Sniper in the crane');
-        S.say('hr.crane', { now: 1 });
-        yield () => !four.alive;
+        // Two who see each other. Whoever goes for the one is seen by the other: along the floor from the crane, and out by the crane from the floor
+        const two = up(foe(S, h, -12.2, Y, 9.6, 80)),
+          far = up(foe(S, h, CRANE.x + 0.4, CRANE.y, CRANE.z, 100, { ear: 14, reach: 40 }));
+        S.pair = [two, far];
+        show([two, 'Sniper, far end'], [far, 'Sniper, crane']);
+        S.say('hr.pair', { now: 1 });
+        yield () => !two.alive && !far.alive;
+        S.pair = null;
+        yield 0.6;
+        // and one in the house that never got finished. He runs from the one window to the other
+        const X = BARE.x + BARE.w / 2 - 1.3,
+          [z0, z1] = BARE.win,
+          last = up(foe(S, h, X, Y, z0, 90, { ear: 18, reach: 40 }));
+        show([last, 'Sniper, across the street']);
+        S.say('hr.move', { now: 1 });
+        S.onLost = () => last.alive && S.say('hr.wait', { old: 4 });
+        S.go(
+          (function* () {
+            for (let at = z0; last.alive; ) {
+              for (let t = 0; t < TUNE.stay[last.hears && t > 0.6 ? 1 : 0] && last.alive; t += 0.1) yield 0.1;
+              if (!last.alive) return;
+              const to = at === z0 ? z1 : z0;
+              last.on1 = 0;
+              walk(last, h, [[X - 1.6, Y, at], [X - 1.6, Y, to], [X, Y, to]], 5.2);
+              yield () => !last.alive || !last.q.length;
+              last.on1 = 1;
+              at = to;
+            }
+          })(),
+        );
+        yield () => !last.alive;
+        S.onLost = null;
         S.pin = null;
         S.near = '';
         S.marks = [];
@@ -487,7 +517,7 @@ export const TOWER = {
       id: 'drop',
       name: 'the drop',
       cp: true,
-      drones: 4,
+      drones: 3,
       *run(S) {
         const h = S.h,
           G = S.G;
@@ -559,6 +589,7 @@ export const TOWER = {
         S.snd.music('low');
         S.say('hr.both', { now: 1 });
         S.stage.fireball(v.x, v.y + 1.5, v.z, 1.6);
+        S.say('hr.wire');
         yield 2.5;
         yield S.said;
         yield 0.5;
@@ -568,7 +599,7 @@ export const TOWER = {
       id: 'loop',
       name: 'the market',
       cp: true,
-      drones: 5,
+      drones: 3,
       *run(S) {
         const h = S.h,
           M = S.mk,
@@ -625,17 +656,12 @@ export const TOWER = {
           S.inB = 0;
         };
         S.goal('Cut the wire to the cellar');
-        S.say('hr.wire', { now: 1 });
-        S.say('hr.mine');
-        S.say('hr.deck');
-        S.say('hr.next');
-        S.say('hr.loop', { old: 26 });
-        S.say('hr.guns', { old: 26 });
+        S.say('hr.loop', { now: 1 });
         acro(S, 'You need to go over on your back here.');
         S.go(
           (function* () {
             // the clock starts when he has had time to hear what it is about
-            if (!S.tries) yield 6;
+            if (!S.tries) yield 4;
             for (let t = TUNE.wire / HASTE[level(S)]; t > 0; t -= 0.1) {
               const all = TUNE.wire / HASTE[level(S)];
               S.hold = t / all;
@@ -681,7 +707,7 @@ export const TOWER = {
       id: 'fall',
       name: 'the last drone',
       cp: true,
-      drones: 3,
+      drones: 2,
       *run(S) {
         const h = S.h,
           G = S.G,
@@ -700,10 +726,10 @@ export const TOWER = {
         if (!S.legs) legs(S, Math.max(1, S.m.legs || 0));
         S.snd.music('rise');
         const sent = G.sent;
-        // the first one stands in the window on the twenty-fourth floor. The next ones come from Tully's bag
+        // the first one stands in the window on the twenty-fourth floor. The next one comes from Tully's bag
         S.up24 = 1;
         S.launch = () => {
-          if (S.up24 && !S.down) return from(h, 7, Y + 1.75, -8.5, 7, 20);
+          if (S.up24 && !S.down) return from(h, ...START, -9, START[2]);
           const a = h.w(-46, 0, 58),
             b = h.w(10, 0, 38);
           return { x: a[0], z: a[2], yaw: Math.atan2(a[0] - b[0], a[2] - b[2]), v: 12, h: 9 };
@@ -711,12 +737,12 @@ export const TOWER = {
         // the squad, across the square towards the market
         const ids = SQUAD.filter((id) => S.mem.alive(id, 'tower')).slice(0, 5);
         S.men = ids.map((id, i) => {
-          const w = h.w(-26 - (i % 2) * 2, 0, 4 - i * 2.6),
+          const w = h.w(-34 - (i % 2) * 2, 0, 24 - i * 2.4),
             a = S.stage.man(w[0], w[2], { own: 1, id });
           a.id = id;
           a.m.name = CREW[id].name;
           a.rest = 'kneel';
-          for (const [x, z] of [[-30 - i, 14], [-52 + i, 31 + i], [-49 + i * 1.6, 44 + (i % 3) * 1.5]]) {
+          for (const [x, z] of [[-40 - i, 29], [-52 + i, 34 + i], [-49 + i * 1.6, 44 + (i % 3) * 1.5]]) {
             const p = h.w(x, 0, z);
             a.go(p[0], p[2], 3.6);
           }
@@ -735,29 +761,10 @@ export const TOWER = {
         gun.m.wpn = 'mg';
         S.foes.push(gun);
         S.mark({ u: v, label: 'Truck with a gun', up: 3.4 }, () => (center(S) ? { x: center(S).x, y: center(S).y + 2, z: center(S).z, label: 'Ours', side: 1, own: 1 } : null));
-        S.goal('Out of the window. Stop the truck');
+        S.goal('Get out of the tower. Stop the truck');
         S.say('hr.out', { now: 1 });
         S.say('hr.left');
-        shake(S, 1);
-        S.go(
-          (function* () {
-            // it cracks, and every time a little more
-            const T = TUNE.fall;
-            let t = 0,
-              told = 0;
-            S.tiltY = 0;
-            while (t < T) {
-              const d = Math.max(0.35, 1.5 - (t / T) * 1.2);
-              yield d;
-              t += d;
-              if (t > T * 0.36 && !told) (told = 1), S.say('hr.goes', { now: 1 });
-              shake(S, 0.5 + t / T);
-              if (S.G.q.p[1] - h.y > 60) S.fx.blast(...h.w(rr(-12, 12), Y + rr(-6, 6), rr(6, 13)), 0.25);
-            }
-            collapse(S);
-            S.note('collapse');
-          })(),
-        );
+        S.way = escape(S, { haste: HASTE[level(S)], shake: (k) => shake(S, k), down: () => (collapse(S, 4), S.note('collapse')), say: () => S.say('hr.goes', { now: 1 }) });
         yield 2;
         S.say('hr.truck');
         D.want = TUNE.truck * HASTE[level(S)];
@@ -776,7 +783,7 @@ export const TOWER = {
           S.near = `${Math.round(d / 5) * 5} m`;
           // the gun on the bed cannot be raised further than this: straight down on it is safe
           const q = G.q.p;
-          gun.on.reach = q[1] - v.y < Math.hypot(q[0] - v.x, q[2] - v.z) * 1.1 ? 48 : 0;
+          gun.on.reach = q[1] - v.y < Math.hypot(q[0] - v.x, q[2] - v.z) * 0.9 ? 70 : 1; // not 0: that would mean the usual, 150
           if (d < 90 && R() < 0.35) S.stage.shot(v.x, v.y + 2.8, v.z, c.x + rr(-5, 5), c.y + rr(0, 1.5), c.z + rr(-5, 5), 0);
           if (S.hold <= 0) return fail(S, 'road');
         }

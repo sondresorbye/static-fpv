@@ -540,9 +540,7 @@ add('odell', 'The Bridge. Too many got over, and it starts again from the checkp
 add('tully', 'High Rise. On the twenty-fourth floor of an office tower, shot at from the floors around.', [
   ['hr.up', 'Twenty-four floors with a radio on my back. It works up here. But they came up behind us.', 'out of breath, still pleased with it'],
   ['hr.box', "Your drones are in the box beside me, Magpie. We can't lift our heads.", 'fast, low behind a desk'],
-  ['hr.first', 'One at the far end of this floor. Behind the desk.', 'short, he has just seen the flash'],
   ['hr.above.t', 'One right above us. He shoots down through the hole.', 'short'],
-  ['hr.below.t', "One under us. He's got a hole in the floor to shoot through.", 'short'],
   ['hr.close', "That one went through my sleeve. Hurry up.", 'too loud, frightened'],
   ['hr.quiet', "It's quiet. Is it quiet? It's quiet.", 'does not trust it. Breathes out'],
   ['hr.window', "The windows are gone on this side. It's a long way down.", 'looks over the edge'],
@@ -552,29 +550,28 @@ add('tully', 'High Rise. On the twenty-fourth floor of an office tower, shot at 
   ['hr.burns', "It's burning. We felt that one all the way up here.", 'laughs, cannot help it'],
   ['hr.stairs', "We're on our way down. Ninety-one metres of stairs.", 'running, echo in a stairwell'],
   ['hr.out', "We're out. Everybody's out. The whole house is talking behind us.", 'outside, running'],
-  ['hr.left', "There's one drone left up there. In the window on the twenty-fourth.", 'remembers it while he runs'],
-  ['hr.two', "I've got two more in my bag. Take one from here.", 'out of breath'],
+  ['hr.left', "There's one drone left up there. Behind the stairs, on the twenty-fourth.", 'remembers it while he runs'],
+  ['hr.two', "I've got one more in my bag. Take it from here.", 'out of breath'],
   ['hr.carried', 'I carried it up twenty-four floors, Hollis.', 'flat. He is sitting on a kerb, covered in dust'],
 ]);
 add('kemp', 'High Rise. Lies behind a desk with the others.', [
   ['hr.above', "One above us. He's shooting down through the hole in the ceiling.", 'slow, as if it were a leaking tap'],
 ]);
 add('joss', 'High Rise. With the squad this time.', [
-  ['hr.below', "There's somebody under us. I can hear him load.", 'whispers'],
 ]);
 add('sabine', 'High Rise. The stairs, on the way down.', [
   ['hr.count', "Everybody's walking. Keep it that way.", 'brisk, counting them'],
 ]);
 add('odell', 'High Rise. She sees the square and the tower from the observer drone.', [
-  ['hr.crane', "The last one isn't in the house. He's lying up in the crane, outside.", 'level, she has just found him'],
-  ['hr.far', 'Another one, a floor up, in the far corner.', 'fast, she sees him from outside'],
   ['hr.tank', 'Tank on the square, straight below you.', 'fast, clear'],
   ['hr.legs', "It isn't aiming at you. It's shooting the legs off the tower.", 'a surveyor who understands at once what that means'],
   ['hr.second', "There's a second one. He's parking right in under your wall. Straight down.", 'fast, clear'],
   ['hr.both', 'Both of them. The square is burning.', 'level, a breath out'],
   ['hr.street', 'The guns on the street saw you from far off. Stay close to the wall and come straight down.', 'level'],
-  ['hr.wire', "They're not finished. There's a wire from the cellar of the tower to the market hall.", 'level, a little slower than usual'],
-  ['hr.guns', 'Two guns look over those roofs. Stay up there, and they have you.', 'fast, clear'],
+  ['hr.pair', "Two left on this side. One at the end of your floor, one up in the crane. They watch each other's backs.", 'fast, she sees both of them from outside'],
+  ['hr.move', "The last one is across the street, in the house that never got finished. He keeps changing windows.", 'level, she has just found him'],
+  ['hr.wait', 'He runs when he hears you. Be at the other window.', 'level'],
+  ['hr.wire', "They're not finished. They've run a wire from the cellar of the tower to the market hall.", 'level, a little slower than usual'],
   ['hr.over', 'Too long over the roofs. Straight up, over, and straight down.', 'level'],
   ['hr.half', 'Thirty seconds.', 'nothing else'],
   ['hr.dead', 'The wire is dead. Get them out of there, Tully.', 'the first breath in a minute'],
@@ -585,12 +582,9 @@ add('odell', 'High Rise. She sees the square and the tower from the observer dro
 add('bram', 'High Rise. He sits in the loading deck under the market with a box of drones.', [
   ['hr.roof', "Skirts all round it. The roof is thin as a biscuit tin. Come from above.", 'dry, exact'],
   ['hr.skirt', 'That was the skirt. From above, I said.', 'dry'],
-  ['hr.mine', "Then the cellar is full of explosives. Lucky I'm sitting right under the market.", 'dry. He does not feel lucky'],
-  ['hr.deck', "The gates are shut. There's one way out of here, and that's the hole in the roof.", 'low, echo'],
-  ['hr.next', 'The wire goes into the house behind it. That has a hole in the roof too.', 'low'],
-  ['hr.loop', 'Up through the one, over on your back, down through the other. My mother would not approve.', 'dry'],
+  ['hr.loop', "One way out of here, and that's up. Through the hole, over on your back, down through the next one.", 'low, echo. He says it like a street address'],
   ['hr.in', "You're in. Door at the back, left along the corridor, and right.", 'whispers, quick'],
-  ['hr.goes', "The tower's going. Out of the window. Now.", 'for once he raises his voice'],
+  ['hr.goes', "That way's shut! Left! Go left!", 'for once he raises his voice'],
 ]);
 add('hollis', 'High Rise. Command.', [
   ['hr.heard', 'Hollis here. The relief hears you, Tully. Keep that mast up.', 'level, relieved'],

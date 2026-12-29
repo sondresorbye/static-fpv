@@ -64,7 +64,8 @@ function fly(want, look, o = {}) {
   const h = Math.hypot(a[0], a[2]),
     m = o.lean || 14;
   if (h > m) (a[0] *= m / h), (a[2] *= m / h);
-  if (a[1] < 1.2) a[1] = 1.2;
+  if (a[1] < 1.2 && (!o.free || flat)) a[1] = 1.2;
+  const over = o.free && a[1] < 0;
   const L = len(a),
     n = a.map((v) => v / L),
     d = look ? Math.atan2(-look[0], -look[2]) : null,
@@ -73,7 +74,7 @@ function fly(want, look, o = {}) {
   st.r = inv(cl(dot(e, me.f) * 560, -500, 500));
   const yaw = Math.atan2(-me.f[0], -me.f[2]);
   st.y = d === null ? 0 : -inv(cl(Math.atan2(Math.sin(d - yaw), Math.cos(d - yaw)) * 190, -260, 260));
-  st.t = cl(q.hover * Math.pow((L * Math.max(0.1, dot(me.u, n))) / g, 0.6), 0, 1);
+  st.t = cl(q.hover * Math.pow((L * Math.max(over ? 0 : 0.1, dot(me.u, n))) / g, 0.6), 0, 1);
   if (flat) {
     // the same with a drone that levels itself: the stick is an angle
     const c = Math.cos(yaw),
@@ -123,13 +124,18 @@ function route(h, pts, v, end) {
   }
   return to(end.map((c, i) => c + B.off[i]), v * 1.25, { ram: 1 });
 }
-const FAR = (S) => route(S.h, [[2, Y + 1.8, 10.2], [-8.6, Y + 1.8, 9.4], [-9.2, Y + 1.8, 1], [-9.4, Y + 1.8, -7.4], [-9.4, Y + 5.2, -8.4]], 7 * K.v, up(foeAt(S), 1.1));
 const FLOORS = [
-  (S) => route(S.h, [], 9 * K.v, up(foeAt(S), 1.1)),
   // round the edge of the hole in the ceiling
   (S) => route(S.h, [[8, Y + 1.8, 10.2], [7.2, Y + 1.8, 4], [8.6, Y + 1.7, -1.6], [9.6, Y + 5.2, -3.4]], 6 * K.v, up(foeAt(S), 1.1)),
-  (S) => route(S.h, [[3.6, Y + 1.5, 9.4], [2.8, Y - 2, 9.3]], 6 * K.v, up(foeAt(S), 1.1)),
+  (S) => route(S.h, [], 9 * K.v, up(foeAt(S), 1.1)),
   (S) => route(S.h, [[1, Y + 1.8, 10.6], [-2.3, Y + 1.8, 12], [-4, Y + 2.4, 17], [-20, Y + 4, 21]], 9 * K.v, up(foeAt(S), 1)),
+  // across the street, and in at the window he is standing in
+  (S) => {
+    const f = loc(S.h, up(foeAt(S), 0));
+    if (B.i >= 5 && !B.in && S.foes.at(-1).on1) B.in = 1;
+    const far = [[1, Y + 1.8, 10.6], [-2.3, Y + 1.8, 12], [-4, Y + 2.4, 18], [-28, Y + 2.6, 26], [-40, Y + 2.2, 19.5]];
+    return B.i < 5 || B.in ? route(S.h, far, 9 * K.v, up(foeAt(S), 1.2)) : to(S.h.w(-40, Y + 2, f[2]), 6 * K.v);
+  },
 ];
 const foeAt = (S) => S.foes.find((f) => f.alive && f.on1).m,
   up = (m, h) => [m.x, m.y + h, m.z];
@@ -140,35 +146,39 @@ function floors(S) {
   if (B.for !== i) (B.for = i), (B.i = 0);
   const p = loc(S.h, me.p);
   // still on the floor below after the last one
-  if (p[1] < Y - 0.5 && i !== 2) return route(S.h, [[2.8, Y - 2.2, 9.3], [3.2, Y + 1.8, 9.6]], 5 * K.v, S.h.w(3, Y + 1.8, 9.8));
-  if (p[1] > Y + 3.6 && i === 2 && B.i === 0) return route(S.h, [[9.6, Y + 5, -4], [9.4, Y + 1.7, -3]], 5 * K.v, S.h.w(8, Y + 1.8, 4));
-  [FLOORS[0], FLOORS[1], FLOORS[2], FAR, FLOORS[3]][i](S);
+  if (p[1] < Y - 0.5 && p[2] < 14) return route(S.h, [[2.8, Y - 2.2, 9.3], [3.2, Y + 1.8, 9.6]], 5 * K.v, S.h.w(3, Y + 1.8, 9.8));
+  if (p[1] > Y + 3.6 && Math.abs(p[0]) < 14 && p[2] < 14 && i && B.i === 0) return route(S.h, [[9.6, Y + 5, -4], [9.4, Y + 1.7, -3]], 5 * K.v, S.h.w(8, Y + 1.8, 4));
+  FLOORS[i](S);
 }
 function dive(S, m, high) {
   // out of the window, nose down, and steer with the tilt while it falls
   const p = loc(S.h, me.p),
     e = loc(S.h, [m.x, m.y + high, m.z]);
   if (!B.ph) {
-    if (p[1] < 60) B.ph = 2;
+    if (p[1] < 60 || Math.abs(p[0]) > 14.4) B.ph = 2;
     else if (p[2] < 15.4 && p[1] > 60) return to(S.h.w(7, Y + 1.7, 22), (e[2] < 32 ? 5 : 8.5) * K.v, { ram: 1 });
     B.ph = B.ph || 1;
   }
-  if (B.low === undefined) B.low = p[1] < 30;
+  if (B.low === undefined) B.low = p[1] < 45;
   if (B.low) {
     // from the ground: high over the square first, and down on it when it is nearly below
     const a = Math.hypot(m.x - me.p[0], m.z - me.p[2]);
-    if (a > 13 && !B.go2) return to([m.x, m.y + 24, m.z], 16 * K.v, { ram: 1 });
+    if (a > 13 && !B.go2) return a > 40 && skill !== 'first' && me.p[1] < 44 && S.beat.id === 'fall' ? to([me.p[0] * 0.8 + m.x * 0.2, 60, me.p[2] * 0.8 + m.z * 0.2], 16 * K.v, { ram: 1 }) : to([m.x, m.y + (S.beat.id === 'fall' && skill !== 'first' ? 42 : 24), m.z], 16 * K.v, { ram: 1 });
     B.go2 = 1;
   }
-  const d = [m.x + B.dv[0] - me.p[0], m.y + high - me.p[1], m.z + B.dv[1] - me.p[2]],
-    drop = Math.max(0.5, -d[1]),
-    lead = m.v || 0;
-  // seconds until he is down there, and the way sideways he needs
-  const t = Math.max(0.35, drop / Math.max(9, -me.v[1])),
-    vx = d[0] / t + Math.sin(m.yaw) * lead,
-    vz = d[2] / t + Math.cos(m.yaw) * lead;
-  void e;
-  fly([vx, -24 * K.v, vz], [vx, 0, vz], { k: 1.6, lean: 9 });
+  // nose down along the wall with the motors helping, as long as there is wall. Then over to the tank
+  const V = 31 * K.v ** 2,
+    near = !B.low && p[1] > (e[2] < 32 ? 42 : 70) && Math.abs(p[0]) < 14.4,
+    x = near ? cl(p[0], 3.2, 4.4) : 0,
+    w = near ? S.h.w(x, 20, 18.8) : null,
+    lead = m.v || 0,
+    drop = Math.max(0.5, me.p[1] - m.y - high),
+    t = Math.max(0.3, drop / Math.max(12, -me.v[1])),
+    d = near ? [w[0] - me.p[0], 0, w[2] - me.p[2]] : [m.x + B.dv[0] - me.p[0], 0, m.z + B.dv[1] - me.p[2]],
+    vx = near ? d[0] * 1.6 : d[0] / t + Math.sin(m.yaw) * lead,
+    vz = near ? d[2] * 1.6 : d[2] / t + Math.cos(m.yaw) * lead,
+    out = S.h.w(0, 0, 1).map((c, i) => c - S.h.w(0, 0, 0)[i]);
+  fly([vx, -V, vz], near ? out : Math.hypot(vx, vz) > 2 ? [vx, 0, vz] : out, { k: 1.8, lean: 12, free: 1 });
 }
 function drop(S) {
   if (!S.tank || !S.tank.alive) return to(S.h.w(6, 30, 40), 6);
@@ -251,7 +261,30 @@ function inside(S, M, p) {
 }
 function fall(S) {
   if (!S.truck || !S.truck.alive) return to(S.h.w(-20, 40, 60), 6);
-  dive(S, S.truck, 1.8);
+  const p = loc(S.h, me.p);
+  if (Math.abs(p[0]) < 15 && Math.abs(p[2]) < 15 && p[1] > 60) {
+    // out: along the back, round the corner, and to the left when the wall goes
+    if (S.open && (B.saw = (B.saw || 0) + 1 / 60) > K.lag * 1.6) return to(S.h.w(p[0] > -11.5 ? -13.5 : -19, Y + 2, 2.4), 8.5 * K.v, { ram: 1, look: sub(S.h.w(-30, Y, 4), me.p), k: 5 });
+    if (!B.i) B.i = 0;
+    if (B.i === 0 && p[0] < -7.4) B.i = 1;
+    return B.i ? to(S.h.w(-9.2, Y + 1.9, S.open === null ? 1 : 1.5), 7.5 * K.v, { ram: p[2] < -2, k: 4.5, look: sub(S.h.w(-9.2, Y, 14), me.p) }) : to(S.h.w(-10, Y + 1.8, -9.1), 8 * K.v, { ram: 1 });
+  }
+  // clear of the house first, it is coming down
+  if (!B.low && p[1] > 40 && p[0] < -13 && p[2] < 17) return to(S.h.w(-21, Math.max(60, p[1] - 6), 21), 14 * K.v, { ram: 1 });
+  // high until he is nearly over it: the gun on it cannot be raised that far
+  const v = S.truck,
+    f = Math.hypot(v.x - me.p[0], v.z - me.p[2]);
+  if (!B.low && !B.go3 && p[1] > 30 && f > p[1] * 0.55) return to([v.x, Math.max(45, Math.min(me.p[1], 75)), v.z], 17 * K.v, { ram: 1 });
+  if (!B.low) B.go3 = 1;
+  if (flat) {
+    // slower: stay over it the whole way down
+    const o = Math.max(0, me.p[1] - v.y),
+      L = [v.x + Math.sin(v.yaw) * v.v * 0.6, v.z + Math.cos(v.yaw) * v.v * 0.6],
+      e = Math.hypot(L[0] - me.p[0], L[1] - me.p[2]);
+    if (o < 25 && e > 14) return fly([0, 12, 0], null);
+    return fly([(L[0] - me.p[0]) * 1.3 + Math.sin(v.yaw) * v.v, e < Math.max(3, o * 0.4) ? -15 : 2, (L[1] - me.p[2]) * 1.3 + Math.cos(v.yaw) * v.v], [Math.sin(v.yaw), 0, Math.cos(v.yaw)], { k: 2.4 });
+  }
+  dive(S, v, 1.8);
 }
 const PART = { floors, drop, loop, fall };
 
@@ -282,6 +315,7 @@ function step() {
     st.t = G.q.hover + (S && S.t % 0.4 < 0.2 ? 0.06 : 0);
   }
   if (globalThis.after) globalThis.after();
+  if (S && S.ph === 'drop' && !G.q.dead) globalThis.top = Math.max(globalThis.top || 0, -G.q.v[1] * 3.6);
   G.fly(1 / 60);
 }
 export { step, st };
@@ -297,6 +331,8 @@ if (process.argv[1].endsWith('pilot.mjs')) {
     G.camp.mem.d.at = null;
     G.start('tower');
     G.set.mode = flat ? 'angle' : 'acro';
+    B = null;
+    news = '';
     let t = 0,
       why = '',
       log = 0,
@@ -323,6 +359,6 @@ if (process.argv[1].endsWith('pilot.mjs')) {
     if (say) console.log('=>', why, G.story.t.toFixed(1), 'sent', G.sent);
     G.toMenu();
   }
-  console.log(part, skill, 'won', won, 'of', N, JSON.stringify(tally), 'seconds', T.join(' '), 'left', H.join(' '));
+  console.log(part, skill, 'won', won, 'of', N, JSON.stringify(tally), 'seconds', T.join(' '), 'left', H.join(' '), 'fastest dive', (globalThis.top || 0).toFixed(0), 'km/h');
   process.exit(0);
 }

@@ -557,9 +557,9 @@ class Quarter extends Kept {
   // the chimney of the boiler house, red and white: what hangs down into the picture when one is on one's back over the market
   chimney(x, z) {
     const y = this.gy(x, z);
-    for (let i = 0; i < 10; i++) this.cyl(x, y + 3.2 + i * 6.4, z, 3.1 - i * 0.14, 6.4, i % 2 ? '#d8d2c2' : '#b0402f', { shell: 1, ao: 1, seg: 14 });
-    this.solid(x, y, z, 5, 64, 5);
-    this.box(x + 9, y + 4, z + 2, 14, 9, 12, '#8a5a45', { shell: 1, solid: 1, ao: 1, kind: K.brick });
+    for (let i = 0; i < 12; i++) this.cyl(x, y + 3.2 + i * 6.4, z, 3.1 - i * 0.12, 6.4, i % 2 ? '#d8d2c2' : '#b0402f', { shell: 1, ao: 1, seg: 14 });
+    this.solid(x, y, z, 5, 77, 5);
+    this.box(x + 10, y + 3, z + 10, 14, 9, 12, '#8a5a45', { shell: 1, solid: 1, ao: 1, kind: K.brick });
   }
   tram(x, z) {
     const y = this.gy(x, z);
@@ -588,7 +588,7 @@ class Quarter extends Kept {
     this.office(2, -62, 34, 16, 9, { skel: 1, lean: -1, col: '#a58a70', band: '#b8a88c', heap: [6, 13, 6] });
     this.office(102, -12, 22, 26, 13, { skel: 4, col: '#97a0a0', band: '#c9c4b5' });
     this.office(106, 34, 20, 20, 8, { skel: 2, lean: -1, col: '#a7a08c', heap: [-14, 3, 5] });
-    this.chimney(98, 76);
+    this.chimney(54, 77);
     this.cut(this.W.ruinMat, 'e');
     this.office(-22, 108, 30, 18, 12, { skel: 3, col: '#9c988c', band: '#8a8274' });
     this.office(30, 112, 36, 18, 7, { skel: 2, lean: -1, col: '#a58a70', band: '#c2bba8' });
@@ -742,8 +742,80 @@ class Quarter extends Kept {
   }
 }
 // the house that never got finished: middle, size, and where its two windows are along z
-export const BARE = { x: -58, z: 2, w: 22, d: 28, win: [0, 11] };
+export const BARE = { x: -58, z: 2, w: 22, d: 28, win: [3, 12.4] };
 export const CRANE = { x: -31.2, y: TOP * FH + 1.2, z: 15 };
+
+// What comes down on the twenty-fourth floor while the last drone is in there, see towerfall.js. Every piece is a mesh of its own, built where it
+// lies in the end. 'shut' lies there from the start.
+class Fallen extends Kept {
+  ao() {
+    return 0.62;
+  }
+  // broken slabs in a heap: layers that lie askew, with bars out of the edges
+  heapOf(x, y, z, w, h, d, n) {
+    const t = h / n;
+    for (let i = 0; i < n; i++) {
+      const a = w - this.rr(0, 0.12) * w,
+        b = d - this.rr(0, 0.12) * d,
+        Y = y + t * (i + 0.5);
+      this.box(x + this.rr(-0.15, 0.15), Y, z + this.rr(-0.15, 0.15), a, 0.27, b, this.pick([C1, C2, '#77756c']), { shell: 1, kind: i % 2 ? K.plaster : K.floor, roll: (this.rr(-0.5, 0.5) * t) / w, pitch: (this.rr(-0.6, 0.6) * t) / d, yaw: this.rr(-0.05, 0.05) });
+      for (let k = 0; k < 10; k++) {
+        const s = k % 4,
+          u = this.rr(-0.48, 0.48),
+          [p, q] = [[u * w, d / 2], [w / 2, u * d], [u * w, -d / 2], [-w / 2, u * d]][s],
+          c = this.rr(0.25, 0.75);
+        this.box(x + p * 0.96, Y - t * 0.3, z + q * 0.96, c * 1.3, c * 0.6, c, this.pick(JUNK), { yaw: this.R() * 6, pitch: this.rr(-0.5, 0.5), roll: this.rr(-0.5, 0.5), nb: 1 });
+        if (k % 2) this.beam([x + p * 0.97, Y, z + q * 0.97], [x + p * 0.97 + (s % 2 ? (s - 2) * -0.6 : this.rr(-0.3, 0.3)), Y + this.rr(-0.4, 0.3), z + q * 0.97 + (s % 2 ? this.rr(-0.3, 0.3) : (1 - s) * 0.6)], 0.03, '#5a3a29');
+      }
+    }
+  }
+  // a floor that has come down on its edge in front of a window
+  lean(x, y, z, l, side) {
+    const H = FH - TS,
+      put = (a, b, c, w, h, d, col, o) => (side ? this.box(x + c, y + b, z + a, d, h, w, col, { shell: 1, ...o, roll: -(o.tip || 0), pitch: o.roll || 0 }) : this.box(x + a, y + b, z + c, w, h, d, col, { shell: 1, ...o, pitch: o.tip || 0 }));
+    put(0, H * 0.5, 0, l + 0.1, H * 1.02, 0.26, this.pick([C1, C2]), { tip: this.rr(0.12, 0.26), roll: this.rr(-0.07, 0.07), kind: K.ceil });
+    put(this.rr(-0.6, 0.6), H * 0.33, 0.45, l * 0.72, H * 0.6, 0.24, '#77756c', { tip: this.rr(0.3, 0.5), roll: this.rr(-0.25, 0.25), kind: K.floor });
+    for (let i = 0; i < 9; i++) {
+      const c = this.rr(0.25, 0.8);
+      put(this.rr(-0.5, 0.5) * l, c * 0.3, this.rr(0.5, 1.5), c * 1.4, c * 0.7, c, this.pick(JUNK), { tip: this.rr(-0.5, 0.5), roll: this.rr(-0.5, 0.5), nb: 1 });
+    }
+    for (let i = 0; i < 6; i++) {
+      const u = this.rr(-0.5, 0.5) * l,
+        a = [u, H * 0.95, 0.4],
+        b = [u + this.rr(-0.4, 0.4), H * this.rr(0.55, 0.8), this.rr(0.7, 1.2)],
+        q = (p) => (side ? [x + p[2], y + p[1], z + p[0]] : [x + p[0], y + p[1], z + p[2]]);
+      this.beam(q(a), q(b), 0.03, '#5a3a29');
+    }
+  }
+  make() {
+    const Y = TOP * FH,
+      H = FH - TS;
+    for (let i = 0; i < 6; i++) this.lean(-11.6 + i * 4.64, Y, -13.1, 4.6, 0);
+    for (const [z, w] of [[-11.3, 4.5], [-6.6, 4.7], [-2, 4.4]]) this.lean(-13.2, Y, z, w, 1);
+    this.heapOf(9.2, Y, -5.9, 9.2, H, 1.6, 6);
+    this.box(-9.4, Y + H + 0.18, -8.6, 7, 0.3, 7, C2, { shell: 1, kind: K.ceil, roll: 0.02 });
+    this.box(-9.6, Y - 0.02, -1.5, 6.4, 0.28, 6.7, '#77756c', { shell: 1, kind: K.floor, roll: 0.015 });
+    this.cut(this.W.ruinMat, 'shut');
+    for (const [i, d] of DROPS.entries()) this.heapOf(d.x, Y, d.z, d.w, d.h, d.d, d.h > 2 ? 7 : 3), this.cut(this.W.ruinMat, i);
+    // the wall that goes the other way: bricks, and what hung on it
+    this.box(-13.3, Y + H / 2, 2.45, 0.3, H, 4.5, '#8a5a45', { shell: 1, kind: K.brick, ao: 0.9 });
+    this.box(-13.1, Y + 1.1, 3, 0.06, 0.9, 1.7, '#c9c4b5', { ao: 0.9 });
+    this.box(-13.1, Y + 2.3, 1.4, 0.06, 0.7, 1.1, '#5f7f8a', { ao: 0.9 });
+    this.cut(this.W.ruinMat, 'side');
+  }
+}
+// how far along the way out each of them lies, place and size. The last one is the floors above, in front of the window he is on his way to
+export const DROPS = [
+  { s: 0.5, x: 8.4, z: -9.4, w: 5, d: 6.2, h: 1.5 },
+  { s: 6, x: 3, z: -9.2, w: 5.2, d: 7, h: 1.5 },
+  { s: 11.5, x: -2.6, z: -9.2, w: 5.2, d: 7, h: 1.5 },
+  { s: 17.5, x: -9, z: -9.2, w: 6.6, d: 6.8, h: 1.5 },
+  { s: 23.5, x: -9.2, z: -3.6, w: 7.6, d: 4.4, h: 1.5 },
+  // these two fall in front of him, half across the way: a is how far he has come by then
+  { a: 2.6, x: -1.4, z: -11.7, w: 4.4, d: 3.2, h: 2.2 },
+  { a: 15, x: -11.9, z: -1.6, w: 2.8, d: 4.4, h: 2.2 },
+  { s: 1e9, x: -9.2, z: 10, w: 8.8, d: 7.2, h: FH - TS - 0.1 },
+];
 
 // Asphalt laid over the ground, kerbs and joints painted in the colours of its corners
 function paving(h) {
@@ -798,7 +870,8 @@ export const quarter = (W) => {
     [mx, , mz] = t.w(4, 0, 74), // across the square
     m = new Market(W, { x: mx, z: mz, yaw: Math.PI / 2, w: 16, d: 40, fh: FH, seed: 57 }),
     q = new Quarter(W, { x: SITE.x, z: SITE.z, yaw: Math.PI, w: 1, d: 1, fh: FH, seed: 63, base: t.y });
-  return (made = { t, m, q, ground: paving(t) });
+  const f = new Fallen(W, { x: SITE.x, z: SITE.z, yaw: Math.PI, w: 1, d: 1, fh: FH, seed: 77, base: t.y });
+  return (made = { t, m, q, f, ground: paving(t) });
 };
 // puts a house on the stage. Returns what is needed to take it away again
 export function raise(st, h) {

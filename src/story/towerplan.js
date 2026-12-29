@@ -16,7 +16,7 @@ export const CLIPS = {
     ],
     tags: [
       { at: [11, Y + 1.4, 12], text: 'Your squad', t: 1.6, col: 'own', to: [60, 60], align: 'left' },
-      { at: [-12, Y + 1.4, 11], text: 'They are on the floors around', t: 2.4, col: 'foe', to: [-20, -96] },
+      { at: [-12, Y + 1.4, 11], text: 'They are all round them', t: 2.4, col: 'foe', to: [-20, -96] },
     ],
   }),
   drop: (S) => ({
@@ -60,7 +60,7 @@ export const CLIPS = {
       [3.4, [-74, 52, 96], [16, 38, 22], 1.0],
     ],
     tags: [
-      { at: [7, Y + 1.7, 14], text: 'Your last drone', t: 0.4, col: 'goal', to: [-50, -40], align: 'right' },
+      { at: [7, Y + 1.7, 14], text: 'Your last drone, at the back', t: 0.4, col: 'goal', to: [-50, -40], align: 'right' },
       { at: [-30, 1.6, 10], text: 'Your squad', t: 0.8, col: 'own', to: [-40, 60], align: 'right' },
     ],
   }),
