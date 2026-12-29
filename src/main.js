@@ -8,6 +8,7 @@ import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
 import { Units } from './units.js';
 import { Link } from './signal.js';
+import { MenuMusic, Score } from './music.js';
 import { Sound } from './audio.js';
 import { Post, Osd } from './post.js';
 import { MISSIONS } from './missions.js';
@@ -109,6 +110,7 @@ class Game {
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
     this.state = 'menu';
+    this.tune = new MenuMusic(this);
     this.q = new Quad('five');
     this.R = rng((Math.random() * 1e9) | 0);
     this.t = 0;
@@ -239,6 +241,7 @@ class Game {
 
   // ---- mission flow ----
   start(id, frame) {
+    this.tune.stop();
     this.career.begin(id);
     this.snd.start();
     this.mid = id;
@@ -443,6 +446,7 @@ class Game {
   // ---- one frame ----
   frameStep(dt) {
     this.input.poll();
+    if (this.state !== 'fly') this.tune.look();
     const I = this.input;
     I.captureKeys = this.state === 'fly';
     if (this.state === 'fly') {
@@ -1367,6 +1371,7 @@ const ui = {
         if (k === 'perf') G.perf = perf(G, set.perf);
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
+        if (k === 'vol' || k === 'music') G.tune.look(true);
         if (k === 'vol' || k === 'music') G.camp.snd.level();
         if (/^(vol|radio)/.test(k)) G.ops.radio.voice.level();
         if (k === 'quality' || k === 'season') $('#s-reload').hidden = false;
@@ -1525,7 +1530,7 @@ window.boot = () => {
     throw e;
   }
   window.ui = ui;
-  if (TEST) Object.assign(window, { MISSIONS, jamT });
+  if (TEST) Object.assign(window, { MISSIONS, jamT, Score });
   ui.bind();
   $('#load').remove();
   ui.show('menu');
