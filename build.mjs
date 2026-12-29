@@ -33,6 +33,8 @@ const clips = files.map((f) => {
   sec += d;
   return `<script type="text/voice" data-v="${id}" data-d="${d.toFixed(2)}">${b.toString('base64')}</script>`;
 });
+// the music, from music/. The sound of the intro film is not packed before the film is there: INTRO=1 node build.mjs
+const tunes = ['music', ...(process.env.INTRO ? ['music/intro'] : [])].flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.ogg')).map((f) => [f.slice(0, -4), fs.readFileSync(`${d}/${f}`)]) : []));
 const out = process.env.OUT || 'dist';
 fs.mkdirSync(out, { recursive: true });
 if (out === 'dist') for (const f of fs.readdirSync(out)) if (f.endsWith('.html')) fs.rmSync(`${out}/${f}`); // the name follows the title
@@ -45,8 +47,8 @@ fs.writeFileSync(
     .replace('{{ICON}}', favicon)
     .replace('{{LOGO}}', () => logo({ title: TITLE }))
     .replace('/*CSS*/', () => css)
-    .replace('<!--VOICE-->', () => clips.join('\n'))
+    .replace('<!--VOICE-->', () => [...clips, ...tunes.map(([id, b]) => `<script type="text/music" data-m="${id}">${b.toString('base64')}</script>`)].join('\n'))
     .replace('/*BUNDLE*/', () => js),
 );
-console.log(`${out}/${SLUG}.html: ${v}, ${(js.length / 1024) | 0} kB code, ${clips.filter(Boolean).length} of ${Object.keys(LINES).length} lines recorded (${sec.toFixed(0)} s, ${(size / 1024) | 0} kB)`);
+console.log(`${out}/${SLUG}.html: ${v}, ${(js.length / 1024) | 0} kB code, ${clips.filter(Boolean).length} of ${Object.keys(LINES).length} lines recorded (${sec.toFixed(0)} s, ${(size / 1024) | 0} kB), music ${(tunes.reduce((n, t) => n + t[1].length, 0) / 1024) | 0} kB`);
 if (unused.length) console.log(`${unused.length} recordings without a line, left out: ${unused.join(' ')}`);
