@@ -1,4 +1,9 @@
-# Daybreak, first pictures
-Plain form, scripted pilot, game sound, no recorded voices.
-- line.mp4: the end of the run along the line, then the salvo
-- lights.mp4: in between the lights, one of them is real
+# Daybreak, the whole mission
+Scripted pilots, game sound, no recorded voices, about 12 seconds of each part. Filmed before the observer clips were added.
+- 1-post.mp4: leading the torches away from Joss
+- 2-lights.mp4: between the lights, a lamp on a stick and a burnt car
+- 3-gun.mp4: through the holes in the farm with the hunter behind, which hits the wall
+- 4-line.mp4: a run along the line that is shot down after seven, and the start of the next one
+- 5-chase.mp4: shot down behind the tank, then in through the smoke
+- clips-1-2-4.jpg: the observer clips for parts 1, 2 and 4
+- failed-1-to-4.jpg, last-one-failed.jpg: the failure cameras
