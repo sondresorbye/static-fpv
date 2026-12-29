@@ -9,7 +9,7 @@
 import * as T from 'three';
 import { clamp, smooth } from '../util.js';
 import { letters, C } from '../brand.js';
-import { Score } from './score.js';
+import { FilmSound } from '../music.js';
 import { map } from './map.js';
 import { night } from './night.js';
 const $ = (s) => document.querySelector(s),
@@ -22,7 +22,8 @@ export class Intro {
   constructor(S) {
     this.S = S;
     this.G = S.G;
-    this.score = new Score(S.G);
+    this.music = new FilmSound(S.G); // what sounds when: INTRO in music.js
+    this.music.ready().catch(() => 0); // it catches up when it is decoded
     this.fov = 0.8;
     this.t = 0;
     this.i = -1;
@@ -41,7 +42,7 @@ export class Intro {
     if (this.s && this.s.close) this.s.close();
     this.i++;
     this.t = 0;
-    if (!this.s) return this.finish();
+    if (!this.s) return (this.full = true), this.finish();
     this.todo = (this.s.cues || []).slice();
     this.s.open && this.s.open();
     this.s.step && this.s.step(0, 0); // it may be drawn before the next step
@@ -62,6 +63,7 @@ export class Intro {
     }
     this.t += dt;
     const s = this.s;
+    this.music.at(this.scenes.slice(0, this.i).reduce((n, q) => n + q.len, 0) + this.t);
     while (this.todo[0] && this.t >= this.todo[0][0]) this.todo.shift()[1]();
     s.step && s.step(this.t, dt);
     if (this.pressed()) (this.skipped = true), S.note('skipped'), this.finish();
@@ -148,7 +150,8 @@ export class Intro {
     this.over = true;
     if (this.s && this.s.close) this.s.close(); // he left in the middle of it
     this.i = this.scenes.length;
-    this.score.stop(this.skipped ? 0.1 : 1.2);
+    if (this.full) this.S.stage.undo.push(this.music.leave()); // the last notes sound on into the mission
+    else this.music.stop(0.15, false);
     this.card && this.card.remove();
     this.G.snd.mute(false);
     this.S.q.length = 0;
@@ -169,7 +172,6 @@ function title(F) {
     len: 4.4,
     open() {
       G.snd.mute(true);
-      F.score.stop(0.004);
       F.quiet();
       F.back(); // under the black: this is where the next scene is built
       const c = (F.card = document.createElement('canvas'));
@@ -179,7 +181,7 @@ function title(F) {
       W = word(c);
     },
     cues: [
-      [ON, () => (G.snd.mute(false), F.score.play('hit'))],
+      [ON, () => G.snd.mute(false)],
       [3.75, () => S.snd.noise(...G.cam.position, 4200, 2600, 0.12, 0.6, 'highpass', 0.6, 60)],
       [4.05, () => G.ops.radio.click()],
     ],
@@ -268,7 +270,6 @@ function pickup(F) {
       h = S.hunters[0];
       was = { x: h.v.x, z: h.v.z, yaw: h.v.yaw, sp: h.sp };
       B0.me.m.hide = true;
-      F.score.play('pickup');
       S.view = F;
       put(0, 0);
       for (let i = 0; i < 20; i++) S.pick.place(), h.v.place(); // it settles on its wheels

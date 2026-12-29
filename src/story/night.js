@@ -129,7 +129,6 @@ export function night(F) {
       L0 = G.fx.lights.map((l) => [l.color.clone(), l.distance]);
       S.sky.flare(-30, 330, { up: 52, life: 22, k: 0.22 });
       S.sky.flare(58, 372, { up: 46, life: 14, k: 0.16 });
-      F.score.play('night');
       G.warm();
     },
     cues: [

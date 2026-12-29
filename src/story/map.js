@@ -45,7 +45,6 @@ export function map(F) {
       sheet = paper(G, c);
       column(0);
       G.warm();
-      F.score.play('map');
     },
     cues: [
       [1.0, () => click(0.5)],

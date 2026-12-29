@@ -33,8 +33,9 @@ const clips = files.map((f) => {
   sec += d;
   return `<script type="text/voice" data-v="${id}" data-d="${d.toFixed(2)}">${b.toString('base64')}</script>`;
 });
-// the music, from music/. The sound of the intro film is not packed before the film is there: INTRO=1 node build.mjs
-const tunes = ['music', ...(process.env.INTRO ? ['music/intro'] : [])].flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.ogg')).map((f) => [f.slice(0, -4), fs.readFileSync(`${d}/${f}`)]) : []));
+// the music, from music/. Of the parts for the opening only those that INTRO in src/music.js uses
+const film = [...fs.readFileSync('src/music.js', 'utf8').matchAll(/\{ id: '([\w-]+)', at:/g)].map((m) => m[1] + '.ogg');
+const tunes = ['music', 'music/intro'].flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => (d === 'music' ? f.endsWith('.ogg') : film.includes(f))).map((f) => [f.slice(0, -4), fs.readFileSync(`${d}/${f}`)]) : []));
 const out = process.env.OUT || 'dist';
 fs.mkdirSync(out, { recursive: true });
 if (out === 'dist') for (const f of fs.readdirSync(out)) if (f.endsWith('.html')) fs.rmSync(`${out}/${f}`); // the name follows the title

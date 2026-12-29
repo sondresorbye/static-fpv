@@ -281,21 +281,16 @@ SOUNDS.mgo = (X, o, t) => {
 // used, vol: how loud (all three may be left out), out: how fast it dies when it is cut short. bus: what decides how loud it is, Music or Volume.
 // To move a scene, change at. To make it shorter, change from or len: the night builds towards its end, so take from its start.
 export const INTRO = {
-  length: 70,
   cues: [
     { id: 'map-music', at: 0, bus: 'music' },
     { id: 'map-sound', at: 0, bus: 'sound' },
-    { id: 'line-music', at: 20, bus: 'music' }, // both of these stop dead at 43.2, where she is hit
-    { id: 'line-sound', at: 20, bus: 'sound' },
-    { id: 'static', at: 27, len: 0.4, from: 1.6, vol: 2, bus: 'sound' }, // drone one hits
-    { id: 'static', at: 32, len: 0.4, from: 1.6, vol: 2, bus: 'sound' }, // drone two
-    { id: 'static', at: 43.2, vol: 2.4, bus: 'sound' }, // drone three. It grows until it is cut
-    { id: 'title', at: 47.75, bus: 'music' }, // the blow, when the logo stands still
-    { id: 'pickup-music', at: 50, bus: 'music' },
-    { id: 'pickup-sound', at: 50, bus: 'sound' }, // goggles on at 61.4: from there it is muffled
+    { id: 'line-music', at: 20, vol: 2.2, bus: 'music' }, // it stops dead at 43.2, when the red eyes have gone past her
+    { id: 'static', at: 45.1, len: 1.1, vol: 1.2, bus: 'sound' }, // her drone lies in the grass. It grows until it is cut
+    { id: 'title', at: 47.35, bus: 'music' }, // the blow, when the name comes
+    { id: 'pickup-music', at: 52.4, vol: 1.6, bus: 'music' }, // its last chord is at 66.4, when it goes dark behind the goggles. The mission runs by then
   ],
   cuts: [46.2], // here everything is silenced at once
-  motors: { at: 62.3, up: 1.7 }, // the game's own motors, from still until they carry the drone. In the air at 63.2
+  calm: { from: 32.6, to: 41.5, v: 0.4 }, // over the field with the third drone the music is far away
 };
 // the speeds of the four motors where a flight begins, in radians a second. A film that ends in another flight sets carry and speed
 const CARRY = [1187, 984, 1190, 988];
@@ -318,7 +313,7 @@ export class FilmSound {
     G.tune.film = true;
     G.tune.look();
     G.snd.start();
-    if (!G.snd.on) return;
+    if (!G.snd.on || G.snd.vol < 0.001) return;
     const X = G.snd.x,
       lim = limiter(X);
     this.bus = { music: gain(X, this.vol('music'), lim), sound: gain(X, this.vol('sound'), lim) };
@@ -333,9 +328,14 @@ export class FilmSound {
     const { set, snd } = this.G;
     return 0.9 * (b === 'music' ? loud(set, snd.vol) : loud({ music: 55 }, snd.vol));
   }
+  get calm() {
+    const c = this.plan.calm,
+      t = this.last;
+    return c && t > c.from && t < c.to ? c.v : 1;
+  }
   level() {
     const talk = this.G.ops.radio.voice.busy; // the music steps back for the words
-    for (const b in this.bus) this.bus[b].gain.setTargetAtTime(this.vol(b) * (talk ? (b === 'music' ? 0.45 : 0.7) : 1), this.G.snd.x.currentTime, 0.12);
+    for (const b in this.bus) this.bus[b].gain.setTargetAtTime(this.vol(b) * (b === 'music' ? this.calm : 1) * (talk ? (b === 'music' ? 0.45 : 0.7) : 1), this.G.snd.x.currentTime, 0.12);
   }
   at(t) {
     if (!this.bus) return;
@@ -390,6 +390,11 @@ export class FilmSound {
       this.live.delete(c);
     }
     if (!cut && this.spun) this.G.snd.quiet(), (this.spun = false);
+  }
+  // the film is over, and what sounds may sound to its end. Returns what silences it, if he leaves before that
+  leave() {
+    this.G.tune.film = false;
+    return () => this.bus && (this.silence(0.3), (this.bus = null));
   }
   // the film is over, or was skipped. fly: the player takes over, and the motors run on into the game
   stop(sec = 0.35, fly = true) {
