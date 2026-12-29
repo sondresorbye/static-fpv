@@ -18,4 +18,4 @@ todo=[(pt,k,i) for pt in parts for k in kinds for i in range(N)];out=simlib.pool
 for i in range(0,len(todo),N):
     r=out[i:i+N];print(*todo[i][:2],*V,'won',sum(x['win'] for x in r),'of',N,'| time',[x['t'] for x in r],'drones',[x['sent'] for x in r],'middle %',[x['mid'] for x in r if x['win']],'in picture %',[x['pic'] for x in r if x['win']],'height in it',[x['y'] for x in r if x['win']],'top km/h',max(x['top'] for x in r),[x['why'] for x in r],flush=True)
     if 'log' in a:
-        for x in r[:2]: print('   ',x['log'])
+        for x in r: print('   ',x['log'])

@@ -114,7 +114,7 @@ const MAKE = {
 export const KINDS = {
   eye: { name: 'Spotter quad', make: MAKE.eye, span: 0.9, scale: 1.35, how: { arm: 'tumble', body: 'tumble' }, zones: [['arm', [-0.4, 0.05, -0.4], [0.4, 0.05, 0.4], 0.12], ['arm', [0.4, 0.05, -0.4], [-0.4, 0.05, 0.4], 0.12], ['body', [0, -0.2, 0.2], [0, 0.1, -0.1], 0.14]], hear: 130 },
   scout: { name: 'Scout plane', make: MAKE.scout, span: 2.6, scale: 1.35, how: { left: 'spin', right: 'spin', body: 'tumble', tail: 'dive' }, zones: [['left', [0.3, 0.13, 0.06], [1.3, 0.17, 0], 0.06], ['right', [-0.3, 0.13, 0.06], [-1.3, 0.17, 0], 0.06], ['body', [0, 0, -0.2], [0, 0, 0.8], 0.09], ['tail', [0, 0.2, -0.9], [0, 0.12, -0.3], 0.27]], hear: 190 },
-  big: { name: 'Spotter plane', make: MAKE.big, span: 5.6, how: { left: 'spin', right: 'spin', body: 'dive', engine: 'dive', tail: 'dive' }, zones: [['left', [0.68, 0.27, 0.15], [2.8, 0.39, 0.03], 0.1], ['right', [-0.68, 0.27, 0.15], [-2.8, 0.39, 0.03], 0.1], ['engine', [0, 0, -0.95], [0, 0, -0.45], 0.36], ['body', [0, 0, -0.4], [0, 0, 1.5], 0.19], ['tail', [0, 0.55, -2.1], [0, 0.4, -1.25], 0.4]], hear: 420 },
+  big: { name: 'Spotter plane', make: MAKE.big, span: 5.6, how: { left: 'spin', right: 'spin', body: 'dive', engine: 'dive', tail: 'dive' }, zones: [['left', [0.68, 0.27, 0.15], [2.8, 0.39, 0.03], 0.1], ['right', [-0.68, 0.27, 0.15], [-2.8, 0.39, 0.03], 0.1], ['engine', [0, 0, -0.95], [0, 0, -0.45], 0.5], ['body', [0, 0, -0.4], [0, 0, 1.5], 0.19], ['tail', [0, 0.55, -2.1], [0, 0.4, -1.25], 0.4]], hear: 420 },
 };
 const geos = {}; // built once for each kind, and kept
 function shape(kind) {

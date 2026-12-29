@@ -127,7 +127,7 @@
     if (S.beat.id === 'escort' && PI.way === 'know' && H.g !== 'gone') {
       const h = H.air.h,
         d = [0, 1, 2].map((i) => q[i] - a.p[i]);
-      if (H.g === 'chase') {
+      if (H.g === 'chase' || H.g === 'block') {
         // he takes it with him, away from the plane and down, and comes back when it lets go
         st = 0;
         const l = Math.hypot(d[0], d[2]) || 1;

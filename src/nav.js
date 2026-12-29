@@ -24,7 +24,7 @@ const RED = C.foe,
   SLOTS = [[0, 0, -22], [0, 0, 32], [1, 20, 5], [-1, -20, 5]];
 for (let i = 1; i < 16; i++) SLOTS.push([0, 0, -22 - 18 * i], [0, 0, 32 + 18 * i]);
 for (let i = 0; i < 16; i++) for (const k of [1, -1, 2, -2]) SLOTS.push([k, k * 24, -13 - 18 * i], [k, k * 24, 23 + 18 * i]);
-// What kind of mark a target gets. Missions say it with kind. Otherwise: ours, an opening, an enemy who is the first or has a name (then
+// What kind of mark a target gets. Missions say it with kind ('threat': red brackets, for something in the air the pulse does not know). Otherwise: ours, an opening, an enemy who is the first or has a name (then
 // he is the mission), any other enemy, and what is left is a place.
 export const kindOf = (t) => t.kind || (t.gap ? 'gap' : t.own ? 'own' : t.u ? (t.main || t.label ? 'goal' : 'foe') : 'place');
 // Target markers over the video, and a map that turns with the drone.

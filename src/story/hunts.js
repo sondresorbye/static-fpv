@@ -14,10 +14,11 @@ export const NUM = {
     slow: [3.8, 3.1, 2.6], // s after a break before it can do it again. It has no speed left: this is your moment
     stay: [26, 16, 15], // m: this close to it through the turn, or it gets away with it
     sure: [1, 0.6, 0.4], back: [120, 140, 150] },
-  // it trusts its guard: it hears you late. leash: how far from the plane the hunter follows you. sees: how near the plane you can come
-  // on the side where the hunter is. far: how near on the other side
-  esc: { time: [110, 80, 68], hears: [26, 30, 46], flee: [24, 30, 31], ahead: [0.2, 0.35, 0.8], feels: [0.7, 0.95, 1.05], slow: [3.8, 3.1, 2.6], stay: [26, 16, 15], sure: [1, 0.6, 0.4], back: [120, 140, 150], again: [9, 6, 5], leash: [130, 170, 230], sees: [85, 120, 150], far: [16, 26, 40] },
-  big: { time: [130, 98, 84], v: [23, 26, 27.5], limp: [0.5, 0.65, 0.8], wash: [0.6, 1.3, 1.5] },
+  // it trusts its guard: it hears you late. leash: how far from the plane the hunter follows you. home: m/s when it flies back. sees: how near the plane you can come
+  // on the side where the hunter is. far: how near on the other side,
+  // and loud: metres more for each m/s you come faster
+  esc: { time: [110, 90, 74], hears: [26, 30, 46], flee: [24, 30, 31], ahead: [0.2, 0.35, 0.8], feels: [0.7, 0.95, 1.05], slow: [3.8, 3.1, 2.6], stay: [26, 16, 15], sure: [1, 0.6, 0.4], back: [120, 140, 150], again: [9, 6, 5], home: [18, 21, 24], leash: [130, 170, 230], sees: [85, 120, 150], far: [16, 26, 40], loud: [0.4, 1.1, 1.3] },
+  big: { time: [130, 106, 92], v: [23, 26, 27.5], limp: [0.5, 0.65, 0.8], wash: [0.6, 1.3, 1.5], rush: [14, 10, 10] },
 };
 const HOME = 440, // their side: an observer drone that gets this far north is gone
   NORTH = 170, // and the plane, which is faster, needs a little more
@@ -322,7 +323,7 @@ export class Wing extends Hunt {
     this.fov = mix(32, 5, clamp((this.k - 0.35) / 0.6, 0, 1));
     if (this.s !== 'turn') {
       o.yaw = this.round(p);
-      o.v = mix(19, 15.5, soft(S));
+      o.v = mix(19, this.gentle || 15.5, soft(S));
       o.bank = 0.62;
       this.pace = 1;
       this.sure = this.live && this.d < (num(S, N.hears) + Math.max(0, this.closing) * num(S, N.ahead)) * (1 - 0.45 * soft(S)) && this.st > 1.5 ? this.sure + dt : Math.max(0, this.sure - dt);
@@ -330,7 +331,7 @@ export class Wing extends Hunt {
         this.warned = false;
         this.to('turn');
         this.n++;
-        S.say(this.n > 1 ? 'bt.turns.2' : 'bt.turns.1', { now: 1 });
+        if ((this.g || 'guard') === 'guard') S.say(this.n > 1 ? 'bt.turns.2' : 'bt.turns.1', { now: 1 }); // with the hunter in the way, cutting the corner is the wrong advice
         // round to the north the short way. Flying south, towards the side you are not on
         const e = wrap(Math.PI - a.fm.yaw),
           x = q.p[0] - p[0];
@@ -342,7 +343,7 @@ export class Wing extends Hunt {
     this.pace = 0.5;
     const e = wrap(Math.PI + clamp((40 - p[0]) * -0.004, -0.5, 0.5) - a.fm.yaw);
     o.yaw = Math.abs(e) > 2.2 ? a.fm.yaw + this.way * 1.4 : a.fm.yaw + e;
-    o.v = mix(num(S, N.flee), 15.5, soft(S));
+    o.v = mix(num(S, N.flee), this.gentle || 15.5, soft(S));
     o.bank = 9;
     // height is speed: it puts the nose down and lets go of forty meters
     o.climb = clamp((y - 42 * (1 - soft(S)) - p[1]) * 0.02, this.st < 1.2 ? 0 : -0.13, 0.12);
@@ -392,19 +393,22 @@ export function found(S, H) {
 
 
 // ---- 3. The Escort ----
-// The scout again, with a hunter drone that goes round and round it. The hunter only sees you on the side it is on. Either you wait for it
-// to be on the far side and go at once, or you show yourself, take it with you, and come back before it does. When it goes for you, the
-// plane knows, and turns away: straight at it means a plane that runs and a hunter in your back.
+// The scout again, with a hunter drone that goes round and round it. The hunter only sees you on the side it is on. Come straight at the
+// plane, and it puts itself between the two of you and stays there: that way is shut. Turn off, and it comes after you, and then it can be
+// taken far enough away for you to be back before it is. Or you wait until it is on the far side, and go at once.
 const RING = 23, // m between the two
-  ROUNDS = 0.52; // rad/s it goes round
+  ROUNDS = 0.52, // rad/s it goes round
+  SHUT = 8, // m in front of the plane, when it is in your way
+  FUSE = 2.8; // m: this close it goes off
 export class Escort extends Wing {
   constructor(S) {
     super(S, NUM.esc);
+    this.gentle = 13; // m/s in assist: with a hunter to get round as well, the keys need a slower plane
     const p = this.a.p;
     p[0] = -210;
     p[2] = 640;
     this.ang = 2.2;
-    this.g = 'guard'; // guard, chase, back, or gone
+    this.g = 'guard'; // guard, block, chase, back, or gone
     this.gt = 0;
   }
   get air() {
@@ -457,12 +461,16 @@ export class Escort extends Wing {
       A.rise(at.p[0], at.p[2]);
       this.up = true;
       Object.assign(A.h, { p: at.p.slice(), v: at.v.slice(), s: 'chase' });
-      this.lead(at);
+      this.lead();
     }
-    const h = A.h;
+    const h = A.h,
+      far = Math.hypot(h.p[0] - a.p[0], h.p[1] - a.p[1], h.p[2] - a.p[2]),
+      aim = [0, 1, 2].reduce((n, i) => n + (a.p[i] - q.p[i]) * q.v[i], 0) / ((this.d || 1) * Math.max(6, q.speed)), // 1: he flies right at the plane
+      comes = this.live && a.alive && aim > 0.55;
     h.guards = this.g === 'guard';
+    // he turned back to the plane before it was far enough away from it
+    if (this.g === 'chase' && comes && far < 40 && this.d < 110 && this.d > far && h.s !== 'home') return this.block();
     if (this.g === 'chase') {
-      const far = Math.hypot(h.p[0] - a.p[0], h.p[1] - a.p[1], h.p[2] - a.p[2]);
       if (a.alive && !q.dead && h.s !== 'home' && far < num(S, N.leash) && this.gt < 16) {
         this.calm = false;
         return;
@@ -470,7 +478,7 @@ export class Escort extends Wing {
       this.g = 'back';
       this.calm = this.d > 60; // the plane takes up its lap again, and believes that it is safe
       this.gt = 0;
-      this.lead(at);
+      this.lead();
       S.note('guard back');
       if (a.alive && !q.dead) S.say('bt.esc.back', { now: 1 });
       return;
@@ -478,22 +486,58 @@ export class Escort extends Wing {
     this.at = at;
     // you flew into it
     const near = Math.hypot(h.p[0] - q.p[0], h.p[1] - q.p[1], h.p[2] - q.p[2]);
-    if (this.live && near < 0.8) {
+    if (this.live && near < (this.g === 'block' ? FUSE * (1 - 0.45 * soft(S)) : 0.8)) {
       A.bust();
       return G.lose('crash');
     }
+    if (this.g === 'block') {
+      this.at = this.shut();
+      this.off = aim < 0.25 ? (this.off || 0) + dt : 0;
+      if (!this.live || !a.alive || this.d > num(S, N.leash)) return (this.g = 'guard'), void (this.gt = 0);
+      if (this.off > 0.3) this.chase();
+      return;
+    }
     if (this.g === 'back') {
+      if (comes && far < 14 && this.d < num(S, N.sees)) return this.block();
       if (Math.hypot(h.p[0] - at.p[0], h.p[1] - at.p[1], h.p[2] - at.p[2]) < 9) (this.g = 'guard'), (this.gt = 0);
       return;
     }
     if (!this.live || !a.alive || this.gt < 1.5) return;
     // which side of the plane are you on, and which side is it on?
     const side = ((h.p[0] - a.p[0]) * (q.p[0] - a.p[0]) + (h.p[2] - a.p[2]) * (q.p[2] - a.p[2])) / (RING * (this.d || 1));
-    if (this.d > num(S, side > -0.1 ? N.sees : N.far) * (1 - 0.3 * soft(S))) return;
+    if (this.d > (side > -0.1 ? num(S, N.sees) : num(S, N.far) + Math.max(0, this.closing - 12) * num(S, N.loud)) * (1 - 0.3 * soft(S))) return;
+    if (this.s !== 'turn') this.warned = true;
+    comes ? this.block() : this.chase();
+  }
+  // where it has to be to stand in the way: on the line from the plane to him, and where that line will be in a moment
+  shut() {
+    const p = this.a.p,
+      v = this.a.v,
+      q = this.G.q,
+      d = [0, 1, 2].map((i) => q.p[i] - p[i] + (q.v[i] - v[i]) * 0.12),
+      l = Math.hypot(...d) || 1,
+      r = Math.min(SHUT, l * 0.6);
+    return { p: p.map((x, i) => x + (d[i] / l) * r), v };
+  }
+  block() {
+    const S = this.S;
+    this.g = 'block';
+    this.gt = this.off = 0;
+    this.calm = false;
+    this.at = this.shut();
+    this.lead(36);
+    S.note('guard block');
+    S.say(this.told2 ? 'bt.esc.shut.2' : 'bt.esc.shut.1', { now: 1 });
+    this.told2 = true;
+  }
+  chase() {
+    const S = this.S,
+      h = this.air.h,
+      A = this.air,
+      q = this.G.q;
     this.g = 'chase';
     this.gt = 0;
     this.calm = false;
-    if (this.s !== 'turn') this.warned = true;
     h.led = null;
     h.s = 'ram'; // it is between you and the plane, and it comes straight at you
     h.t = h.tries = 0;
@@ -504,18 +548,19 @@ export class Escort extends Wing {
     this.told = true;
   }
   // it flies to its place beside the plane. No faster than it can
-  lead() {
+  lead(max) {
     const h = this.air.h,
-      top = 25 * (1 - 0.3 * soft(this.S));
+      quick = max > 0,
+      top = (quick ? max : num(this.S, this.N.home)) * (1 - 0.5 * soft(this.S));
     h.s = 'chase';
     h.t = 0;
     h.led = (h, dt) => {
       const at = this.at || { p: h.p, v: h.v },
-        w = [0, 1, 2].map((i) => (at.p[i] - h.p[i]) * 1.6),
+        w = [0, 1, 2].map((i) => (at.p[i] - h.p[i]) * (quick ? 4 : 1.6)),
         l = Math.hypot(...w) || 1,
         k = Math.min(1, top / l);
       for (let i = 0; i < 3; i++) {
-        h.v[i] += (w[i] * k + at.v[i] * (l < 12 ? 1 : 0.2) - h.v[i]) * Math.min(1, dt * 3.2);
+        h.v[i] += (w[i] * k + at.v[i] * (l < 12 || quick ? 1 : 0.2) - h.v[i]) * Math.min(1, dt * (quick ? 8 : 3.2));
         h.p[i] += h.v[i] * dt;
       }
       const y = this.G.world.height(h.p[0], h.p[2]) + 6;
@@ -527,7 +572,7 @@ export class Escort extends Wing {
     return () => {
       const h = this.air.h;
       if (this.g === 'gone' || this.g === 'chase' || !h || !this.a.alive || !this.live || this.d > 330) return null;
-      return { x: h.p[0], y: h.p[1] + 1, z: h.p[2], label: 'Hunter', side: 1, kind: 'goal' };
+      return { x: h.p[0], y: h.p[1] + 1, z: h.p[2], label: 'Hunter', side: 1, kind: 'threat' };
     };
   }
   // away with the guard when the plane is down, or the part is over
@@ -540,7 +585,8 @@ export class Escort extends Wing {
 
 // ---- 4. The Big One ----
 // Goes in a wide circle high over the farm and tells the guns where the shells fall. It is too big for one small charge. The engine sits
-// in the back: without it, it can only glide. The wind from the propeller throws you if you come straight from behind.
+// in the back: without it, it can only glide. Nothing else brings it down (but see hit() for assist). The wind from the propeller throws you if you come straight
+// from behind, and whoever rushes at it is heard: it throws itself round towards him. Come up from below, no faster than it flies.
 const TURN = 185; // m, the circle
 export class Big extends Hunt {
   constructor(S) {
@@ -573,7 +619,20 @@ export class Big extends Hunt {
       o.yaw = Math.atan2(z / r - (e * x) / r, -x / r - (e * z) / r);
       o.climb = clamp((G.world.base(...this.c) + LOFT * (1 - 0.35 * slow) - p[1]) * 0.02, -0.1, 0.1);
       o.v = mix(num(S, NUM.big.v), 15.5, slow);
+      o.bank = undefined;
+      this.brk = (this.brk ?? -9) - dt;
+      if (this.live && slow < 0.5 && this.brk < -2.5 && this.closing > num(S, NUM.big.rush) && this.d < 12 + this.closing * 0.9) {
+        this.brk = 1.7;
+        const f = a.fm.yaw,
+          q = G.q.p;
+        this.way = (q[0] - p[0]) * Math.cos(f) - (q[2] - p[2]) * Math.sin(f) > 0 ? 1 : -1; // into him
+        S.note('break');
+        S.aside('bt.big.rush', 8);
+      }
+      o.hard = this.brk > 0;
+      if (o.hard) (o.yaw = a.fm.yaw + this.way * 1.5), (o.bank = 9), (o.climb = 0.15);
     } else {
+      o.hard = false;
       // no engine: it glides for home, and it is slow
       this.pace = num(S, NUM.big.limp);
       const w = wrap(Math.PI - a.fm.yaw);
@@ -638,17 +697,20 @@ export class Big extends Hunt {
     }
   }
   hit(h) {
-    // It comes down when the engine is out and it is hit once more. Anything else it carries for a long time
-    const eng = h.zone === 'engine';
-    if ((this.s === 'limp' && this.a.hits.length) || this.a.hits.length > 2) return super.hit(h);
+    // It comes down when the engine is out and it is hit once more. Anything else it carries. Along the plane, from right behind or right
+    // ahead, the charge slides off the cowling
+    if (this.s === 'limp' || (soft(this.S) > 0.5 && this.a.hits.length > 2)) return super.hit(h); // with the keys you cannot choose so well: there the fourth one is enough
     const S = this.S,
       G = this.G,
       a = this.a,
-      f = a.fm;
+      f = a.fm,
+      r = [0, 1, 2].map((i) => G.q.v[i] - a.v[i]),
+      flat = Math.abs(r[0] * a.v[0] + r[1] * a.v[1] + r[2] * a.v[2]) / ((Math.hypot(...r) || 1) * (Math.hypot(...a.v) || 1)) > 0.8 && soft(S) < 0.5,
+      eng = h.zone === 'engine' && !flat;
     for (let i = 0; i < 3; i++) G.q.p[i] = h.p[i];
-    S.stage.prop({ name: h.zone === 'engine' ? 'engine' : a.K.name, x: h.p[0], y: h.p[1], z: h.p[2], r: 5, need: 0, hit() {} });
+    S.stage.prop({ name: eng ? 'engine' : a.K.name, x: h.p[0], y: h.p[1], z: h.p[2], r: 5, need: 0, hit() {} });
     G.lose('crash');
-    a.strike(h.zone, true);
+    a.strike(h.zone === 'engine' && flat ? 'body' : h.zone, true);
     G.ops.tv.follow = () => [a.p[0], a.p[1], a.p[2], 13];
     S.note('hurt ' + h.zone);
     this.first = h.zone;
@@ -658,7 +720,7 @@ export class Big extends Hunt {
       S.say('bt.big.engine', { now: 1 });
     } else {
       f.rag = 1.25 + 0.15 * a.hits.length;
-      S.say('bt.big.wing', { now: 1 });
+      S.say(flat ? 'bt.big.slid' : 'bt.big.wing', { now: 1 });
     }
     this.fix = null;
   }
