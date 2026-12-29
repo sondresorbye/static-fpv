@@ -2,7 +2,7 @@
 
 The text is from voice/lines.csv, which also has the direction for each.
 
-## Not recorded yet: 13 lines, 555 characters
+## Not recorded yet: 14 lines, 622 characters
 Until they are, they are text on the screen only.
 
 | id | who | line | characters |
@@ -14,8 +14,9 @@ Until they are, they are text on the screen only.
 | lb.d.go | Odell | They're sending drones at the bus. Hit them before they hit him. | 64 |
 | lb.d.front | Odell | One in front of him. Straight down the street. | 46 |
 | lb.d.back | Odell | Behind the bus. It's coming down the street after him. | 54 |
-| lb.d.high | Odell | High up. It's going to dive on him. | 35 |
-| lb.d.last | Odell | In front again. This one doesn't fly straight. | 46 |
+| lb.d.hall | Odell | It's coming through the market hall. Low, under the roof. | 57 |
+| lb.d.pair | Odell | Two at once. One in the street, one straight above him. | 55 |
+| lb.d.again | Odell | They have one more. Down the street. | 36 |
 | lb.d.hit | Odell | That's how. There are more coming. | 34 |
 | lb.d.miss | Odell | Missed it. Turn round, you're faster. | 37 |
 | lb.d.clear | Odell | The sky's empty. Go, go. | 24 |

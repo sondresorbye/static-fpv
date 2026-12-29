@@ -72,6 +72,6 @@ export class GunTruck {
     S.snd.cannon(x, y, z, 0.22);
     S.G.fx.strike?.(...t, 'metal');
     if (this.n % 3 === 0) S.G.threats.fx.sparks(...t);
-    B.hurt(level(S, 0.005, 0.008, 0.013), 'truck');
+    B.hurt(level(S, 0.005, 0.0085, 0.0115), 'truck');
   }
 }

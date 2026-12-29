@@ -123,10 +123,11 @@ function duel(S) {
     q = G.q,
     [x, z] = loc(),
     b = S.bus.at(0, 0, 9);
-  if (!f || !f.live) return (mem.id = 0), void to(b[0] - CX, b[2] - CZ, 6, 9);
-  if (mem.id !== f.n) (mem.id = f.n), (mem.t0 = S.t);
+  const u = f && f.first;
+  if (!u) return (mem.id = 0), void to(b[0] - CX, b[2] - CZ, 6, 9);
+  if (mem.id !== u) (mem.id = u), (mem.t0 = S.t);
   if (S.t - mem.t0 < mem.slow * 0.8) return void to(b[0] - CX, b[2] - CZ, 6, 5);
-  const a = f.a,
+  const a = u.a,
     r = a.p.map((v, i) => v - q.p[i]),
     d = Math.hypot(...r) || 1,
     cl0 = Math.max(9, -r.reduce((n, v, i) => n + (v / d) * (a.v[i] - q.v[i]), 0)),

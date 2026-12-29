@@ -139,7 +139,7 @@ function shootBus(S, who, v, dt, wait) {
   S.stage.flash(x, y, z, 0.8);
   S.snd.cannon(x, y, z, 0.5);
   S.G.fx.strike?.(...t, 'metal');
-  B.hurt(level(S, 0.011, 0.016, 0.024) , 'carrier');
+  B.hurt(level(S, 0.011, 0.016, 0.02) , 'carrier');
   S.G.threats.fx.sparks(...t);
 }
 
@@ -466,11 +466,13 @@ export const LASTBUS = {
             yield 0.5;
             S.say('lb.rowclear', { old: 5 });
             yield 1.5;
+            yield () => r.s > L - 24;
             f.set([...r.route, [STREETS.sqd, true]]); // it comes from the square
             truck('lb.g.square');
           })(),
         );
-        yield () => r.s > L - 1 && !S.row.alive && !S.trucks.some((t) => t.v.alive);
+        // over when the last of them is out, and not when he is there
+        yield () => S.trucks.length > 2 && r.s > L - 26 && !S.row.alive && !S.trucks.some((t) => t.v.alive);
         S.note('at the square');
         f.hold = true;
         yield 0.6;
@@ -533,9 +535,12 @@ export const LASTBUS = {
         goal(S, 'Clear the road across the square', ['Wounded on board', () => aboard(S)]);
         S.mark(...threats(S), bus(S));
         yield 1.5;
+        const n = S.trucks.length;
+        yield () => r.s > f.goal - 40;
+        f.set([...r.route, [STREETS.market, true]]); // it comes up Market Street
         new GunTruck(S, 95);
         S.say('lb.g.square', { old: 4 });
-        yield () => r.s > f.goal - 1 && !S.trucks.some((t) => t.v.alive);
+        yield () => S.trucks.length > n && !S.trucks.some((t) => t.v.alive);
         S.note('across');
         S.m.bus = B.save();
         yield 0.5;

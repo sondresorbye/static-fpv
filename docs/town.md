@@ -15,10 +15,14 @@ Eleven wounded, a medic and a driver. If the bus is lost, the mission is lost. H
 ## The parts
 | | The goal on the screen | What happens |
 |---|---|---|
-| 1. The way in | Clear the road ahead of the bus | Gun trucks drive at the bus, stop where they see it and fire. A carrier comes up behind. A launcher waits at the bend of Tanner's Row, and the bus stops short of it. Another truck comes from the square. Three ways in, dealt anew each time the mission starts |
-| 2. The bell tower | Hit the marksman from behind | The bus waits at the corner while the carrier comes on. The marksman looks at the square and shoots what is in front of him. The opening at the back of the belfry is the way in; miss it and he shoots you down. Then the bus crosses, and one more gun truck comes |
-| 3. Gate Road | Hit the drones before they hit the bus | Five enemy drones, one at a time: down the street, over the roofs, one that weaves, one from behind, one that dives from height. Each has a red lamp. Miss, and you can turn and chase it. Shells fall around the bus all the way. The next drone starts above the bus, facing the threat |
-| 4. The gate | Open the gate. You have one drone | Through the space over the carrier in the gate, turn, and into its back. The front is caged: a hit there does nothing |
+| 1. The way in | Clear the road ahead of the bus | Gun trucks drive at the bus, stop where they see it and fire. A carrier comes up behind. A launcher waits at the bend of Tanner's Row, and the bus stops short of it. **Ends when** the launcher and all three trucks are taken out |
+| 2. The bell tower | Hit the marksman from behind | The bus waits at the corner while the carrier comes on. The opening at the back of the belfry is the way in; miss it and he shoots you down. Then the bus crosses the square. **Ends when** the marksman and then the gun truck from Market Street are taken out |
+| 3. Gate Road | Hit the drones before they hit the bus | One down the street, one low through the market hall, one from the church tower just over the roofs, one from behind, and at the last corner two at once: one in the street and one out of the sky. **Ends when** the last two are gone and at least one of them was yours; until then they send another |
+| 4. The gate | Open the gate. You have one drone | Through the space over the carrier in the gate, turn, and into its back. The front is caged. **Ends when** the carrier is taken out |
+
+No part is won by getting somewhere or by passing an opening.
+
+**The enemy drones** (raids.js) are half again as big as the ones that only look, carry a red lamp, trail dark smoke, and give off a beep that comes from where they are and climbs as they get near the bus. The driver swerves when one comes at him. A hit or a close one rocks the bus and breaks its windows. Your next drone starts behind and above the bus, with the bus in the picture, facing the nearest threat.
 
 At the start of a part the bus is patched up (Low 100 %, Normal 92 %, High 75 %), but the number of wounded alive never goes up again.
 
@@ -66,14 +70,14 @@ Made only when the mission starts, then kept. At most 150 draw calls and 1.3 mil
 ## Difficulty
 `node test/bus.mjs [A|B|straight|high] [way|bell|hunter|gate|whole] n=24 danger=[0.5|1|2]` flies it without a picture. A is a first timer, B knows the mission. "whole" counts the first failure as a loss, which a player with checkpoints does not have to. They are simulated pilots, not people.
 
-The whole mission, n=24 each:
+The whole mission:
 
-| | Low | Normal | High |
+| | Low (n=24) | Normal (n=48) | High (n=24) |
 |---|---|---|---|
-| B, knows it | 100 % | 54 % | 4 % |
-| A, first timer | 88 % | 4 % | 0 % |
+| B, knows it | 100 % | 42 % | 4 % |
+| A, first timer | 50 % | 35 % | 0 % |
 
-Straight and high: 0 of 24 on Normal. Numbers for High before this version were wrong: `level()` never found them, and High used Normal's.
+Low and High for B are from just before the last small change to the damage on Normal and High. Straight and high: 0 of 24 on Normal. A is above the goal (8 to 15 %) and no longer very different from B, so these two say little about how hard it is for a person. That has to be flown.
 
 ## Files
 townmap.js the streets, follow.js the driver, bus.js the bus, town.js the houses, ambush.js the launcher, trucks.js the gun trucks. lastbus.js builds it and has parts 1 and 2, raids.js part 3, gate.js part 4 and the end, shells.js the mortars, busride.js what they share. test/buspilot.js has the pilots.
