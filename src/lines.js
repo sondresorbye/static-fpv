@@ -619,11 +619,8 @@ add('sabine', 'High Rise. The stairs, on the way down.', [
   ['hr.count', "Everybody's walking. Keep it that way.", 'brisk, counting them'],
 ]);
 add('odell', 'High Rise. She sees the square and the tower from the observer drone.', [
-  ['hr.tank', 'Tank on the square, straight below you.', 'fast, clear'],
   ['hr.legs', "It isn't aiming at you. It's shooting the legs off the tower.", 'a surveyor who understands at once what that means'],
-  ['hr.second', "There's a second one. He's parking right in under your wall. Straight down.", 'fast, clear'],
-  ['hr.both', 'Both of them. The square is burning.', 'level, a breath out'],
-  ['hr.street', 'The guns on the street saw you from far off. Stay close to the wall and come straight down.', 'level'],
+  ['hr.fast', "The guns on the street had time to turn. Come out of there with speed.", 'level'],
   ['hr.pair', "Two left on this side. One at the end of your floor, one up in the crane. They watch each other's backs.", 'fast, she sees both of them from outside'],
   ['hr.move', "The last one is across the street, in the house that never got finished. He keeps changing windows.", 'level, she has just found him'],
   ['hr.wait', 'He runs when he hears you. Be at the other window.', 'level'],
@@ -636,8 +633,8 @@ add('odell', 'High Rise. She sees the square and the tower from the observer dro
   ['hr.gone', 'I had that one on every map I ever drew.', 'quiet. She surveyed this town'],
 ]);
 add('bram', 'High Rise. He sits in the loading deck under the market with a box of drones.', [
-  ['hr.roof', "Skirts all round it. The roof is thin as a biscuit tin. Come from above.", 'dry, exact'],
-  ['hr.skirt', 'That was the skirt. From above, I said.', 'dry'],
+  ['hr.shaft', "Tank, back to the tower. The lifts are gone, take the shaft. It opens behind him.", 'dry, exact. Knows every shaft in town'],
+  ['hr.back', 'That was the front of him. In the back, I said.', 'dry'],
   ['hr.loop', "One way out of here, and that's up. Through the hole, over on your back, down through the next one.", 'low, echo. He says it like a street address'],
   ['hr.in', "You're in. Door at the back, left along the corridor, and right.", 'whispers, quick'],
   ['hr.goes', "That way's shut! Left! Go left!", 'for once he raises his voice'],

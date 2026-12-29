@@ -7,7 +7,7 @@
 import * as T from 'three';
 import { clamp, Geo } from '../util.js';
 import { rr, R } from './stage.js';
-import { FH, TOP, ROOF, DECK, BACK, WIDE, HALF, DROPS } from './towerhouse.js';
+import { doors, FH, TOP, ROOF, DECK, BACK, WIDE, HALF, DROPS } from './towerhouse.js';
 const Y = TOP * FH,
   TALL = FH - 0.3;
 export const START = [8.6, Y + 1.75, -9.6];
@@ -39,6 +39,7 @@ export function escape(S, o) {
   hard(0, 0, -13.1, 27.6, TALL, 0.7);
   for (const [z, w] of [[-11.3, 4.4], [-6.6, 4.6], [-2, 4.2]]) hard(-13.2, 0, z, 0.7, TALL, w);
   hard(9.2, 0, -5.9, 9.4, TALL, 1.6);
+  hard(0, 0, -5.2, 5.8, TALL, 1.1);
   hard(-9.4, TALL, -8.6, 6.9, 0.34, 6.9);
   hard(-9.6, -0.13, -1.5, 6.4, 0.3, 6.6);
   for (const m of all) {
@@ -178,6 +179,17 @@ export function light(S) {
         q = [[...A, 0, 1], [...B, 1, 1], [B[0] + X * h, B[1] - h, B[2] + Z * h, 1, 0], [A[0] + X * h, A[1] - h, A[2] + Z * h, 0, 0]];
       for (const i of [0, 1, 2, 0, 2, 3]) p.push(q[i][0], q[i][1], q[i][2]), u.push(q[i][3], q[i][4], 0.55 + ((k * 7) % 5) * 0.12);
     }
+  // and day through the doors on every floor, across the shaft and down
+  const H = S.h;
+  for (let f = 1; f < 23; f++)
+    for (const s of [1, 2, 3])
+      for (const [a, b, y] of doors(f, s))
+        for (const e of [0.25, 0.75]) {
+          const c = s === 2 ? [[a, -4.5], [b, -4.5], [0, 7.4]] : [[s === 1 ? 4.5 : -4.5, a], [s === 1 ? 4.5 : -4.5, b], [s === 1 ? -7 : 7, 0]],
+            y0 = y + 0.4 + 2.2 * e,
+            q = [[...H.w(c[0][0], y0, c[0][1]), 0, 0.78], [...H.w(c[1][0], y0, c[1][1]), 1, 0.78], [...H.w(c[1][0] + c[2][0], y0 - 3.4, c[1][1] + c[2][1]), 1, 0], [...H.w(c[0][0] + c[2][0], y0 - 3.4, c[0][1] + c[2][1]), 0, 0]];
+          for (const i of [0, 1, 2, 0, 2, 3]) p.push(q[i][0], q[i][1], q[i][2]), u.push(q[i][3], q[i][4], 1.3);
+        }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
   g.setAttribute('uv3', new T.Float32BufferAttribute(u, 3));
@@ -190,7 +202,7 @@ export function light(S) {
       side: T.DoubleSide,
       blending: T.AdditiveBlending,
       vertexShader: 'attribute vec3 uv3; varying vec3 u; varying float d; void main(){ u=uv3; vec4 p=modelViewMatrix*vec4(position,1.); d=-p.z; gl_Position=projectionMatrix*p; }',
-      fragmentShader: 'varying vec3 u; varying float d; void main(){ float a=1.-abs(u.x*2.-1.); a=smoothstep(0.,.7,a)*smoothstep(0.,.3,u.y)*smoothstep(1.,.8,u.y); gl_FragColor=vec4(vec3(.05,.045,.034)*a*u.z*smoothstep(.6,5.,d),1.); }',
+      fragmentShader: 'varying vec3 u; varying float d; void main(){ float a=1.-abs(u.x*2.-1.); a=smoothstep(0.,.7,a)*smoothstep(0.,.3,u.y)*smoothstep(1.,.8,u.y); gl_FragColor=vec4(vec3(.05,.045,.034)*a*u.z*smoothstep(.6,5.,d)*(u.z>1.?.42*smoothstep(24.,6.,d):1.),1.); }',
     }),
   );
   m.renderOrder = 5;
@@ -219,7 +231,8 @@ export function rush(S) {
   const G = S.G,
     p = local(S.h, G.q.p),
     vy = -G.q.v[1],
-    near = clamp(1 - (Math.max(Math.abs(p[0]), Math.abs(p[2])) - HALF - 1) / 9, 0, 1);
+    in_ = Math.max(Math.abs(p[0]), Math.abs(p[2])) < HALF, // in the shaft
+    near = in_ ? 1 : clamp(1 - (Math.max(Math.abs(p[0]), Math.abs(p[2])) - HALF - 1) / 9, 0, 1);
   if (vy < 6 || p[1] > 100 || S.down) return void (S.flr = null);
   G.snd.gale = 1 + clamp((vy - 6) / 20, 0, 1) * (0.5 + near * 0.9);
   const f = Math.floor(p[1] / FH);

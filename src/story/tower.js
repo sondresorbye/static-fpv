@@ -138,7 +138,7 @@ function gunner(S, p, o = {}) {
 const muzzle = (a) => (a.gunAt ||= { who: a.m, x: a.m.x, y: a.m.y + 1.25, z: a.m.z, gap: 0 });
 
 // ---- the legs under the front, and the tower that comes down ----
-const LEG = [-10.2, -3.6, 3.6, 10.2];
+const LEG = [-10.2, -5.6, 5.6, 10.2];
 function legs(S, gone = 0) {
   S.legs = LEG.map((x, i) => {
     const g = new Geo().at(0, 0, 0);
@@ -237,9 +237,10 @@ function tank(S, way) {
   v.keep = 1;
   const D = S.stage.drive(v, pts, { sp: 0, want: 0, acc: 1.6, dec: 3, bounce: 0.4 }),
     dmg = v.damage;
-  // Skirts and bricks all round. What comes down on it from above goes through, everything else is wasted
+  // Skirts and bricks on the front and the sides. The grille over the engine, at the back, and the roof are thin
   v.damage = (n, p) => {
-    const top = p[1] > v.y + 1.75 && S.steep > 0.55;
+    const back = (p[0] - v.x) * Math.sin(v.yaw) + (p[2] - v.z) * Math.cos(v.yaw) < -1.2,
+      top = back || (p[1] > v.y + 1.75 && S.steep > 0.55);
     if (n > 18 && v.alive) S.tankHit = top ? 'top' : 'skirt';
     return dmg.call(v, top ? n * 3 : n * 0.06, p);
   };
@@ -529,23 +530,42 @@ export const TOWER = {
         if (!S.men) squad(S);
         legs(S);
         S.snd.music('rise');
-        S.launch = () => from(h, 7, Y + 1.75, -6.5, 7, 20);
-        const D = tank(S, [[15, 44], [6, 46.5], [-4, 46.5], [-14, 44]]),
+        // a short run at the torn door of the lift, and over the edge
+        S.launch = () => from(h, 0, Y + 1.7, -11.2, 0, 10);
+        // It has its back to the house and the gun turned round over the engine: it is on its way out while it shoots
+        const D = tank(S, [[-5, 28], [0, 32], [0, 48]]),
           one = S.tank,
           low = [gunner(S, ground(S, -21, 47), { reach: 95, steep: 1.1 }), gunner(S, ground(S, 27, 48), { reach: 95, steep: 1.1 })];
-        S.mark(() => (S.tank.alive ? { u: S.tank, label: 'Tank', up: 3, kind: 'goal' } : null));
-        S.goal('Dive on the tank. Hit the roof');
-        S.say('hr.tank', { now: 1 });
+        S.mark(() => {
+          const p = local(h, G.q.p);
+          if (p[1] > Y - 1 && Math.abs(p[0]) < HALF && p[2] < -4.4) return { p: h.w(0, Y + 1.2, -4.4), label: 'Lift shaft', kind: 'way' };
+          return S.tank.alive ? { u: S.tank, label: 'Tank', up: 3, kind: 'goal' } : null;
+        });
+        S.goal('Down the shaft, into its back');
+        S.say('hr.shaft', { now: 1 });
         S.say('hr.legs');
-        S.say('hr.roof');
-        acro(S, 'The dive is easier in ACRO.');
+        // two floors burn on the way down, and bits of them fall along with you
+        for (const [x, y, z, k] of [[5.4, 13 * FH + 0.4, 0.6, 1.3], [-5.3, 12 * FH + 0.4, 3, 1], [3, 7 * FH + 0.3, 12.6, 0.9]]) {
+          const w = h.w(x, y, z);
+          S.stage.burn(w[0], w[2], k, w[1], 1e9, 7);
+        }
+        S.go(
+          (function* () {
+            for (;;) {
+              const w = h.w(rr(-4, 4), rr(40, 88), rr(-3.6, 4));
+              if (!S.down) S.fx.emit(...w, rr(-0.4, 0.4), rr(-6, -2), rr(-0.4, 0.4), rr(0.03, 0.08), 0.03, rr(1, 2.4), [1.6, 0.75, 0.2], [0.9, 0.2, 0.04], 1, { g: 6, drag: 0.5, wind: 0 });
+              yield 0.05;
+            }
+          })(),
+        );
+        acro(S, 'The shaft is made for ACRO.');
         S.onLost = () => {
           const p = local(h, G.q.p);
-          if (S.tankHit === 'skirt') S.say('hr.skirt', { old: 4 });
-          else if (p[2] > 18 && low.some((a) => S.t - (a.saw ?? -9) < 1)) S.say('hr.street', { old: 4 });
+          if (S.tankHit === 'skirt') S.say('hr.back', { old: 4 });
+          else if (p[2] > 18 && low.some((a) => S.t - (a.saw ?? -9) < 1)) S.say('hr.fast', { old: 4 });
           S.tankHit = null;
         };
-        // the shells keep coming, from whichever tank is there: two for each leg
+        // the shells keep coming: two for each leg
         const fire = function* (v, D, first) {
           yield first;
           for (;;) {
@@ -568,28 +588,13 @@ export const TOWER = {
         S.go(fire(one, D, 5));
         yield () => !one.alive;
         S.stage.fireball(one.x, one.y + 1.5, one.z, 1.6);
-        S.say('hr.burns', { now: 1 });
-        // and the second one has learned from it: close in under the wall, where only he who falls along the wall gets at it
-        const D2 = tank(S, [[62, 21], [36, 23], [14, 24.5], [2, 24.5], [-8, 24]]),
-          v = S.tank;
-        D2.want = 7;
-        S.say('hr.second');
-        S.go(
-          (function* () {
-            yield () => D2.at > 46 || !v.alive;
-            D2.want = 0;
-            yield* fire(v, D2, 2.5);
-          })(),
-        );
-        yield () => !v.alive;
         S.wait = true; // the next drone starts in the market, not up here
         S.marks = [];
         S.goal('');
         S.onLost = null;
         S.m.legs = S.legs.filter((l) => l.hp <= 0).length;
         S.snd.music('low');
-        S.say('hr.both', { now: 1 });
-        S.stage.fireball(v.x, v.y + 1.5, v.z, 1.6);
+        S.say('hr.burns', { now: 1 });
         S.say('hr.wire');
         yield 2.5;
         yield S.said;
