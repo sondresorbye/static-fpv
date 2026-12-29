@@ -33,8 +33,8 @@ def ready(p,m,math=True):
     import camp
     init=(FAKE if math else '')+camp.MOCK
     g=page(p,320,200,init=init,clock=1)[1]
-    if m in ('tur','daggry','kroner','blokk'):
-        g.evaluate(camp.BOT);g.evaluate(camp.PILOT);g.evaluate(f"{camp.skill(m,'A' if m in ('kroner','blokk') else 'good')};window.brain0=go1;0")
+    if m in ('tur','daggry','kroner','blokk','bro'):
+        camp.pilots(g);g.evaluate(f"{camp.skill(m,'A' if m in ('kroner','blokk','bro') else 'good')};window.brain0=go1;0")
     else:
         import all as W
         for s in W.PARTS: g.evaluate(s)

@@ -76,7 +76,7 @@ def record(p):
 def files(p):
     b,g=page(p,1440,780);g.evaluate("window.er=[];addEventListener('error',e=>er.push(e.message));0");g.evaluate(SIM)
     # a record to carry around, and how its line looks in the report
-    g.evaluate("play('convoy',{pick:(m,v)=>v.find(x=>x.type==='truck')});G.toMenu()");g.evaluate("play('storm')");g.wait_for_timeout(60);ok('linje på sluttsiden har en høyde',g.evaluate("document.querySelector('#d-car').offsetHeight")>30);g.evaluate("G.draw(.06)");g.screenshot(path='/tmp/career/debrief.png')
+    g.evaluate("G.start('storm');step(3);G.score=1234;G.end(true,'');G.toMenu()");g.evaluate("play('storm')");g.wait_for_timeout(60);ok('linje på sluttsiden har en høyde',g.evaluate("document.querySelector('#d-car').offsetHeight")>30);g.evaluate("G.draw(.06)");g.screenshot(path='/tmp/career/debrief.png')
     # ---- reload, and a new version of the file with another name in another folder ----
     g.evaluate("G.career.r.xp=20000;G.career.choose('strike','paint','olive');G.career.choose('strike','batt','light');0");lv=g.evaluate("G.career.level");x=g.evaluate("G.career.r.xp")
     g.reload();g.wait_for_function('window.ready');ok('overlever omlasting',g.evaluate("G.career.r.xp")==x and g.evaluate("G.career.build('strike').paint+G.career.build('strike').batt")=='olivelight')

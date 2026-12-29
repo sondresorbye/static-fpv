@@ -12,7 +12,7 @@ def go(j):
     for b in first+([m] if first else []): g.evaluate(f"flown('{b}',900,0,()=>step())")
     r=g.evaluate(f"flown('{m}',2400,0,brain0)");g.close();return r
 if __name__=='__main__':
-    M=sys.argv[1:] or ['tur','daggry','kroner','blokk','front','storm','forest','ruins','course','convoy'];simlib.pack();bad=0
+    M=sys.argv[1:] or ['tur','daggry','kroner','blokk','bro','front','storm','course'];simlib.pack();bad=0
     with ThreadPoolExecutor(simlib.jobs()) as x: R=list(x.map(go,[(m,f) for m in M for f in FIRST]))
     for i,m in enumerate(M):
         a=R[i*3]

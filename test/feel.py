@@ -179,7 +179,7 @@ def sound(p):
     for k,v in r.items():print('  ',k,v)
     ok('lyder',all(v['topp']<1.6 and v['ms']<420 for v in r.values()) and all(r[k]['anslag']<12 for k in ['man','vehicle','hurt']))
     go(g,'storm',danger=0,tempo='high',voice='synth')
-    r=g.evaluate("(()=>{SPOKE.length=0;for(let i=0;i<20;i++)st();const l=group(0,250,3);strike(l[0]);for(let i=0;i<9;i++)st();G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();const a=SPOKE.slice();G.set.voice='off';SPOKE.length=0;G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();return [a,SPOKE]})()")
+    r=g.evaluate("(()=>{G.ops.radio.voice.clips.clear();SPOKE.length=0;for(let i=0;i<20;i++)st();const l=group(0,250,3);strike(l[0]);for(let i=0;i<9;i++)st();G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();const a=SPOKE.slice();G.set.voice='off';SPOKE.length=0;G.ops.radio.say('done.none');for(let i=0;i<60;i++)st();return [a,SPOKE]})()")
     ok('radiostemme',r==[['No effect. [Daniel (Enhanced)]'],[]] ,r)
     r=g.evaluate("(()=>{const R=G.ops.radio,o=[];let same=0;for(const k of ['hit','down.one','miss','far','veh.tank']){let l='';for(let i=0;i<60;i++){const s=R.pick(k);if(s===l)same++;l=s;o.includes(s)||o.push(s)}}return [same,o]})()");ok('ingen gjentakelse',r[0]==0,r[1])
     b.close()
