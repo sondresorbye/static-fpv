@@ -77,6 +77,7 @@ export class Story {
     const i = Math.max(0, this.def.beats.findIndex((b) => b.id === id)),
       b = (this.beat = this.def.beats[i]);
     this.i = i;
+    this.pulse = null;
     this.threads = this.threads.filter((t) => t.keep);
     this.mute = false; // true: nothing at all about the drone, not even on the screen. fail() sets it too
     this.note('beat ' + b.id);
@@ -208,9 +209,23 @@ export class Story {
   goal(text) {
     this.G.obj = text ? [[text, () => '']] : [];
   }
-  // where to go. A list of {u: unit} or {x, y, z}, with label. The first one is the main one.
+  // Where to go. A list of {u: unit} or {x, y, z}, with label. Both: a certain place on that unit. The first one is the main one, side: 1 is not.
+  // kind: 'place' (the mission colour), 'goal' (an enemy who is the mission, red in a frame of that colour), 'foe' (any other enemy: only the pulse shows
+  // him), 'own'. Left out it is worked out, see kindOf() in nav.js: a place without u, own with own, a goal when u is the main
+  // one or has a name, otherwise a foe.
   mark(...l) {
     this.marks = l;
+  }
+  // Does the search drone's pulse go now: 'on', 'weak' (seldom, and only roughly where) or 'off'. A mission says it for each part, pulse:
+  // { part: 'on' }, and a part can change it on the way with S.pulse. What is not listed is off.
+  get scan() {
+    if (this.over || this.failed || this.again || this.view || this.hush) return 'off';
+    return this.pulse || (this.def.pulse || {})[this.beat && this.beat.id] || 'off';
+  }
+  // The pulse has found somebody. The first time in the campaign Odell says what the red marks are.
+  found() {
+    const F = this.mem.d.facts;
+    if (!F.pulse && this.aside('uav.pulse', 0)) F.pulse = 1;
   }
   targets() {
     const o = [];
@@ -219,7 +234,7 @@ export class Story {
       if (!e) continue;
       if (e.u) {
         if (!e.u.alive || e.u.gone) continue;
-        o.push({ x: e.u.x, y: e.u.y + (e.up ?? 2.4), z: e.u.z, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u });
+        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind });
       } else o.push({ main: !o.length && !e.side, label: '', ...e });
     }
     return o;
@@ -322,6 +337,7 @@ export class Story {
     G.msgs.length = 0;
     G.showMsgs();
     G.units.clear();
+    G.uav.wipe();
     G.units.range = this.def.range || 120;
     G.fx.clear();
     G.scenery();
@@ -470,12 +486,9 @@ export const story = (def) => ({
     S.pump(0); // so that the beat has said where the first drone comes from
     if (f) S.cp = { id, m: JSON.parse(JSON.stringify(f.m)), left: f.left || 0 };
     if (S.cp) S.cp.sum = null; // nothing is counted yet
-    // the search drone does not fly in the stories: people tell you where to look
-    G.uav.told = true;
   },
   tick(G, dt) {
-    G.uav.next = 1e9;
-    G.uav.model.visible = false;
+    G.uav.model.visible = false; // it is high up, and is not seen in the stories
     G.story.update(dt);
   },
   from: (G) => G.story.from(),

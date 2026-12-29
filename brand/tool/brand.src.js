@@ -9,8 +9,10 @@ export const C = {
   off: '#928ba8', // locked, not available
   sky: '#b3a3e6', // names on the radio, curves, our own work in the air
   jam: '#f08a98', // lost signal and danger
-  own: '#5aa2ff', // our side. Only on maps and markers, where it matches the bands on the soldiers
-  foe: '#ff5a3c', // their side. Same rule
+  foe: '#ff5a3c', // the enemy. Only on maps, markers and lists that belong to a map. Never anything else there
+  own: '#a9f0b0', // our side, same rule
+  goal: '#55c8ff', // the mission: where to go, and the frame round an enemy who is the mission. Same rule
+  cloth: '#a9f0b0', // our side out in the world: bands on the soldiers, panels, flags. The same as own. As light as this because a man at 40 metres is a few pixels in green grass, and because who cannot tell red from green must still see which is which
   osd: '#ffffff', // the camera's own letters
 };
 export const FONT = {

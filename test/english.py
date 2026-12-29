@@ -12,10 +12,10 @@ DASHES=re.compile(r'\\u\{?2014|&mdash;|&#8212;|&#x2014;',re.I)
 ALLOW=[
  (('tur','daggry','kroner','blokk'),('src/campaign.js','src/story/*.js'),'mission ids. Saved games use them, the menu shows LIST[].name'),
  (('jordet','veien','hill','kvern','brannen','tallet'),('src/story/tur.js',),'ids of the parts of a story, saved at a checkpoint. The menu shows name, and a part without a name has no checkpoint'),
- (('lytteposten','royken','krateret','lettingen','siste','opprop'),('src/story/daggry.js','src/story/dawn.js'),'the same'),
+ (('lytteposten','royken','krateret','lettingen','siste','opprop'),('src/story/daggry.js','src/story/dawn.js','src/story/post.js','src/story/gun.js','src/story/chase.js'),'the same'),
  (('kart',),('src/story/block9.js',),'id of the caretaker in Block 9, on the screen he is The caretaker'),
  (('./story/tur.js','./story/daggry.js','./story/canopy.js'),('src/campaign.js',),'file names'),
-(('./daggry.js',),('src/story/dawn.js',),'file name'),
+(('./daggry.js',),('src/story/dawn.js','src/story/post.js','src/story/gun.js','src/story/chase.js'),'file name'),
  (('frontlinje.','frontlinje.got'),('src/input.js','src/career.js','src/service.js'),'localStorage keys, from before the game was in English'),
  (('FRONTLINJE-TJENESTE-1',),('src/career.js',),'first line of service records that were saved to a file by the Norwegian version. New files get HEAD'),
  (('(USB direkte)',),('src/input.js',),'part of the localStorage key of a calibration that was saved by the Norwegian version'),

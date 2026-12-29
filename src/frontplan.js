@@ -10,7 +10,7 @@ import { TUNE } from './stake.js';
 import { save, load, saved, forget, numbers } from './frontsave.js';
 import { TrenchEnd } from './trench.js';
 import { jamSide, jamSpot } from './jam.js';
-import { LINES, spot, LANEVOICE, textOf } from './lines.js';
+import { LINES, spot, LANEVOICE, textOf, cap } from './lines.js';
 // "The Front Line": about ten minutes on a front that lives. front.js runs the battle, this file is the director: it keeps
 // something that matters going on, asks for help on the radio, and lets the answer (or the silence) have consequences.
 export const LEVELS = [
@@ -511,7 +511,7 @@ export class Director {
     r.wait = 6;
     r.marks = () => {
       const s = A.filter((q) => q.alive && q.order === 'attack').sort((a, b) => b.cz - a.cz)[0];
-      return s ? [this.mark(s.cx, s.cz, undefined, 'Attack on ' + place(r.l, r.d).the, { r: 16 })] : [];
+      return s ? [this.mark(s.cx, s.cz, undefined, 'Attack on ' + place(r.l, r.d).the, { r: 16, kind: 'goal' })] : [];
     };
     // Where our people are free to fight, or the men from the carrier are, they stop it without help when it gets close
     const free = () => (r.needs && this.freed === this.act) || (r.l === 1 && F.garr);
@@ -575,7 +575,7 @@ export class Director {
     r.T = 1e3;
     r.marks = () => {
       const s = F.squads.filter((q) => !q.side && q.l === r.l && q.alive && !q.kind).sort((a, b) => b.cz - a.cz)[0];
-      return s ? [this.mark(s.cx, s.cz, undefined, 'In our trench ' + clock(Math.max(0, TUNE.front.lost - this.lostT)), { r: 14 })] : [];
+      return s ? [this.mark(s.cx, s.cz, undefined, 'In our trench ' + clock(Math.max(0, TUNE.front.lost - this.lostT)), { r: 14, kind: 'goal' })] : [];
     };
     r.test = () => (F.f[r.l] >= 0 ? true : null);
   }
@@ -590,7 +590,7 @@ export class Director {
     s.probe = true;
     r.wait = 4;
     r.T = this.rr(38, 44);
-    r.marks = () => (s.alive ? [this.mark(s.cx, s.cz, undefined, 'Probe, ' + s.alive + (s.alive > 1 ? ' men' : ' man'), { r: 10 })] : []);
+    r.marks = () => (s.alive ? [this.mark(s.cx, s.cz, undefined, 'Probe, ' + s.alive + (s.alive > 1 ? ' men' : ' man'), { r: 10, kind: 'goal' })] : []);
     r.run = () => {
       if (r.t > r.T && s.order === 'attack') F.give(s, 'back', Math.min(3, F.f[r.l] + 1));
     };
@@ -799,7 +799,7 @@ export class Director {
     r.wait = 3;
     r.marks = () => {
       const o = [this.mark(r.bed.x, r.bed.z, undefined, 'Stretcher', { own: true })];
-      if (H.alive) o.unshift(this.mark(H.cx, H.cz, undefined, 'Shooting at the stretcher', { r: 12 }));
+      if (H.alive) o.unshift(this.mark(H.cx, H.cz, undefined, 'Shooting at the stretcher', { r: 12, kind: 'goal' }));
       return o;
     };
     r.run = (dt) => {
@@ -882,7 +882,7 @@ export class Director {
     r.wait = 3;
     r.main = true;
     r.d = F.f[1];
-    r.marks = () => [this.mark(c.cx, c.cz, undefined, 'Anti-tank team' + this.left(r), { r: 9 }), this.mark(v.x, v.z, v.y, 'Our carrier', { own: true, main: false })];
+    r.marks = () => [this.mark(c.cx, c.cz, undefined, 'Anti-tank team' + this.left(r), { r: 9, kind: 'goal' }), this.mark(v.x, v.z, v.y, 'Our carrier', { own: true, main: false })];
     r.run = () => F.centre(c);
     r.test = () => (!c.men.some((m) => m.alive) ? true : r.t > r.T || !v.alive ? false : null);
     r.ok = () => {
@@ -1052,11 +1052,11 @@ export class Director {
     const o = [];
     for (const r of this.req) if (r.told) o.push(...r.marks());
     if (!o.length) {
-      // nothing is asked for: point at the enemy in front of us where he pushes hardest
+      // nothing is asked for: the ground in front of us where he pushes hardest. Who is there is for the pulse to show
       const F = this.F,
         l = this.plan.effort,
         d = Math.min(3, F.f[l] + 1);
-      o.push(this.mark(LANES[l].x, nodeZ(l, d), undefined, 'Enemy, ' + place(l, d).the, { r: 40 }));
+      o.push(this.mark(LANES[l].x, nodeZ(l, d), undefined, cap(place(l, d).the), { r: 40 }));
     }
     return o;
   }
@@ -1108,7 +1108,7 @@ export const FRONT = {
   get brief() {
     const p = plan(),
       n = p.start.filter((v) => v).length;
-    return `We (blue bands) and the enemy (red bands) are fighting over the positions between the trenches. ${n === 3 ? 'We hold all three' : 'We have lost ' + LANES[p.start.indexOf(0)].the}. The squads call for help on the radio, and you choose who gets it. Remove what is stopping them, and they move up. Hold out for ten minutes, until the relief gets here. The main attack is expected ${LANES[p.effort].side}.`;
+    return `We (green bands) and the enemy (red bands) are fighting over the positions between the trenches. ${n === 3 ? 'We hold all three' : 'We have lost ' + LANES[p.start.indexOf(0)].the}. The squads call for help on the radio, and you choose who gets it. Remove what is stopping them, and they move up. Hold out for ten minutes, until the relief gets here. The main attack is expected ${LANES[p.effort].side}.`;
   },
   get map() {
     const p = plan();

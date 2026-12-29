@@ -797,6 +797,9 @@ export const BRIDGE = {
   base: { x: X + 126, z: 122, yaw: Math.PI / 2 },
   range: 90,
   hit: 0.85,
+  // off while the column is caught: which one is first and which is last is the task, and they are all in plain sight up there. Then it is
+  // about those who shoot from the banks
+  pulse: { banks: 'on', marks: 'on', ring: 'on' },
   grain: 0.62,
   tilt: 26,
   sortie,
@@ -986,8 +989,8 @@ export const BRIDGE = {
             const e = engine(f);
             return S.knows ? { x: e[0], y: e[1] + 0.8, z: e[2], label: 'Engine', u: f } : { u: f, label: 'Tank', up: 3.2 };
           },
-          () => S.nest.alive && { u: S.nest, label: 'Machine gun', side: true },
-          () => crewed(S) && { u: S.crew[0], label: 'Missile', side: true },
+          () => S.nest.alive && { u: S.nest, label: 'Machine gun', side: true, kind: 'foe' },
+          () => crewed(S) && { u: S.crew[0], label: 'Missile', side: true, kind: 'foe' },
         );
         c.space = 7; // room behind the tank for one who dares to fly in there
         S.knows = S.tries > 0;

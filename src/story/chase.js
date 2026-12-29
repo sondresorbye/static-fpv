@@ -1,5 +1,5 @@
 // Part five of Daybreak: one tank is left. It winds its way out between the wrecks from the salvo and goes for the trench, with a cage in
-// front and on the roof. Only the back is bare, and a man sits there with a machine gun. He sees you when you are straight behind him.
+// front and on the roof. Only the back is bare, and two men sit there. They see you when you are straight behind them.
 import { clamp } from '../util.js';
 import { rr } from './stage.js';
 import { hulk } from './sets.js';
@@ -67,21 +67,23 @@ export const CHASE = {
     v.loud = 1.4;
     cage(S, v);
     const d = s.drive(v, W, { sp: 6, want: () => (S.t < (v.stall || 0) ? 0 : num(S, Q.speed)), acc: 2.4, dec: 9, bounce: 0.8, loose: true, dirt: [0.3, 0.22, 0.14] });
-    // the man on the back
-    const g = (S.rear = s.man(v.x, v.z, {})),
-      air = g.air.bind(g);
-    g.ride(v, 0, 1.75, -2.9, 'aim', Math.PI);
-    g.on.reach = num(S, Q.gun);
-    S.foes.push(g);
-    g.air = (dt, dr) => {
-      const x = dr.p[0] - v.x,
-        z = dr.p[2] - v.z,
-        r = hyp(x, z) || 1;
-      return S.fog0 <= 0 && (x * Math.sin(v.yaw) + z * Math.cos(v.yaw)) / r < -0.35 && air(dt, dr, num(S, Q.gun));
-    };
-    // The next drone comes from our side, abeam of it and a little behind. Straight at it is into the side: the back takes a turn round a wreck
+    // two men on the back
+    for (const e of [-0.75, 0.75]) {
+      const g = s.man(v.x, v.z, {}),
+        air = g.air.bind(g);
+      g.ride(v, e, 1.75, -2.8, 'aim', Math.PI);
+      g.on.reach = num(S, Q.gun);
+      S.foes.push(g);
+      g.air = (dt, dr) => {
+        const x = dr.p[0] - v.x,
+          z = dr.p[2] - v.z,
+          r = hyp(x, z) || 1;
+        return S.fog0 <= 0 && (x * Math.sin(v.yaw) + z * Math.cos(v.yaw)) / r < -0.35 && air(dt, dr, num(S, Q.gun));
+      };
+    }
+    // The next drone comes from our side, a little ahead of it. Straight at it is into the front or the side: the back takes a turn round a wreck
     S.launch = () => {
-      const x = clamp(v.x + (d.at < 12 ? -16 : Math.max(8, 30 - d.at * 0.3)), -60, 165),
+      const x = clamp(v.x - 44, -75, 165),
         z = Math.min(tz(x) - 26, v.z + 74);
       return { x, z, yaw: Math.atan2(x - v.x, z - v.z), v: 17, h: 5 };
     };

@@ -41,8 +41,8 @@ export const NUM = {
   // need: the share of them he must measure in one run. How far to the side, how high and how slow still counts. clock: s. guns, men: how far they reach a drone. Short, because they stand in a row:
   // whoever fires along it hits his own
   run: { need: [0.5, 0.7, 0.85], wide: [10, 8, 7], high: [8, 6, 5.5], slow: [11, 14, 16], clock: [85, 64, 54], creep: [0.4, 0.5, 0.6], guns: [34, 50, 64], men: [24, 34, 44], duck: [22, 16, 13], gunner: [30, 38, 46], drones: [6, 4, 4] },
-  // speed: m/s. gun: m the man on the back reaches. stall: s it stands still with a track off. smoke: every so many s, from this second on
-  last: { speed: [6.6, 8.2, 9.2], gun: [32, 42, 54], stall: [9, 7, 5], smoke: [8, 4.8], drones: [6, 4, 4] },
+  // speed: m/s. gun: m the men on the back reach. stall: s it stands still with a track off. smoke: every so many s, from this second on
+  last: { speed: [6.6, 8.2, 9.2], gun: [36, 56, 66], stall: [8, 5, 4], smoke: [9, 7], drones: [5, 3, 3] },
 };
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0);
 export const num = (S, a) => a[lv(S)],
@@ -256,26 +256,6 @@ class Squad {
   }
 }
 
-// ---- them ----
-// a man who goes for our line
-function foe(S, x, z, o = {}) {
-  const a = S.stage.man(x, z, { yaw: 0, g: o.g ?? 0 });
-  S.foes.push(a);
-  const X = o.x ?? clamp(x + rr(-16, 16), -48, 92);
-  attack(a, {
-    to: [X, S.sq.line(X) + 1],
-    line: (x) => S.sq.line(x) - 1.4,
-    mates: () => S.sq.targets(),
-    reach: 60,
-    sp: o.sp || rr(4.1, 5),
-    cover: o.cover,
-    nerve: o.nerve ?? 0.4,
-    far: 74,
-    in: into(S),
-    ...o,
-  });
-  return a;
-}
 // he is over the edge
 const into = (S) => (a) => {
   const m = a.m;
@@ -295,26 +275,6 @@ const into = (S) => (a) => {
   };
 };
 const alive = (S) => S.foes.filter((a) => a.alive);
-// What the ear can tell: roughly where the nearest of them is. Better when Joss is at the post than when he is not.
-function ear(S, list, label, err) {
-  let t = 0,
-    at = null;
-  return () => {
-    const l = (typeof list === 'function' ? list() : list).filter((u) => u.alive && !u.gone);
-    if (!l.length) return null;
-    const q = S.G.q.p,
-      n = l.slice().sort((a, b) => dist(a, q) - dist(b, q))[0],
-      d = dist(n, q);
-    // close enough to be seen: then it is what you see
-    if (d < Math.min(48, S.see * 0.62) || S.see > 150) return { u: n, label: S.see > 150 ? label : '' };
-    if (!at || S.t - t > 2.1) {
-      t = S.t;
-      const e = (err ?? 8) * (S.m.lost.lo ? 1.7 : 1);
-      at = { x: n.x + rr(-e, e), z: n.z + rr(-e, e) * 0.6, t: 0 };
-    }
-    return { x: at.x, y: S.G.world.base(at.x, at.z) + 2.5, z: at.z, r: 14, label, t: S.t - t };
-  };
-}
 const units = (l) => l.filter((a) => a.alive).map((a) => a.m);
 // ---- fog, flares, sound ----
 export function flare(S, x, z, o) {
@@ -328,32 +288,6 @@ export function flare(S, x, z, o) {
     })(),
     true,
   );
-}
-function smoke(S, x0, x1, z, sec) {
-  let t = 0,
-    a = 0;
-  S.stage.moves.push((dt) => {
-    t += dt;
-    a += dt * 9;
-    while (a > 1) {
-      a--;
-      const x = rr(x0, x1);
-      S.G.fx.emit(x, S.G.world.base(x, z) + 0.5, z + rr(-6, 6), rr(-0.6, 0.6), rr(0.5, 1.5), rr(-0.4, 1), 1.6, rr(7, 11), rr(7, 12), [0.4, 0.42, 0.44], [0.5, 0.52, 0.54], 0.4, { drag: 0.5, wind: 0.5, g: -0.04, fade: 0.2 });
-    }
-    return t > sec;
-  });
-}
-// what is said between the orders, when nobody has said anything for a while
-function* chat(S, lines) {
-  const l = lines.slice();
-  while (l.length) {
-    yield 1;
-    if (S.q.length || S.talk > -4.5 || S.cease) continue;
-    const id = l.shift(),
-      q = Object.values(S.sq.q).find((q) => CREW[q.id].by === LINES[id].by);
-    if (q && q.state !== 'ok') continue;
-    S.say(id, { old: 2 });
-  }
 }
 function* war(S) {
   // shouts, steel and single shots out there, never the same twice
@@ -495,6 +429,7 @@ const lead = (S) => (S.m.line === 2 ? 46 : 0);
 
 export const DAGGRY = {
   id: 'daggry',
+  pulse: { lettingen: 'on', siste: 'on' }, // before the fog lifts Odell sees only gray, and you go by what is heard
   name: 'Daybreak',
   line: 'They hear them before they see them.',
   brief: "Day twelve, half an hour before sunrise. Fog lies thick over the line. Tully's squad is nine people in a trench that was dug for thirty. The youngest lies alone at the listening post, seventy meters out in front of them, and he has just stopped answering.",
@@ -663,12 +598,12 @@ export function cage(S, v) {
       z = p ? p[2] - v.z : 0,
       L = x * s + z * c,
       A = Math.abs(x * c - z * s),
-      V = S.G.q.v,
+      V = S.G.threats.past(0.12).v, // before it bounced off the armour
       sp = Math.hypot(V[0], V[2]) || 1,
-      along = !p || (V[0] * s + V[2] * c) / sp > 0.7, // it came the same way as the tank goes
-      low = !p || p[1] - v.y < 2.7,
+      along = !p || (V[0] * s + V[2] * c) / sp > 0.8, // it came the same way as the tank goes
+      low = !p || p[1] - v.y < 2.8,
       half = v.d.size[2] / 2;
-    if (low && along && L < -half * 0.72 && A < 1.6) return S.note('from behind'), hurt.call(v, 1e3, p);
+    if (low && along && L < -half * 0.6 && A < 1.8) return S.note('from behind'), hurt.call(v, 1e3, p);
     if (low && A > v.d.size[0] / 2 - 0.5 && p[1] - v.y < 1.7) {
       v.stall = S.t + num(S, NUM.last.stall);
       S.note('track');
@@ -676,7 +611,7 @@ export function cage(S, v) {
       return false;
     }
     S.caged = true;
-    S.note('cage');
+    S.note('cage ' + [L, A, p ? p[1] - v.y : 0, (V[0] * s + V[2] * c) / sp].map((n) => n.toFixed(1)));
     S.aside('db.cage', 9);
     return false;
   };

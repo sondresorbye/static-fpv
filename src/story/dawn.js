@@ -216,7 +216,7 @@ export const LIGHTS = {
     S.mark(
       // where to look, until he is there. Then nothing but what he has found out himself
       () => near(G, [...S.lights, dark].filter((l) => l.real && l.known && l.u.alive), (l) => ({ u: l.u, label: l.kind === 'men' ? 'Troops' : 'Carrier' })) || (!G.q.dead && flat({ x: 20, z: 302 }, G.q.p) > 92 && { x: 20, y: s.h(20, 302) + 2, z: 302, r: 60, label: 'The lights' }),
-      ...[...S.lights, dark].map((l) => () => l.real && l.known && l.u.alive && { u: l.u, side: 1 }),
+      ...[...S.lights, dark].map((l) => () => l.real && l.known && l.u.alive && { u: l.u, side: 1, kind: 'goal' }),
     );
     S.go(
       (function* () {
@@ -530,9 +530,9 @@ export const LINE = {
         const p = G.q.p,
           d = run ? run.dir : p[0] < 10 ? 1 : -1,
           l = A.filter((v) => !has().has(v.i) && (v.x - p[0]) * d > 0).sort((a, b) => (a.x - b.x) * d)[0];
-        return l && { u: l };
+        return l && { u: l, kind: 'goal' };
       },
-      ...A.map((v) => () => v.alive && (!run || !run.got.has(v.i)) && { u: v, side: 1 }),
+      ...A.map((v) => () => v.alive && (!run || !run.got.has(v.i)) && { u: v, side: 1, kind: 'goal' }),
     );
     const say = (id) => S.t - told > 1.1 && ((told = S.t), S.say(id, { now: 1, stay: 0.7, gap: 0 }));
     while (!fire) {

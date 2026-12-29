@@ -86,7 +86,7 @@ What the campaign remembers: Bram's hand (he is hurt when the jeep is stopped on
 
 Day 12, from 04:48. Six minutes when nothing goes wrong. It starts in dark gray and ends in gold. Beside the beats in `src/story/daggry.js`, the lights and the line are in `src/story/dawn.js`.
 
-**State of the rebuild:** the lights (2) and the line (4) are built in plain form. The listening post (1), the gun (3) and the last one (5) are still the old versions in the game. The table is what they are going to be.
+**State:** all six parts are built. The files in `src/story/`: `post.js` (1), `dawn.js` (2 and 4), `gun.js` (3), `chase.js` (5). `daggry.js` has the squad, the light, the numbers and the roll call.
 
 ### Second draft, and what was wrong with it
 Hold the trench in the fog, five times: scouts, trucks, a machine gun, the armor, a tank.
@@ -125,7 +125,17 @@ What is kept: Joss whispering, the fog that lifts from the whole line, the one s
 - **The danger in the line needs an answer.** Guns that only follow him are not possible to shake off without leaving the line. So: fast and lower than their roofs, the men throw themselves down when he comes at them, and the vehicles have each other in the way. High or slow, and everybody shoots. That is the sentence a player has to find out, and Odell says it on the first try ("Low, close").
 - **The salvo landed behind his back.** He was flying away from the best moment of the mission. Now it is seen from above the trench, and his drone hangs still meanwhile.
 - **The same picture twice.** The fog goes and they stand there, lights on from one end to the other. A minute later the same view, and it burns from one end to the other.
+- **A riddle needs answers you can sense, not marks to read.** The lights had question marks and arrows, and the radio told the answer. Now the lamps on poles sway, the lanterns flicker, the empty truck slides without a sound, and a real one has an engine you hear from the right side and lamps that jump with the ground. One area to search, and a mark only on what he has found out himself.
+- **Which two are real changes with every try** (`DEAL` in dawn.js, always in the same order), so that the second attempt is not a memory test. The times never change.
+- **A flare in the lights, no hunter.** It is said two seconds before it burns, and then everybody sees the drone for five seconds unless something solid is between.
+- **All of them count.** 8 of 11 are enough to fire, more is a bigger salvo that is seen, and those that are left stand by the road in part 5.
+- **Two gunners who do not lie down** in the line, each covering one side of his truck. Pass behind the first and in front of the second: a choice of line instead of a few meters of reach.
 - **The edge is sharp.** Ten meters more reach for the men, and the good pilot goes from always to never. Here the numbers must be moved a little at a time.
+
+### What building 1, 3 and 5 taught
+- **1: a bang has to cost more than it gives.** Taking the pairs one by one was the old mission again. Now everybody runs to the bang, a flare goes up, Joss lies still under it, and two new men come.
+- **3: the walls are the danger, the fog only hides it.** The holes have fire on both sides and brackets, so that they are seen from 80 m. He fires 7.4 s and loads 3.9 s, the same every time. The hunter comes after 4 s and breaks on the wall when he goes through a hole. It is back if he stays in one room for 8 s. Kemp is lost at 78 percent of the time, Sabine at 100.
+- **5: started behind the tank, it was a straight flight.** Now the drone comes in abeam, from our side. The side takes a track off and stops it for some seconds, which costs a drone. Only from behind, low and the same way as it drives, does it die.
 
 ### The observer drone at each checkpoint
 One short clip each, five seconds or less, and it must not give away the answer.
@@ -139,7 +149,10 @@ One short clip each, five seconds or less, and it must not give away the answer.
 | 6 | None. It is quiet |
 
 ### The numbers
-All of them are in `NUM` in `src/story/daggry.js`, for Low, Normal and High. Tuned with air resistance 1.28.
+All of them are in `NUM` in `src/story/daggry.js`, for Low, Normal and High. Tuned with the air resistance in quad.js.
+
+Scripted pilots, 12 flights each on Normal (`hard.py daggry A B S`). Won with the drones of one attempt, by one who flies straight / an ordinary one / one who knows the answer. They hold a line better than a person does and are never surprised, so they say what is possible, not how it feels:
+@@TABLE@@
 
 Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
 

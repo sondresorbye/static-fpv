@@ -69,7 +69,7 @@ export const MISSIONS = {
     hit: 0.8,
     brief:
       'Seven of ours are cut off in the forest ahead of you, and the enemy comes for them group by group, more each time. Stop them before the patrol is overrun. The search drone shows where they were last seen. Stay below the treetops: above 18 meters the air defense can see you. You get a short warning before it opens fire.',
-    map: { view: [190, -130, 790], marks: [{ x: FW.x, z: FW.z, r: 215, label: 'They are in here' }, { ...PATROL, r: 14, label: 'Our patrol' }] },
+    map: { view: [190, -130, 790], marks: [{ x: FW.x, z: FW.z, r: 215, label: 'They are in here' }, { ...PATROL, r: 14, label: 'Our patrol', own: true }] },
     setup(G) {
       const { units: U, world: W, R } = G;
       garrison(U, W, R, { line: 10, village: 0 });
@@ -141,7 +141,7 @@ export const MISSIONS = {
       'One of our squads is pinned in the street outside the ruined town. The enemy fires at them from six buildings, from more and more of them. Clear five of the six before the squad is lost. The marker shows building and floor, and when you are close a blue marker shows the way in. Walls and floors stop the blast, so you have to get into the right room.',
     map: {
       view: [-590, 750, 370],
-      marks: [...['Block 1', 'Block 2', 'Block 3', 'School', 'Shops', 'Theater'].map((n) => ({ ...hideMark(n), r: 7, label: n })), { x: STREET.x, z: STREET.z, r: 9, label: 'Our squad' }],
+      marks: [...['Block 1', 'Block 2', 'Block 3', 'School', 'Shops', 'Theater'].map((n) => ({ ...hideMark(n), r: 7, label: n })), { x: STREET.x, z: STREET.z, r: 9, label: 'Our squad', own: true }],
     },
     setup(G) {
       const { units: U, world: W, R } = G;
@@ -196,7 +196,7 @@ export const MISSIONS = {
           // close by, but still outside: point at the way in instead
           out = bd < 95 && Math.hypot(e.x - p[0], e.y - p[1], e.z - p[2]) > 3 && bd > Math.hypot(e.x - b.x, e.y - b.y, e.z - b.z) - 1;
         o.push({ x: t.x, y: t.y + 1.2, z: t.z, label: text, main: !out });
-        if (out) o.push({ x: e.x, y: e.y, z: e.z, label: 'Way in: ' + text, main: true, own: true });
+        if (out) o.push({ x: e.x, y: e.y, z: e.z, label: 'Way in: ' + text, main: true });
       }
       return o;
     },
@@ -226,6 +226,7 @@ export const MISSIONS = {
       ],
     },
     gates: (G) => G.world.ruinCourse,
+    pulse: 'off', // nobody is there
     race: true, // gaps.js has the gates, the clock and the record
     setup(G) {
       const R = new Race(G),
@@ -240,7 +241,7 @@ export const MISSIONS = {
     // only for the map: the gate itself is marked by gaps.js
     targets(G) {
       const g = G.world.ruinCourse[Math.max(0, G.lap ? G.lap.i : 0)];
-      return [{ x: g.x, y: g.y, z: g.z, label: '', main: true, own: true, gap: true }];
+      return [{ x: g.x, y: g.y, z: g.z, label: '', main: true, gap: true }];
     },
   },
   free: {
@@ -258,7 +259,7 @@ export const MISSIONS = {
         l = G.lap;
       if (l && l.i >= 0) {
         const g = G.world.gates[l.i];
-        o.push({ x: g.x, y: g.y, z: g.z, label: 'Gate ' + (l.i + 1), main: true, own: true });
+        o.push({ x: g.x, y: g.y, z: g.z, label: 'Gate ' + (l.i + 1), main: true, kind: 'gap' });
       }
       return o;
     },
@@ -310,7 +311,7 @@ export const MISSIONS = {
         .sort((a, b) => b.z - a.z)
         .slice(0, 1)
         .map((t) => at(t, 'Lead truck', true))
-        .concat(G.jam && G.jam.alive ? at(G.jam, 'Jammer') : []);
+        .concat(G.jam && G.jam.alive ? { ...at(G.jam, 'Jammer'), kind: 'foe' } : []);
     },
     brief:
       'Four supply trucks and an armored carrier are driving south on the main road. Stop at least three of the trucks: if two get through, they have what they need to take our trench. Heavy vehicles are toughest from the front and weakest from behind and from above. A jammer drives last and breaks up your picture near the rear trucks: take the lead trucks from the front, or take the jammer first. The carrier can fire a missile: break hard when it is close, or get behind something.',
