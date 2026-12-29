@@ -162,10 +162,12 @@ Each person in `cast.json` has two voices:
 
 | Set | Where | Good to know |
 |---|---|---|
-| `infinity` (chosen in `cast.json`) | in the voice library | For the full recording. **They work on a paid plan without being added to the account**, and they take none of the 10 voice slots. After the first use a voice shows up in the list of the account by itself. `/v1/voices/<id>` says "not found" for a library voice that has not been used, so the tool looks in the library too. They cost nothing extra, and are to be kept for 4,015 days after a notice. Not for the free plan |
-| `default` | on the account, all 16 | Used for the first sample, with `--set default`. **Reported to stop working after 31 December 2026.** That is from ElevenLabs' help pages as a search showed them, the pages themselves were not read |
+| `infinity` (chosen in `cast.json`) | in the voice library | For the full recording. **They work on a paid plan without being added to the account**, and they take none of the 10 voice slots. After the first use a voice shows up in the list of the account by itself. `/v1/voices/<id>` says "not found" for a library voice that has not been used, so the tool looks in the library too. They cost nothing extra, and are to be kept for 4,015 days after a notice, which the API confirmed for all of them on 29 December 2026. Not for the free plan |
+| `default` | on the account, all 16 | Used for the first sample, with `--set default`. **Reported to stop working after 31 December 2026.** That is from ElevenLabs' help pages as a search showed them, the pages themselves were not read. On 29 December 2026 the API still had all of them, with no end date. None of the lines in the game use them |
 
 East was Callum. That voice is gone from the service, so on 28 December East got **Dylan** (`kWjdIkuzqBCnHbyAOYlF`): the library calls him anxious and richly textured, New York. In the voice samples he is by far the highest of the men, about 196 Hz against 99 to 129 for the other ten that were measured, so he cannot be taken for West or Center. East has no line in the sample scene, so three of his lines were made for the owner, who approved him.
+
+**Teague**, the first Magpie, is only in the intro. The owner heard three voices read her lines and chose **Juno** (`3T3dPoABJjGZZAI1eif7`), to be kept for 730 days after a notice. The test cost 123, and 15,187 were left. The three takes with Juno are in `/home/user/voice-originals/teague/` and may be good enough to use. Her lines wait until the names of the countries are settled.
 
 ### The plan and the cost
 - The plan is Starter, bought 28 December 2026: 35,808 characters a month, 35,507 left after the sample, and three lines with Dylan took 74 more. New ones come on 28 January.
