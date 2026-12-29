@@ -175,6 +175,33 @@ export class Sound {
     s.start(t, Math.random());
     s.stop(t + sec + 0.05);
   }
+  // A pencil on photographic paper: sec long, from now or later. It bites, slides and trembles, and the paper lies on something hollow.
+  pencil(sec = 0.6, later = 0) {
+    if (!this.on) return;
+    const X = this.x,
+      t = X.currentTime + later + 0.01,
+      n = 48,
+      v = new Float32Array(n).map((_, i) => {
+        const a = i / (n - 1);
+        return i === n - 1 ? 0 : Math.min(1, a * 9) * Math.pow(1 - a, 0.35) * (0.62 + 0.38 * Math.random());
+      });
+    for (const [f, q, k] of [[3100, 0.9, 0.2], [6200, 1.6, 0.09], [420, 1.4, 0.12]]) {
+      const s = X.createBufferSource(),
+        b = X.createBiquadFilter(),
+        g = X.createGain();
+      s.buffer = this.nb;
+      b.type = 'bandpass';
+      b.Q.value = q;
+      b.frequency.setValueAtTime(f * 0.8, t);
+      b.frequency.linearRampToValueAtTime(f * 1.25, t + sec * 0.4);
+      b.frequency.linearRampToValueAtTime(f * 0.9, t + sec);
+      g.gain.setValueAtTime(0, 0);
+      g.gain.setValueCurveAtTime(v.map((a) => a * k), t, sec);
+      s.connect(b).connect(g).connect(this.m);
+      s.start(t, Math.random());
+      s.stop(t + sec + 0.05);
+    }
+  }
   // it has found somebody
   lock() {
     this.tick(2050, 0.042, 0, 0.045);
