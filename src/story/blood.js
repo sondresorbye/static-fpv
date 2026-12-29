@@ -461,15 +461,15 @@ export const BLOOD = {
         const w = watcher(S),
           a = h.w(-45.4, h.gy(-45, -39) + 2.3, -39),
           b = h.w(-43.6, h.gy(-43, -20) + 1.1, -20),
-          c = h.w(83, 24.6, 13);
+          c = h.w(83, 25.4, 13);
         S.snd.music('dawn');
         S.say('bd.safe');
         S.shot({ len: 30, min: 3, fov: 0.5, from: (t) => [a[0] - t * 0.25, a[1] + t * 0.12, a[2]], to: () => b });
         yield 4.6;
-        const e = h.w(66, 23.2, 1);
+        const e = h.w(66, 24.2, 1);
         S.shot({ len: 30, min: 3, fov: 0.42, from: (t) => [e[0] + t * 0.2, e[1] + t * 0.05, e[2]], to: () => c });
         S.say('bd.eye', { gap: 1 });
-        yield 1.9;
+        yield 3.4;
         w.go();
         yield S.said;
         yield 1.6;
@@ -615,7 +615,7 @@ function lose(S, C, id, from, bang) {
 }
 // Somebody else's drone, with one red light. It has seen all of it
 function watcher(S) {
-  const c = S.h.w(83, 24.6, 13),
+  const c = S.h.w(83, 25.4, 13),
     m = S.stage.mesh(new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.12, 0.5, '#15171a').box(0.3, 0.03, 0.3, 0.5, 0.03, 0.05, '#15171a').box(-0.3, 0.03, 0.3, 0.5, 0.03, 0.05, '#15171a').box(0.3, 0.03, -0.3, 0.5, 0.03, 0.05, '#15171a').box(-0.3, 0.03, -0.3, 0.5, 0.03, 0.05, '#15171a'), [...c, 0.7]);
   let t = -1;
   S.stage.moves.push((dt) => {
