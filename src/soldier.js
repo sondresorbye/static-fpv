@@ -100,7 +100,8 @@ const O_PACK = 1,
   O_GLASS = 8,
   O_THIGH = 16,
   O_NVG = 32,
-  O_WHIP = 64;
+  O_WHIP = 64,
+  MASK = 0.72; // so many have cloth over the mouth and nose
 
 // ---- modelling ----
 const sup = (a, e) => Math.sign(a) * Math.pow(Math.abs(a), 2 / e);
@@ -445,7 +446,7 @@ function shade(v, nx, ny, nz) {
   }
   // under the lower edge of the vest, and the brow under the rim of the helmet
   if (v.mat === CLOTH && me === 0) k *= 1 - 0.3 * smooth(1.05, 1.1, y);
-  if (v.mat === SKIN) k *= 1 - 0.3 * smooth(1.66, 1.71, y);
+  if (v.mat === SKIN) k *= 1 - 0.62 * smooth(1.648, 1.692, y);
   return Math.max(0.35, k);
 }
 export function figure(lod) {
@@ -735,11 +736,11 @@ export function figure(lod) {
                 x = hw * sx;
               const fa = Math.abs(a);
               if (near && c > 0) {
-                const nose = smooth(0.34, 0.03, fa) * (h > 0.07 && h < 0.14 ? { 0.083: 0.02, 0.1: 0.021, 0.114: 0.012, 0.128: 0.006 }[h] || 0 : 0),
-                  eye = smooth(0.17, 0.34, fa) * smooth(0.72, 0.45, fa) * ({ 0.114: 0.008, 0.128: 0.012 }[h] || 0),
+                const nose = smooth(0.34, 0.03, fa) * (h > 0.07 && h < 0.14 ? { 0.083: 0.021, 0.1: 0.024, 0.114: 0.015, 0.128: 0.007 }[h] || 0 : 0),
+                  eye = smooth(0.17, 0.34, fa) * smooth(0.72, 0.45, fa) * ({ 0.114: 0.01, 0.128: 0.013 }[h] || 0),
                   chin = smooth(0.5, 0.1, fa) * (h < 0.04 && h > 0 ? 0.005 : 0),
                   lip = smooth(0.36, 0.1, fa) * (h === 0.05 ? 0.004 : h === 0.066 ? 0.004 : 0),
-                  cheek = smooth(0.35, 0.7, fa) * smooth(1.2, 0.8, fa) * ({ 0.1: 0.004, 0.083: 0.003 }[h] || 0);
+                  cheek = smooth(0.35, 0.7, fa) * smooth(1.2, 0.8, fa) * ({ 0.1: 0.007, 0.083: 0.004, 0.05: -0.005, 0.066: -0.004 }[h] || 0);
                 z += nose - eye + chin + lip + cheek;
               }
               return [x, HY0 + h, z];
@@ -808,7 +809,7 @@ export function figure(lod) {
       ye = (a) => {
         // edge: brow in front, high over the ears, low at the neck. a = 0 front, pi back
         const fa = Math.abs(a);
-        return lerp(lerp(1.706, 1.688, smooth(0.5, 1.15, fa)), 1.648, smooth(1.5, 2.4, fa));
+        return lerp(lerp(1.697, 1.676, smooth(0.5, 1.15, fa)), 1.64, smooth(1.5, 2.4, fa));
       },
       P = (a, k, out) => {
         const e = ye(a),
@@ -946,7 +947,7 @@ function skinMaterial(U, detail) {
         `skel(); vOwn=aI.z; vec3 objectNormal=vec3(dot(sk0.xyz,normal),dot(sk1.xyz,normal),dot(sk2.xyz,normal));
  { int sd=int(aI.z+.5)*${PAL.length}, mt=int(aA.w+.5); float t=fract(aI.y*7.13), own=aI.z, y=position.y; bool leg=aA.x>12.5||aA.x<.5;
   if(sIn<0.) mt=${SKIN};
-  if(mt==${SKIN} && y>1.5){ float h=fract(aI.y*3.7); if((y<1.638&&h<.5) || (h<.2&&(y<1.645||y>1.69))) mt=${GAIT}; } // gaiter up over the nose, or a balaclava
+  bool mask=false; if(mt==${SKIN} && y>1.5){ float h=fract(aI.y*3.7); mask=h<${MASK}&&(y<1.64||(h<.42&&(y<1.656||y>1.69))); if(mask) mt=${GAIT}; } // a balaclava, or the scarf up over the nose. The rest show their face
   // one uV from here on is what the man wears: jacket and trousers belong together on the other side, ours wear what they have
   vec3 tint=mix(vec3(.88,.9,.92),vec3(1.12,1.08,1.02),leg?fract(aI.y*19.7):t), c=uPal[sd+mt];
   bool cam=false;
@@ -959,7 +960,7 @@ function skinMaterial(U, detail) {
   // damp under the arms and on the back
   float sh=aC.x; if(mt==${CLOTH}&&!leg) sh*=1.-.28*smoothstep(1.26,1.38,y)*smoothstep(.2,.14,abs(position.x))*fract(aI.y*9.7);
   vC1=c*sh; vC2=(cam?uPal[sd+13]*tint:c*.78)*sh; vC3=(cam?uPal[sd+14]*tint:c*1.16)*sh;
-  if(mt==${SKIN}) vC3=vec3(fract(aI.y*15.1)); // how long since he shaved
+  if(mt==${SKIN}) vC3=vec3(.35+.65*fract(aI.y*15.1)); // how long since he shaved
   float sp =  (mt==${PACK}||mt==${STRAP})&&y>1.1?.75: mt==${CLOTH}?(!leg?.85:own>.5?.7:.5): mt==${VEST}&&y>1.1?.6: 0.;
   sp= mt==${HELM}?max(fh,fd): sp*fd; vec3 tc=uPal[sd+${TAPE}];
   if(mt==${TAPE}){ // close up: cloth that has been out for weeks
@@ -967,7 +968,7 @@ function skinMaterial(U, detail) {
   } else { tc*=mix(1.,sh,.5); vC1=mix(vC1,tc,sp); vC2=mix(vC2,tc,sp); if(mt!=${SKIN}) vC3=mix(vC3,tc,sp); }
   // mud: boots and shins, knees and elbows, and some men have been lying down
   float mu=smoothstep(.75,.1,y); if(leg) mu=max(mu,exp2(-pow((y-.5)*10.,2.))*smoothstep(-.03,.05,position.z)); else if(abs(position.x)>.14&&y<1.3) mu=max(mu,.9*exp2(-pow((y-1.1)*12.,2.))); mu=max(mu*(.6+.6*fract(aI.y*6.7)),.3*step(.7,fract(aI.y*8.9)));
-  vS=vec4(mt==${TAPE}?.1+.5*fb+1.1*fd: sp*.9, aC.z, mt==${LENS}?1.: mt==${DARK}?.35: mt==${SOLE}?.3: mt==${BOOT}?.12: 0., cam?1.: mt==${SKIN}?-1.: mt==${EYE}?0.: mt==${VEST}?.6: mt==${TAPE}?.95: .35);
+  vS=vec4(mt==${TAPE}?.1+.5*fb+1.1*fd: sp*.9, mask?.7:aC.z, mt==${LENS}?1.: mt==${DARK}?.35: mt==${SOLE}?.3: mt==${BOOT}?.12: 0., cam?1.: mt==${SKIN}?-1.: mt==${EYE}?0.: mt==${VEST}?.6: mt==${TAPE}?.95: .35);
   vU=aC.z<-.5?aU:aU+vec2(aI.y*3.7,aI.y*9.1); vR=vec4(position,aA.x>${GUN}.-.5?0.:mu*max(0.,1.-vS.z*2.)); }`,
       )
       .replace('#include <begin_vertex>', 'vec3 transformed=bend(position,normal);');
@@ -1002,7 +1003,9 @@ float fold(vec2 p){ return texture2D(uN,p*vec2(.55,1.5)).r*1.1+texture2D(uN,p*ve
   cc*=mix(vec3(1.),vec3(.82,.62,.6),fr*smoothstep(.005,.002,abs(h-.057))*smoothstep(.021,.014,x));
   cc*=1.-.4*fr*smoothstep(.006,.002,abs(h-.0755))*smoothstep(.011,.006,x);
   cc*=mix(vec3(1.),vec3(.5,.52,.56),fr*vC3.r*smoothstep(.088,.066,h+(g2.g-.5)*.03)*(.6+.4*g3));
-  cc*=.9+.2*n2; }
+  cc*=1.-.3*fr*smoothstep(.0035,.001,abs(x-.0145-(.09-h)*.42))*smoothstep(.05,.06,h)*smoothstep(.092,.082,h); // the crease from nose to mouth
+  cc*=1.-.22*fr*smoothstep(.004,.001,abs(h-.108+x*.05))*smoothstep(.014,.022,x)*smoothstep(.05,.04,x); // under the eyes
+  cc=mix(cc,vec3(.1,.078,.05),smoothstep(.46,.66,n2)*.4); cc*=.72+.56*g2.r; cc*=.92+.16*g3; } // dirt, and skin that has been outside
  if(vS.y<-.5) cc=mix(cc,vec3(.17,.165,.155),smoothstep(.7,1.,max(abs(vU.x),abs(vU.y))+(g2.g-.5)*.5)*.45); // bare metal on the edges`
      : 'cc*=.96;'
  }
@@ -1501,7 +1504,7 @@ function run(P, A, v) {
   P[PX + 2] = 0.02;
   set(P, PR, lean * 0.6 + A.acc * 6, -12 * am * sw, 4.5 * am * Math.sin(TAU * p) + A.turn * 5);
   set(P, SP, lean * 0.75 + 2 * bob, 27 * am * sw, -4.5 * am * Math.sin(TAU * p) + A.turn * 3);
-  set(P, HD, 6 + 1.5 * bob + A.lookP * 0.5, A.look * 0.4 + 3 * sw, A.turn * 3 - 1.5 * Math.sin(TAU * p));
+  set(P, HD, 6 + 1.5 * bob + A.lookP * (0.5 + 0.4 * A.kn), A.look * (0.4 + 0.5 * A.kn) + 3 * sw, A.turn * 3 - 1.5 * Math.sin(TAU * p));
   P[KS] = P[KS + 1] = 0.05;
   if (A.k3 < 0.62) {
     // rifle across the chest in both hands, swinging with the shoulders
@@ -1586,7 +1589,7 @@ function prone(P, A, t) {
   set(P, PX, 0, 0.14, -0.16);
   set(P, PR, 86, -6, 0);
   set(P, SP, -26 - e * 0.3, 4, 0);
-  set(P, HD, 2 - e * 0.8 + A.lookP * 0.5, A.look * 0.3, 8);
+  set(P, HD, 2 - e * 0.8 * (1 - A.kn) + A.lookP * (0.5 + 0.5 * A.kn), A.look * (0.3 + 0.7 * A.kn), 8 - 8 * A.kn);
   set(P, F[0], 0.23, 0.02, -1.09, 112, 28, 26);
   set(P, F[1], -0.3, 0.02, -1.03, 112, -34, 26);
   P[KS] = 2.5;
@@ -1893,7 +1896,7 @@ export class Soldiers {
     this.aimAt = [0, 0, 0];
     this.boom = null;
     this.lines = 720;
-    this.heard = false;
+    this.up = false; // is there a drone in the air to look at
     this.fr = new T.Frustum();
     this.M = new T.Matrix4();
     this.S = new T.Sphere(new T.Vector3(), 2.2);
@@ -1917,7 +1920,7 @@ export class Soldiers {
     this.dt += dt;
     this.time += dt;
     if (this.boom) this.boom.t += dt;
-    this.heard = !!drone.active;
+    this.up = !!drone.active;
     if (drone.active) for (let i = 0; i < 3; i++) this.aimAt[i] = drone.p[i];
   }
   // a payload went off here: men who fall in this step fall away from it
@@ -1969,10 +1972,14 @@ export class Soldiers {
         r,
         sl: 1, // length of his steps
         acc: 0, // leans into a start, back when he stops
-        ears: 0,
+        kn: 0,
+        know: 0, // s: he has noticed the drone, see knows()
+        gl: 0,
+        gs: 0,
+        gt: 0,
       };
     A.sl = 0.96 + 0.08 * A.k3;
-    A.opt = (r() < 0.55 ? O_PACK : r() < 0.7 ? O_FLAT : 0) | (r() < 0.35 ? O_GOG : r() < 0.4 ? O_NVG : 0) | (r() < 0.45 ? O_GLASS : 0) | (r() < 0.5 ? O_THIGH : 0);
+    A.opt = (r() < 0.55 ? O_PACK : r() < 0.7 ? O_FLAT : 0) | (r() < 0.35 ? O_GOG : r() < 0.4 ? O_NVG : 0) | (r() < ((A.seed * 3.7) % 1 < MASK ? 0.55 : 0.26) ? O_GLASS : 0) | (r() < 0.5 ? O_THIGH : 0);
     if ((A.k2 * 7) % 1 < 0.28) A.opt |= O_WHIP;
     return (m.A = A);
   }
@@ -2028,6 +2035,33 @@ export class Soldiers {
       A.nx = A.nz = 0;
     }
   }
+  // Has he noticed the drone, or is he about to fire at it? Only what the game already keeps is read here. Those it says nothing about
+  // have not. Ours never look at it. gun: threats.engage(), gap: watch.js and gaps.js, hears: sentry() in block9.js, air and spook:
+  // front.js and units.js, sg: the man with the shotgun.
+  knows(m, A) {
+    if (!this.up || m.own || !m.alive) return false;
+    const u = m.nest || m,
+      g = u.gun,
+      l = u.gap && u.gap.guns;
+    let k = false;
+    if (g) {
+      // seen grows for as long as he has the drone in sight
+      k = g.seen > A.gs || (g.last !== A.gl && m.sees);
+      A.gs = g.seen;
+      A.gl = g.last;
+    }
+    if (l)
+      for (const e of l)
+        if (e.who === u && e.s && e.s.t !== A.gt) {
+          A.gt = e.s.t;
+          k = true;
+        }
+    if (k || (m.sg && m.sg.s > 0)) return true;
+    if (m.nest) return false;
+    if (m.act) return !!m.act.hears;
+    if (m.squad) return m.air > 0 || !!m.spook;
+    return m.s === 'aim' || !!(m.sees && (m.spook || (!m.goal && m.s !== 'idle' && m.s !== 'walk')));
+  }
   step(m, A, dt) {
     const w = this.world;
     // real movement since the last picture
@@ -2077,10 +2111,15 @@ export class Soldiers {
       A.lookT = 0.8 + A.r() * 2.6;
       A.lookW = (A.r() - 0.5) * 110;
       A.lookQ = (A.r() - 0.7) * 16;
-      // most of the time he looks for what he hears up there
-      A.ears = this.heard && Math.abs(A.lookW) < 36 ? 1 : 0;
     }
-    if (A.ears && m.alive) {
+    // his head follows the drone only when he has noticed it: the pilot reads that from him
+    if (dt > 0) {
+      const was = A.know > 0;
+      A.know = this.knows(m, A) ? 0.5 : this.up ? Math.max(0, A.know - dt) : 0;
+      A.kn += ((A.know > 0 ? 1 : 0) - A.kn) * Math.min(1, dt * 4); // the whole neck turns, not only the eyes
+      if (was && A.know <= 0) A.lookT = 0; // looks somewhere else
+    }
+    if (A.know > 0 && m.alive) {
       const dx = this.aimAt[0] - m.x,
         dy = this.aimAt[1] - m.y - 1.6,
         dz = this.aimAt[2] - m.z,
@@ -2094,11 +2133,11 @@ export class Soldiers {
     A.lookP += (A.lookQ - A.lookP) * Math.min(1, dt * 3.5);
     // aim direction
     if (key === 'aim' || key === 'prone' || key === 'kneel') {
-      const t = m.tgt && (m.own || m.squad || m.act) ? [m.tgt.x, m.tgt.y + 1, m.tgt.z] : this.aimAt,
-        dx = t[0] - m.x,
-        dz = t[2] - m.z,
-        p = Math.atan2(t[1] - m.y - 1.42, Math.hypot(dx, dz)),
-        q = Math.min(1, dt * 10);
+      // at another man, at the drone if he has noticed it, or level over the ground
+      const g = m.tgt && (m.own || m.squad || m.act) ? m.tgt : null,
+        t = this.aimAt,
+        p = g ? Math.atan2(g.y - m.y - 0.42, Math.hypot(g.x - m.x, g.z - m.z)) : A.know > 0 ? Math.atan2(t[1] - m.y - 1.42, Math.hypot(t[0] - m.x, t[2] - m.z)) : 0,
+        q = Math.min(1, dt * (g || A.know > 0 ? 10 : 3));
       const flat = key === 'prone';
       A.pitch += ((flat ? clamp(p, -0.05, 0.3) : clamp(p, -0.4, 1.35)) - A.pitch) * q;
       A.yawA = (A.yawA || 0) + ((flat ? 0 : clamp(wrap(m.yaw - A.yaw), -0.6, 0.6)) - (A.yawA || 0)) * q;
