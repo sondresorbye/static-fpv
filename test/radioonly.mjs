@@ -10,8 +10,9 @@ const ok = (n, c, x = '') => (c || bad++, console.log((c ? 'OK   ' : 'FAIL ') + 
 await boot({ code: process.env.SIMPACK || undefined, seed: 3, deep: true });
 const axes = [0, 0, -1, 0, 0, 0, 0, 0],
   stick = (r, p, t, y = 0) => ((axes[0] = r), (axes[1] = p), (axes[2] = t * 2 - 1), (axes[3] = y));
-navigator.getGamepads = () => [{ id: 'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)', index: 0, connected: true, mapping: '', timestamp: simClock.now, axes: axes.slice(), buttons: Array.from({ length: 24 }, () => ({ pressed: false, value: 0 })) }];
-let n = 0;
+navigator.getGamepads = () => [{ id: 'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)', index: 0, connected: true, mapping: '', timestamp: simClock.now, axes: axes.slice(), buttons: Array.from({ length: 24 }, (_, i) => ({ pressed: i === btn, value: +(i === btn) })) }];
+let n = 0,
+  btn = -1;
 const draw = G.draw;
 G.draw = function (dt) {
   if (n++ % 15 === 0) draw.call(this, dt);
@@ -264,6 +265,37 @@ if (want('front')) {
   stick(-1, 0, 0);
   run(0.8);
   ok('  throttle cut and a roll in the air: no pause, no new drone', G.state === 'fly' && G.sent === s1 && !G.lost, [G.state, G.sent, s1, !!G.lost]);
+  // ---- a button in the air ----
+  const air = () => {
+      run(1.6);
+      for (let i = 0; i < 300 && (G.q.dead || G.ops.launch.hold); i++) stick(0, 0, G.q.hover || 0.3), frame();
+      G.q.reset(330, G.world.height(330, 600) + 90, 600, 0);
+      G.q.armed = true;
+    },
+    press = (i) => ((btn = i), run(0.1), (btn = -1), run(0.1));
+  air();
+  press(5);
+  ok('  a free button pauses in the air', G.state === 'pause' && ui.cur === 'pause' && !G.lost, [G.state, !!G.lost]);
+  press(5);
+  ok('  and the same one goes on', G.state === 'fly', G.state);
+  air();
+  G.input.cal = { ...G.input.cal, reset: { k: 'b', i: 5, on: 1, off: 0 } };
+  run(0.1);
+  press(5);
+  ok('  a button with another job does not', G.state === 'fly', G.state);
+  air();
+  G.input.cal = { ...G.input.cal, reset: null, pause: { k: 'b', i: 7, on: 1, off: 0 } }; // a switch that stays
+  run(0.1);
+  press(5);
+  const other = G.state;
+  btn = 7;
+  run(0.2);
+  const on = G.state;
+  btn = -1;
+  run(0.2);
+  ok('  the chosen switch: on is pause, off goes on, and no other button', other === 'fly' && on === 'pause' && G.state === 'fly', [other, on, G.state]);
+  G.input.cal = { ...G.input.cal, pause: null };
+  run(0.1);
   ok('  no key, no mouse', !hands.n, hands.n);
   if (!ok('  no errors', errors.length === e0)) console.log(errors.slice(e0, e0 + 2).join('\n'));
 }
