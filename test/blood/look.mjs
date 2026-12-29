@@ -37,22 +37,22 @@ await Promise.all(
       G.camp.from = { id: 'blood', beat: part, m: { deg: 5.6 } };
       G.start('blood');
       G.set.mode = 'acro';
-      return PLAN[part].map((q) => [q.id, ...q.at, q.dir]);
+      return PLAN[part].map((q) => [q.id, ...q.at, q.dir, q.up]);
     }, part);
     let i = 0;
-    for (const [id, x, y, z, dir] of l) {
+    for (const [id, x, y, z, dir, up] of l) {
       await g.evaluate(
-        ([x, y, z, m]) => {
+        ([x, y, z, m, up]) => {
           const h = G.story.h;
           for (let t = 0; t < 900; t++) {
             step();
             if (t % 4 === 0) G.world.update(1 / 15, G.cam.position), G.fx.update(1 / 15, G.cam.position);
-            if (Math.hypot(G.q.p[0] - h.x - x, G.q.p[1] - h.y - y, G.q.p[2] - h.z - z) < m) break;
+            if (Math.hypot(G.q.p[0] - h.x - x, G.q.p[1] - h.y - y - up * h.gy(x, z), G.q.p[2] - h.z - z) < m) break;
           }
           pic();
           pic();
         },
-        [x, y, z, +m],
+        [x, y, z, +m, up || 0],
       );
       await g.screenshot({ path: `${out}/${part}${String(i++).padStart(2, '0')} ${id}.jpg`, type: 'jpeg', quality: 88 });
       void dir;

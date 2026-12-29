@@ -462,7 +462,7 @@ export class Yard extends Kept {
     // the wall round the grounds, with the gate the wounded are carried to
     const y = (x, z) => g(x, z) + 0.9;
     for (let x = -62; x < 100; x += 6) {
-      if (x > -50 && x < -40) continue;
+      if (x > -51 && x < -40) continue;
       if ((x * 7) % 5 === 0 && x > 0) continue;
       this.box(x + 3, y(x + 3, -27), -27, 6, 2.6, 0.4, '#8a5a45', { shell: 1, solid: 1, kind: K.brick });
       this.box(x + 3, y(x + 3, -27) + 1.36, -27, 6.1, 0.14, 0.56, '#b3ad9f', { shell: 1 });
@@ -499,7 +499,7 @@ export class Yard extends Kept {
     const { x, z, w, d, slit } = LODGE,
       y = this.gy(x, z),
       [sw, sh, sy] = slit,
-      col = { col: '#a39a86', kind: K.plaster, ext: 1 },
+      col = { col: '#1d4436', kind: K.plaster, ext: 1 },
       inn = { col: '#6f6a5e', kind: K.plaster },
       wall = (ax, c, out, ops) => this.panel({ ax, c, u0: (ax === 'x' ? z : x) - w / 2, u1: (ax === 'x' ? z : x) + w / 2, v0: y - 1.5, v1: y + 2.9, t: 0.4, ops, [out > 0 ? 'A' : 'B']: col, [out > 0 ? 'B' : 'A']: inn, O: '#8f8b81', rim: 1, step: 3 });
     // the slit that looks along the colonnade, and the one the gun stands in, towards the cellar door
@@ -507,7 +507,13 @@ export class Yard extends Kept {
     wall('x', x - w / 2, -1, []);
     wall('z', z + d / 2, 1, [[x - 1, x + 1, y + 1, y + 1.7]]);
     wall('z', z - d / 2, -1, []);
-    this.box(x, y + 3.05, z, w + 1, 0.36, d + 1, '#8f8b80', { shell: 1, solid: 1, kind: K.plaster });
+    this.box(x, y + 3.05, z, w + 1, 0.36, d + 1, '#e8e6da', { shell: 1, solid: 1, kind: K.plaster });
+    this.box(x, y + 4, z, w + 0.6, 1.7, d + 0.6, '#a8452f', { shell: 1, solid: 1, tx: 0.35, tz: 0.35 });
+    // a dark fence on both sides of it, so that the slit is the only light there
+    for (const s of [-1, 1]) {
+      const n = s > 0 ? 2.6 : 9;
+      this.box(x + 1.2, this.gy(x, z + s * 5) + 1.1, z + s * (w / 2 + n / 2), 0.2, 2.9, n, '#263b33', { shell: 1, solid: 1, kind: K.plank });
+    }
     this.box(x, y - 0.1, z, w, 0.2, d, '#5f5c56', { shell: 1 });
     // sandbags round it, never over the edge of the slits
     const R = rng(8);
@@ -520,8 +526,8 @@ export class Yard extends Kept {
     this.solid(x + w / 2 + 0.5, y - 1, z, 0.5, 2, w);
     this.solid(x, y - 1, z + d / 2 + 0.5, w, 1.8, 0.5);
     // white paint round the slit from when it was a ticket window: it can be seen from the far end
-    this.box(x + w / 2 + 0.22, y + sy + sh / 2 + 0.14, z, 0.06, 0.2, sw + 0.7, '#e8e6da', { ao: 1, sh: 1.2 });
-    for (const s of [-1, 1]) this.box(x + w / 2 + 0.22, y + sy, z + s * (sw / 2 + 0.2), 0.06, sh + 0.1, 0.24, '#e8e6da', { ao: 1, sh: 1.2 });
+    this.box(x + w / 2 + 0.22, y + sy + sh / 2 + 0.17, z, 0.06, 0.26, sw + 0.9, '#fffdf2', { ao: 1, sh: 2.2 });
+    for (const s of [-1, 1]) this.box(x + w / 2 + 0.22, y + sy, z + s * (sw / 2 + 0.2), 0.06, sh + 0.1, 0.3, '#fffdf2', { ao: 1, sh: 2.2 });
   }
   // the covered way along the north side of the wards, and what stands in it: the line to the slit, see GATES.slit
   cover() {
@@ -580,7 +586,7 @@ export class Yard extends Kept {
     wall(wx, wz - 0.95, wz + 0.95, wt, 3.3, 0.44, '#b3ad9f', K.plaster);
     for (const s of [-1, 1]) this.box(wx, g(wx) + wt / 2, wz + s * 1.02, 0.5, wt, 0.16, '#ddd6c2', { shell: 1 });
     // a lamp behind him, so that the slit is a line of light
-    this.box(LODGE.x - 1.9, g(LODGE.x) + 1.6, LODGE.z, 0.1, 1, 2.4, '#ffd9a0', { shell: 1, sh: 3 });
+    this.box(LODGE.x - 1.9, g(LODGE.x) + 1.6, LODGE.z, 0.1, 1.3, 3, '#ffd08a', { shell: 1, sh: 5 });
   }
 }
 let made = null;

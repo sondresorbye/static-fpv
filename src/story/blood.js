@@ -12,7 +12,7 @@ import { hospital, LODGE } from './bloodhouse.js';
 import { raise } from './towerhouse.js';
 import { F1, F2, B, HOOK, START } from './bloodplan.js';
 import { local, box, wire, cloth, shafts, wet, fall } from './bloodrun.js';
-const DAY = { top: [0.05, 0.1, 0.22], hor: [0.84, 0.44, 0.2], air: [0.4, 0.28, 0.2], sun: [1, 0.6, 0.31], sky: [0.66, 0.76, 0.96], i: 5.2, h: 0.95, fog: 0.0014, cov: 0.1, cum: 0.45, wisp: 1, cl: [0.4, 0.28], az: 3.42, el: 0.27, wind: 1.6, turb: 0.15, exp: 1.3, sat: 1 },
+const DAY = { top: [0.05, 0.1, 0.22], hor: [0.84, 0.44, 0.2], air: [0.4, 0.28, 0.2], sun: [1, 0.6, 0.31], sky: [0.66, 0.76, 0.96], i: 5.2, h: 0.95, fog: 0.0014, cov: 0.1, cum: 0.45, wisp: 1, cl: [0.4, 0.28], az: 4.25, el: 0.27, wind: 1.6, turb: 0.15, exp: 1.3, sat: 1 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
 // all the numbers one tunes by
 export const TUNE = {
@@ -251,6 +251,9 @@ export const BLOOD = {
         if (S.n < 0) S.wires.in.set(), medics(S);
         S.snd.music('rise');
         S.door.show(true);
+        // the lower bag is the colder one, also for whoever flies straight on
+        S.deg = Math.min(S.deg, TUNE.second);
+        S.whole = 2;
         S.launch = () => from(S, START.down, WEST);
         S.goal('Take the last bag to Sabine');
         S.mark(() => (local(S.h, S.G.q.p)[0] < 4 ? at(S, HOOK.down.x, 2.3, HOOK.down.z, 'Sabine', { kind: 'goal' }) : null));
@@ -457,8 +460,8 @@ export const BLOOD = {
         yield 1.8;
         // from behind the gate: they come out, and up on the chimney something small and red lets go and leaves
         const w = watcher(S),
-          a = h.w(-49.5, h.gy(-49, -36) + 2.6, -37),
-          b = h.w(-42, 2.4, -14),
+          a = h.w(-45.4, h.gy(-45, -39) + 2.3, -39),
+          b = h.w(-43.6, h.gy(-43, -20) + 1.1, -20),
           c = h.w(83, 23, 13);
         S.snd.music('dawn');
         S.say('bd.safe');
