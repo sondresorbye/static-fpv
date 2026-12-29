@@ -112,7 +112,16 @@
   },
   "lines": {
     "hr.edge": { "tag": "whispers quickly" },
-    "bl.behind2": { "tag": "whispers quickly" }
+    "bl.behind2": { "tag": "whispers quickly" },
+    "in.river": { "tag": "dry, quietly" },
+    "in.wants": { "tag": "dry, quietly" },
+    "in.ostrey": { "tag": "matter of fact" },
+    "in.nine": { "tag": "slowly" },
+    "in.twenty": { "tag": "quickly, low" },
+    "in.magpie": { "tag": "flat" },
+    "in.hers": { "tag": "gruff" },
+    "in.left": { "tag": "matter of fact" },
+    "in.now": { "tag": "plain" }
   },
   "say": {}
 }
