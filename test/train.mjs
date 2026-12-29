@@ -1,5 +1,5 @@
 // How hard is The Train? node test/train.mjs [A] [B] [S] [part ...] [n=24] [level=1]
-// Every part from its checkpoint n times, to the end of it or to MISSION FAILED, spread over four processes. Sticks only, in angle mode.
+// Every part from its checkpoint n times (light goes on to the engine, which has no checkpoint of its own), to the end of it or to MISSION FAILED, spread over four processes. Sticks only, in angle mode.
 // A has good hands, sees it for the first time and does what the radio says, late. B knows the mission. S flies straight at it at full speed.
 import { fork } from 'child_process';
 import { fileURLToPath } from 'url';
@@ -92,11 +92,22 @@ if (!process.send) {
       ey = err * 0.6 * Math.sin(S.t * 2.3 + M.b);
     if (w !== 'S' && S.t - M.t < M.late) return vel([G.q.v[0], 0, G.q.v[2]], Math.atan2(G.q.v[0], -G.q.v[2]));
     if (S.beat.id === 'open') {
-      const c = S.row && S.row.done ? T.slat : T.open;
+      const c = S.row && S.row.done ? (S.calls ? T.crates : T.slat) : T.open;
       if (w === 'S') return straight(T.world(c, 0, 2.4, 0));
       if (S.row.done) {
         // out over the crates and on for a moment, then to the side, and back along the train to the wagon with the boards
         M.out ??= S.t;
+        // the radio: over the crates at the end of the wagon, and down on him. A new drone comes along the side first
+        if (S.calls) {
+          const r = T.local(T.crates, q);
+          if (Math.abs(r[0]) > 2.6 && !M.dip) {
+            const o = chase(S, T.crates, r[0] > 0 ? 7 : -7, w === 'B' ? -0.6 : 1.6, 0, 8);
+            if (Math.abs(o.al) < 3 && Math.abs(o.la) < 2) M.dip = 1;
+            return;
+          }
+          if (M.dip) return void chase(S, T.crates, r[1] < 2 && Math.abs(r[0]) > 3.4 ? Math.sign(r[0]) * 4.4 : ex * 0.6, r[1] < 2 && Math.abs(r[0]) > 3.4 ? 3 : 1.2 + ey * 0.6, 0, 6);
+          return void chase(S, T.crates, ex, r[2] < -6 ? 2.7 : 1.6 + ey, w === 'B' ? 0 : 0.6, 7);
+        }
         const e = T.local(T.slat, q);
         if (S.t - M.out < 3.5 && T.local(T.open, q)[2] > 5) return void chase(S, T.crates, T.local(T.crates, q)[2] < -4 ? -0.3 : 4.4, 3.5, 6, 5, 9, -4);
         return void chase(S, T.slat, 4.4, 2.6, -8.5, 6, 9, -7.5, e[2] < -4 ? T.world(T.slat, 0, 2.6, 1) : null);
@@ -248,7 +259,7 @@ if (!process.send) {
       if (G.lost && !was) why.push(G.lost.gap ? 'gap' : G.lost.why);
       was = !!G.lost;
       if (S.lostIt || S.failed) r = { ok: 0, f: S.lostIt || 'other' };
-      else if (S.i > n0 || S.over || S.m.freed) r = { ok: 1, x: S.m.alone || S.m.car === 0 };
+      else if (S.i > n0 + (p === 'light') || S.over || S.m.freed) r = { ok: 1, x: S.m.alone || S.m.car === 0 };
     }
     for (const l of S.log) if (/ hit \d/.test(l[2])) hits.push(l[2].replace(/hit \d+ /, '')); 
     if (errors.length) console.log(errors.slice(0, 2));
