@@ -91,6 +91,10 @@ CARDS = {
     'blokk': ("""begin('blokk'); G.story.cp = { id: 'wall', m: G.story.m }; G.story.rewind(); const h = () => [...G.story.h.w(-4, 6, 21), 'abs'];
         for (let i = 0; i < 40 && !G.story.fell; i++) run(1, h()); run(6.4, h());""",
         "[...G.story.h.w(-5.5,4.6,19.5),'abs'],[...G.story.h.w(3.2,6.3,4),'abs'],{fov:104,roll:-5,expo:.85}"),
+    # the tower gives way, seen from the square, dust rolling out from under it
+    'tower': ("""begin('tower'); G.camp.from = { id: 'tower', beat: 'fall', m: { legs: 1 } }; G.start('tower'); G.ops.launch.hold = ''; G.camp.hint(''); park(-300, 40, 700);
+        run(1, [...G.story.h.w(-30, 5, 60), 'abs']); G.story.def.collapse(G.story, 4); run(3, [...G.story.h.w(-30, 5, 60), 'abs']); jamT.jamU.jam.value.set(0, 0, 0, 0);""",
+        "[...G.story.h.w(-34,5,58),'abs'],[...G.story.h.w(4,31,0),'abs'],{fov:112,roll:-6,expo:.85}"),
     # the middle of the viaduct falls with the column on it, lightning behind
     # the big spotter plane close above, against the clouds, over the farm
     'blind': ("""begin('blind'); G.camp.from = { id: 'blind', beat: 'big', m: {} }; G.start('blind'); G.ops.launch.hold = ''; G.camp.hint(''); park(120, 40, 900);

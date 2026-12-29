@@ -25,6 +25,7 @@ import { Clip, hunted } from './story/clip.js';
 import { BRIDGE } from './story/bridge.js';
 import { TRAIN } from './story/train.js';
 import { LASTBUS } from './story/lastbus.js';
+import { TOWER } from './story/tower.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -267,6 +268,7 @@ export class Story {
   from() {
     const l = typeof this.launch === 'function' ? this.launch() : this.launch;
     if (!l) return null;
+    if (l.exact) return { ...l }; // from inside a house: the mission knows that the way is open
     const W = this.G.world,
       f = { v: 16, h: 6, ...l },
       to = (a) => {
@@ -594,7 +596,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS) };
 
 // all of them, in order. id: the mission. soon: not made yet.
 export const LIST = [
@@ -602,6 +604,7 @@ export const LIST = [
   { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.', sky: 'Fog', cap: 'Day 12, before sunrise', intro: 'Day twelve, half an hour before sunrise. Fog lies thick over the line, and the listening post has stopped answering.' },
   { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', sky: 'High sun', cap: 'Day 12, midday', intro: 'Midday, day twelve. Three motorcycles have been behind us since before the fog. They have drawn everything they saw, and they are on their way home through the woods.' },
   { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', sky: 'Low sun', cap: 'Day 13, morning', intro: 'Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor.' },
+  { id: 'tower', name: 'High Rise', line: 'Twenty-four floors up, and they are shooting the legs off the house.', sky: 'High sun', cap: 'Day 13, late morning', intro: 'Late morning, day thirteen. The relief cannot hear them, so Tully has carried the radio up the tallest house in Tarn. It works from there. Now the others are in the house below, and on the floors around.' },
   { id: 'blind', name: 'Blind Them', line: 'They see everything we do. Take their eyes.', sky: 'High sun', cap: 'Day 13, early afternoon', intro: 'Early afternoon, day thirteen. Since this morning their guns have hit everything on the road with the first shell. Something up there is telling them where, and it is looking for the farm.' },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 13, evening', intro: 'Dusk, day thirteen. The river stopped their vehicles, so the shells for the morning come by rail. The train has left, and nothing else we have can keep up with it.' },
@@ -718,7 +721,7 @@ export class Campaign {
   }
   open(i) {
     const m = LIST[i];
-    if (m.id === 'front' || this.mem.d.open || !i) return true;
+    if (m.id === 'front' || this.mem.d.open || !i || this.mem.d.done[m.id] || this.mem.d.kept[m.id]) return true;
     const p = LIST.slice(0, i).filter((l) => !l.soon).pop(); // the one before that is made
     return !p || !!this.mem.d.done[p.id];
   }
@@ -764,12 +767,27 @@ export class Campaign {
     this.title(n, at, begun, cp);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
     for (const id of ['free', 'course']) $('#c-free').append(card(id));
+    $('#camp ol').onscroll = () => this.more();
+    if (window.ResizeObserver) new ResizeObserver(() => this.look()).observe($('#camp ol')); // also when Unlock all has made the page again
     if (old)
       $('#c-open').onclick = () => {
         D.open = true;
         this.mem.save();
         this.menu(box, card);
       };
+  }
+  // the page with the missions is on the screen: the next one in the middle of the list, when the list is longer than its place
+  look() {
+    const l = $('#camp ol'),
+      e = l && l.querySelector('.next');
+    if (!e) return;
+    l.scrollTop = e.offsetTop - (l.clientHeight - e.offsetHeight) / 2;
+    this.more();
+  }
+  more() {
+    const l = $('#camp ol');
+    l.classList.toggle('up', l.scrollTop > 2);
+    l.classList.toggle('down', l.scrollTop < l.scrollHeight - l.clientHeight - 2);
   }
   // The first page: one line about where the story is, and the way on. A mission that is not begun starts from its card.
   title(n, at, begun, cp) {
@@ -845,7 +863,7 @@ export class Campaign {
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, BLIND, BRIDGE, TRAIN, LASTBUS],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, BRIDGE, TRAIN, LASTBUS],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

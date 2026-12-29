@@ -1,4 +1,4 @@
-# The campaign: nine missions, one squad
+# The campaign: ten missions, one squad
 
 This is the script and the direction. The code is in `src/campaign.js` (the framework) and `src/story/` (the missions). Everything that is said over the radio is in `src/lines.js`. How to make a new mission: the comment at the top of `src/campaign.js` explains the building blocks, and `src/story/tur.js` is a complete example.
 
@@ -46,15 +46,17 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **4. Block 9** (day 13). The squad sleeps in the block with the ring around it, and the warning comes too late. At 05:30 they are cut off on the fourth floor. Room by room ahead of them, floor by floor down. Hollis has to say that the relief is late. Then a tank shoots the whole front of the building open, and you look straight in at them, and they look straight out at you. They have to cross the courtyard, and you are the only thing they have between them and the tank.
 
-**5. Blind Them** (day 13, early afternoon). The enemy sees everything we do, and their artillery hits every time. Odell and Bram stand in the yard of the farm with a pickup, and something up there is looking for them. You take their eyes: a small quadcopter that hangs still, a scout plane, the same with a hunter drone beside it, and at last the big one that walks the shells in on the farm. Then it is quiet, for the first time that day. And then the wind turns.
+**5. High Rise** (day 13, late morning). The relief cannot hear the squad, so Tully has carried the radio up the tallest house in Tarn. The enemy wants the mast gone: snipers on the floors around, then tanks that shoot the legs off the house, then charges in the cellar. You fly from the window on the twenty-fourth floor: up through a hole in the ceiling, straight down along the wall, up through one roof and down through the next, and out of the tower while it falls. They get the house, and nobody who was in it.
 
-**6. The Bridge** (day 13, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
+**6. Blind Them** (day 13, early afternoon). The enemy sees everything we do, and their artillery hits every time. Odell and Bram stand in the yard of the farm with a pickup, and something up there is looking for them. You take their eyes: a small quadcopter that hangs still, a scout plane, the same with a hunter drone beside it, and at last the big one that walks the shells in on the farm. Then it is quiet, for the first time that day. And then the wind turns.
 
-**7. The Train** (day 13, dusk). The river stopped their vehicles, so the shells come by rail, on their way to the guns that will fire at our trench in the morning. The train never stops. You fly low beside it and in through the one open wagon to see what it carries, and in the next wagon sit seven of our people. Then the two gun wagons, which have to be still where the line runs through the lattice bridge, the wood and the gallery. Then the coupling: one hit in the curve, not before and not after, and the wagon with our people rolls free. After dark a rail car hunts you with a searchlight, from shadow to shadow along the wagons. At last the engine, through the one door that is open, in the last curve before the station. Five or seven of them get home. The script and the numbers are in `docs/train.md`.
+**7. The Bridge** (day 13, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
 
-**8. The Last Bus** (day 13, evening). Ostrey falls tonight, and one bus is still in there with eleven wounded and Sabine. Marlow drives the streets the drone flies, so the choice of street decides who lives. Three ways in with launchers in the windows, the square under the belfry, the market under mortar fire, Gate Road with an enemy drone that hunts both, and one hit from behind on the carrier in the gate. Then the windows of the town go dark, one by one. The script, the map and the numbers are in docs/town.md.
+**8. The Train** (day 13, dusk). The river stopped their vehicles, so the shells come by rail, on their way to the guns that will fire at our trench in the morning. The train never stops. You fly low beside it and in through the one open wagon to see what it carries, and in the next wagon sit seven of our people. Then the two gun wagons, which have to be still where the line runs through the lattice bridge, the wood and the gallery. Then the coupling: one hit in the curve, not before and not after, and the wagon with our people rolls free. After dark a rail car hunts you with a searchlight, from shadow to shadow along the wagons. At last the engine, through the one door that is open, in the last curve before the station. Five or seven of them get home. The script and the numbers are in `docs/train.md`.
 
-**9. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 6.)
+**9. The Last Bus** (day 13, evening). Ostrey falls tonight, and one bus is still in there with eleven wounded and Sabine. Marlow drives the streets the drone flies, so the choice of street decides who lives. Three ways in with launchers in the windows, the square under the belfry, the market under mortar fire, Gate Road with an enemy drone that hunts both, and one hit from behind on the carrier in the gate. Then the windows of the town go dark, one by one. The script, the map and the numbers are in docs/town.md.
+
+**10. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 6.)
 
 What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, and that the messengers were stopped. The number of vehicles in mission 2 is worked out from mission 1.
 
@@ -255,7 +257,32 @@ Who lives: everybody who came out of the earlier missions is in the house. Kemp 
 
 What is passed on: who was lost here, how many were left (`facts.block9`), and that the tank was stopped (`facts.tank`). What it takes from Under the Canopy is only whether the map was found (`facts.canopy`), and it works without.
 
-## 5. Blind Them
+## 5. High Rise
+
+Id `tower`. Files: src/story/tower.js (the parts and all numbers, `TUNE`), towerfall.js (the way out of the tower, `RUN`, and light and wind), towerhouse.js (the houses), towerplan.js (the clips). Between Block 9 and Blind Them.
+
+**What it is about.** The relief cannot hear the squad, so Tully carries the radio up the tallest house in Tarn. The enemy wants the mast gone: first with snipers, then with a tank that shoots the legs off the house, then with charges in the cellar. In the end he gets the house, and nobody who was in it.
+
+**The rule of the mission.** It is the freestyle mission, and it never says so. No rings, no points, no prompt for a trick. The walls, the holes and the guns make one way the only sensible one.
+
+| Part | What is asked for | Why it is flown like that | Lost when |
+| --- | --- | --- | --- |
+| The floors | Three problems. A man one floor up who shoots down through a hole. Two who see each other, at the end of the floor and in the crane outside. One in the unfinished house across the street who runs between two windows, sooner when he hears a drone | Up through the hole, out of the sight of the second man, and to the window he is on his way to | The squad's hold runs out, or the five drones |
+| The drop | Two tanks. The first out on the square, the second parked close under the wall | The skirts take everything but a hit from above, and the guns in the street cannot be raised to the sky by the wall. A shell every 3.9 s, two for each leg: nose down with the motors on is 95 to 105 km/h and saves a leg against a slow fall. Balconies, a cradle, curtains, cables and smoke hang in the way | The fourth leg goes, or the three drones |
+| The market | Up through one roof, over on your back, down through the next, catch it, door, yellow corridor, blue room, firing post | The gates are shut, and two guns look over the roofs: 2.7 s in ACRO, 4.6 s in modes that cannot turn over. A chimney stands on the line of the loop, so there is something upside down in the picture at the top, and a red awning hangs into the second hole | The charges go after 28 s and a few seconds to listen |
+| The last drone | From the back of the twenty-fourth floor, round two corners and out, and down on the truck that is after the squad | The ceiling comes down behind the drone, never more than 7 m back, however fast it is. The floors above fall in front of the window it is on its way to, and tear the wall to the left open | The truck reaches the squad, or both drones |
+
+**Nothing in the fall runs on a clock.** It waits until the pilot has touched the throttle and starts from where the drone is. What falls can be hit, and where it lies it is solid (`DROPS` in towerhouse.js, `escape()` in towerfall.js).
+
+**How hard.** The pilot in test/tower/pilot.mjs, whole mission without one failure: somebody who sees it for the first time 5 of 42, somebody who knows it 30 of 42. How much he errs is a guess.
+
+**Without ACRO.** ANGLE and assist cannot go upside down. The game says so once, in one sentence, and Enter switches. It can still be flown: straight up, level over, straight down.
+
+**Physics it is built on** (test/tower/acro.mjs, the real quad.js): a 90 m dive takes about 6 s and ends at 22 to 25 m/s, and pulling out needs 5 m at full throttle and 11 m at half. With the nose down and the motors on it reaches 28 m/s on the same way. Loops from 2 to 18 m high. The holes are 6.8 m wide and 13.5 m apart, the drone is 0.26 m wide.
+
+**Dropped:** a shaft to fall down. The camera cannot see down in it, and a drone that hangs in the air drifts more than a narrow shaft forgives.
+
+## 6. Blind Them
 
 Day thirteen, early afternoon. High sun, clouds with blue between them. Five minutes. You fly at things that fly.
 
@@ -291,7 +318,7 @@ A small observer quadcopter over the front, now and then, on their side. While i
 - **What it costs to draw:** 10 calls and about 630 triangles (measured), and a little more where it throws a shadow. No camera in the corner there.
 - **To measure before it stays:** how often each side wins without it, with it, and with it taken every time. The Front Line's balance is made without it.
 
-## 6. The Bridge
+## 7. The Bridge
 
 Day thirteen, storm. Five to seven minutes. Low cloud, hard wind across the valley, rain on the lens. The river has gone over its banks and stands brown between the piers.
 

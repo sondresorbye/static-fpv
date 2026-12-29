@@ -1083,6 +1083,7 @@ const ui = {
     $('#menu').dataset.page = page;
     if (G) G.dusk();
     $(page === 'title' ? '#m-title .on' : '#c-now').focus({ preventScroll: true });
+    if (G && page === 'missions') G.camp.look();
   },
   go(n) {
     this.from[n] = this.cur;

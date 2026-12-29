@@ -16,7 +16,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
 
 // ---- moving about in the house ----
 // Walks through points [x, y, z] in the frame of the house, up and down stairs too. y null: on the ground outside.
-function walk(a, h, pts, sp = 3.4, pose = 'run') {
+export function walk(a, h, pts, sp = 3.4, pose = 'run') {
   const m = a.m;
   let i = 0,
     f = null,
@@ -387,7 +387,7 @@ function heard(S, sec = 0.9) {
 }
 // Looks where he was told to, until he hears it. Then he turns, not faster than a man with a rifle turns in a room, and fires when
 // he has it in front of him. at(): somebody he would rather shoot at.
-function sentry(S, a, o = {}) {
+export function sentry(S, a, o = {}) {
   const m = a.m,
     G = S.G;
   let see = false,

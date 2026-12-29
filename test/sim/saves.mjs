@@ -58,9 +58,35 @@ export const SAVES = {
       return r;
     },
   },
+  // High Rise came in 0.9.0, between Block 9 and Blind Them. It is the next one, and nothing he had is locked again
+  'Blind Them done, before High Rise': {
+    store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'blind'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: { block9: 7 }, at: null, open: false } }),
+    check: () => {
+      ui.turn('missions');
+      const b = (id) => document.querySelector(`#missions [data-id=${id}]`),
+        r = is({ next: G.camp.next.id === 'tower', open: ['tower', 'blind', 'bro'].every((id) => !b(id).disabled), done: /Done/.test(b('blind').textContent), locked: b('train').disabled });
+      document.querySelector('#c-now').click();
+      const f = is({ flying: G.state === 'fly' && G.mid === 'tower' && G.story.beat.id === 'floors' });
+      G.toMenu();
+      Object.assign(G.camp.mem.d, { at: null, done: { ...G.camp.mem.d.done, tower: { n: 1, t: 200 } } });
+      return r !== true ? r : f !== true ? f : is({ then: G.camp.next.id === 'bro' });
+    },
+  },
+  'in the middle of Blind Them, before High Rise': {
+    store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: {}, at: { id: 'blind', beat: 'wing', m: {}, left: 3 }, open: false } }),
+    check: () => {
+      ui.turn('missions');
+      const b = (id) => document.querySelector(`#missions [data-id=${id}]`),
+        r = is({ next: G.camp.next.id === 'blind', open: ['tower', 'blind'].every((id) => !b(id).disabled), locked: b('bro').disabled });
+      document.querySelector('#c-now').click();
+      const f = is({ flying: G.state === 'fly' && G.mid === 'blind' && G.story.beat.id === 'wing' });
+      G.toMenu();
+      return r !== true ? r : f;
+    },
+  },
   // The Train and The Last Bus came in 0.8.0, between The Bridge and The Front Line
   'The Bridge done, before The Train': {
-    store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'blind', 'bro'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: { over: 9, bridge: 1 }, at: null, open: false } }),
+    store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: { over: 9, bridge: 1 }, at: null, open: false } }),
     check: () => {
       const go = document.querySelector('#c-go').textContent,
         next = G.camp.next.id;

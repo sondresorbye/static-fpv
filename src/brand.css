@@ -146,6 +146,15 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #camp .now span:not(.hl, .sr) { grid-column: 1; color: var(--soft); max-width: 38rem; }
 #camp .now .go { grid-column: 2; grid-row: 1/3; font-size: 1.2rem; padding: 0.9rem 2.2rem; }
 #camp ol { list-style: none; margin-inline: -0.7rem; padding: 0; }
+/* When they do not fit, the missions scroll by themselves and all the rest stays where it is. up and down: there is more that way */
+#menu[data-page="missions"] :is(.list, #missions, #camp) { display: flex; flex-direction: column; min-height: 0; }
+#menu[data-page="missions"] :is(.list > *, #camp > *) { flex: none; }
+#menu[data-page="missions"] :is(#missions, #camp, #camp ol) { flex: 0 1 auto; }
+#menu > h1 { flex: none; }
+#camp ol { position: relative; min-height: 7rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
+#camp ol.down { mask-image: linear-gradient(#000 calc(100% - 2.6rem), transparent); }
+#camp ol.up { mask-image: linear-gradient(transparent, #000 2.6rem); }
+#camp ol.up.down { mask-image: linear-gradient(transparent, #000 2.6rem, #000 calc(100% - 2.6rem), transparent); }
 #camp li button { display: grid; grid-template-columns: 1.6rem 11.5rem 1fr auto; gap: 0.8rem; align-items: baseline; width: 100%; text-align: left; background: none; padding: 0.46rem 0.7rem; }
 #camp li i, #camp li em { font: 700 0.88rem var(--mono); color: var(--dim); }
 #camp li span { color: var(--dim); font-size: 0.88rem; }
@@ -337,7 +346,7 @@ ol li { margin: 0.3rem 0; }
   #camp { gap: 0.6rem; }
   #camp .now { padding: 0.2rem 0; }
   #camp .now b { font-size: 2rem; }
-  #camp li button { padding: 0.2rem 0.7rem; } /* nine of them, and the buttons below have to be on the page too */
+  #camp li button { padding: 0.32rem 0.7rem; }
   #debrief { gap: 0.55rem; }
   #d-rows div { padding: 0.24rem 0; }
   #settings .f { gap: 0.8rem; }
@@ -355,7 +364,6 @@ ol li { margin: 0.3rem 0; }
 }
 @media (max-height: 660px) {
   #camp { gap: 0.4rem; }
-  #camp li button { padding: 0.08rem 0.7rem; }
   #camp .cols span { display: none; }
   #camp .now span:not(.hl, .sr) { font-size: 0.88rem; line-height: 1.3; }
   #menu { padding-top: 1rem; padding-bottom: 0.6rem; }
