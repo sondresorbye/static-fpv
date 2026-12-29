@@ -118,8 +118,8 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   float band=.8+.55*(vn(u.y*4.-time*1.3,air.w+4.)-.5)+.35*(vn(u.y*23.+f2*.6,3.)-.5);
   float s=.43+(n*.66+n2*.34-.5)*1.15*band*mix(1.,.5,calm)+sp*.5*band*(1.-calm)-.1*smoothstep(.5,1.,vn(u.x*2.+u.y*7.-time*.7,9.));
   s=mix(s,.72,torn*.35*S*step(.35,h(vec2(ln,sd))));
-  vec3 sn=mix(vec3(.052,.048,.075),vec3(.97,.965,1.),clamp(s,0.,1.)); // the black of an empty tube is not quite black
-  sn+=vec3(.05,-.02,.06)*(vn(u.x*9.+sd,floor(u.y*50.)+sd)-.5);
+  vec3 sn=vec3(mix(.052,.97,clamp(s,0.,1.))); // the black of an empty tube is not quite black
+  sn+=.01*(vn(u.x*9.+sd,floor(u.y*50.)+sd)-.5);
   c=mix(c,sn,clamp(A*1.5-.5*vn(u.y*8.+f2*.35,5.+air.w)-.12*(1.-A),0.,1.));
  }
  if(card>0.){ float ln=floor(u.y*262.); vec4 o=texture2D(osd,u+vec2((h(vec2(ln,fr))-.5)*.0018*A*(1.-calm)+torn*.005*A,0.)); c=mix(c,o.rgb*(1.-.1*A*h(vec2(ln,fr+2.))),o.a*osdA); }
