@@ -1509,6 +1509,7 @@ const both = (P, l, r) => {
   set(P, RH, ...r);
 };
 const sway = (A, t, f = 1.9) => Math.sin(t * f + A.k1 * 9);
+const PART = { hips: PX, tilt: PR, spine: SP, head: HD, gun: GP, aim: GR, left: LH, right: RH, free: LW, free2: RW, away: GW, elbows: EO, knees: KS, foot: F[0], foot2: F[1] };
 export const GESTURE = {
   wave(P, A, t) {
     idle(P, A, t);
@@ -1635,6 +1636,14 @@ export const GESTURE = {
     both(P, [0.03, -0.24, 0.2], [-0.04, -0.2, 0.2]);
     set(P, GG, -0.5, 0.03, 0.15, 10);
     P[EO] = P[EO + 1] = 0.7;
+  },
+  // Stands or sits as he is told, and breathes. A.how: { part: numbers }, the parts are in PART. The nine, see nine.js
+  stand(P, A, t) {
+    base(P);
+    P[LW] = P[RW] = P[GW] = 1;
+    set(P, GG, 0, -4, 0, 0);
+    for (const k in A.how) set(P, PART[k], ...A.how[k]);
+    P[SP] += 0.6 * sway(A, t, 1.3);
   },
   // bent low, weapon up, slow steps
   sneak(P, A, t) {

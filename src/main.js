@@ -1573,6 +1573,7 @@ const ui = {
         if (this.cur === 'pause') setTimeout(() => G.resume(), 0);
         else if (/^(menu|brief|radio|wizard|settings|keys)$/.test(this.cur)) this.back();
       }
+      if (this.cur === 'nine') return G.camp.photo.key(e);
       if (this.cur && e.code.startsWith('Arrow')) this.arrow(e);
       if (/^(Numpad)?Enter$/.test(e.code) && this.cur === 'debrief' && !e.repeat) {
         e.preventDefault();

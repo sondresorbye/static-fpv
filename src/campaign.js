@@ -27,6 +27,7 @@ import { TRAIN } from './story/train.js';
 import { LASTBUS } from './story/lastbus.js';
 import { TOWER } from './story/tower.js';
 import { FRONTLINE } from './story/frontline.js';
+import { Photo } from './photo.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -623,6 +624,7 @@ export class Campaign {
     this.stage = new Stage(G);
     this.sky = new Sky(G);
     this.snd = new StorySound(G);
+    this.photo = new Photo(this); // the nine
     const q = G.snd.quiet.bind(G.snd);
     G.snd.quiet = () => {
       q();
@@ -640,7 +642,7 @@ export class Campaign {
       this.skip();
     };
     $('#d-again').insertAdjacentHTML('beforebegin', '<button class="go big" id="c-next" hidden></button>');
-    $('#c-next').onclick = () => this.play(this.after, this.back);
+    $('#c-next').onclick = () => (this.back ? this.play(this.after, true) : this.photo.show(() => this.play(this.after), 'Next: ' + this.nameOf(this.after)));
     $('#b-start').insertAdjacentHTML('beforebegin', '<button id="b-cp" hidden></button>');
     $('#b-cp').onclick = () => {
       this.play(this.at.id, true);
@@ -750,6 +752,13 @@ export class Campaign {
     this.mem.save();
   }
 
+  get order() {
+    return LIST.map((m) => m.id);
+  }
+  nameOf(id) {
+    return (LIST.find((m) => m.id === id) || {}).name || '';
+  }
+
   // ---- pages ----
   menu(box, card) {
     const D = this.mem.d,
@@ -760,13 +769,14 @@ export class Campaign {
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
     box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
 <ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${state(m, i)}</em></button></li>`).join('')}</ol>
-<div class="foot"><h3>Practice</h3>${old ? '<button id="c-open">Unlock all</button>' : ''}</div><div class="cols" id="c-free"></div></div>`;
+<div class="foot"><h3>Practice</h3><span><button id="c-nine">The nine</button>${old ? '<button id="c-open">Unlock all</button>' : ''}</span></div><div class="cols" id="c-free"></div></div>`;
     $('#c-now').onclick = () => this.play(n.id, !!at);
     this.title(n, at, begun);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
     for (const id of ['free', 'course']) $('#c-free').append(card(id));
     $('#camp ol').onscroll = () => this.more();
     if (window.ResizeObserver) new ResizeObserver(() => this.look()).observe($('#camp ol')); // also when Unlock all has made the page again
+    $('#c-nine').onclick = () => this.photo.show();
     if (old)
       $('#c-open').onclick = () => {
         D.open = true;
