@@ -6,6 +6,8 @@ export const F2 = 7.2, // the floors: the wards, the one under them, and the cel
   F1 = 3.4,
   B = 26; // the middle of the long wing. The ward wing is at z = 0
 const g = (id, x, y, z, w, h, dir, v) => ({ id, at: [x, y, z], w, h, dir, v });
+// The rhythm: tight as far as the theatre, then open from the lamp round the chimney and into the long wing, where seconds can be won,
+// and tight again to the wire
 export const GATES = {
   in: [
     g('window', 0, 9.2, 0, 2.5, 2.3, 1, 12),
@@ -14,13 +16,13 @@ export const GATES = {
     g('cabinet', 27.5, 8.7, 1.1, 2.2, 3, 1, 12),
     g('duct', 35, 8.03, 0.1, 4.2, 1.65, 1, 12),
     g('broken wall', 42, 9.1, -0.9, 2.4, 2.4, 1, 12),
-    g('lamp', 51.5, 9, -1.6, 2.5, 3, 1, 12),
-    g('glass', 62, 9.3, 0.9, 2.2, 1.8, 1, 12.5),
-    g('gable', 78, 9.2, 0.2, 4.2, 3, 1, 12.5),
-    g('round', 90.6, 9.6, 13, 6, 5, 0, 12),
-    g('arch', 78, 9.05, B - 0.4, 2.4, 2.3, -1, 11.5),
-    g('screens', 67, 8.8, B + 1.4, 2.2, 2.7, -1, 11.5),
-    g('ward door', 57, 8.5, B - 0.6, 2.2, 2.5, -1, 11),
+    g('lamp', 51.5, 9, -1.4, 2.5, 3, 1, 13.5),
+    g('glass', 62, 9.3, -0.6, 2.4, 1.8, 1, 15),
+    g('gable', 78, 9.2, 0.2, 4.2, 3, 1, 16),
+    g('round', 90.6, 9.6, 13, 6, 5, 0, 14.5),
+    g('arch', 78, 9.05, B - 0.4, 2.4, 2.3, -1, 14),
+    g('screens', 67, 8.8, B + 0.6, 2.2, 2.7, -1, 14.5),
+    g('ward door', 57, 8.5, B - 0.6, 2.2, 2.5, -1, 12.5),
     g('line one', 46, 9.35, B + 0.3, 2.6, 1.3, -1, 10.5),
   ],
   down: [

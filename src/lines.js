@@ -558,11 +558,11 @@ add('marlow', 'The Last Bus. He has driven this line for thirty years. The bus i
 ]);
 // ==== BLOOD RUN ====
 add('odell', 'Blood Run. The drone carries blood through a ruined hospital.', [
-  ['bd.in', "Two bags, four degrees. In through the ward, round the chimney, back through the long wing.", 'quick, quiet, she has counted the seconds'],
+  ['bd.in', "Two bags, four degrees. Ward, chimney, long wing.", 'quick, quiet, she has counted the seconds'],
   ['bd.line', "They've strung a wire. Fly over it and it takes the bag.", 'practical, no time to repeat it'],
   ['bd.out', "They see you out there! Get back inside!", 'sharp, sudden'],
   ['bd.down', "One left. Down through the floors, and don't stop. It's coming apart.", 'urgent, low'],
-  ['bd.gun', "Now the way out. A gun in the porter's lodge has the cellar door. Put one through the slit.", 'hard, exact'],
+  ['bd.gun', "Gun in the porter's lodge. Put one through the slit.", 'hard, exact'],
   ['bd.edge', "That was the wall. It has to go inside.", 'flat, no blame'],
   ['bd.quiet', "He's quiet. Sabine, go. Go!", 'fast'],
   ['bd.ward', "Machine gun, up in the ward! Come at him from behind.", 'sudden, sharp'],

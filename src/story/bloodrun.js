@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { clamp, Geo } from '../util.js';
 import { rr, R } from './stage.js';
-import { F1, F2, B, HOOK } from './bloodplan.js';
+import { F1, F2, B, HOOK, GATES } from './bloodplan.js';
 import { LAMPS } from './bloodhouse.js';
 export const local = (h, p) => [p[0] - h.x, p[1] - h.y, p[2] - h.z]; // the house is not turned
 const RED = '#6b1420';
@@ -45,10 +45,10 @@ export function box(S) {
     tex.dispose();
   });
   let was = '';
-  return (deg, on, hot) => {
+  return (deg, on, hot, split) => {
     g.visible = on && !G.obsOn && !G.lost;
     if (!g.visible) return;
-    const s = deg.toFixed(1) + '\u00b0' + (hot ? '!' : '');
+    const s = deg.toFixed(1) + '\u00b0' + (hot ? '!' : '') + (split ? ' ' : '');
     if (s === was) return;
     was = s;
     x.fillStyle = '#07100c';
@@ -57,7 +57,8 @@ export function box(S) {
     x.font = 'bold 40px monospace';
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    x.fillText(s, 64, 26);
+    x.fillText(s.trim(), 64, 26);
+    if (split) (x.strokeStyle = '#ff5a38'), (x.lineWidth = 7), x.strokeRect(3, 3, 122, 42); // one of the bags has gone
     tex.needsUpdate = true;
   };
 }
@@ -162,8 +163,8 @@ export function cloth(S) {
   // the day room and the long wing
   for (const [x, z, w] of [[64.5, -5.6, 1.6], [70, -5.6, 1.5], [75, -5.6, 1.4], [66, 5.6, 1.5], [73, 5.6, 1.4]]) hang(x, F2 + 3, z, w, 2.4, 'x', G1, 0.6);
   for (const [x, z, w, c] of [[62.6, B - 4.7, 2.3, G1], [62.6, B + 4.7, 2.3, W1], [72.2, B + 4.7, 2.3, G1], [44.1, B - 4.8, 2.1, W1], [44.1, B + 4.8, 2.1, G1], [50.1, B - 4.8, 2.1, G1], [50.1, B + 4.8, 2.1, G1]]) hang(x, F2 + 2.7, z, w, 2, 'z', c);
-  hang(66.6, F2 + 2.75, B + 0.35, 0.45, 1.8, 'z', G1, 0.8);
-  hang(66.6, F2 + 2.75, B + 2.5, 0.35, 1.5, 'z', G1, 0.8);
+  hang(66.6, F2 + 2.75, B - 0.45, 0.45, 1.8, 'z', G1, 0.8);
+  hang(66.6, F2 + 2.75, B + 1.7, 0.35, 1.5, 'z', G1, 0.8);
   hang(77.7, 10.4, B - 1.95, 0.5, 2.3, 'z', W1, 0.9);
   // the cellar: a sheet on each side of the way to Sabine
   hang(-30, 2.9, B - 3.4, 2, 2.3, 'z', W1, 0.45);
@@ -299,7 +300,24 @@ const PIECES = [
   { at: -5, p: [0.4, F1, B + 0.8], s: [2, 0.5, 5], y: 0.4, r: [0.12, 0.35], c: '#8f8b80' },
   { at: -12, p: [-7.5, F1 - 0.2, B + 0.5], s: [3, 0.32, 5], y: 0.3, r: [0.2, -0.2], c: '#c9c8bc' },
   { at: -18, p: [-15.5, F1 - 0.2, B - 0.5], s: [3, 0.32, 6], y: 0.3, r: [-0.15, 0.2], c: '#c9c8bc' },
+  // beside the line, in view, and down as he passes: never nearer than two metres to it
+  { at: 34.9, p: [21.4, F2 - 0.2, B + 3.9], s: [2.4, 0.32, 2.2], y: F1 + 0.3, r: [0.5, 0.2], c: '#dedfd2' },
+  { at: 31.9, p: [18.4, F2 - 0.2, B - 4.3], s: [2.2, 0.32, 2.4], y: F1 + 0.3, r: [-0.4, -0.3], c: '#dedfd2' },
+  { at: 24.1, p: [10.6, F2 - 0.3, B - 4], s: [2.4, 0.34, 2.6], y: 0.3, r: [-0.5, 0.3], c: '#8f8b80' },
+  { at: 16.1, p: [2.6, F2 - 0.3, B + 4.2], s: [2.4, 0.34, 2.6], y: 0.3, r: [0.4, -0.3], c: '#8f8b80' },
+  { at: 8.7, p: [-4.8, F1 - 0.2, B - 3.1], s: [2.4, 0.3, 2.4], y: 0.25, r: [-0.4, 0.2], c: '#c9c8bc' },
+  { at: -3.5, p: [-17, F1 - 0.2, B + 3.4], s: [2.4, 0.3, 2.4], y: 0.25, r: [0.4, 0.3], c: '#c9c8bc' },
+  { at: -11.9, p: [-25.4, F1 - 0.2, B + 2.6], s: [2, 0.3, 2.2], y: 0.25, r: [0.3, -0.3], c: '#c9c8bc' },
 ];
+// dust that is pushed out through an opening, round its edges: towards him before he is there, and after him when he has been through
+function jet(S, q, k) {
+  for (let i = 0; i < (k ? 12 : 9); i++) {
+    const a = R() * 6.28,
+      c = rr(0.18, 0.26),
+      w = S.h.w(q.at[0] + (k ? -0.4 : 0.4), q.at[1] + Math.sin(a) * q.h * 0.5, q.at[2] + Math.cos(a) * q.w * 0.52);
+    S.fx.emit(...w, k ? -rr(9, 15) : rr(3, 7), Math.sin(a) * rr(0.5, 2), Math.cos(a) * rr(0.8, 2.6), 0.22, rr(1, 2.1), rr(0.5, 1.1), [c, c * 0.96, c * 0.88], [c * 1.2, c * 1.14, c * 1.04], k ? 0.5 : 0.38, { drag: 1.6, g: 0, wind: 0, fade: 0.05 });
+  }
+}
 function TOP() {
   return 10.5;
 }
@@ -324,7 +342,9 @@ export function fall(S) {
       return { d, m, y0, c, t: -1, y: 0, v: 0, done: 0 };
     });
   let front = 99,
-    knock = 0;
+    knock = 0,
+    near = 0, // the openings that have blown towards him, and after him
+    past = 0;
   const back = () => {
     for (const q of l) {
       q.t = -1;
@@ -334,6 +354,7 @@ export function fall(S) {
       if (q.c) S.stage.drop(q.c), (q.c = null);
     }
     front = 99;
+    near = past = 0;
   };
   return {
     back,
@@ -341,6 +362,11 @@ export function fall(S) {
       if (p && p[2] > B - 7 && p[2] < B + 7) {
         front = Math.min(front, p[0]);
         for (const q of l) if (q.t < 0 && front < q.d.at && front > q.d.at - 14) (q.t = 0), S.snd.creak(...h.w(...q.d.p), 1.1);
+      }
+      const D = GATES.down;
+      if (p && front < 99) {
+        if (near < D.length && front < D[near].at[0] + 8.5) jet(S, D[near++], 0);
+        if (past < D.length && front < D[past].at[0] - 0.6) jet(S, D[past++], 1);
       }
       for (const q of l) {
         if (q.t < 0 || q.done) continue;

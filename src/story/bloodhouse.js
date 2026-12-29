@@ -26,6 +26,8 @@ export const LAMPS = [
   [-13.4, 2.8, B - 3.2, 0.2, [6, 3.4, 1.4], 1],
   [-23.4, 2.7, B - 3.1, 0.2, [6, 3.4, 1.4], 1],
   [-32, 2.72, B, 0.26, [7, 4.8, 2.4], 1],
+  [22.6, 6.5, B + 2.7, 0.24, [7, 4.2, 1.8], 1], // seen through the burst wall, and past the lift
+  [4.6, 2.7, B - 1.9, 0.22, [7, 4.2, 1.8], 1], // under the beam
 ];
 export class Hospital extends Kept {
   room3(x0, x1, y0, y1, z0, z1, k = 0) {
@@ -223,7 +225,7 @@ export class Hospital extends Kept {
     }
     const tile = { ka: K.tile, a: TILE };
     this.cross(42, 0, f2, TOPY - 0.3, [], { ...tile, kb: K.paint, b: WALL, v0: F2, t: 0.3 });
-    this.cross(62, 0, f2, TOPY - 0.3, [[-0.2, 2, 8.4, 10.2], [-4.7, -2.9, F2, 9.5]], { ...tile, ka: K.paint, a: WALL, kb: K.tile, b: TILE, v0: F2, o: '#6f8f80' });
+    this.cross(62, 0, f2, TOPY - 0.3, [[-1.8, 0.6, 8.4, 10.2], [-4.9, -3.1, F2, 9.5]], { ...tile, ka: K.paint, a: WALL, kb: K.tile, b: TILE, v0: F2, o: '#6f8f80' });
     this.cross(78.1, 0, f2, t2, [], { extA: 1, ka: K.plaster, a: OUT, kb: K.paint, b: WALL, v0: F2, t: 0.36 });
     // the long wing
     this.cross(78.1, B, f2, t2, [[B - 1.6, B + 0.8, 7.9, 10.2]], { extA: 1, ka: K.plaster, a: OUT, kb: K.paint, b: WALL, v0: F2, t: 0.36 });
@@ -335,6 +337,30 @@ export class Hospital extends Kept {
       if (i % 4 === 0) this.box(x, y - 0.14, c, 1.3, 0.07, 0.26, '#e6e8e0', { yaw: i % 8 ? 0 : 1.57, roll: (R() - 0.5) * 0.3, ao: 0.7 });
     }
   }
+  // The way down has to be found at speed. The hospital had a painted line on the floor that led to the cellar, and what still burns stands at
+  // the openings: something to fly at, also when the picture is full of floor or ceiling
+  lead() {
+    const L = '#ff7a2a',
+      pts = GATES.down.map((q) => q.at),
+      z = (x) => {
+        for (let i = 1; i < pts.length; i++) if (x >= pts[i][0]) return pts[i][2] + ((pts[i - 1][2] - pts[i][2]) * (x - pts[i][0])) / (pts[i - 1][0] - pts[i][0]);
+        return B;
+      },
+      strip = (x0, x1, y0, y1) => {
+        for (let x = x0; x > x1; x -= 1.5) {
+          const e = Math.max(x1, x - 1.36),
+            k = (a) => y0 + ((y1 - y0) * (x0 - a)) / (x0 - x1);
+          this.beam([x, k(x), z(x)], [e, k(e), z(e)], 0.03, L, 0, { w: 0.34, shell: 1, ao: 1, sh: 1.7 });
+        }
+      };
+    strip(37.8, 26.8, F2 + 0.02, F1 + 0.54);
+    strip(26.4, 16.6, F1 + 0.03, F1 + 0.03);
+    strip(15, -31.4, 0.03, 0.03);
+    // the edges themselves: warning stripes on the lintel of the lift and on the beam, and a lit sign over the hole in the wall
+    for (const [x, y, zz, w] of [[25.24, 6.86, B + 0.7, 2.6], [16.26, 6.06, B - 0.6, 2.1], [7.42, 3.5, B + 0.2, 2.7], [-1.78, 3.04, B + 1.2, 2.4]])
+      for (let i = 0; i < 8; i++) this.box(x, y, zz + ((i + 0.5) / 8 - 0.5) * w, 0.05, 0.2, w / 8, i % 2 ? '#2a2620' : '#ffd23e', { shell: 1, ao: 1, sh: i % 2 ? 1 : 2.4 });
+    for (const s of [-1, 1]) this.box(16.24, F1 + 1.25, B - 0.6 + s * 1.08, 0.05, 2.5, 0.14, '#fff1cf', { shell: 1, ao: 1, sh: 2.4 }), this.box(-21.8, 1.25, B - 1.2 + s * 1.05, 0.05, 2.5, 0.14, '#fff1cf', { shell: 1, ao: 1, sh: 2 });
+  }
   fill() {
     const c2 = TOPY - 0.3,
       rugs = ['#7a8f86', '#8a6f5a', '#6f7f95', '#9a8f70'];
@@ -379,8 +405,8 @@ export class Hospital extends Kept {
       for (const s of [-1, 1]) this.box(x + s * 0.9 * Math.cos(a), F2 + 0.4, z - s * 0.9 * Math.sin(a), 0.5, 0.8, 0.5, ['#5f8f7b', '#a34f3c'][s > 0 ? 1 : 0], { yaw: a, tx: 0.95 });
     }
     // ---- the long wing, upstairs: folding screens across, a row of beds with people under blankets by the line ----
-    this.pile(67, F2, B - 5.95, B + 0.3, 2.7, 9);
-    this.pile(67, F2, B + 2.5, B + 3.3, 2.7, 10);
+    this.pile(67, F2, B - 5.95, B - 0.5, 2.7, 9);
+    this.pile(67, F2, B + 1.7, B + 3.3, 2.7, 10);
     this.box(67, F2 + 3.15, B, 0.12, 0.7, 11.9, MINT, { solid: 1, shell: 1 });
     for (const x of [61, 64.2, 70.6, 73.8]) this.bed(x, F2, B + 4.8, Math.PI, { rug: x > 63 && x < 72 ? 0 : rugs[1] });
     for (const x of [61, 64.2, 70.6]) this.bed(x, F2, B - 4.8, 0, {});
@@ -418,6 +444,7 @@ export class Hospital extends Kept {
     }
     this.solid(-48.6, 0, B, 1, 2, 5);
     for (let i = 0; i < 5; i++) this.box(-48.6 + (i % 2) * 0.1, 0.9, B - 2 + i, 0.3, 1.8, 0.95, '#d5d3c4', { roll: 0.08 }); // mattresses against the end wall
+    this.lead();
     // ---- all over ----
     this.litter(0.5, 19.5, F2, -5.5, 5.5, 150, 21);
     this.litter(20.5, 41.5, F2, -2, 2, 100, 22);

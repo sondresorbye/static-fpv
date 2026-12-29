@@ -19,7 +19,7 @@ export const TUNE = {
   cold: 4, // degrees when it leaves
   second: 5.6, // and the lower bag, which has been out of the air, when he goes on from the first wire
   warm: 10, // degrees when it is of no use
-  rate: { in: 0.27, down: 0.34 }, // degrees a second
+  rate: { in: 0.295, down: 0.37 }, // degrees a second
 
   soft: 2.5, // m/s against a wall that the bags do not mind
   out: [1.3, 3.4], // seconds outside the house: the first rounds, and when they have him
@@ -82,7 +82,7 @@ function blood(S, dt) {
     p = local(S.h, q.p),
     live = flying(S);
   if (S.n !== G.sent && !G.lost) fresh(S);
-  S.show(S.deg, S.bags > 0, S.deg > 8.4 && S.t % 0.5 < 0.25);
+  S.show(S.deg, S.bags > 0, S.deg > 8.4 && S.t % 0.5 < 0.25, S.whole < 2);
   if (S.hot) S.hot.step(dt, live ? p : null);
   for (const k of ['in', 'down']) {
     const w = S.wires[k],
@@ -214,7 +214,7 @@ export const BLOOD = {
   },
   stake(S) {
     if (S.ph !== 'in' && S.ph !== 'down') return S.ph && S.ph !== 'end' ? { name: S.what, hold: S.hold, near: S.near, left: null } : null;
-    return { name: 'The blood', hold: clamp((TUNE.warm - S.deg) / (TUNE.warm - TUNE.cold), 0, 1), near: S.deg.toFixed(1) + '\u00b0' + (S.whole < 2 ? ', one bag split' : ''), left: null };
+    return null; // the thermometer on the box says it
   },
   noDrones: (S) => ({ bang: null, ...(S.ph === 'in' || S.ph === 'down' ? {} : { text: FAILS.drones.text, hint: FAILS.drones.hint }) }),
   beats: [
@@ -232,7 +232,7 @@ export const BLOOD = {
         S.goal('Take the blood to the ward');
         S.mark(() => {
           const p = local(S.h, S.G.q.p);
-          return p[2] < 13 && p[0] < 79 ? null : at(S, HOOK.in.x, HOOK.in.top, HOOK.in.z, 'The wire', { kind: 'goal' });
+          return p[2] < 13 && p[0] < 79 ? null : at(S, HOOK.in.x, HOOK.in.top, HOOK.in.z, 'The wire', { kind: 'place' });
         });
         if (!S.tries) S.say('bd.in'), S.say('bd.line');
         yield () => S.given === 'in';
@@ -257,7 +257,7 @@ export const BLOOD = {
         S.whole = 2;
         S.launch = () => from(S, START.down, WEST);
         S.goal('Take the last bag to Sabine');
-        S.mark(() => (local(S.h, S.G.q.p)[0] < 4 ? at(S, HOOK.down.x, 2.3, HOOK.down.z, 'Sabine', { kind: 'goal' }) : null));
+        S.mark(() => (local(S.h, S.G.q.p)[0] < 4 ? at(S, HOOK.down.x, 2.3, HOOK.down.z, 'Sabine', { kind: 'place' }) : null));
         S.say('bd.down');
         yield () => S.given === 'down';
         S.wait = true;
