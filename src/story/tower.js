@@ -492,6 +492,7 @@ export const TOWER = {
         const h = S.h,
           G = S.G;
         S.ph = 'drop';
+        S.wait = false;
         S.hold = 1;
         S.near = '';
         if (!S.men) squad(S);
@@ -550,6 +551,7 @@ export const TOWER = {
           })(),
         );
         yield () => !v.alive;
+        S.wait = true; // the next drone starts in the market, not up here
         S.marks = [];
         S.goal('');
         S.onLost = null;
@@ -572,6 +574,7 @@ export const TOWER = {
           M = S.mk,
           G = S.G;
         S.ph = 'loop';
+        S.wait = false;
         S.hold = 1;
         S.near = '';
         S.pin = null;
@@ -659,6 +662,7 @@ export const TOWER = {
           })(),
         );
         yield () => done;
+        S.wait = true; // and the one after that stands in the window
         S.over2 = S.onLost = null;
         S.sec = 0;
         S.marks = [];
@@ -670,8 +674,7 @@ export const TOWER = {
         S.say('hr.stairs');
         if (S.mem.alive('siv', 'tower')) S.say('hr.count');
         yield 2;
-        yield S.said;
-        yield 0.3;
+        yield [S.said, 6];
       },
     },
     {
@@ -684,6 +687,7 @@ export const TOWER = {
           G = S.G,
           W = G.world;
         S.ph = 'fall';
+        S.wait = false;
         S.hold = 1;
         S.near = '';
         S.pin = S.over2 = null;
