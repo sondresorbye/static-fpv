@@ -23,6 +23,7 @@ import { Failed, tail, chime } from './story/fail.js';
 import { Cue } from './story/xray.js';
 import { Clip, hunted } from './story/clip.js';
 import { BRIDGE } from './story/bridge.js';
+import { TOWER } from './story/tower.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -265,6 +266,7 @@ export class Story {
   from() {
     const l = typeof this.launch === 'function' ? this.launch() : this.launch;
     if (!l) return null;
+    if (l.exact) return { ...l }; // from inside a house: the mission knows that the way is open
     const W = this.G.world,
       f = { v: 16, h: 6, ...l },
       to = (a) => {
@@ -592,7 +594,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), blind: story(BLIND), bro: story(BRIDGE) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), bro: story(BRIDGE) };
 
 // all of them, in order. id: the mission. soon: not made yet.
 export const LIST = [
@@ -600,6 +602,7 @@ export const LIST = [
   { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.', sky: 'Fog', cap: 'Day 12, before sunrise', intro: 'Day twelve, half an hour before sunrise. Fog lies thick over the line, and the listening post has stopped answering.' },
   { id: 'kroner', name: 'Under the Canopy', line: 'Three motorcycles in the woods, and something hunting you.', sky: 'High sun', cap: 'Day 12, midday', intro: 'Midday, day twelve. Three motorcycles have been behind us since before the fog. They have drawn everything they saw, and they are on their way home through the woods.' },
   { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', sky: 'Low sun', cap: 'Day 13, morning', intro: 'Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor.' },
+  { id: 'tower', name: 'High Rise', line: 'Twenty-four floors up, and they are shooting the legs off the house.', sky: 'High sun', cap: 'Day 13, late morning', intro: 'Late morning, day thirteen. The relief cannot hear them, so Tully has carried the radio up the tallest house in Tarn. It works from there. Now the others are in the house below, and on the floors around.' },
   { id: 'blind', name: 'Blind Them', line: 'They see everything we do. Take their eyes.', sky: 'High sun', cap: 'Day 13, early afternoon', intro: 'Early afternoon, day thirteen. Since this morning their guns have hit everything on the road with the first shell. Something up there is telling them where, and it is looking for the farm.' },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
@@ -842,7 +845,7 @@ ${old ? '<div class="foot"><button id="c-open">Unlock all</button></div>' : ''}<
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, BLIND, BRIDGE],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, BRIDGE],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

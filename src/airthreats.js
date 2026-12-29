@@ -61,7 +61,7 @@ export class Air {
   climber(dt) {
     const T = this.T,
       G = T.G,
-      hot = T.agl > CLIMB && !T.calm && !T.L.never;
+      hot = T.agl > CLIMB && !T.calm && !T.L.never && !(this.P && this.P.high); // high: the mission itself takes place high up
     this.up = hot ? this.up + dt : Math.max(0, this.up - dt * 2);
     this.ct -= dt;
     if (this.up < T.L.climb || this.ct > 0 || this.m || this.lock) return;
