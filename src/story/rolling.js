@@ -501,7 +501,9 @@ export class Train {
         this.leaf.position.set(-1.44, DECK + 0.05, m.len / 2 + 0.03);
         c.o.add(this.leaf);
       }
-      for (const b of m.B) {
+      // coupling and buffers. What hangs between two wagons can be flown into
+      const ends = [-1, 1].flatMap((e) => [[0, 0.28], [-0.88, 0.42], [0.88, 0.42]].map(([x, w]) => ({ x, y: x ? 0.82 : 0.84, z: e * (m.len / 2 + 0.26), w, h: x ? 0.42 : 0.3, d: 0.6 })));
+      for (const b of m.B.concat(ends)) {
         const q = { x: 0, z: 0, y0: 0, y1: 0, hx: b.w / 2, hz: b.d / 2, c: 1, s: 0, b, car: c, at: null };
         c.B.push(q);
         this.mv.push(q);
@@ -557,8 +559,10 @@ export class Train {
   }
   // how far the loose door stands open, 0 to 1, at the time t
   door(t = this.t) {
-    const u = (((t / SWING) % 1) + 1) % 1;
-    return u < 0.56 ? 1 - 0.06 * Math.sin((u / 0.56) * 9.4) ** 2 : u < 0.68 ? 1 - ((u - 0.56) / 0.12) ** 2 : u < 0.76 ? 0 : 1 - (1 - (u - 0.76) / 0.24) ** 2;
+    // The rails decide, so no two swings take as long: he has to look at it, a count in his head is no help
+    const f = t / SWING + 0.34 * Math.sin(t * 0.83 + 1) + 0.17 * Math.sin(t * 1.9),
+      u = ((f % 1) + 1) % 1;
+    return u < 0.33 ? 1 - 0.06 * Math.sin((u / 0.33) * 9.4) ** 2 : u < 0.45 ? 1 - ((u - 0.33) / 0.12) ** 2 : u < 0.67 ? 0 : 1 - (1 - (u - 0.67) / 0.33) ** 2;
   }
   // how far along the line a point is. Quick, for one that is beside the train
   near(p) {

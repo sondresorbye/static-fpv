@@ -602,7 +602,7 @@ add('odell', 'The Train. Dusk. An armoured train at 60 km/h, seen from her own d
   ['tn.c.rear', "The guards are off. Our people roll alone now.", 'quiet, impressed', { ctx: 'He cut the rear coupling too, so the wagon with the guards is left behind.' }],
   ['tn.c.loose', "She's loose. She's rolling.", 'holds her breath'],
   ['tn.l.light', "Searchlight, on the other track. There's a gun under it.", 'low, quick'],
-  ['tn.l.how', "Stay behind the tall wagons. Cross the low ones when the light moves on.", 'level, a teacher'],
+  ['tn.l.how', "It hears you move. Stop behind the tall wagons, then cross behind the light.", 'level, a teacher'],
   ['tn.l.seen.1', "It has you. Get behind a wagon.", 'sharp'],
   ['tn.l.seen.2', "You're in the light.", 'sharp'],
   ['tn.l.dead', "The light's out. They're blind.", 'quiet, satisfied'],

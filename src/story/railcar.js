@@ -9,7 +9,7 @@ const GREY = '#474b47',
   GREY2 = '#3c403c',
   DARK = '#1f2123',
   MAST = 5.15, // the lamp, over the rails: higher than any roof, so that it reaches down the bank on the other side
-  CONE = 0.125, // half the angle of the beam, in radians
+  CONE = 0.14, // half the angle of the beam, in radians
   REACH = 170,
   R = 2.1; // the free track
 TYPES.railcar = {
@@ -171,10 +171,10 @@ export class RailCar {
       if (this.smoke) Object.assign(this.smoke, { x: this.u.x, y: this.u.y + 1.6, z: this.u.z });
       return;
     }
-    // to where it wants to be beside the train, never more than 8 m/s faster or slower than that
+    // to where it wants to be beside the train, never more than 13 m/s faster or slower than that
     const e = this.goal(dt) - this.s,
-      w = this.tr.v + clamp(e * 0.7, -7, 8);
-    this.v += clamp(w - this.v, -5 * dt, 4.5 * dt);
+      w = this.tr.v + clamp(e * 0.8, -8, 13);
+    this.v += clamp(w - this.v, -7 * dt, 6.5 * dt);
     this.s += Math.max(0, this.v) * dt;
     this.place();
     this.hum = (this.hum || 0) - dt;
@@ -191,7 +191,7 @@ export class RailCar {
       p = dr.p,
       on = dr.active && !S.cease && !S.over && !S.failed;
     let to = null,
-      slew = 0.85;
+      slew = 1.5;
     this.point();
     const see = on && this.shines(p);
     if (see) {
@@ -202,7 +202,7 @@ export class RailCar {
     const e = this.at;
     if (see || (on && this.last && this.t - this.seen < 0.5)) {
       to = see ? p : this.last; // it follows him as well as a man can turn it
-      slew = 0.62;
+      slew = 1.25;
     } else to = this.look && this.look(this.t);
     if (to) {
       const x = to[0] - e[0],

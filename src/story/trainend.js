@@ -7,7 +7,7 @@ import { RailCar } from './railcar.js';
 import { Wreck } from './wreck.js';
 const BRAKE = 0.36, // m/s2: how a wagon slows down when its air hose has been torn off
   ROOM = 16, // metres between the train and the loose wagon that they need to throw the points
-  DARK = 3440, // where the front of the train is when he must have got to the engine
+  DARK = 3500, // where the front of the train is when he must have got to the engine
   xyz = (p) => ({ x: p[0], y: p[1], z: p[2] });
 // A point on a wagon, as something that can be followed
 const spot = (S, c, x, y, z) => ({
@@ -58,10 +58,10 @@ export function home(S) {
 }
 function sentries(S) {
   const T = S.train;
-  for (const [x, z] of [[-0.85, 6.6], [0.9, 7.6]]) {
+  for (const [x, z] of [[-0.85, 5.5], [0.9, -4.2]]) {
     const a = S.stage.man(T.bare.x, T.bare.z, {});
     a.ride({ o: T.bare.o, get yaw() { return T.bare.yaw; } }, x, 1.24, z, 'aim', Math.PI);
-    a.on.reach = 42;
+    a.on.reach = 11.5; // they look down on the coupling, not along the wagon behind it
     S.guards.push(a);
   }
 }
@@ -249,25 +249,34 @@ function from(S, list) {
 }
 const metres = (n) => Math.max(0, Math.round(n / 10) * 10) + ' m';
 const task = (S, text, ...more) => (S.G.obj = [[{ toString: text }, () => ''], ...more]);
-// Where it looks: at each of the low places in turn. It goes to the one in front of him more often than to the others.
+// It knows about where he is, from the sound: it drives abreast of the next low place in front of him, and the beam goes slowly from end to
+// end of it and a little past. He has to cross right behind the light, or get past while it looks at the walls beside it.
 function search(S) {
   const T = S.train,
     C = S.car,
     low = ['bare', 'crates', 'front'];
-  let i = 0,
-    until = 0;
-  C.goal = () => {
-    const q = S.G.q;
-    if (C.last && C.t - C.seen < 1.6 && !q.dead) return clamp(T.near(C.last), T.tail(T.bare) - 12, T.s - 4);
-    if (C.t > until) {
-      const z = q.dead ? -1e9 : T.near(q.p),
-        ahead = low.findIndex((c) => T.head(T[c]) > z + 1);
-      until = C.t + rr(3.4, 5);
-      i = ahead < 0 ? 2 : i === ahead ? (ahead + (ahead < 2 && R() < 0.7 ? 1 : 2)) % 3 : R() < 0.75 ? ahead : (i + 1) % 3;
-    }
+  let i = 1,
+    loud = 0,
+    was = null; // where he was along the train, and for how long he has been in a hurry
+  const seen = () => C.last && C.t - C.seen < 1.4 && !S.G.q.dead;
+  C.goal = (dt = 1 / 60) => {
+    const q = S.G.q,
+      z = q.dead ? null : T.near(q.p);
+    if (seen()) return clamp(T.near(C.last), T.tail(T.bare) - 12, T.s - 4);
+    // they hear a drone that never stops, and know where it will come out. Then the light goes to the next gap and waits for him there
+    const v = z !== null && was !== null ? (z - was) / Math.max(dt, 1e-3) - T.v : 0;
+    was = z;
+    loud = clamp(loud + (v > 4.5 && v < 60 ? dt : -4 * dt), 0, 4.8);
+    if (z !== null) i = low.findIndex((c) => T.head(T[c]) > z + 1.5);
+    if (i < 0) i = 2;
     return T.at(T[low[i]]) + 1.5;
   };
-  C.look = (t) => T.world(T[low[i]], -8, -0.6, Math.sin(t * 0.95) * (T[low[i]].len / 2 + 2));
+  C.look = (t) => {
+    if (loud > 4.4) return T.world(T[low[i]], -5, 1, -T[low[i]].len / 2 + 4);
+    const u = Math.sin(t * 0.62),
+      h = T[low[i]].len / 2;
+    return T.world(T[low[i]], -8, -0.6, u * (h + (u < 0 && !i ? 0 : 20))); // behind the last wagon there is nothing it can see him against
+  };
 }
 // Behind the engine, with the light along the side where the door is
 function guard(S) {
@@ -286,7 +295,7 @@ export const ENDING = [
     id: 'cut',
     name: 'the coupling',
     cp: true,
-    drones: 4,
+    drones: 2,
     set(S) {
       S.launch = () => S.nearby('bare', 22);
     },
@@ -295,7 +304,7 @@ export const ENDING = [
       S.launch = () => S.nearby('bare', 22);
       S.snd.music('tense');
       S.marks = [];
-      for (const a of S.guards) if (a.on) a.on.reach = 20;
+      for (const a of S.guards) if (a.on) a.on.reach = 14; // the middle of our people's wagon is out of sight for both ends
       sentries(S);
       if (!S.told2) S.told2 = true;
       const state = () => roll(S);
@@ -316,7 +325,7 @@ export const ENDING = [
         return S.beat.id !== 'cut' || S.train !== T;
       });
       S.onLost = (L) => {
-        if (L.boom && !done && !S.lostIt && T.on(L.p, 0.7) === T.slat && Math.min(...[1, -1].map((e) => dist(hook(S, e), L.p))) > 1.6) S.lose('ours');
+        if (L.boom && L.why !== 'shot' && !done && !S.lostIt && T.on(L.p, 0.7) === T.slat && Math.min(...[1, -1].map((e) => dist(hook(S, e), L.p))) > 1.6) S.lose('ours');
       };
       S.mark(() => !done && { ...xyz(hook(S, 1)), label: state().now === 'now' ? 'Cut here' : 'Coupling' }, () => !done && !T.rear.free && { ...xyz(hook(S, -1)), label: 'Guards', side: 1 });
       task(S, () => (state().now === 'now' ? 'Cut the coupling now' : 'Stay close, wait for the curve'), [{ toString: () => (state().now === 'now' ? 'Too late in' : 'Curve in') }, () => metres(state().now === 'now' ? state().b : state().a)]);
@@ -345,7 +354,7 @@ export const ENDING = [
       S.show(HOME(S));
       yield 0.1;
       yield S.said;
-      S.m.s = clamp(T.s, 2760, 2900);
+      S.m.s = clamp(T.s, 2790, 2830);
       T.s = S.m.s;
       T.place();
       S.wait = S.cease = false;
@@ -356,7 +365,7 @@ export const ENDING = [
     id: 'light',
     name: 'the searchlight',
     cp: true,
-    drones: 4,
+    drones: 2,
     set(S) {
       S.launch = () => from(S, [[S.train.tail(S.train.bare) - 30, -2.1, 3.2]]);
     },
@@ -366,7 +375,7 @@ export const ENDING = [
       S.sky.to(S.night, 5);
       S.snd.music('tense');
       T.k = 0.86;
-      S.live = 1.05;
+      S.live = 0.7;
       for (const a of S.guards) if (a.on) a.on.reach = 9; // they see no more than he does
       search(S);
       S.dark = () => {
@@ -401,14 +410,14 @@ export const ENDING = [
     cp: true,
     drones: 3,
     set(S) {
-      S.launch = () => from(S, [[S.train.tail(S.train.van2) - 6, -8.5, 3]]);
+      S.launch = () => from(S, [[S.train.tail(S.train.van2) - 6, -6.2, 2.8]]);
     },
     *run(S) {
       const T = S.train;
-      S.launch = () => from(S, [[T.tail(T.van2) - 6, -7.5, 4.5], [T.tail(T.van2) - 6, -10, 6], [T.tail(T.van3), -14, 6]]);
+      S.launch = () => from(S, [[T.tail(T.van2) - 6, -6.2, 2.8], [T.tail(T.van2) - 9, -7, 2.4], [T.tail(T.van3), -11, 3]]);
       S.snd.music('pulse');
       T.k = S.m.slow ? 0.62 : 0.9;
-      S.live = 0.95;
+      S.live = 1.1;
       S.found = null;
       for (const a of S.guards) if (a.on) a.on.reach = 16;
       if (S.car.alive) guard(S);
@@ -416,7 +425,7 @@ export const ENDING = [
         bend = () => mid() > BEND[0] - 4 && mid() < BEND[1] + 2;
       let won = false,
         armed = 0;
-      const door = S.stage.prop({ x: 0, y: -99, z: 0, r: 1.12, name: 'Engine room', hit: () => {
+      const door = S.stage.prop({ x: 0, y: -99, z: 0, r: 1.4, name: 'Engine room', hit: () => {
         if (bend()) return void (won = true);
         if (!S.m.slow) {
           S.m.slow = 1;
@@ -437,6 +446,7 @@ export const ENDING = [
         return S.beat.id !== 'engine' || S.train !== T || T.crash;
       });
       S.onLost = (L) => {
+        S.note('door ' + T.local(T.engine, L.p).map((n, i) => (n - [HATCH.x, HATCH.y, HATCH.z][i]).toFixed(1)));
         if (L.boom && !won && door.live && T.on(L.p, 0.5) === T.engine) S.aside('tn.e.armor', 6);
       };
       S.mark(() => !won && { ...xyz(T.world(T.engine, HATCH.x, HATCH.y, HATCH.z)), label: 'Open door' }, () => S.car.alive && { x: S.car.u.x, y: S.car.u.y + 6.2, z: S.car.u.z, u: S.car.u, label: 'Searchlight', side: 1 });

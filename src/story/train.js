@@ -234,8 +234,11 @@ const metres = (n) => Math.max(0, Math.round(n / 10) * 10) + ' m';
 function guards(S) {
   const T = S.train;
   S.guards = [];
+  const gone = (S.m.dead || []).includes('front'); // nobody is left round a gun that has blown up
   for (const [c, x, z, yaw, pose] of [['crates', -1.05, 2.6, -1.4, 'sit'], ['crates', -1.05, -2.2, -1.7, 'sit'], ['pilot', 0.4, -3.6, 0.2], ['front', 1.05, 4.7, 1.6, 'aim'], ['front', -1.05, 4.7, -1.6, 'aim'], ['rear', 1.05, 4.2, 1.6, 'aim'], ['rear', -1.05, -4.1, -1.6, 'aim']]) {
+    if (gone && c === 'front') continue;
     const a = S.stage.man(T[c].x, T[c].z, {});
+    a.crew = c;
     a.ride({ o: T[c].o, get yaw() { return T[c].yaw; } }, x, 1.24, z, pose || 'kneel', yaw);
     a.on.reach = 23; // whoever hangs beside a gun wagon and waits gets to know them
     S.guards.push(a);
@@ -347,14 +350,14 @@ export const TRAIN = {
     S.nearby = (c, back) => beside(S, c, back);
     S.lose = (why) => fail(S, why);
     S.newcar = () => {
-      S.car = new RailCar(S.train, { s: S.train.tail(S.train.bare) - 40 });
+      S.car = new RailCar(S.train, { s: S.train.at(S.train.crates) + 4 });
       S.stage.undo.push(() => S.car && S.car.lamp.dispose());
       if (S.m.car === 0) S.car.gone();
     };
     S.sky.start(DAY, part < 1 ? SKY.dusk : part < 4 ? SKY.late : SKY.night);
     S.line = new Line(S);
     S.line.build();
-    m.s ??= { open: 228, hunt: 905, cut: 2140, light: 2850, engine: 3400, end: 3700 }[id] ?? 1290; // the last gun: past the lattice, so that only the gallery is left
+    m.s ??= { open: 228, hunt: 905, cut: 2140, light: 2810, engine: 3400, end: 3700 }[id] ?? 1290; // the last gun: past the lattice, so that only the gallery is left
     S.train = new Train(S, S.line, { s: m.s, dead: m.dead });
     if (id !== 'open') S.train.v = S.train.want();
     guards(S);
@@ -368,7 +371,8 @@ export const TRAIN = {
       else if (why === 'low') S.say('tn.under', { old: 4 });
       else if (why === 'side') S.say('tn.l.side', { old: 4 });
     };
-    S.down = () => {
+    S.down = (g) => {
+      for (const a of S.guards) if (g && g.name === 'front' && a.crew === 'front') a.m.alive = false, (a.m.gone = true);
       G_full(S);
     };
   },
@@ -387,13 +391,13 @@ export const TRAIN = {
     const L = S.G.lost;
     if (S.beat.id === 'open' && T.s > LOOKED && !S.seen) fail(S, 'load');
     else if (alive(S).length && T.s > LAST) fail(S, 'guns');
-    else if (S.beat.id === 'light' && T.s > 3440) fail(S, 'dark');
+    else if (S.beat.id === 'light' && T.s > 3500) fail(S, 'dark');
     else if (S.G.left <= 0 && !S.wait && L && L.t > 0.9 && !S.next) fail(S, 'drones');
   },
   skip(S, id) {
     S.m.s = null;
     S.m.dead = id === 'last' ? ['rear'] : [];
-    S.m.freed ??= 5;
+    if (id === 'light' || id === 'engine' || id === 'end') S.m.freed ??= 5;
     delete S.m.s;
   },
   beats: [
@@ -497,7 +501,7 @@ export const TRAIN = {
         S.launch = () => beside(S, S.train.guns[0].alive ? 'van2' : 'slat', 16);
         const T = S.train;
         hunt(S);
-        for (const a of S.guards) a.on.reach = 30.5; // now they know what to look for
+        for (const a of S.guards) a.on.reach = 32; // now they know what to look for
         S.go(ground(S));
         yield () => !alive(S).length;
         // what is left of the high ground is left out

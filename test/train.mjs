@@ -5,7 +5,7 @@ import { fork } from 'child_process';
 import { fileURLToPath } from 'url';
 const a = process.argv.slice(2),
   num = (k, d) => +((a.find((x) => x.startsWith(k + '=')) || '').split('=')[1] || d),
-  KEYS = ['open', 'hunt', 'last'];
+  KEYS = ['open', 'hunt', 'last', 'cut', 'light', 'engine'];
 if (!process.send) {
   const who = ['A', 'B', 'S'].filter((k) => a.includes(k)),
     parts = KEYS.filter((k) => a.includes(k)),
@@ -109,8 +109,87 @@ if (!process.send) {
       } else if (M.ph === 1) {
         const o = chase(S, T.bare, 0.46 + ex, 2.5 + ey, w === 'A' ? 1 : -2, 5);
         if (Math.abs(o.la) < (w === 'A' ? 1.1 : 0.7) && Math.abs(o.dy) < 0.8 && Math.abs(o.al) < 5) M.ph = 2;
-      } else chase(S, T.open, (T.local(T.open, q)[2] < -6.8 ? 0.46 : -0.46) + ex, 2.42 + ey, 16, w === 'A' ? 7 : 6);
+      } else {
+        // the loose door in front: B looks ahead and picks his speed so that it is open when he gets there. A only waits until he sees it open
+        const z = T.local(T.open, q)[2],
+          D = 8.4 - z;
+        // hangs just inside until it begins to open. A sits further back and is slow to believe it
+        const d = T.door(),
+          up = d > (M.d ?? 1);
+        M.d = d;
+        M.see = (up && d > 0.25 && d < 0.8) || (M.see > 0 && d > 0.3) ? (M.see || 0) + 1 / 60 : 0;
+        const hold = w === 'B' ? 3.2 : 0.5;
+        if (z > hold - 5 && z < hold + 1 && M.see > (w === 'B' ? 0.15 : 0.45) && M.see < 0.5) M.go = 1;
+        if (M.go && z < hold && d < 0.1) M.go = 0;
+        let v = z < hold - 4 ? 6 : M.go ? (w === 'B' ? 9 : 7) : cl((hold - z) * 1.3, -2, 6);
+        chase(S, T.open, (z < -6.8 ? 0.46 : -0.46) + ex, 2.42 + ey, 16, v);
+      }
       if (M.ph === 2 && l[2] < -14) M.ph = 0;
+      return;
+    }
+    if (S.beat.id === 'cut') {
+      const c = T.slat,
+        z = c.len / 2 + 0.575,
+        l = T.local(c, q),
+        now = T.head(c) < 2640 && S.G.obj[0] && /now/.test(String(S.G.obj[0][0]));
+      if (w === 'S') return straight(T.world(c, 0, 1.05, z));
+      M.now = now ? (M.now || 0) + 1 / 60 : 0;
+      if (M.ph === 0) {
+        // B hangs in the lee of the wagon until it is time, A beside the coupling where everybody sees him
+        const o = w === 'B' ? chase(S, c, 3.4 + ex, 0.9 + ey, now ? z + 0.4 : 0.5, 7) : chase(S, c, 6 + ex, 2 + ey, z, 7);
+        if (M.now > (w === 'B' ? 0.2 : 1.2) && Math.abs(l[2] - z) < (w === "B" ? 0.7 : 0.9) && Math.abs(l[0]) < 8 && Math.abs(o.dy) < 1) M.ph = 1;
+        if (process.env.TRACE && now) console.log('wait', (l[2] - z).toFixed(2), l[0].toFixed(1), o.dy.toFixed(2), M.now.toFixed(2));
+      } else {
+        chase(S, c, -0.5 + ex * 0.5, 1.15 + ey * 0.5, z + (w === 'B' ? 0.35 : 0) + ex * 0.4, 5);
+        if (Math.abs(l[2] - z) > 3) M.ph = 0;
+      }
+      return;
+    }
+    if (S.beat.id === 'light') {
+      const C = S.car;
+      if (w === 'S') return straight(T.world(T.engine, -5, 2.4, 6));
+      // he waits behind a wall. B goes when the light has just passed him on its way back, A when it looks far away
+      const pts = [['bare', -15], ['open', w === 'B' ? 2.5 : 1], ['van3', 5], ['van1', w === 'B' ? 4 : 0], ['engine', 1]],
+        i = (M.i ??= 0),
+        l = T.local(T[pts[i][0]], q),
+        d = C.dir,
+        e = C.at,
+        k = Math.cos(T.engine.yaw),
+        n = Math.sin(T.engine.yaw),
+        x = T.local(T[pts[i][0]], e),
+        f = (-4.3 - x[0]) / (d[0] * k - d[2] * n || 1e-3),
+        rel = f > 0 ? x[2] + (d[0] * n + d[2] * k) * f - l[2] : 99,
+        gap = [1, 1, 0, 1][i],
+        back = rel < (M.rel ?? 0);
+      M.ok = !gap || !C.alive || (w === 'B' ? (rel < -0.5 && rel < (M.rel ?? -99)) || (i < 1 && rel > (M.rel ?? 99) && rel > 11) : rel < -2 || rel > 11) ? (M.ok || 0) + 1 / 60 : 0;
+      M.rel = rel;
+      M.still = Math.abs(l[2] - pts[i][1]) < 2.5 ? (M.still || 0) + 1 / 60 : 0; // they hear one that never stops
+      if (i < 4 && (w === 'A' || i === 2 || M.still > 1.1) && Math.abs(l[2] - pts[i][1]) < 4 && M.ok > (w === 'B' ? 0.05 : 0.45)) M.i++;
+      const [c, z] = pts[M.i];
+      return void chase(S, T[c], -4.3 + ex, 1.6 + ey, z, w === 'B' ? 11 : 8.5);
+    }
+    if (S.beat.id === 'engine') {
+      const c = T.engine,
+        l = T.local(c, q),
+        D = [1.34, 2.45, -3.1],
+        soon = T.at(c) > 3664 - (w === 'B' ? 30 : 0);
+      if (w === 'S') return straight(T.world(c, ...D));
+      if (w === 'A') {
+        // up along the other track, where the light is
+        if (M.ph === 0) {
+          const o = chase(S, c, l[2] < -16 ? 7 : 4.2 + ex, l[2] < -16 ? 6 : 2.6 + ey, soon ? -5.5 : -14, 8);
+          if (soon && Math.abs(o.al) < 1.5 && Math.abs(o.la) < 1.6) M.ph = 1;
+        } else chase(S, c, D[0] - 0.6 + ex, D[1] + ey, D[2] + ex * 0.5, 7), Math.abs(l[2] - D[2]) > 5 && (M.ph = 0);
+        return;
+      }
+      // B: behind the engine on the dark side, over the roof, down into the door
+      if (M.ph === 0) {
+        const o = chase(S, c, -3.4 + ex, 1.2 + ey, -2.5, 9);
+        if (soon && Math.abs(o.al) < 2 && Math.abs(o.la) < 2) M.ph = 1;
+      } else if (M.ph === 1) {
+        chase(S, c, l[0] < -2 && l[1] < 4.7 ? -3.4 : 3.7 + ex, l[0] < 1.6 ? 5.7 : 3.2, D[2] + 0.1, 6, 12);
+        if (l[0] > 2.9 && l[1] < 4) M.ph = 2;
+      } else chase(S, c, D[0] - 0.7 + ex * 0.5, D[1] + ey * 0.6, D[2] + ex * 0.4, 6), Math.abs(l[2] - D[2]) > 5 && (M.ph = 0);
       return;
     }
     const gs = T.guns.filter((g) => g.alive);
@@ -141,7 +220,7 @@ if (!process.send) {
     }
   };
   process.on('message', ([p, w, i]) => {
-    G.camp.from = { id: 'train', beat: p, m: p === 'last' ? { dead: ['rear'], s: 1290 } : {} };
+    G.camp.from = { id: 'train', beat: p, m: p === 'last' ? { dead: ['rear'], s: 1290 } : a.includes('dark') ? { car: 0 } : {} };
     G.camp.mem.d.at = null;
     G.start('train');
     G.set.mode = 'angle';
@@ -163,14 +242,14 @@ if (!process.send) {
       timers.run && timers.run();
       if (process.env.TRACE && !G.q.dead && f % 20 === 0) {
         const T = S.train,
-          c = p === 'open' ? T.open : (T.guns.find((g) => g.alive) || T.guns[0]).car;
-        console.log((f / 60).toFixed(1), 'n' + G.sent, 'ph', M.ph, 'in the wagon', T.local(c, G.q.p).map((k) => k.toFixed(1)).join(' '), 'v', Math.hypot(...G.q.v).toFixed(0), 'gun', T.guns.map((g) => (g.v.tur.rotation.y * 57.3).toFixed(0) + (g.on ? '!' : '') + (g.locked ? 'L' : '')).join(' '), 's', T.s.toFixed(0));
+          c = p === 'open' ? T.open : p === 'cut' ? T.slat : p === 'light' ? T.open : p === 'engine' ? T.engine : (T.guns.find((g) => g.alive) || T.guns[0]).car;
+        console.log((f / 60).toFixed(1), 'n' + G.sent, 'ph', M.ph, 'in the wagon', T.local(c, G.q.p).map((k) => k.toFixed(1)).join(' '), 'v', Math.hypot(...G.q.v).toFixed(0), 'gun', T.guns.map((g) => (g.v.tur.rotation.y * 57.3).toFixed(0) + (g.on ? '!' : '') + (g.locked ? 'L' : '')).join(' '), 's', T.s.toFixed(0), S.car ? 'lit ' + S.car.lit.toFixed(2) + ' car ' + T.local(T.open, [S.car.u.x, 0, S.car.u.z])[2].toFixed(0) + ' to ' + (() => { const e = S.car.at, d = S.car.dir, k = 7 / Math.max(0.05, Math.abs(d[0] * Math.cos(T.open.yaw) - d[2] * Math.sin(T.open.yaw))); return T.local(T.open, [e[0] + d[0] * k, 0, e[2] + d[2] * k])[2].toFixed(0); })() : '');
       }
       if (process.env.TRACE && G.lost && !was) console.log('   LOST', G.lost.why, S.train.local(S.train.open, G.q.p).map((k) => k.toFixed(1)).join(' '), S.log.slice(-4).map((l) => l[2]).join(' | '));
       if (G.lost && !was) why.push(G.lost.gap ? 'gap' : G.lost.why);
       was = !!G.lost;
       if (S.lostIt || S.failed) r = { ok: 0, f: S.lostIt || 'other' };
-      else if (S.i > n0 || S.over) r = { ok: 1 };
+      else if (S.i > n0 || S.over || S.m.freed) r = { ok: 1, x: S.m.alone || S.m.car === 0 };
     }
     for (const l of S.log) if (/ hit \d/.test(l[2])) hits.push(l[2].replace(/hit \d+ /, '')); 
     if (errors.length) console.log(errors.slice(0, 2));
