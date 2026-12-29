@@ -289,13 +289,13 @@ if __name__=='__main__':
             ok('hele Blind Them kan hoppes gjennom','quiet' in seen,seen);g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.blind==1"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
             g.click('#d-menu');g.wait_for_timeout(100);ok('kartet er som før etter Blind Them',g.evaluate(W)==w0,(w0,g.evaluate(W)))
             # High Rise: skipped through to the end, with the tower that falls, and the map as it was
-            g.evaluate("G.start('tower');0");seen=[]
+            g.evaluate("window.mode0=G.set.mode;G.set.mode='acro';G.start('tower');0");seen=[] # the pilot flies with the sticks of ACRO
             for i in range(6):
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"))
                 if seen[-1]=='fall':break
                 g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
             ok('hele High Rise kan hoppes gjennom',seen==['floors','drop','loop','fall'],seen);g.evaluate("till(null,150)");g.wait_for_timeout(300);ok('ferdig',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.tower==1"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
-            g.click('#d-menu');g.wait_for_timeout(100);ok('kartet er som før etter High Rise',g.evaluate(W)==w0,(w0,g.evaluate(W)))
+            g.evaluate("G.set.mode=mode0;0");g.click('#d-menu');g.wait_for_timeout(100);ok('kartet er som før etter High Rise',g.evaluate(W)==w0,(w0,g.evaluate(W)))
             # The Bridge: lost, back in under two seconds, skipped through, and the map as it was
             g.evaluate("SK={v:22,miss:0,slow:0,kind:'S'};G.start('bro');for(let i=0;i<5400&&!G.story.failed;i++)go1();0");ok('for tidlig er tapt',g.evaluate("!!G.story.failed&&G.story.lostIt")=='early')
             g.evaluate("for(let i=0;i<300;i++)go1();0");r=g.evaluate("(()=>{const h=G.input.hitKey;G.input.hitKey=()=>true;let n=0;while(G.story.failed&&n<300){go1();n++}G.input.hitKey=h;while(G.story.again&&n<300){go1();n++}return [n/60,G.story.beat.id,G.q.dead]})()");ok('tilbake',r[0]<2 and r[1]=='first' and not r[2],r)
