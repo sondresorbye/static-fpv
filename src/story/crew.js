@@ -18,6 +18,7 @@ export const CREW = {
   tinde: { by: 'pike', rate: 1.2, pitch: 0.8 },
   ask: { by: 'linden', rate: 1.02, pitch: 1.05 }, // marksman
   vik: { by: 'vance', rate: 1.14, pitch: 1.2 }, // radio
+  marlow: { by: 'marlow', rate: 0.9, pitch: 0.6 }, // drives the bus, thirty years on the same line
 };
 export const TONE = {}; // by speaker
 for (const k in CREW) (CREW[k].name = SPEAKERS[CREW[k].by].name), (TONE[CREW[k].by] = CREW[k]);

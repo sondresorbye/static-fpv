@@ -24,6 +24,7 @@ import { Cue } from './story/xray.js';
 import { Clip, hunted } from './story/clip.js';
 import { BRIDGE } from './story/bridge.js';
 import { TRAIN } from './story/train.js';
+import { LASTBUS } from './story/lastbus.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -183,7 +184,7 @@ export class Story {
   }
   speak(dt) {
     // only the story itself is heard and read
-    if (this.mute && this.G.msgs.some((m) => m.rank !== 3)) {
+    if ((this.mute || (this.def.one && this.talk > 0)) && this.G.msgs.some((m) => m.rank !== 3)) {
       this.G.msgs.splice(0, 99, ...this.G.msgs.filter((m) => m.rank === 3));
       this.G.showMsgs();
     }
@@ -202,7 +203,7 @@ export class Story {
       text = textOf(e.ids),
       d = V.length(e.ids) || e.stay || clamp(0.75 + text.length / 16.5, 1.3, 5.4);
     this.talk = d + (e.gap ?? 0.25);
-    this.G.ops.radio.say(e.ids, { rank: 3, wait: 0, hold: d, stay: d + 1.1, tone: TONE[by] });
+    this.G.ops.radio.say(e.ids, { rank: 3, wait: 0, hold: d, stay: d + (this.def.one ? 0.2 : 1.1), tone: TONE[by] });
     this.note(SPEAKERS[by].name + ': ' + text);
   }
   // The operation layer talks too ("Miss. Three meters left."). Here it waits its turn. Returns whether it may speak.
@@ -593,7 +594,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS) };
 
 // all of them, in order. id: the mission. soon: not made yet.
 export const LIST = [
@@ -604,6 +605,7 @@ export const LIST = [
   { id: 'blind', name: 'Blind Them', line: 'They see everything we do. Take their eyes.', sky: 'High sun', cap: 'Day 13, early afternoon', intro: 'Early afternoon, day thirteen. Since this morning their guns have hit everything on the road with the first shell. Something up there is telling them where, and it is looking for the farm.' },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 13, evening', intro: 'Dusk, day thirteen. The river stopped their vehicles, so the shells for the morning come by rail. The train has left, and nothing else we have can keep up with it.' },
+  { id: 'lastbus', name: 'The Last Bus', line: 'It drives the street you lead it into.', sky: 'Low sun', cap: 'Day 13, evening', intro: 'Day thirteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. The driver cannot see around the corners. You can.' },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
 ];
 const clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');
@@ -844,7 +846,7 @@ ${old ? '<div class="foot"><button id="c-open">Unlock all</button></div>' : ''}<
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, BLIND, BRIDGE, TRAIN],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, BLIND, BRIDGE, TRAIN, LASTBUS],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

@@ -75,7 +75,7 @@ $('#fail .bar').querySelectorAll('button')[1].click();
 st(1, () => G.state === 'menu');
 ok('  back to the menu', G.state === 'menu' && $('#fail').hidden && !K.seq && !K.fin, G.state);
 // ---- Continue ----
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'blind', 'bro', 'train']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'blind', 'bro', 'train', 'lastbus']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
 ui.show('menu');
 ok('Continue: The Front Line, on the title page', new RegExp('^Continue: The Front Line' + F.checkpoint().name).test($('#c-go').textContent), $('#c-go').textContent);
 const xp = { men: G.career.r.men };
@@ -111,7 +111,7 @@ for (const id of ['storm']) {
   ok(id + ' lost: no new drone, no talk about it, then the report', r[0] === 0 && !r[1] && G.state === 'end', [r, G.state]);
   G.toMenu();
 }
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'bro', 'train']) {
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'bro', 'train', 'lastbus']) {
   G.start(id);
   st(3);
   const S = G.story,

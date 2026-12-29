@@ -29,6 +29,7 @@ export const SPEAKERS = {
   center: { name: 'Center', role: 'Center' },
   east: { name: 'East', role: 'East' },
   driver: { name: 'Carrier', role: 'Carrier' },
+  marlow: { name: 'Marlow', role: 'Bus driver' },
 };
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
   TEN = { 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 60: 'sixty', 70: 'seventy', 80: 'eighty', 90: 'ninety' };
@@ -534,6 +535,61 @@ add('tully', 'The Bridge. The squad is in the trench a long way off.', [
   ['br.heard', 'We heard that from here. Was that you?', 'awe, tries to hide it'],
 ]);
 add('odell', 'The Bridge. Too many got over, and it starts again from the checkpoint.', [['br.toomany', "That's too many. There's nobody left to stop.", 'flat, empty']]);
+
+// ==== THE LAST BUS (story/lastbus.js) ====
+add('marlow', 'The Last Bus. He has driven this line for thirty years. The bus is full of wounded, and he can only see to the next corner.', [
+  ['lb.go', "I'll drive the streets you fly. Get well ahead of me and look.", 'an old man, calm because he has decided to be'],
+  ['lb.fallen', "There's a house in the road. I have to back out.", 'dry, tired of this town'],
+  ['lb.seen', "I see it on your picture. Not that way, then.", 'dry, tired of this town'],
+  ['lb.held', "I'm stopping here. Tell me when they're gone.", 'level'],
+  ['lb.low', "I don't fit under that. I never did.", 'dry'],
+  ['lb.lost', "I can't see you. I'll wait here.", 'level'],
+  ['lb.high', "You're over the roofs. I'll wait.", 'level'],
+  ['lb.hit', "They're hitting us. Get me out of this street.", 'tight, still polite'],
+  ['lb.square', "I'll stay behind the corner until you tell me.", 'low'],
+  ['lb.across', "All right. I'm coming across.", 'breathes out'],
+  ['lb.bar', "They've barred this one. I have to back out.", 'dry, tired of this town'],
+  ['lb.shell', "That was close. I can't stand here.", 'tight, still polite'],
+  ['lb.road', "Gate Road. Straight down and we're out.", 'hopes a little, and does not want to'],
+  ['lb.fpvhit', "That hit us. We're still rolling.", 'short of breath'],
+  ['lb.open', "It's open. Hold on to something.", 'loud, over the engine'],
+  ['lb.out', "We're out.", 'quiet, does not believe it yet'],
+  ['lb.last', "Thirty years on this line. That was the last bus.", 'slow, to himself'],
+]);
+add('sabine', 'The Last Bus. She sits on the floor of the bus with the wounded.', [
+  ['lb.eleven', 'Eleven on board, and none of them can walk.', 'quick, hands busy'],
+  ['lb.lie', 'Everybody down on the floor. Down.', 'sharp, used to being obeyed'],
+  ['lb.all', 'Eleven. I counted twice.', 'laughs a little, close to tears'],
+  ['lb.most', "Not all of them. But most.", 'tired, soft'],
+  ['lb.few', "There's a few of us left.", 'very quiet'],
+]);
+add('odell', 'The Last Bus. She sees the town from the trench in the north.', [
+  ['lb.behind', 'Carrier on the north road. It comes in right behind you.', 'level, quick'],
+  ['lb.rear', "Its front is armor. Hit it from the side, or from behind.", 'practical'],
+  ['lb.another', "There's another one behind it.", 'flat'],
+  ['lb.school', 'One of theirs is parked in School Lane. Not that way.', 'quick'],
+  ['lb.row', "Launcher at the end of the row. The bus can't pass that bend.", 'quick, clear'],
+  ['lb.rowclear', 'Launcher is gone. Bring them on.', 'short'],
+  ['lb.tower', "Somebody's in the bell tower. He sees the whole square.", 'low'],
+  ['lb.bell', "He hears you coming, unless the bell is ringing. Go around the back and wait for it.", 'thinking, exact'],
+  ['lb.rings', "There's the bell. Now.", 'quick, low'],
+  ['lb.quiet', "It's stopped. Get away from him.", 'quick'],
+  ['lb.clear', "The tower's clear. Bring them over.", 'lets go of her breath'],
+  ['lb.rope', "One of theirs is parked in Rope Walk. Take him another way.", 'quick'],
+  ['lb.mortar', "Mortars. If he stands still, they find him.", 'quick, clear'],
+  ['lb.two', "Two launchers by the market. One for each way through.", 'practical'],
+  ['lb.roof', "The market hall has a roof. Shells can't reach him there.", 'thinking fast'],
+  ['lb.pump', "Launcher by the pump. He covers Market Street.", 'quick, clear'],
+  ['lb.pumpclear', "Market Street is open.", 'short'],
+  ['lb.hall', "Launcher behind the hall. He covers the way through it.", 'quick, clear'],
+  ['lb.hallclear', "You can take him through the hall.", 'short'],
+  ['lb.fpv1', "Enemy drone. It's going for the bus. Get in front of it.", 'sharp'],
+  ['lb.fpv2', "Another drone, over the roofs.", 'sharp'],
+  ['lb.bait', "It wants you now. Take it around a corner.", 'quick, almost pleased'],
+  ['lb.gate', "Carrier in the gate. The front is caged. Go in over it, turn, and hit its back.", 'exact, every word counts'],
+  ['lb.one', "That's the last drone we have.", 'flat'],
+  ['lb.dark', "That was the last light in Ostrey.", 'quiet, watches it from the trench'],
+]);
 
 // ==== 5. BLIND THEM ====
 add('odell', 'Blind Them. Day, high sun. She stands in the farmyard and looks up. Enemy aircraft are looking for her.', [

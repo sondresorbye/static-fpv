@@ -280,6 +280,102 @@ export const CROSSING = (w) => ({
   },
 });
 
+// ---- The Last Bus ----
+// Back over the town, from the bus to the road out: the three lie on one line. From now on he sees one street at a time
+export const TOWN = (at, N) => ({
+  way: (S) => {
+    const G = S.G,
+      y = (n, h) => G.world.height(at(n, 0)[0], at(n, 0)[2]) + h,
+      p = (n, h) => at(n, y(n, h)),
+      b = S.bus.v;
+    return {
+      len: 7.6,
+      title: 'Ostrey',
+      look: 'day',
+      ease: 1,
+      keys: [
+        [0, p([98, 60], 21), p([107, 96], 1), 0.5],
+        [2.1, p([97, 56], 24), p([106, 94], 1), 0.5],
+        [4.7, p([66, 78], 66), p([-6, -16], 0), 0.46],
+        [7.6, p([44, 176], 60), p([-16, 96], 0), 0.46],
+      ],
+      cues: [[0.3, (S) => ((S.shown = true), S.say('lb.eleven'))]],
+      spots: [
+        { u: b, r: 7.2, t: 0.5, col: 'own', text: 'The bus', to: [-64, -40] },
+        { at: p([-12, -12], 2), r: 15, t: 3.7, col: 'goal', text: 'The square', to: [56, -60] },
+        { at: p(N.gate, 3), r: 9, t: 6.1, col: 'goal', text: 'The road out', to: [-50, -56] },
+      ],
+    };
+  },
+  bell: (S) => {
+    const b = S.town.at.belfry;
+    return {
+      len: 4,
+      title: 'The bell tower',
+      look: 'day',
+      keys: [
+        [0, [b[0] + 27, b[1] + 9, b[2] + 33], [b[0], b[1] - 1, b[2]], 0.4],
+        [4, [b[0] + 20, b[1] + 8, b[2] + 35], [b[0], b[1] - 1, b[2]], 0.36],
+      ],
+      hide: [S.sniper.m],
+      open: { x: b[0], y: b[1] + 1.6, z: b[2] + 3.2, w: 2.4, h: 3.2, t: 0.8, side: 0 },
+      way: line(1.1, 2.6, [b[0] + 4, b[1] + 1.5, b[2] + 24], [b[0], b[1] + 1.5, b[2] + 9], [b[0], b[1] + 1.5, b[2] + 1]),
+      tags: [{ at: [b[0], b[1] + 3.4, b[2] + 3.2], text: 'In from the back', t: 1.1, col: 'goal', to: [56, -50] }],
+    };
+  },
+  // the street and the hall, not where they sit: finding them is the job
+  market: (S) => {
+    const p = (n, h) => at(n, S.G.world.height(at(n, 0)[0], at(n, 0)[2]) + h);
+    return {
+      len: 4.6,
+      title: 'Market Street',
+      look: 'day',
+      keys: [
+        [0, p([-4, -4], 36), p([-56, 16], 0), 0.62],
+        [4.6, p([-10, -1], 35), p([-62, 19], 0), 0.58],
+      ],
+      hide: [...S.mktA.men, ...S.mktB.men].map((a) => a.m),
+      spots: [{ u: S.bus.v, r: 7.2, t: 0.3, col: 'own', text: 'The bus', to: [60, -40] }],
+      tags: [
+        { at: p([-68, 14], 2), text: 'Market Street', t: 1.3, col: 'goal', to: [-60, -60] },
+        { at: p([-66, 29.5], 9), text: 'The roof stops shells', t: 2.3, col: 'goal', to: [70, -56] },
+      ],
+    };
+  },
+  hunter: (S) => {
+    const p = (n, h) => at(n, S.G.world.height(at(n, 0)[0], at(n, 0)[2]) + h);
+    return {
+      len: 4.2,
+      title: 'Gate Road',
+      look: 'day',
+      keys: [
+        [0, p([-52, -22], 62), p([-84, 42], 0), 0.74],
+        [4.2, p([-48, -12], 66), p([-80, 54], 0), 0.76],
+      ],
+      spots: [
+        { u: S.bus.v, r: 7.2, t: 0.3, col: 'own', text: 'The bus', to: [-60, -40] },
+        { at: p([-68, 98], 2), r: 9, t: 1.8, col: 'goal', text: 'The last corner', to: [60, -46] },
+      ],
+    };
+  },
+  // from outside: what you have to do, once
+  gate: (S) => {
+    const g = S.town.at.gate,
+      o = (x, y, z) => [g[0] + x, g[1] + y, g[2] + z];
+    return {
+      len: 5.2,
+      title: 'The gate',
+      look: 'day',
+      keys: [
+        [0, o(9, 7.5, 36), o(-0.5, 3, 4), 0.46],
+        [5.2, o(6.5, 7, 35), o(-0.5, 3, 4), 0.43],
+      ],
+      way: line(1, 3.4, o(0, 4.1, 0), o(0, 4.1, 5), o(-2.4, 3.9, 11), o(-4.6, 3.2, 14), o(-4.2, 2.3, 16), o(-2, 1.7, 13), o(0, 1.4, 4.4)),
+      tags: [{ at: o(0, 1.4, 3.3), text: 'Hit it here', t: 3.2, col: 'goal', to: [60, -40] }],
+    };
+  },
+});
+
 // ---- The Front Line ----
 export const LINE = {
   // x: the middle of the lane where the first gun is. own, foe: our end of it and theirs
