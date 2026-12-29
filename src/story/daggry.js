@@ -6,6 +6,7 @@ import { word, SQUAD, CREW } from './crew.js';
 import { LINES } from '../lines.js';
 import { rr, R, pick, attack } from './stage.js';
 import { bags, boxes, hulk } from './sets.js';
+import { POST1 } from './post.js';
 import { LIGHTS, LINE } from './dawn.js';
 import { GUNPART } from './gun.js';
 import { CHASE, wrecks } from './chase.js';
@@ -31,7 +32,8 @@ export const NUM = {
   fall: [5, 4, 3], // so many of the squad gone in one part, and it is lost
   hurt: [0.0022, 0.0034, 0.0045], // the danger for each of ours, for each of theirs that is close
   bleed: [55, 42, 34],
-  post: { walk: [0.9, 0.95, 1.3], over: 3.4, still: [5, 4, 2.4], late: [78, 68, 52], rush: [1.3, 1.65, 2.4], drones: [7, 5, 5] }, // how fast they come, and seconds beside him before it is over
+  // walk: how fast a pair searches, follow: how fast it goes after the sound. hear: m. still: m from a torch where Joss stops. late: s until it is light. more: s until a pair that is gone is replaced
+  post: { walk: [1, 1.7, 2], follow: [2, 2.5, 2.9], hear: [44, 33, 31], still: [11, 15, 16], crawl: [1.6, 1.3, 1.3], flare: [8, 11, 12], late: [96, 70, 66], more: [12, 9, 7], drones: [5, 3, 3] },
   smoke: { inside: [6, 5, 4], line2: [6, 5, 4] }, // so many in the trench and it is lost
   lights: { men: [50, 42, 36], push: [84, 72, 62], gun: [26, 32, 40], lit: [48, 74, 80], drones: [6, 4, 4] }, // seconds until the truck with men, and the dark one, are at the wire. gun: m
   // time: until the two in the crater are gone, and late: the share of it Kemp has. hunter: s before the other drone is up, dwell: s in one room before it comes back
@@ -45,9 +47,9 @@ export const NUM = {
 const lv = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0);
 export const num = (S, a) => a[lv(S)],
   tz = (x) => 430 + 26 * Math.sin(x * 0.006); // our trench
-export const BACK = 491, // the second position
-  LO = [-14, 362],
-  PIT = [-43, 397], // where Sabine and Kemp are stuck
+export const LO = [-14, 362], // the listening post
+  BACK = 491; // the second position
+const
   // where they stand in the trench, and behind the sandbags
   POST = { rim: [-38, 2], tinde: [-27, 5], vik: [-8, 9], myr: [12, 14], eik: [24, 21], siv: [47, 26], ask: [58, 54], berg: [70, 60], lo: [2, 66] },
   dist = (a, b) => Math.hypot(a.x - (b.x ?? b[0]), a.z - (b.z ?? b[2] ?? b[1]));
@@ -403,14 +405,15 @@ const lamps = (S) => {
     g.add(f.x, f.y + 1.2, f.z, 7, [0.8 * k, 0.33 * k, 0.09 * k], 0.27);
     g.add(f.x, f.y + 0.6, f.z, 1.6, [3.6 * k, 1.5 * k, 0.35 * k], 0.4);
   }
-  // torches: one man in every second pair has one
+  // torches: the first man of every pair. When they hear something they hold it on the sound
   for (const a of S.foes)
     if (a.torch && a.alive) {
       const m = a.m,
-        q = m.yaw + 0.5 * Math.sin(S.t * 0.9 + m.ph * 9),
-        k = clamp((dist(m, S.G.q.p) - 6) / 34, 0.12, 1);
-      g.add(m.x + Math.sin(q) * 0.5, m.y + 1.15, m.z + Math.cos(q) * 0.5, 0.32, [4 * k, 4 * k, 3.3 * k], 0.36);
-      g.add(m.x + Math.sin(q) * 3, m.y + 0.6, m.z + Math.cos(q) * 3, 2.6, [0.3 * k, 0.3 * k, 0.25 * k], 0.5);
+        q = m.yaw + (m.pose === 'aim' ? 0.12 : 0.55) * Math.sin(S.t * 1.3 + m.ph * 9),
+        k = clamp((dist(m, S.G.q.p) - 4) / 30, 0.2, 1);
+      g.add(m.x + Math.sin(q) * 0.5, m.y + 1.15, m.z + Math.cos(q) * 0.5, 0.4, [6 * k, 5.8 * k, 4.6 * k], 0.32);
+      for (const [d, z, l] of [[2.4, 1.1, 0.42], [5, 1.9, 0.26], [8.5, 2.9, 0.17], [12.5, 3.9, 0.1]]) g.add(m.x + Math.sin(q) * d, m.y + 1.1 - d * 0.05, m.z + Math.cos(q) * d, z, [l * k, l * k, l * 0.86 * k], 0.4);
+      g.add(m.x, m.y + 1.4, m.z, 6, [0.1, 0.1, 0.09], 0.25); // so that the man himself stands dark against it
     }
   if (S.dug) g.add(15, n.height(15, 426) + 0.7, 426.5, 1.1, [1.1 * fog, 0.6 * fog, 0.2 * fog], 0.4);
 };
@@ -489,17 +492,6 @@ function regroup(S, a) {
 }
 const north = (x, z = 496, v = 16, h = 5.5) => ({ x, z, yaw: 0, v, h });
 const lead = (S) => (S.m.line === 2 ? 46 : 0);
-// men in pairs, bent low, looking for something
-function pair(S, x, z, i) {
-  const l = [0, 1].map((k) => {
-    const a = S.stage.man(x + k * 2.6, z - k * 1.4, { yaw: 0 });
-    S.foes.push(a);
-    a.torch = !k && i !== 1;
-    a.pair = i;
-    return a;
-  });
-  return l;
-}
 
 export const DAGGRY = {
   id: 'daggry',
@@ -514,7 +506,8 @@ export const DAGGRY = {
 
   empty: 'db.empty',
   fails: {
-    joss: { text: 'They found Joss first.', hint: 'After a bang they lie still. Hit the next pair then.', say: 'db.again.joss' },
+    joss: { text: 'They found Joss first.', hint: 'They follow the sound. Fly near them, and lead them away.', say: 'db.again.joss' },
+    dawn: { text: 'It got light before Joss was home.', hint: 'He only crawls when nobody is near. Keep them all moving.', say: 'db.again.joss' },
     trench: { text: 'They took the trench.', hint: 'Hit the trucks before the men jump off.', say: 'db.again' },
     squad: { text: "Too many of Tully's squad fell.", hint: 'Take those who are closest to the trench first.', say: 'db.again' },
     ours: { text: 'Your own drones hit the squad.', hint: 'Keep away from the trench with a live drone.', say: 'db.again.ours' },
@@ -558,84 +551,7 @@ export const DAGGRY = {
     }
   },
   beats: [
-    {
-      id: 'lytteposten',
-      name: 'the listening post',
-      cp: true,
-      drones: 4,
-      set(S) {
-        S.sq.fill('lo');
-        const q = S.sq.put('lo', LO);
-        q.a.m.yaw = Math.PI;
-        q.a.idle = () => (q.a.m.pose = q.a.m.s = 'prone');
-        S.pairs = [pair(S, -33, 338, 0), pair(S, -4, 333, 1), pair(S, 13, 322, 2)];
-      },
-      *run(S) {
-        const G = S.G,
-          lo = S.sq.q.lo,
-          L = lo.a.m;
-        S.fell = 0;
-        G.left = num(S, NUM.post.drones);
-        S.late = S.t + num(S, NUM.post.late);
-        S.launch = () => north(G.sent < 1 ? 10 : rr(-20, 26), 488, 15, 5);
-        S.place('Daybreak', 'Day twelve, 04:48. The trench south of Colver.');
-        S.snd.music('low');
-        S.goal('Find them before they find Joss');
-        S.mark(ear(S, () => S.pairs.flat().map((a) => a.m), 'Footsteps', 7), { u: L, own: true, side: 1, up: 0.8, label: '' });
-        yield 0.3;
-        S.say('db.dont');
-        // they walk slowly, stop, and come a little closer
-        S.pairs.forEach((p, i) => {
-          const wait = (a) => () => (a.idle = (dt, dr) => (S.woke && a.air(dt, dr, 55)) || (a.m.pose = a.m.s = 'sneak'));
-          const T = [[[-30, 352], [-24, 357], [-17, 360.5]], [[0, 346], [4, 352], [-6, 358]], [[11, 338], [16, 356], [22, 372]]][i];
-          p.forEach((a, k) => {
-            a.rest = 'sneak';
-            for (const [x, z] of T) a.go(x + k * 2.4, z - k * 1.2, num(S, NUM.post.walk), 'sneak').wait(2.2 + ((i + k) % 2) * 0.8);
-            a.then(wait(a));
-          });
-        });
-        yield S.said;
-        S.say('db.nothim');
-        yield 1.4;
-        flare(S, -10, 316);
-        S.go(whisper(S, L), true);
-        S.go(
-          (function* () {
-            // the first bang wakes them all
-            yield () => S.pairs.flat().some((a) => !a.alive) || G.lost;
-            S.woke = true;
-            for (const a of S.pairs.flat()) if (a.alive) a.stop().wait(num(S, NUM.post.still), 'prone').then(() => foeFrom(S, a, L)); // they lie and listen first
-            yield 9;
-            flare(S, 8, 322, { life: 14 });
-          })(),
-          true,
-        );
-        while (alive(S).length && L.alive) {
-          yield 0.2;
-          // one of them stands over him
-          const c = alive(S).find((a) => dist(a.m, L) < 3.4);
-          if (c && (S.over1 = (S.over1 || 0) + 0.2) > NUM.post.over) {
-            c.m.yaw = Math.atan2(L.x - c.m.x, L.z - c.m.z);
-            const e = c.m;
-            return void S.fail('joss', {
-              at: [L.x, L.y, L.z],
-              hit: 1.9,
-              bang: null,
-              cam: { on: [L.x + 0.5, L.y, L.z + 0.9], offset: [0, 1.1, 0], look: () => [e.x, e.y + 1.4, e.z], shake: 0.012, fov: 0.7 },
-            });
-          }
-        }
-        if (!L.alive) return void S.fail('ours', { at: [L.x, L.y, L.z], bang: null });
-        yield 0.7;
-        S.say('db.home', { now: 1 });
-        home(S);
-        yield 3;
-        S.say('db.wasjoss');
-        S.say('db.whole');
-        yield S.said;
-        return 'royken';
-      },
-    },
+    POST1,
     LIGHTS,
     GUNPART,
     LINE,
@@ -766,7 +682,7 @@ export function cage(S, v) {
   };
 }
 // Joss tells you what he sees, as long as he can
-function* whisper(S, L) {
+export function* whisper(S, L) {
   const G = S.G;
   yield S.said;
   yield 2.2;
@@ -792,33 +708,7 @@ function* whisper(S, L) {
   }
 }
 // a scout who has understood: he fires at the drone, or goes on towards the man in the hole
-function foeFrom(S, a, L) {
-  const go = L.alive; // they know now that somebody is here
-  a.idle = (dt, dr) => {
-    if (S.t < S.late && a.air(dt, dr, 55)) return; // a drone that circles does not buy Joss any time
-    if (go && dist(a.m, L) > 3) return void a.walk(L.x + 1.5, L.z - 1.6, num(S, NUM.post.rush), dt, 'sneak');
-    a.m.pose = a.m.s = 'kneel';
-  };
-}
 // Joss gets up and runs, and those in the trench call him in
-function home(S) {
-  const q = S.sq.q.lo,
-    p = S.sq.spot('lo');
-  q.a.stop().wait(0.8, 'kneel').path([[-10, 384], [-3, 408]], 5.8).go(p[0], p[1], 5).then(() => S.sq.guard(q));
-  for (const id of ['vik', 'myr', 'eik']) {
-    const e = S.sq.q[id];
-    if (e && e.a) e.a.stop().pose('call', 9);
-  }
-  S.go(
-    (function* () {
-      while (q.a.q.length) {
-        yield rr(0.7, 1.4);
-        S.snd.shout(4, 4, tz(4), true, 2, 0.6);
-      }
-    })(),
-    true,
-  );
-}
 // a vehicle's gun against our line: earth, a wall of dust, men who duck
 export function* cannon(S, v) {
   const tank = v.type === 'tank';

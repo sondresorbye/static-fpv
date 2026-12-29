@@ -50,8 +50,10 @@ window.PIL={
 };
 PIL.daggry=(S,b,s)=>{const E=S.foes.filter(a=>a.alive&&!a.m.gone&&!a.m.yields).map(a=>a.m),V=G.units.vehicles.filter(v=>v.alive&&!v.old&&!v.own&&v.type!=='nest'),q=G.q.p,
   idle=()=>bot([24+10*Math.sin(S.t*.2),0,q[2]-60],{hold:Math.abs(q[2]-458)<4?99:q[2]<458?99:0,agl:7,dive:0,v:8});
- if(b==='lytteposten'){if(pi.know&&s<2)return drift();
-  const L=S.sq.q.lo.a.m,l=E.filter(m=>D2(m,L)>5);if(!l.length)return idle();return fire(near(l),{agl:5})}
+ if(b==='lytteposten'){const L=S.sq.q.lo.a.m,P=S.pairs;if(!P||S.homeward)return idle();const l=P.map(p=>p.find(a=>a.alive)).filter(Boolean).map(a=>a.m);if(pi.straight)return fire(near(l),{agl:4});if(!l.length)return idle();
+  // the pair that is most in his way: stand on its far side from him, B at a good distance, A closer and slower to change
+  if(!pi.lk||S.t>pi.lt){pi.lt=S.t+(pi.know?1.5:5);pi.lk=l.slice().sort((a,b)=>Math.hypot(a.x-L.x,a.z-L.z-8)-Math.hypot(b.x-L.x,b.z-L.z-8))[0]}
+  const u=pi.lk,e=u.x>=L.x-(pi.know?6:0)?1:-1,g=pi.know?27:22;return chase3(u.x+e*g,G.world.height(q[0],q[2])+4,cl(u.z+(pi.know?-6:0),372,420),11)}
  // the lights. S: at the nearest one. A: looks at the nearest one first, and hits what turns out to be real. B: knows which two, and comes at the dark one from the side
  if(b==='royken'){const Q=S.lights;if(!Q||s<.6)return drift();const D=S.real[1],T=S.real[0],up=Q.filter(l=>l.u.alive);
   if(pi.straight)return up.length?fire(near(up.map(l=>l.u)),{agl:4}):D.v.alive?fire(D.v,{agl:4}):idle();
