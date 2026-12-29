@@ -4,7 +4,7 @@ import { clamp, Geo } from '../util.js';
 import { CX, CZ, NODES, STREETS } from './townmap.js';
 import { townLight } from './town.js';
 import { Hunter } from './lastbus.js';
-import { Shells } from './market.js';
+import { Shells } from './shells.js';
 import { WOUNDED, aboard, chase, goal, level, mend } from './busride.js';
 
 // bars in front of the armour and over the roof: what hits them goes off too early
@@ -23,7 +23,7 @@ function cage() {
 export function gate(S) {
   const p = S.town.at.gate,
     v = S.U.vehicle('ifv', p[0], p[2], Math.PI);
-  v.d = { ...v.d, range: 70 };
+  v.d = { ...v.d, range: 1 }; // blind until it is its turn
   v.o.add(S.stage.mesh(cage(), [0, 0, 0, 0]));
   const hurt = v.damage;
   v.damage = function (n, at) {
@@ -35,7 +35,7 @@ export function gate(S) {
   const up = [-1, 1].map((g) => {
     const a = S.stage.man(p[0] + g * 5.4, p[2] - 1.2, { floor: p[1] + 10, room: 1.4, yaw: Math.PI });
     a.rest = 'kneel';
-    a.idle = (dt, d) => S.beat.id === 'gate' && S.G.q.p[1] > p[1] + 7 && a.air(dt, d, 60); // down in the street the houses hide you
+    a.idle = (dt, d) => S.beat.id === 'gate' && S.G.q.p[1] > p[1] + 8.5 && a.air(dt, d, 60); // down in the street the houses hide you
     return a;
   });
   S.gate = { v, up };
@@ -76,9 +76,9 @@ export const GATE = {
       g = S.town.at.gate,
       E = S.gate.v;
     mend(S);
+    E.d.range = level(S, 30, 42, 60);
     G.left = 1;
     B.f.hold = true;
-    S.fpv && S.fpv.stop();
     S.snd.music('rise');
     S.shells = new Shells(S, { wild: true, hurt: 0 });
     // the other one has found the way round
@@ -109,7 +109,7 @@ function down(S) {
   S.gate.shot = S.t;
   for (const a of S.gate.up) S.stage.shot(a.m.x, a.m.y + 1.3, a.m.z, ...p, false);
   S.gate.hits = (S.gate.hits || 0) + 1;
-  if (S.gate.hits > 3 && G.ops.launch.guard <= 0) G.lose('shot'), G.threats.explain({ x: S.gate.up[0].m.x, z: S.gate.up[0].m.z, by: 'the men on the gate' });
+  if (S.gate.hits > level(S, 7, 5, 3) && G.ops.launch.guard <= 0) G.lose('shot'), G.threats.explain({ x: S.gate.up[0].m.x, z: S.gate.up[0].m.z, by: 'the men on the gate' });
 }
 
 // ---- how it ends ----
@@ -131,7 +131,9 @@ function* away(S) {
   S.shells.on = false;
   B.life = Math.max(B.life, 0.05);
   B.f.hold = false;
-  B.f.auto = true;
+  B.f.auto = S.leaving = true;
+  B.f.goal = null;
+  B.f.pace = 0;
   B.f.set([...B.f.rig.route.slice(0, B.f.rig.leg + 1), [STREETS.out, true]]);
   S.sky.to(DUSK, 13);
   const c = townLight.uSunC.value.clone(),

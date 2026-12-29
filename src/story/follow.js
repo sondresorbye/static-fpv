@@ -260,7 +260,7 @@ export class Follow {
     return (this.end = e);
   }
   update(dt, d) {
-    if (this.auto) (this.high = this.shut = this.back = null), (this.to = this.rig.tr.len), (this.think = 9); // the last road: he needs nobody
+    if (this.auto) (this.high = this.shut = this.back = null), (this.to = Math.min(this.goal ?? 1e9, this.rig.tr.len)), (this.think = 9); // he knows the way: he needs nobody
     else this.look(dt, d);
     if ((this.think -= dt) <= 0) {
       this.think = 0.2;
@@ -285,7 +285,7 @@ export class Follow {
       want = -Math.min(BACK, Math.sqrt(2 * 1.2 * (R.s - this.back)) + 0.15);
     } else if (!this.high && this.to > R.s + 0.2) {
       const left = Math.min(this.to, wall) - R.s;
-      want = Math.min(FAST, Math.sqrt(2 * DEC * 0.6 * Math.max(0, left)));
+      want = Math.min(this.pace || FAST, Math.sqrt(2 * DEC * 0.6 * Math.max(0, left)));
       want = Math.min(want, this.bend());
       if (left < 0.25) want = 0;
     }
@@ -315,7 +315,7 @@ export class Follow {
       this.sp = 0;
       this.think = 0;
     }
-    this.state = this.hold ? 'hold' : back ? 'back' : this.shut ? 'shut' : this.held ? 'held' : this.sp > 0.4 || (this.to > R.s + 1 && !this.high) ? 'follow' : this.high ? 'high' : !d ? 'none' : this.on || this.sees ? 'wait' : 'lost';
+    this.state = this.auto ? (this.hold ? 'hold' : this.held ? 'held' : this.sp > 0.3 || this.to > R.s + 0.6 ? 'follow' : 'hold') : this.hold ? 'hold' : back ? 'back' : this.shut ? 'shut' : this.held ? 'held' : this.sp > 0.4 || (this.to > R.s + 1 && !this.high) ? 'follow' : this.high ? 'high' : !d ? 'none' : this.on || this.sees ? 'wait' : 'lost';
   }
   // slower in the curves, and before them
   bend() {
