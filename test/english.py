@@ -12,10 +12,10 @@ DASHES=re.compile(r'\\u\{?2014|&mdash;|&#8212;|&#x2014;',re.I)
 ALLOW=[
  (('tur','daggry','kroner','blokk'),('src/campaign.js','src/story/*.js'),'mission ids. Saved games use them, the menu shows LIST[].name'),
  (('jordet','veien','hill','kvern','brannen','tallet'),('src/story/tur.js',),'ids of the parts of a story, saved at a checkpoint. The menu shows name, and a part without a name has no checkpoint'),
- (('lytteposten','royken','krateret','lettingen','siste','opprop'),('src/story/daggry.js','src/story/dawn.js','src/story/post.js','src/story/gun.js','src/story/chase.js'),'the same'),
+ (('lytteposten','royken','krateret','lettingen','siste','opprop'),('src/story/daggry.js','src/story/dawn.js','src/story/post.js','src/story/gun.js','src/story/chase.js','src/story/dawnplan.js'),'the same'),
  (('kart',),('src/story/block9.js',),'id of the caretaker in Block 9, on the screen he is The caretaker'),
  (('./story/tur.js','./story/daggry.js','./story/canopy.js'),('src/campaign.js',),'file names'),
-(('./daggry.js',),('src/story/dawn.js','src/story/post.js','src/story/gun.js','src/story/chase.js'),'file name'),
+(('./daggry.js',),('src/story/dawn.js','src/story/post.js','src/story/gun.js','src/story/chase.js','src/story/dawnplan.js'),'file name'),
  (('frontlinje.','frontlinje.got'),('src/input.js','src/career.js','src/service.js'),'localStorage keys, from before the game was in English'),
  (('FRONTLINJE-TJENESTE-1',),('src/career.js',),'first line of service records that were saved to a file by the Norwegian version. New files get HEAD'),
  (('(USB direkte)',),('src/input.js',),'part of the localStorage key of a calibration that was saved by the Norwegian version'),
@@ -304,7 +304,7 @@ def pages(stage,g):
       for(let k=0,n=$$('#sh-o .op button').length;k<n;k+=3)$$('#sh-o .op button')[k].click();G.pages.open(null,'strike','front');catchUp();$('#sh-std').click();paint()}"""
     stage('workshop, everything locked',SHOP,least=10)
     stage('every level',"()=>{const r=G.career.r;for(let x=0;x<13000;x+=x<3000?35:300){r.xp=x;ui.show('menu');ui.show('service');catchUp()}}",least=20)
-    stage('workshop, everything unlocked',"()=>{Object.assign(G.career.r,{xp:20000,inside:9,home:6,won:14,laps:2,longest:1100,missions:19,sec:7400,dist:151000,sent:120,lost:100,attacks:96,hits:71,men:148,lap:38.4,requests:4,dodged:33});G.career.r.kinds=Object.fromEntries(['tank','ifv','truck','jammer','uaz','gun','crates','nest','flatbed','lorry','mortar'].map(k=>[k,4]));G.career.r.per={forest:{n:3,w:2},daggry:{n:1,w:1}};("+SHOP+")()}",least=10)
+    stage('workshop, everything unlocked',"()=>{Object.assign(G.career.r,{xp:20000,inside:9,home:6,won:14,laps:2,longest:1100,missions:19,sec:7400,dist:151000,sent:120,lost:100,attacks:96,hits:71,men:148,lap:38.4,requests:4,dodged:33});G.career.r.kinds=Object.fromEntries(['tank','ifv','truck','jammer','uaz','gun','crates','nest','flatbed','lorry','mortar'].map(k=>[k,4]));G.career.r.per={kroner:{n:3,w:2},daggry:{n:1,w:1}};("+SHOP+")()}",least=10)
     stage('service record, full',"()=>{for(const id in MISSIONS)localStorage.setItem('frontlinje.best.'+id,1234);ui.show('menu');ui.show('service');const t=G.career.pack();$('#sv-out').click();catchUp();$('#sv-txt').click();scan();G.pages.offer('nothing');catchUp();G.pages.offer(t);catchUp();$('#s-copy').click()}",least=10)
     g.wait_for_timeout(100)
     stage('radio and calibration',"""async()=>{const I=G.input,k=(n,dt=1/60)=>{for(let i=0;i<n;i++){G.input.poll();ui.tick(dt)}};G.toMenu();ui.show('radio');P.on=true;stick();k(4,.3);for(let i=0;i<6;i++){stick(i%2?.05*i:0);k(6,.2);catchUp()}

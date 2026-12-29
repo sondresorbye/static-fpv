@@ -1,8 +1,6 @@
 # How dangerous is it, and does flying well help? Scripted pilots (stick values only, through the simulated radio) fly
 # through the real game code: physics, soldiers, guns, missile, hunter drone.
 # Usage: python3 dodge.py [trials per row, default 40] [settings, default 0,0.5,1,2] [rows that start with..., default all]
-import simlib
-if __name__=='__main__': simlib.nodraw()
 from lib import *
 import sys
 ns={};exec(open('play.py').read().split('with sync_playwright')[0],ns)
@@ -67,37 +65,26 @@ window.ROWS={
  'e2 Bryter innen 0,8 s, gruppe':breaks(18,12,squad,()=>RR(.45,.8)),'e2 Bryter innen 0,8 s, MG':breaks(18,12,nest,()=>RR(.45,.8)),'e2 Bryter innen 0,8 s, vogn':breaks(18,12,ifv,()=>RR(.45,.8)),
  'f Missil, rett frem':missile('straight'),'f Missil, sen hard sving':missile('late'),'f Missil, bak bygning':missile('wall'),
  'g Jegerdrone, rett frem':hunter('straight'),'g Jegerdrone, harde svinger':hunter('turns'),'g Jegerdrone, mellom trær':hunter('trees')};
-window.many=(r,d,m,n)=>{const a=[];for(let i=0;i<n;i++)a.push(trial(d,m,ROWS[r]));return a};
-// the forest: how long over the treetops
-window.high=(d,hold)=>{G.set.mode='angle';G.set.danger=d;G.start('forest');const w=G.world,q=G.q,T=G.threats;G.units.clear();T.air.start({});G.flown=5;const C=G.m.ceiling;let a=0,first=null;q.p=[600,w.height(600,250)+C+2,250];q.armed=true;q.om=q.om.map(()=>900);window.vi=0;
- for(let i=0;i<900&&!G.lost;i++){const over=G.high>0;if(over)a+=1/60;const x=600+30*Math.sin(i*.004);vel([cl(x-q.p[0],-3,3),cl((q.p[1]-(G.agl??0)+(a<hold?C+5:9)-q.p[1])*1.2,-9,7),cl(250-q.p[2],-3,3)],0);step();if(first===null&&T.stat.hits)first=a;if(a>=hold&&!over)break}
- return{hits:T.stat.hits,first,down:G.lost&&G.lost.why==='shot'?a:null,crash:!!(G.lost&&G.lost.why!=='shot'),men:0,streams:[]}};0
+window.many=(r,d,m,n)=>{const a=[];for(let i=0;i<n;i++)a.push(trial(d,m,ROWS[r]));return a};0
 """
 med=lambda a:sorted(a)[len(a)//2] if a else None
 f=lambda v,u='s':'   -   ' if v is None else f'{v:5.1f} {u}'
 def row(name,a,extra=''):
     n=len(a);d=[o['down'] for o in a if o['down'] is not None];s=[x for o in a for x in o['streams']]
     print(f"{name:32s}{sum(o['hits'] for o in a)/n:6.2f}{100*sum(o['hits']>1 or o['down'] is not None for o in a)/n:7.0f} %{100*len(d)/n:7.0f} %{100*sum(o['crash'] for o in a)/n:7.0f} %  {f(med([o['first'] for o in a if o['first'] is not None]))}  {f(med(d))}{(100*sum(x[0]<2 for x in s)/len(s) if s else 100):7.0f} %  {extra}",flush=True)
-# n flights for every row, a few at a time, spread over the processes. Gives (row, [what do(page, row, how many) gave for each few])
-def few(ready,do,rows,n,p,size=5):
-    k=[min(size,n-i) for i in range(0,n,size)]
-    return simlib.rounds(ready,lambda g,j:do(g,j[0],k[j[1]]),rows,len(k),p)
 # The table that decides: one drone against a defended target in every mission (pilots.js). python3 dodge.py table [n] [settings]
 # Limits in per cent for all missions together. Normal is the goal, Low and High only have to be clearly easier and harder.
 GROUP={'straight and high':['level 15 m','level 30 m','level 60 m','fast 15 m'],'straight and low':['level 5 m','low straight'],'weaving':['low weave','low cover weave'],'hovering':['hover 15 m']}
 LIMIT={1:{'straight and high':(0,12),'straight and low':(0,22),'weaving':(55,75)},.5:{'weaving':(75,100)},2:{'straight and high':(0,5),'weaving':(0,50)}}
-def table(p,n,d):
-    def ready(p):
-        b,g=page(p,320,200,init=ns['MOCK']);g.evaluate(ns['BOT']);g.evaluate(open('pilots.js').read());return b,g
-    b,g=ready(p);Y=g.evaluate('Object.keys(STYLES)');Z=g.evaluate('Object.keys(SCENES)');T={y:[0,0] for y in Y};b.close()
-    cells=((c,sum(r['reach'] for r in l),sum(r['shot'] for r in l)) for c,l in few(ready,lambda g,c,k:g.evaluate(f"sorties({c[0]!r},{c[1]!r},{d},{k})"),[(s,y) for s in Z for y in Y],n,p))
+def table(g,n,d):
+    g.evaluate(open('pilots.js').read());Y=g.evaluate('Object.keys(STYLES)');T={y:[0,0] for y in Y}
     print(f"\nSetting {d}, {n} drones per cell: reached the target / shot down, in per cent\n{'':21s}"+''.join(f'{y:>17s}' for y in Y),flush=True)
-    for s in Z:
+    for s in g.evaluate('Object.keys(SCENES)'):
         o=f'{s:21s}'
         for y in Y:
-            c,a,q=next(cells);T[y][0]+=a;T[y][1]+=q;o+=f"{100*a/n:12.0f} /{100*q/n:3.0f}"
+            r=g.evaluate(f"sorties({s!r},{y!r},{d},{n})");T[y][0]+=r['reach'];T[y][1]+=r['shot'];o+=f"{100*r['reach']/n:12.0f} /{100*r['shot']/n:3.0f}"
         print(o,flush=True)
-    m=n*len(Z);print(f"{'all':21s}"+''.join(f"{100*T[y][0]/m:12.0f} /{100*T[y][1]/m:3.0f}" for y in Y));ok=True
+    m=n*len(g.evaluate('Object.keys(SCENES)'));print(f"{'all':21s}"+''.join(f"{100*T[y][0]/m:12.0f} /{100*T[y][1]/m:3.0f}" for y in Y));ok=True
     for k,l in GROUP.items():
         v=100*sum(T[y][0] for y in l)/m/len(l);w=100*sum(T[y][1] for y in l)/m/len(l);a,b=LIMIT.get(d,{}).get(k,(0,100));good=a<=v<=b and not(k=='hovering' and d>=1 and w<90);ok&=good
         print(f"{'ok  ' if good else 'FAIL'} {k:18s} reached {v:.0f} % ({a} to {b}), shot down {w:.0f} %")
@@ -105,24 +92,23 @@ def table(p,n,d):
 HEAD=f"{'':32s}{'treff':>6s}{'2+/tapt':>9s}{'tapt':>9s}{'krasj':>9s}  {'1.treff':>7s}  {'tapt etter':>7s}{'<2/salve':>9s}"
 if __name__=='__main__' and sys.argv[1:2]==['table']:
     with sync_playwright() as p:
-        r=[table(p,int(sys.argv[2]) if len(sys.argv)>2 else 10,float(d)) for d in (sys.argv[3] if len(sys.argv)>3 else '1').split(',')]
+        b,g=page(p,320,200,init=ns['MOCK']);g.evaluate(ns['BOT'])
+        r=[table(g,int(sys.argv[2]) if len(sys.argv)>2 else 10,float(d)) for d in (sys.argv[3] if len(sys.argv)>3 else '1').split(',')]
+        b.close()
     sys.exit(0 if all(r) else 1)
 elif __name__=='__main__':
     N=int(sys.argv[1]) if len(sys.argv)>1 else 40
     SET=[float(x) for x in sys.argv[2].split(',')] if len(sys.argv)>2 else [0,.5,1,2]
     ONLY=sys.argv[3].split(',') if len(sys.argv)>3 else None
     NAME={0:'Treffer aldri',.5:'Lav',1:'Normal',2:'Høy'}
-    def ready(p):
-        b,g=page(p,320,200,init=ns['MOCK']);g.evaluate(ns['BOT']);g.evaluate(JS);return b,g
     with sync_playwright() as p:
-        b,g=ready(p);rows=[r for r in g.evaluate('Object.keys(ROWS)') if not ONLY or any(r.startswith(o) for o in ONLY)];b.close()
-        modes=[(d,'angle') for d in SET]+([(1.0,'assist')] if 1 in SET else []);last=None
-        for (r,d,mode),l in few(ready,lambda g,c,k:g.evaluate(f"many({c[0]!r},{c[1]},{c[2]!r},{k})"),[(r,d,m) for d,m in modes for r in rows],N,p):
-            if last!=(d,mode): last=(d,mode);print(f"\n{NAME[d]}{', assist (tastatur)' if mode=='assist' else ''}, {N} forsøk per rad");print(HEAD)
-            a=[o for x in l for o in x];x=''
-            if r.startswith('e Angrep'):x=f"traff målet {100*sum(o['men']>0 for o in a)/N:.0f} %, hagle bommet {sum(o['st'].get('shotgun',0) for o in a)}"
-            if r.startswith('g'):x=f"rammet {100*sum(o['st'].get('ram',0) for o in a)/N:.0f} %, unngått {sum(o['st'].get('hunter',0) for o in a)}"
-            row(r,a,x)
-        if not ONLY or 'h' in ONLY:
-            print('\nSkogen, over tretoppene, tid = sekunder over grensen');print(HEAD)
-            for (d,h),l in few(ready,lambda g,c,k:[g.evaluate(f'high({c[0]},{c[1]})') for _ in range(k)],[(d,h) for d in SET for h in [2.4,4.5,99]],N,p): row(f"{NAME[d]}: {'blir oppe' if h==99 else str(h)+' s'}",[o for x in l for o in x])
+        b,g=page(p,320,200,init=ns['MOCK']);g.evaluate(ns['BOT']);g.evaluate(JS)
+        rows=[r for r in g.evaluate('Object.keys(ROWS)') if not ONLY or any(r.startswith(o) for o in ONLY)]
+        for d,mode in [(d,'angle') for d in SET]+([(1.0,'assist')] if 1 in SET else []):
+            print(f"\n{NAME[d]}{', assist (tastatur)' if mode=='assist' else ''}, {N} forsøk per rad");print(HEAD)
+            for r in rows:
+                a=g.evaluate(f"many({r!r},{d},{mode!r},{N})");x=''
+                if r.startswith('e Angrep'):x=f"traff målet {100*sum(o['men']>0 for o in a)/N:.0f} %, hagle bommet {sum(o['st'].get('shotgun',0) for o in a)}"
+                if r.startswith('g'):x=f"rammet {100*sum(o['st'].get('ram',0) for o in a)/N:.0f} %, unngått {sum(o['st'].get('hunter',0) for o in a)}"
+                row(r,a,x)
+        b.close()

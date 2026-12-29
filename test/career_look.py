@@ -2,7 +2,7 @@
 from lib import *
 import sys,json
 what=sys.argv[1:] or ['pages','models']
-MAX="G.career.r.xp=20000;Object.assign(G.career.r,{inside:9,home:6,won:14,laps:2,longest:1100,missions:19,sec:7400,dist:151000,sent:120,lost:100,attacks:96,hits:71,men:148,lap:38.4});G.career.r.kinds={tank:3,ifv:4,truck:12,jammer:2,uaz:3};G.career.r.per={forest:{n:3,w:2}};0"
+MAX="G.career.r.xp=20000;Object.assign(G.career.r,{inside:9,home:6,won:14,laps:2,longest:1100,missions:19,sec:7400,dist:151000,sent:120,lost:100,attacks:96,hits:71,men:148,lap:38.4});G.career.r.kinds={tank:3,ifv:4,truck:12,jammer:2,uaz:3};G.career.r.per={kroner:{n:3,w:2}};0"
 with sync_playwright() as p:
     b,g=page(p,1440,780)
     shot=lambda n,k=3:(g.evaluate(f"for(let i=0;i<{k};i++)G.draw(.3);0"),g.screenshot(path=f'/tmp/career/{n}.png'))
@@ -21,7 +21,7 @@ with sync_playwright() as p:
             print(n,g.evaluate(f"look({a})"));g.screenshot(path=f'/tmp/career/m_{n}.png')
     if 'air' in what:
         g.set_viewport_size({'width':1440,'height':780});g.evaluate(MAX);g.evaluate("G.resize();document.querySelector('#ui').style.visibility='';G.set.danger=0;G.snd.start=()=>{};0")
-        for n,m,s in [x for x in [('strike_std','storm','{}'),('strike_leaf','storm',"{paint:'leaf',load:'shaped'}"),('strike_frag','storm',"{paint:'sand',load:'frag'}"),('strike_light','storm',"{paint:'winter',load:'light'}"),('seven_std','convoy','{}'),('ruin_leaf','ruins',"{paint:'leaf'}"),('seven_drill','convoy',"{paint:'drill',load:'frag',blades:'signal'}")] if len(what)<2 or x[0] in what]:
-            g.evaluate(f"G.career.r.builds={{strike:{s},seven:{s}}};G.start('{m}');const q=G.q,y=G.world.height(q.p[0],q.p[2]-40);q.p=[q.p[0],y+9,q.p[2]-40];q.v=[0,0,-14];q.q=[Math.cos(.2),-Math.sin(.2),0,0];q.armed=true;q.om=[1500,1500,1500,1500];G.chase=false;G.fly(.002);0");shot('a_'+n,2)
+        for n,m,s in [x for x in [('strike_std','storm','{}'),('strike_leaf','storm',"{paint:'leaf',load:'shaped'}"),('strike_frag','storm',"{paint:'sand',load:'frag'}"),('strike_light','storm',"{paint:'winter',load:'light'}"),('seven_std','free.seven','{}'),('ruin_leaf','course.strike',"{paint:'leaf'}"),('seven_drill','free.seven',"{paint:'drill',load:'frag',blades:'signal'}")] if len(what)<2 or x[0] in what]:
+            g.evaluate(f"G.career.r.builds={{strike:{s},seven:{s}}};G.start(...'{m}'.split('.'));const q=G.q,y=G.world.height(q.p[0],q.p[2]-40);q.p=[q.p[0],y+9,q.p[2]-40];q.v=[0,0,-14];q.q=[Math.cos(.2),-Math.sin(.2),0,0];q.armed=true;q.om=[1500,1500,1500,1500];G.chase=false;G.fly(.002);0");shot('a_'+n,2)
             g.evaluate("G.chase=true;G.q.armed=true;G.q.om=[1500,1500,1500,1500];G.fly(.002);0");shot('c_'+n,2);print(n,g.evaluate("[G.frame,G.models[G.frame].visible]"))
     b.close()

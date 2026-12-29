@@ -6,6 +6,7 @@ import { word, SQUAD, CREW } from './crew.js';
 import { LINES } from '../lines.js';
 import { rr, R, pick, attack } from './stage.js';
 import { bags, boxes, hulk } from './sets.js';
+import { GREY } from './dawnplan.js';
 import { POST1 } from './post.js';
 import { LIGHTS, LINE } from './dawn.js';
 import { GUNPART } from './gun.js';
@@ -305,7 +306,7 @@ function* war(S) {
     if (R() < 0.3) S.snd.clank(rr(-60, 90), 4, rr(270, 330), 0.35);
   }
 }
-const lamps = (S) => {
+export const lamps = (S) => {
   const g = S.sky.glow,
     n = S.G.world,
     fog = clamp(n.scene.fog.density / 0.025, 0.12, 1); // halos need fog
@@ -429,6 +430,7 @@ const lead = (S) => (S.m.line === 2 ? 46 : 0);
 
 export const DAGGRY = {
   id: 'daggry',
+  clips: GREY,
   pulse: { lettingen: 'on', siste: 'on' }, // before the fog lifts Odell sees only gray, and you go by what is heard
   name: 'Daybreak',
   line: 'They hear them before they see them.',

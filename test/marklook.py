@@ -6,7 +6,8 @@ OUT='/tmp/play-mark/';os.makedirs(OUT,exist_ok=True)
 HANG="""
 window.hang=(p,t,o={})=>{const w=G.world,y=o.abs?p[1]:w.height(p[0],p[2])+p[1],ty=o.abs?t[1]:w.height(t[0],t[2])+t[1],dx=t[0]-p[0],dz=t[2]-p[2],tilt=G.tilt()*Math.PI/180,yaw=Math.atan2(-dx,-dz),pit=Math.atan2(ty-y,Math.hypot(dx,dz))-tilt+(o.up||0);
  const a=Math.cos(yaw/2),b=Math.sin(yaw/2),c=Math.cos(pit/2),d=Math.sin(pit/2);window.HG={p:[p[0],y,p[2]],q:[a*c,a*d,b*c,-b*d]};pin();G.camera(.01)};
-window.pin=()=>{const q=G.q;q.dead=false;q.armed=true;G.lost=null;G.obsOn=false;G.left=Math.max(5,G.left);G.ops.launch.hold='';q.p=HG.p.slice();q.q=HG.q.slice();q.v=[0,0,0];q.w=[0,0,0];q.soc=.9;G.link.jam=0;G.threats.quiet=o_quiet?G.threats.t+9:0;G.rc&&(G.rc.r=G.rc.p=G.rc.y=0)};
+// a clip from the observer drone has its own camera, and is ended
+window.pin=()=>{if(G.reel){G.reel.next=null;if(G.reel.film)G.reel.film.end()}const q=G.q;q.dead=false;q.armed=true;G.lost=null;G.obsOn=false;G.left=Math.max(5,G.left);G.ops.launch.hold='';q.p=HG.p.slice();q.q=HG.q.slice();q.v=[0,0,0];q.w=[0,0,0];q.soc=.9;G.link.jam=0;G.threats.quiet=o_quiet?G.threats.t+9:0;G.rc&&(G.rc.r=G.rc.p=G.rc.y=0)};
 window.o_quiet=true;
 window.hold=(s)=>{for(let i=0;i<s*60;i++){pin();G.input.poll();G.fly(1/60);G.world.time+=1/60;G.fx.update(1/60,G.cam.position)}pin();G.camera(.01)};
 // to a moment of the pulse: s seconds after it started

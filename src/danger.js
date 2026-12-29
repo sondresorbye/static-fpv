@@ -22,9 +22,7 @@ export const WEAPON = {
 };
 // How hot each mission is, on top of the setting: 1 is what LEVEL says, lower is calmer. A mission that is not here uses its own
 // hit, or 1. front is multiplied with the chosen level of that mission (Calm, Normal, Hard).
-export const HEAT = { tur: 1, daggry: 1, front: 1, forest: 1, ruins: 1, convoy: 0.5, free: 0.8 };
-// How far the soldiers see and hear in a mission, as a factor on its own range. Not here: 1.
-export const RANGE = { forest: 1.4, ruins: 1.7, convoy: 0.7 };
+export const HEAT = { tur: 1, daggry: 1, front: 1, free: 0.8 };
 // Height over the ground in m, and how far they notice you from there.
 export const EYES = [[2, 0.75], [4, 0.82], [8, 1], [15, 1.3], [30, 1.8], [60, 2.2]];
 // The same number for a drone that flies at h m over the ground.

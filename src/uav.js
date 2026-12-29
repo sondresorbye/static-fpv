@@ -45,9 +45,7 @@ export class Uav {
   wipe() {
     this.pings = []; // on the map now: {m, x, y, z, t (age), v (vehicle), b and room (inside a building), weak}
     this.seen = new Map(); // last known place of everyone
-    this.main = null; // the place to search, for missions with focus()
     this.todo = [];
-    this.pick = null;
     this.r = -1; // radius of the running ring, -1 between two of them
     this.k = 0;
     this.next = 1;
@@ -90,18 +88,6 @@ export class Uav {
     const U = this.G.units;
     return [...U.enemies(), ...U.vehicles.filter((v) => v.alive && !v.own)];
   }
-  // Which soldiers the objective marker is about, chosen from known places only.
-  focus(list) {
-    const G = this.G,
-      l = list.filter((e) => e.m.alive && !e.m.gone && G.all.includes(e.m));
-    return l.length ? G.m.focus(G, l) : null;
-  }
-  mark(f) {
-    const n = f.men.length,
-      x = f.men.reduce((s, e) => s + e.x, 0) / n,
-      z = f.men.reduce((s, e) => s + e.z, 0) / n;
-    this.main = { x, y: this.G.world.base(x, z) + 3, z, label: f.label, r: f.r, main: true, kind: 'place', men: f.men.map((e) => e.m), t: 0 };
-  }
   // Stays on the area: everyone is shown where he is right now, no sweeps.
   watch(dt) {
     this.live = Math.max(0, this.live - dt);
@@ -112,9 +98,6 @@ export class Uav {
       this.seen.set(e.m, e);
       if (e.m.floor !== undefined) this.inside(e);
     }
-    const f = this.G.m.focus && this.focus(this.pings);
-    if (f) this.mark(f);
-    if (this.main) this.main.t = 1;
   }
   // Somebody is known to be here now.
   put(m, weak) {
@@ -171,7 +154,6 @@ export class Uav {
       e.t += dt;
       if (e.t >= FADE || !e.m.alive || e.m.gone) drop(this.pings, i--);
     }
-    if (this.main) this.main.t += dt;
     if (this.live > 0) {
       pulseU.uPu.value.w = 0;
       return this.watch(dt);
@@ -187,7 +169,6 @@ export class Uav {
       this.ox = G.q.p[0];
       this.oz = G.q.p[2];
       this.todo = this.targets();
-      this.pick = G.m.focus ? this.focus(this.todo.map((m) => ({ m, x: m.x, z: m.z }))) : null;
       if (on) {
         G.snd.sweep(RUN);
         if (!this.told && !G.story) {
@@ -198,12 +179,6 @@ export class Uav {
     }
     if (this.r >= 0) this.ring(dt, on && up);
     else pulseU.uPu.value.w = 0;
-    // everyone at the marker is gone: go on to the next known place, without news of anyone
-    if (this.main && !this.main.men.some((m) => m.alive && !m.gone)) {
-      this.main = null;
-      const f = this.focus([...this.seen.values()]);
-      if (f) this.mark(f);
-    }
   }
   ring(dt, on) {
     const G = this.G,
@@ -225,13 +200,6 @@ export class Uav {
     if (n && on) {
       if (this.locks++ < 3) G.snd.lock();
       if (G.story && !this.weak) G.story.found();
-    }
-    // the place to search moves when the ring has passed all the men it is about
-    const f = this.pick;
-    if (f && !f.men.some((e) => this.todo.includes(e.m))) {
-      f.men = f.men.map((e) => this.seen.get(e.m)).filter((e) => e && e.m.alive && !e.m.gone);
-      if (f.men.length) this.mark(f);
-      this.pick = null;
     }
     if (end) this.r = -1;
   }
