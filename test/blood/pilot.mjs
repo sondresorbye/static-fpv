@@ -163,7 +163,7 @@ function run(S, k, from, end, v, z) {
   if (!Z || Z.k !== k || Z.n !== G.sent) Z = { k, n: G.sent, i: 0, off: GATES[from].map(() => [gauss() * K.aim * 0.55, gauss() * K.aim]) };
   const p = [me.p[0] - S.h.x, me.p[1] - S.h.y, me.p[2] - S.h.z],
     l = GATES[from],
-    pts = l.flatMap((g, i) => {
+    pts = Z.pts ||= l.flatMap((g, i) => {
       const y = g.at[1] + (g.up ? S.h.gy(g.at[0], g.at[2]) : 0) + Z.off[i][0];
       return g.z ? [[g.at[0] + Z.off[i][1], y, g.at[2] + 0.6], [g.at[0] + Z.off[i][1], y, g.at[2] - 0.6]] : [[g.at[0] + 0.7, y, g.at[2] + Z.off[i][1]], [g.at[0] - 0.5, y, g.at[2] + Z.off[i][1]]];
     }),

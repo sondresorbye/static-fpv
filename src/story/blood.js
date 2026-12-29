@@ -185,6 +185,7 @@ export const BLOOD = {
     S.crew = S.pin = null;
     S.over3 = 0;
     S.door = plank(S);
+    S.kit = kit(S);
     S.show = box(S);
     S.wires = { in: wire(S, 'in'), down: wire(S, 'down') };
     S.hot = fall(S);
@@ -432,7 +433,7 @@ export const BLOOD = {
           sp = TUNE.pin.run * HASTE[level(S)],
           way = [[11, null, -14.7], [0, null, -14], [-8, null, -13.7], [-20, null, -17]];
         walk(r, h, way, sp);
-        r.hold(new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.3, 0.22, '#5b6242').box(0, 0.17, 0, 0.1, 0.05, 0.1, '#b8332a'));
+        r.hold(S.kit.charge);
         S.launch = () => out(S, START.slit, WEST);
         S.say('bd.run', { now: 1 });
         S.goal('Catch him');
@@ -542,15 +543,25 @@ function plank(S) {
     },
   };
 }
+// What turns up later in the mission, built and sent to the graphics card before he takes off
+function kit(S) {
+  const rug = ['#7a8f86', '#8a6f5a', '#6f7f95'],
+    beds = rug.map((_, i) => {
+      const g = new Geo().at(0, 0, 0);
+      for (const k of [-0.27, 0.27]) g.box(k, 0, 0, 0.045, 0.045, 2.3, '#6b5a3c');
+      g.box(0, 0.01, 0, 0.52, 0.03, 1.9, '#5c6350').box(0, 0.13, -0.1, 0.44, 0.24, 1.4, rug[i], 0.8, 0.95).box(0, 0.12, 0.72, 0.26, 0.2, 0.26, '#dedbcd', 0.8, 0.8);
+      return g.build();
+    }),
+    charge = new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.3, 0.22, '#5b6242').box(0, 0.17, 0, 0.1, 0.05, 0.1, '#b8332a').build(),
+    eye = new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.12, 0.5, '#15171a').box(0.3, 0.03, 0.3, 0.5, 0.03, 0.05, '#15171a').box(-0.3, 0.03, 0.3, 0.5, 0.03, 0.05, '#15171a').box(0.3, 0.03, -0.3, 0.5, 0.03, 0.05, '#15171a').box(-0.3, 0.03, -0.3, 0.5, 0.03, 0.05, '#15171a').build();
+  for (const g of [...beds, charge, eye]) S.stage.mesh(g, [...S.h.w(-43, -3, 20), 0]).visible = false;
+  return { beds, charge, eye };
+}
 // Three stretchers, two to carry each. They walk from the cellar door to the gate, and go flat when somebody shoots at them
 function stretchers(S) {
   const h = S.h,
     X = -43.4,
-    rug = ['#7a8f86', '#8a6f5a', '#6f7f95'],
     l = [0, 1, 2].map((i) => {
-      const g = new Geo().at(0, 0, 0);
-      for (const k of [-0.27, 0.27]) g.box(k, 0, 0, 0.045, 0.045, 2.3, '#6b5a3c');
-      g.box(0, 0.01, 0, 0.52, 0.03, 1.9, '#5c6350').box(0, 0.13, -0.1, 0.44, 0.24, 1.4, rug[i], 0.8, 0.95).box(0, 0.12, 0.72, 0.26, 0.2, 0.26, '#dedbcd', 0.8, 0.8);
       const z = 21 + i * 4.2,
         men = [-1, 1].map((s) => {
           const w = h.w(X, 0, z + s * 1.35),
@@ -558,7 +569,7 @@ function stretchers(S) {
           a.m.dug = 0.5;
           return a;
         });
-      return { m: S.stage.mesh(g, [...h.w(X, 0.9, z), 0]), men, z, f: 0.9 };
+      return { m: S.stage.mesh(S.kit.beds[i], [...h.w(X, 0.9, z), 0]), men, z, f: 0.9 };
     });
   S.crew = l.flatMap((q) => q.men);
   let end = 21,
@@ -616,7 +627,7 @@ function lose(S, C, id, from, bang) {
 // Somebody else's drone, with one red light. It has seen all of it
 function watcher(S) {
   const c = S.h.w(83, 25.4, 13),
-    m = S.stage.mesh(new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.12, 0.5, '#15171a').box(0.3, 0.03, 0.3, 0.5, 0.03, 0.05, '#15171a').box(-0.3, 0.03, 0.3, 0.5, 0.03, 0.05, '#15171a').box(0.3, 0.03, -0.3, 0.5, 0.03, 0.05, '#15171a').box(-0.3, 0.03, -0.3, 0.5, 0.03, 0.05, '#15171a'), [...c, 0.7]);
+    m = S.stage.mesh(S.kit.eye, [...c, 0.7]);
   let t = -1;
   S.stage.moves.push((dt) => {
     if (t >= 0) t += dt;

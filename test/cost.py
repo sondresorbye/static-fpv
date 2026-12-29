@@ -60,7 +60,7 @@ with chrome() as c:
         elif MID=='lastbus':
             g.evaluate(open('buspilot.js').read()+";G.set.mode='angle';G.snd.start=snd0;G.start('lastbus');window.BP=busPilot('B',5);G.toMenu();navigator.getGamepads=()=>[{id:'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)',index:0,connected:true,mapping:'',timestamp:performance.now(),axes:BP.P.axes.slice(),buttons:Array.from({length:24},()=>({pressed:false,value:0}))}];window.brain0=()=>{const S=G.story;if(S&&!S.wait&&!S.failed&&!S.film)BP.fly(S);step()};BP.fresh();0")
         elif MID=='blood': # the pilot of blood/pilot.mjs, on the sticks of ACRO
-            src=open('blood/pilot.mjs').read();g.evaluate('{const skill="knows",seed=1,opt={},A=[];'+(open('../src/story/bloodplan.js').read()+src[src.index('export const SKILL'):src.index('export { step, st }')]).replace('\nexport ','\n')+";G.set.mode='acro';window.brain0=step}0")
+            src=open('blood/pilot.mjs').read();g.evaluate('{const skill="knows",seed=1,opt={},A=[];'+(open('../src/story/bloodplan.js').read()+src[src.index('export const SKILL'):src.index('export { step, st }')]).replace('\nexport ','\n')+";G.set.mode='acro';delete G.input.read;window.brain0=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold)decide(S);else{st.r=st.p=st.y=0;st.t=G.q.hover}P.axes=[st.r,st.p,st.t*2-1,st.y,0,0,0,0];window.step()}}0")
         elif CAMP: g.evaluate(camp.skill(MID,{'blokk':'B','bro':'B','kroner':'B'}.get(MID,'good'))+';window.brain0=go1;0')
         else: g.evaluate("G.set.mode=G.mid==='course'?G.set.mode:'angle';window.WV=1;window.SUP=1;window.TT=null;window.S={};WHO='B';window.one=window.one0||(window.one0=window.step);window.brain0=()=>{brain();wits();help();step()};0")
         if MID=='front':
