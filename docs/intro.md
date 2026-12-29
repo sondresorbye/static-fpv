@@ -17,7 +17,7 @@ They are written in one place, `src/names.js`. Change them there and the map and
 
 ## Rules for the whole thing
 1. Nobody explains. Odell reads a map, a pilot works, a mechanic drives. We overhear them.
-2. The music is the signal: five notes, first as Morse, so quiet on the map that you are not sure. It grows through the night, it is cut off with the picture, and it lets go when the propellers start. The low note under the map is a motor, and in the night it comes nearer.
+2. The music is the signal: five notes, first as Morse, so quiet on the map that you are not sure. It grows through the night and stops dead when the red eyes have gone past her. After 1.15 seconds of nothing comes the blow at the title. In the pickup it begins again under the engine, and its last chord is when you put the goggles on, inside the mission. The low note under the map is a motor, and in the night it comes nearer.
 3. Everything is the game's own picture. The night looks exactly like flying, because the player shall think: this is what I am going to do.
 4. Enter, or a button on the radio, skips to the start of Last Light, at any moment, at once. It plays by itself the first time only. After that there is a button on the page of the mission, "Watch the opening".
 5. Subtitles as everywhere else in the game. No other text on the screen than the camera's own and what is written on the map.
@@ -76,7 +76,7 @@ The evening after, on the bed of Bram's pickup, facing backwards.
 | Time | Picture | Words |
 |---|---|---|
 | 0:50.6 | The field runs away behind you. In your gloves is a pair of goggles with a cracked glass | |
-| 0:52.1 | You turn them, and the light runs along the crack | **Bram:** "Those were hers." |
+| 0:52.1 | You turn them. The sky is in the glass, and your own head, with the crack across it | **Bram:** "Those were hers." |
 | 0:54.3 | You look up. Far away behind you something is following | **Bram:** "She always went left. So it waited there." |
 | 0:59.2 | The drone on the board, and a number in chalk | **Bram:** "You're Magpie now." |
 | 1:02.0 | Last Light. The goggles go on, and the picture comes | |
@@ -106,14 +106,10 @@ The scene reads the start of the mission (place, speed and heading) and plays it
 
 **12 new lines, 367 characters**, about 150 of the budget for one take of each.
 
-### Three voices for Teague
-She is about thirty, calm, a little amused, quick: somebody who is very good and does not need to say so. She does not sound like a heroine, and not like somebody who is about to die. Let all three read her three lines, and take the one that is least dramatic.
+### Teague's voice
+Chosen by the owner out of three: Juno (`voice/tool/cast.json` on `play/music`). She is about thirty, calm, a little amused, quick: somebody who is very good and does not need to say so. She does not sound like a heroine, and not like somebody who is about to die.
 
-1. **The dry one.** Low alto, a little hoarse, short vowels, speaks at the front of the mouth. Has been awake for two days and finds it slightly funny. The safest choice, and the one I would try first.
-2. **The light one.** Clear and quick, a smile that can be heard, consonants like clicks. Sounds younger than she is. Hurts most afterwards, because nothing in the voice knows what is coming.
-3. **The local one.** Warm, unhurried, a trace of an accent from the country, as if she talks over a fence. Belongs to the place, and closest to Bram.
-
-For all three: close to the microphone, headset sound, no breath, no whisper, no "action". Must be easy to tell from Odell (older, drier, slower) and Sabine (softer).
+Close to the microphone, headset sound, no breath, no whisper, no "action". Must be easy to tell from Odell (older, drier, slower) and Sabine (softer).
 
 ## Twenty seconds for a promo video
 Scenes 2 and 3 only, no text before the logo: headlights and "I count twenty", the truck, "One.", the tank, "Two.", then the quiet, "Are we alone up here?" "Yes.", the red eyes, the flash, FAILSAFE, "Magpie.", nothing, STATIC. Everything important is in the middle third, so it can be cropped to a standing picture for phones.
