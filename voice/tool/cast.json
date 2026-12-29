@@ -121,7 +121,8 @@
     "in.magpie": { "tag": "flat" },
     "in.hers": { "tag": "gruff" },
     "in.left": { "tag": "matter of fact" },
-    "in.now": { "tag": "plain" }
+    "in.now": { "tag": "plain" },
+    "ll.loop": { "tag": "low, determined" }
   },
   "say": {}
 }
