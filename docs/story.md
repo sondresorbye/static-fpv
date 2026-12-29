@@ -72,9 +72,9 @@ It is an army and a regime, not a people. We never call them anything but "they"
 | Where | On their radio | Subtitle | What it does |
 |---|---|---|---|
 | 3 Under the Canopy | Вижу Сороку. | I see Soroka. | Nobody on our side knows the word. Vance: "That's a magpie." |
-| 5 High Rise | Это не она. Та заходила слева. | That's not her. She came in from the left. | They knew her too |
+| 5 High Rise | Это не она. | That's not her. | They knew her too |
 | 7 The Bridge | Сороки нет. Пошли. | No Soroka. Go. | They start to cross because they think you cannot fly in the storm |
-| 8 The Train | Мам, всё нормально. Связь плохая. | Mom, I'm fine. It's a bad line. | The human moment. He sits in a wagon you are about to stop. It is the wagon that is left standing |
+| 8 The Train | Мам, всё нормально. | Mom, I'm fine. | The human moment. He sits in a wagon you are about to stop. It is the wagon that is left standing |
 | 10 The Front Line | Сорока, приём. | Soroka, come in. | The last evening, on our own frequency. Nobody answers it |
 
 They need one or two new male voices that speak Russian as their own language, and somebody who knows it should listen before it goes into the game.

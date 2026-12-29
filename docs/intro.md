@@ -7,6 +7,8 @@ What plays before the first mission, as it is built on the branch `play/intro`. 
 **What the player should feel:** first cold, then fast, then sick, then in a hurry.
 
 ## The names
+Decided: Voskarya and Tarnistan.
+
 | | Name | Why |
 |---|---|---|
 | **Them** | **Voskarya** | Sounds Slavic, and like something large. No such country, town or game that we could find |
@@ -47,15 +49,15 @@ Through a drone camera. Somebody else is flying. An FPV drone can only be used o
 
 | Time | Picture | Words |
 |---|---|---|
-| 0:20.0 | Drone one, low over our own trench. Headlights as far as we can see. Tracers both ways | |
+| 0:20.0 | Drone one, low over our own trench. Shells fall round her. A flare goes up and lights everything at once: twenty vehicles, men running between them, tracers across the picture. The light moves, and the shadows run | |
 | 0:20.8 | | **Odell:** "Magpie. I count twenty." |
 | 0:23.0 | She lets the first vehicles go by, a metre away | **Teague:** "I've got three." |
-| 0:27.0 | She goes left, into a truck. Static | **Odell:** "One." |
-| 0:28.4 | Drone two, from behind | **Teague:** "They're through. Coming round behind." |
-| 0:32.0 | Left again, in under the cage of a tank. Static | **Odell:** "Two." |
-| 0:33.0 | Drone three. It has gone quiet. She flies slowly past what she burned. There is a red light behind the smoke | |
+| 0:27.0 | She goes left, into a truck. It fills the picture and blows up. Then static | **Odell:** "One." |
+| 0:28.4 | Drone two, from behind, past the truck she just hit. Its tank goes as she passes | **Teague:** "They're through. Coming round behind." |
+| 0:32.0 | Left again, in under the cage of a tank, which fills the picture. Static | **Odell:** "Two." |
+| 0:33.0 | Drone three. It has gone quiet. She flies slowly past what she burned. For half a second there are two tiny red points above the flames. Nobody sees them the first time | |
 | 0:36.8 | | **Teague:** "Odell. Are we alone up here?" |
-| 0:39.6 | | **Odell:** "Yes." |
+| 0:40.0 | | **Odell:** "Yes." |
 | 0:43.0 | Two red eyes come at her, and **go past**. It could have hit her drone. It does not want it | |
 | 0:44.2 | She turns after it, and sees where it is going: to the dugout with the antenna, where the signal comes from. A flash | |
 | 0:44.4 | FAILSAFE. The picture is still there, but nobody is flying. The motors stop and the drone falls into the grass. Static | |
@@ -93,9 +95,9 @@ The scene reads the start of the mission (place, speed and heading) and plays it
 | `in.ostrey` | Odell | Ten days ago nine thousand people lived here. | no weight on it. The number does that | new |
 | `in.nine` | Odell | Nine people, in a trench dug for thirty. | slower. She knows all nine | new |
 | `in.twenty` | Odell | Magpie. I count twenty. | fast, low, on the radio. A number, not a warning | new |
-| `in.three` | Teague | I've got three. | light. Three drones, and she thinks that is funny | new voice |
+| `in.three` | Teague | I've got three. | flat, a fact. Three drones, twenty vehicles, and she does not comment on it | new voice |
 | `db.m.n1` | Odell | One. | | recorded |
-| `in.behind` | Teague | They're through. Coming round behind. | busy, talks to herself as much as to Odell | new voice |
+| `in.behind` | Teague | They're through. Coming round behind. | dry, no hurry, although there is one | new voice |
 | `db.m.n2` | Odell | Two. | | recorded |
 | `in.alone` | Teague | Odell. Are we alone up here? | an ordinary question, like "did you lock the door?" | new voice |
 | `ll.yes` | Odell | Yes. | | recorded |
@@ -107,7 +109,7 @@ The scene reads the start of the mission (place, speed and heading) and plays it
 **12 new lines, 367 characters**, about 150 of the budget for one take of each.
 
 ### Teague's voice
-Chosen by the owner out of three: Juno (`voice/tool/cast.json` on `play/music`). She is about thirty, calm, a little amused, quick: somebody who is very good and does not need to say so. She does not sound like a heroine, and not like somebody who is about to die.
+Chosen by the owner out of three: Juno (`voice/tool/cast.json` on `play/music`). "Dry, Detached", a young Canadian voice. Dark, calm, flat, matter of fact: somebody who is very good and does not need to say so. Slow is fine, every line has room for it. She does not sound like a heroine, and not like somebody who is about to die.
 
 Close to the microphone, headset sound, no breath, no whisper, no "action". Must be easy to tell from Odell (older, drier, slower) and Sabine (softer).
 

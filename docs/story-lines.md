@@ -18,7 +18,7 @@ So the whole story, with three takes of every line, costs about 15 percent of wh
 Record the intro first and alone. Then missions 3 to 9 in one go. Wait with the night drive, the duel and the end until they can be played: those lines will change.
 
 ## Who speaks
-Only voices we have, with the settings in `voice/tool/cast.json`: Odell (761 characters), Bram (397 characters), Tully (111 characters), Hollis (102 characters). The one new voice is **Teague**, the first Magpie, in the intro only: a woman of about thirty, calm, a little amused, lower than Sabine, no breath and no whisper. **Nightjar never speaks.** Why is in `docs/story.md`.
+Only voices we have, with the settings in `voice/tool/cast.json`: Odell (761 characters), Bram (397 characters), Tully (111 characters), Hollis (102 characters). The one new voice is **Teague**, the first Magpie, in the intro only: read by **Juno** ("Dry, Detached", a young Canadian voice; settings in `voice/tool/cast.json` on `play/music`). Dark, calm, flat, matter of fact, as if she asks whether you locked the door. Slow is fine, the scene has room for it. No breath, no whisper, no drama. **Nightjar never speaks.** Why is in `docs/story.md`.
 
 One thing about the date: the ordinary voices are reported to stop on 31 December 2026. The cast uses the other set, but whoever records should check that all of them still answer before planning anything else.
 
@@ -113,15 +113,15 @@ One thing about the date: the ordinary voices are reported to stop on 31 Decembe
 | `en.magpie` | Odell | Magpie. | a question, almost |
 
 ### Their radio
-In Russian, with English subtitles, through a bad receiver. See "The other side" in `docs/story.md`. Listened to by somebody who speaks it before it goes in.
+In Russian, with English subtitles, through a bad receiver. See "The other side" in `docs/story.md`. Kept very short, and only words we are sure of. **Not to be recorded before somebody who speaks Russian has checked every line**: is it what a soldier would say on the radio, and is the translation right?
 
 | Id | Who | Line | Note |
 |---|---|---|---|
 | `ru.see` | their driver | Вижу Сороку. | "I see Soroka." Under the Canopy, not loud |
 | `ru.whatis` | Vance | That's a magpie. | the only explanation. Vance has a voice already |
-| `ru.nother` | their lookout | Это не она. Та заходила слева. | "That's not her. She came in from the left." High Rise |
+| `ru.nother` | their lookout | Это не она. | "That's not her." High Rise |
 | `ru.go` | their driver | Сороки нет. Пошли. | "No Soroka. Go." The Bridge |
-| `ru.mom` | a soldier | Мам, всё нормально. Связь плохая. | "Mom, I'm fine. It's a bad line." The Train |
+| `ru.mom` | a soldier | Мам, всё нормально. | "Mom, I'm fine." The Train |
 | `ru.come` | their lookout | Сорока, приём. | "Soroka, come in." The Front Line. No answer |
 
 ## Recorded lines in a new place
