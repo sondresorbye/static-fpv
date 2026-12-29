@@ -246,7 +246,7 @@ export class Story {
       if (!e) continue;
       if (e.u) {
         if (!e.u.alive || e.u.gone) continue;
-        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind });
+        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind, edge: e.edge });
       } else o.push({ main: !o.length && !e.side, label: '', ...e });
     }
     return o;
@@ -433,6 +433,7 @@ export class Story {
     const v = this.view;
     if (!v || this.G.ops.tv.busy) return false; // first what the strike did
     v.t += dt;
+    if (v.shoot) return v.shoot(c, dt); // somebody's own eyes, see story/bed.js
     const p = (a) => (typeof a === 'function' ? a(v.t) : a);
     c.position.set(...p(v.from));
     const y = this.G.world.height(c.position.x, c.position.z) + 1.2;
@@ -534,6 +535,7 @@ export const story = (def) => ({
   up: def.up, // the camera is tilted at least this much, see tilt() in main.js
   plan: def.plan, // who waits with a missile, see PLAN in threats.js
   glide: 3,
+  live: def.live, // metres from where the drone starts until the load is live, when it is not the usual
   grain: def.grain,
   trees: def.trees, // factors on where trees change model, see borders() in veg.js
   get tilt() {

@@ -131,6 +131,20 @@ add('odell', 'Last Light. It went wrong, and the pilot is back at the checkpoint
   ['ll.net', "They've hung a net over our side of it. One drone to open it, one to burn it. Or go all the way around.", 'practical, reads what she sees', { ctx: 'The fuel tanks at Colver.' }],
   ['ll.again.own', 'Again. Green roof is ours.', 'low, even', { ctx: 'The pilot hit the pickup himself.' }],
 ]);
+// Last Light, the way home in the back of the pickup (29 December). New lines, not recorded.
+add('bram', 'Last Light. He drives, and shouts to the pilot who sits in the back. Somebody is right behind them.', [
+  ['ll.up', "Get one up, Magpie! He's right behind us!", 'shouts over his shoulder, engine and wind. Pressed, not afraid', { ctx: 'The first line of the mission. Rounds hit the bodywork.' }],
+  ['ll.two', 'Two more! One each side!', 'shouts, eyes on the mirrors'],
+  ['ll.loop', "I'm not leading them home. Going round.", 'has made up his mind, dry again', { ctx: 'He drives past his own house and out on the field again.' }],
+]);
+add('odell', 'Last Light. She sees it all from above, and says who is coming.', [
+  ['ll.launcher', 'The left one has a launcher. Take him first.', 'quick, level'],
+  ['ll.gun', 'Gun truck, coming in from the north.', 'level, a small warning'],
+  ['ll.carrier', "Carrier behind you. It's only thin at the back and sides.", 'level, a little slower than usual'],
+  ['ll.notfront', 'Not the front. Get round it.', 'short, quick', { ctx: 'The drone went off against steel, and it drives on.' }],
+  ['ll.again.rocket', 'Again. The launcher first.', 'low, even', { ctx: 'A rocket took the pickup.' }],
+  ['ll.again.side', 'Again. From the side this time.', 'low, even', { ctx: 'The carrier took the pickup.' }],
+]);
 
 // ==== 2. DAYBREAK ====
 add('joss', 'Daybreak. He lies alone in a hole in the fog, the enemy a few meters away.', [

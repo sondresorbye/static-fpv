@@ -540,7 +540,11 @@ export class Driver {
     this.lean += (clamp(t * this.sp * 0.013, -0.16, 0.16) - this.lean) * Math.min(1, dt * 5);
     if (this.sp > 0.4) v.place();
     else if (!dt || v.y === undefined) v.place();
-    // dust from the wheels
+    this.dusty(dt);
+  }
+  // dust from the wheels
+  dusty(dt) {
+    const v = this.v;
     this.du = (this.du || 0) + dt * this.sp;
     if (this.du > 2.1 && this.sp > 3) {
       this.du = 0;

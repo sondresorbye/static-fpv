@@ -247,7 +247,7 @@ export class Strike {
     if (this.note && (this.note.t += dt) > NOTE) this.note = null;
     let V = this.V;
     if (V && V.L !== L) V = this.V = null;
-    const view = (S && S.view && !this.busy && S.view) || null;
+    const view = (S && S.view && !S.view.eyes && !this.busy && S.view) || null;
     if (!!view !== !!this.view) this.tune(); // to and from the story's own picture
     this.view = view;
     if (!V) return;
