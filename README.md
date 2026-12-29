@@ -10,7 +10,7 @@ Columns: 5 m, 12 m from the side, 30 m, 12 m from behind driving, 12 m destroyed
 Left is 0.9.0, right is new (`before_after.jpg`, `overcast_fog.jpg`). In `signal_...jpg` the top row is 0.9.0, the bottom row is new, and the signal falls from left to right.
 
 ## Explosions
-The same blasts moment by moment, without the video effect: `strip_before.jpg` and `strip_after.jpg`. `near_after.jpg` is a vehicle blast up close.
+The same blasts moment by moment, without the video effect: `strip_before.jpg` and `strip_after.jpg`.
 
 ## Soldiers
 `near.jpg`: left is 0.9.0, right is new. `distance.jpg`: 10, 20, 40 and 70 m in summer, gray and evening light, before over after.
