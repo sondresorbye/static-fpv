@@ -188,7 +188,8 @@ export function night(F) {
       lamps(t);
       S.stage.update(dt);
       X.end();
-      F.engines = V.filter((v) => v.alive);
+      // over the field with the third one it has gone quiet: only the last two of them are heard, on their way south
+      F.engines = V.filter((v) => v.alive && (t < C0 || v.i > 17));
       const w = dead(t) ? 0 : cam.om * 2500;
       F.motors = { om: [w, w * 1.01, w * 0.985, w * 1.015], eff: [1, 1, 1, 1], speed: cam.sp, wash: 0, id: 'five' };
       F.hiss = { v: signal(t) };

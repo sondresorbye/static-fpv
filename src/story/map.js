@@ -35,7 +35,7 @@ export function map(F) {
       });
       bus = G.units.vehicle('bus', ...street(-41, 4.2), -1.2);
       bus.place();
-      folk = neighbours(at, [-63.2, 14.6]);
+      folk = neighbours(at, [-64.6, 12.1]);
       folk.g.visible = false;
       folk.g.name = 'opening';
       G.scene.add(folk.g);

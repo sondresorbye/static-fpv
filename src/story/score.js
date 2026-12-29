@@ -101,7 +101,7 @@ export class Score {
   }
   night(at) {
     // the bed, and strokes that come closer to each other
-    for (const [r, v, d] of [[N.D, 0.3, -6], [N.D, 0.3, 7], [N.A, 0.13, 3]]) this.tone(at, D * r, [[2, v * 0.5], [12, v], [24, v * 1.5], [26, v * 1.5]], { type: 'sawtooth', off: d, cut: 130, cut2: 520 });
+    for (const [r, v, d] of [[N.D, 0.3, -6], [N.D, 0.3, 7], [N.A, 0.13, 3]]) this.tone(at, D * r, [[2, v * 0.5], [12, v], [13, v * 0.16], [17, v * 0.2], [21, v * 0.7], [23.5, v * 1.5], [26, v * 1.5]], { type: 'sawtooth', off: d, cut: 130, cut2: 520 });
     for (let t = 0.2, g = 1.55; t < 12.6; t += g, g *= 0.93) this.low(at + t, 0.45 + t * 0.03);
     this.noise(at, [[10, 0.03], [12, 0.12], [12.2, 0.02]], 400, 5200, 'bandpass');
     // The low note that is no note: from here on it is a motor, and the high one comes nearer with it

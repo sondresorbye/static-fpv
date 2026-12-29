@@ -1,6 +1,7 @@
 // The opening as a film with its sound, or single pictures of it.
 // node test/introfilm.mjs out.mp4 [from=0] [to=end]        seconds of the whole film, plus what follows it
 // STILL=1 node test/introfilm.mjs folder 3 6.5 12          pictures at these times
+// SOUND=1 node test/introfilm.mjs out.wav [from] [to]     only the sound
 // W=1280 the width, N=4 pages at the same time, TAIL=4 seconds of the mission afterwards
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
@@ -105,6 +106,11 @@ const film = async (k) => {
 };
 const t0 = Date.now();
 await sound();
+if (process.env.SOUND) {
+  await b.close();
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', D + 'a.pcm', out]);
+  process.exit(0);
+}
 await Promise.all([...Array(N)].map((_, k) => film(k)));
 await b.close();
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', D + '%05d.jpg', '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', D + 'a.pcm', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '21', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
