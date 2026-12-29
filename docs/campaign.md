@@ -62,6 +62,17 @@ What the campaign remembers: which of the nine are alive, whether Joss got in, w
 
 ---
 
+**11. Whiteout** (three months later, winter). After The Front Line, and closed until that is won (how often it is won stands in the career, so old saves count). Its own land: snow, a base with Cyrillic signs, deep inside Varek. The squad has found where the night drones are built.
+
+| Part | You | Ends when | Lost when |
+|---|---|---|---|
+| **The storm** (3 drones) | Low over the snow from lamp to lamp, through eight openings, about 48 km/h. Over 5.2 m the radar sees you: a warning first, then they hit | the radar is destroyed | the others are over the ridge first (88 s) |
+| **The fence** (3 drones) | Six openings between fence, wall, pipes and houses while two searchlights sweep. In the light for more than a second and the tower hits. Speed gets you out of it | the generator is destroyed: the base goes dark, row by row | the others are at the fence first (62 s) |
+| **The hangar** (1 drone, again at once) | Under an aircraft, past a plow, in between two doors that close in 10.7 s, under a wing, between the wheels | the fuel truck is destroyed | the doors are shut, or the drone is lost |
+| **The works** (1 drone, again at once) | Eight openings through shelves with numbered drones. Two fire doors come down | the batteries are destroyed | a fire door is shut, or the drone is lost |
+
+Then the hall burns, and one red light comes on in the dark. Cold: ice grows in from the edge of the glass below 9.5 m/s and melts with speed or near something warm, and the battery drains a little by itself.
+
 ## 1. Last Light
 
 Evening sun low in the north-west. Everything has long shadows, and the dust glows. Three minutes.

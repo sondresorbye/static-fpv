@@ -726,13 +726,18 @@ export class Campaign {
     const m = LIST[i];
     if (m.id === 'front' || this.mem.d.open || !i || this.mem.d.done[m.id] || this.mem.d.kept[m.id]) return true;
     const p = LIST.slice(0, i).filter((l) => !l.soon).pop(); // the one before that is made
-    return !p || !!this.mem.d.done[p.id];
+    return !p || this.did(p.id);
+  }
+  // The Front Line keeps its own record: how often it is won stands in the career, also in old saves
+  did(id) {
+    const f = this.G.career && this.G.career.r.per.front;
+    return !!this.mem.d.done[id] || (id === 'front' && !!f && f.w > 0);
   }
   // the first one that is made, open and not finished. When all that exist are done: the front.
   get next() {
     const a = this.at;
     if (a) return LIST.find((m) => m.id === a.id);
-    return LIST.find((m, i) => !m.soon && !this.mem.d.done[m.id] && this.open(i)) || LIST[LIST.length - 1];
+    return LIST.find((m, i) => !m.soon && !this.did(m.id) && this.open(i)) || LIST.find((m) => m.id === 'front');
   }
   // The Front Line is no story. It keeps its own checkpoint, see frontsave.js
   get front() {
@@ -761,10 +766,10 @@ export class Campaign {
       at = this.at,
       cp = n.id === 'front' && this.front.checkpoint(),
       begun = Object.keys(D.done).length || at || cp;
-    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? 'Done ' + clock(D.done[m.id].t) : m === n ? (at || cp ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
+    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? 'Done ' + clock(D.done[m.id].t) : this.did(m.id) ? 'Done' : m === n ? (at || cp ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
     box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : cp ? `From ${cp.name}.` : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
-<ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol>
+<ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !this.did('front') && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol>
 <div class="foot"><h3>Practice</h3>${old ? '<button id="c-open">Unlock all</button>' : ''}</div><div class="cols" id="c-free"></div></div>`;
     $('#c-now').onclick = () => (cp ? this.front.resume(this.G) : this.play(n.id, !!at));
     this.title(n, at, begun, cp);
@@ -799,7 +804,7 @@ export class Campaign {
       fresh = G.career.all().some((k) => G.career.unseen(k));
     $('#m-title').innerHTML = `<p>${n.intro}</p><ul class="mn">${[
       `<button class="on" id="c-go">${begun ? 'Continue' : 'Start'}: ${n.name}${at ? `<i>${up(STORIES_NAMES[at.id][at.beat])}</i>` : cp ? `<i>${cp.name}</i>` : ''}</button>`,
-      `<button id="m-ms">Missions<i>${LIST.filter((m) => this.mem.d.done[m.id]).length} of ${LIST.length}</i></button>`,
+      `<button id="m-ms">Missions<i>${LIST.filter((m) => this.did(m.id)).length} of ${LIST.length}</i></button>`,
       '<button data-id="free">Free flight</button>',
       `<button id="m-sh"${fresh ? ' class="dot" title="New parts"' : ''}>Workshop</button>`,
       `<button id="m-sv">Service record<i>Level ${G.career.level}</i></button>`,
@@ -844,15 +849,16 @@ export class Campaign {
       e = $('#debrief'),
       b = $('#c-next');
     e.classList.toggle('story', !!S);
-    b.hidden = !S;
-    $('#d-again').classList.toggle('go', !S);
-    $('#d-again').classList.toggle('big', !S);
+    const i = S ? LIST.findIndex((m) => m.id === S.id) : 0,
+      n = S && LIST.slice(i + 1).find((m) => !m.soon),
+      on = !!S && !!(n || (S.failed && this.at)); // after the last mission there is only that one again
+    b.hidden = !on;
+    $('#d-again').classList.toggle('go', !on);
+    $('#d-again').classList.toggle('big', !on);
     if (!S) return;
-    const i = LIST.findIndex((m) => m.id === S.id),
-      n = LIST.slice(i + 1).find((m) => !m.soon),
-      r = S.def.report ? S.def.report(S) : null;
-    this.after = n.id;
-    b.innerHTML = `Next: ${n.name} <kbd>Enter</kbd>`;
+    const r = S.def.report ? S.def.report(S) : null;
+    this.after = n ? n.id : S.id;
+    b.innerHTML = n ? `Next: ${n.name} <kbd>Enter</kbd>` : '';
     this.back = !!(S.failed && this.at);
     if (this.back) {
       this.after = S.id;

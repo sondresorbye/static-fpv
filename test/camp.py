@@ -280,7 +280,7 @@ if __name__=='__main__':
             ok('hele Block 9 kan hoppes gjennom','cross' in seen,seen);g.evaluate("till(null,120)");g.wait_for_timeout(200);ok('ferdig',g.evaluate("G.state")=='end',g.evaluate("document.querySelector('#d-why').textContent+' | '+document.querySelector('#d-top').textContent"));g.screenshot(path=OUT+'side_slutt4.png')
             g.click('#d-menu');g.wait_for_timeout(100);w9=g.evaluate(W);ok('kartet er som før etter Block 9',w9==w0,(w0,w9))
             # Blind Them: lost to their camera, back in under two seconds, skipped through, and the map as it was
-            g.evaluate("fly.blind=fly.train=fly.lastbus=()=>{};SK={v:17,none:1};G.start('blind');for(let i=0;i<60;i++)go1();if(G.story.film)G.story.film.end();for(let i=0;i<300;i++)go1();G.story.hunt.k=1;for(let i=0;i<20;i++)go1();0");ok('kameraet deres fant dem',g.evaluate("!!G.story.failed&&Object.keys(G.story.fails).join()")=='found',g.evaluate("Object.keys(G.story.fails).join()"))
+            g.evaluate("fly.blind=fly.train=fly.lastbus=fly.snow=()=>{};SK={v:17,none:1};G.start('blind');for(let i=0;i<60;i++)go1();if(G.story.film)G.story.film.end();for(let i=0;i<300;i++)go1();G.story.hunt.k=1;for(let i=0;i<20;i++)go1();0");ok('kameraet deres fant dem',g.evaluate("!!G.story.failed&&Object.keys(G.story.fails).join()")=='found',g.evaluate("Object.keys(G.story.fails).join()"))
             g.evaluate("for(let i=0;i<400;i++)go1();0");r=g.evaluate("(()=>{const h=G.input.hitKey;G.input.hitKey=()=>true;let n=0;while(G.story.failed&&n<300){go1();n++}G.input.hitKey=h;while(G.story.again&&n<300){go1();n++}return [n/60,G.story.beat.id,G.q.dead]})()");ok('tilbake',r[0]<2 and r[1]=='eye' and not r[2],r)
             seen=[]
             for i in range(7):
@@ -313,22 +313,28 @@ if __name__=='__main__':
             ok('hele The Train kan hoppes gjennom','engine' in seen,seen);g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig, toget',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.train==1&&G.camp.mem.d.facts.freed==5"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
             g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Train',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Last Bus' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
             # The Last Bus: the same
-            g.evaluate("fly.lastbus=()=>{};G.start('lastbus');0");seen=[]
+            g.evaluate("fly.lastbus=fly.snow=()=>{};G.start('lastbus');0");seen=[]
             for i in range(9):
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
                 if g.evaluate("G.state")!='fly' or seen[-1]=='gate':break
             ok('hele The Last Bus kan hoppes gjennom',seen[-1]=='gate' and 'hunter' in seen,seen);g.evaluate("till(null,120)");g.wait_for_timeout(300);ok('ferdig, bussen',g.evaluate("G.state=='end'&&!!G.camp.mem.d.done.lastbus"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
             g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Last Bus',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
+            # Whiteout comes after The Front Line: closed until that is won
+            ok('Whiteout er låst',g.evaluate("G.camp.mem.d.open||!G.camp.open(10)"));g.evaluate("G.start('snow');0");seen=[]
+            for i in range(6):
+                g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
+                if g.evaluate("G.state")!='fly' or seen[-1]=='works':break
+            ok('hele Whiteout kan hoppes gjennom',seen==['storm','fence','hangar','works'],seen);g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig, Whiteout',g.evaluate("G.state=='end'&&!!G.camp.mem.d.done.snow"),g.evaluate("G.state"));ok('siste oppdrag har ikke noe neste',g.evaluate("document.querySelector('#c-next').hidden&&document.querySelector('#d-again').classList.contains('go')"));g.click('#d-menu')
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
             # every checkpoint in the later missions: the page is closed there, and Continue goes to that very part
-            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('bro',('banks','marks','ring')),('train',('cut','light','engine')),('lastbus',('bell','market','hunter','gate'))):
+            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('bro',('banks','marks','ring')),('train',('cut','light','engine')),('lastbus',('bell','market','hunter','gate')),('snow',('fence','hangar','works'))):
                 g.evaluate(f"G.start('{m}');0")
                 for bt in l:
-                    g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=fly.train=fly.lastbus=()=>{};for(let i=0;i<30;i++)go1()}",bt)
-                    g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);g.evaluate('fly.blind=fly.train=fly.lastbus=()=>{};0');t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
+                    g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=fly.train=fly.lastbus=fly.snow=()=>{};for(let i=0;i<30;i++)go1()}",bt)
+                    g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);g.evaluate('fly.blind=fly.train=fly.lastbus=fly.snow=()=>{};0');t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
                     r=g.evaluate("[G.state,G.story&&G.story.id,G.story&&G.story.beat.id,G.q.dead]");ok(f'  {m}: husket {bt} etter omlasting',r==['fly',m,bt,False],(t,r))
             g.evaluate("G.toMenu()")
-            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk,blind,tower,bro,train,lastbus');b.close()
+            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk,blind,tower,bro,train,lastbus,snow');b.close()
         if 'menu' in a:
             for w,h in ((1440,780),(1280,745)):
                 b,g=page(p,w,h,init=MOCK);g.evaluate("ui.turn('missions');G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)

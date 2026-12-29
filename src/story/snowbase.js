@@ -612,6 +612,7 @@ export const LU = {
   uLc: { value: Array.from({ length: 10 }, () => new T.Vector3()) },
   uBp: { value: [new T.Vector4(0, -99, 0, 0), new T.Vector4(0, -99, 0, 0)] }, // where the beams start, and how strong they are
   uBd: { value: [new T.Vector3(0, -1, 0), new T.Vector3(0, -1, 0)] },
+  uPw: { value: 1 }, // the light behind the windows
   uSn: { value: new T.Vector4(0, 0, 0, 0) }, // how far the drift has blown in x and z, the time, and how hard it blows
 };
 const ROOFS = [HANGAR, SHOP, DIESEL].map((h) => `(abs(vW.x-(${h.x.toFixed(1)}))<${(h.w / 2 - 0.05).toFixed(2)}&&vW.z<${(h.z0 - 0.1).toFixed(2)}&&vW.z>${h.z1.toFixed(2)}&&vW.y<${(h.h + 0.2).toFixed(1)})`).join('||');
@@ -624,7 +625,7 @@ function material(map, land) {
     Object.assign(s.uniforms, LU, { uN: { value: sharedNoise() }, uTr: { value: map } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz; vWN=mat3(modelMatrix)*normal;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN,uTr; uniform vec4 uSn; ${LIGHTGL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN,uTr; uniform vec4 uSn; uniform float uPw; ${LIGHTGL}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -643,7 +644,7 @@ function material(map, land) {
  diffuseColor.rgb=snow;`
      : `if(!in_){ white=max(smoothstep(.5,.8,wn.y+(g1-.5)*.5),smoothstep(.75,.0,vW.y-g1*.9)*.75*step(-.5,wn.y)); white=max(white,smoothstep(.62,.7,g1*.6+g2*.4)*.35*step(.0,wn.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.83,.93)*(.82+.25*g2),white); }`
  }
- totalEmissiveRadiance+=diffuseColor.rgb*pools(vW,wn);`,
+ totalEmissiveRadiance+=diffuseColor.rgb*pools(vW,wn);${land ? '' : 'if(vColor.r>.97&&vColor.g>.5&&vColor.b>.12&&vColor.b<.5){ totalEmissiveRadiance+=vColor.rgb*uPw*.55; diffuseColor.rgb=vColor.rgb*.12; }'}`,
       );
     // totalEmissiveRadiance is made before the colour is known in some versions, after in others: here it always exists first
     if (!/totalEmissiveRadiance = emissive;[\s\S]*#include <map_fragment>/.test(s.fragmentShader)) console.error('snow: the order in the shader has changed');

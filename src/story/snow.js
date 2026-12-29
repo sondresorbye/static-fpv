@@ -26,7 +26,7 @@ export const TUNE = {
   fence: 62, // seconds until the others are at the fence
   lit: 1, // seconds in a searchlight before the tower fires to hit
   sweep: 3.1, // seconds for the light from side to side
-  doors: 9.6, // seconds until the hangar is shut, from 13 m
+  doors: 10.7, // seconds until the hangar is shut, from 13 m
   fire: [[6.2, 11.4], [10.9, 16.4]], // the fire doors: when each begins to come down, and when it is shut
 };
 const HASTE = [0.8, 1, 1.12]; // how fast it goes, on Low, Normal and High
@@ -330,7 +330,8 @@ function* dark(S) {
   for (const q of l) {
     q.on = 0;
     S.snd.clank(q.x, q.y, q.z, 0.5);
-    yield 0.07;
+    yield 0.09;
+    LU.uPw.value = Math.max(0.03, LU.uPw.value - 0.2);
   }
   for (const w of S.tower || []) {
     w.on = 0;
@@ -421,6 +422,7 @@ function crowd(S, list) {
   }
 }
 function row(S, part) {
+  S.G.gaps.clear(); // the ones from the part before
   S.gaps(OPEN[part].map((q) => ({ ...q })), { deny: false, line: '' });
 }
 const again = (S, why) => {
@@ -477,6 +479,7 @@ export const SNOW = {
     if (n > 0) flame(S, [RADAR[0], 1, RADAR[2]], 1.6);
     if (n <= 1) towers(S), generator(S);
     if (n === 0) for (const w of S.tower) w.on = 0;
+    LU.uPw.value = n > 1 ? 0.03 : 1;
     if (n > 1) power('base', 0), flame(S, [GEN[0], 1, GEN[2]], 1.7);
     if (n <= 2) hangar(S);
     if (n > 2) burnt(S);
@@ -579,12 +582,14 @@ export const SNOW = {
         S.goal('');
         S.snd.music('hush');
         S.G.gaps.clear();
+        yield () => !S.G.ops.tv.busy;
+        S.shot({ from: (t) => [32 - t * 1.4, 27 + t * 0.6, -168 + t], to: [-6, 0, -66], len: 3.6, min: 0.8, fov: 0.75 });
         yield 0.35;
         S.go(dark(S), true);
         S.sky.to(SKY.hangar, 1.6);
-        yield 1.1;
+        yield 0.9;
         S.say('sn.dark', { now: 1 });
-        yield 1.1;
+        yield () => !S.view;
         return 'hangar';
       },
     },
@@ -696,7 +701,12 @@ export const SNOW = {
         yield 0.5;
         // The end. The hall goes from the far end to the near one, and then it is quiet
         const far = [46, 24, -352];
-        S.shot({ from: (t) => [far[0] + t * 0.8, far[1] + t * 0.7, far[2] - t * 0.5], to: (t) => [0 + Math.min(1, t / 9) * 6, 5, -420 + t * 2], len: 15, min: 11, fov: 0.6 });
+        S.shot({ from: (t) => [far[0] + t * 0.8, far[1] + t * 0.7, far[2] - t * 0.5], to: (t) => {
+          // from the fire and out into the dark beside it
+          const k = clamp((t - 4) / 3.4, 0, 1),
+            e = k * k * (3 - 2 * k);
+          return [e * 26, 5 + e * 22, -420 + t * 2 * (1 - e) - e * 80];
+        }, len: 15, min: 11, fov: 0.6 });
         for (let i = 0; i < 9; i++) {
           const z = STORE[2] + i * 11;
           S.fx.blast(rr(-6, 6), 4, z, 2.4);
@@ -714,9 +724,9 @@ export const SNOW = {
           S.lone += dt;
           const t = S.lone,
             k = clamp(t / 0.5, 0, 1) * (t > 7.6 ? 0 : 1),
-            x = -20 + Math.sin(t * 0.7) * 1.4,
-            y = 15 + Math.sin(t * 1.3) * 0.4 + t * 0.25;
-          S.sky.glow.add(x, y, -446, 1.5, [9 * k, 0.5 * k, 0.2 * k], 0.12);
+            x = 27 + Math.sin(t * 0.7) * 2,
+            y = 29 + Math.sin(t * 1.3) * 0.5 + t * 0.2;
+          S.sky.glow.add(x, y, -492, 0.7, [9 * k, 0.5 * k, 0.2 * k], 0.12);
           if (k && (S.hum = (S.hum || 0) - dt) < 0) {
             S.hum = 0.3;
             const c = S.G.cam.position;
