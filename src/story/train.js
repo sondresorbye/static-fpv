@@ -240,7 +240,7 @@ function guards(S) {
     const a = S.stage.man(T[c].x, T[c].z, {});
     a.crew = c;
     a.ride({ o: T[c].o, get yaw() { return T[c].yaw; } }, x, 1.24, z, pose || 'kneel', yaw);
-    a.on.reach = 23; // whoever hangs beside a gun wagon and waits gets to know them
+    a.on.reach = level(S, 20, 23, 20); // whoever hangs beside a gun wagon and waits gets to know them
     S.guards.push(a);
   }
 }
@@ -363,7 +363,9 @@ export const TRAIN = {
     guards(S);
     prisoners(S);
     crew(S);
-    if (part > 3) sided(S), S.train.place(), S.newcar(), watch(S, id);
+    S.newcar();
+    if (part > 3) sided(S), S.train.place(), watch(S, id);
+    else S.car.sleep();
     S.snd.ambience({ birds: 0.15, wind: 0.5, muffle: 0 });
     S.cease = S.hush = false;
     S.struck = (g, why) => {
@@ -501,7 +503,7 @@ export const TRAIN = {
         S.launch = () => beside(S, S.train.guns[0].alive ? 'van2' : 'slat', 16);
         const T = S.train;
         hunt(S);
-        for (const a of S.guards) a.on.reach = 32; // now they know what to look for
+        for (const a of S.guards) a.on.reach = level(S, 28, 32, 30); // now they know what to look for
         S.go(ground(S));
         yield () => !alive(S).length;
         // what is left of the high ground is left out

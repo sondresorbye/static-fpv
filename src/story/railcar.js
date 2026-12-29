@@ -131,7 +131,7 @@ export class RailCar {
     l.position.set(e[0] + d[0] * 0.6, e[1] + d[1] * 0.6, e[2] + d[2] * 0.6);
     l.target.position.set(e[0] + d[0] * 40, e[1] + d[1] * 40, e[2] + d[2] * 40);
     l.intensity = 95 * on;
-    l.castShadow = !!on;
+    l.shadow.autoUpdate = !!on; // it goes on casting nothing: a light that comes or goes is a new shader for everything
     this.beam.position.copy(l.position);
     this.beam.lookAt(l.target.position);
     this.beam.material.uniforms.a.value = 0.05 * on;
@@ -161,6 +161,7 @@ export class RailCar {
     return r < REACH && (r < 1.5 || (x * d[0] + y * d[1] + z * d[2]) / r > Math.cos(CONE)) && this.S.G.threats.clear(...e, p);
   }
   step(dt) {
+    if (this.asleep) return;
     this.t += dt;
     if (!this.alive) {
       // it burns, and rolls to a stop
@@ -222,6 +223,27 @@ export class RailCar {
     // first it only shoots around him. Then it hits
     if (see && this.lit > 0.3) G.threats.barrage(this.gun, this.lit > S.live, dt), S.stage.flash(q.x, q.y, q.z, 0.6);
     else if (q.s) (q.s = null), (q.gap = 0);
+  }
+  // it is there from the start, behind the hills with its lamp off, so that nothing has to be built when it comes
+  sleep() {
+    this.asleep = true;
+    this.u.alive = false;
+    this.u.gone = true;
+    this.u.o.visible = false;
+    this.v = 0;
+    this.s = 60;
+    this.place();
+    this.point();
+  }
+  wake(s) {
+    if (!this.asleep) return;
+    this.asleep = false;
+    this.u.alive = this.u.o.visible = true;
+    this.u.gone = false;
+    this.s = s;
+    this.v = this.tr.v;
+    this.place();
+    this.point();
   }
   // It was put out before this part began, and lies behind them somewhere
   gone() {

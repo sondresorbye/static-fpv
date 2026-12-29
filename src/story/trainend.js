@@ -176,8 +176,8 @@ const HOME = (S) => {
     T.s += T.v / 60;
   }
   T.place();
-  S.newcar();
-  S.G.warm(); // the rail car and its light, while the picture is only noise
+  S.car.wake(T.tail(T.bare) - 60);
+  if (S.m.car === 0) S.car.gone();
   const at = (ds, r, y) => {
     const p = S.line.at(PTS + ds, r, y);
     return [p.x, p.y, p.z];
