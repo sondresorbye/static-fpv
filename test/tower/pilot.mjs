@@ -29,7 +29,7 @@ const inv = (w) => cl((Math.sign(w) * (-70 + Math.sqrt(4900 + 2400 * Math.abs(w)
 const st = { r: 0, p: 0, y: 0, t: 0 };
 G.input.read = () => ({ ...st, tFull: st.t, arm: null, load: null, reset: null, drop: null, reward: null });
 const K = SKILL[skill] || SKILL.clean,
-  flat = skill === 'angle';
+  flat = ['angle', 'slow', 'outside'].includes(skill);
 const old = [];
 let me = null; // what he sees: himself, a moment ago
 const see = () => {
@@ -187,9 +187,11 @@ function drop(S) {
     v = loc({ x: 0, y: 0, z: 0, c: h.c, s: h.s }, me.v),
     m = S.tank,
     T = loc(h, [m.x, m.y + 1.5, m.z]);
+  // out of the window and down along the wall, slowly
+  if (skill === 'outside' && !B.dn) return p[1] > 60 && p[2] < 17 ? to(p[0] < 6 && p[2] < 0 ? h.w(7.2, Y + 1.8, -9) : h.w(7.2, Y + 1.7, 20), 5, { ram: 1 }) : p[1] > 12 ? fly(turn(h, [0, -(opt.sink || 9), 0]), turn(h, [0, 0, 1]), {}) : void (B.dn = 1), (B.ph = 3);
   if (!B.ph) {
     if (p[1] < Y - 1 || p[2] > 15) B.ph = p[2] > 15 ? 3 : 1;
-    else if (flat ? p[2] < -1.5 : p[2] < -5) return to(h.w(0, Y + 1.7, 3), (flat ? 4 : 4.4) * K.v, { ram: 1 });
+    else if (flat ? p[2] < (skill === 'slow' ? -1.5 : -4.2) : p[2] < -5) return to(h.w(0, Y + 1.7, 3), (flat ? 4 : 4.4) * K.v, { ram: 1 });
     else B.ph = 1;
   }
   // what he steers for on the way down: past the lift on the right, the hanging floor on the left, then out
@@ -199,7 +201,14 @@ function drop(S) {
     ez = z + B.dv[1] - p[2];
   if (flat && B.ph === 1) {
     if (p[1] < 7) B.ph = 3;
-    else return fly(turn(h, [ex * 1.5, p[1] < 26 ? -7 : -11, ez * 1.5]), turn(h, [0, 0, 1]), { k: 2.4 });
+    else if (skill === 'slow') return fly(turn(h, [ex * 1.5, -11, ez * 1.5]), turn(h, [0, 0, 1]), { k: 2.4 });
+    else {
+      // level, throttle shut, and lean to steer. Full throttle in time at the bottom
+      fly(turn(h, [ex * 1.6, -40, (ez + (p[1] < 40 ? 3 : 0)) * 1.6]), turn(h, [0, 0, 1]), { k: 2.4 });
+      st.t = p[1] < 21 ? 0.85 : 0;
+      if (p[1] < 21 && v[1] > -7) B.ph = 3;
+      return;
+    }
   }
   if (B.ph === 1) {
     if (p[1] < 24 - v[1] * 0.12) B.ph = 3;

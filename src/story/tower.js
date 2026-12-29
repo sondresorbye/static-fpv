@@ -10,7 +10,7 @@ import { clamp, Geo } from '../util.js';
 import { SQUAD, CREW } from './crew.js';
 import { rr, R } from './stage.js';
 import { walk, sentry } from './block9.js';
-import { escape, light, rush, START } from './towerfall.js';
+import { escape, light, rush, START, plunge, eyes } from './towerfall.js';
 import { quarter, raise, FH, TOP, CRANE, BARE, POST, ROOF, DECK, BACK, HALF, N } from './towerhouse.js';
 import { CLIPS } from './towerplan.js';
 const DAY = { top: [0.07, 0.16, 0.36], hor: [0.6, 0.62, 0.6], air: [0.46, 0.48, 0.5], sun: [1, 0.92, 0.8], sky: [0.74, 0.86, 1], i: 5.6, h: 1.25, fog: 0.0012, cov: 0.25, cum: 0.6, wisp: 1, cl: [0.4, 0.34], az: 0.75, el: 0.86, wind: 2.2, turb: 0.25, exp: 1.18, sat: 0.98 },
@@ -19,10 +19,11 @@ const Y = TOP * FH,
   GREY = [0.5, 0.47, 0.42];
 const FAILS = {
   pinned: { text: 'The snipers got the squad.', hint: 'Do not hang still. Every one you take buys them time.' },
-  tower: { text: 'The tank brought the tower down.', hint: 'Out of the window, straight down, and hit the roof.' },
+  tower: { text: 'The tank brought the tower down.', hint: 'Down the lift shaft, out at the bottom, and into its back.' },
   mines: { text: 'They blew the tower with the squad in it.', hint: 'Up through the hole, over on your back, down through the next one.' },
   road: { text: 'The truck reached the squad.', hint: 'Lead it a little, and come down on it from above.' },
   own: { text: 'You killed one of ours.', hint: 'Ours have green bands.' },
+  lift: { text: 'The lift caught you.', hint: 'Tip over the edge, shut the throttle and let it fall. Whoever brakes is caught.' },
   empty: { text: 'You ran out of drones.', hint: 'Slower through the holes. There is time for that.' },
 };
 const level = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
@@ -239,7 +240,7 @@ function tank(S, way) {
     dmg = v.damage;
   // Skirts and bricks on the front and the sides. The grille over the engine, at the back, and the roof are thin
   v.damage = (n, p) => {
-    const back = (p[0] - v.x) * Math.sin(v.yaw) + (p[2] - v.z) * Math.cos(v.yaw) < -1.2,
+    const back = (p[0] - v.x) * Math.sin(v.yaw) + (p[2] - v.z) * Math.cos(v.yaw) < (S.way2[0] * Math.sin(v.yaw) + S.way2[1] * Math.cos(v.yaw) > 0.35 ? 1.6 : -1.2), // flown at from behind, the whole engine deck and the turret count
       top = back || (p[1] > v.y + 1.75 && S.steep > 0.55);
     if (n > 18 && v.alive) S.tankHit = top ? 'top' : 'skirt';
     return dmg.call(v, top ? n * 3 : n * 0.06, p);
@@ -396,7 +397,8 @@ export const TOWER = {
     S.sunk = S.steep = S.over1 = 0;
     S.pin = S.clockOn = S.failing = S.tank = S.tankHit = S.truck = S.men = S.legs = S.blew = S.inB = null;
     S.down = 0;
-    S.pair = S.way = S.flr = S.open = null;
+    S.way2 = [0, 0];
+    S.pair = S.way = S.flr = S.open = S.lift = S.caught = S.wasIn = S.eye = S.eye0 = null;
     S.lamp = light(S);
     // smoke out of the front, which one falls through, and columns of it far out
     for (const [x, f] of [[-2.4, 19], [9.4, 14], [2.4, 7]]) {
@@ -415,12 +417,15 @@ export const TOWER = {
       S.trail.push([...q.p, S.t]);
       if (S.trail.length > 200) S.trail.shift();
       S.steep = -q.v[1] / Math.max(1, q.speed);
+      const f = Math.hypot(q.v[0], q.v[2]) || 1;
+      S.way2 = [q.v[0] / f, q.v[2] / f];
     } else if (q.dead) S.trail.length = 0;
     if (S.failed || S.over) return;
     if (S.pin) S.pin(dt);
     if (S.pair) for (const [i, a] of S.pair.entries()) a.ear = S.pair[1 - i].hears && S.pair[1 - i].alive ? 30 : 14;
     if (flying(S)) rush(S);
     S.lamp(dt);
+    if (S.lift) S.lift(dt), eyes(S, dt);
     if (S.way) S.way(dt);
     if (S.over2) S.over2(dt);
     for (const m of S.men || []) if (!m.m.alive && !m.told) (m.told = 1), m.m.by !== 'foe' && fail(S, 'own');
@@ -536,7 +541,7 @@ export const TOWER = {
         const out = () => local(h, G.q.p)[2] > HALF, // nobody sees into the shaft from the street
           D = tank(S, [[-5, 28], [0, 32], [0, 48]]),
           one = S.tank,
-          low = [gunner(S, ground(S, -21, 47), { reach: 95, steep: 1.1, when: out }), gunner(S, ground(S, 27, 48), { reach: 95, steep: 1.1, when: out })];
+          low = [gunner(S, ground(S, -21, 47), { reach: 95, steep: 3, when: out }), gunner(S, ground(S, 27, 48), { reach: 95, steep: 3, when: out })];
         S.mark(() => {
           const p = local(h, G.q.p);
           if (p[1] > Y - 1 && Math.abs(p[0]) < HALF && p[2] < -4.4) return spot(h, 0, Y + 1.2, -4.4, 'Lift shaft');
@@ -562,10 +567,31 @@ export const TOWER = {
         acro(S, 'The shaft is made for ACRO.');
         S.onLost = () => {
           const p = local(h, G.q.p);
-          if (S.tankHit === 'skirt') S.say('hr.back', { old: 4 });
+          if (S.caught === G.sent) {
+            if (G.left <= 0) return fail(S, 'lift');
+            S.say('hr.caught', { old: 4 });
+          } else if (S.tankHit === 'skirt') S.say('hr.back', { old: 4 });
           else if (p[2] > 18 && low.some((a) => S.t - (a.saw ?? -9) < 1)) S.say('hr.fast', { old: 4 });
           S.tankHit = null;
         };
+        // nobody stands thinking up here, and nobody sinks down slowly
+        S.lift = plunge(S);
+        S.go(
+          (function* () {
+            for (let n = 0, t = 0, told = 0, man = null; ; ) {
+              yield 0.1;
+              const p = local(h, G.q.p);
+              if (n !== G.sent) (n = G.sent), (t = 0);
+              if (!flying(S) || G.ops.launch.air > 0 || Math.max(Math.abs(p[0]), Math.abs(p[2])) > HALF || p[1] < Y - 0.5) continue;
+              t += 0.1;
+              if (t > 4.5 && !told) (told = 1), S.say('hr.edge', { now: 1 });
+              if (t > 7 && !man) {
+                man = foe(S, h, 11.4, Y, -11.6, 270, { reach: 40 });
+                man.on1 = 1;
+              }
+            }
+          })(),
+        );
         // the shells keep coming: two for each leg
         const fire = function* (v, D, first) {
           yield first;

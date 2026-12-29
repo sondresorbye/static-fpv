@@ -42,8 +42,9 @@ export const CLIPS = {
     way: line(1.3, 3.1, [0, Y + 1.7, -10.5], [0, Y + 1.7, -4.6], [0, Y - 1, -1.6], [0, 74, 3.4], [0, 50, 7.4], [0, 27, 10], [0, 17, 12.6], [0, 9, 19], [0, 2.4, 29.5]),
     tags: [
       { at: [0, Y + 1.7, -10.5], text: 'You start here', t: 1.1, col: 'goal', to: [70, -20], align: 'left' },
-      { at: [0, 62, 5], text: 'Lift shaft', t: 1.7, col: 'goal', to: [90, 0], align: 'left' },
-      { at: [0, 2.4, 32], text: 'Tank. Thin at the back', t: 2.6, col: 'foe', to: [-30, -70], align: 'right' },
+      { at: [0, 97, -3], text: 'Loose. It falls when you do', t: 1.9, col: 'foe', to: [-90, 26], align: 'right' },
+      { at: [0, 62, 5], text: 'Fall. Do not brake', t: 2.3, col: 'goal', to: [90, 0], align: 'left' },
+      { at: [0, 2.4, 32], text: 'Tank. Thin at the back', t: 2.9, col: 'foe', to: [-30, -70], align: 'right' },
     ],
   }),
   loop: (S) => ({

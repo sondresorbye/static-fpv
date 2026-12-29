@@ -7,7 +7,7 @@
 import * as T from 'three';
 import { clamp, Geo } from '../util.js';
 import { rr, R } from './stage.js';
-import { doors, FH, TOP, ROOF, DECK, BACK, WIDE, HALF, DROPS } from './towerhouse.js';
+import { doors, front, STUCK, FH, TOP, ROOF, DECK, BACK, WIDE, HALF, DROPS } from './towerhouse.js';
 const Y = TOP * FH,
   TALL = FH - 0.3;
 export const START = [8.6, Y + 1.75, -9.6];
@@ -179,17 +179,23 @@ export function light(S) {
         q = [[...A, 0, 1], [...B, 1, 1], [B[0] + X * h, B[1] - h, B[2] + Z * h, 1, 0], [A[0] + X * h, A[1] - h, A[2] + Z * h, 0, 0]];
       for (const i of [0, 1, 2, 0, 2, 3]) p.push(q[i][0], q[i][1], q[i][2]), u.push(q[i][3], q[i][4], 0.55 + ((k * 7) % 5) * 0.12);
     }
-  // and day through the doors on every floor, across the shaft and down
-  const H = S.h;
+  // and day through the doors on every floor: a bar with hard edges on the wall across, and a trace of it in the air
+  const H = S.h,
+    quad = (c, k) => {
+      for (const i of [0, 1, 2, 0, 2, 3]) p.push(...H.w(...c[i])), u.push([0, 1, 1, 0][i], [0.78, 0.78, 0, 0][i], k);
+    };
   for (let f = 1; f < 23; f++)
-    for (const s of [1, 2, 3])
-      for (const [a, b, y] of doors(f, s))
-        for (const e of [0.25, 0.75]) {
-          const c = s === 2 ? [[a, -4.5], [b, -4.5], [0, 7.4]] : [[s === 1 ? 4.5 : -4.5, a], [s === 1 ? 4.5 : -4.5, b], [s === 1 ? -7 : 7, 0]],
-            y0 = y + 0.4 + 2.2 * e,
-            q = [[...H.w(c[0][0], y0, c[0][1]), 0, 0.78], [...H.w(c[1][0], y0, c[1][1]), 1, 0.78], [...H.w(c[1][0] + c[2][0], y0 - 3.4, c[1][1] + c[2][1]), 1, 0], [...H.w(c[0][0] + c[2][0], y0 - 3.4, c[0][1] + c[2][1]), 0, 0]];
-          for (const i of [0, 1, 2, 0, 2, 3]) p.push(q[i][0], q[i][1], q[i][2]), u.push(q[i][3], q[i][4], 1.3);
-        }
+    for (const s of [1, 2, 3, 'l', 'r'])
+      for (const [a, b, y] of doors(f, s).slice(0, 1)) {
+        const to = s === 1 || s === 'l' ? -4.27 : s === 2 ? (f % 2 ? 4.27 : -4.27) : 4.27,
+          z0 = s === 2 ? -2.2 : a,
+          z1 = s === 2 ? 1.1 : b,
+          t = y + (s === 2 ? 1.5 : 0.9),
+          l = -0.7;
+        quad([[to, t, z0], [to, t + l, z1], [to, t + l - 1.1, z1], [to, t - 1.1, z0]], 3);
+        if (s === 2) quad([[a, y + 1.6, -4.4], [b, y + 1.6, -4.4], [to * 0.98, t - 1, z1], [to * 0.98, t - 0.6, z0]], 1.3);
+        else quad([[-to, y + 1.7, a], [-to, y + 1.7, b], [to, t + l - 1, b], [to, t - 1, a]], 1.3);
+      }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
   g.setAttribute('uv3', new T.Float32BufferAttribute(u, 3));
@@ -202,7 +208,7 @@ export function light(S) {
       side: T.DoubleSide,
       blending: T.AdditiveBlending,
       vertexShader: 'attribute vec3 uv3; varying vec3 u; varying float d; void main(){ u=uv3; vec4 p=modelViewMatrix*vec4(position,1.); d=-p.z; gl_Position=projectionMatrix*p; }',
-      fragmentShader: 'varying vec3 u; varying float d; void main(){ float a=1.-abs(u.x*2.-1.); a=smoothstep(0.,.7,a)*smoothstep(0.,.3,u.y)*smoothstep(1.,.8,u.y); gl_FragColor=vec4(vec3(.05,.045,.034)*a*u.z*smoothstep(.6,5.,d)*(u.z>1.?.42*smoothstep(24.,6.,d):1.),1.); }',
+      fragmentShader: 'varying vec3 u; varying float d; void main(){ float a=1.-abs(u.x*2.-1.); a=smoothstep(0.,.7,a)*smoothstep(0.,.3,u.y)*smoothstep(1.,.8,u.y); gl_FragColor=vec4(u.z>2.?vec3(.17,.14,.095)*(.25+.75*u.y/.78)*smoothstep(0.,.08,.5-abs(u.x-.5))*smoothstep(75.,12.,d):vec3(.05,.045,.034)*a*u.z*smoothstep(.6,5.,d)*(u.z>1.?.26*smoothstep(26.,8.,d):1.),1.); }',
     }),
   );
   m.renderOrder = 5;
@@ -231,11 +237,206 @@ export function rush(S) {
   const G = S.G,
     p = local(S.h, G.q.p),
     vy = -G.q.v[1],
-    in_ = Math.max(Math.abs(p[0]), Math.abs(p[2])) < HALF, // in the shaft
+    in_ = Math.abs(p[0]) < 4.6 && Math.abs(p[2]) < HALF, // in the shaft
     near = in_ ? 1 : clamp(1 - (Math.max(Math.abs(p[0]), Math.abs(p[2])) - HALF - 1) / 9, 0, 1);
   if (vy < 6 || p[1] > 100 || S.down) return void (S.flr = null);
   G.snd.gale = 1 + clamp((vy - 6) / 20, 0, 1) * (0.5 + near * 0.9);
   const f = Math.floor(p[1] / FH);
-  if (S.flr !== null && f !== S.flr && near > 0.15) G.snd.burst(2, 1, 420 + vy * 46, 0.1, near * clamp(vy / 28, 0, 1.2) ** 2 * 1.1, 'bandpass');
+  if (S.flr !== null && f !== S.flr && near > 0.15) G.snd.burst(2, 1, 420 + vy * 46, 0.1, near * clamp(vy / 28, 0, 1.2) ** (in_ ? 1.2 : 2) * (in_ ? 1.5 : 1.1), 'bandpass');
   S.flr = f;
 }
+
+// ---- the big lift that comes down the shaft behind him ----
+// It hangs over the door on what is left of its cables, and goes when he goes over the edge. So nobody can sink down here slowly: with the
+// throttle shut one falls away from it, and whoever brakes or hovers has it on top of him. It never comes closer than its own weight brings it,
+// and it never falls so far behind that it cannot be heard.
+export const LIFT = {
+  hang: 1.4, // seconds from he is over the edge until it lets go
+  level: 0.6, // and longer for a drone that keeps itself level, it falls slower
+  top: 25.4 * FH, // where it hangs
+  g: 9.8,
+  max: 26,
+  back: 17, // never further behind than this, in metres, when he falls as he should
+  size: [7.4, 3, 4.6],
+};
+export function plunge(S) {
+  const h = S.h,
+    st = S.stage,
+    G = S.G,
+    [W, H, D] = LIFT.size,
+    at = (x, y, z) => [...h.w(x, y, z), h.yaw],
+    car = new Geo().at(0, 0, 0);
+  car.box(0, -H / 2 + 0.15, 0, W, 0.3, D, '#6f6a5e').box(0, H / 2 - 0.12, 0, W, 0.24, D, '#5d594f');
+  for (const x of [-1, 1]) for (const z of [-1, 0, 1]) car.box((x * (W - 0.24)) / 2, 0, (z * (D - 0.24)) / 2, 0.24, H, 0.24, '#b9862b');
+  for (const x of [-1, 1]) car.box((x * (W - 0.1)) / 2, 0, 0, 0.08, H - 0.5, D - 0.4, '#7b8078');
+  car.box(0, 0, -D / 2 + 0.06, W - 0.4, H - 0.5, 0.08, '#6b706a').box(0, H / 2 + 0.25, 0, 1.4, 0.5, 1, '#3b3d3a').box(0, -H / 2 - 0.1, 0, W, 0.2, 0.3, '#b9862b').box(0, -H / 2 - 0.1, D / 2 - 0.2, W, 0.2, 0.3, '#b9862b');
+  for (const x of [-0.5, 0, 0.5]) car.box(x, H / 2 + 2.2, 0, 0.07, 3.8, 0.07, '#23221f');
+  const big = st.mesh(car, at(0, LIFT.top, -1.7)),
+    bulb = new T.Mesh(new T.BoxGeometry(1.6, 0.08, 0.3), new T.MeshBasicMaterial({ color: new T.Color(3.2, 1.1, 0.4) }));
+  bulb.position.set(0, -H / 2 - 0.02, 0.9);
+  big.add(bulb);
+  // what is stuck further down
+  const L = STUCK,
+    small = new Geo().at(0, 0, 0),
+    slab = new Geo().at(0, 0, 0),
+    beam = new Geo().at(0, 0, 0);
+  small.box(0, 0, 0, 2.9, 2.7, 2.9, '#7b8078').box(0, 1.42, 0, 3.1, 0.16, 3.1, '#c08a2c').box(0, -1.3, 1.46, 2.9, 0.12, 0.06, '#c08a2c');
+  for (const q of [-0.4, 0, 0.4]) small.box(q, 5, 0, 0.07, 7.2, 0.07, '#23221f');
+  slab.box(0, 0, 0, 3.6, 0.32, 5, '#8f8b81');
+  for (let i = 0; i < 7; i++) slab.box(-1.9, 0.02 - (i % 3) * 0.05, -2.2 + i * 0.7, 0.5, 0.05, 0.05, '#5a3a29').box(1.8, 0.7, -2.2 + i * 0.7, 0.05, 1.4, 0.05, '#5a3a29');
+  beam.box(0, 0, 0, 8.6, 0.5, 0.4, '#a34a34');
+  for (let i = 0; i < 4; i++) beam.box(-3 + i * 2, 0, 0, 0.5, 0.52, 0.42, '#d8a63a');
+  const junk = [
+    { g: small, p: L.lift, b: [2.9, 2.8, 2.9] },
+    { g: slab, p: L.slab, b: [3.6, 0.8, 5], roll: 0.16 },
+    { g: beam, p: L.beam, b: [8.6, 0.5, 0.4] },
+  ].map((o) => ({ ...o, m: st.mesh(o.g, at(...o.p)) }));
+  let n = null,
+    T0 = -1,
+    y = 0,
+    v = 0,
+    z = 0,
+    jolt = 0,
+    beat = 0,
+    wreck = 0,
+    out = 0,
+    c = 0;
+  const reset = () => {
+    n = G.sent;
+    T0 = -1;
+    y = LIFT.top;
+    v = jolt = beat = wreck = out = 0;
+    z = -1.7;
+    big.visible = true;
+    big.rotation.x = big.rotation.z = 0;
+    for (const o of junk) {
+      if (o.c) st.drop(o.c);
+      const w = h.w(...o.p);
+      o.c = st.solid(w[0], w[1] - o.b[1] / 2, w[2], ...o.b, h.yaw);
+      S.cols.push(o.c);
+      o.m.visible = true;
+      o.v = 0;
+      o.m.position.set(...w);
+      o.m.rotation.z = o.roll || 0;
+    }
+  };
+  reset();
+  const sparks = (p, k, dn) => {
+    for (let i = 0; i < k; i++) S.fx.emit(...h.w(...p()), rr(-3, 3), dn + rr(-7, 0), rr(-3, 3), rr(0.04, 0.1), 0.03, rr(0.5, 1.3), [3, 1.7, 0.5], [1.2, 0.3, 0.05], 1, { g: 9, drag: 0.15, wind: 0 });
+  };
+  return (dt) => {
+    if (S.down) return void (big.visible = false);
+    const q = G.q,
+      fly = !q.dead && !G.lost && !G.ops.launch.hold && !(G.ops.launch.air > 0);
+    if (fly && n !== G.sent) reset();
+    const p = local(h, q.p),
+      well = Math.abs(p[0]) < 4.6 && p[2] > -4.5 && p[2] < HALF;
+    if (T0 < 0) {
+      if (!fly || !well || p[2] < -3.7 || p[1] > Y + 3.4) return;
+      T0 = 0;
+      S.note('the lift goes');
+      S.snd.snap(...h.w(0, LIFT.top, -2));
+      sparks(() => [rr(-1, 1), LIFT.top + 1, -1.7], 14, 0);
+    }
+    T0 += dt;
+    if (wreck) return;
+    if (T0 < LIFT.hang + (G.mode === 'acro' ? 0 : LIFT.level)) {
+      // one cable after the other
+      jolt -= dt;
+      if (jolt <= 0) {
+        jolt = 0.45;
+        c = c ? 0 : 1;
+        y -= 0.22;
+        big.rotation.z = (c ? 1 : -1) * 0.035 * (1 + T0);
+        S.snd.snap(...h.w(0, LIFT.top, -2));
+        S.snd.creak(...h.w(0, LIFT.top, -2), 1.3);
+        sparks(() => [rr(-3, 3), y - 1.5, rr(-3, 1)], 16, -9);
+      }
+      big.position.set(...h.w(0, y, z));
+      return;
+    }
+    v = Math.min(LIFT.max, v + LIFT.g * dt);
+    if (fly && well && y - p[1] > LIFT.back) y += (p[1] + LIFT.back - y) * Math.min(1, 2.2 * dt);
+    y -= v * dt;
+    // it tumbles forward in the shaft like everything that falls in here
+    const f = Math.max(0, Math.floor(y / FH)),
+      far = Math.min(front(f), HALF - 0.6) - D / 2;
+    z += clamp(clamp(well ? p[2] : z, -4.3 + D / 2, Math.max(-4.3 + D / 2, far)) - z, -7 * dt, 7 * dt);
+    big.position.set(...h.w(0, y, z));
+    big.rotation.x = Math.sin(T0 * 3.1) * 0.09;
+    big.rotation.z = Math.sin(T0 * 4.3) * 0.045;
+    for (const o of junk)
+      if (!o.v && y - H / 2 < o.p[1]) {
+        o.v = 1;
+        st.drop(o.c);
+        S.snd.clank(...h.w(...o.p), 2.2);
+        sparks(() => [o.p[0] + rr(-1.5, 1.5), o.p[1], o.p[2] + rr(-1.5, 1.5)], 18, -v);
+        dust(S, h.w(...o.p), 1, 5);
+      } else if (o.v) {
+        o.m.position.y = h.w(0, y - H / 2 - 0.6, 0)[1];
+        o.m.rotation.z += dt * 0.7;
+      }
+    const gap = y - H / 2 - p[1];
+    if ((beat -= dt) < 0) {
+      // it screams along the rails, louder the closer it is, and throws iron down past him
+      beat = 0.07;
+      const k = clamp(1.5 - gap / 26, 0.25, 1.4);
+      const w = h.w(0, y, z);
+      if (R() < 0.5) S.snd.tone(...w, rr(900, 1500), rr(500, 800), 0.16, 0.34 * k, 'sawtooth', rr(20, 40), 60);
+      if (R() < 0.35) S.snd.creak(...w, 0.9 * k);
+      if (R() < 0.3) S.snd.clank(...w, 0.8 * k);
+      G.snd.burst(Math.max(1, Math.abs(gap)), 1, 90 + v * 4, 0.16, k * 0.9, 'lowpass');
+      sparks(() => [(R() < 0.5 ? -1 : 1) * 4, y - 1.4, rr(-3, 3) + z], 5, -v * 1.35);
+      for (let i = 0; i < 2; i++) {
+        const b = h.w(rr(-3.4, 3.4), y - 2, z + rr(-2, 2));
+        S.fx.emit(...b, rr(-1, 1), -v * rr(1.2, 1.6), rr(-1, 1), rr(0.06, 0.2), 0.06, rr(0.8, 1.5), [0.16, 0.14, 0.12], [0.12, 0.1, 0.09], 1, { g: 9, drag: 0.02, wind: 0 });
+      }
+      if (fly && well && gap < 9) G.threats.kick(rr(-0.4, 0.4) * k, rr(-0.4, 0.4) * k);
+    }
+    // what it hits, it hits
+    if (!q.dead && Math.abs(p[0]) < W / 2 + 0.15 && Math.abs(p[2] - z) < D / 2 + 0.15 && gap < 0.15 && gap > -H - 0.2) {
+      S.caught = G.sent;
+      S.note('caught by the lift');
+      G.lose('crash');
+    }
+    if (y > H / 2 + 0.2) return;
+    // the lobby
+    wreck = 1;
+    y = H / 2 - 0.1;
+    big.position.set(...h.w(0, y, z));
+    big.rotation.x = 0.16;
+    big.rotation.z = -0.07;
+    const w = h.w(0, 1, z);
+    S.fx.blast(...h.w(0, 1.4, Math.min(z, 6)), 1.2);
+    S.snd.cannon(...w, 0.9);
+    S.snd.clank(...w, 3);
+    S.snd.low();
+    for (let i = 0; i < 24; i++) {
+      // out through the front, after him
+      const k = rr(0.16, 0.3),
+        b = h.w(rr(-5, 5), rr(0.4, 9), rr(6, 14)),
+        d = h.w(rr(-0.4, 0.4), 0, 1),
+        o0 = h.w(0, 0, 0),
+        sp = rr(4, 14);
+      S.fx.emit(...b, (d[0] - o0[0]) * sp, rr(0, 4), (d[2] - o0[2]) * sp, rr(1, 2), rr(3, 5.5), rr(1.2, 2.6), [k, k * 0.94, k * 0.85], [k * 1.25, k * 1.18, k * 1.08], 0.6, { drag: 1.1, g: 0.02, wind: 0.4, fade: 0.05 });
+    }
+    sparks(() => [rr(-4, 4), rr(0.5, 4), 13], 40, 3);
+    if (!q.dead) G.threats.kick(rr(-0.6, 0.6), rr(-0.6, 0.6));
+    S.note('the lift is down');
+  };
+}
+
+// ---- eyes that get used to the dark ----
+// In the shaft the camera opens up. When it comes out into the day everything is white for half a second.
+export function eyes(S, dt) {
+  const W = S.G.world,
+    p = local(S.h, S.G.q.p),
+    dark = S.ph === 'drop' && flyingIn(S) && Math.abs(p[0]) < 4.6 && p[2] > -4.4 && p[2] < 13 && p[1] < Y + 1 && !S.down;
+  S.eye = (S.eye || 1) + ((dark ? 1.55 : 1) - (S.eye || 1)) * Math.min(1, dt / (dark ? 0.7 : 0.22));
+  if (S.ph !== 'drop') S.eye = 1;
+  W.exposure = (S.eye0 ||= W.exposure) * S.eye;
+  // dust hangs in the tear
+  if (S.wasIn && !dark && flyingIn(S) && p[2] >= 13) for (let i = 0; i < 7; i++) S.fx.emit(...S.h.w(p[0] + rr(-3, 3), p[1] + rr(-3, 2), rr(14, 18)), rr(-1, 1), rr(-0.5, 0.5), rr(-1, 1), 0.8, rr(2, 3.4), rr(0.6, 1.2), [0.5, 0.47, 0.42], [0.5, 0.47, 0.42], 0.3, { drag: 1, g: 0, wind: 0.3, fade: 0.1 });
+  S.wasIn = dark;
+}
+const flyingIn = (S) => !S.G.q.dead && !S.G.lost && !S.G.ops.launch.hold;

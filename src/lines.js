@@ -634,6 +634,8 @@ add('odell', 'High Rise. She sees the square and the tower from the observer dro
 ]);
 add('bram', 'High Rise. He sits in the loading deck under the market with a box of drones.', [
   ['hr.shaft', "Tank, back to the tower. The lifts are gone, take the shaft. It opens behind him.", 'dry, exact. Knows every shaft in town'],
+  ['hr.edge', "They're on the stairs behind you. Over the edge. Now.", 'whispers, quick'],
+  ['hr.caught', "That was the big lift. It comes down after you. Don't brake in there.", 'dry, a little pale'],
   ['hr.back', 'That was the front of him. In the back, I said.', 'dry'],
   ['hr.loop', "One way out of here, and that's up. Through the hole, over on your back, down through the next one.", 'low, echo. He says it like a street address'],
   ['hr.in', "You're in. Door at the back, left along the corridor, and right.", 'whispers, quick'],
