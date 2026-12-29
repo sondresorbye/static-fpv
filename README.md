@@ -1,5 +1,7 @@
 # High Rise, pictures
 
+shaft-1.mp4: 13 s with the sound of the game. The new drop, down the lift shaft and into the back of the tank. Flown by the test pilot with sticks only, on the real physics. New lines have no voice yet.
+
 high-rise-2.mp4: 25 s with the sound of the game, the last round. The dive (nose down along the wall, about 100 km/h, onto the tank), the loop (up through one roof, over with the chimney upside down in the picture, down through the next, and the door), and the way out of the tower while it gives way. Flown by the test pilot with sticks only, on the real physics. No voices: the lines are not recorded yet.
 v2-drop.jpg, v2-loop.jpg, v2-fall.jpg: stills from the same film. v2-quarter.jpg: the quarter from the observer drone.
 
