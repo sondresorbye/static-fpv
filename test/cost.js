@@ -118,6 +118,19 @@
     };
   };
   C.watch = (G) => {
+    // what is drawn before take-off, and when a part is set up again, is no picture in flight: src/warm.js
+    const warm = G.warm;
+    if (warm)
+      G.warm = function () {
+        const f = C.f;
+        C.f = zero();
+        try {
+          return warm.call(this);
+        } finally {
+          C.f = f;
+          C.warmed = true;
+        }
+      };
     timed(G, 'fly', 'physics');
     for (const [o, k] of [[G.units, 'update'], [G.threats, 'before'], [G.threats, 'update'], [G.uav, 'update'], [G.ops, 'update'], [G.gaps, 'update'], [G.jams, 'update'], [G.bomb, 'update'], [G.link, 'update'], [G.camp, 'tick']]) timed(o, k, 'AI and mission');
     for (const m of Object.values(window.MISSIONS)) timed(m, 'tick', 'AI and mission');
@@ -153,7 +166,8 @@
     C.prog = new Set(now.map((p) => p.cacheKey));
     const s = G.story,
       at = s ? s.beat.id : G.front ? 'part ' + G.front.part : '';
-    C.rows.push([at, ms, Math.max(0, d), f.calls, f.tri, f.shadow, f.shadowTri, f.passes, f.full, f.gl, f.link.length, f.newTex.length, f.newBuf, f.texB, f.bufB, C.t, f.calls ? f.newTex.slice(0, 4) : 0, +G.t.toFixed(2), d < 0, G.ops.cut.on && !G.obsOn ? 1 : 0, C.what() + (f.link.names ? ' [' + f.link.names.join(' / ') + ']' : '')]);
+    C.rows.push([at, ms, Math.max(0, d), f.calls, f.tri, f.shadow, f.shadowTri, f.passes, f.full, f.gl, f.link.length, f.newTex.length, f.newBuf, f.texB, f.bufB, C.t, f.calls ? f.newTex.slice(0, 4) : 0, +G.t.toFixed(2), d < 0, G.ops.cut.on && !G.obsOn ? 1 : 0, C.what() + (C.warmed ? ' warm' : '') + (f.link.names ? ' [' + f.link.names.join(' / ') + ']' : '')]);
+    C.warmed = false;
   };
   // what is going on, in a word, for the frames that stand out
   C.ev = [];

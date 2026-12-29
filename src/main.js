@@ -2,6 +2,8 @@ import * as T from 'three';
 import { Quad, FRAMES, HOVER, DEFAULT_RATES, rateCurve, throttleCurve, DEG } from './quad.js';
 import { Input, Wizard, presetFor, store, isRadio } from './input.js';
 import { warm } from './warm.js';
+import { Pace } from './pace.js';
+import { perf } from './perf.js';
 import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
 import { Units } from './units.js';
@@ -58,6 +60,7 @@ const DEF = {
   music: 55,
   launch: {}, // start point per mission, near or base
   season: 'summer',
+  perf: 0, // the Performance readout, see perf.js
   thrMid: 25, // percent, about where it hovers. No expo: a straight line, as on a real drone out of the box
   thrExpo: 0,
   rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
@@ -110,7 +113,7 @@ class Game {
     this.R = rng((Math.random() * 1e9) | 0);
     this.t = 0;
     this.msgs = [];
-    this.fpsA = 16;
+    this.pace = new Pace();
     this.obj = [];
     const r = (this.r = new T.WebGLRenderer({ canvas: $('#gl'), antialias: false, powerPreference: 'high-performance', stencil: false }));
     r.setPixelRatio(1);
@@ -436,6 +439,11 @@ class Game {
       }
       if (I.hitKey('KeyC')) this.chase = !this.chase;
       if (I.hitKey('KeyL')) this.threats.air.call();
+      if (I.hitKey('KeyI')) {
+        set.perf = set.perf ? 0 : 1;
+        saveSet();
+        this.perf = perf(this, set.perf);
+      }
       if (I.hitKey('KeyT')) {
         set.nav = set.nav ? 0 : 1;
         saveSet();
@@ -989,26 +997,13 @@ class Game {
     const raw = now - (this.last || now);
     this.last = now;
     const dt = clamp(raw / 1000, 0.0005, 0.1); // real time down to 10 pictures a second
-    this.frameStep(dt);
+    if (this.perf) {
+      const t = performance.now();
+      this.frameStep(dt);
+      this.perf.frame(raw, performance.now() - t);
+    } else this.frameStep(dt);
     // keep the frame rate by trading resolution
-    if (raw < 200 && !slow) {
-      this.fpsA += (raw - this.fpsA) * 0.03;
-      this.adT = (this.adT || 0) + raw;
-      if (this.adT > 1200) {
-        if (this.fpsA > 19.5 && this.post.scale > 0.5) {
-          this.post.scale *= 0.88;
-          this.capT = 0;
-          this.adT = 0;
-        } else {
-          this.capT = (this.capT || 0) + 1;
-          this.adT = 0;
-          if (this.fpsA < 17.4 && this.capT > 12 && this.post.scale < 1) {
-            this.post.scale = Math.min(1, this.post.scale * 1.06);
-            this.capT = 0;
-          }
-        }
-      }
-    }
+    if (raw < 200 && !slow && this.pace.add(raw)) this.post.scale = this.pace.scale;
   }
 }
 
@@ -1365,6 +1360,7 @@ const ui = {
         set[k] = e.type === 'range' || e.dataset.num ? +e.value : e.value;
         sh();
         saveSet();
+        if (k === 'perf') G.perf = perf(G, set.perf);
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
         if (k === 'vol' || k === 'music') G.camp.snd.level();
@@ -1532,6 +1528,7 @@ window.boot = () => {
   keepAwake(() => G.state === 'fly' || !!ui.wz, G.input); // flying or calibrating
   G.idle();
   G.world.update(0, G.cam.position); // the sun, for the first picture
+  G.perf = perf(G, set.perf);
   if (!TEST) requestAnimationFrame((t) => G.loop(t));
   window.ready = 1;
 };

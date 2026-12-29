@@ -32,7 +32,7 @@ const $ = (s) => document.querySelector(s),
   rr = (a, b) => a + Math.random() * (b - a),
   ease = (x) => 1 - (1 - x) * (1 - x);
 // keys the pilot has his fingers on when it happens. They only count when the choice stands on the screen
-const FLYING = /^(Key[ASWDEQ]|Arrow|Shift|Control|Alt|Meta|Tab|CapsLock|Digit|F\d|Key[CFLMPTV]|Escape)/;
+const FLYING = /^(Key[ASWDEQ]|Arrow|Shift|Control|Alt|Meta|Tab|CapsLock|Digit|F\d|Key[CFILMPTV]|Escape)/;
 
 export class Failed {
   constructor(S, o) {

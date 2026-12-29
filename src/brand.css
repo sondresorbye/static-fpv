@@ -258,6 +258,14 @@ ol li { margin: 0.3rem 0; }
 #fail small { font-size: 1.05rem; color: var(--snow); text-shadow: 0 0 5px #000, 0 0 2px #000; }
 #fail .bar { margin-top: 1.6rem; justify-content: center; }
 
+/* the Performance readout, only there when it is on: perf.js */
+#perf { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 3; font: 700 12px/1.5 var(--mono); color: var(--snow); background: rgba(22, 20, 29, 0.6); padding: 0 0.6rem; white-space: pre; pointer-events: none; }
+#perfsum { position: fixed; right: 1rem; top: 1rem; z-index: 6; width: 21rem; padding: 0.6rem 0.9rem; background: rgba(22, 20, 29, 0.94); color: var(--snow); font-size: 13px; line-height: 1.4; }
+#perfsum[hidden] { display: none; }
+#perfsum p { margin: 0; }
+#perfsum small { display: block; margin: 0.3rem 0; font: 11px/1.4 var(--mono); }
+#perfsum button { margin-top: 0.3rem; padding: 0.3rem 0.8rem; }
+
 /* ---- 6. service record ---- */
 #ui[data-at="service"] { background: linear-gradient(90deg, rgba(22, 20, 29, 0.96) 0, rgba(22, 20, 29, 0.93) 72rem, rgba(22, 20, 29, 0.55) 88rem); }
 #service { width: min(80rem, 100%); gap: 0.8rem; }
