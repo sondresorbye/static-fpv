@@ -6,7 +6,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ROOT } from './bundle.mjs';
-export const cores = os.cpus().length;
+export const cores = +process.env.CORES || os.cpus().length; // CORES=3: when somebody else uses the machine too
 const BAD = /^\s*(FAIL|FEIL|ERR)\b|^Traceback|^\w*Error:/m;
 export async function run(jobs, { slots = cores, log = null, quiet = true } = {}) {
   const t0 = Date.now(),

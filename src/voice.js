@@ -139,12 +139,16 @@ export class Voice {
     }
     return t - GAP + HOLD;
   }
+  // seconds. While a flight is recorded the clock of the flight, or who speaks when would depend on the machine (rec/recorder.js)
+  get time() {
+    return this.G.clock ? this.G.clock() / 1000 : this.G.snd.x.currentTime;
+  }
   get busy() {
-    return !!(this.G.snd.on && this.G.snd.x.currentTime < this.end) || !!(this.S && this.S.speaking);
+    return !!(this.G.snd.on && this.time < this.end) || !!(!this.G.clock && this.S && this.S.speaking);
   }
   // Seconds left of the clip now playing
   get left() {
-    return this.G.snd.on ? Math.max(0, this.end - this.G.snd.x.currentTime) : 0;
+    return this.G.snd.on ? Math.max(0, this.end - this.time) : 0;
   }
   // A new message replaces the one before. Returns false if it is not going to be heard. tone: rate, pitch and volume for the synthesis.
   say(ids, tone) {
@@ -152,13 +156,14 @@ export class Voice {
     const len = this.length(ids);
     if (len && this.G.snd.on) {
       this.stop();
-      this.end = this.G.snd.x.currentTime + len;
+      this.end = this.time + len;
       this.play(ids, this.job);
       return true;
     }
     if (len || this.mode !== 'synth' || !this.synth) return this.left && this.stop(), false;
     this.stop();
     play(this.G.snd, 'open');
+    if (this.G.clock) this.end = this.time + 0.6 + textOf(ids).length / 15; // about as long as it takes
     this.speak(textOf(ids), tone || {});
     return true;
   }
@@ -180,7 +185,7 @@ export class Voice {
       b = await Promise.all(ids.map((id) => this.decode(id)));
     } catch (e) {
       console.warn('voice', ids.join(), e.message);
-      this.end = 0;
+      if (!this.G.clock) this.end = 0;
       return;
     }
     if (job !== this.job) return; // something more important was said in the meantime
@@ -213,7 +218,7 @@ export class Voice {
     });
     SOUNDS.open(X, L.key, from);
     SOUNDS.close(X, L.key, from + sec);
-    this.end = from + sec;
+    if (!this.G.clock) this.end = from + sec;
     // when the squelch has shut there is nothing left that runs
     const rest = X.createBufferSource();
     rest.buffer = L.noise.buffer;

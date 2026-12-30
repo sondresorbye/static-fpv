@@ -77,7 +77,7 @@ export class Radio {
       len = (!w.quiet && this.voice.length(w.ids)) || 0; // seconds, if it is recorded
     if (w.rank) this.calm = Math.max(w.hold || (w.rank > 1 ? 2.6 : 1.4), len);
     // the subtitle stays for as long as the voice lasts
-    G.msgs.push({ who: w.who, s: textOf(w.ids), t: Math.max(w.stay || (w.rank > 1 ? 6 : 4.5), len + 0.6), rank: w.rank || 0, live: len ? performance.now() + len * 1000 : 0 });
+    G.msgs.push({ who: w.who, s: textOf(w.ids), t: Math.max(w.stay || (w.rank > 1 ? 6 : 4.5), len + 0.6), rank: w.rank || 0, live: len ? this.G.ms() + len * 1000 : 0 });
     G.trim();
     G.showMsgs();
     if (w.quiet || (w.low && this.voice.busy) || !this.voice.say(w.ids, w.tone)) this.click(); // nobody speaks

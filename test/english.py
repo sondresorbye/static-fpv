@@ -16,7 +16,7 @@ ALLOW=[
  (('kart',),('src/story/block9.js',),'id of the caretaker in Block 9, on the screen he is The caretaker'),
  (('./story/tur.js','./story/daggry.js','./story/canopy.js'),('src/campaign.js',),'file names'),
 (('./daggry.js',),('src/story/dawn.js','src/story/post.js','src/story/gun.js','src/story/chase.js','src/story/dawnplan.js'),'file name'),
- (('frontlinje.','frontlinje.got'),('src/input.js','src/career.js','src/service.js'),'localStorage keys, from before the game was in English'),
+ (('frontlinje.','frontlinje.got','frontlinje.set','frontlinje.service','frontlinje.camp'),('src/input.js','src/career.js','src/service.js','src/rec/*.js'),'localStorage keys, from before the game was in English'),
  (('FRONTLINJE-TJENESTE-1',),('src/career.js',),'first line of service records that were saved to a file by the Norwegian version. New files get HEAD'),
  (('(USB direkte)',),('src/input.js',),'part of the localStorage key of a calibration that was saved by the Norwegian version'),
  (('Kalibrert',),('src/input.js',),'cal.name, saved with the calibration and shown nowhere'),

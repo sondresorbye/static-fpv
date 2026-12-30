@@ -2,7 +2,7 @@
 // mission is docs/train.md. Here is what all of it shares, and the first half: the open wagon, and the two guns that cover each other.
 // The coupling, the searchlight, the engine and the end are in trainend.js, the rail car in railcar.js, the derailment in wreck.js.
 // The line is in railway.js, the train in rolling.js. s is always metres along the line, and the train drives towards higher s.
-import { clamp, lerp, smooth } from '../util.js';
+import { clamp, lerp, smooth, Geo } from '../util.js';
 import { R, rr } from './stage.js';
 import { Line, VIA, LAT, GAL, TRE, TRACK } from './railway.js';
 import { Train } from './rolling.js';
@@ -18,6 +18,7 @@ const LOOKED = 1096, // where the front of the train is when it is too late to k
 const level = (S, a, b, c) => (S.G.set.danger > 1 ? c : S.G.set.danger < 1 ? a : b);
 const FAILS = {
   load: ['The train reached the woods and nobody saw the load.', 'Fly low behind the open wagon, faster than the train.'],
+  radio: ['Their radio reached the station.', 'He sits on the crates, right in front of the open wagon.'],
   guns: ['The train crossed the trestle with its guns.', 'Hit them from behind while they cannot turn.'],
   ...LOST,
   drones: ['You ran out of drones.', 'Use the train and the ground as cover.'],
@@ -118,6 +119,33 @@ function through(S) {
   lay();
   S.stage.moves.push(() => (lay(), !S.G.gaps.rows.includes(row)));
   return row;
+}
+// A man with a radio set in the middle of the crates wagon, and the mast he calls the station with
+function radio(S) {
+  const c = S.train.crates,
+    g = new Geo(),
+    a = S.stage.man(c.x, c.z, {}),
+    y = 1.24; // the deck
+  g.box(0, y + 0.3, 0.45, 0.62, 0.46, 0.36, '#3f4638').box(0, y + 0.34, 0.64, 0.4, 0.26, 0.03, '#15181a').box(0.17, y + 0.4, 0.66, 0.07, 0.07, 0.02, '#d9b25a');
+  g.box(0, y + 0.04, 0.45, 0.9, 0.08, 0.6, '#6d5a3a').cyl(-0.42, y + 1.6, 0.45, 0.022, 3.2, '#22251f', 6);
+  for (const h of [2.3, 2.75, 3.1]) g.box(-0.42, y + h, 0.45, 0.7 - (h - 2.3) * 0.4, 0.03, 0.03, '#22251f');
+  const m = S.stage.mesh(g, [0, 0, 0, 0], { to: c.o });
+  a.ride({ o: c.o, get yaw() { return c.yaw; } }, 0.1, y, -0.35, 'call', 0);
+  S.guards.push(a);
+  return S.stage.prop({
+    name: 'Radio',
+    x: 0,
+    y: -99,
+    z: 0,
+    r: 2.7,
+    live: false, // not before he has been through the wagon behind it
+    hit() {
+      S.calls = false;
+      m.visible = false;
+      if (a.alive) (a.m.alive = false), (a.m.by = 'drone');
+      S.note('radio');
+    },
+  });
 }
 const bogieZ = (c) => c.len / 2 - 2.5;
 // lamps, smoke, sparks, dust and noise
@@ -335,6 +363,7 @@ export const TRAIN = {
   hit: 0.9,
   grain: 0.55,
   up: 42, // at 70 km/h he leans so far forward that a flatter camera sees nothing but sleepers
+  was: { engine: 'light' }, // parts that are no checkpoint any more, in saved games
   clips: { open: FIRST, ...CLIPS },
   pulse: { hunt: 'weak', last: 'weak' },
   build(S, id) {
@@ -358,6 +387,7 @@ export const TRAIN = {
     S.line = new Line(S);
     S.line.build();
     m.s ??= { open: 228, hunt: 905, cut: 2140, light: 2810, engine: 3400, end: 3700 }[id] ?? 1290; // the last gun: past the lattice, so that only the gallery is left
+    if (id === 'light' && m.s > 2900) m.s = 2810; // saved at the engine, when that was a checkpoint of its own
     S.train = new Train(S, S.line, { s: m.s, dead: m.dead });
     if (id !== 'open') S.train.v = S.train.want();
     guards(S);
@@ -392,8 +422,9 @@ export const TRAIN = {
     if (S.lostIt || S.over || S.failed) return;
     const L = S.G.lost;
     if (S.beat.id === 'open' && T.s > LOOKED && !S.seen) fail(S, 'load');
+    else if (S.beat.id === 'open' && S.calls && T.s > S.late) fail(S, 'radio');
     else if (alive(S).length && T.s > LAST) fail(S, 'guns');
-    else if (S.beat.id === 'light' && T.s > 3500) fail(S, 'dark');
+    else if (S.beat.id === 'light' && T.s > 3560) fail(S, 'dark');
     else if (S.G.left <= 0 && !S.wait && L && L.t > 0.9 && !S.next) fail(S, 'drones');
   },
   skip(S, id) {
@@ -416,7 +447,8 @@ export const TRAIN = {
       },
       *run(S) {
         const T = S.train;
-        S.seen = false;
+        S.seen = S.calls = false;
+        S.radio = radio(S);
         S.snd.music('tense');
         S.place('The Train', 'Day 13, 19:40');
         const row = through(S);
@@ -437,9 +469,23 @@ export const TRAIN = {
         yield () => row.done;
         S.note('through');
         S.say('tn.shells', { now: 1, gap: 0.35 });
-        S.say('tn.trench', { gap: 0.4 });
+        // The way in is behind him. What counts is right in front: the man on the crates who calls the station
+        S.late = Math.max(LOOKED + 60, T.s + 380);
+        S.calls = S.radio.live = true;
+        S.stage.moves.push(() => (Object.assign(S.radio, xyz(T.world(T.crates, 0, 2, 0))), !S.calls || S.train !== T));
+        S.mark(() => S.calls && { ...xyz(T.world(T.crates, 0, 4.4, 0)), label: 'Radio' });
+        goal(S, 'Hit the radio on the crates', ['He gets through in', () => metres(S.late - T.s)]);
+        S.say('tn.radio', { gap: 0.2 });
         S.seen = true;
         S.G.left = Math.max(S.G.left, 2);
+        S.launch = () => beside(S, 'crates', 14); // the next one starts abreast of him, lower than the guns reach
+        yield () => !S.calls;
+        // won. What is left is to look, and that costs nobody anything
+        S.wait = true;
+        S.G.left = Math.max(S.G.left, 1);
+        S.launch = () => beside(S, 'slat', 10);
+        yield 0.8;
+        S.say('tn.trench', { gap: 0.4 });
         yield S.said;
         // and the wagon behind it: a moment beside the boards
         goal(S, 'Fly beside the wagon with the boards', ['To the woods', () => metres(LOOKED + 90 - T.s)]);
@@ -459,10 +505,11 @@ export const TRAIN = {
           if (!q.dead && see > 0.62 && Math.abs(l[2]) < 20 && Math.abs(l[0]) < 14 && l[1] > -5 && l[1] < 7) t += 1 / 60;
           return t > 0.9;
         };
-        yield [look, 13];
+        yield [look, T.s > LOOKED ? 5 : 11];
         S.say('tn.hands', { now: 1, gap: 0.9 });
         S.say('tn.ours', { gap: 0.5 });
         yield S.said;
+        S.wait = false;
         S.m.s = clamp(T.s, 905, 985);
       },
     },

@@ -29,7 +29,7 @@ const inv = (w) => cl((Math.sign(w) * (-70 + Math.sqrt(4900 + 2400 * Math.abs(w)
 const st = { r: 0, p: 0, y: 0, t: 0 };
 G.input.read = () => ({ ...st, tFull: st.t, arm: null, load: null, reset: null, drop: null, reward: null });
 const K = SKILL[skill] || SKILL.clean,
-  flat = skill === 'angle';
+  flat = ['angle', 'slow', 'outside'].includes(skill);
 const old = [];
 let me = null; // what he sees: himself, a moment ago
 const see = () => {
@@ -181,9 +181,60 @@ function dive(S, m, high) {
   fly([vx, -V, vz], near ? out : Math.hypot(vx, vz) > 2 ? [vx, 0, vz] : out, { k: 1.8, lean: 12, free: 1 });
 }
 function drop(S) {
-  if (!S.tank || !S.tank.alive) return to(S.h.w(6, 30, 40), 6);
-  dive(S, S.tank, 2.4);
+  if (!S.tank || !S.tank.alive) return fly([0, 2, 0], null);
+  const h = S.h,
+    p = loc(h, me.p),
+    v = loc({ x: 0, y: 0, z: 0, c: h.c, s: h.s }, me.v),
+    m = S.tank,
+    T = loc(h, [m.x, m.y + 1.5, m.z]);
+  // out of the window and down along the wall, slowly
+  if (skill === 'outside' && !B.dn) return p[1] > 60 && p[2] < 17 ? to(p[0] < 6 && p[2] < 0 ? h.w(7.2, Y + 1.8, -9) : h.w(7.2, Y + 1.7, 20), 5, { ram: 1 }) : p[1] > 12 ? fly(turn(h, [0, -(opt.sink || 9), 0]), turn(h, [0, 0, 1]), {}) : void (B.dn = 1), (B.ph = 3);
+  if (!B.ph) {
+    if (p[1] < Y - 1 || p[2] > 15) B.ph = p[2] > 15 ? 3 : 1;
+    else if (flat ? p[2] < (skill === 'slow' ? -1.5 : -4.2) : p[2] < -5) return to(h.w(0, Y + 1.7, 3), (flat ? 4 : 4.4) * K.v, { ram: 1 });
+    else B.ph = 1;
+  }
+  // what he steers for on the way down: past the lift on the right, the hanging floor on the left, then out
+  const x = p[1] > 58 ? 1.6 : p[1] > 34 ? -1.6 : 0,
+    z = p[1] > 58 ? 2.5 : p[1] > 34 ? 4.5 : 8,
+    ex = x + B.dv[0] - p[0],
+    ez = z + B.dv[1] - p[2];
+  if (flat && B.ph === 1) {
+    if (p[1] < 7) B.ph = 3;
+    else if (skill === 'slow') return fly(turn(h, [ex * 1.5, -11, ez * 1.5]), turn(h, [0, 0, 1]), { k: 2.4 });
+    else {
+      // level, throttle shut, and lean to steer. Full throttle in time at the bottom
+      fly(turn(h, [ex * 1.6, -40, (ez + (p[1] < 40 ? 3 : 0)) * 1.6]), turn(h, [0, 0, 1]), { k: 2.4 });
+      st.t = p[1] < 21 ? 0.85 : 0;
+      if (p[1] < 21 && v[1] > -7) B.ph = 3;
+      return;
+    }
+  }
+  if (B.ph === 1) {
+    if (p[1] < 24 - v[1] * 0.12) B.ph = 3;
+    else {
+      // nose past straight down, hardly any throttle: he falls, and tilts to steer
+      const a = cl(118 - (ez - v[2] * 0.9) * 5, 85, 128) / 57.3,
+        side = cl((ex * 1.1 - v[0] * 1.3) * 0.12, -0.5, 0.5),
+        u = turn(h, [side, Math.cos(a), Math.sin(a)]),
+        L = len(u),
+        e = cross(me.u, u.map((c) => c / L));
+      st.p = -inv(cl(dot(e, me.r) * 420, -420, 420));
+      st.r = inv(cl(dot(e, me.f) * 420, -400, 400));
+      st.y = 0;
+      st.t = p[1] > Y - 1.2 || dot(me.u, u) < 0.6 ? 0.03 : cl(Math.abs(side) * 0.4 + Math.max(0, ez - v[2]) * 0.03, 0, 0.3);
+      return;
+    }
+  }
+  const d = [T[0] + B.dv[0] * 0.5 - p[0], T[1] - p[1], T[2] - p[2]],
+    l = len(d);
+  // low through the lobby and into it
+  if (p[2] < 14.5) d[1] = Math.max(d[1], 3 - p[1]), d[2] = Math.min(d[2], 18);
+  const n = len(d);
+  fly(turn(h, d.map((c) => (c / n) * (flat ? 13 : 21) * K.v)), turn(h, [d[0], 0, d[2]]), { k: 3.2, lean: 22, free: 0 });
+  void l;
 }
+const turn = (h, v) => [v[0] * h.c + v[2] * h.s, v[1], -v[0] * h.s + v[2] * h.c];
 function loop(S) {
   const M = S.mk,
     p = loc(M, me.p),

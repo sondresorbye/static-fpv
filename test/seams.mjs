@@ -147,6 +147,7 @@ for (const [id, beat, n] of [['tur', null, 2], ['bro', 'ring', 1]]) {
     continue;
   }
   st(2, () => !G.q.dead && !G.ops.launch.hold);
+  st(20, () => G.ops.launch.guard <= 0); // through the clip. A drone that has just started cannot be shot down, and then the shot below would not count
   const own = typeof S.launch === 'function' ? S.launch() : S.launch,
     g = row.list[0],
     // to the side, height, metres after it: a drone 6 m behind the opening, to the left of it
@@ -156,6 +157,7 @@ for (const [id, beat, n] of [['tur', null, 2], ['bro', 'ring', 1]]) {
   G.q.p = p;
   const sent = G.sent;
   G.lose('shot');
+  if (!G.lost) ok(id + ': the drone is lost', false);
   st(9, () => (S.failed && S.failed.open) || (G.sent > sent && !G.q.dead));
   if (S.failed) {
     S.failed.go = true;
