@@ -92,7 +92,7 @@ export class Mud {
     const t = this.t;
     // the lamp goes out: it falters first
     J.lamp = t < 4.4 ? 1 : t < 5.6 ? clamp(0.9 - (t - 4.4) * 0.55, 0, 1) * (Math.sin(t * 31) * Math.sin(t * 13) > -0.25 ? 1 : 0.15) : 0;
-    if (J.lamp > 0) J.light(J.lamp * 0.5, 0.2, 1);
+    if (J.lamp > 0) J.light(J.lamp * 0.5, 0.11, 1);
     const l = this.G.fx.lights[1];
     if (l) (l.position.set(J.p[0] + Math.sin(J.yaw) * -0.75, J.p[1] + 0.16, J.p[2] + Math.cos(J.yaw) * -0.75), l.color.set(0xff1208), (l.distance = 4), (l.intensity = 0.1 * J.lamp));
     if (was(6.8)) S.say('fr2.hu.alone', { now: 1 });

@@ -464,10 +464,11 @@ export class Nightjar {
   }
   // one red light in front, one behind
   // one: only the one behind, when the front of it is gone
+  // one: 1 only the lamp at the back, -1 only the one in front
   light(k, r = 1, one = 0) {
     const g = this.S.sky.glow,
       V = new T.Vector3();
-    for (const [x, y, z, s] of [[0, 0.02, -0.44, 1], [0, 0.07, 0.4, 0.8]].slice(one)) {
+    for (const [x, y, z, s] of [[0, 0.02, -0.44, 1], [0, 0.07, 0.4, 0.8]].slice(...(one < 0 ? [0, 1] : [one]))) {
       V.set(x, y, z).applyEuler(this.m.rotation).add(this.m.position);
       g.add(V.x, V.y, V.z, 0.09 * r, [9 * k * s, 0.45 * k * s, 0.16 * k * s], 0.12);
       g.add(V.x, V.y, V.z, 0.75 * r, [0.55 * k * s, 0.014 * k * s, 0.007 * k * s], 0.12);

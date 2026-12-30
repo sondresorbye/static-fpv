@@ -63,6 +63,14 @@ class Jar extends Nightjar {
     this.dim = 0.7;
   }
   // it goes by so close that its air throws him about
+  // from close by it is one small lamp, the one on the side you see, and not a red drone
+  light(k, r, one) {
+    if (r !== undefined) return super.light(k, r, one);
+    const q = this.G.q.p,
+      p = this.p,
+      front = -Math.sin(this.yaw) * (q[0] - p[0]) - Math.cos(this.yaw) * (q[2] - p[2]) > 0;
+    super.light(k, clamp(this.d / 16, 0.22, 1), front ? -1 : 1);
+  }
   wash(dt) {
     const T = this.G.threats,
       d = this.d;
@@ -83,7 +91,7 @@ class Jar extends Nightjar {
     // its lamp on the walls: when it is behind him, that is what he sees of it
     const l = this.G.fx.lights[0],
       p = this.p;
-    if (l) l.position.set(p[0] + this.v[0] * 0.05, p[1] + 0.2, p[2] + this.v[2] * 0.05), l.color.set(0xff2410), (l.distance = 22), (l.intensity = (this.dim ? (Math.random() < 0.5 ? 0.1 : 1) : 1) * (this.lit ? (this.s === 'tail' ? 14 : this.d < 9 ? 0 : 2) : 0));
+    if (l) l.position.set(p[0] + this.v[0] * 0.05, p[1] + 0.2, p[2] + this.v[2] * 0.05), l.color.set(0xff2410), (l.distance = 22), (l.intensity = (this.dim ? (Math.random() < 0.5 ? 0.1 : 1) : 1) * (this.lit ? (this.s === 'tail' ? 14 : 0) : 0));
     if (this.hits && (this.smoke -= dt) < 0) {
       this.smoke = 0.09 / this.hits;
       this.G.fx.emit(p[0], p[1] + 0.1, p[2], this.v[0] * 0.2, 0.5, this.v[2] * 0.2, 0.2, 0.5, 1.1, [0.1, 0.095, 0.09], [0.16, 0.155, 0.15], 0.5, { drag: 1 });
