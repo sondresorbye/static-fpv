@@ -82,6 +82,8 @@ with chrome() as c:
         else: g.evaluate("G.m.resume(G);0")
         if PROF: s.send('Profiler.setSamplingInterval',{'interval':200});s.send('Profiler.start');s.send('HeapProfiler.startSampling',{'samplingInterval':4096,'includeObjectsCollectedByMajorGC':True,'includeObjectsCollectedByMinorGC':True})
         if 'gc' in O: b.start_tracing(page=g,categories=['devtools.timeline','v8','disabled-by-default-v8.gc'])
+        # how each part of Last Light was flown, for budget.py: seconds with the drone in the air, how close it came to those it is after, tries, and if the part was done
+        if MID=='tur': g.evaluate("(()=>{const f=window.brain0,F=window.FLOWN={},B=G.story.def.beats.map(b=>b.id);let bad=null;window.brain0=()=>{f();const S=G.story;if(!S)return;const b=S.beat.id,q=G.q.p,o=F[b]||(F[b]={air:0,near:1e3,tries:1,done:false});for(const k in F)if(B.indexOf(k)<B.indexOf(b))F[k].done=true;if(S.failed&&S.failed!==bad)o.tries++;bad=S.failed;if(G.q.dead||G.ops.launch.hold||S.failed)return;o.air+=1/60;for(const t of b==='kvern'?[{x:100,z:742}]:(S.hunters||[]).filter(h=>h.v.alive).map(h=>h.v))o.near=Math.min(o.near,Math.hypot(t.x-q[0],t.z-q[2]))}})()")
         t0=time.time();n=0
         while n<SEC*60 and time.time()-t0<float(O.get('max',420)):
             r=g.evaluate("(()=>{let i=0;for(;i<120&&G.state==='fly';i++)brain0();return [G.state,i]})()");n+=120
@@ -103,4 +105,5 @@ with chrome() as c:
             for k,v in sorted(d.items(),key=lambda a:-a[1])[:40]:print(f'  {v/N/1000:7.3f} ms  {k}')
         R=g.evaluate("COST.rows");json.dump(R,open(f'{OUTD}/{M}.json','w'));end=g.evaluate("[G.state,G.t.toFixed(0),G.sent,G.story?G.story.beat.id:G.front?G.front.part:'']")
         report(M,R,end,t0)
+        if MID=='tur': F=g.evaluate("FLOWN");json.dump(F,open(f'{OUTD}/{M}.flown.json','w'));print('   flown: '+'  '.join(f"{k} {f['air']:.0f} s in the air, {f['near']:.1f} m, tries {f['tries']}{'' if f['done'] else ', not done'}" for k,f in F.items() if f['near']<1e3 or k in('jordet','pair','bikes','farm','heavy','kvern')))
     b.close()

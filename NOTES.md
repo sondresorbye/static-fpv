@@ -148,7 +148,7 @@ A jammer is a bubble round a vehicle (signal.js has the rules, jam.js the pictur
 - Recordings are decoded one by one when they are said, not at the start: the page of 13 MB opens as fast as the one of 10 MB.
 - pace.js lowers the resolution when the average is under 60 a second, in small steps, and never for a single hitch. A step up that did not hold makes the next try wait longer. If the lowest does not help (a 50 Hz screen, a battery saver) it goes back to sharp.
 - perf.js is the Performance readout for the owner's own machine: Settings, or I while flying. When it is off there is nothing of it. test/perf_readout.py.
-- **test/budget.py** (about a minute): what a mission may cost, in draw calls, triangles, memory per picture, shaders and shapes in flight. Run it after adding things to a mission. The limits are at the top.
+- **test/budget.py** (about a minute): what a mission may cost, in draw calls, triangles, memory per picture, shaders and shapes in flight. Run it after adding things to a mission. The limits are at the top. `jobs=2`: only two Chromes at once. Last Light is flown whole whatever `sec` is, and has a line for each part (`tur jordet` to `tur kvern`, and the fire): a part that was not flown to its end, or where the drone was never close to those it is after, is a FAIL. The other missions are only seen for their first `sec` seconds from where they start.
 - **test/cost.py** [moments]: the whole account, with where the milliseconds go and which picture was long. `prof`: which functions use memory and time. `gc=1`: memory cleaning. `jobs=1` for honest milliseconds. Nothing is painted, so it does not say how long the graphics card needs. Only a real Mac does.
 
 ## Developer mode: every flight is recorded
