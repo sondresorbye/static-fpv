@@ -181,6 +181,9 @@ export const ATTACK = {
           a = s.man(x, 226 + rr(-14, 14), { yaw: 0 }),
           X = clamp(x + rr(-14, 14), -60, 90);
         attack(a, { to: [X, tz(X) - 1], line: () => tz(X) - 7, mates: () => S.ours.map((q) => q.m), reach: num(S, NUM.see), sp: 3.3, nerve: num(S, NUM.nerve), far: 130, cover: [2.5, 6], in: (q) => ((q.idle = null), (q.m.alive = false), (q.m.by = 'own')) });
+        a.wary = 9; // behind the armor when it comes for them, or flat on the ground, see wits.js
+        a.nerve = 0.4;
+        a.stay = 1;
         S.foes.push(a);
       }
     };
@@ -192,7 +195,8 @@ export const ATTACK = {
       v.d = { ...v.d, range: t === 'ifv' ? 40 : 0 }; // the tanks have the trench to look at
       v.loud = 1.3;
       scrap(S, v, t === 'ifv');
-      s.drive(v, [[x, v.z], [x + 9 * (i % 2 ? 1 : -1), 226], [x - 6, 300], [X + 5, 366], [X, tz(X) - 2]], { sp: 4, want: () => num(S, NUM.speed) * (v.z < 210 ? 1.7 : 1), acc: 2, dec: 7, bounce: 0.8, dirt: [0.2, 0.15, 0.1] });
+      const D = s.drive(v, [[x, v.z], [x + 9 * (i % 2 ? 1 : -1), 226], [x - 6, 300], [X + 5, 366], [X, tz(X) - 2]], { sp: 4, want: () => num(S, NUM.speed) * (v.z < 210 ? 1.7 : 1), acc: 2, dec: 7, bounce: 0.8, dirt: [0.2, 0.15, 0.1] });
+      D.wary = 0.5; // it swings its open side away when it hears you behind it
       L.push(v);
       S.note('sent ' + t + ' ' + i);
       S.go(shells(S, v), true);
