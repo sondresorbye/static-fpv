@@ -262,7 +262,7 @@ class Game {
   // ---- mission flow ----
   start(id, frame) {
     this.tune.stop();
-    opening.begins(id === 'tur' && !this.camp.from);
+    opening.begins(id, this.camp.from);
     this.career.begin(id);
     this.snd.start();
     this.mid = id;

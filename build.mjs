@@ -74,7 +74,7 @@ fs.writeFileSync(
     .replace('{{LOGO}}', () => logo({ title: TITLE }))
     .replace('/*CSS*/', () => css)
     .replace('/*COUNT*/', count)
-    .replace('/*FILM*/0', () => (film ? JSON.stringify({ file: film.file, size: film.size, sha256: film.sha256, sec: +film.sec || 0 }) : '0'))
+    .replace('/*FILM*/0', () => (film ? JSON.stringify({ file: film.file, size: film.size, sha256: film.sha256, sec: +film.sec || 0, loud: film.loud }) : '0'))
     .replace('<!--BLOCKS-->', () => groups.map(([k, l]) => [...l, `<script>self.got&&got("${k}")</script>`].join('\n')).join('\n'))
     .replace('/*BUNDLE*/', () => js),
 );

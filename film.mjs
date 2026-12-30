@@ -1,7 +1,7 @@
 // The opening film. It never lies in main: it is opening.mp4 on a branch of its own, media/opening, and src/story/opening.json says which one it is.
 //   node film.mjs FILE     a new film: checks it, writes opening.json, and says how it gets onto its branch
 //   node film.mjs          fetches the one that is named, and puts it beside the page in dist/, to play it here
-import { execFileSync } from 'child_process';
+import { execFileSync, spawnSync } from 'child_process';
 import { createHash } from 'crypto';
 import fs from 'fs';
 const NAME = 'src/story/opening.json',
@@ -26,6 +26,11 @@ if (file) {
     long = b[h] === 1,
     sec = long ? Number(b.readBigUInt64BE(h + 24)) / b.readUInt32BE(h + 20) : b.readUInt32BE(h + 16) / b.readUInt32BE(h + 12),
     o = { file: 'opening.mp4', branch: BRANCH, size: b.length, sha256: sum(b), sec: +sec.toFixed(2) };
+  // how loud it is, so that the game can play it as loud as the rest, see LOUD in src/story/film.js
+  const m = [...(spawnSync('ffmpeg', ['-nostats', '-i', file, '-vn', '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8', maxBuffer: 1e8 }).stderr || '').matchAll(/I:\s+(-?[\d.]+) LUFS/g)].pop();
+  if (!m) stop('No sound was found in it, or there is no ffmpeg here to measure it');
+  o.loud = +m[1];
+  if (o.loud < -15) console.log(`Quiet: ${o.loud} LUFS. The game around it is about -11, and it cannot be turned up when it plays`);
   fs.writeFileSync(NAME, JSON.stringify(o, null, 2) + '\n');
   console.log(`${NAME} written:`, o);
   console.log(`The film itself, as the only file on ${BRANCH}. Push it BEFORE opening.json reaches main:

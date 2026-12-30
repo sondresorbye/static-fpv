@@ -15,7 +15,8 @@ const $ = (s) => document.querySelector(s),
   STUCK = 1, // the picture stands still this long: the line has let go
   GONE = 2, // static after that, and then the mission
   HINT = 6, // how long the way to skip it is shown
-  LEVEL = 0.7; // how loud the file is at full volume, beside the menu and the mission. Measured: test/openingfile.mjs loud
+  LOUD = -12; // LUFS with Sound at 60, as it is from the start. There the opening made in the game is -11.6, Last Light after it -10.7 and the
+// music of the menu -21. film.mjs writes how loud a film is. A louder one is turned down, but a <video> cannot be turned up: at 60 it plays as it is
 const off = () => !window.FILM || (/test/.test(location.hash) && !/film/.test(location.hash)) || !!navigator.connection?.saveData;
 class Opening {
   v = null; // the <video>, while there is one
@@ -27,9 +28,9 @@ class Opening {
     if (this.state || document.readyState !== 'complete' || !all()) return;
     if (now - this.since > REST * 1000 && (!G.camp.mem.d.facts.film || (ui.cur === 'brief' && ui.mid === 'tur'))) this.load();
   }
-  begins(first) {
+  begins(id, from) {
     this.since = null;
-    if (!first) this.drop();
+    if (id !== 'tur' || from) this.drop();
   }
   load() {
     const v = (this.v = document.createElement('video')),
@@ -117,7 +118,7 @@ function movie(F, old) {
     still = 0;
   // Volume in the settings. Not through the game's mixer: from a page opened as a file the browser would give silence
   const level = () => {
-      v.volume = Math.min(1, LEVEL * (G.snd.vol / 0.6));
+      v.volume = Math.min(1, 10 ** ((LOUD - (window.FILM.loud ?? LOUD)) / 20)) * Math.min(1, G.snd.vol / 0.6);
       v.muted = !G.snd.vol; // his own choice, and a silent film may always start
     },
     play = () => v.play()?.catch((e) => e.name !== 'AbortError' && (no = true)),

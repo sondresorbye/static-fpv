@@ -47,7 +47,7 @@ export async function serve(dir, o = {}) {
       const ok = r.write(b.subarray(i, i + n));
       i += n;
       e.sent += n;
-      if (!ok) await Promise.race([new Promise((f) => r.once('drain', f)), sleep(200)]);
+      if (!ok) await new Promise((f) => (r.once('drain', f), setTimeout(() => (r.off('drain', f), f()), 200)));
     }
     r.end();
   });

@@ -15,7 +15,6 @@ def page(p,w=1280,h=800,test=True,init=None,clock=None):
     if isinstance(p,simlib.Sim): return p.page(w,h,test,init,clock,LEGACY())
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);g=b.new_page(viewport={'width':w,'height':h});g.set_default_timeout(280000)
     simlib.watch(g)
-    g.add_init_script("Object.defineProperty(window,'FILM',{value:0})") # no film beside the page: it has a test of its own, openingfile.mjs
     if clock:g.add_init_script(open(ROOT+'/test/sim/clock.js').read()+f';simSeed({clock});')
     if init:g.add_init_script(init)
     g.goto(URL+('#test' if test else ''));g.wait_for_function('window.ready',timeout=240000)

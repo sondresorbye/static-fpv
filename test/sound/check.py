@@ -54,7 +54,7 @@ def card(g): # what the sound card has to do: ten seconds with everything on, wo
 def live(g): # the game as he plays it, with a real sound card and its own loop: no error, and the wires stay as many as they were
     with_err=[]
     g.on('pageerror',lambda e:with_err.append(str(e)));g.on('console',lambda m:m.type=='error' and with_err.append(m.text))
-    g.goto(lib.URL);g.wait_for_function('window.ready');g.wait_for_timeout(4000);j=g.evaluate("G.snd.c.job");g.evaluate("G.start('front');G.snd.start();0")
+    g.add_init_script(lib.simlib.NOFILM);g.goto(lib.URL);g.wait_for_function('window.ready');g.wait_for_timeout(4000);j=g.evaluate("G.snd.c.job");g.evaluate("G.start('front');G.snd.start();0")
     r=g.evaluate('''(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),c=G.snd.c;await w(3000);const p=G.cam.position;for(let i=0;i<6;i++)G.fx.blast(p.x+15+i,p.y,p.z-10,1.2,i%2?{metal:1}:{});G.snd.setFx(.5);await w(1500);G.pause&&G.pause();await w(400);G.resume&&G.resume();await w(1500);G.snd.setFx(1);G.start('blokk');await w(3000);return{state:G.snd.x.state,on:G.snd.on,count:c.count,most:c.most,live:c.live.length,due:c.due.length,ear:c.ear.frequency.value,duck:c.duck.gain.value}})()''')
     say(not with_err and r['on'] and r['state']=='running' and r['count']>10 and r['most']<=34,'live: %s, waves made in the menu: %s%s'%(json.dumps(r),j,' '.join(with_err)[:300]))
 def opening(g): # the opening film from end to end with its sound switched on: the motors in it belong to no real drone
