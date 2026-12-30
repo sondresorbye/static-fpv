@@ -296,12 +296,21 @@ export const WIRE = {
           frame = { x: FIELD[0][0], y: G.world.height(...FIELD[0]) + FIELDGATE.h / 2, z: FIELD[0][1], label: 'Frame', kind: 'gap' },
           both = () => F.alive && F2.alive;
         S.frame = frame; // for the test pilots
-        // they stand side by side and hang on the same generator: one takes the other with it, in the same bang, so that the card counts both
+        // They stand side by side and hang on the same generator: one takes the other with it, in the same bang. blast() only counts the one it
+        // hit itself, so the other is put in before the bang is added up: the card, the log and the score have both
+        const ops = G.ops,
+          also = (o) => {
+            ops.tally = function (r, ...a) {
+              delete ops.tally; // this one bang
+              if (!r.kills.includes(o)) r.kills.push(o);
+              return ops.tally(r, ...a);
+            };
+          };
         for (const [v, o] of [[F, F2], [F2, F]]) {
           const hurt = v.damage;
           v.damage = (...a) => {
             const gone = hurt.apply(v, a);
-            if (gone && o.alive) o.damage(1e4, [o.x, o.y + 1, o.z]);
+            if (gone && o.alive) o.damage(1e4, [o.x, o.y + 1, o.z]), also(o);
             return gone;
           };
         }
