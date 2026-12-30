@@ -7,7 +7,7 @@ Step 1, a proposal. Nothing in the game is changed yet. Read from main e2e471f (
 2. The red light passes the soldiers, finds the mast with the green lamp, follows the cable down and kills **the pilot**.
 3. She had turned the attack. Then she died.
 
-The game today has the red light in nine missions, but **nobody ever says that it is the one that killed her, or that it is after you.** It "looks", "counts" and "sits". That is the whole problem, and most of the answer is to change those lines.
+The game today has the red light in ten missions before the winter, but **nobody ever says that it is the one that killed her, or that it is after you.** It "looks", "counts" and "sits". That is the whole problem, and most of the answer is to change those lines.
 
 ## Mission by mission, for somebody who half listens
 (a) you wear a dead pilot's goggles and name. (b) the red light is out there and wants the pilot. (c) why this matters.
@@ -44,7 +44,7 @@ The game today has the red light in nine missions, but **nobody ever says that i
 The old opening said who the two countries are, the bridge, and the nine in a trench dug for thirty. The new one does not. The mission cards still do, so I add nothing.
 
 ## The lines: 15, all in places where something is said today
-None of them comes at a new moment, so none can talk over a fight that is quiet now. Three lines are taken out.
+Fourteen stand exactly where the old one stood. Number 4 moves a few seconds forward, into the picture of the red light, in place of the two lines that go out there. So none can talk over a fight that is quiet now. Three lines are taken out.
 
 | | Mission, moment | Who | Today | New |
 |---|---|---|---|---|
