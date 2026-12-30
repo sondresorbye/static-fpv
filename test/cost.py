@@ -1,20 +1,20 @@
 # What the game costs, mission by mission, flown by the scripted pilots in Chrome with a picture for every 1/60 s at the size of a MacBook Air.
 # There is no graphics card here, so nothing is painted (cost.js): draw calls, triangles, passes, uploads, compiled shaders, memory and the
 # milliseconds of the game's own code are measured. How long the card needs is not.
-# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk tower blind wire bro fall fattack fdig fduel fwaits fhunt fend course free wiretest train tcut tlight tend lastbus gateroad gate blood slit out snow sfence shangar sworks, and intro: the opening film] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med] [seed=1: another flight]
+# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk tower blind wire bro fall fattack fdig fduel fwaits fhunt fend course free wiretest train tcut tlight tend lastbus gateroad gate blood slit out snow sfence shangar sworks, and intro: the opening film] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med] [seed=1: another flight] [beat=hunter: from this checkpoint]
 import sys,os,json,time,subprocess
 A=[a for a in sys.argv[1:] if '=' not in a and a!='prof'];O=dict(a.split('=') for a in sys.argv[1:] if '=' in a);PROF='prof' in sys.argv
 ALL=['intro','tur','daggry','kroner','blokk','tower','blind','wire','bro','fall','fattack','fdig','fduel','fwaits','fhunt','fend','course','free','wiretest','train','tcut','tlight','tend','lastbus','gateroad','gate','blood','slit','out','ship','lanes','engine','boat','deck','snow','sfence','shangar','sworks','night','neyes','nway','nhome','nlights'];NIGHT={'night':'passengers','neyes':'eyes','nway':'way','nhome':'home','nlights':'lights'};SNOW={'snow':'storm','sfence':'fence','shangar':'hangar','sworks':'works'};BUS={'gateroad':'hunter','gate':'gate'};OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
 if len(A)!=1:
     # one process for each, three at a time
-    T=A or ALL;run=[];T=T[:]
+    T=A or ALL;run=[];T=T[:];bad=0
     while T or run:
         while T and len(run)<int(O.get('jobs',3)):
             m=T.pop(0);run.append((m,subprocess.Popen([sys.executable,__file__,m,*[f'{k}={v}' for k,v in O.items()],*(['prof'] if PROF else [])],stdout=open(f'{OUTD}/{m}.txt','w'),stderr=subprocess.STDOUT)))
         for r in run[:]:
-            if r[1].poll() is not None: run.remove(r);print(open(f'{OUTD}/{r[0]}.txt').read(),flush=True)
+            if r[1].poll() is not None: bad+=r[1].returncode!=0;run.remove(r);print(open(f'{OUTD}/{r[0]}.txt').read(),flush=True)
         time.sleep(.5)
-    sys.exit()
+    sys.exit(bool(bad))
 from lib import *
 import lib,camp
 from playwright.sync_api import sync_playwright as chrome
@@ -94,6 +94,7 @@ with chrome() as c:
         elif M in BUS: g.evaluate("(b)=>{G.start('lastbus');const m={eve:0};G.story.def.skip({m},b);G.toMenu();G.camp.from={id:'lastbus',beat:b,m};G.start('lastbus');window.lastS=G.story}",BUS[M])
         elif MID=='ship': g.evaluate("(b)=>{G.camp.from=b?{id:'ship',beat:b,m:{}}:null;G.start('ship');window.lastS=G.story}",SHIP.get(M))
         elif M in FRONT: g.evaluate("(b)=>{G.camp.from={id:'front',beat:b,m:{}};G.start('front');window.lastS=G.story}",FRONT[M])
+        elif 'beat' in O: g.evaluate("([id,beat])=>{G.camp.mem.d.facts.intro=1;G.camp.mem.d.at=null;G.camp.from=null;G.start(id);const D=G.story.def,m={};D.skip&&D.skip({m},beat);G.toMenu();if(id==='tur')Object.assign(m,{krok:0,harm:1,barn:0,fled:0,down:0});COST.rows=[];G.camp.from={id,beat,m};G.start(id);window.lastS=G.story}",[MID,O['beat']])
         else: g.evaluate(f"ui.brief('{MID}');COST.frame();document.querySelector('#b-start').click();window.lastS=G.story;0")
         if PROF: s.send('Profiler.setSamplingInterval',{'interval':200});s.send('Profiler.start');s.send('HeapProfiler.startSampling',{'samplingInterval':4096,'includeObjectsCollectedByMajorGC':True,'includeObjectsCollectedByMinorGC':True})
         if 'gc' in O: b.start_tracing(page=g,categories=['devtools.timeline','v8','disabled-by-default-v8.gc'])

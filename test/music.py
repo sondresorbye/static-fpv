@@ -10,7 +10,7 @@ def ok(n,c,x=''):
     global bad;bad+=not c;print(('OK    ' if c else 'FAIL  ')+n,x,flush=True)
 R="rms()";W=lambda s:g.wait_for_timeout(s*1000)
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);g=b.new_page(viewport={'width':480,'height':300});g.on('console',lambda m:None if 'GPU' in m.text or 'GL Driver' in m.text else print('CON',m.text[:300]));g.on('pageerror',lambda e:print('ERR',e))
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);g=b.new_page(viewport={'width':480,'height':300});simlib.watch(g)
     g.add_init_script(TAP);g.add_init_script("""const t0=setInterval(()=>{if(window.G&&window.ready){clearInterval(t0);setTimeout(()=>console.log('SELF '+JSON.stringify([!!G.tune.on,G.snd.on,dec,navigator.userActivation.hasBeenActive])),4000);let n=0;addEventListener('keydown',()=>{const L=[],i=setInterval(()=>{L.push(rms());if(L.length>20){clearInterval(i);console.log('SELF '+JSON.stringify([!!G.tune.src,dec,L]))}},500)},{once:true})}},100)""")
     with g.expect_console_message(lambda m:m.text.startswith('SELF'),timeout=90000) as e:g.goto(URL)
     q=json.loads(e.value.text[5:]);ok('silent, and nothing decoded, before the first key or click',q==[False,False,0,False] or q[:3]==[False,None,0],q)

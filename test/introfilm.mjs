@@ -7,6 +7,7 @@ import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { watch } from './sim/watch.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname),
   W = +(process.env.W || 960),
@@ -21,8 +22,7 @@ const file = fs.readdirSync(DIST).find((f) => f.endsWith('.html')),
 async function page(sound) {
   const g = await (await b.newContext({ viewport: { width: W, height: H } })).newPage();
   g.setDefaultTimeout(280000);
-  g.on('pageerror', (e) => console.log('ERR', e.message, (e.stack || '').slice(0, 400)));
-  g.on('console', (m) => m.type() === 'error' && console.log('CON', m.text().slice(0, 300)));
+  watch(g);
   if (sound) await g.addInitScript(AUDIO);
   await g.goto('file://' + DIST + '/' + file + '#test');
   await g.waitForFunction('window.ready');
