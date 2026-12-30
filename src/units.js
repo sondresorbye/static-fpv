@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { clamp, lerp, rng } from './util.js';
 import { boxHit } from './world.js';
+import { shapesOf, shapeHit, struck } from './hitshape.js';
 import { Soldiers } from './soldier.js';
 import { standing } from './ruins.js';
 import { eyeAt } from './danger.js';
@@ -90,6 +91,7 @@ export class Vehicle {
     this.U = U;
     this.type = type;
     this.d = TYPES[type];
+    this.open = !!o.open;
     this.hp = this.d.hp;
     this.x = x;
     this.z = z;
@@ -747,8 +749,10 @@ export class Units {
   touch(p, v, r, not) {
     for (const u of this.vehicles) {
       if (u === not || Math.abs(p[0] - u.x) > 7 || Math.abs(p[2] - u.z) > 7) continue;
-      const h = boxHit(u.box, p, v, r);
-      if (h > 0) return { u, h };
+      // alive and in the list of hitshape.js: what one sees decides. zone: which side of it was struck
+      const S = shapesOf(u),
+        h = S ? shapeHit(u, S, p, v, r) : boxHit(u.box, p, v, r);
+      if (h > 0) return S ? { u, h, zone: struck.zone } : { u, h };
     }
     return null;
   }
@@ -786,15 +790,19 @@ export class Units {
         ez = Math.max(0, Math.abs(lz) - u.box.hz),
         ey = Math.max(0, p[1] - u.box.y1),
         d = Math.hypot(ex, ey, ez);
-      if (d > 4.5) continue;
-      let n = (direct && direct.u === u ? 72 : 46 * (1 - d / 4.5)) * k * (o.hard || 1);
-      const zone = lz < -u.box.hz * 0.55 ? 'rear' : p[1] > u.box.y1 - 0.5 || dir[1] < -0.75 ? 'top' : lz > u.box.hz * 0.6 ? 'front' : 'side';
+      const on = direct && direct.u === u;
+      if (d > 4.5 && !on) continue;
+      // on the barrel: it goes off there, and the vehicle gets the splash, as from a near miss in front of it
+      const full = on && direct.zone !== 'barrel';
+      let n = (full ? 72 : 46 * Math.max(0, 1 - d / 4.5)) * k * (o.hard || 1);
+      const zone = on && direct.zone ? (direct.zone === 'barrel' ? 'front' : direct.zone !== 'rear' && dir[1] < -0.75 ? 'top' : direct.zone) : lz < -u.box.hz * 0.55 ? 'rear' : p[1] > u.box.y1 - 0.5 || dir[1] < -0.75 ? 'top' : lz > u.box.hz * 0.6 ? 'front' : 'side';
       n *= { rear: 1.55, top: 1.4, side: 1, front: 0.75 }[zone];
       if (o.hurt) n *= o.hurt(u);
+      u.struck = zone; // for a story with armour of its own
       if (u.own) n > 0 && u.damage(n, p) && (res.own += 2);
       else if (n > 0 && u.damage(n, p)) res.kills.push(u);
-      else if ((direct && direct.u === u) || (n > u.d.hp * 0.25 && !res.hurt)) res.hurt = u; // struck, or badly hurt from close by
-      if ((direct && direct.u === u) || res.hurt === u) res.zone = zone;
+      else if (full || (n > u.d.hp * 0.25 && !res.hurt)) res.hurt = u; // struck, or badly hurt from close by
+      if (on || res.hurt === u) res.zone = zone;
     }
     for (const m of this.men)
       if (m.alive && !m.gone && Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < (o.reach ? o.reach(m) : o.men || 6) * (m.dug || 1) && // dug: how well he has dug himself in, 1 is not at all

@@ -304,8 +304,14 @@ export class Bomber {
     const w = this.G.world.wind;
     const b = [];
     for (let i = 0; i < 3; i++) b[i] = g.p[i] + g.v[i] * dt - (i === 1 ? 0.5 * GR * dt * dt : 0);
-    const h = this.meets(g.p, b),
-      u = this.G.units.touch(b.slice(), g.v.slice(), 0.15);
+    const h = this.meets(g.p, b);
+    // in steps of its own size, or it would fall past a barrel between two of them
+    const n = Math.ceil(Math.hypot(b[0] - g.p[0], b[1] - g.p[1], b[2] - g.p[2]) / 0.2);
+    let u = null;
+    for (let k = 1; k <= n && !u; k++) {
+      const c = b.map((x, i) => g.p[i] + ((x - g.p[i]) * k) / n);
+      if ((u = this.G.units.touch(c.slice(), g.v.slice(), 0.15))) for (let i = 0; i < 3; i++) b[i] = c[i];
+    }
     if (u || h) return this.bang(u ? b : h, u, g);
     g.p = b;
     g.v[0] += w[0] * 0.07 * dt; // the wind takes it a little, and the mark does not know

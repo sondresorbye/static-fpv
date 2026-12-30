@@ -874,6 +874,7 @@ function guntruck(S, dodge) {
   h.man = s.man(v.x, v.z, {});
   h.man.ride(v, 0, 1.24, -1.0, 'kneel');
   s.mesh(shape('gun'), [0, 0, 0], { to: v.o });
+  v.mount = 'gun';
   // the flash belongs at the end of that barrel
   h.front = {
     g: { visible: true },

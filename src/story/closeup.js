@@ -35,6 +35,7 @@ export class JeepFront {
     S.stage.moves.push((dt) => {
       if (!v.alive || v.o.parent === null) {
         this.g.visible = false;
+        v.mount = null;
         if (man.m) man.m.gone = man.m.gone && !v.alive;
         return true;
       }
@@ -42,6 +43,7 @@ export class JeepFront {
       const c = S.G.cam.position,
         on = Math.hypot(c.x - v.x, c.y - v.y, c.z - v.z) < NEAR && man.m.alive;
       this.g.visible = on;
+      v.mount = man.m.alive ? 'hatch' : null; // he and his gun stop a drone, hitshape.js
       man.m.hide = on;
       this.f = Math.max(0, this.f - dt * 14);
       // he leans into it, and it kicks
