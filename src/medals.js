@@ -219,7 +219,9 @@ export class Medals {
     if (o.parent !== scene) scene.add(o);
     const d = Math.hypot(p[0] - G.cam.position.x, p[1] - G.cam.position.y, p[2] - G.cam.position.z);
     o.visible = d > 1.5; // not in his face
-    o.material.opacity = 0.6 * Math.min(1, (d - 1.5) / 4);
+    const near = Math.min(1, (d - 1.5) / 4);
+    o.pale.opacity = 0.85 * near;
+    o.dark.opacity = 0.9 * near;
     o.position.set(...p);
     o.scale.setScalar(Math.max(1, d / 7)); // still seen far ahead
     const vx = n[0] - p[0],
@@ -232,18 +234,29 @@ function outline() {
   const m = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false }),
     ring = new T.TorusGeometry(0.1, 0.011, 5, 16).rotateX(Math.PI / 2),
     bar = new T.BoxGeometry(0.016, 0.016, 0.45),
+    // the same shape a little thicker and dark, drawn first: an edge that keeps the pale lines apart from bright leaves and sky
+    dark = new T.MeshBasicMaterial({ color: 0x0c0c0c, transparent: true, depthWrite: false, fog: false }),
+    edge = new T.TorusGeometry(0.1, 0.03, 5, 16).rotateX(Math.PI / 2),
+    beam = new T.BoxGeometry(0.054, 0.054, 0.49),
     o = new T.Group();
   for (let i = 0; i < 4; i++) {
-    const r = new T.Mesh(ring, m);
-    r.position.set(i & 1 ? 0.16 : -0.16, 0.02, i & 2 ? 0.16 : -0.16);
-    o.add(r);
+    for (const [g, k] of [[edge, dark], [ring, m]]) {
+      const r = new T.Mesh(g, k);
+      r.renderOrder = k === m ? 2 : 1;
+      r.position.set(i & 1 ? 0.16 : -0.16, 0.02, i & 2 ? 0.16 : -0.16);
+      o.add(r);
+    }
   }
   for (const y of [1, -1]) {
-    const r = new T.Mesh(bar, m);
-    r.rotation.y = (y * Math.PI) / 4;
-    o.add(r);
+    for (const [g, k] of [[beam, dark], [bar, m]]) {
+      const r = new T.Mesh(g, k);
+      r.renderOrder = k === m ? 2 : 1;
+      r.rotation.y = (y * Math.PI) / 4;
+      o.add(r);
+    }
   }
-  o.material = m;
+  o.pale = m;
+  o.dark = dark;
   return o;
 }
 // places in 5 cm, two bytes for each number. No drone: the lowest number there is

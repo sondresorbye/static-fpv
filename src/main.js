@@ -188,7 +188,7 @@ class Game {
     };
     this.plug = new Plug((s) => {
       ui.radio();
-      if (s && !this.input.hasRadio && this.state !== 'fly') toast(s);
+      if (s && !this.input.hasRadio && this.state !== 'fly' && ui.cur !== 'radio') toast(s); // that page says it on top
     });
     addEventListener('resize', () => this.resize());
     this.resize();
@@ -1699,7 +1699,9 @@ const ui = {
     on('#d-again', () => (G.result && !G.result.win && G.m.checkpoint && G.m.checkpoint() ? G.m.resume(G) : G.start(G.mid, G.frame)));
     on('#d-menu', () => G.toMenu());
     on('#r-usb', async () => {
-      $('#r-say').textContent = await G.plug.ask();
+      const s = await G.plug.ask();
+      if (s) $('#r-say').textContent = s;
+      ui.radio();
     });
     on('#w-side', () => {
       set.thrRight = set.thrRight ? 0 : 1;

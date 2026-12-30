@@ -82,7 +82,7 @@ export class Plug {
     this.set(wrongMode(d.vendorId, d.productId));
     return this.bad;
   }
-  // needs a click. Gives a sentence for the screen
+  // needs a click. Gives a sentence for the screen, or nothing when it is told as this.bad
   async ask() {
     if (!this.usb) return 'This browser cannot look at the USB port. Use Chrome.';
     let d;
@@ -91,6 +91,6 @@ export class Plug {
     } catch {
       return 'Nothing was chosen. Was the list empty? Then the computer does not see the radio: try another cable, and the port that is not only for charging.';
     }
-    return this.look(d) || 'The radio is in the right mode. Click on this page and move the sticks.';
+    return this.look(d) ? '' : 'The radio is in the right mode. Click on this page and move the sticks.';
   }
 }
