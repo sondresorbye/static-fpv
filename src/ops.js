@@ -313,7 +313,7 @@ export class Ops {
     if (G.story) return G.story.gap(L);
     if (G.left <= 0) return 1e9;
     if (!this.fast) return G.m.quick ? (L.boom ? 2.7 : 1.6) : L.boom ? 5.2 : 2.6;
-    return G.m.choice ? 1.3 + (G.front.held || 0) : 0; // time to choose the next drone
+    return G.m.wait || 0;
   }
   // After how many seconds the next drone starts, or the mission is over because there are no more.
   get next() {

@@ -14,13 +14,20 @@ const store = {
   },
 };
 export { store };
+// The one way to answer the game with nothing but the sticks. A normal radio sends no switches at all before it is set up for it.
+// Throttle all the way down, then roll right: yes. Roll left: no, back, pause. It counts from the middle and held for a moment, so a
+// stick that was already over when the question came is no answer. Nothing in the game listens for it while a drone is flying, except a
+// question that stands on the screen. Yes is Enter as well, so whatever waits for Enter has it.
+export const YES = 'Throttle down, roll right',
+  NO = 'Throttle down, roll left';
+const HOLD = { yes: 0.3, no: 0.6 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const isRadio = (id) => /1209|4f54|edgetx|opentx|radiomaster|pocket|boxer|tx16|jumper|frsky|taranis|betafpv|flysky|joystick/i.test(id || '');
 const A = (i, inv = false, min = -1, mid = 0, max = 1) => ({ i, inv, min, mid, max });
 // EdgeTX sends channel 1 to 8 as X Y Z Rx Ry Rz Slider Dial, and the usual channel order is roll, pitch, throttle, yaw.
 export const presetFor = (id, std) =>
   std
-    ? { name: 'Gamepad', r: A(2), p: A(3, true), t: A(1, true), y: A(0), arm: null, load: null, reset: { k: 'b', i: 9, on: 1, off: 0 }, drop: { k: 'b', i: 0, on: 1, off: 0, mom: true }, pad: true }
+    ? { name: 'Gamepad', r: A(2), p: A(3, true), t: A(1, true), y: A(0), arm: null, load: null, reset: { k: 'b', i: 9, on: 1, off: 0 }, drop: { k: 'b', i: 0, on: 1, off: 0, mom: true }, pause: { k: 'b', i: 8, on: 1, off: 0, mom: true }, pad: true }
     : { name: isRadio(id) ? 'EdgeTX' : 'Standard', r: A(0), p: A(1), t: A(2), y: A(3), arm: null, load: null, reset: null };
 
 // ---- HID report parsing ----
@@ -102,6 +109,8 @@ export class Input {
     this.count = 0; // keys and clicks so far, and the last one
     this.code = '';
     this.forceKeys = false;
+    this.yes = this.no = false; // in this frame
+    this.fresh();
     addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       if (!this.keys[e.code]) {
@@ -185,7 +194,50 @@ export class Input {
     });
     this._use('hid', (d.productName || 'USB radio') + ' (direct USB)', false);
   }
-  poll() {
+  // a new question: the stick has to start from the middle again
+  fresh() {
+    this.ans = { mid: false, t: 0, was: '' };
+    this.yes = this.no = false;
+  }
+  answer(dt) {
+    if (this.yes) this.edge.Enter = 0; // nobody asked
+    this.yes = this.no = false;
+    if (!this.hasRadio || this.forceKeys || !this.cal) return;
+    const A = this.ans,
+      c = this.read(0),
+      is = c.t < 0.05 && Math.abs(c.r) > 0.8 && Math.abs(c.p) < 0.6 ? (c.r > 0 ? 'yes' : 'no') : '';
+    if (Math.abs(c.r) < 0.35) A.mid = true;
+    A.t = is && is === A.was ? A.t + dt : 0;
+    A.was = is;
+    if (!is || !A.mid || A.t < HOLD[is]) return;
+    A.mid = false;
+    this[is] = true;
+    if (is === 'no') return;
+    this.edge.Enter = 1;
+    this.count++;
+    this.code = 'Enter';
+  }
+  poll(dt = 1 / 60) {
+    this.gather();
+    this.answer(dt);
+    this.halt();
+  }
+  // The switch for pause, true for one frame: this.pause. A spring button counts when it goes down, a switch that stays counts both ways.
+  // Nothing chosen: any button that has no other job, and then only in the air (free), where no button does anything else.
+  halt() {
+    const c = this.cal,
+      was = this.held;
+    this.pause = this.free = false;
+    if (!this.hasRadio || this.forceKeys || !c) return void (this.held = null);
+    const s = c.pause,
+      on = this.sw(s),
+      own = ['arm', 'load', 'reset', 'drop', 'reward'].map((k) => (c[k] && c[k].k === 'b' ? c[k].i : -1));
+    this.held = { s, on, b: this.buttons.slice() };
+    if (!was || was.s !== s) return;
+    if (s) this.pause = s.mom ? on && !was.on : on !== was.on;
+    else if (!c.pad) this.pause = this.free = this.buttons.some((v, i) => v && !was.b[i] && !own.includes(i));
+  }
+  gather() {
     const now = performance.now();
     if (now - this._t0 > 1000) {
       this.rate = Math.round((this._cnt * 1000) / (now - this._t0));
@@ -291,7 +343,7 @@ export class Wizard {
       for (const [k, c] of Object.entries(inp.cal || {}))
         if (c && c.i !== undefined && Wizard.KEYS[from - 6] !== k) this.used.add(c.k === 'b' ? 'b' + c.i : c.i);
   }
-  static KEYS = ['arm', 'load', 'reset', 'drop', 'reward']; // the optional switches, from step 6
+  static KEYS = ['arm', 'load', 'reset', 'drop', 'reward', 'pause']; // the optional switches, from step 6
   static STEPS = [
     ['Move the sticks in big circles', 'Take both all the way out to every corner, a couple of times around.'],
     ['Let go of the sticks, throttle all the way down', 'Keep them still for a moment.'],
@@ -301,9 +353,10 @@ export class Wizard {
     ['Roll all the way right', 'Push and hold.'],
     ['Flip the switch you want to arm with', 'From off to on. Optional: if you skip this, the drone arms itself when the throttle is down.'],
     ['Flip the switch for the payload safety', 'From safe to live. Optional: if you skip this, the payload goes live 40 meters from the base.'],
-    ['Flip or press for a new drone', 'Optional. R on the keyboard always works.'],
+    ['Flip or press for a new drone', 'Optional. When the drone lies still, throttle down and roll right does the same.'],
     ['Switch for dropping', 'A short press or a flip. Drops one grenade each time. Optional: E and the left mouse button always work.'],
-    ['Switch for support', 'Optional. Calls in overwatch, drone swarm and artillery when they are ready. 1, 2 and 3 on the keyboard always work.'],
+    ['Switch for support', 'Optional. Calls in overwatch, drone swarm and artillery when they are ready. Without it, throttle down and roll right between two drones does the same.'],
+    ['Press or flip for pause', 'Optional. Works while the drone is flying too. Without it, any free button pauses in the air.'],
   ];
   get text() {
     return Wizard.STEPS[this.step] || ['Done', ''];
@@ -388,9 +441,9 @@ export class Wizard {
     if (this.f) {
       this.hold += dt;
       const now = (this.f.k === 'a' ? a : b)[this.f.i] || 0,
-        back = key === 'drop' && Math.abs(now - this.f.off) < 0.3; // let go again: a spring switch, where only the press counts
+        back = /^(drop|pause)$/.test(key) && Math.abs(now - this.f.off) < 0.3; // let go again: a spring switch, where only the press counts
       if (back) this.f.mom = true;
-      if (key === 'drop' ? back || this.hold > 0.9 : this.hold > 0.25) {
+      if (/^(drop|pause)$/.test(key) ? back || this.hold > 0.9 : this.hold > 0.25) {
         if (!back && this.f.k === 'a') this.f.on = a[this.f.i];
         this.res[key] = this.f;
         this.used.add(this.f.k === 'a' ? this.f.i : 'b' + this.f.i);
@@ -414,6 +467,7 @@ export class Wizard {
       reset: r.reset || null,
       drop: r.drop || null,
       reward: r.reward || null,
+      pause: r.pause || null,
       pad: false,
       done: true,
     };

@@ -1,11 +1,11 @@
 // node pack.mjs FILE: the game for Node in one file, so that many processes can start from the same one
-// node pack.mjs FILE plain [PAGE.html OUT.html]: for same.py, with a ** b as Math.pow(a, b), and the same done to a built page
+// node pack.mjs FILE plain [PAGE.html OUT.html]: for same.py, and a copy of a built page whose functions can be replaced
 import fs from 'fs';
 import { transform } from 'esbuild';
 import { bundle, names } from './bundle.mjs';
 const [f, plain, page, out] = process.argv.slice(2),
   t = f + '.' + process.pid;
-fs.writeFileSync(t, JSON.stringify(await bundle({ plain: !!plain })));
+fs.writeFileSync(t, JSON.stringify(await bundle()));
 fs.renameSync(t, f);
 if (page) {
   const html = fs.readFileSync(page, 'utf8'),

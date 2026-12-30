@@ -2,7 +2,7 @@ import { LANES, nodeZ, place, bend } from './frontpos.js';
 import { C, FONT } from './brand.js';
 // What "The Front Line" draws on the maps: the live line, the positions, and the map on the result page.
 const RED = C.foe,
-  EDGE = 'rgba(10,9,14,.85)';
+  EDGE = 'rgba(10,10,10,.85)';
 const text = (g, s, x, y, col, size = 19, align = 'center') => {
   g.font = `700 ${size}px ${FONT.body}`;
   g.textAlign = align;
@@ -113,7 +113,7 @@ export const frontMap = {
     for (let l = 0; l < 3; l++) text(g, place(l, 1).name, X(LANES[l].x), Z(LANES[l].z1) + (l === 1 ? 40 : -20), C.snow, 24);
     // key
     const y = 24;
-    g.fillStyle = 'rgba(22,20,29,.85)';
+    g.fillStyle = 'rgba(20,20,20,.85)';
     g.fillRect(0, 0, 760, 48);
     [
       [18, C.snow, 'Our line at the start', [9, 8]],

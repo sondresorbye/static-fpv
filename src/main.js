@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { Quad, FRAMES, HOVER, DEFAULT_RATES, rateCurve, throttleCurve, DEG } from './quad.js';
-import { Input, Wizard, presetFor, store, isRadio } from './input.js';
+import { Input, Wizard, presetFor, store, isRadio, YES } from './input.js';
 import { warm } from './warm.js';
 import { Pace } from './pace.js';
 import { perf } from './perf.js';
@@ -8,6 +8,7 @@ import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
 import { Units } from './units.js';
 import { Link } from './signal.js';
+import { MenuMusic, Score } from './music.js';
 import { Sound } from './audio.js';
 import { Post, Osd } from './post.js';
 import { MISSIONS } from './missions.js';
@@ -31,6 +32,7 @@ import { Campaign, tail } from './campaign.js';
 import { keepAwake } from './awake.js';
 import { Gaps } from './gaps.js';
 import * as jamT from './jam.js';
+import { developer } from './rec/dev.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   TEST = location.hash.includes('test');
@@ -39,6 +41,7 @@ const QUAL = {
   med: { msaa: 2, shadow: 2048, trees: 1, grass: 20000, particles: 2200, height: 900, lod: 1 },
   high: { msaa: 4, shadow: 2048, trees: 1.35, grass: 42000, particles: 3000, height: 1300, lod: 1.3 },
 };
+const LAIN = 1; // seconds on the ground without moving before the sticks can ask for a new drone
 const DEF = {
   quality: 'med',
   video: 0,
@@ -61,6 +64,7 @@ const DEF = {
   launch: {}, // start point per mission, near or base
   season: 'summer',
   perf: 0, // the Performance readout, see perf.js
+  dev: 0, // developer mode: every mission is recorded, see rec/dev.js
   thrMid: 25, // percent, about where it hovers. No expo: a straight line, as on a real drone out of the box
   thrExpo: 0,
   rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
@@ -91,6 +95,7 @@ const horizon = (cam, diag) => {
     l = Math.hypot(e[1], e[5]) || 1;
   return { off: Math.asin(clamp(f, -1, 1)) / diag, roll: Math.atan2(e[1], e[5]), l };
 };
+const MONO = 1; // the picture behind the menus: 1 black and white, 2 nearly, with a little warm light left
 // Behind the menus: the farm from Last Light a little before sunset. Where the camera is and what it looks at, heights over the ground.
 const DUSK = { top: [0.05, 0.1, 0.25], hor: [0.8, 0.4, 0.18], air: [0.42, 0.26, 0.17], sun: [1, 0.56, 0.27], sky: [0.66, 0.76, 1], i: 5.6, h: .85, fog: 0.00095, cov: 0, cum: 0.3, wisp: 1, cl: [0.3, 0.24], az: 3.35, el: 0.1, wind: 1.6, turb: 0.2, exp: 0.85, sat: 1.12 },
   LOOK = [
@@ -109,6 +114,7 @@ class Game {
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
     this.state = 'menu';
+    this.tune = new MenuMusic(this);
     this.q = new Quad('five');
     this.R = rng((Math.random() * 1e9) | 0);
     this.t = 0;
@@ -239,6 +245,7 @@ class Game {
 
   // ---- mission flow ----
   start(id, frame) {
+    this.tune.stop();
     this.career.begin(id);
     this.snd.start();
     this.mid = id;
@@ -328,7 +335,7 @@ class Game {
     this.loadLive = false;
     this.vidHit = 0;
     this.threats.fresh();
-    this.flown = 0;
+    this.flown = this.lain = 0;
     this.chase = false;
     this.input.k.t = 0;
     this.home = 0;
@@ -359,9 +366,12 @@ class Game {
       return;
     }
     while (L.length > (this.ops.fast ? 2 : 3)) {
-      const i = L.slice(0, -1).findIndex((m) => !(m.rank > 1) && !(m.live > performance.now()));
+      const i = L.slice(0, -1).findIndex((m) => !(m.rank > 1) && !(m.live > this.ms()));
       L.splice(Math.max(0, i), 1);
     }
+  }
+  ms() {
+    return this.clock ? this.clock() : performance.now(); // a recorded flight has a clock of its own
   }
   showMsgs() {
     ui.msgs(this.msgs);
@@ -376,6 +386,8 @@ class Game {
       sp = q.speed || 1,
       dir = q.v.map((v) => v / sp);
     this.lost = { why, t: 0, p, dir, boom: false };
+    if (this.state === 'fly') this.input.fresh(); // behind the report it is nobody's question
+    this.lain = 0;
     if (this.msgs.some((m) => m.fly)) {
       this.later = this.msgs.filter((m) => m.fly);
       this.msgs = this.msgs.filter((m) => !m.fly);
@@ -442,11 +454,23 @@ class Game {
 
   // ---- one frame ----
   frameStep(dt) {
-    this.input.poll();
+    // the picture in which a mission is started or the pause ends is over right there: the flight begins with the next one
+    const still = this.state !== 'fly';
+    this.input.poll(dt);
+    if (this.state !== 'fly') this.tune.look();
     const I = this.input;
     I.captureKeys = this.state === 'fly';
+    if (I.pause) {
+      const e = $('#fail'),
+        air = !this.lost && !this.ops.launch.hold && !(this.reel && this.reel.film);
+      if (this.state === 'pause') ui.cur === 'pause' && this.resume();
+      else if ((!e || e.hidden) && (air || !I.free)) this.pause();
+      if (still && this.state === 'fly') return;
+    }
     if (this.state === 'fly') {
-      if (I.hitKey('Escape') || I.hitKey('KeyP')) this.pause();
+      // roll left with the throttle down pauses as well, when no drone is flying
+      const bad = $('#fail');
+      if (I.hitKey('Escape') || I.hitKey('KeyP') || (I.no && (!bad || bad.hidden) && (this.lost || this.lain > LAIN || this.ops.launch.hold || (this.reel && this.reel.film)))) this.pause();
       if (I.hitKey('KeyV')) {
         set.video = (set.video + 1) % 3;
         saveSet();
@@ -472,6 +496,7 @@ class Game {
     // A slow picture must not make time slow, that feels like the moon: long frames are flown in several steps.
     for (let i = 0, n = Math.ceil(dt / 0.034); i < n; i++) if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt / n);
     ui.tick(dt);
+    if (still && this.state === 'fly') return;
     if (this.state !== 'pause') {
       if (this.state === 'menu' && CALM) dt = 0; // a still picture
       const k = dt * (this.story || this.ops.stake).rate;
@@ -521,6 +546,7 @@ class Game {
       } else this.ops.tv.hurry();
     }
     this._rs = c.reset;
+    this.lie(c, thr, dt);
     this.stick = c.r;
     if (this.lost) this.ops.tv.input(c);
     else this.angle(dt, c);
@@ -557,6 +583,26 @@ class Game {
       this.rc = { r: c.r, p: c.p, y: c.y, t, mode };
     }
     this.ops.launch.control(c, thr, mode, dt);
+  }
+  // Down and not moving, with the throttle all the way down: it is stuck, or he is tired of it. The sticks bring the next one. What it does
+  // while the stick is over does not count, as long as it stays where it is
+  lie(c, thr, dt) {
+    const q = this.q,
+      p = q.p,
+      L = this.lay;
+    if (q.dead || this.lost || c.keys || thr > 0.05 || this.flown < 1 || this.ops.launch.hold || (L && Math.hypot(p[0] - L[0], p[1] - L[1], p[2] - L[2]) > 3) || (this.lain < LAIN && q.speed > 0.5)) {
+      if (this.lain > 3) this.camp.hint('');
+      this.lain = 0;
+      this.lay = p.slice();
+      return;
+    }
+    const was = this.lain;
+    this.lain += dt;
+    if (was < 3 && this.lain >= 3) this.camp.hint(`<b>${YES}</b>: new drone`, 5);
+    if (this.lain > LAIN && this.input.yes) {
+      this.camp.hint('');
+      this.lose('reset');
+    }
   }
   // who shows clips from the observer drone: the story, or The Front Line
   get reel() {
@@ -855,7 +901,7 @@ class Game {
   }
   draw(dt) {
     this.jams.look(dt);
-    if (this.pages.on) return this.pages.draw(dt);
+    if (this.pages.on) return void (this.post.u.mono.value = 0) || this.pages.draw(dt); // the workshop in colour: it shows the paint
     const p = this.post,
       u = p.u,
       q = this.q,
@@ -875,6 +921,7 @@ class Game {
       u.air.value.set(0, 0, 0, 0);
       u.card.value = 0;
       u.mode.value = 0;
+      u.mono.value = MONO;
       u.an.value = 0.5;
       u.q.value = 1;
       u.osdA.value = 0;
@@ -884,6 +931,7 @@ class Game {
       return;
     }
     if (u.burst) u.burst.value = 1;
+    u.mono.value = 0;
     let mode = set.video,
       sig = this.link.v * (1 - 0.5 * this.threats.vid), // a damaged transmitter
       osdOn = 1,
@@ -1055,6 +1103,7 @@ const ui = {
     $$('.panel').forEach((p) => (p.hidden = p.id !== n));
     $('#ui').hidden = !n;
     document.body.classList.toggle('flying', !n);
+    if (G) G.input.fresh();
     if (n === 'menu') this.menu();
     if (n === 'settings') this.settings();
     if (n === 'radio') this.radio();
@@ -1098,6 +1147,36 @@ const ui = {
     const to = this.from[c] || (G.state === 'pause' ? 'pause' : 'menu');
     if (to === 'brief') return this.brief(this.mid, this.from.brief);
     this.show(to);
+  },
+  // The pages with the sticks: pitch up and down, yaw to the sides, throttle down and roll right presses, roll left goes back.
+  // Not where the sticks themselves are tried and measured.
+  sticks() {
+    const I = G.input,
+      on = !!this.cur && I.hasRadio && !I.forceKeys && !/^(radio|wizard)$/.test(this.cur),
+      box = $('#ui-pad');
+    if (box.hidden === on) box.hidden = !on;
+    if (!on) return void (this.nudge = false);
+    const c = I.read(0),
+      p = $('.panel:not([hidden])'),
+      far = Math.max(Math.abs(c.p), Math.abs(c.y)),
+      press = (code) => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true, cancelable: true }));
+    if (far < 0.3) this.nudge = true;
+    else if (far > 0.7 && this.nudge) {
+      this.nudge = false;
+      $('#ui').classList.add('stick');
+      press(Math.abs(c.p) > Math.abs(c.y) ? (c.p > 0 ? 'ArrowUp' : 'ArrowDown') : c.y > 0 ? 'ArrowRight' : 'ArrowLeft');
+      I.keys = {};
+    }
+    if (I.no) {
+      if (this.cur === 'pause') G.resume();
+      else if (this.cur === 'debrief') $('#d-menu').click();
+      else if (this.cur === 'shop' || this.cur === 'service') press('Escape');
+      else this.back();
+    } else if (I.yes && p) {
+      const a = document.activeElement,
+        b = p.contains(a) && /^(BUTTON|SUMMARY)$/.test(a.tagName) ? a : this.cur === 'debrief' ? this.next() : p.querySelector('.go:not([hidden]):not(:disabled),.on:not([hidden])');
+      if (b) b.click();
+    }
   },
   // Arrow keys: to the nearest thing to press in that direction, on every page but those that have their own (service.js).
   arrow(e) {
@@ -1146,7 +1225,8 @@ const ui = {
     $('#b-ctl').innerHTML = k
       ? G.input.cal && G.input.cal.done
         ? 'The radio is calibrated and ready. ' +
-          (set.tempo !== 'real' && combat(id, m) ? 'The first drone waits in the air until you throttle up.' : 'Throttle down to arm.')
+          (set.tempo !== 'real' && combat(id, m) ? 'The first drone waits in the air until you throttle up.' : 'Throttle down to arm.') +
+          ' Throttle down and roll right is yes everywhere, and roll left is back, or pause when no drone is flying.'
         : 'The radio is connected with the standard setup. It is a good idea to calibrate it first.'
       : 'No radio found, so you fly with the keyboard: <kbd>W</kbd> <kbd>S</kbd> altitude, <kbd>A</kbd> <kbd>D</kbd> turn, arrow keys for speed and sideways.';
     $('#b-launch').hidden = set.tempo === 'real' || !NEAR[id];
@@ -1245,7 +1325,7 @@ const ui = {
       $('#r-id').textContent = on ? I.id : '';
       $('#r-help').hidden = !!on;
       $('#r-live').hidden = !on;
-      $('#r-cal').disabled = $('#r-sup').disabled = !on;
+      $('#r-cal').disabled = $('#r-sup').disabled = $('#r-pau').disabled = !on;
       $('#r-cal').classList.toggle('go', !!on); // the one light button is what to do now
       $('#r-hid').classList.toggle('go', !on);
     }
@@ -1294,7 +1374,7 @@ const ui = {
               ? 'The sticks are jittering a little. If you are not touching them, calibrate them on the radio itself.'
               : 'You are moving the sticks.';
         const s = (k) => (cal[k] ? (I.sw(cal[k]) ? 'on' : 'off') : 'not set');
-        $('#r-sw').textContent = `Arm: ${s('arm')}. Payload: ${s('load')}. New drone: ${s('reset')}. Drop: ${s('drop')}. Support: ${s('reward')}. Buttons pressed: ${
+        $('#r-sw').textContent = `Arm: ${s('arm')}. Payload: ${s('load')}. New drone: ${s('reset')}. Drop: ${s('drop')}. Support: ${s('reward')}. Pause: ${cal.pause ? s('pause') : cal.pad ? 'not set' : 'any free button in the air'}. Buttons pressed: ${
           I.buttons
             .map((b, i) => (b ? i + 1 : 0))
             .filter(Boolean)
@@ -1338,6 +1418,7 @@ const ui = {
       if (on && this.dsw === false) this.next().click();
       this.dsw = on;
     }
+    this.sticks();
     this.ht = (this.ht || 0) - dt;
     if (this.ht < 0 && !$('#hud').hidden) {
       this.ht = 0.2;
@@ -1345,9 +1426,6 @@ const ui = {
       $('#h-left').textContent = G.left === Infinity ? '' : 'Drones left: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
       $('#h-obs').hidden = !G.obsOn;
-      const c = G.front && G.m.choice && G.front.show && G.state === 'fly' && G.front.keys;
-      $('#h-pick').hidden = !c;
-      if (c) $('#h-pick').innerHTML = (G.input.hasRadio ? '<span>Next drone, choose with roll</span>' : '<span>Next drone</span>') + c.map((q) => `<b class="${q.on ? 'on' : ''}${q.n ? '' : ' no'}"><kbd>${q.k}</kbd> ${q.name} <i>${q.n}</i></b>`).join('');
     }
   },
   settings() {
@@ -1366,6 +1444,7 @@ const ui = {
         if (k === 'perf') G.perf = perf(G, set.perf);
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
+        if (k === 'vol' || k === 'music') G.tune.look(true);
         if (k === 'vol' || k === 'music') G.camp.snd.level();
         if (/^(vol|radio)/.test(k)) G.ops.radio.voice.level();
         if (k === 'quality' || k === 'season') $('#s-reload').hidden = false;
@@ -1470,6 +1549,11 @@ const ui = {
       this.ws = -1;
       this.wz = new Wizard(G.input, 6 + Wizard.KEYS.indexOf('reward'));
     });
+    on('#r-pau', () => {
+      this.show('wizard');
+      this.ws = -1;
+      this.wz = new Wizard(G.input, 6 + Wizard.KEYS.indexOf('pause'));
+    });
     on('#w-skip', () => this.wz && this.wz.next());
     on('#w-stop', () => this.show('radio'));
     on('#r-hid', async () => {
@@ -1501,6 +1585,7 @@ const ui = {
     };
     on('#s-reload', () => location.reload());
     on('#fs', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {})));
+    addEventListener('pointerdown', () => $('#ui').classList.remove('stick'));
     addEventListener('keydown', (e) => {
       if (e.code === 'Escape' && !e.repeat) {
         if (this.cur === 'pause') setTimeout(() => G.resume(), 0);
@@ -1524,7 +1609,7 @@ window.boot = () => {
     throw e;
   }
   window.ui = ui;
-  if (TEST) Object.assign(window, { MISSIONS, jamT });
+  if (TEST) Object.assign(window, { MISSIONS, jamT, Score });
   ui.bind();
   $('#load').remove();
   ui.show('menu');
@@ -1532,6 +1617,7 @@ window.boot = () => {
   G.idle();
   G.world.update(0, G.cam.position); // the sun, for the first picture
   G.perf = perf(G, set.perf);
+  G.rec = developer(G, MISSIONS, set);
   if (!TEST) requestAnimationFrame((t) => G.loop(t));
   window.ready = 1;
 };

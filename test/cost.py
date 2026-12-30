@@ -1,10 +1,10 @@
 # What the game costs, mission by mission, flown by the scripted pilots in Chrome with a picture for every 1/60 s at the size of a MacBook Air.
 # There is no graphics card here, so nothing is painted (cost.js): draw calls, triangles, passes, uploads, compiled shaders, memory and the
 # milliseconds of the game's own code are measured. How long the card needs is not.
-# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk tower blind bro fall front5 front6 course free train tcut tlight tend lastbus market gateroad gate] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med]
+# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk tower blind bro fall front5 front6 course free train tcut tlight tend lastbus gateroad gate] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med]
 import sys,os,json,time,subprocess
 A=[a for a in sys.argv[1:] if '=' not in a and a!='prof'];O=dict(a.split('=') for a in sys.argv[1:] if '=' in a);PROF='prof' in sys.argv
-ALL=['tur','daggry','kroner','blokk','tower','blind','bro','fall','front5','front6','course','free','train','tcut','tlight','tend','lastbus','market','gateroad','gate','blood','slit','out','ship','lanes','engine','boat','deck'];BUS={'market':'market','gateroad':'hunter','gate':'gate'};OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
+ALL=['tur','daggry','kroner','blokk','tower','blind','bro','fall','front5','front6','course','free','train','tcut','tlight','tend','lastbus','gateroad','gate','blood','slit','out','ship','lanes','engine','boat','deck'];BUS={'gateroad':'hunter','gate':'gate'};OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
 if len(A)!=1:
     # one process for each, three at a time
     T=A or ALL;run=[];T=T[:]

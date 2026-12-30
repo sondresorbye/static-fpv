@@ -2,7 +2,7 @@
 # without drawing, and in Chrome with a picture every tenth of a second. After every step the whole state goes into a checksum: the drone,
 # every man and vehicle, every round in the air, the link, the score, and how many random numbers were used. One bit off anywhere is a FAIL.
 # Node and Chrome have different versions of V8, whose sin, pow and so on differ in the last bit, and soon the flights are then different ones.
-# So both get those functions from sim/math.js here, and what is compared is the game.
+# So both get those functions from src/rec/math.js here, and what is compared is the game.
 # python3 same.py [missions, default tur kroner blokk front] [sec=60] [every=6: a picture every six steps]
 #   own: only the two in Chrome, with the built page and Chrome's own functions, nothing replaced
 import simlib,sys,os,time
@@ -28,7 +28,7 @@ window.flown=(id,n,every,brain)=>{simSeed(4711);simClock.now=1e5;const H=sum(),m
 """
 MAP=r"""(()=>{const H=sum(),W=G.world,n={};for(const k of ['solids','trunks']){n[k]=0;for(const l of W[k].m.values())for(const o of l){n[k]++;for(const v of Object.values(o))if(typeof v==='number')H.put(v)}}
  for(let i=0;i<4e4;i++){const x=(i%200)*11.9-1190,z=(i/200|0)*11.9-1190;H.put(W.height(x,z))}return {...n,sum:H.get()}})()"""
-FAKE=open('sim/math.js').read()
+FAKE=open('../src/rec/math.js').read()
 def ready(p,m,math=True):
     import camp
     init=(FAKE if math else '')+camp.MOCK

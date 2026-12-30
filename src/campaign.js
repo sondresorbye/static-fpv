@@ -7,7 +7,7 @@
 // value of the yield is true if it happened and false if the time ran out.
 import * as T from 'three';
 import { clamp } from './util.js';
-import { store } from './input.js';
+import { store, YES } from './input.js';
 import { headline, setHead } from './brand.js';
 import { TONE, Memory } from './story/crew.js';
 import { LINES, SPEAKERS, textOf } from './lines.js';
@@ -90,7 +90,8 @@ export class Story {
       b = (this.beat = this.def.beats[i]);
     this.i = i;
     this.cue = this.later = null;
-    this.due = !again && this.def.clips && this.def.clips[b.id] ? b.id : null;
+    // a part without a checkpoint is reached again on every try: its clip is for the first time only
+    this.due = !again && (b.cp || !this.tries) && this.def.clips && this.def.clips[b.id] ? b.id : null;
     this.pulse = null;
     this.threads = this.threads.filter((t) => t.keep);
     this.mute = false; // true: nothing at all about the drone, not even on the screen. fail() sets it too
@@ -611,7 +612,7 @@ export const LIST = [
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'ship', name: 'Dead Water', line: 'A freighter in a storm. The openings move when she rolls.', sky: 'Storm', cap: 'Day 14, dusk', added: 1, intro: 'Dusk, day fourteen, and the storm is not done. They have no bridge now, so what they lost comes by sea. One freighter, two kilometres from the harbor, and everything loose on board moves when she rolls.' },
   { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 13, evening', intro: 'Dusk, day thirteen. The river stopped their vehicles, so the shells for the morning come by rail. The train has left, and nothing else we have can keep up with it.' },
-  { id: 'lastbus', name: 'The Last Bus', line: 'It drives the street you lead it into.', sky: 'Low sun', cap: 'Day 13, evening', intro: 'Day thirteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. The driver cannot see around the corners. You can.' },
+  { id: 'lastbus', name: 'The Last Bus', line: 'It drives by itself. You clear the road.', sky: 'Low sun', cap: 'Day 13, evening', intro: 'Day thirteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself. You take out what is in its way.' },
   { id: 'blood', name: 'Blood Run', line: 'Four degrees when it leaves. At ten it is no use to anybody.', sky: 'Low sun', cap: 'Day 14, evening', added: 1, intro: 'Evening, day fourteen. The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her. A drone does.' },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
 ];
@@ -688,6 +689,8 @@ export class Campaign {
   hint(text, sec = 6) {
     const e = $('#h-hint');
     clearTimeout(this.ht);
+    // with a radio in the hands the answer is given with the sticks, and no key is needed to go back
+    if (text && this.G.input.hasRadio) text = text.replace(/<b>Enter<\/b>/, `<b>${YES}</b>:`).replace(/[,.] M switches back/, '');
     e.hidden = !text;
     e.innerHTML = text || '';
     if (text) this.ht = setTimeout(() => (e.hidden = true), sec * 1000);

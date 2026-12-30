@@ -209,22 +209,21 @@ export class Strike {
       I = G.input;
     if (!V || G.lost !== V.L) return;
     const cal = I.cal || {},
-      safe = ['arm', 'load'].map((k) => (cal[k] && cal[k].k === 'b' ? cal[k].i : -1)),
+      safe = ['arm', 'load', 'pause'].map((k) => (cal[k] && cal[k].k === 'b' ? cal[k].i : -1)),
       b = I.hasRadio ? I.buttons : [],
       was = V.btn || b.slice();
     V.btn = b.slice();
     const n = I.count || 0,
-      pick = !!G.m.choice, // roll chooses the next drone, on the stick and on the arrow keys, and never skips
-      key = V.keys !== undefined && n !== V.keys && !OTHER.test(I.code || '') && !(pick && /^Arrow(Left|Right)/.test(I.code));
+      key = V.keys !== undefined && n !== V.keys && !OTHER.test(I.code || '');
     V.keys = n;
     let go = key || b.some((q, i) => q && !was[i] && !safe.includes(i));
-    // from the middle and all the way out. A flick into a corner is a choice too, where there is one
+    // from the middle and all the way out
     V.mid ||= {};
     for (const k of ['r', 'p', 'y']) {
       const v = Math.abs(c[k] || 0);
-      if (c.keys || (k === 'r' && pick)) continue;
+      if (c.keys || (k === 'r' && c.t < 0.05)) continue; // that is yes or no, see input.js
       if (v < 0.35) V.mid[k] = true;
-      else if (v > 0.75 && V.mid[k] && !(pick && Math.abs(c.r || 0) > 0.4)) {
+      else if (v > 0.75 && V.mid[k]) {
         V.mid[k] = false;
         go = true;
       }

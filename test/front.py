@@ -33,7 +33,7 @@ EDGE="""(()=>{const o=[],off={active:false,p:[0,-99,0],v:[0,0,0]},on=(k)=>{G.sta
 PILOT="""
 // the scripted pilot helps: first the request that has waited longest, 7" for vehicles, a moment on the ground before each trip
 window.pilot=()=>{const D=G.front,F=D.F,q=G.q,p=q.p;G.input.cal&&0;const R=D.req.filter(r=>r.told&&r.marks().length).sort((a,b)=>(b.type==='trucks')-(a.type==='trucks')||a.t0-b.t0);
- if(!window.job||window.job.over||G.lost||!R.includes(job))window.job=R[0]||null;const T=R[0];if(T&&G.lost){const v=['armour','trucks'].includes(T.type)&&D.stock.seven>0;D.pick=v?'seven':'strike'}
+ if(!window.job||window.job.over||G.lost||!R.includes(job))window.job=R[0]||null;
  const m=job&&job.marks().find(m=>!m.own);if(!m)return bot([20,G.world.height(20,330)+16,330],{hold:60,agl:16});
  let x=m.x,y=m.y-2.2,z=m.z;if(m.u){const u=m.u,d=Math.hypot(x-p[0],z-p[2])/20;x+=Math.sin(u.yaw)*u.v*d;z+=Math.cos(u.yaw)*u.v*d;y=u.y+u.d.size[1]*.8}
  else if(!/Let/.test(m.label)){let b=null,bd=1e9;for(const e of G.units.men)if(e.alive&&!e.own&&!e.gone){const d=Math.hypot(e.x-m.x,e.z-m.z);if(d<bd){bd=d;b=e}}if(b){x=b.x;z=b.z;y=b.y+.8}}

@@ -15,7 +15,7 @@ import * as T from 'three';
 const RED = C.foe,
   col = (kind) => (kind === 'place' ? C.goal : kind === 'gap' ? C.osd : kind === 'own' ? C.own : RED),
   MOST = 8, // so many enemies are marked in the picture at once, the nearest first. The map shows all of them
-  EDGE = 'rgba(10,9,14,.85)',
+  EDGE = 'rgba(10,10,10,.85)',
   HAZE = 'rgba(255,90,60,.17)', // RED, for a room
   COUNT = `700 12px ${FONT.body}`,
   LABEL = `700 13px ${FONT.body}`,
@@ -534,9 +534,9 @@ export class Nav {
     g.beginPath();
     g.arc(h, h, h - 2, 0, 7);
     g.clip();
-    g.fillStyle = 'rgba(22,20,29,.82)';
+    g.fillStyle = 'rgba(20,20,20,.82)';
     g.fillRect(0, 0, n, n);
-    g.fillStyle = 'rgba(133,124,166,.3)';
+    g.fillStyle = 'rgba(130,130,130,.3)';
     for (const w of WOODS) {
       const p = P(w.x, w.z);
       g.beginPath();
@@ -554,7 +554,7 @@ export class Nav {
       g.stroke();
     };
     const road = this.road || (this.road = Array.from({ length: 60 }, (_, i) => [roadX(-HALF + i * 40), -HALF + i * 40]));
-    line(road, 'rgba(180,174,198,.5)', 3);
+    line(road, 'rgba(180,180,180,.5)', 3);
     const live = G.m.lines && G.m.lines(G); // a front that moves
     line(live ? live.enemy : G.world.enemyLine, RED, 5);
     line(live ? live.own : G.world.ownLine, C.own, 5);
@@ -662,7 +662,7 @@ export function briefMap(c, W, b) {
   g.filter = 'brightness(1.5) saturate(.7)';
   g.drawImage(W.gcanvas, (x0 + HALF) * n, (z0 + HALF) * n, w * n, h * n, 0, 0, c.width, c.height);
   g.filter = 'none';
-  g.fillStyle = 'rgba(22,20,29,.12)';
+  g.fillStyle = 'rgba(20,20,20,.12)';
   g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = 'rgba(40,52,34,.55)';
   for (const q of WOODS) {

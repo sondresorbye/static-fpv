@@ -78,6 +78,7 @@ fly.blokk=(S)=>{const h=S.h,q=G.q,L=inh({x:q.p[0],y:q.p[1],z:q.p[2]}),A=S.foes.f
  if(ph==='stairs'&&(L[2]>8||window.ro===G.sent)){ro=G.sent;return thread([[L[0],21,Math.max(L[2],10),3],[0,22,-2,4],[0,21.5,-13,3],[0,14,-19,3]],{v:12,fast:1,key:'r'})}
  if(ph==='stairs'){if(!S.m.cut&&(!SK.naive||G.sent-pn>1)&&!SK.over)return thread([[0,3.5,-15,2.5,9],[0,3.45,-9.4,.8],[0,1.9,-6.9]],{v,key:'c'});const g=cl(Math.round((t[1]-.6)/3.6),0,3),Y=g*3.6+3.45;return thread([[0,Y,-15,2.5,9],[0,Y,-8.6],T],{v,key:g})}
  if(ph==='third'){if(SK.over)return thread([[6.6,8.95,13,2.2,9],[6.6,8.95,8.4],T],{v});const seen=S.log.some(l=>l[2]==='found'&&S.t-l[0]<90),X=seen||!SK.naive||S.t-rt>rr0+5?8.7:-8.7;return thread([[X+1.5*Math.sin(S.t*2),9.2,SK.naive?18:15]],{v:9,stay:1,key:X,look:[X,8.8,5]})}
+ if(ph==='behind')return thread([[-10.8,8.95,13,2.2,9],[-10.8,8.95,8.4],T],{v});
  if(ph==='gun'){const east=!SK.naive&&window.gx===G.sent||L[0]>30;if(east){gx=G.sent;return thread([[29,5.3,0,2,9],[21.8,5.3,0],T],{v})}
   // who knows it goes for the gun itself, through the room beside it. Who does not goes for the nearest man
   if(!SK.naive||G.sent-pn>1)return thread([[15.2,5.35,13.5,2.2,9],[15.2,5.35,8.4],[15.2,5.2,2],[15.4,4.7,.1]],{v,key:'g'});
@@ -96,6 +97,8 @@ window.along=(L,v,agl,look=4)=>{const q=G.q.p;let i=0,b=1e9;L.forEach((p,k)=>{co
 fly.kroner=(S)=>{const q=G.q.p,r=S.r,ph=SK.ph||0;if(SK.none)return bot([q[0],0,q[2]-30],{hold:200,agl:14,dive:0});
  const PL=G.world.ways.path.line,k=SK.know;
  if(S.beat.id==='hunter'){if(SK.over)return bot([q[0]+20,0,q[2]-40],{v:15,agl:7,dive:0});
+  // through all three: straight at the two who launch them
+  const c=S.def.crew,cd=c?D2(c,q):99;if(S.shook>2&&cd<(k?34:20))return slip(c.x+window.er()*.8,G.world.height(c.x,c.z)+.9,c.z+window.er(1)*.8,{v:k?SK.v-3:SK.v,agl:1.2,dive:26});
   const g=GP()[S.shook||0],gd=g?D2(g,q):99;if(g&&gd<(k?46:21)&&(q[0]-g.x)*Math.sin(g.yaw)+(q[2]-g.z)*Math.cos(g.yaw)<0)return bot([g.x+Math.sin(g.yaw)*6,g.y+g.h*.45,g.z+Math.cos(g.yaw)*6],{v:k?SK.v-4:SK.v-1,agl:1,dive:99});
   return along(PL,k?SK.v-4:SK.v-(S.t<9?5:2),k?1.8:3.3)}
  if(!r)return bot([q[0],0,q[2]-20],{hold:200,agl:4,dive:0});
@@ -330,11 +333,11 @@ if __name__=='__main__':
             g.click('#d-menu');g.wait_for_timeout(100);g.evaluate("G.set.mode=mode0;0");ok('menyen etter Blood Run',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
             # every checkpoint in the later missions: the page is closed there, and Continue goes to that very part
-            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('bro',('banks','marks','ring')),('train',('cut','light','engine')),('lastbus',('bell','market','hunter','gate')),('blood',('down','slit','out'))):
+            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('bro',('banks','marks','ring')),('train',('cut','light')),('lastbus',('bell','hunter','gate')),('blood',('down','slit','out')),('ship',('lanes','down','fast','home'))):
                 g.evaluate(f"G.start('{m}');0")
                 for bt in l:
-                    g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=fly.train=fly.lastbus=fly.blood=()=>{};for(let i=0;i<30;i++)go1()}",bt)
-                    g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);g.evaluate('fly.blind=fly.train=fly.lastbus=fly.blood=()=>{};0');t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
+                    g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=fly.train=fly.lastbus=fly.blood=fly.ship=()=>{};for(let i=0;i<30;i++)go1()}",bt)
+                    g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);g.evaluate('fly.blind=fly.train=fly.lastbus=fly.blood=fly.ship=()=>{};0');t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
                     r=g.evaluate("[G.state,G.story&&G.story.id,G.story&&G.story.beat.id,G.q.dead]");ok(f'  {m}: husket {bt} etter omlasting',r==['fly',m,bt,False],(t,r))
             g.evaluate("G.toMenu()")
             g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk,blind,tower,bro,train,lastbus,blood');b.close()
