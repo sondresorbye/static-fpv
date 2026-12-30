@@ -197,21 +197,21 @@ export class Vehicle {
     const g = this.g,
       t = this.tur;
     if (on) {
-      this.was = this.hull.geometry;
+      this.shapeWas = this.hull.geometry;
       this.hull.geometry = g.far.h;
       if (!t) return;
       const one = this.whole();
-      this.wasV = t.visible;
-      this.wasW = this.u.uV.value.w;
+      this.shapeTur = t.visible;
+      this.shapeOne = this.u.uV.value.w;
       t.geometry = g.far.t;
       t.visible = !one;
       this.u.uV.value.w = one ? 1 : 0;
     } else {
-      this.hull.geometry = this.was;
+      this.hull.geometry = this.shapeWas;
       if (!t) return;
-      t.geometry = this.was === g.far.h ? g.far.t : g.near.t;
-      t.visible = this.wasV;
-      this.u.uV.value.w = this.wasW;
+      t.geometry = this.shapeWas === g.far.h ? g.far.t : g.near.t;
+      t.visible = this.shapeTur;
+      this.u.uV.value.w = this.shapeOne;
     }
   }
   // can hull and turret be one call? Not when it has been blown off, tips up and down or carries something
@@ -499,7 +499,6 @@ export class Units {
     this.men = [];
     this.range = 130;
     this.wits.clear();
-    this.front = null; // the battle in front.js, when that mission runs
     this.ready('uaz'); // Blood Run starts with no vehicle at all, and its jeep comes in the middle of a flight
   }
   vehicle(type, x, z, yaw, o) {
@@ -583,15 +582,11 @@ export class Units {
     this.wits.update(dt, drone);
     for (const v of this.vehicles) v.update(dt, drone);
     const w = this.world;
-    if (!this.front) this.crossfire(dt);
+    this.crossfire(dt);
     const range = this.range * this.eye;
     const chargers = this.men.filter((m) => m.alive && m.goal && !m.gone);
     for (const m of this.men) {
       if (m.gone) continue;
-      if (m.squad && this.front) {
-        this.front.man(m, dt, drone); // squads think for themselves
-        continue;
-      }
       if (m.act) {
         m.act.step(dt, drone); // follows a script, see story/stage.js
         continue;

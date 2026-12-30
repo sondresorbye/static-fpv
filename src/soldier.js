@@ -102,6 +102,12 @@ const O_PACK = 1,
   O_NVG = 32,
   O_WHIP = 64,
   MASK = 0.72; // so many have cloth over the mouth and nose
+// The nine as in the photograph, with their own faces and heads. Put into A.opt. KNOWN: no scarf over the face and no tape. BARE: hair or a cap
+// instead of the helmet, HAIR(n): its colour
+export const KNOWN = 128,
+  BEARD = 256,
+  BARE = 512,
+  HAIR = (n) => n * 1024; // 0 dark, 1 fair, 2 knitted cap, 3 black
 
 // ---- modelling ----
 const sup = (a, e) => Math.sign(a) * Math.pow(Math.abs(a), 2 / e);
@@ -925,7 +931,11 @@ void skel(){ int r=int(aI.x+.5), a=int(aA.x+.5)*3; sk0=texelFetch(uB,ivec2(a,r),
  // rolled up sleeves: the bare arm is thinner. A scarf is thicker than a neck gaiter
  sIn = aA.w<.5&&(abs(aA.x-7.)<.5||abs(aA.x-11.)<.5)&&position.y<1.038&&fract(aI.y*13.7)<mix(.2,.36,aI.z) ? -.006 : abs(aA.w-8.)<.5&&position.y<1.56&&fract(aI.y*29.3)<.45 ? .013 : 0.;
  int o=int(aC.y+.5); sOff = (o!=0 && (int(aI.w+.5)&o)==0) ? 1. : 0.; }
-vec3 bend(vec3 p, vec3 n){ p+=n*(aC.w*(fract(aI.y*17.3)-.35)*.012+sIn); vec4 q=vec4(p,1.); if(sOff>.5) q=vec4(0.,1.2,0.,1.); return vec3(dot(sk0,q),dot(sk1,q),dot(sk2,q)); }`;
+vec3 hairOf(int f){ int h=(f/1024)%4; return h==0?vec3(.05,.031,.02): h==1?vec3(.3,.2,.1): h==2?vec3(.09,.11,.075): vec3(.022,.022,.026); }
+bool onHead(){ return aA.x>3.5&&aA.x<4.5; }
+vec3 bare(vec3 p){ int f=int(aI.w+.5), m=int(aA.w+.5); if((f&${BARE})==0 || !onHead() || m==${SKIN} || m==${EYE} || (m==${LENS}&&p.y<1.7)) return p;
+ if((m==${HELM}||m==${TAPE}||m==${STRAP}) && !(m==${STRAP}&&p.y<1.69&&p.z>.02)) return vec3(p.x*.87,1.708+(p.y-1.706)*.68,-.002+p.z*.92); return vec3(0.,1.68,0.); }
+vec3 bend(vec3 p, vec3 n){ p=bare(p); p+=n*(aC.w*(fract(aI.y*17.3)-.35)*.012+sIn); vec4 q=vec4(p,1.); if(sOff>.5) q=vec4(0.,1.2,0.,1.); return vec3(dot(sk0,q),dot(sk1,q),dot(sk2,q)); }`;
 const palette = () => {
   const o = [];
   for (const k of [0, 1])
@@ -945,9 +955,11 @@ function skinMaterial(U, detail) {
       .replace(
         '#include <beginnormal_vertex>',
         `skel(); vOwn=aI.z; vec3 objectNormal=vec3(dot(sk0.xyz,normal),dot(sk1.xyz,normal),dot(sk2.xyz,normal));
- { int sd=int(aI.z+.5)*${PAL.length}, mt=int(aA.w+.5); float t=fract(aI.y*7.13), own=aI.z, y=position.y; bool leg=aA.x>12.5||aA.x<.5;
+ { int sd=int(aI.z+.5)*${PAL.length}, mt=int(aA.w+.5), fl=int(aI.w+.5); float t=fract(aI.y*7.13), own=aI.z, y=position.y; bool leg=aA.x>12.5||aA.x<.5;
   if(sIn<0.) mt=${SKIN};
-  bool mask=false; if(mt==${SKIN} && y>1.5){ float h=fract(aI.y*3.7); mask=h<${MASK}&&(y<1.64||(h<.42&&(y<1.656||y>1.69))); if(mask) mt=${GAIT}; } // a balaclava, or the scarf up over the nose. The rest show their face
+  bool known=(fl&${KNOWN})!=0, hair=false; // one of the nine: his own head, no scarf, no tape
+  if(known){ if(onHead()) hair=((fl&${BEARD})!=0&&mt==${SKIN}&&y>1.53&&y<1.638) || ((fl&${BARE})!=0&&(mt==${HELM}||mt==${TAPE}||mt==${STRAP}||(mt==${SKIN}&&y>1.72))); if(hair) mt=${GAIT}; else if(mt==${TAPE}) mt=onHead()?${HELM}:${CLOTH}; }
+  bool mask=false; if(!known && mt==${SKIN} && y>1.5){ float h=fract(aI.y*3.7); mask=h<${MASK}&&(y<1.64||(h<.42&&(y<1.656||y>1.69))); if(mask) mt=${GAIT}; } // a balaclava, or the scarf up over the nose. The rest show their face
   // one uV from here on is what the man wears: jacket and trousers belong together on the other side, ours wear what they have
   vec3 tint=mix(vec3(.88,.9,.92),vec3(1.12,1.08,1.02),leg?fract(aI.y*19.7):t), c=uPal[sd+mt];
   bool cam=false;
@@ -955,6 +967,7 @@ function skinMaterial(U, detail) {
   else if(mt==${HELM}) cam=own<.5||t<.4; else if(mt==${PACK}) cam=fract(aI.y*11.7)<.4;
   else if(mt==${GAIT}) c=mix(c,c*vec3(1.45,1.25,1.),step(.6,fract(aI.y*31.1)));
   if(mt==${SKIN}) c=mix(vec3(.13,.066,.036),vec3(.4,.255,.175),pow(fract(aI.y*5.31),.55)); else if(mt!=${TAPE}) c*=tint;
+  if(hair) c=hairOf(fl)*tint;
   // how far the tape on the arm (6.6 cm) is from being as thin as a pixel: from there the side colour spreads over helmet, shoulders and pack
   float px=distance((modelMatrix*instanceMatrix*vec4(0.,1.,0.,1.)).xyz,cameraPosition)*uPx/.066, fd=smoothstep(1.,3.2,px), fb=smoothstep(.25,.8,px), fh=.45*smoothstep(1.,2.8,px*2.4); // the band on the helmet is thinner, and the tape has its clean colour before that
   // damp under the arms and on the back
@@ -962,7 +975,7 @@ function skinMaterial(U, detail) {
   vC1=c*sh; vC2=(cam?uPal[sd+13]*tint:c*.78)*sh; vC3=(cam?uPal[sd+14]*tint:c*1.16)*sh;
   if(mt==${SKIN}) vC3=vec3(.35+.65*fract(aI.y*15.1)); // how long since he shaved
   float sp =  (mt==${PACK}||mt==${STRAP})&&y>1.1?.75: mt==${CLOTH}?(!leg?.85:own>.5?.7:.5): mt==${VEST}&&y>1.1?.6: 0.;
-  sp= mt==${HELM}?max(fh,fd): sp*fd; vec3 tc=uPal[sd+${TAPE}];
+  sp= known?0.: mt==${HELM}?max(fh,fd): sp*fd; vec3 tc=uPal[sd+${TAPE}];
   if(mt==${TAPE}){ // close up: cloth that has been out for weeks
    float g=dot(tc,vec3(.3,.6,.1)); vec3 o=mix(vec3(g),tc,mix(.66,.55,own))*mix(.72,.42,own)*(.8+.35*t); vC1=mix(o,tc,fb)*sh; vC2=mix(mix(o,vec3(.085,.068,.045),.72),tc,fb)*sh; vC3=mix(mix(o,vec3(g),.3)*.9,tc,fb)*sh;
   } else { tc*=mix(1.,sh,.5); vC1=mix(vC1,tc,sp); vC2=mix(vC2,tc,sp); if(mt!=${SKIN}) vC3=mix(vC3,tc,sp); }
@@ -2297,6 +2310,7 @@ export class Soldiers {
       q[i * 4 + 1] = A.seed;
       q[i * 4 + 2] = m.own ? 1 : 0;
       q[i * 4 + 3] = A.opt;
+      if (m.hold) m.hold(M, this.data, row); // what he carries, see ninethings.js
       row++;
     }
     if (row) {

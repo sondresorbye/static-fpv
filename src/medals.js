@@ -21,6 +21,7 @@ export const LIMITS = {
   lastbus: { silver: { t: 210, lost: 5 }, gold: { t: 178, lost: 2 } }, // 193 179, 4.5 2
   blood: { silver: { t: 105, lost: 3 }, gold: { t: 68, lost: 1 } }, // 69 69, 1 1 (test/blood/pilot.mjs)
   nightdrive: { silver: { t: 175, lost: 7 }, gold: { t: 117, lost: 4 } }, // 119 113, 5 4 (test/night.mjs whole knows acro)
+  front: { silver: { t: 335, lost: 7 }, gold: { t: 245, lost: 2 } }, // 332 240, 7 2 (test/frontpilot.js, weave=1)
   snow: { silver: { t: 170, lost: 2 }, gold: { t: 117, lost: 0 } }, // 119 119, 0 0 (test/snow/pilot.mjs)
 };
 const NAMES = ['', 'Bronze', 'Silver', 'Gold'],

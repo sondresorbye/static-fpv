@@ -63,7 +63,7 @@ class Perf {
   // which part of the mission
   part() {
     const S = G.story;
-    return S ? S.beat.name || '' : G.front ? 'part ' + G.front.part : '';
+    return S ? S.beat.name || '' : '';
   }
   // raw: ms since the last picture. work: ms the game's own code took for this one
   frame(raw, work) {

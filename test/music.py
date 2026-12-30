@@ -10,12 +10,15 @@ def ok(n,c,x=''):
     global bad;bad+=not c;print(('OK    ' if c else 'FAIL  ')+n,x,flush=True)
 R="rms()";W=lambda s:g.wait_for_timeout(s*1000)
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);g=b.new_page(viewport={'width':480,'height':300});g.on('console',lambda m:None if 'GPU' in m.text or 'GL Driver' in m.text else print('CON',m.text[:300]));g.on('pageerror',lambda e:print('ERR',e))
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);g=b.new_page(viewport={'width':480,'height':300});simlib.watch(g)
     g.add_init_script(TAP);g.add_init_script("""const t0=setInterval(()=>{if(window.G&&window.ready){clearInterval(t0);setTimeout(()=>console.log('SELF '+JSON.stringify([!!G.tune.on,G.snd.on,dec,navigator.userActivation.hasBeenActive])),4000);let n=0;addEventListener('keydown',()=>{const L=[],i=setInterval(()=>{L.push(rms());if(L.length>20){clearInterval(i);console.log('SELF '+JSON.stringify([!!G.tune.src,dec,L]))}},500)},{once:true})}},100)""")
     with g.expect_console_message(lambda m:m.text.startswith('SELF'),timeout=90000) as e:g.goto(URL)
     q=json.loads(e.value.text[5:]);ok('silent, and nothing decoded, before the first key or click',q==[False,False,0,False] or q[:3]==[False,None,0],q)
     with g.expect_console_message(lambda m:m.text.startswith('SELF'),timeout=90000) as e:g.keyboard.press('ArrowDown')
     q=json.loads(e.value.text[5:]);ok('a key starts it, softly',q[0] and q[1]==1 and q[2][0]<q[2][5]-3,q);print('context',g.evaluate("TX.state"))
+    # a page that is still being read: the file may be there only in part, so nothing starts yet
+    g.evaluate("G.tune.stop();Object.defineProperty(document,'readyState',{get:()=>'loading',configurable:true});G.tune.look(true)");early=g.evaluate("G.tune.on")
+    g.evaluate("delete document.readyState;G.tune.look()");ok('not before the whole page is there, and then by itself',not early and g.evaluate("G.tune.on"),early);W(3)
     g.evaluate("G.set.music=0;G.tune.look()");W(2.5);ok('Music 0: gone',g.evaluate(R)<-85 and not g.evaluate("G.tune.on"),g.evaluate(R))
     g.evaluate("window.dec=0;G.tune.buf=null");g.keyboard.press('ArrowDown');W(1);ok('and nothing is decoded',g.evaluate("dec===0&&!G.tune.on&&!G.tune.buf"))
     g.evaluate("G.set.music=55;G.tune.look()");W(6);g.evaluate("G.ops.radio.voice.say(['ll.picture']);window.V=G.tune.out.gain;0");W(1.2);print('speech is at',g.evaluate(R));ok('steps back when somebody speaks',g.evaluate("V.value")<.005,g.evaluate("V.value"));W(8);ok('and comes back',g.evaluate("V.value")>.2,g.evaluate("V.value"))

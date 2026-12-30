@@ -4,6 +4,7 @@ import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { watch } from '../sim/watch.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.resolve(new URL('../..', import.meta.url).pathname),
   D = '/tmp/tower/film/',
@@ -26,7 +27,7 @@ await Promise.all(
     fs.mkdirSync(dir, { recursive: true });
     const g = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage();
     g.setDefaultTimeout(280000);
-    g.on('pageerror', (e) => console.log('ERR', e.message));
+    watch(g);
     await g.addInitScript(AUDIO);
     await g.goto('file://' + (process.env.DIST || ROOT + '/dist') + '/' + file + '#test');
     await g.waitForFunction('window.ready');

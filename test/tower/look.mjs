@@ -2,6 +2,7 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
+import { watch } from '../sim/watch.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.resolve(new URL('../..', import.meta.url).pathname),
   OUT = '/tmp/tower/';
@@ -64,8 +65,7 @@ const file = fs.readdirSync(ROOT + '/dist').find((f) => f.endsWith('.html')),
   b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }),
   g = await b.newPage({ viewport: { width: 960, height: 540 } });
 g.setDefaultTimeout(280000);
-g.on('pageerror', (e) => console.log('ERR', e.message));
-g.on('console', (m) => /error/i.test(m.type()) && console.log(m.text().slice(0, 300)));
+watch(g);
 await g.goto('file://' + ROOT + '/dist/' + file + '#test');
 await g.waitForFunction('window.ready');
 let last = '';

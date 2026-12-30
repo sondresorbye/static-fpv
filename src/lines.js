@@ -4,6 +4,7 @@
 //   by      who says it, a key in SPEAKERS
 //   text    the subtitle
 //   say     what is spoken, when that is written differently
+//   unused  nothing says it now. The line and its recording are kept, but the recording is not put in the page (build.mjs)
 //   dir     direction for the actor. tag: audio tag for the voice service. ctx: what is going on
 // Lines that differ only in a last number (hit.1, hit.2) are a pool: pool('hit') is the list, and the radio never picks the
 // same one twice in a row. Several ids in a row (['hit.1', 'down.3']) are played one after another as one message.
@@ -399,6 +400,8 @@ add('duggan', 'Daybreak. He feeds the machine gun.', [['db.lastbox', 'Last box.'
 const HERE = { duggan: 'deep, slow', sabine: 'short, tired', kemp: 'weak, but it is him', rafferty: 'almost cheerful', pike: 'sour', linden: 'low', vance: 'quick', joss: 'his voice breaks a little. First time we hear him speak out loud' };
 for (const m of ['duggan', 'sabine', 'kemp', 'rafferty', 'pike', 'linden', 'vance', 'joss']) add(m, 'Daybreak. Roll call after the battle.', [['db.present.' + m, 'Here.', HERE[m]]]);
 
+// ==== 10. THE FRONT LINE ====
+// The last night and the dawn after it. fr2.: the parts from before 0.9.1 were called fr., and most of them are not said any more.
 add('odell', 'The Front Line. The last night. Everything they have left comes over the field.', [
   ['fr2.at.all', "That's everything they have left. All of it, and all of it's moving.", 'quiet, she has counted them'],
   ['fr2.at.top', "There's no roof on the carriers. Come down on them.", 'quick, she has just seen it'],
@@ -419,7 +422,7 @@ add('odell', 'The Front Line. Two drones left over the empty field: ours, and th
   ['fr2.hu.waits', "It's waiting. So make it wait.", 'slowly, she has just seen how it can be done'],
   ['fr2.hu.alone', "You're alone up there, Magpie. I've looked twice.", 'after a long silence. Relief, and she hardly dares to say it'],
 ]);
-add('hollis', 'The Front Line. Dawn, day eighteen. The relief, six days late.', [['fr2.en.road', "That's the relief. They're on the farm road.", 'quiet. He has waited for this longer than he has said']]);
+add('hollis', 'The Front Line. Dawn, day eighteen. The relief, six days late.', [['fr2.en.road', "That's the relief. They're on the farm road.", 'quiet. She has waited for this longer than she has said']]);
 add('tully', 'The Front Line. Dawn, and it is over. One drone is left in the air with nothing to do.', [
   ['fr2.en.land', "Put it down here, Magpie. There's room.", 'worn out and warm, almost a smile'],
   ['fr2.en.here', 'Here.', 'plain, tired. He stands in front of the others'],
@@ -1243,6 +1246,8 @@ add('driver', 'The Front Line. Our armored carrier drives up the road.', [
   ['fr.ca.ask.b', "We're rolling. Somebody up ahead has a rocket with our name on it. Clear the road.", 'loud, engine noise, gallows humor'],
   ['fr.ca.ok', "Road's clear. We're coming up to support.", 'loud, engine noise'],
 ]);
+// The old battle with three lanes is gone, and all of these with it. The Front Line says fr2. now
+for (const id in LINES) if (id.startsWith('fr.')) LINES[id].unused = true;
 
 // ==== HOW IT IS GOING ====
 // Said when the state changes, see stake.js: press (worse), brk (about to fall), turn (a strike changed it), ease (safe again), win, lost.

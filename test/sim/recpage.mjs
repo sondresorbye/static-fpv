@@ -4,6 +4,7 @@ import path from 'path';
 import { createRequire } from 'module';
 import { build } from 'esbuild';
 import { ROOT } from './bundle.mjs';
+import { watch } from './watch.mjs';
 const require = createRequire(import.meta.url);
 export const page = (dir) => 'file://' + fs.readdirSync(dir + '/dist').filter((f) => f.endsWith('.html')).map((f) => path.join(dir, 'dist', f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0];
 export const PAGE = fs.existsSync(ROOT + '/dist') ? page(ROOT) : '';
@@ -18,14 +19,7 @@ export async function chrome(args = []) {
     soft = process.platform === 'linux' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : []; // on a Mac: its own graphics chip
   return pw.chromium.launch({ ...(fs.existsSync(own) ? { executablePath: own } : {}), args: [...soft, '--autoplay-policy=no-user-gesture-required', ...args] });
 }
-export function listen(g, bad) {
-  g.on('console', (m) => {
-    if (/GPU stall|GL Driver/.test(m.text())) return;
-    if (m.type() === 'error') bad.push(m.text());
-    console.log('CON', m.type(), m.text().slice(0, 500));
-  });
-  g.on('pageerror', (e) => (bad.push(e.message), console.log('ERR', e.stack.slice(0, 600))));
-}
+export const listen = (g, bad) => watch(g, { bad, say: true });
 const code = {};
 const player = async (dir) =>
   (code[dir] ||= (

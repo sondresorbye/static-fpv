@@ -17,7 +17,7 @@ import { Color, Vector4 } from ${JSON.stringify(THREE)};
 const none = () => {};
 export class WebGLRenderer {
   constructor(o = {}) {
-    this.domElement = o.canvas; this.autoClear = true; this.toneMapping = 0; this.coordinateSystem = 2000; this.xr = { enabled: false, isPresenting: false }; this.localClippingEnabled = false; this.toneMappingExposure = 1; this.outputColorSpace = 'srgb'; this.shadowMap = { enabled: false, autoUpdate: true, needsUpdate: false, type: 1 };
+    this.domElement = o.canvas; this.autoClear = true; this.toneMapping = 0; this.coordinateSystem = 2000; this.xr = { enabled: false, isPresenting: false }; this.localClippingEnabled = false; this.toneMappingExposure = 1; this.outputColorSpace = 'srgb'; this.shadowMap = { enabled: false, autoUpdate: true, needsUpdate: false, type: 1, render: none };
     this.info = { autoReset: true, render: { calls: 0, triangles: 0, frame: 0 }, memory: { geometries: 0, textures: 0 }, reset: none, programs: [] };
     this.capabilities = { isWebGL2: true, maxSamples: 4, maxTextureSize: 16384, getMaxAnisotropy: () => 8, precision: 'highp' };
     this.extensions = { has: () => true, get: () => ({}) }; this.properties = { get: () => ({}) }; this.state = { reset: none };
@@ -40,6 +40,7 @@ export class WebGLRenderer {
     if (!globalThis.sim || !globalThis.sim.deep) return;
     scene.updateMatrixWorld(); if (!cam.parent) cam.updateMatrixWorld();
     scene.onBeforeRender(this, scene, cam, this._t);
+    this.shadowMap.render([], scene, cam); // units.js swaps shapes around it
     scene.traverseVisible((o) => { if (o.isMesh && o.onBeforeRender) o.onBeforeRender(this, scene, cam, o.geometry, o.material, null); });
     scene.onAfterRender(this, scene, cam, this._t);
   }

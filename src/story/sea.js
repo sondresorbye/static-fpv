@@ -143,7 +143,7 @@ void main(){
  float near=1.-smoothstep(20.,240.,d);
  vec2 s=h.yz+a.xy*.62*mix(.55,1.,near)+b.xy*.46*near+(e.xy-.5)*.3;
  vec3 n=normalize(vec3(-s.x,1.,-s.y)); float nv=max(dot(n,-V),0.); n=normalize(n-V*max(0.,.03-dot(n,-V)));
- float fr=.02+.98*pow(1.-max(dot(n,-V),0.),5.); fr*=mix(1.,.62,smoothstep(40.,400.,d));
+ float fr=.02+.98*pow(max(0.,1.-max(dot(n,-V),0.)),5.); fr*=mix(1.,.62,smoothstep(40.,400.,d));
  vec3 R=reflect(V,n); R.y=abs(R.y); vec3 rs=mix(sky*1.05,top,smoothstep(0.,.55,R.y));
  // deep water, and light that comes through the top of a wave when it stands between you and the sky
  float up=smoothstep(-1.2,4.6,hy); float thin=up*up*(.35+.65*pow(max(0.,dot(normalize(vec3(V.x,0.,V.z)),normalize(vec3(sun.x,0.,sun.z)))),2.));
@@ -166,7 +166,7 @@ void main(){
   float k=side*exp(-max(o,0.)/2.6)*1.05+bow*1.1+wake*1.0; fo=max(fo,smoothstep(.95-k,1.45-k*.8,web+.35)*min(1.,k*1.5)); c=mix(c,vec3(.03,.08,.078)*(.6+length(sky)),wake*.5); }
  fo=clamp(fo,0.,1.)*mix(1.,.55,smoothstep(60.,500.,d));
  vec3 L=sky*.95+top*1.3+sc*.16*max(0.,dot(n,sun)); c=mix(c,L*(.72+.4*b.z),fo*.92);
- float F=1.-exp(-pow(d*fog.w,2.)); c=mix(c,fog.xyz,F); gl_FragColor=vec4(c,1.); }`,
+ float F=1.-exp(-d*fog.w*d*fog.w); c=mix(c,fog.xyz,F); gl_FragColor=vec4(c,1.); }`,
         }),
       );
     m.frustumCulled = false;

@@ -67,7 +67,6 @@ TYPES.nest = {
 
 // What waits where. hit: under 1 makes the whole mission calmer. nests: x, z, heading (0 is south), other numbers than the usual. team: where the two missile men are. when: not before this is true.
 const PLAN = {
-  front: { missile: { first: 70, by: 'ifv' }, hunter: { first: 150 } }, // the nests come from frontplan.js
   free: { nests: [[-40, 236, 0.1]], team: [96, 262], missile: { first: 0, call: true } },
 };
 
@@ -871,7 +870,7 @@ export class Threats {
     this.L = LEVEL[G.set.danger] || LEVEL[1];
     // the grenade drone is slow, heavy and has to fly level to aim: the guns are given less to work with, and it takes more
     const heavy = G.frame === 'bomber',
-      k = (G.mid === 'front' ? HEAT.front * clamp((G.m.hit ?? 0.7) / 0.7, 0.7, 1.3) : (HEAT[G.mid] ?? this.plan.hit ?? G.m.hit ?? 1)) * (heavy ? 0.5 : 1);
+      k = (HEAT[G.mid] ?? this.plan.hit ?? G.m.hit ?? 1) * (heavy ? 0.5 : 1);
     if (k !== 1) this.L = { ...this.L, tight: this.L.tight / k ** 0.5, rest: this.L.rest / k, react: this.L.react / k, lose: this.L.lose * clamp(k, 0.7, 1), tok: Math.max(1, Math.round(this.L.tok * Math.min(1, k + 0.2))), ...(heavy && { lose: this.L.lose * 0.6, hp: this.L.hp + 2, mgap: this.L.mgap * 1.7, hgap: this.L.hgap * 1.7, mturn: this.L.mturn * 0.85 }) }; // calmer missions
     this.ease = G.mode === 'assist' ? 0.62 : G.mode === 'angle' ? 0.9 : 1; // fewer chances to break hard, so more time
     const S = G.ops.launch;
