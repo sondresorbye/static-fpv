@@ -17,8 +17,8 @@ const NIGHT = { ...LIGHT, i: 0.34, h: 0.2, fog: [0.034, 0.038, 0.045], d: 0.0034
   GREY = { ...LIGHT, i: 0.6, h: 0.34, fog: [0.062, 0.067, 0.076], d: 0.003, exp: 0.9 };
 const DARK = { ...SKYS, top: [0.011, 0.013, 0.017], hor: [0.052, 0.057, 0.066], air: [0.03, 0.034, 0.04], sun: [0.8, 0.88, 1], i: 0.55, el: 0.13 };
 // and in the morning the sun comes up under the cloud, in the east
-const DAWN = { ...SKYS, top: [0.05, 0.054, 0.066], hor: [0.17, 0.15, 0.145], air: [0.125, 0.12, 0.122], sun: [1, 0.68, 0.42], i: 1.1, az: 0.35, el: 0.05 },
-  DAY = { ...LIGHT, sun: DAWN.sun, i: DAWN.i, fog: DAWN.air };
+const DAWN = { ...SKYS, top: [0.05, 0.055, 0.068], hor: [0.11, 0.097, 0.094], air: [0.108, 0.1, 0.1], sun: [1, 0.6, 0.32], i: 1.5, az: 0.35, el: 0.05 },
+  DAY = { ...LIGHT, sun: DAWN.sun, i: 1.1, fog: DAWN.air };
 export const FRONTLINE = {
   id: 'front',
   name: 'The Front Line',

@@ -9,7 +9,7 @@ import { at, inYard, FACE } from '../yard.js';
 import { CREW } from './crew.js';
 import { whiteHouse } from './bridge.js';
 import { field } from './duelend.js';
-const MORNING = { sun: [1, 0.72, 0.46], i: 3.4, sky: [0.72, 0.8, 1], h: 0.72, fog: [0.42, 0.33, 0.27], d: 0.0017, mist: 0.05, exp: 1.25, murk: 1e9, wind: 1, turb: 0.06 },
+const MORNING = { sun: [1, 0.72, 0.46], i: 3.4, sky: [0.72, 0.8, 1], h: 0.72, fog: [0.23, 0.175, 0.145], d: 0.0017, mist: 0.05, exp: 1.25, murk: 1e9, wind: 1, turb: 0.06 },
   // before the sun is over the edge: the sky is bright and everybody in the trench is dark against it. The game has no faces for the nine,
   // so they are known by outline, by how they stand and by what they hold. Never light on a face here
   BEFORE = { ...MORNING, i: 0.22, h: 0.3, mist: 0, tint: [1.12, 1.02, 0.96] },
