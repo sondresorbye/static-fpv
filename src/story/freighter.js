@@ -7,6 +7,7 @@ import { rr } from './stage.js';
 import { LEVEL } from './sea.js';
 import { DECK, HALF, LID, FLOOR, HATCH, LOOSE, T0, slide } from './shipplan.js';
 import { inside } from './shipin.js';
+import { Swing, dim, wet, bilge, pane } from './shiplight.js';
 const RED = '#6e2f27',
   HULL = '#26302f',
   RUST = '#6b4230',
@@ -33,6 +34,40 @@ const half = (z) => {
     b = ST[i + 1];
   return a[1] + ((b[1] - a[1]) * (z - a[0])) / (b[0] - a[0]);
 };
+// small lamps on the lashings of the containers, along the lanes
+const LASH = [[-7.6, LID + 5.3, -29.2], [-2.7, LID + 7.9, -22.3], [1.4, LID + 7.9, -21.6], [-3.9, LID + 7.9, -8.3], [1.45, LID + 7.9, -8.3], [1.4, LID + 7.9, 5.6], [-1.2, LID + 7.9, 5.6], [7.9, LID + 5.3, -8.4], [-7.9, LID + 2.8, 28.8], [7.9, LID + 2.8, 28.8], [-7.9, LID + 2.8, 41.4], [7.9, LID + 2.8, 41.4]];
+// the lit windows of each deck: the lowest first, and the bridge last with only the instruments
+function rooms() {
+  const R = rng(313),
+    hz = -46,
+    out = [];
+  for (let i = 0; i < 5; i++) {
+    const g = new Geo().at(0, 0, 0),
+      y = DECK + i * 2.75 + 1.6,
+      w = 15.5 - i * 0.7,
+      d = 11.5 - i * 0.5;
+    for (let k = 0; k < 7; k++) if (R() < 0.32) pane(g, R, (k - 3) * (w / 7.6), y, hz + d / 2 + 0.07, 0.56, 0.66);
+    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) if ((k * 2 + i + (s > 0 ? 1 : 0)) % 4 === 0 || R() < 0.2) pane(g, R, s * (w / 2 + 0.07), y, hz - 3.9 + k * 2.5, 0.56, 0.64, s);
+    // and astern, by the ladders
+    for (const x of [-5, 4.6]) if (R() < 0.75) pane(g, R, x, y, hz - d / 2 - 0.07, 0.56, 0.6);
+    out.push(g.build());
+  }
+  const g = new Geo().at(0, 0, 0),
+    y = DECK + 5 * 2.75 + 1.75,
+    glow = (x, v, w, h, c, m) => {
+      const n = g.c.length;
+      g.box(x, y + v, hz + 4.76, w, h, 0.03, c);
+      for (let i = n; i < g.c.length; i++) g.c[i] *= m;
+    };
+  // from below: a dim ceiling, red so that they can see out, the back of two men, and the screens under the panes
+  glow(0, 0.3, 11.6, 0.4, '#5a1c12', 0.5);
+  glow(0, -0.1, 11.6, 0.4, '#2c100c', 0.5);
+  for (const [x, c] of [[-3.6, '#58e0a0'], [-1.4, '#ffb45a'], [0.9, '#58e0a0'], [3.4, '#7fc8ff']]) glow(x, -0.43, 1.1, 0.13, c, 1.3);
+  for (const x of [-2.4, 2.2]) glow(x, -0.12, 0.34, 0.75, '#050404', 1), glow(x, 0.32, 0.2, 0.24, '#050404', 1);
+  for (let k = 0; k <= 9; k++) glow((k - 4.5) * 1.3, 0, 0.13, 1.06, '#5d5e58', 0.35);
+  out.push(g.build());
+  return out;
+}
 let KEPT = null; // built once: a part that is flown again must not wait for it
 export class Freighter extends Hull {
   constructor(S, sea) {
@@ -40,6 +75,9 @@ export class Freighter extends Hull {
     this.S = S;
     this.sea = sea;
     this.deg = 9; // to each side
+    this.list = 0; // how far over she lies when nothing moves her
+    this.yaw = 0;
+    this.power = 7; // how many decks have light, from the top
     this.t = 0;
     this.fires = [];
     this.lane = 0; // 1: below deck, for the light
@@ -68,6 +106,10 @@ export class Freighter extends Hull {
       delete W.shelter;
       this.mat.dispose();
       this.dim.dispose();
+      this.swing.dispose();
+      this.water.geometry.dispose();
+      this.water.material.dispose();
+      this.glass.dispose();
     });
   }
   // ---- how it moves ----
@@ -82,19 +124,23 @@ export class Freighter extends Hull {
       p = -Math.atan2(a - c, 96) * 0.62,
       h = (a + b * 2 + c) / 4;
     if (dt > 0) {
-      this.w.set((p - this.pitch) / dt, 0, (r - this.roll) / dt);
+      this.w.set((p - this.pitch) / dt, 0, (r + this.list - this.roll) / dt);
       this.vy = (h - this.heave) / dt;
     }
-    this.roll = r;
+    this.roll = r + this.list;
     this.pitch = p;
     this.heave = h;
     this.o.position.set(0, LEVEL + h, 0);
-    this.o.rotation.set(p, 0, r);
+    this.o.rotation.set(p, this.yaw, r + this.list);
     this.o.updateMatrix();
+    s.u.turn.value.set(Math.cos(this.yaw), Math.sin(this.yaw));
   }
   move(dt) {
     const S = this.S,
       t = this.t;
+    this.swing.step(t, this);
+    this.water.step(dt, this.roll);
+    this.rooms.forEach((m, i) => (m.visible = i >= 7 - this.power));
     if (!this.fall) this.radar.rotation.y += dt * 2.6;
     else if (this.fall < 1) {
       // over to starboard, faster and faster, until it lies across the rail of the bridge
@@ -149,8 +195,8 @@ export class Freighter extends Hull {
     } else {
       const g = this.shell(),
         n = inside(this);
-      KEPT = { boxes: this.boxes.map((b) => ({ ...b })), hull: g, dim: n };
-      for (const q of [g, n]) q.keep = true;
+      KEPT = { boxes: this.boxes.map((b) => ({ ...b })), hull: g, dim: n, rooms: rooms() };
+      for (const q of [g, n, ...KEPT.rooms]) q.keep = true;
     }
     this.fit();
   }
@@ -311,8 +357,8 @@ export class Freighter extends Hull {
         d = 11.5 - i * 0.5;
       box(0, y, hz, w, floor, d, WHITE);
       g.box(0, y + floor - 0.06, hz, w + 1.6, 0.14, d + 1.8, '#8d8f86');
-      for (let k = 0; k < 7; k++) g.box((k - 3) * (w / 7.6), y + 1.6, hz + d / 2 + 0.02, 0.62, 0.72, 0.05, i === 4 ? DARK : R() < 0.3 ? '#e0a95a' : DARK);
-      for (const s of [-1, 1]) for (let k = 0; k < 4; k++) g.box(s * (w / 2 + 0.02), y + 1.6, hz - 3.9 + k * 2.5, 0.05, 0.7, 0.62, DARK);
+      for (let k = 0; k < 7; k++) g.box((k - 3) * (w / 7.6), y + 1.6, hz + d / 2 + 0.02, 0.62, 0.72, 0.05, i === 4 ? DARK : R() < 0.3 ? '#151a1b' : DARK).box((k - 3) * (w / 7.6), y + 1.78, hz + d / 2 + 0.03, 0.56, 0.3, 0.05, '#2b373c');
+      for (const s of [-1, 1]) for (let k = 0; k < 4; k++) g.box(s * (w / 2 + 0.02), y + 1.6, hz - 3.9 + k * 2.5, 0.05, 0.7, 0.62, DARK).box(s * (w / 2 + 0.03), y + 1.78, hz - 3.9 + k * 2.5, 0.05, 0.28, 0.56, '#2b373c');
       for (let k = 0; k < 9; k++) g.box((k - 4) * (w / 8.4) + R() * 0.8, y + 1 + R(), hz + d / 2 + 0.015, 0.08 + R() * 0.12, 1 + R() * 1.3, 0.03, '#8a6a52');
       for (let k = 0; k <= 12; k++) g.box((k / 12 - 0.5) * (w + 1.5), y + floor + 0.5, hz + d / 2 + 0.85, 0.05, 1, 0.05, '#a9aba2');
       g.box(0, y + floor + 1, hz + d / 2 + 0.85, w + 1.5, 0.05, 0.05, '#a9aba2');
@@ -326,13 +372,41 @@ export class Freighter extends Hull {
     const my = by + 3.1;
     box(0, DECK, hz - 9.6, 6, 11.5, 5, WHITE);
     box(0, DECK + 11.5, hz - 9.6, 4.2, 7, 4.4, '#2c3d46');
+    // rust that has run from every sill and every edge, in thin wet tongues
+    const Q = rng(91);
+    for (let i = 0; i < 170; i++) {
+      const f = (Q() * 5) | 0,
+        w = 15.5 - f * 0.7,
+        d = 11.5 - f * 0.5,
+        l = 0.4 + Q() * Q() * 3.2,
+        y = DECK + (f + 1) * floor - 0.12 - Q() * 1.2 - l / 2,
+        c = ['#7a5238', '#8b6248', '#63432f'][(Q() * 3) | 0],
+        e = 0.03 + Q() * 0.07;
+      if (i % 3) g.box((Q() - 0.5) * w, y, hz + d / 2 + 0.012, e, l, 0.02, c);
+      else g.box((i % 2 ? 1 : -1) * (w / 2 + 0.012), y, hz + (Q() - 0.5) * d, 0.02, l, e, c);
+    }
     g.box(0, DECK + 15.4, hz - 9.6, 4.26, 1.5, 4.46, '#a34a30').cyl(0, DECK + 19, hz - 9.6, 0.9, 1.4, DARK, 10);
+    // what the lamps on the lashings throw on the paint round them
+    const n = g.p.length / 3;
+    for (let i = 0; i < n; i++) {
+      const x = g.p[i * 3],
+        y = g.p[i * 3 + 1],
+        z = g.p[i * 3 + 2];
+      let k = 0;
+      for (const q of LASH) {
+        const f = 1 - Math.hypot(q[0] - x, q[1] - y, q[2] - z) / 4.6;
+        if (f > 0) k += f * f * 1.5;
+      }
+      if (k) (g.c[i * 3] *= 1 + k * 1.25), (g.c[i * 3 + 1] *= 1 + k * 0.85), (g.c[i * 3 + 2] *= 1 + k * 0.4);
+    }
     return g.build();
   }
   // everything that is a mesh of its own: what moves, and what can be destroyed
   fit() {
-    this.mat = matte({ local: true });
-    this.dim = dim();
+    this.mat = wet(this.sea.u.sky);
+    this.swing = new Swing();
+    this.dim = dim(this.swing);
+    this.glass = new T.MeshBasicMaterial({ vertexColors: true });
     const add = (g, m = this.mat, to = this.o) => {
         const o = new T.Mesh(g, m);
         o.castShadow = o.receiveShadow = m === this.mat;
@@ -344,6 +418,11 @@ export class Freighter extends Hull {
       hz = -46;
     this.hull = add(KEPT.hull);
     this.in = add(KEPT.dim, this.dim);
+    this.swing.add(this.o, this.dim);
+    this.water = bilge(this.swing, this.sea.u.map.value);
+    this.o.add(this.water);
+    this.rooms = KEPT.rooms.map((g) => add(g, this.glass));
+    for (const m of this.rooms) m.castShadow = m.receiveShadow = false;
     // the mast with the radar on it. It turns on its foot when it falls
     const g = G();
     for (const [x, z] of [[-1.1, 0.8], [1.1, 0.8], [0, -1]]) g.box(x * 0.7, 4, z * 0.8, 0.22, 8, 0.22, BUFF);
@@ -379,7 +458,14 @@ export class Freighter extends Hull {
         });
         if (id === 'sling') for (const s of [-1, 1]) for (const e of [-1, 1]) g.at(s * 0.6, 5, e * 1.4, 0, e * 0.54, -s * 0.24).box(0, 0, 0, 0.05, 5.6, 0.05, '#2a2520').at(0, 0, 0);
       }
-      const m = add(g.build(), id === 'door' ? this.dim : this.mat);
+      const q = g.build();
+      if (id === 'door') {
+        // it hangs in the red light of its own lamp
+        const c = q.attributes.color.array;
+        q.setAttribute('alb', new T.BufferAttribute(new Float32Array(c), 3));
+        for (let i = 0; i < c.length; i += 3) (c[i] *= 0.5), (c[i + 1] *= 0.13), (c[i + 2] *= 0.1);
+      }
+      const m = add(q, id === 'door' ? this.dim : this.mat);
       m.position.set(o.x, o.y, o.z);
       return { id, o, m, c: this.wall(o.x, o.y, o.z, w, h, d, o.amp + 0.2), side: 0 };
     });
@@ -394,7 +480,7 @@ export class Freighter extends Hull {
       return { s, m, c: this.wall(s * 6.2, LID, 15, 4.1, 0.32, 14.3, 4.2) };
     });
     this.engine = 1;
-    this.lamps = [[0, DECK + 11.8, 46.9, [7, 6.6, 5.6], 0.5], [9.6, my - 1.7, hz + 3, [7, 0.6, 0.4], 0.4], [-9.6, my - 1.7, hz + 3, [0.5, 6, 2], 0.4], [6, DECK + 6, hz + 6.2, [7, 4.4, 2], 0.5], [-6, DECK + 6, hz + 6.2, [7, 4.4, 2], 0.5], [0, DECK + 4.5, 44.6, [7, 4.4, 2], 0.35]];
+    this.lamps = [[0, DECK + 11.8, 46.9, [7, 6.6, 5.6], 0.5], [9.6, my - 1.7, hz + 3, [7, 0.6, 0.4], 0.4], [-9.6, my - 1.7, hz + 3, [0.5, 6, 2], 0.4], [6, DECK + 6, hz + 6.2, [7, 4.4, 2], 0.5], [-6, DECK + 6, hz + 6.2, [7, 4.4, 2], 0.5], [0, DECK + 4.5, 44.6, [7, 4.4, 2], 0.35], ...LASH.map((q) => [...q, [5, 3.1, 1.2], 0.2, 2])];
   }
   step(dt) {
     this.place(dt);
@@ -408,7 +494,19 @@ export class Freighter extends Hull {
       fx.emit(p[0], p[1], p[2], rr(-0.5, 0.5), rr(1.5, 3), rr(-0.5, 0.5), 0.5 * f.s, 1.1 * f.s, rr(0.3, 0.6), [5, 2.4, 0.6], [2, 0.5, 0.1], 0.7, { add: 1, wind: 0.6 });
       fx.emit(p[0], p[1] + f.s * 0.7, p[2], rr(-0.5, 0.5), rr(2, 4), rr(-0.5, 0.5), 0.9 * f.s, 3.4 * f.s, rr(1.8, 3.2), [0.1, 0.09, 0.085], [0.2, 0.2, 0.2], 0.6, { wind: 1, drag: 0.5 });
     }
-    for (const [x, y, z, c, s] of this.lamps) S.sky.glow.add(...this.world(x, y, z), s, c, 0.5);
+    for (const [x, y, z, c, s, deck = 1] of this.lamps) if (deck > 7 - this.power) S.sky.glow.add(...this.world(x, y, z), s, c, 0.5);
+    // the sea she has taken over the rail runs out again through the scuppers on the side that rises
+    this.pour = (this.pour || 0) - dt;
+    if (this.pour < 0 && this.engine + this.deg > 0) {
+      this.pour = 0.03;
+      const s = this.w.z > 0 ? 1 : -1,
+        k = clamp(Math.abs(this.w.z) * 11 - 0.25, 0, 1);
+      for (let i = 0; i < 3; i++) {
+        if (rr(0, 1) > k) continue;
+        const p = this.world(s * (HALF + 0.12), DECK - 0.1, -44 + ((rr(0, 14) | 0) + 0.5) * 6 + rr(-0.25, 0.25));
+        fx.emit(p[0], p[1], p[2], s * rr(0.8, 1.7), rr(-1.5, 0), rr(-0.4, 0.4), 0.14, rr(0.5, 0.95), rr(0.9, 1.35), [0.42, 0.46, 0.47], [0.34, 0.38, 0.4], 0.55, { g: 8, drag: 0.25, wind: 0.35, len: 0.07, tear: 0.7, fade: 0.03 });
+      }
+    }
     // she puts her bow into it: a wall of white on both sides, and it blows back over the deck
     const bow = this.world(0, 3, 58),
       dive = this.sea.h(0, 58) - bow[1],
@@ -438,16 +536,5 @@ export class Freighter extends Hull {
       if (h > 0.9) for (let i = 0; i < 3; i++) fx.emit(p[0] - 0.4, LEVEL + this.heave + h, z + rr(-2, 2), rr(-2, 1), rr(4, 9) * Math.min(1.3, h * 0.5), rr(-3, 0), 0.5, rr(1.8, 3.2), rr(0.8, 1.6), [0.48, 0.51, 0.52], [0.4, 0.43, 0.45], 0.42, { g: 8, drag: 0.6, wind: 1, fade: 0.06 });
     }
   }
-}
-// Below deck no sun and no sky comes in: the light there is baked into the colours (shipin.js), and this material only shows it
-function dim() {
-  const m = matte({ local: true }),
-    b = m.onBeforeCompile;
-  m.onBeforeCompile = (s) => {
-    b(s);
-    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight=diffuseColor.rgb;\n#include <opaque_fragment>');
-  };
-  m.customProgramCacheKey = () => 'matte-dim';
-  return m;
 }
 const P = [0, 0, 0];

@@ -29,6 +29,7 @@ export class Sea {
     this.t = 40;
     this.way = 0;
     this.speed = o.speed ?? 3.5;
+    this.top0 = new T.Color(...(o.top || [0.06, 0.08, 0.1]));
     this.u = {
       t: { value: 0 },
       way: { value: 0 },
@@ -40,6 +41,7 @@ export class Sea {
       sun: { value: new T.Vector3() },
       sc: { value: new T.Color() },
       hull: { value: new T.Vector3(1e6, 0, 0) }, // x, z, 1 when there is a ship
+      turn: { value: new T.Vector2(1, 0) }, // cos and sin of the way it lies
     };
     this.mesh = this.make();
     S.stage.g.add(this.mesh);
@@ -91,8 +93,11 @@ export class Sea {
   }
   make() {
     // rings round the camera: small triangles near it and large ones out where the haze is
-    const N = 224,
-      M = 132,
+    // how fine it is follows the graphics setting
+    const Q = this.S.G.set.quality,
+      N = Q === 'low' ? 144 : Q === 'high' ? 288 : 224,
+      M = Q === 'low' ? 88 : 132,
+      grow = Q === 'low' ? [60, 1.047, 1.115] : [92, 1.0305, 1.075],
       p = new Float32Array((N * M + 1) * 3),
       ix = [];
     let r = 0.7;
@@ -103,7 +108,7 @@ export class Sea {
         p[k] = Math.cos(a) * r;
         p[k + 2] = Math.sin(a) * r;
       }
-      r *= j < 92 ? 1.0305 : 1.075; // about two kilometres
+      r *= j < grow[0] ? grow[1] : grow[2]; // about two kilometres
       r += 0.22;
     }
     for (let i = 0; i < N; i++) ix.push(N * M, (i + 1) % N, i);
@@ -122,11 +127,12 @@ export class Sea {
       m = new T.Mesh(
         g,
         new T.ShaderMaterial({
+          defines: Q === 'low' ? { LOW: 1 } : {},
           uniforms: this.u,
           vertexShader: `uniform float t,way; uniform vec3 c; varying vec3 w; varying float hy;
 ${wave}
 void main(){ vec2 q=position.xz+c.xz; float d=length(position.xz); float far=1.-smoothstep(130.,420.,d); vec3 h=wave(q+vec2(0.,way),t,far); hy=h.x; w=vec3(q.x,${LEVEL.toFixed(1)}+h.x-d*d*2.2e-6,q.y); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-          fragmentShader: `uniform float t,way; uniform sampler2D map; uniform vec3 sky,top,sun,sc,hull; uniform vec4 fog; varying vec3 w; varying float hy;
+          fragmentShader: `uniform float t,way; uniform sampler2D map; uniform vec3 sky,top,sun,sc,hull; uniform vec2 turn; uniform vec4 fog; varying vec3 w; varying float hy;
 ${wave}
 void main(){
  vec3 V=w-cameraPosition; float d=length(V); V/=d; vec2 p=w.xz+vec2(0.,way); float far=1.-smoothstep(130.,420.,d);
@@ -145,10 +151,16 @@ void main(){
  float gl=pow(max(dot(R,sun),0.),90.)*1.6+pow(max(dot(R,sun),0.),14.)*.12;
  vec3 c=mix(body,rs,fr)+sc*gl*(.3+fr);
  // foam: on the tops that are about to break, in long streaks down the wind, and what the ship leaves
- vec2 wd=normalize(vec2(.42,-.9)); vec2 q=vec2(dot(p,wd)*.016-t*.02,dot(p,vec2(-wd.y,wd.x))*.13); float st=texture2D(map,q).w*texture2D(map,q*vec2(2.3,.47)+.3).w;
+ vec2 wd=normalize(vec2(.42,-.9)); vec2 q=vec2(dot(p,wd)*.016-t*.02,dot(p,vec2(-wd.y,wd.x))*.13); 
+#ifdef LOW
+ float st=.4*texture2D(map,q).w;
+#else
+ float st=texture2D(map,q).w*texture2D(map,q*vec2(2.3,.47)+.3).w;
+#endif
+
  float web=a.w*.62+b.w*.38, br=smoothstep(1.7,4.3,hy+(e.z-.5)*5.)*smoothstep(-.12,.24,dot(h.yz,wd)*-1.+.12+(e.w-.5)*.4);
  float fo=smoothstep(.62-br*.6,.98-br*.45,web+br*.42)*max(br,.0)+smoothstep(.2,.62,st)*.34*(.4+.6*up);
- if(hull.z>.5){ vec2 l=w.xz-hull.xy; float A=abs(l.x), Z=l.y; if(A<8.1&&Z<24.&&Z>-54.) discard; float hw=9.6*(1.-pow(clamp((Z-26.)/36.,0.,1.),2.2))*step(-61.,Z);
+ if(hull.z>.5){ vec2 l=w.xz-hull.xy; l=vec2(l.x*turn.x-l.y*turn.y,l.x*turn.y+l.y*turn.x); float A=abs(l.x), Z=l.y; if(A<8.1&&Z<24.&&Z>-54.) discard; float hw=9.6*(1.-pow(clamp((Z-26.)/36.,0.,1.),2.2))*step(-61.,Z);
   float o=A-hw; float side=step(-62.,Z)*step(Z,63.); float bow=exp(-abs(A-(1.5+(62.-Z)*.42))/(1.2+(62.-Z)*.06))*step(Z,63.)*exp(-max(0.,62.-Z)/46.);
   float ww=9.+max(0.,-60.-Z)*.09, wake=smoothstep(ww+2.,ww-3.,A)*step(Z,-58.)*exp((Z+58.)/170.);
   float k=side*exp(-max(o,0.)/2.6)*1.05+bow*1.1+wake*1.0; fo=max(fo,smoothstep(.95-k,1.45-k*.8,web+.35)*min(1.,k*1.5)); c=mix(c,vec3(.03,.08,.078)*(.6+length(sky)),wake*.5); }
@@ -176,6 +188,7 @@ void main(){
     u.way.value = this.way;
     u.c.value.copy(c);
     u.sky.value.copy(g.color);
+    u.top.value.copy(this.top0).multiplyScalar(Math.min(1, g.color.g / 0.18));
     u.fog.value.set(g.color.r, g.color.g, g.color.b, g.density);
     u.sun.value.copy(W.sunDir);
     u.sc.value.copy(W.sun.color).multiplyScalar(W.sun.intensity);

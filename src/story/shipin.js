@@ -1,23 +1,37 @@
 // Dead Water, below deck: the hold with the long crates, the door that slides, and the engine room. In the frame of the ship, see shipplan.js.
 // The light is worked out once from the lamps and put into the colours: warm bulbs, red over the door, and the grey day under the open hatch.
 import { Geo, rng } from '../util.js';
+import * as T from 'three';
 import { DECK, FLOOR, HATCH } from './shipplan.js';
 // x, y, z, colour, metres it reaches. The room is the side of the door it is on
 export const LAMPS = [
   [0, 9, 15, [0.62, 0.7, 0.8], 15],
   [0, 4, 11, [0.34, 0.39, 0.45], 9],
   [1.4, 1.6, 4.4, [1.5, 1.05, 0.55], 7],
-  [1.3, 2.4, -6.6, [1.5, 1.05, 0.55], 7.5],
   [-2.2, 0.5, -8.6, [1.3, 0.9, 0.5], 6],
-  [-2.2, 1.2, -16, [1.5, 1.05, 0.55], 7],
   [-2.2, -0.6, -20.9, [2.4, 0.4, 0.25], 6],
   [-3.4, 1.8, -24, [1.4, 1.2, 0.8], 8],
   [-6.4, -1, -29.6, [1.5, 1.2, 0.7], 7],
-  [-5.6, 4.2, -34, [1.6, 1.3, 0.8], 9],
   [-5.6, 4.2, -42, [1.6, 1.3, 0.8], 9],
   [-0.6, 3.6, -47.5, [2.6, 1.25, 0.4], 9],
-  [4.6, 3.6, -38, [1.3, 1.1, 0.7], 9],
 ];
+// and four that hang on a cord and swing: they are lamps in the shader (freighter.js), and throw the shadows of the frames. Two in each room
+export const SWING = [
+  [1.3, 2.7, -6.6, [3.3, 2.2, 1.05], 11],
+  [-2.2, 1.9, -17.2, [3.3, 2.2, 1.05], 10],
+  [-4.6, 3.1, -31.6, [1.6, 1.2, 0.62], 10],
+  [3.4, 2.9, -41, [2, 1.5, 0.8], 11],
+];
+// oil and bilge water have been up the walls: dark at the bottom. Gives the colour without light
+function grime(g) {
+  for (let i = 0; i < g.p.length; i += 3) {
+    const h = (g.p[i + 1] - FLOOR) / 3.4,
+      k = h < 1 ? 0.3 + 0.7 * Math.max(0, h) : 1;
+    for (let q = 0; q < 3; q++) g.c[i + q] *= k;
+  }
+  return new Float32Array(g.c);
+}
+export const ROOF = DECK - 0.45;
 export function inside(F) {
   const g = new Geo().at(0, 0, 0),
     R = rng(505),
@@ -166,7 +180,8 @@ export function inside(F) {
   const lit = g.p.length / 3;
   for (const [x, y, z, c] of LAMPS.slice(2)) g.box(x, y, z, 0.24, 0.2, 0.34, c[1] < 0.6 ? '#ff4a30' : '#fff0c8').box(x, (y + TOP) / 2 + 0.05, z, 0.03, TOP - y, 0.03, '#2a2520');
   // ---- the light ----
-  const n = g.p.length / 3;
+  const n = g.p.length / 3,
+    raw = grime(g); // the colour without light, for the lamps that move
   for (let i = 0; i < n; i++) {
     const x = g.p[i * 3],
       y = g.p[i * 3 + 1],
@@ -174,9 +189,9 @@ export function inside(F) {
       nx = g.n[i * 3],
       ny = g.n[i * 3 + 1],
       nz = g.n[i * 3 + 2];
-    let r = 0.028,
-      e = 0.032,
-      b = 0.038;
+    let r = 0.008,
+      e = 0.01,
+      b = 0.013;
     if (i >= lit && g.c[i * 3] > 0.5) r = e = b = 5;
     else
       for (const [X, Y, Z, c, far] of LAMPS) {
@@ -187,7 +202,7 @@ export function inside(F) {
           d = Math.hypot(dx, dy, dz) || 1,
           f = Math.max(0, 1 - d / far);
         if (!f) continue;
-        const k = f * f * (0.16 + 0.84 * Math.max(0, (dx * nx + dy * ny + dz * nz) / d)) * (z < -22.05 ? 0.62 : 1.1);
+        const k = f * f * (0.16 + 0.84 * Math.max(0, (dx * nx + dy * ny + dz * nz) / d)) * (z < -22.05 ? 0.26 : 0.5);
         r += c[0] * k;
         e += c[1] * k;
         b += c[2] * k;
@@ -196,5 +211,7 @@ export function inside(F) {
     g.c[i * 3 + 1] *= e;
     g.c[i * 3 + 2] *= b;
   }
-  return g.build();
+  const o = g.build();
+  o.setAttribute('alb', new T.BufferAttribute(raw, 3));
+  return o;
 }
