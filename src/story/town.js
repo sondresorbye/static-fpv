@@ -9,7 +9,7 @@ import { CX, CZ, HALF, NODES, STREETS, SQUARE, BUS, sweep } from './townmap.js';
 
 // ---- the surface ----
 export const K = { plain: 0, plaster: 1, metal: 5, brick: 6, plank: 9, tile: 10, ground: 11, glass: 12, lit: 13, sign: 14, cloth: 15, stone: 16 };
-const uni = { uLit: { value: 1 }, uSunC: { value: new T.Color(1, 0.6, 0.3) }, uSunD: { value: new T.Vector3(0, 0.2, 1) }, uSkyC: { value: new T.Color(0.4, 0.45, 0.55) }, uSign: { value: null }, uWarm: { value: Array.from({ length: 8 }, () => new T.Vector4(0, -99, 0, 0)) }, uLift: { value: 1 } };
+const uni = { uLit: { value: 1 }, uHome: { value: 0 }, uSunC: { value: new T.Color(1, 0.6, 0.3) }, uSunD: { value: new T.Vector3(0, 0.2, 1) }, uSkyC: { value: new T.Color(0.4, 0.45, 0.55) }, uSign: { value: null }, uWarm: { value: Array.from({ length: 8 }, () => new T.Vector4(0, -99, 0, 0)) }, uLift: { value: 1 } };
 export const townLight = uni;
 function townMat() {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
@@ -23,7 +23,7 @@ function townMat() {
       .replace(
         '#include <common>',
         `#include <common>
-varying vec4 vQ; varying vec3 vP; varying vec3 vG; uniform sampler2D uN,uSign; uniform float uLit,uLift; uniform vec4 uWarm[8]; uniform vec3 uSunC,uSunD,uSkyC;
+varying vec4 vQ; varying vec3 vP; varying vec3 vG; uniform sampler2D uN,uSign; uniform float uLit,uLift,uHome; uniform vec4 uWarm[8]; uniform vec3 uSunC,uSunD,uSkyC;
 float h21(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*437.58); }`,
       )
       .replace(
@@ -64,6 +64,7 @@ float h21(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*437.58); }`,
   vec3 in0=vec3(.018,.019,.021); float cur=step(.42,h21(vec2(floor(pq.x*.5),floor(pq.y*.3)))); in0=mix(in0,vec3(.1,.09,.075)*(.7+.3*sin(pq.x*40.)),cur*step(.5,fract(pq.x*.5+.25))*.6);
   float up=smoothstep(-.05,.35,Rf.y+(n2-.5)*.06); vec3 sky=mix(vec3(.05,.047,.045),uSkyC,up); float sd=max(dot(Rf,uSunD),0.); sky+=uSunC*(pow(sd,14.)*.5+pow(sd,160.)*5.);
   E=sky*fr*(.7+.3*n2)*1.0; C=in0*(1.-fr);
+  if(k==12.&&r<uHome) E+=vec3(1.05,.5,.16)*(.35+.65*fract(r*37.))*(1.-.5*cur*step(.5,fract(pq.x*.5+.25))); // somebody is at home. Only in the opening
   if(k==13.){ vec2 f=fract(pq*vec2(.6,.5)); E+=vec3(1.5,.82,.32)*uLit*(.45+.55*smoothstep(1.2,.1,length(f-.5)*1.6))*(.8+.2*step(.5,fract(pq.x*1.1))); } }
  else C*=.7+.35*n2+.3*n3;
  diffuseColor.rgb=C;`,

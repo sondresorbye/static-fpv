@@ -540,7 +540,11 @@ export class Driver {
     this.lean += (clamp(t * this.sp * 0.013, -0.16, 0.16) - this.lean) * Math.min(1, dt * 5);
     if (this.sp > 0.4) v.place();
     else if (!dt || v.y === undefined) v.place();
-    // dust from the wheels
+    this.dusty(dt);
+  }
+  // dust from the wheels
+  dusty(dt) {
+    const v = this.v;
     this.du = (this.du || 0) + dt * this.sp;
     if (this.du > 2.1 && this.sp > 3) {
       this.du = 0;
@@ -629,3 +633,20 @@ export class Driver {
 }
 const E = new T.Euler(),
   Q = new T.Quaternion();
+// 1 from 30 metres away, 0 right in front of it: how much a lamp shines around itself
+export const far = (S, l) => clamp((Math.hypot(l[0] - S.G.cam.position.x, l[1] - S.G.cam.position.y, l[2] - S.G.cam.position.z) - 4) / 26, 0, 1);
+// It is evening, and they drive with their lights on: two points to find against the sun
+export function lamps(S, u) {
+  const a = Math.sin(u.yaw),
+    b = Math.cos(u.yaw),
+    f = u.box.hz + 0.06,
+    w = u.box.hx * 0.74;
+  for (const e of [-w, w]) {
+    const l = [u.x + a * f + b * e, u.y + 1.04, u.z + b * f - a * e];
+    // full strength from 30 metres away. Close up it is a small lamp in daylight, and the one who drives is seen behind it
+    const k = far(S, l),
+      n = 0.28 + 0.72 * k;
+    S.sky.glow.add(...l, 0.22 * n, [5 * n, 4.2 * n, 3 * n], 0.4);
+    if (k > 0.05) S.sky.glow.add(...l, 0.8 * n, [0.3 * k, 0.24 * k, 0.15 * k], 0.3);
+  }
+}

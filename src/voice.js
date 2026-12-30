@@ -274,7 +274,7 @@ export class Voice {
   level() {
     const R = this.r;
     if (!R) return;
-    R.out.gain.value = this.G.snd.vol * this.gain * 1.5;
+    R.out.gain.value = this.G.snd.vol * this.gain * 1.5 * (this.soft || 1); // soft: a film has music and guns under the words, see story/intro.js
     R.pan.pan.value = this.G.set.radioSide || 0;
   }
   // What all messages share: volume, side, and a limiter
@@ -287,7 +287,7 @@ export class Voice {
     limit.ratio.value = 14;
     limit.attack.value = 0.001;
     R.end.gain.value = 0.8; // the limiter lifts the level afterwards, over the top of what the computer can play
-    R.out.connect(R.pan).connect(limit).connect(R.end).connect(X.destination);
+    R.out.connect(R.pan).connect(limit).connect(R.end).connect(X.exit);
     return R;
   }
   // The field radio, made anew for each message and thrown away after it.

@@ -2,7 +2,12 @@
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Where it stands
-`play/next11` is the next release, made from `play/next10` (0.9.1). In it: pause on the radio, music in the menu and new voice clips, High Rise with the lift shaft, a deed at the end of every part, The Last Bus rebuilt, and from the work on the picture: video, explosions, surfaces, neutral static and the new soldiers with covered faces. Not in it: the opening film (its sound and `in.*` clips are in the folders, but not in the page) and new vehicles. Version number and publishing are done by hand.
+0.10.0 is live. `play/next12` is the next release, 0.11.0, made from it. In it so far: play/voice-blood (the car chase in Last Light in five parts, Blood Run, their voices), play/intro (the opening film, about a minute, before Last Light). `node test/quick.mjs` passes.
+Still to come, each when the one who publishes says so: vehicles from play/look and look/story, play/sound, play/photo, play/recorder, perhaps play/wire. Quick after each, the full release run once at the end.
+Also to do in 0.11.0:
+- The mission list must hold 16 missions. At 1440x780 number 10 falls below the edge. It should scroll with the sticks so that the chosen one is always fully seen, with a clear sign that there is more below. Check it at the three window sizes.
+- The Train at the searchlight has 228 of 230 draw calls: join a few cheap ones, without a visible change.
+Good to know when merging: wall patterns in ruins.js have numbers, board is 10 and tile is 11. The Train's `engine` and The Last Bus's `market` are no checkpoints. The choice of drone (`#h-pick`) is gone and stays gone.
 
 ## Standing rules from the owner
 1. A deed ends every part: hit, break, drop or save something. Never passing or arriving. `node test/sim/pass.mjs` checks every checkpoint, and nothing is excepted now.
