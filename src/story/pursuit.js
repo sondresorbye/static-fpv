@@ -407,7 +407,10 @@ function jeep(S, o) {
   h.why = o.why || 'jeep';
   h.man = S.stage.man(v.x, v.z, {});
   h.man.ride(v, 0, 0.95, -0.7, 'idle');
-  if (!o.tube) h.front = new JeepFront(S, v, h.man);
+  if (!o.tube) {
+    h.front = new JeepFront(S, v, h.man);
+    h.front.g.remove(h.front.body); // the jeep itself holds up close now. The man behind the gun stays
+  }
   S.hunters.push(h);
   return h;
 }
@@ -447,7 +450,7 @@ function* gunner(S, h, o = {}) {
       a = on.yaw + v.yaw,
       f = c || [m.x + Math.sin(a) * 0.9, m.y + 1.5, m.z + Math.cos(a) * 0.9];
     s.shot(...f, p.x + rr(-w, w), y + rr(-w, w) * 0.6, p.z + rr(-w, w), 0);
-    s.flash(...f, c ? 0.24 : lens ? 0.55 : 0.32);
+    s.flash(...f, c && !h.men ? 0.24 : lens ? 0.55 : 0.32);
     if (R() < (lens ? 0.5 : S.view ? 0.5 : 0.14 + 0.3 * S.harm.k)) ping(S, S.view ? 3 : lens ? 9 : 4);
     yield ++n % (lens ? 9 : 5) ? (lens ? 0.075 : 0.1) : lens ? 0.16 : rr(0.35, 0.8);
   }
@@ -841,6 +844,14 @@ function guntruck(S, dodge) {
   const g = new Geo().at(0, 0, 0);
   g.cyl(0, 1.75, -0.2, 0.05, 1.05, '#2f3129', 8).box(0, 2.34, -0.2, 0.16, 0.18, 0.55, '#2b2d26').cyl(0, 2.38, 0.5, 0.028, 0.95, '#1d1e1a', 8, 'z').box(0, 2.42, -0.02, 0.95, 0.62, 0.03, '#4d523c').box(0.2, 2.24, -0.2, 0.2, 0.2, 0.3, '#4a4a33');
   s.mesh(g, [0, 0, 0], { to: v.o });
+  // the flash belongs at the end of that barrel
+  h.front = {
+    g: { visible: true },
+    fire() {
+      V.set(0, 2.38, 1.02).applyQuaternion(v.o.quaternion).add(v.o.position);
+      return [V.x, V.y, V.z];
+    },
+  };
   h.men = [-0.62, 0.62].map((x, i) => s.man(v.x, v.z, {}).ride(v, x, 1.24, -2.1 - i * 0.7, 'sit', x > 0 ? -1.57 : 1.57));
   S.hunters.push(h);
   return h;
@@ -1015,7 +1026,7 @@ function* cannon(S, h) {
     for (let i = 0; i < 3 && v.alive; i++) {
       const p = S.pick,
         a = Math.atan2(p.x - v.x, p.z - v.z),
-        f = [v.x + Math.sin(a) * 2.6, v.y + 2.3, v.z + Math.cos(a) * 2.6],
+        f = [v.x + Math.sin(a) * 2.6, v.y + 1.9, v.z + Math.cos(a) * 2.6],
         in1 = hit && i === 2,
         side = (i % 2 ? 1 : -1) * rr(2.4, 4),
         to = in1 ? [p.x, p.y + 1, p.z] : [p.x + Math.cos(p.yaw) * side + Math.sin(p.yaw) * rr(-3, 5), 0, p.z - Math.sin(p.yaw) * side + Math.cos(p.yaw) * rr(-3, 5)];
@@ -1083,9 +1094,9 @@ function harm(S, p) {
     h = { k: 0, n: 0, sway: 0, calm: false },
     marks = [
       // holes with bare metal round them, and glass that has gone white
-      [[0.6, 1.44, -2.55], [-0.35, 1.22, -2.55], [0.1, 1.38, -2.55], [0.45, 1.66, -0.64], [-0.4, 1.7, -0.64], [0.05, 1.62, -0.64]],
-      [[0.94, 1.1, -1.9], [-0.94, 0.95, -1.2], [0.94, 1.0, 1.4], [-0.72, 1.62, -0.66], [0.7, 1.5, -0.66], [-0.75, 1.3, -2.55]],
-      [[-0.94, 1.0, 1.7], [0.94, 0.8, 0.5], [0.3, 1.1, -2.55], [-0.94, 1.15, -2.1], [-0.15, 1.05, -2.55]],
+      [[0.6, 1.44, -2.55], [-0.35, 1.22, -2.55], [0.1, 1.38, -2.55], [0.45, 1.5, -0.7], [-0.4, 1.42, -0.71], [0.05, 1.32, -0.72]],
+      [[0.905, 1.1, -1.9], [-0.905, 0.95, -1.05], [0.905, 1.0, 1.0], [-0.62, 1.3, -0.73], [0.62, 1.5, -0.7], [-0.75, 1.3, -2.55]],
+      [[-0.905, 1.0, 1.0], [0.965, 0.8, 0.5], [0.3, 1.1, -2.55], [-0.905, 1.12, -2.1], [-0.15, 1.05, -2.55]],
     ],
     // what is tied on behind and on the side, and goes first
     loose = [
@@ -1101,7 +1112,7 @@ function harm(S, p) {
           d = Math.abs(x) > 0.9 ? 0.08 : 0.02;
         g.box(x, y, z, w, 0.07, d, '#8f8c80').box(x, y, z, w + 0.012 - (w > 0.05 ? 0.035 : 0), 0.045, d + 0.012 - (d > 0.05 ? 0.035 : 0), '#0d0d0c');
       }
-      if (!h.n) g.box(0, 1.6, -0.69, 1.3, 0.4, 0.02, '#c9d2d0'); // the window behind his head
+      if (!h.n) g.box(0, 1.37, -0.725, 1.24, 0.33, 0.02, '#c9d2d0'); // the window behind his head
       s.mesh(g, [0, 0, 0], { to: p.o });
       const m = loose[h.n];
       h.n++;
