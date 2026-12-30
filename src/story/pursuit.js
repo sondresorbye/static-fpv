@@ -288,7 +288,7 @@ export const RIDGE = [78, 150, 6.2]; // the first jeep drives behind it, and can
 // ---- the pickup we sit in ----
 export function ours(S, at) {
   const s = S.stage,
-    p = (S.pick = S.U.vehicle('pickup', -850, 1060, 1.57));
+    p = (S.pick = S.U.vehicle('pickup', -850, 1060, 1.57, { open: 1 }));
   p.own = 1;
   // a drone that goes off beside us takes some of it, and one that hits us takes all
   p.damage = (n) => {
@@ -821,7 +821,7 @@ function wall(S) {
   S.stage.solid(x, y, z, 0.55, 3, L, a);
 }
 function guntruck(S, dodge) {
-  const v = S.U.vehicle('truck', 0, 1000, 0),
+  const v = S.U.vehicle('truck', 0, 1000, 0, { open: 1 }),
     s = S.stage,
     h = new Hunter(S, v, {
       from: [S.pd.at - WALL[0] - 5, WALL[2] + 3.4],

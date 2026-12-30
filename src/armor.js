@@ -1215,6 +1215,20 @@ export function flatbed(h) {
     h.from(0, 1.6, -1.2, 2.4, 'hot');
   });
 }
+// the lorry with nothing over the bed: floor at 1.24, room for a gun and the men who hold on behind it. The gun belongs to the story
+export function guntruck(h) {
+  h.with({ sag: 0.56 }, () => {
+    chassis(h, GREEN2, { plate: '58-14' });
+    cabin(h, GREEN, { num: '58-14', plate: '58-14' });
+    bed(h, -3.68, 1.05, 1.24, 0.5, 1.22, GREEN2);
+    crate(h, -0.62, 1.24, 0.55, 0.95, 0.42, 0.66, '#77704c', 0.05, 'БОЕПРИПАСЫ');
+    crate(h, 0.6, 1.24, 0.58, 0.95, 0.42, 0.66, '#6c6644', -0.04, 'БОЕПРИПАСЫ');
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) bag(h, s * 1.12, 1.83 + (i % 2) * 0.02, 0.45 - i * 0.56, Math.PI / 2, i % 2 ? '#8a7c5c' : '#7c7052', 0.56);
+    roll(h, [-0.95, 1.83, 0.98], [0.95, 1.83, 0.98], 0.13, '#74725a');
+    spare(h, 0, 1.75, 1.22);
+    h.from(0, 1.6, -1.2, 2.4, 'hot');
+  });
+}
 export function jeep(h) {
   const c = '#6b6d4c',
     d = GREEN2,
@@ -1413,7 +1427,8 @@ const BLUE = '#6d7476',
   BLUE2 = '#575e61',
   RUSTY = '#6e6157',
   FADED = '#637b84'; // a blue that has stood in the sun for twenty years
-export function pickup(h) {
+// open: no net and no load on the bed, but a floor of planks at 1.1 for those who sit there (Last Light)
+export function pickup(h, t, open) {
   const c = FADED,
     PALE = '#8a9a96', // the bonnet, bleached most
     SAND = '#8d8266', // off another car
@@ -1475,6 +1490,7 @@ export function pickup(h) {
       if (!h.far) for (let i = 0; i < 7; i++) h.tube([[(i - 3) * 0.24, 0.66, 2.63], [(i - 3) * 0.24, 1.07, 2.62]], 0.009, I, 3);
       // bars over the windscreen and a rack that carries the roof net
       for (let i = 0; i < (h.far ? 3 : 7); i++) h.tube([[-0.78 + i * (h.far ? 0.78 : 0.26), 1.27, 1.17], [(-0.78 + i * (h.far ? 0.78 : 0.26)) * 0.9, 1.62, 0.85]], 0.01, I, 3);
+      if (open) return;
       for (const s of [-1, 1]) h.tube([[s * 0.84, 1.12, -0.86], [s * 0.84, 1.86, -0.86], [s * 0.84, 1.86, -2.42], [s * 0.84, 1.12, -2.42]], 0.024, I, 5);
       for (const z of [-0.86, -2.42]) h.tube([[-0.84, 1.86, z], [0.84, 1.86, z]], 0.022, I, 5);
       const n = h.far ? 4 : 12;
@@ -1487,11 +1503,21 @@ export function pickup(h) {
     for (const s of [-1, 1]) for (const z of [-0.38, 0.36]) h.with({ kind: METAL }, () => h.tube([[s * 0.48, 1.66, z], [s * 0.48, 1.89, z]], 0.018, '#50443a', 4));
     whip(h, 0.72, 1.12, 1.0, 1.5);
     // sandbags along the bed, boxes, a can and a roll
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) bag(h, s * 0.76, 1.26 + (i % 2) * 0.02, -1.05 - i * 0.52, Math.PI / 2, i % 2 ? '#8a7c5c' : '#7c7052', 0.56);
-    crate(h, 0.24, 0.81, -1.2, 0.62, 0.6, 0.56, '#7b7258', 0.06);
-    crate(h, -0.28, 0.81, -1.75, 0.6, 0.55, 0.62, '#6f6a55', -0.08);
-    can(h, 0.4, 0.81, -1.95, 0.2, '#566069');
-    roll(h, [-0.45, 1.25, -2.3], [0.5, 1.25, -2.3], 0.13, '#6b706c');
+    if (open) {
+      // nothing on it but a floor, and steel welded on top of the sides and the tailgate, for the one who sits there
+      h.with({ kind: WOOD }, () => [0, 1, 2, 3, 4].forEach((i) => h.box((i - 2) * 0.32, 1.06, -1.66, 0.31, 0.08, 1.72, i % 2 ? PLANK : '#6b5a3f')));
+      for (const s of [-1, 1]) {
+        h.box(s * 0.86, 1.345, -1.65, 0.05, 0.36, 1.78, BLUE2);
+        for (const z of [-0.95, -1.7, -2.4]) h.box(s * 0.825, 1.33, z, 0.03, 0.39, 0.06, '#50443a');
+      }
+      h.box(0, 1.41, -2.5, 1.7, 0.23, 0.06, BLUE2);
+    } else {
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) bag(h, s * 0.76, 1.26 + (i % 2) * 0.02, -1.05 - i * 0.52, Math.PI / 2, i % 2 ? '#8a7c5c' : '#7c7052', 0.56);
+      crate(h, 0.24, 0.81, -1.2, 0.62, 0.6, 0.56, '#7b7258', 0.06);
+      crate(h, -0.28, 0.81, -1.75, 0.6, 0.55, 0.62, '#6f6a55', -0.08);
+      can(h, 0.4, 0.81, -1.95, 0.2, '#566069');
+      roll(h, [-0.45, 1.25, -2.3], [0.5, 1.25, -2.3], 0.13, '#6b706c');
+    }
     seam(h, [[-0.76, 1.17, 2.35], [-0.78, 1.25, 1.2]]);
     seam(h, [[0.76, 1.17, 2.35], [0.78, 1.25, 1.2]]);
     h.from(0, 1.2, 0.3, 1.5, 'hot').from(0, 1.0, 1.9, 0.9, 'hot').from(0, 0.9, -1.6, 1.1, 'hot').from(-0.4, 0.3, -2.5, 0.4);
@@ -1905,7 +1931,8 @@ export function moto(h, t) {
 // ---- shapes, near and far ----
 // where the driver's head is in each type that has windows
 export const MAN = { truck: LORRY.man, flatbed: [0.52, 1.82, 2.05], jammer: [0.52, 2.02, 3.75], uaz: [0.38, 1.36, 0.02], pickup: [0.4, 1.36, 0.12], lorry: [0.52, 1.82, 2.05], bus: [0.62, 1.75, 4.2] };
-const FOE = { tank: 1, ifv: 1, truck: 1, uaz: 1, gun: 1, jammer: 1, flatbed: 1, lorry: 1 };
+const FOE = { tank: 1, ifv: 1, truck: 1, uaz: 1, gun: 1, jammer: 1, flatbed: 1, lorry: 1, 'truck+': 1 };
+export const OPEN = { pickup: (h) => pickup(h, null, true), truck: guntruck };
 // for the list of types: takes this builder, and also a plain Geo, which then only gets the coloured triangles
 export const model = (f) => (h, t) => {
   if (h instanceof Kit) return f(h, t);
