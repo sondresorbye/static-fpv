@@ -17,7 +17,7 @@ The music is B3 (`media/intro2` music/): 124.44 beats a minute, drop at 6.0 s. C
 The number in brackets is the shot in the code (`?shot=N`). The order and the times live in one place: `cine/edit.mjs`.
 1. **0 to 4.2 s. Her (17, 20, 27).** The green lamp on the mast, down along the cable to her. Close: gloves and goggles with MAGPIE in her lap. Then from the side, goggles on, only mouth and chin, breath in the cold. **"Magpie. I count twenty."**
 2. **4.2 to 9.9 s. The edge, and the drop (1).** We lie in the mud. Men wait on the edge. The one who kneels where the tank comes springs aside and drops flat; it goes past him, and then he is up and runs. The water trembles. **At 6.0 s** the flare opens, the tank is over the edge and the music falls in, all at once. It slams down, a shell lands, her drone tears past the lens.
-3. **9.9 to 12.8 s. All of them (2).** One short trench with a green lamp, then tanks as far as the light reaches. **"And there's all of them."**
+3. **9.9 to 12.8 s. All of them (2).** From behind two of ours in the rain; the lens lifts over them, and there are tanks as far as the light reaches. **"And there's all of them."**
 4. **12.8 to 27.2 s. She kills them.** Her thumbs (21). Flight one: under a gun, round, into the back (3). The turret lifts (4). Her goggles in the light of the blast (26). Flight two: through the flames beside a burning wreck and under a gun, never through steel (12). Two tanks with one drone (15). She from behind (22). Flight three: straight down (13).
 5. **27.2 to 30.1 s. The line goes back (16).** From behind three of ours at the edge: two fires, the headlights turn away, the tanks go into the smoke. **"They're turning around."**
 6. **30.1 to 33 s. They think they have won (14).** Two of ours raise an arm, they turn to her. One red light goes on in the smoke where the tanks vanished.
@@ -34,6 +34,10 @@ Both drones have ONE path, in `cine/clock.js`, in seconds of the whole film. Sho
 
 ## The full film
 `cine/go.sh <1..4>` draws one machine's part, saves every piece on `media/intro2-full-<n>` and starts again where it stopped. 16 part-pictures: 24 pictures took 581 s, with 24 part-pictures 859 s, and no difference could be seen. When all four are done: every piece into `cine/out/full`, `cut.sh` for the sound, then `fullcut.sh` gives `out/opening.mp4`.
+
+`cine/go.sh <1..4> b` drew shots 2 and 7 again (wet mud without a repeat, seen from above) and `c` shots 17 and 25 (land behind the trench, soft sunlight). Their pieces are in the folders `b` and `c` on the same branches. For the film: all pieces in `cine/out/full`, those from `b` and `c` in place of the first ones, `out/sound.wav` from `cut.sh`, then `cine/fullcut.sh`.
+
+**The film as delivered (30 December):** `media/intro2`, `engine/opening.mp4`: 1920x804, 1469 pictures, 61.2 s, 39 MB, -11.9 LUFS, true peak -1.4 dB, sha256 6d85d8f8fed7cd537560024a22b2d1ecac66eaa9b7c87fb875b7349435ec7369. Every jump at a joint between pieces was compared with the rough film and is the same there.
 
 A flash is never a white sheet: `dir.over` in film.js draws a ball of fire that is white only at its heart, for two or three pictures.
 
