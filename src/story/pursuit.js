@@ -930,13 +930,13 @@ class Moto extends Hunter {
   lights() {
     const v = this.v;
     const g = this.S.sky.glow,
-      s = Math.sin(v.yaw),
-      c = Math.cos(v.yaw);
-    const k = far(this.S, [v.x, v.y + 1, v.z]),
+      k = far(this.S, [v.x, v.y + 1, v.z]),
       n = 0.2 + 0.8 * k;
-    g.add(v.x + s * 0.98, v.y + 1, v.z + c * 0.98, 0.42 * n, [7 * n, 6 * n, 4.4 * n], 0.5);
-    if (k > 0.05) g.add(v.x + s * 1.05, v.y + 1, v.z + c * 1.05, 1.5 * n, [0.9 * k * k, 0.75 * k * k, 0.5 * k * k], 0.35);
-    g.add(v.x - s * 1.02, v.y + 0.78, v.z - c * 1.02, 0.24, [6, 0.5, 0.25], 0.5); // and a red one behind, for the one who comes after them
+    // each on its lamp as the machine leans
+    const lamp = (h, f, ...o) => g.add(...V.set(0, h, f).applyAxisAngle(AHEAD, this.bank || 0).applyQuaternion(v.o.quaternion).add(v.o.position), ...o);
+    lamp(1, 0.62, 0.42 * n, [7 * n, 6 * n, 4.4 * n], 0.5);
+    if (k > 0.05) lamp(1, 0.64, 1.5 * n, [0.9 * k * k, 0.75 * k * k, 0.5 * k * k], 0.35);
+    lamp(0.93, -0.96, 0.24, [6, 0.5, 0.25], 0.5); // and a red one behind, for the one who comes after them
   }
   move(dt) {
     const v = this.v;

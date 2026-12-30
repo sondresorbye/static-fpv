@@ -2294,3 +2294,42 @@ export class Soldiers {
 }
 const UP = new T.Vector3(0, 1, 0),
   ID = new T.Quaternion();
+// The same man once and for all, as a plain shape: he aims, and what is in his hands is left out (story/closeup.js gives him something
+// bigger). opt: the parts he wears. cut: nothing below that height, he stands in something. Returns rows for a Geo, and the matrix of the rifle.
+export function still(lod, opt, cut) {
+  const g = figure(lod),
+    [p, n, a, c] = ['position', 'normal', 'aA', 'aC'].map((k) => g.attributes[k].array),
+    I = g.index.array,
+    P = new Float64Array(NP),
+    o = { p: [], n: [], c: [] },
+    v = new T.Vector3(),
+    w = new T.Vector3(),
+    q = new T.Color(),
+    bone = (b, x, y, z, e, k, out) => ((b = b * 12), out.set(out.x + k * (B[b] * x + B[b + 1] * y + B[b + 2] * z + B[b + 3] * e), out.y + k * (B[b + 4] * x + B[b + 5] * y + B[b + 6] * z + B[b + 7] * e), out.z + k * (B[b + 8] * x + B[b + 9] * y + B[b + 10] * z + B[b + 11] * e)));
+  aim(P, { pitch: 0, kick: 0, k1: 0.2, k2: 0.3, k3: 0.5 }, 0);
+  solve(P, { gx: 0, gz: 0, lie: 0, yaw: 0, pitch: 0, kick: 0 });
+  for (let t = 0; t < I.length; t += 3) {
+    const T3 = [I[t], I[t + 1], I[t + 2]];
+    if (T3.some((i) => a[i * 4] > GUN - 0.5 || (c[i * 4 + 1] && !(opt & c[i * 4 + 1]))) || T3.every((i) => p[i * 3 + 1] < cut)) continue;
+    for (const i of T3) {
+      const [b, b2, k, m] = a.subarray(i * 4, i * 4 + 4),
+        [x, y, z] = p.subarray(i * 3, i * 3 + 3),
+        N = n.subarray(i * 3, i * 3 + 3);
+      v.set(0, 0, 0);
+      w.set(0, 0, 0);
+      bone(b, x, y, z, 1, 1 - k, v);
+      bone(b, ...N, 0, 1 - k, w);
+      if (k) bone(b2, x, y, z, 1, k, v), bone(b2, ...N, 0, k, w);
+      w.normalize();
+      const leg = b > 12.5 || b < 0.5;
+      q.set(PAL[m === CLOTH ? WEAR + (leg ? 1 : 0) : m === SKIN && y > 1.5 && y < 1.64 ? GAIT : m][0]).multiplyScalar(c[i * 4] * 1.14);
+      if (m === SKIN && q.r > 0.2) q.multiplyScalar(0.62);
+      o.p.push(v.x, v.y, v.z);
+      o.n.push(w.x, w.y, w.z);
+      o.c.push(q.r, q.g, q.b);
+    }
+  }
+  g.dispose();
+  const b = GUN * 12;
+  return { ...o, gun: new T.Matrix4().set(...B.subarray(b, b + 12), 0, 0, 0, 1) };
+}
