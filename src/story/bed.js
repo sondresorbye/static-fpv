@@ -142,7 +142,7 @@ export class Bed {
     const S = this.S,
       G = this.G,
       me = this.me.m,
-      B = (this.start = { spin: 0, t: 0 });
+      B = (this.start ||= { spin: 0, t: 0 }); // the same one all the way: after the opening the drone is on the board already, and it waits for this one
     me.hide = true;
     const v = (S.view = { eyes: 1, t: 0, fov: 0.78, len: 99 });
     document.querySelector('#hud').classList.add('cut');
