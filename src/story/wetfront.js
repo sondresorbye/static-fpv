@@ -19,8 +19,8 @@ const PLACE = [-300, 90, 600, 420], // x, z, width, depth of the churned ground
 const WAYS = [[4, 9], [62, -9], [-46, 9], [-12, -9], [84, 9]]
   .map(([x, o]) => [[x, 100], [x, 156], [x + o, 226], [x - 6, 300], [x * 0.8 + 11, 366], [x * 0.8 + 6, 412]])
   .concat([[[-150, 120], [-112, 190], [-88, 262], [-96, 330], [-84, 402]], [[150, 110], [128, 200], [134, 290], [118, 390]], [[-190, 380], [-120, 372], [-40, 384], [60, 372], [150, 384], [230, 360]]]);
-// burnt out before tonight: kind, x, z, heading, how much it still burns
-const WRECKS = [['tank', -84, 296, 0.5, 1], ['ifv', 124, 316, -0.8, 0.8], ['tank', 132, 214, 2.5, 0], ['truck', -92, 206, 1.2, 0.7], ['ifv', -106, 384, 0.3, 0], ['tank', 34, 96, 0.2, 0.9], ['truck', -30, 104, -0.4, 0]];
+// burnt out before tonight, well away from the farm, where the duel is flown: kind, x, z, heading, how much it still burns
+const WRECKS = [['tank', -80, 250, 0.5, 1], ['ifv', 124, 316, -0.8, 0.8], ['tank', 132, 214, 2.5, 0], ['truck', -92, 206, 1.2, 0.7], ['ifv', 178, 330, 0.3, 0], ['tank', 34, 96, 0.2, 0.9], ['truck', -30, 104, -0.4, 0]];
 const F = (v) => v.toFixed(1);
 
 // ---- the ground ----
@@ -91,7 +91,7 @@ const GLSL = {
   // fire and flares in the wet: a road of light towards each of them, long because the ground is not a mirror
   light: `
  if(gDamp+gPud>.05){ vec3 n5=normalize((vec4(normal,0.)*viewMatrix).xyz+vec3(0.,.9,0.)), r5=reflect(-V4,n5), r6=reflect(-V4,vec3(0.,1.,0.)); r5.y=abs(r5.y);
-  for(int i=0;i<${FIRES + 1};i++){ vec3 lv=uLp[i].xyz-vW; float l2=dot(lv,lv), rg=uLp[i].w; if(rg<=0.||l2>rg*rg) continue; lv*=inversesqrt(max(1e-4,l2)); float at=1.-l2/(rg*rg); at*=at;
+  for(int i=0;i<${FIRES + 1};i++){ vec3 lv=uLp[i].xyz-vW; float l2=dot(lv,lv), rg=uLp[i].w; if(rg<=0.||l2>rg*rg) continue; lv*=inversesqrt(max(1e-4,l2)); float at=1.-l2/(rg*rg); at*=at*(1.-.6*smoothstep(60.,170.,wd));
    vec2 la=lv.xz/max(1e-3,length(lv.xz)), ra=r5.xz/max(1e-3,length(r5.xz)), rb=r6.xz/max(1e-3,length(r6.xz));
    float a1=max(0.,dot(la,ra)), a2=max(0.,dot(la,rb)); outgoingLight+=uLc[i]*at*(gDamp*.3*pow(a1,18.)*exp(-abs(r5.y-lv.y)*2.6)+gPud*(.9*pow(a2,260.)*exp(-abs(r6.y-lv.y)*2.4)+.1*pow(a2,24.)*exp(-abs(r6.y-lv.y)*3.))); } }`,
 };
@@ -113,7 +113,7 @@ class Air {
         z = 120 + R() * 285;
       put(MIST, x, h(x, z) - 0.6, z, 26 + R() * 26, 4.5 + R() * 4, 0.5 + 0.5 * R());
     }
-    for (const [x, z, w, H] of [[-84, 296, 6, 80], [124, 316, 5, 66], [34, 96, 8, 95], [-190, 30, 15, 140], [260, -10, 18, 160]].slice(few ? 2 : 0)) put(SMOKE, x, h(x, z) + 1, z, w, H, 1);
+    for (const [x, z, w, H] of [[-80, 250, 6, 80], [124, 316, 5, 66], [34, 96, 8, 95], [-190, 30, 15, 140], [260, -10, 18, 160]].slice(few ? 2 : 0)) put(SMOKE, x, h(x, z) + 1, z, w, H, 1);
     for (const [x, z] of [[-150, 10], [70, -20], [230, 30]]) put(BEAM, x, h(x, z) + 3, z, 26, 330, 1);
     for (let i = 0; i < (few ? 8 : 20); i++) put(TRACE, -420 + R() * 840, 4 + R() * 14, -60 - R() * 160, 0.35, 16, 1);
     for (let i = 0; i < 3; i++) put(FAR, -330 + i * 300 + R() * 90, 74, -110 - R() * 80, 13, 13, 1);
@@ -237,7 +237,7 @@ function relics(S) {
     const l = W.solids.get(x, z) || [];
     return !l.some((c) => Math.abs(x - c.x) < c.hx + c.hz + r && Math.abs(z - c.z) < c.hx + c.hz + r) && !(W.trunks.get(x, z) || []).some((c) => Math.hypot(c.x - x, c.z - z) < 3) && !(W.feat.get(x, z) || []).some((f) => !f.r);
   };
-  const quiet = (x, z) => (x > -68 && x < 106 && z > 196 && z < 520) || Math.hypot(x + 150, z - 335) < 64 || (x > -40 && x < 75 && z > 420) || WAYS.some((w) => w.some((a, i) => i && near(x, z, w[i - 1], a) < 5));
+  const quiet = (x, z) => (x > -68 && x < 106 && z > 196 && z < 520) || Math.hypot(x + 150, z - 335) < 108 || (x > -40 && x < 75 && z > 420) || WAYS.some((w) => w.some((a, i) => i && near(x, z, w[i - 1], a) < 5));
   for (let i = 0, n = 0; i < 400 && n < 46; i++) {
     const x = -230 + R() * 470,
       z = 95 + R() * 330;
@@ -357,7 +357,7 @@ export class WetFront {
     let f = null;
     for (const q of S.sky.flares) if (q.a > 0.01 && (!f || q.a > f.a)) f = q;
     P[0].w = f ? 330 : 0;
-    if (f) P[0].set(f.x, f.y, f.z, 330), C[0].set(1.9 * f.a, 2.1 * f.a, 2.35 * f.a);
+    if (f) P[0].set(f.x, f.y, f.z, 330), C[0].set(1.35 * f.a, 1.5 * f.a, 1.68 * f.a);
     const l = G.fx.fires.filter((q) => !q.far && !q.dead && (q.x - c.x) ** 2 + (q.z - c.z) ** 2 < 32400).sort((p, q) => (p.x - c.x) ** 2 + (p.z - c.z) ** 2 - (q.x - c.x) ** 2 - (q.z - c.z) ** 2);
     for (let i = 0; i < FIRES; i++) {
       const q = l[i],

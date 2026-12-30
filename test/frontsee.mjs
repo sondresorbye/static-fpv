@@ -58,12 +58,13 @@ const run = async (when) => {
       x.drawImage(G.r.domElement, 0, 0);
       return x.getImageData(0, 0, cv.width, cv.height).data;
     };
-    const look = (kind, o, yaw, at, hide) => {
-      for (const d of [15, 45])
-        for (const [side, a] of [['front', 0], ['side', Math.PI / 2], ['behind', Math.PI]]) {
+    const look = (kind, o, yaw, at, hide, eyes) => {
+      for (const d of eyes ? [9] : [15, 45])
+        for (const [side, a] of eyes ? [['along it', 0]] : [['front', 0], ['side', Math.PI / 2], ['behind', Math.PI]]) {
           const X = o.x + Math.sin(yaw + a) * d,
             Z = o.z + Math.cos(yaw + a) * d;
           eye = [X, Math.max(G.world.height(X, Z) + 2, o.y + at + 1), Z];
+          if (eyes) eye = eyes[0];
           to = [o.x, o.y + at, o.z];
           G.camera(0), G.world.update(1 / 60, G.cam.position), G.units.soldiers.update(G.units.men, 1e-4, G.q);
           const A = snap(),
@@ -109,19 +110,35 @@ const run = async (when) => {
       for (const m of list.filter((m) => m.alive).slice(0, 3)) look(kind, v3(m), m.yaw || 0, 1, () => (G.units.soldiers.mesh.forEach((q) => (q.layers.mask = 0)), () => G.units.soldiers.mesh.forEach((q) => (q.layers.mask = 1))));
     };
     for (const v of (S.armor || []).filter((v) => v.alive).slice(0, 3)) look(v.type || 'vehicle', v3(v), v.yaw, 1.5, () => ((v.o.visible = false), () => (v.o.visible = true)));
-    const all = G.units.men || G.units.list || [];
-    return { out, keys: Object.keys(G), us: Object.keys(G.units), n: all.length, rows: (men(all.filter((m) => !m.own && !m.seat), 'enemy'), men(all.filter((m) => m.own), 'ours'), out.length) };
+    const all = G.units.men;
+    if (beat === 'dig') {
+      // in the trench he comes along it, not from the side
+      for (const a of S.inside.filter((a) => a.alive).slice(0, 3)) for (const [n, k] of [['from the east', 1], ['from the west', -1]]) {
+        const p = a.W.at(a.at), q = a.W.at(a.at + 9 * k);
+        look('in the trench, ' + n, { x: p[0], y: G.world.height(...p), z: p[1] }, 0, 1, () => (G.units.soldiers.mesh.forEach((m) => (m.layers.mask = 0)), () => G.units.soldiers.mesh.forEach((m) => (m.layers.mask = 1))), [[q[0], G.world.height(...q) + 1.2, q[1]]]);
+      }
+      return { out };
+    }
+    if (S.jar) {
+      // in the open, where he meets it between two passes
+      const m = S.jar.m, y = G.world.height(20, 380) + 6;
+      m.position.set(20, y, 380);
+      m.visible = true;
+      look('Nightjar', { x: 20, y, z: 380 }, 0, 0, () => ((m.visible = false), () => (m.visible = true)));
+    }
+    men(all.filter((m) => !m.own && !m.seat), 'enemy');
+    men(all.filter((m) => m.own), 'ours');
+    return { out };
   }, when);
   await b.close();
   return r;
 };
-const R = await Promise.all([['attack', 24], ['duel', 4]].map(run));
-if (process.argv[2] === 'keys') console.log(R[0].keys.join(), '\n', R[0].us.join(), R[0].n);
-const rows = R[0].out.concat(R[1].out),
+const R = await Promise.all([['attack', 24], ['dig', 5], ['duel', 4]].map(run));
+const rows = R.flatMap((r) => r.out),
   by = {};
 for (const r of rows) (by[r[0] + ' ' + r[1] + ' m ' + r[2]] ||= []).push(r);
 for (const k in by) {
   const l = by[k];
-  console.log(k.padEnd(26), 'c', (l.reduce((s, r) => s + r[3], 0) / l.length).toFixed(1).padStart(5), ' worst', Math.min(...l.map((r) => r[3])).toFixed(1).padStart(5), '  %', (l.reduce((s, r) => s + r[4], 0) / l.length).toFixed(0).padStart(3), '  against what is around', (l.reduce((s, r) => s + (r[6] || 0), 0) / l.length).toFixed(1), ' n', l.map((r) => r[5]).join('/'));
+  console.log(k.padEnd(40), 'c', (l.reduce((s, r) => s + r[3], 0) / l.length).toFixed(1).padStart(5), ' worst', Math.min(...l.map((r) => r[3])).toFixed(1).padStart(5), '  %', (l.reduce((s, r) => s + r[4], 0) / l.length).toFixed(0).padStart(3), '  against what is around', (l.reduce((s, r) => s + (r[6] || 0), 0) / l.length).toFixed(1), ' n', l.map((r) => r[5]).join('/'));
 }
 if (process.argv[2]?.endsWith('.json')) fs.writeFileSync(process.argv[2], JSON.stringify(rows));

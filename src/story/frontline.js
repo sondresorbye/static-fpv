@@ -11,11 +11,11 @@ import { WetFront, ready } from './wetfront.js';
 // It rains, as in the opening film: heavy cloud with a cold light under it, in the north where they are. What is baked into the sky (`slit`), and the
 // light that moves. flare: a white flare instead of a yellow one
 const SKYS = { top: [0.05, 0.055, 0.066], hor: [0.15, 0.158, 0.172], air: [0.115, 0.122, 0.135], sun: [0.86, 0.9, 1], sky: [0.74, 0.85, 1], i: 1.3, h: 0.6, fog: 0.0022, cov: 1, cum: 0, wisp: 0, slit: 1, cl: [0.12, 0.3], az: 4.55, el: 0.13, wind: 1.6, turb: 0.2, exp: 1, sat: 0.74 },
-  LIGHT = { sun: SKYS.sun, i: SKYS.i, sky: SKYS.sky, h: SKYS.h, fog: SKYS.air, d: 0.0026, mist: 0, exp: SKYS.exp, murk: 1e9, wind: 1.6, turb: 0.2, flare: [0.86, 0.94, 1], haze: [0.95, 1.05, 1.18] };
+  LIGHT = { sun: SKYS.sun, i: SKYS.i, sky: SKYS.sky, h: SKYS.h, fog: SKYS.air, d: 0.0026, mist: 0, exp: SKYS.exp, murk: 1e9, wind: 1.6, turb: 0.2, flare: [0.86, 0.94, 1], haze: [0.6, 0.67, 0.76] };
 // the attack begins in the last of the night, and while it lasts the sky comes
-const NIGHT = { ...LIGHT, i: 0.34, h: 0.2, fog: [0.034, 0.038, 0.045], d: 0.0034, mist: 0.04, exp: 0.8 },
+const NIGHT = { ...LIGHT, i: 0.34, h: 0.2, fog: [0.026, 0.029, 0.035], d: 0.0034, mist: 0.04, exp: 0.8 },
   GREY = { ...LIGHT, i: 0.6, h: 0.34, fog: [0.062, 0.067, 0.076], d: 0.003, exp: 0.9 };
-const DARK = { ...SKYS, top: [0.011, 0.013, 0.017], hor: [0.052, 0.057, 0.066], air: [0.03, 0.034, 0.04], sun: [0.8, 0.88, 1], i: 0.55, el: 0.13 };
+const DARK = { ...SKYS, top: [0.011, 0.013, 0.017], hor: [0.042, 0.046, 0.054], air: [0.026, 0.029, 0.035], sun: [0.8, 0.88, 1], i: 0.55, el: 0.13 };
 // and in the morning the sun comes up under the cloud, in the east
 const DAWN = { ...SKYS, top: [0.05, 0.055, 0.068], hor: [0.11, 0.097, 0.094], air: [0.108, 0.1, 0.1], sun: [1, 0.6, 0.32], i: 1.5, az: 0.35, el: 0.05 },
   DAY = { ...LIGHT, sun: DAWN.sun, i: 1.1, fog: DAWN.air };
@@ -60,7 +60,7 @@ export const FRONTLINE = {
   // the light and the rain of each part. It is over when the relief comes
   air(S, id) {
     S.front.now = id;
-    S.front.part((this.sky[id] || this.sky.duel)[0], { rain: id === 'end' ? 0 : id === 'attack' ? 1 : 0.7, war: id === 'attack' ? 1 : id === 'end' ? 0 : 0.4, mist: id === 'end' ? 0.7 : 1 });
+    S.front.part((this.sky[id] || this.sky.duel)[0], { rain: id === 'end' ? 0 : id === 'attack' ? 1 : 0.7, glow: id === 'attack' ? [0.022, 0.026, 0.032] : 0, war: id === 'attack' ? 1 : id === 'end' ? 0 : 0.4, mist: id === 'end' ? 0.7 : 1 });
   },
   tick(S, dt) {
     if (S.jar) S.jar.update(dt);
