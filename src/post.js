@@ -217,7 +217,7 @@ void main(){ float s=0.,s2=0.,w=0.; for(int j=0;j<5;j++) for(int i=0;i<7;i++){ v
       r.render(scene, cam);
     }
     this.mu.old.value = this.ae[0].texture;
-    this.mu.k.value = cut ? 1 : 1 - Math.exp(-dt * 2.6);
+    this.mu.k.value = cut ? 1 : 1 - Math.exp(-dt * (this.slow || 2.6));
     r.setRenderTarget(this.ae[1]);
     r.render(this.ms, this.c);
     this.ae.reverse();
