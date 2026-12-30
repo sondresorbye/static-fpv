@@ -13,13 +13,13 @@ export const NUM = {
   sees: [13, 17, 21], // m along the trench they see a drone that is down there with them
   first: [7, 4, 3], // s more under the first one
 };
-const COVERS = [-104, -76, -48, -20], // x, the middle of each
-  HALF = 6.4,
-  END = 9; // x: here they are among our own
+export const COVERS = [-104, -76, -48, -20], // x, the middle of each
+  HALF = 6.4;
+const END = 9; // x: here they are among our own
 
 // ---- the trench as one line ----
 // s: metres along it from the west. at(s): [x, z, heading]
-class Way {
+export class Way {
   constructor(L) {
     this.p = L.filter(([x]) => x > -150 && x < 60).map(([x, z]) => [x, z + (x < 8 ? WIDE / 2 : 0)]);
     this.s = [0];
@@ -77,11 +77,16 @@ function cover(S, W, c) {
     for (const k of [-1, 1]) g.box(k * 1.75, -0.7, 0, 0.13, 2.1, 0.13, '#3a2f20').box(k * 2.2, 0.52, 0, 0.7, 0.24, 0.5, '#8c7f61', 0.86, 0.75);
     g.box(0, 0.2, 0, 3.8, 0.16, 0.18, '#3a2f20');
   }
-  st.mesh(g);
+  // a storm lamp on a piece of wire at each end
   c.lamp = [-0.5, 0.5].map((e) => {
-    const [x, z] = W.at(c.s + e * HALF * 0.9);
-    return [x, base(x, z) - 0.02, z];
+    const [x, z, a] = W.at(c.s + e * HALF * 0.9),
+      y = base(x, z) - 0.02;
+    g.at(x, y, z, a).box(0, 0.2, 0, 0.008, 0.2, 0.008, '#15130f').box(0, 0.095, 0, 0.12, 0.03, 0.12, '#1c1a17', 0.5, 0.5).box(0, -0.09, 0, 0.12, 0.03, 0.12, '#1c1a17');
+    for (const i of [-1, 1]) for (const j of [-1, 1]) g.box(i * 0.052, 0, j * 0.052, 0.01, 0.17, 0.01, '#1c1a17');
+    return [x, y, z];
   });
+  g.at(0, 0, 0);
+  st.mesh(g);
 }
 
 class Group {

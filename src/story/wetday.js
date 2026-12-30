@@ -64,13 +64,13 @@ const hazy = (u) => (s) => {
 const soaked = (u, plain, BOX, more = {}) => (s) => {
   Object.assign(s.uniforms, u);
   s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', `#include <common>\nuniform sampler2D uTk; uniform float uWt; uniform vec3 uFs,uFg; float gPud=0.,gDamp=0.; ${SKY}${more.head || ''}`)
+    .replace('#include <common>', `#include <common>\nuniform sampler2D uTk; uniform float uWt; uniform vec3 uFs,uFg; float gPud=0.,gDamp=0.,gRd=99.; ${SKY}${more.head || ''}`)
     .replace(
       ' gH=g; vec2 sd=',
       `${more.top || ''} { float even=smoothstep(.955,.992,Ng.y), l1=dot(C,vec3(.3,.6,.1)); C=mix(vec3(l1)*vec3(1.06,1.,.93),C,.36);
   float open1=1.-smoothstep(.25,.75,lush), near=1.-smoothstep(70.,190.,vd); C*=mix(.5,.33,open1);
   // the ruts of those who have driven here before: two wheels, and some have gone a little to the side
-  vec2 tk=(P-vec2(${f(BOX[0])},${f(BOX[1])}))/vec2(${f(BOX[2])},${f(BOX[3])}); float rd=99.; if(tk.x>0.&&tk.x<1.&&tk.y>0.&&tk.y<1.) rd=texture2D(uTk,tk).r;
+  vec2 tk=(P-vec2(${f(BOX[0])},${f(BOX[1])}))/vec2(${f(BOX[2])},${f(BOX[3])}); float rd=99.; if(tk.x>0.&&tk.x<1.&&tk.y>0.&&tk.y<1.) rd=texture2D(uTk,tk).r; gRd=rd;
   float rut=0.,lip=0.,bed=0.; if(abs(rd)<8.){ float wo=(t1.b-.5)*1.1+(t2.b-.5)*.25, a1=abs(abs(rd+wo)-.82), a2=abs(abs(rd-1.7+wo*1.8)-.8), w1=max(.2,fwidth(rd)*.8);
   rut=max(1.-smoothstep(w1*.7,w1*1.7,a1),.75*(1.-smoothstep(w1*.7,w1*1.7,a2)))*min(1.,.3/w1); lip=(1.-smoothstep(.0,.28,abs(a1-.42)))*(1.-rut)*near; bed=1.-smoothstep(2.6,4.6,abs(rd)+(t2.r-.5)*2.);
   C=mix(C,vec3(.034,.027,.02)*(.55+.9*cl),bed*.8); g=mix(g,cl*1.1,bed); C*=1.-.45*rut; C+=vec3(.022,.018,.013)*lip*cl; g+=lip*.5-rut*.6; lush*=1.-bed; }
@@ -365,7 +365,7 @@ export class WetDay {
     MUD.value.set(0.085, 0.07, 0.055);
     PALE.value = o.pale;
     SOAK.value = 1;
-    st.steel.color.multiplyScalar(1.9); // the fuel tanks shine
+    st.steel.color.multiplyScalar(o.steel || 1.9); // the fuel tanks shine, and the plates they have hung on their vehicles
     off.push(() => (MUD.value.copy(d), (PALE.value = 1), (SOAK.value = 0), st.steel.color.setRGB(...steel)));
     // and those who walk here must not be lost against the mud
     LIT.value.set(...o.lit);

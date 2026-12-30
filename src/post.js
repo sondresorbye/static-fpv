@@ -36,7 +36,7 @@ export class Post {
       fib: { value: new T.Vector4() }, // a picture through a glass fiber: strain, its pulse, broken, how far over. Mode 3, see fibre.js
       ...jamU, // how a jammer breaks up the picture, see jam.js
       salt: { value: 0 }, // dried sea on the lens, 0 to 1. story/sea.js
-      rain: { value: { x: 0, y: 0 } }, // drops on the lens, 0 to 1. story/storm.js
+      rain: { value: { x: 0, y: 0, z: 0 } }, // drops on the lens, 0 to 1. story/storm.js. z: small ones that run down (story/wetfront.js)
       ice: { value: { x: 0, y: 0.1 } }, // frost that grows in from the edge of the glass, 0 to 1, and how light it is. story/snowfall.js
     };
     this.s = new T.Scene();
@@ -48,7 +48,7 @@ export class Post {
       vertexShader:
         'varying vec2 u; varying vec4 vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vec4 a=texture2D(ae,vec2(.5)); float x=expo*clamp(exp((-1.75-a.r)*.5),.62,3.2); vE=vec4(x,a.g,x*exp(a.r),.34*(1.-smoothstep(.45,1.1,a.b))); gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `
-precision highp float; varying vec2 u; varying vec4 vE; uniform sampler2D t,osd,uN; uniform float mono,time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec2 rain,ice; uniform float salt; uniform vec4 air,fib; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
+precision highp float; varying vec2 u; varying vec4 vE; uniform sampler2D t,osd,uN; uniform float mono,time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec3 rain; uniform vec2 ice; uniform float salt; uniform vec4 air,fib; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
 float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
 float vn(float x,float s){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(vec2(i,s)),h(vec2(i+1.,s)),f); }
 vec2 lens(vec2 v){ vec2 p=v*2.-1.; if(th<.05) return v; p*=dim; float r=length(p); float s= r<1e-4 ? 1. : tan(min(r*th,1.5))/tan(th)/r; return p*s/dim*.5+.5; }
@@ -60,6 +60,8 @@ vec2 drop(vec2 p,float n,float s,float k){ vec2 g=p*n, i=floor(g), f=fract(g)-.5
 // Flat light (vE.w, from the light meter: how little the readings differ) is spread around the middle (vE.z), upwards more than down.
 // small sensor: contrasty, highlights roll off and lose their colour, darks sink a little (more than this turns shade black)
 vec3 tone(vec3 c){ c=(c*smudge+veil)*vE.x; float l=dot(c,vec3(.25,.65,.1)), d=(l-vE.z)/(l+vE.z+1e-4); glow+=min(l*.12,1.)*smoothstep(1.5,5.,l); c=max(mix(vec3(l),c,sat*(1.-.35*smoothstep(.5,2.5,l))),0.)*(1.+vE.w*d*(d<0.?.6:1.))/(1.+.16*max(0.,l-.7)); c=c*c/(c+.005)*1.02; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
+// a small drop that runs down the lens, in jerks, and the wet line it leaves
+vec2 runs(vec2 p,float n,float s,float k){ float x=p.x*n, i=floor(x), a=h(vec2(i,s)), y=p.y*n*.16+time*(.05+.11*a)+.1*sin(time*(.5+a)+a*20.)+a*9., j=floor(y), b=h(vec2(i+s,j)), f=fract(y), r=.07+.1*h(vec2(j,i+s)); vec2 d=vec2(fract(x)-.5-(b-.5)*.5-.05*sin(f*9.+a*6.),(f-.2)*6.25); float l=length(d*vec2(1.,.72))/r, w=smoothstep(.2,.24,f)*(1.-smoothstep(.3,.75,f)), q=abs(d.x)/(r*.4); return step(b,k)*(d*(1.-smoothstep(.6,1.,l))+vec2(d.x*.5*(1.-smoothstep(.5,1.,q))*w,0.)); }
 vec3 smp(vec2 v){ return tone(max(texture2D(t,lens(v)).rgb,0.)); }
 const mat3 Y=mat3(.299,-.147,.615,.587,-.289,-.515,.114,.436,-.1), Z=mat3(1.,1.,1.,0.,-.395,2.032,1.14,-.581,0.);
 void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
@@ -70,6 +72,7 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   float x=u.x+(u.y-.5)*air.w*s2*.9+(h(vec2(l0,fr))-.5)*.045*s2+(vn(u.y*13.+time*8.,air.w)-.5)*.2*s2+torn*.3*S*sign(air.w), y=u.y+air.z;
   float fx=fract(x),fy=fract(y); bar=max(smoothstep(.04,.028,min(fx,1.-fx))*smoothstep(.2,.5,S),smoothstep(.055,.04,min(fy,1.-fy))*step(.001,abs(air.z))); v=vec2(fx,fy); }
  v=jamT(v,fr);
+ if(rain.z>0.&&A<.5){ vec2 w=(u-.5)*dim; v-=(runs(w,15.,3.,.3*rain.z)*.1+runs(w+.31,24.,11.,.36*rain.z)*.06)/dim; }
  if(rain.x>0.&&A<.5){ vec2 w=(u-.5)*dim; float far=smoothstep(.1,.5,length(w)); v-=(drop(w,17.,0.,.25*far)*.24+drop(w+.37,25.,40.,.1+.34*far)*.15+drop(w*vec2(1.,.93)+.7,41.,80.,.22+.26*far)*.08)/dim; }
  float frost=0.; if(ice.x>0.&&mode<2&&A<.5){ vec2 w=u*2.-1.; float n1=texture2D(uN,u*vec2(2.3,1.4)+.7).r, n2=texture2D(uN,u*vec2(9.,5.2)).g, e=max(abs(w.x)*1.02,abs(w.y))*.7+length(w)*.36; frost=smoothstep(1.32-.72*ice.x,1.62-.62*ice.x,e+(n1-.5)*.5+(n2-.5)*.34)*(.72+.5*n2); v+=(vec2(n2,n1)-.5)*.035*frost; }
  // dirt and grease on the glass, and stray light from the sun
