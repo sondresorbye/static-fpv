@@ -121,6 +121,33 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #load { position: fixed; inset: 0; display: grid; place-content: center; gap: 1.6rem; background: var(--tube); z-index: 9; }
 #load .logo { width: min(34rem, 80vw); }
 
+/* 4x. the photograph of the nine, see photo.js. Black, grey and white only */
+#ui[data-at="nine"] { background: radial-gradient(ellipse at 50% 42%, #1d1d1d, #0a0a0a 75%); }
+#nine { width: 100%; padding: 2vh 3vw 2.6vh; gap: 1vh; overflow: hidden; align-items: center; color: #d8d8d8; --fit: min(94vw, calc((100vh - 9.6rem) * 1620 / 1262)); }
+#nine .room { flex: 1; display: grid; place-items: center; min-height: 0; }
+#nine .print { position: relative; width: var(--fit); aspect-ratio: 1620/1262; font-size: calc(var(--fit) / 100); background: linear-gradient(115deg, #d9d8d5, #e4e3e0 40%, #cfcecb 78%, #bdbcb9); box-shadow: 0 0 0 1px #0006, 0 0.6em 3em #000, inset 0 0 5em #0003; transition: transform 1s cubic-bezier(0.45, 0.05, 0.25, 1); will-change: transform; }
+#nine .print > :is(img, .grain) { position: absolute; left: 3.704%; top: 4.596%; width: 92.593%; height: 79.239%; }
+#nine .grain { background-size: 12.8em; mix-blend-mode: overlay; opacity: 0.42; }
+#nine svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#nine .pn path { stroke: #1b1b1c; opacity: 0.86; stroke-dasharray: 1 1; }
+#nine .pn .g { stroke: #fff; opacity: 0.1; }
+#nine [data-l] { filter: url(#lead); }
+#nine .pn .t { stroke: #48484a; opacity: 0.6; }
+#nine [data-n] .pn { opacity: 0.8; }
+#nine [data-n].at .pn { opacity: 1; }
+#nine .un { stroke: #1b1b1c; stroke-width: 2.6; opacity: 0; transition: opacity 0.15s; }
+#nine .at .un { opacity: 0.75; }
+#nine [data-l] { display: none; }
+#nine [data-l].on { display: inline; }
+#nine [data-l] path { stroke: #19191a; }
+#nine [data-l].now path { animation: lead 0.02s both; }
+@keyframes lead { from { visibility: hidden; } to { visibility: visible; } }
+#nine .print button { position: absolute; background: none; padding: 0; outline: none; cursor: default; }
+#nine .say { min-height: 1.7em; font-size: 1.12rem; text-align: center; color: #c9c9c9; }
+#nine .say b { color: #fff; margin-right: 0.5em; }
+#nine .say em { font-style: normal; color: #929292; margin-left: 0.9em; }
+#nine .bar button { background: #e6e6e6; color: #111; }
+
 /* 4a. title and missions */
 #ui[data-at="menu"] { background: linear-gradient(90deg, rgba(20, 20, 20, 0.95) 0, rgba(20, 20, 20, 0.93) 60rem, rgba(20, 20, 20, 0.1) 78rem, transparent); }
 #menu { width: min(62rem, 100%); }
@@ -168,6 +195,7 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #camp li button:not(:disabled):is(:hover, :focus-visible) { background: var(--snow); outline-offset: -3px; }
 #camp li button:not(:disabled):is(:hover, :focus-visible) * { color: var(--tube); }
 #camp h3 { margin: 0; }
+#camp .foot span { display: flex; gap: 0.7rem; }
 #camp .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; margin: 0.2rem 0 -0.6rem; }
 #c-open { white-space: nowrap; background: none; padding: 0; font-size: 0.88rem; color: var(--dim); text-decoration: underline; text-underline-offset: 0.2em; }
 #c-open:hover { color: var(--snow); }

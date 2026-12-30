@@ -61,6 +61,7 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     p('The Bridge, how hard', ['rate.py', 'bro', 'A', 'B', 'n=4'], half, 40),
     p('voice player', ['voice.py'], 2, 18),
     p('music of the menu', ['music.py'], 2, 60),
+    p('the photograph of the nine', ['nine.py'], 2, 60),
     p('Node flies as Chrome', ['same.py', 'tur', 'kroner', 'blokk', 'front', 'sec=30', 'every=30'], 2, 100),
     { name: 'recorded in Chrome, flown again', cmd: [node, 'rec_chrome.mjs'], cores: 2, sec: 330, limit: 1200 },
     p('order does not matter', ['order.py'], half, 80),

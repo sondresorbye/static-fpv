@@ -1058,6 +1058,12 @@ class Game {
     // Behind the menus thirty pictures a second is plenty, like the camera itself, and the machine stays cool. Not where the sticks move.
     const slow = this.state === 'menu' && /^(menu|brief|settings|keys)$/.test(ui.cur);
     if (slow && now - this.last < (CALM ? 480 : 30)) return;
+    // the photograph covers everything, so the world behind it is not drawn
+    if (ui.cur === 'nine') {
+      this.input.poll(clamp((now - this.last) / 1000, 0, 0.1));
+      this.last = now;
+      return ui.sticks();
+    }
     const raw = now - (this.last || now);
     this.last = now;
     const dt = clamp(raw / 1000, 0.0005, 0.1); // real time down to 10 pictures a second
@@ -1188,7 +1194,7 @@ const ui = {
       else this.back();
     } else if (I.yes && p) {
       const a = document.activeElement,
-        b = p.contains(a) && /^(BUTTON|SUMMARY)$/.test(a.tagName) ? a : this.cur === 'debrief' ? this.next() : p.querySelector('.go:not([hidden]):not(:disabled),.on:not([hidden])');
+        b = this.cur === 'nine' ? $('#n-on') : p.contains(a) && /^(BUTTON|SUMMARY)$/.test(a.tagName) ? a : this.cur === 'debrief' ? this.next() : p.querySelector('.go:not([hidden]):not(:disabled),.on:not([hidden])');
       if (b) b.click();
     }
   },
@@ -1607,6 +1613,7 @@ const ui = {
         if (this.cur === 'pause') setTimeout(() => G.resume(), 0);
         else if (/^(menu|brief|radio|wizard|settings|keys)$/.test(this.cur)) this.back();
       }
+      if (this.cur === 'nine') return G.camp.photo.key(e);
       if (this.cur && e.code.startsWith('Arrow')) this.arrow(e);
       if (/^(Numpad)?Enter$/.test(e.code) && this.cur === 'debrief' && !e.repeat) {
         e.preventDefault();

@@ -27,6 +27,7 @@ import { TRAIN } from './story/train.js';
 import { LASTBUS } from './story/lastbus.js';
 import { TOWER } from './story/tower.js';
 import { BLOOD } from './story/blood.js';
+import { Photo } from './photo.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -629,6 +630,7 @@ export class Campaign {
     this.stage = new Stage(G);
     this.sky = new Sky(G);
     this.snd = new StorySound(G);
+    this.photo = new Photo(this); // the nine
     const q = G.snd.quiet.bind(G.snd);
     G.snd.quiet = () => {
       q();
@@ -646,7 +648,7 @@ export class Campaign {
       this.skip();
     };
     $('#d-again').insertAdjacentHTML('beforebegin', '<button class="go big" id="c-next" hidden></button>');
-    $('#c-next').onclick = () => this.play(this.after, this.back);
+    $('#c-next').onclick = () => (this.back ? this.play(this.after, true) : this.photo.show(() => this.play(this.after), 'Next: ' + this.nameOf(this.after)));
     $('#b-start').insertAdjacentHTML('beforebegin', '<button id="b-cp" hidden></button>');
     $('#b-cp').onclick = () => {
       window.ui.mid === 'front' ? this.front.resume(G) : this.play(this.at.id, true);
@@ -771,6 +773,13 @@ export class Campaign {
     this.mem.save();
   }
 
+  get order() {
+    return LIST.map((m) => m.id);
+  }
+  nameOf(id) {
+    return (LIST.find((m) => m.id === id) || {}).name || '';
+  }
+
   // ---- pages ----
   menu(box, card) {
     const D = this.mem.d,
@@ -782,7 +791,7 @@ export class Campaign {
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
     box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : cp ? `From ${cp.name}.` : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
 <p class="more up" aria-hidden="true"></p><ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol><p class="more down" aria-hidden="true"></p>
-<div class="foot"><h3>Practice</h3>${old ? '<button id="c-open">Unlock all</button>' : ''}</div><div class="cols" id="c-free"></div></div>`;
+<div class="foot"><h3>Practice</h3><span><button id="c-nine">The nine</button>${old ? '<button id="c-open">Unlock all</button>' : ''}</span></div><div class="cols" id="c-free"></div></div>`;
     $('#c-now').onclick = () => (cp ? this.front.resume(this.G) : this.play(n.id, !!at));
     this.title(n, at, begun, cp);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
@@ -792,6 +801,7 @@ export class Campaign {
     // Tab, and whoever else chooses a row. Not a press with the mouse: the row must stay under the pointer
     l.addEventListener('focusin', (e) => l.matches(':active') || this.see(e.target.closest('li')));
     if (window.ResizeObserver && !this.size) (this.size = new ResizeObserver(() => this.look())).observe($('#menu'));
+    $('#c-nine').onclick = () => this.photo.show();
     if (old)
       $('#c-open').onclick = () => {
         D.open = true;
@@ -851,7 +861,7 @@ export class Campaign {
         const r = q.getBoundingClientRect();
         return r.top > b.top - 2 && r.bottom < b.bottom + 2;
       });
-    if (d < 0 && !seen.length && a.closest($('#c-open') ? '#c-open' : '#c-free')) return rows.slice(-1);
+    if (d < 0 && !seen.length && a.closest('#camp .foot')) return rows.slice(-1);
     return all.filter((q) => !l.contains(q) || seen.includes(q));
   }
   // the arrow has gone from a to q. Out of the list at an end: the list goes to that end, so that locked ones are seen too

@@ -127,7 +127,11 @@ if (want('stories')) {
       const at = G.mid;
       run(0.3);
       yes();
-      ok(id + ': yes on the report takes the next one', (G.state === 'fly' || ui.cur === 'brief') && (G.state === 'fly' ? G.mid : ui.mid) !== at, [G.state, ui.cur, G.mid]);
+      // the photograph of the nine comes in between
+      ok(id + ': yes on the report shows the nine', ui.cur === 'nine', ui.cur);
+      run(0.3);
+      yes();
+      ok(id + ': and yes takes the next one', (G.state === 'fly' || ui.cur === 'brief') && (G.state === 'fly' ? G.mid : ui.mid) !== at, [G.state, ui.cur, G.mid]);
       ok(id + ': no key, no mouse', !hands.n, hands.n);
     } catch (e) {
       errors.push(e.stack);
