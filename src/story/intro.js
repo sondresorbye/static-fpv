@@ -13,6 +13,7 @@ import { Score } from '../music.js';
 import { map } from './map.js';
 import { night } from './night.js';
 import { lamps } from './stage.js';
+import { opening } from './film.js';
 const $ = (s) => document.querySelector(s),
   mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k),
   UP = new T.Vector3(0, 1, 0),
@@ -20,7 +21,7 @@ const $ = (s) => document.querySelector(s),
   A = new T.Vector3(),
   B = new T.Vector3();
 export class Intro {
-  constructor(S) {
+  constructor(S, asked) {
     this.S = S;
     this.G = S.G;
     this.music = new Score(S.G); // what sounds when: CUES in music.js
@@ -29,10 +30,19 @@ export class Intro {
     this.i = -1;
     this.min = 0.4;
     this.keep = { left: S.G.left, sent: S.G.sent };
-    this.scenes = [map(this), night(this), title(this), pickup(this)];
+    // the finished film when it is here, else the one made in the game. That one comes by itself only once
+    this.scenes = opening.scenes(this, asked, () => (asked || !S.mem.d.facts.intro ? [map(this), night(this), title(this), pickup(this)] : []));
   }
   get s() {
     return this.scenes[this.i];
+  }
+  // nothing of the game is seen: a finished film lies over it
+  get covers() {
+    return !!this.s && !!this.s.covers;
+  }
+  // the pause
+  hold(on) {
+    if (this.s && this.s.hold) this.s.hold(on);
   }
   // how the picture is taken: {mode 0 analog 2 clean, diag, curve, osd}, or nothing for a clean one
   get pic() {
@@ -69,7 +79,7 @@ export class Intro {
     while (this.todo[0] && this.t >= this.todo[0][0]) this.todo.shift()[1]();
     s.step && s.step(this.t, dt);
     if (this.pressed()) (this.skipped = true), S.note('skipped'), this.finish();
-    else if (this.t >= s.len) this.next();
+    else if (s.over ? s.over(this.t) : this.t >= s.len) this.next();
   }
   // Any key, but not the ones for sound and screenshots, and Escape is the pause. Any switch on the radio, also one that comes as a channel.
   // The sticks: throttle down and roll right, held for a moment
@@ -151,6 +161,7 @@ export class Intro {
     this.back();
     this.end();
     S.mem.d.facts.intro = 1;
+    if (this.seen) S.mem.d.facts.film = 1; // the finished film, see film.js
     S.mem.save();
     G.t = 0;
     S.handed = this.full && this.scenes.at(-1).handed ? 1 : 0; // the last scene ended with the goggles on and ll.up said: the mission begins in the picture of the drone
@@ -213,7 +224,7 @@ function title(F) {
   };
 }
 // STATIC, in rows that slide. b: 0 it stands as in the logo, 1 it is torn to pieces
-function word(c) {
+export function word(c) {
   const L = letters('STATIC'),
     P = new Path2D(L.d),
     off = document.createElement('canvas'),

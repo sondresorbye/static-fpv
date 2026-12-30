@@ -55,6 +55,10 @@ const groups = [
   ['cards', Object.entries(CARDS).map(([id, p]) => block('card', 'c', id, p))],
   ...GROUPS.map(([k], i) => [k, [...(i ? [] : tunes[1].map(song)), ...clips.filter((c) => c[0] === k).map((c) => c[1])]]),
 ];
+// The opening film lies beside the page, not in it: opening.mp4 on the branch media/opening. No opening.json: the opening made in the game
+const named = process.env.OPENING || 'src/story/opening.json',
+  film = fs.existsSync(named) ? JSON.parse(fs.readFileSync(named, 'utf8')) : null;
+if (film && !(film.file === 'opening.mp4' && film.size > 0 && /^[0-9a-f]{64}$/.test(film.sha256))) throw new Error(`${named}: file, size and sha256 are not right. node film.mjs writes it`);
 let n = 0;
 const count = groups.map(([k, l]) => `${k}:${(n += l.length)}`).join();
 const out = process.env.OUT || 'dist';
@@ -70,6 +74,7 @@ fs.writeFileSync(
     .replace('{{LOGO}}', () => logo({ title: TITLE }))
     .replace('/*CSS*/', () => css)
     .replace('/*COUNT*/', count)
+    .replace('/*FILM*/0', () => (film ? JSON.stringify({ file: film.file, size: film.size, sha256: film.sha256, sec: +film.sec || 0 }) : '0'))
     .replace('<!--BLOCKS-->', () => groups.map(([k, l]) => [...l, `<script>self.got&&got("${k}")</script>`].join('\n')).join('\n'))
     .replace('/*BUNDLE*/', () => js),
 );
