@@ -135,7 +135,8 @@ function reach(L) {
     }
   return [r, y0, y1];
 }
-for (const o of [...Object.values(SHAPES), ...Object.values(MOUNTS).map((h) => ({ h }))]) for (const k of ['h', 't']) if (o[k]) o[k].reach = reach(o[k]);
+for (const o of Object.values(SHAPES)) if (o.t) o.back = o.t.filter((s) => s.zone !== 'barrel'); // the turret when it looks behind it, see shapeHit()
+for (const o of [...Object.values(SHAPES), ...Object.values(MOUNTS).map((h) => ({ h }))]) for (const k of ['h', 't', 'back']) if (o[k]) o[k].reach = reach(o[k]);
 
 const D = [0, 0, 0, '']; // from the outline: distance, which way is out (two numbers), zone
 function outline(L, a, b) {
@@ -248,8 +249,11 @@ export function shapeHit(u, S, p, v, r) {
   const t = u.tur;
   if (S.t && t && t.parent === o) {
     P2.copy(P).sub(t.position).applyQuaternion(Q2.copy(t.quaternion).invert());
-    near(S.t, P2, r, S.pad);
-    if (F.d < d) (d = F.d), (zone = F.zone), N.set(F.x, F.y, F.z).applyQuaternion(t.quaternion);
+    // Turned to look behind it, the gun points at whoever comes in at the engine. Then the barrel does not count, or it would guard the engine, and low
+    // from behind into the turret is a hit in the rear, as it always was
+    const turned = t.quaternion.w * t.quaternion.w < 0.5;
+    near(turned ? S.back : S.t, P2, r, S.pad);
+    if (F.d < d) (d = F.d), (zone = turned && F.zone === 'front' && P.z < -0.4 ? 'rear' : F.zone), N.set(F.x, F.y, F.z).applyQuaternion(t.quaternion);
     if (u.net) {
       net(u, P2, r);
       if (F.d < d) (d = F.d), (zone = F.zone), N.set(F.x, F.y, F.z).applyQuaternion(t.quaternion);

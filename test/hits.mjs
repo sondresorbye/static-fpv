@@ -82,6 +82,13 @@ put('uaz', { set: { mount: 'hatch' } });
 ok('the man in the hatch of a jeep and his gun stop it', !!fly([6, 2.4, -0.7], [-6, 2.4, -0.7]) && !!fly([6, 2.4, 0.9], [-6, 2.4, 0.9]) && !fly([6, 2.2, 1.4], [-6, 2.2, 1.4]));
 put('gun');
 ok('over the legs of a field gun is a pass', !fly([6, 1.3, -2.2], [-6, 1.3, -2.2]) && !!fly([6, 0.4, -2.2], [-6, 0.4, -2.2]));
+// the gun turned back over its own engine does not guard it
+{
+  const u = put('tank', { turn: 3.14 }),
+    a = fly([0.1, 2.0, -9], [0.1, 1.95, 0]);
+  ok('low from behind, along a gun that is turned back: the rear', a && a.zone === 'rear' && hurt(u, a)[1] > 100, a && a.zone);
+  ok('down on the engine under that gun: the rear', fly([1, 6, -6], [0, 1.4, -2.7])?.zone === 'rear');
+}
 // ---- the frame against drones ----
 {
   const tank = (o) => put('tank', o).fence(),

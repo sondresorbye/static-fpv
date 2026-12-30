@@ -552,7 +552,7 @@ function tank(S, i = 0) {
     const dx = p[0] - v.x,
       dz = p[2] - v.z,
       l = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw),
-      rear = l < -2.1;
+      rear = l < -2.1 || (v.struck === 'rear' && l < 0);
     v.was = rear ? 'rear' : l > 2.4 || p[1] > v.y + 2.1 ? 'armour' : 'side';
     if (n > 25 && v.alive) S.tankHit = v.was;
     return dmg.call(v, n * (rear ? 1.1 : v.was === 'side' ? 0.8 : 0.3), p);
