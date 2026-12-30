@@ -290,6 +290,8 @@ export class Strike {
     const V = this.V,
       L = this.G.lost;
     if (this.G.story ? this.G.story.failed : this.G.ops.stake.mute) return false; // MISSION FAILED: no new drone until he asks for it
+    const A = this.G.input.ans;
+    if (this.G.story && A.mid && A.was === 'no' && A.t > 0 && A.t < 1) return false; // he is on his way to say pause: the next drone waits for the answer
     return !V || V.L !== L || !!V.out || (L.t > 8 && this.G.ops.wait(L) < 1e8);
   }
   // ---- what the picture is like now ----
