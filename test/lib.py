@@ -13,7 +13,7 @@ else: from playwright.sync_api import sync_playwright
 def page(p,w=1280,h=800,test=True,init=None,clock=None):
     if isinstance(p,simlib.Sim): return p.page(w,h,test,init,clock,open(ROOT+'/test/legacy.js').read())
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);g=b.new_page(viewport={'width':w,'height':h});g.set_default_timeout(280000)
-    g.on('console',lambda m:None if 'GPU stall' in m.text or 'GL Driver' in m.text else print('CON',m.type,m.text[:900]));g.on('pageerror',lambda e:print('ERR',e,(e.stack or '')[:600]))
+    simlib.watch(g)
     if clock:g.add_init_script(open(ROOT+'/test/sim/clock.js').read()+f';simSeed({clock});')
     if init:g.add_init_script(init)
     g.goto(URL+('#test' if test else ''));g.wait_for_function('window.ready',timeout=240000)

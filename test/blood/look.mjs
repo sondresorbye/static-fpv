@@ -4,6 +4,7 @@ import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { watch } from '../sim/watch.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.resolve(new URL('../..', import.meta.url).pathname),
   D = '/tmp/blood/film/',
@@ -27,8 +28,7 @@ await Promise.all(
       seed = 1,
       g = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage();
     g.setDefaultTimeout(280000);
-    g.on('pageerror', (e) => console.log('ERR', e.message));
-    g.on('console', (e) => e.type() === 'error' && console.log('LOG', e.text()));
+    watch(g);
     await g.goto('file://' + (process.env.DIST || ROOT + '/dist') + '/' + file + '#test');
     await g.waitForFunction('window.ready');
     await g.evaluate(`{const skill='${skill}',seed=${seed},opt={},A=[];${PILOT};window.step=step;window.PLAN=GATES}0`);

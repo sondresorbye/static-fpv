@@ -18,8 +18,8 @@ def ok(n,c,x=''):
 FIT="(()=>{const m=document.querySelector('.panel:not([hidden])');return [m.scrollHeight<=m.clientHeight+1&&m.scrollWidth<=m.clientWidth+1,m.id,m.scrollHeight,m.clientHeight]})()"
 AT="document.activeElement.id||document.activeElement.dataset.id||document.activeElement.textContent"
 WHERE="ui.cur+' '+ui.page"
-# every piece of text that is seen on the page: where it is and what colour it has
-TEXTS="""(()=>{const o=[],p=document.querySelector('.panel:not([hidden])'),w=document.createTreeWalker(p,4);for(let n=w.nextNode();n;n=w.nextNode()){const e=n.parentElement;if(!n.data.trim()||e.closest('.sr,option,canvas')||!e.offsetParent)continue;const r=document.createRange();r.selectNodeContents(n);const b=r.getBoundingClientRect();if(b.width<2||b.bottom>innerHeight||b.right>innerWidth||b.top<0)continue;const c=getComputedStyle(e);o.push([n.data.trim().slice(0,40),b.x,b.y,b.width,b.height,c.color.match(/[\\d.]+/g).slice(0,3).map(Number),!!e.closest('.osd')])}return o})()"""
+# every piece of text that is seen on the page (not the missions that are scrolled out of the list): where it is and what colour it has
+TEXTS="""(()=>{const o=[],p=document.querySelector('.panel:not([hidden])'),w=document.createTreeWalker(p,4);for(let n=w.nextNode();n;n=w.nextNode()){const e=n.parentElement;if(!n.data.trim()||e.closest('.sr,option,canvas')||!e.offsetParent)continue;const r=document.createRange();r.selectNodeContents(n);const b=r.getBoundingClientRect();if(b.width<2||b.bottom>innerHeight||b.right>innerWidth||b.top<0)continue;const l=e.closest('#camp ol');if(l){const q=l.getBoundingClientRect();if(b.top<q.top||b.bottom>q.bottom)continue}const c=getComputedStyle(e);o.push([n.data.trim().slice(0,40),b.x,b.y,b.width,b.height,c.color.match(/[\\d.]+/g).slice(0,3).map(Number),!!e.closest('.osd')])}return o})()"""
 lum=lambda c:sum(k*((v/255/12.92) if v/255<=.04045 else ((v/255+.055)/1.055)**2.4) for k,v in zip((.2126,.7152,.0722),c))
 def contrast(g,name):
     """the text is hidden for one picture, so that what is behind it can be measured. The camera's letters have a black edge and are left out"""
