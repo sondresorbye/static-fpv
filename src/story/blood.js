@@ -5,6 +5,7 @@
 //   slit   a gun in the porter's lodge has the way out. A charge goes in through its firing slit
 //   out    they carry them out, and what comes for them on the way is stopped one by one
 // Only what is done counts: a bag that is caught, a gun that is gone. No opening is counted, and none of them is shown.
+import * as T from 'three';
 import { clamp, Geo } from '../util.js';
 import { rr, R } from './stage.js';
 import { walk } from './block9.js';
@@ -161,6 +162,15 @@ export const BLOOD = {
     const w = WORDS[S.why];
     if (S.ph !== 'in' && S.ph !== 'down') return { hold: 0.6 };
     return { hold: 0.55, ...(w ? { title: w[0], sub: w[1] } : {}) };
+  },
+  // what the observer shows after the gunner and the man on foot: close, and at what is left of the place
+  look(S, V) {
+    if (S.ph !== 'out' || V.hit !== 'kill' || V.veh.length) return null;
+    const p = V.p,
+      w = local(S.h, p),
+      up = w[1] > F2 - 1 && Math.abs(w[0]) < 5;
+    if (up) return [...S.h.w(-0.2, 9, 0.2), 4.6];
+    return [p[0], S.h.y + S.h.gy(w[0], w[2]) + 0.9, p[2], 6.2];
   },
   build(S, id) {
     const G = S.G,
@@ -355,7 +365,7 @@ export const BLOOD = {
       id: 'out',
       name: 'the way out',
       cp: true,
-      drones: 4,
+      drones: 3,
       *run(S) {
         const G = S.G,
           h = S.h;
@@ -399,6 +409,8 @@ export const BLOOD = {
           if (m <= 0) lose(S, C, 'ward', one.m);
         };
         yield () => !one.alive;
+        S.kit.frame.visible = true;
+        smoulder(S, h.w(0.3, y2 + 1, 0.2), 1);
         // ---- two: the car between the wings, head on. It is on its way in the moment the gun is quiet ----
         const pts = [[72, 11.5], [50, 11], [30, 10.8], [14, 12.6], [2, 13], [-7, 12.6], [-18, 6], [-34, -3]].map(([x, z]) => [h.w(x, 0, 0)[0], h.w(0, 0, z)[2]]),
           v = S.U.vehicle('uaz', pts[0][0], pts[0][1], 0),
@@ -446,6 +458,9 @@ export const BLOOD = {
           if (m <= 0) lose(S, C, 'run', r.m, () => G.fx.blast(r.m.x, r.m.y + 0.8, r.m.z, 1.8));
         };
         yield () => !r.alive;
+        S.kit.burnt.position.set(r.m.x, h.y + h.gy(r.m.x - h.x, r.m.z - h.z) + 0.04, r.m.z);
+        S.kit.burnt.visible = true;
+        smoulder(S, [r.m.x, S.kit.burnt.position.y + 0.1, r.m.z], 1);
         S.pin = null;
         S.wait = true;
         S.marks = [];
@@ -552,7 +567,61 @@ function kit(S) {
     charge = new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.3, 0.22, '#5b6242').box(0, 0.17, 0, 0.1, 0.05, 0.1, '#b8332a').build(),
     eye = new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.12, 0.5, '#15171a').box(0.3, 0.03, 0.3, 0.5, 0.03, 0.05, '#15171a').box(-0.3, 0.03, 0.3, 0.5, 0.03, 0.05, '#15171a').box(0.3, 0.03, -0.3, 0.5, 0.03, 0.05, '#15171a').box(-0.3, 0.03, -0.3, 0.5, 0.03, 0.05, '#15171a').build();
   for (const g of [...beds, charge, eye]) S.stage.mesh(g, [...S.h.w(-43, -3, 20), 0]).visible = false;
-  return { beds, charge, eye };
+  // the window after the hit: burnt round the edges, the frame torn loose. And a burnt patch with what is left of the charge
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d');
+  c.width = c.height = 128;
+  for (let i = 0; i < 150; i++) {
+    const a = R() * 6.28,
+      q = Math.pow(R(), 0.7) * 44,
+      r = rr(6, 19) * (1.15 - q / 60),
+      X = 64 + Math.cos(a) * q,
+      Y = 64 + Math.sin(a) * q,
+      d = x.createRadialGradient(X, Y, 0, X, Y, r);
+    d.addColorStop(0, `rgba(16,13,11,${0.34 - q * 0.004})`);
+    d.addColorStop(1, 'rgba(16,13,11,0)');
+    x.fillStyle = d;
+    x.fillRect(X - r, Y - r, r * 2, r * 2);
+  }
+  const soot = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    plane = new T.PlaneGeometry(1, 1),
+    mark = (g, w, h, turn) => {
+      const m = new T.Mesh(plane, soot);
+      m.scale.set(w, h, 1);
+      turn(m);
+      g.add(m);
+    },
+    f = new Geo().at(0, 0, 0),
+    b = new Geo().at(0, 0, 0);
+  S.stage.undo.push(() => (plane.dispose(), soot.map.dispose(), soot.dispose()));
+  f.box(-0.42, 0.55, -0.5, 0.09, 0.1, 1.5, '#cfcabb').box(-0.5, -0.5, 0.9, 0.09, 1.5, 0.1, '#8f8a7c').box(-0.4, -1.05, -0.3, 0.12, 0.09, 1.1, '#5b4a3a');
+  for (let i = 0; i < 14; i++) {
+    const a = rr(0, 6.28),
+      q = rr(0.4, 2.2);
+    b.box(Math.cos(a) * q, 0.05, Math.sin(a) * q, rr(0.06, 0.26), 0.08, rr(0.05, 0.16), ['#5b6242', '#6b5138', '#2a2520'][i % 3]);
+  }
+  const frame = S.stage.mesh(f, [...S.h.w(0, 9.2, 0), 0], { shadow: false }),
+    burnt = S.stage.mesh(b, [...S.h.w(-43, -3, 20), 0], { shadow: false });
+  // two of them over each other on the wall: up along it, where the smoke has gone, and round the opening
+  mark(frame, 5, 4.4, (m) => ((m.rotation.y = -Math.PI / 2), m.position.set(-0.32, 0.2, 0)));
+  mark(frame, 3.6, 3.4, (m) => ((m.rotation.y = -Math.PI / 2), m.position.set(-0.325, 1.5, 0.2)));
+  mark(burnt, 4.4, 4.4, (m) => ((m.rotation.x = -Math.PI / 2), m.position.set(0, 0.02, 0)));
+  frame.visible = burnt.visible = false;
+  return { beds, charge, eye, frame, burnt };
+}
+// splinters at once, and then smoke with a little fire in it for some seconds
+function smoulder(S, [x, y, z], k) {
+  let t = 0,
+    n = 0;
+  for (let i = 0; i < 16; i++) S.fx.emit(x, y + 0.3, z, rr(-5, 3), rr(1, 6), rr(-4, 4), 0.05, 0.04, rr(0.7, 1.5), [0.42, 0.36, 0.28], [0.3, 0.26, 0.2], 1, { g: 9, drag: 0.5, wind: 0 });
+  S.stage.moves.push((dt) => {
+    if ((t += dt) > 7) return true;
+    if ((n -= dt) > 0) return;
+    n = 0.07;
+    const c = rr(0.05, 0.12);
+    S.fx.emit(x + rr(-0.6, 0.6), y + rr(0, 0.4), z + rr(-0.6, 0.6), rr(-0.3, 0.3), rr(0.8, 1.7), rr(-0.3, 0.3), 0.3 * k, rr(1, 1.8) * k, rr(1.2, 2.2), [c, c, c], [c * 2, c * 1.9, c * 1.8], 0.5, { drag: 0.5, g: -0.1, wind: 0.6, fade: 0.1 });
+    if (t < 4) S.fx.emit(x + rr(-0.5, 0.5), y + rr(-0.1, 0.2), z + rr(-0.5, 0.5), 0, rr(0.5, 1.2), 0, 0.14, 0.05, rr(0.25, 0.5), [5, 2.2, 0.6], [2, 0.5, 0.1], 0.9, { add: 1, wind: 0.3, fade: 0.05 });
+  });
 }
 // Three stretchers, two to carry each. They walk from the cellar door to the gate and never stop
 function stretchers(S) {
