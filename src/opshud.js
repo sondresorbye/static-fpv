@@ -140,6 +140,7 @@ export class OpsHud {
       M = O.mark,
       A = S.aim,
       obs = this.obs();
+    if (G.lost) this.zones(W, H); // nobody asks for the room while the drone is gone, and the hint has to move up for what is said then too
     // redraw only when something on it changes
     const now = [
       W,
