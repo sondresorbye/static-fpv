@@ -12,7 +12,7 @@ const ROOT = path.resolve(new URL('..', import.meta.url).pathname),
   FPS = 30,
   [out, ...want] = process.argv.slice(2);
 const PILOT = fs.readFileSync(ROOT + '/test/chasepilot.js', 'utf8') + (NIGHT ? fs.readFileSync(ROOT + '/test/nightpilot.js', 'utf8') : '');
-const AUDIO = `window.LEN=40;const OA=window.OfflineAudioContext;window.AudioContext=window.webkitAudioContext=function(){const c=new OA(2,48000*LEN,48000);window.AC=c;c.realResume=c.resume.bind(c);c.resume=()=>Promise.resolve();return c};`;
+const AUDIO = `window.LEN=${Math.max(40, ...want.map((w) => +w.split(':')[2] + 2))};const OA=window.OfflineAudioContext;window.AudioContext=window.webkitAudioContext=function(){const c=new OA(2,48000*LEN,48000);window.AC=c;c.realResume=c.resume.bind(c);c.resume=()=>Promise.resolve();return c};`;
 const NEXT = `window.FR=0;window.sound=()=>{delete G.snd.start;G.snd.start();FR=0};
 window.next=async()=>{step();step();pic();FR++;const p=AC.suspend(FR/30);if(FR===1)window.DONE=AC.startRendering();else AC.realResume();await p};
 window.wav=async()=>{AC.realResume();const b=await DONE,n=Math.round(FR/30*48000),o=new Int16Array(n*2);for(const c of [0,1]){const d=b.getChannelData(c);for(let i=0;i<n;i++)o[i*2+c]=Math.max(-1,Math.min(1,d[i]))*32767}let s='';const u=new Uint8Array(o.buffer);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
@@ -49,19 +49,22 @@ await Promise.all(
     );
     if (process.env.SCAN) {
       // what would happen, without drawing it: SCAN=1 node test/chasefilm.mjs - pair:0:20:knows:1 pair:0:20:knows:2
-      await g.evaluate((n) => {
-        for (let i = 0; i < n; i++) step(), step(), G.world.update(1 / 30, G.cam.position), G.fx.update(1 / 30, G.cam.position), ui.tick(1 / 30);
+      await g.evaluate(async (n) => {
+        window.pic = () => (G.world.update(1 / 30, G.cam.position), G.fx.update(1 / 30, G.cam.position), ui.tick(1 / 30));
+        window.L = G.story.log;
+        for (let i = 0; i < n && G.state === 'fly' && G.story; i++) await next(); // with the sound, or whoever speaks would never be done
       }, Math.round(sec * FPS));
-      return console.log(w, await g.evaluate('G.story.log.filter(l=>/kill|lost|rocket|near miss|ram/.test(l[2])).map(l=>l[0].toFixed(1)+" "+l[2]).join(" | ")'));
+      return console.log(w, await g.evaluate('L.filter(l=>/kill|lost|rocket|near miss|ram|board|lit|Bram|Odell/.test(l[2])).map(l=>l[0].toFixed(1)+" "+l[2]).join(" | ")'));
     }
     const n = Math.round(sec * FPS);
     for (let i = 0; i < n; i++) {
+      if (await g.evaluate("G.state !== 'fly' || !G.story")) break; // the mission is over
       await g.evaluate('next()');
       await g.screenshot({ path: `${dir}${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 92 });
     }
     fs.writeFileSync(`${D}${k}.pcm`, Buffer.from(await g.evaluate('wav()'), 'base64'));
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '30', '-i', dir + '%04d.jpg', '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', `${D}${k}.pcm`, '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-crf', '23', '-c:a', 'aac', '-b:a', '160k', '-shortest', `${D}${k}.mp4`]);
-    console.log(w, n, 'pictures', await g.evaluate('G.story.log.slice(-4).map(l=>l.join(" ")).join(" | ")'));
+    console.log(w, n, 'pictures', await g.evaluate('(G.story||{log:[]}).log.slice(-4).map(l=>l.join(" ")).join(" | ")'));
   }),
 );
 await b.close();
