@@ -29,7 +29,7 @@ fs.rmSync(D + '/title', { recursive: true, force: true });
 fs.mkdirSync(D + '/title', { recursive: true });
 for (let i = 0; i < Math.round(LEN * FPS); i++) {
   const t = i / FPS;
-  await g.evaluate(([t, n]) => { word(Math.max(Math.exp(-t * 4.6), 0)); document.getElementById('end').style.opacity = Math.min(1, Math.max(0, (t - n) / 0.25)); }, [t, LEN > 3 ? 1.8 : 0.9]);
+  await g.evaluate(([t, n]) => { word(Math.max(Math.exp(-t * 4.6), 0)); document.getElementById('end').style.opacity = Math.min(1, Math.max(0, (t - n) / 0.25)); }, [t, LEN > 3.5 ? 1.2 : 0.6]);
   await g.screenshot({ path: `${D}/title/${String(i).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 96 });
 }
 await g.addStyleTag({ content: 'html,body{background:transparent}canvas,#end{display:none}#say{display:block}' });

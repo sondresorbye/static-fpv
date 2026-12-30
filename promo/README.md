@@ -2,12 +2,12 @@
 The cut list with the reasons is CUTLIST.md on the branch `media/promo`. The films are there too. Here are the tools.
 
     builds.json        where the builds are: {"next": folder, "ship": folder, "front": folder}. Each is a checkout with dist/static.html built.
-                       next = play/next13, ship = play/ship, front = play/frontline. When all is on one branch: the same folder three times
+                       From 0.12.0 all is in one build: the same folder three times
     cut.json           the cut: which shot, from which second, how long, how good the link is, and the lines that are said
     shots.js, rig.js   the shots, and what flies them
     node film.mjs look <shot>      stills of a shot on one sheet
-    node film.mjs shot             pictures and sound of every cut (W=960 FPS=15 for a rough one; what is made is kept)
-    python3 music.py out           the music
+    ./all.sh                       pictures and sound of every cut, four at a time (W=960 FPS=15 for a rough one; what is made is kept). FILM=stand for the standing film
+    python3 music.py out           the music. python3 music.py out stand: for the standing one
     python3 cut.py lie 1920 30 film.mp4 sheet.jpg
 
 ## A flight of your own

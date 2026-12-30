@@ -11,7 +11,8 @@ import path from 'path';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const HERE = path.dirname(new URL(import.meta.url).pathname),
   OUT = process.env.OUT || HERE + '/out',
-  W = +(process.env.W || 1920),
+  STAND0 = process.env.FILM === 'stand',
+  W = +(process.env.W || (STAND0 ? 1080 : 1920)),
   FPS = +(process.env.FPS || 30),
   STAND = process.env.FILM === 'stand',
   VW = STAND ? 1080 : 1920,
@@ -30,7 +31,8 @@ const PILOT = {
   front: (r) => 'delete G.input.read;window.PI={miss:.25,late:.12};' + rd(r + '/test/frontpilot.js') + ';window.xstep=()=>{pilot();G.input.poll();G.fly(1/60)}',
   bus: (r) => 'delete G.input.read;' + rd(r + '/test/buspilot.js') + ';const P=busPilot(skill,seed);navigator.getGamepads=()=>[{id:"EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)",index:0,connected:true,mapping:"",timestamp:simClock.now,axes:P.P.axes,buttons:[]}];P.fresh();window.xstep=()=>{P.fly(G.story);G.input.poll();G.fly(1/60)}',
 };
-const AUDIO = `window.LEN=40;{const OA=window.OfflineAudioContext;window.AudioContext=window.webkitAudioContext=function(){const c=new OA(2,48000*LEN,48000);window.AC=c;c.realResume=c.resume.bind(c);c.resume=()=>Promise.resolve();return c}};`;
+// no letters of a real language on what belongs to the enemy: such signs are left blank in the film
+const AUDIO = `for(const k of ['fillText','strokeText']){const f=CanvasRenderingContext2D.prototype[k];CanvasRenderingContext2D.prototype[k]=function(s,...a){if(!/[\\u0400-\\u04FF]/.test(s))return f.call(this,s,...a)}}window.LEN=40;{const OA=window.OfflineAudioContext;window.AudioContext=window.webkitAudioContext=function(){const c=new OA(2,48000*LEN,48000);window.AC=c;c.realResume=c.resume.bind(c);c.resume=()=>Promise.resolve();return c}};`;
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const shots = rd(HERE + '/shots.js');
 async function open(name, w, more = {}) {
@@ -95,7 +97,7 @@ if (what === 'scan') {
     fs.rmSync(D, { recursive: true, force: true });
     fs.mkdirSync(D, { recursive: true });
     const T0 = Date.now(), g = await open(c.shot, W, c.set || {}), a = Math.round(c.from * 30), n = Math.round(c.len * 30), ev = 30 / FPS;
-    await g.evaluate(([n, l]) => { RIG.link = l; RIG.begin(SHOTS[n]); }, [c.shot, c.link && c.link.map(([t, q]) => [t + c.from, q])]);
+    await g.evaluate(([n, l, b, r]) => { RIG.link = l; RIG.burst = b; RIG.raw = r; RIG.begin(SHOTS[n]); }, [c.shot, c.link && c.link.map(([t, q]) => [t + c.from, q]), (c.burst || []).map(([t, l, q]) => [t + c.from, l, q]), c.raw]);
     await settle(g);
     // the sound begins two seconds before, so that motors and echoes are there
     const s0 = Math.max(0, a - 60);

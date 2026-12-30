@@ -1,30 +1,44 @@
 {
 "lie": [
  {"id":"search","at":0,"len":2.4,"card":"search"},
- {"id":"jeep","at":2.4,"len":3.6,"shot":"jeep","from":1.6,"link":[[0,0],[0.1,0.55],[0.2,0.1],[0.34,0.7],[0.42,0.3],[0.6,1],[3.6,1]]},
- {"id":"block","at":6.0,"len":2.4,"shot":"b9","from":0.4,"link":[[0,0.97]]},
- {"id":"train","at":8.4,"len":3.0,"shot":"train","from":1.0,"link":[[0,0.95]]},
- {"id":"bow","at":11.4,"len":3.6,"shot":"under","from":1.6,"link":[[0,0.92]]},
- {"id":"men","at":15.0,"len":3.0,"shot":"front","from":0.6,"link":[[0,0.9],[3,0.86]]},
- {"id":"dive","at":18.0,"len":4.2,"shot":"drop","from":0,"link":[[0,0.88],[2.3,0.82]]},
- {"id":"ward","at":22.2,"len":3.0,"shot":"blood","from":4.7,"set":{"v":1.3},"link":[[0,0.82],[3,0.8]]},
- {"id":"bus","at":25.2,"len":3.0,"shot":"meet","from":0.9,"link":[[0,0.79],[3,0.76]]},
- {"id":"boat","at":28.2,"len":3.6,"shot":"deck","from":0.5,"link":[[0,0.76],[3.6,0.74]]},
- {"id":"glass","at":31.8,"len":3.6,"shot":"glass","from":2.4},
- {"id":"doors","at":35.4,"len":1.8,"shot":"doors","from":3.8,"set":{"v":1.35},"link":[[0,0.7],[1.8,0.66]]},
- {"id":"rows","at":37.2,"len":4.2,"shot":"rows","from":0.2,"set":{"v":1.6},"link":[[0,0.66],[4.2,0.6]]},
- {"id":"fuel","at":41.4,"len":3.6,"shot":"colver","from":0.9,"link":[[0,0.58],[1.8,0.5]]},
- {"id":"duel","at":45.0,"len":4.2,"shot":"waits","from":18.9,"link":[[0,0.5],[4.2,0.4]]},
- {"id":"missile","at":49.2,"len":4.2,"shot":"bridge","from":1.07,"link":[[0,0.4],[2,0.34],[3.6,0.12]]},
- {"id":"silence","at":53.4,"len":2.4,"card":"black"},
- {"id":"again","at":55.8,"len":2.4,"shot":"again","from":4.85},
- {"id":"title","at":58.2,"len":4.2,"card":"title"}
+ {"id":"jeep","at":2.4,"len":3.6,"shot":"jeep","from":1.6,"link":[[0,0],[0.1,0.55],[0.2,0.1],[0.34,0.7],[0.42,0.3],[0.6,1],[3.6,1]],"raw":1},
+ {"id":"block","at":6.0,"len":2.4,"shot":"b9","from":0.4,"link":[[0,0.98]]},
+ {"id":"train","at":8.4,"len":3.0,"shot":"train","from":1.0,"link":[[0,0.96]]},
+ {"id":"bow","at":11.4,"len":3.6,"shot":"under","from":1.6,"link":[[0,0.93]]},
+ {"id":"assault","at":15.0,"len":2.4,"shot":"assault","from":0.15,"link":[[0,0.9],[2.4,0.88]]},
+ {"id":"dive","at":17.4,"len":4.2,"shot":"drop","from":0,"link":[[0,0.88],[2.3,0.84]],"burst":[[1.0,0.14,0.55]]},
+ {"id":"ward","at":21.6,"len":3.0,"shot":"blood","from":4.7,"set":{"v":1.3},"link":[[0,0.83],[3,0.81]],"burst":[[1.1,0.12,0.5]]},
+ {"id":"bus","at":24.6,"len":3.0,"shot":"chase","from":0.1,"dead":2.5,"link":[[0,0.8],[3,0.77]],"burst":[[0.55,0.12,0.5]]},
+ {"id":"boat","at":27.6,"len":3.0,"shot":"deck","from":1.0,"link":[[0,0.76],[3,0.74]],"burst":[[0.8,0.18,0.45]]},
+ {"id":"glass","at":30.6,"len":2.4,"shot":"glass","from":5.0},
+ {"id":"doors","at":33.0,"len":1.8,"shot":"doors","from":3.8,"set":{"v":1.35},"link":[[0,0.71],[1.8,0.69]],"burst":[[0,0.1,0.4]]},
+ {"id":"rows","at":34.8,"len":4.2,"shot":"rows","from":0.2,"set":{"v":1.6},"link":[[0,0.68],[4.2,0.62]],"burst":[[0,0.1,0.4],[1.3,0.2,0.35],[3.0,0.16,0.4]]},
+ {"id":"fuel","at":39.0,"len":3.6,"shot":"pumps","from":1.7,"link":[[0,0.6],[2.4,0.55]],"burst":[[0,0.12,0.35],[1.62,0.14,0.4]]},
+ {"id":"duel","at":42.6,"len":4.2,"shot":"pass","from":0,"link":[[0,0.54],[4.2,0.49]],"burst":[[0,0.14,0.3],[0.42,0.16,0.35],[2.0,0.3,0.28],[3.02,0.2,0.3]]},
+ {"id":"missile","at":46.8,"len":4.2,"shot":"bridge","from":1.07,"link":[[0,0.48],[2.6,0.46],[3.1,0.3],[3.6,0.08]],"burst":[[0,0.14,0.3],[0.8,0.26,0.3],[1.7,0.18,0.35],[2.5,0.14,0.35],[3.1,0.5,0.24]]},
+ {"id":"silence","at":51.0,"len":2.4,"card":"black"},
+ {"id":"again","at":53.4,"len":2.4,"shot":"again","from":4.85},
+ {"id":"title","at":55.8,"len":4.2,"card":"title"}
 ],
 "folders": {"fr2.hu.shake": "front"},
 "voice": [
  {"at":0.75,"f":"in.now","who":"Bram","say":"You're Magpie now.","g":0.95},
- {"at":38.1,"f":"sn.rows","who":"Odell","say":"There are hundreds. All of them numbered.","radio":1,"g":1.0},
- {"at":45.5,"f":"fr2.hu.shake","who":"Odell","say":"It's right behind you.","radio":1,"to":1.12,"g":1.05},
- {"at":56.1,"f":"ll.up","who":"Bram","say":"Get one up, Magpie! He's right behind us!","g":1.0}
+ {"at":35.7,"f":"sn.rows","who":"Odell","say":"There are hundreds. All of them numbered.","radio":1,"g":1.0},
+ {"at":43.1,"f":"fr2.hu.shake","who":"Odell","say":"It's right behind you.","to":1.12,"radio":1,"g":1.05},
+ {"at":53.8,"f":"ll.up","who":"Bram","say":"Get one up, Magpie!","to":1.38,"g":1.0}
+],
+"stand": [
+ {"id":"jeep","at":0,"len":2.4,"shot":"jeep","from":1.6,"link":[[0,0],[0.1,0.55],[0.2,0.1],[0.34,0.7],[0.42,0.3],[0.6,1],[3.6,1]],"raw":1},
+ {"id":"train","at":2.4,"len":1.8,"shot":"train","from":1.7,"link":[[0,0.92]]},
+ {"id":"block","at":4.2,"len":1.8,"shot":"b9","from":1.0,"link":[[0,0.86]]},
+ {"id":"fuel","at":6.0,"len":3.0,"shot":"pumps","from":2.3,"link":[[0,0.78],[1.8,0.74]],"burst":[[0,0.12,0.4]]},
+ {"id":"rows","at":9.0,"len":1.8,"shot":"rows","from":0.9,"link":[[0,0.68]],"burst":[[0,0.12,0.4]]},
+ {"id":"duel","at":10.8,"len":1.8,"shot":"pass","from":0.6,"link":[[0,0.56]],"burst":[[0,0.12,0.3],[1.35,0.2,0.3]]},
+ {"id":"missile","at":12.6,"len":2.4,"shot":"bridge","from":2.87,"link":[[0,0.48],[0.8,0.46],[1.3,0.3],[1.8,0.08]],"burst":[[0,0.12,0.3],[0.7,0.14,0.35],[1.3,0.5,0.24]]},
+ {"id":"silence","at":15.0,"len":1.2,"card":"black"},
+ {"id":"title","at":16.2,"len":3.0,"card":"title"}
+],
+"standvoice": [
+ {"at":11.0,"f":"fr2.hu.shake","who":"Odell","say":"It's right behind you.","to":1.12,"radio":1,"g":1.05}
 ]
 }

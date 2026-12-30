@@ -12,6 +12,7 @@ window.RIG = (() => {
   let S0 = null, // the shot
     gone = false,
     frame = 0;
+  let heard = 0; // pictures of sound
   // Sticks for a wanted velocity w and a place to look. ff: acceleration that is known to come. The sticks move like thumbs do, not at once.
   const hands = (w, look, o = {}) => {
     const q = G.q,
@@ -224,7 +225,7 @@ window.RIG = (() => {
         step();
         if (i > n - 20) G.draw(1 / 60); // the light meter and the text on the picture settle
       }
-      frame = 0;
+      frame = heard = 0;
       return RIG.info();
     },
     // The picture. link: how good the signal is in the film, whatever it was in the flight: [second, quality] ...
@@ -234,16 +235,23 @@ window.RIG = (() => {
         let i = 0;
         while (i < a.length - 1 && a[i + 1][0] <= RIG.t) i++;
         const m = a[i], n = a[i + 1] || m, q = m[1] + (n[1] - m[1]) * cl((RIG.t - m[0]) / Math.max(0.01, n[0] - m[0]), 0, 1);
-        L.c = L.v = q;
+        // the number in the goggles falls the whole film. The picture itself is mostly clean, and goes in short bursts that lie between what happens
+        L.c = q;
+        L.v = RIG.raw ? q : 1 - (1 - q) * 0.32;
+        for (const [b, l, d] of RIG.burst || []) if (RIG.t >= b && RIG.t < b + l) (L.v = d * (0.85 + 0.3 * Math.abs(Math.sin(RIG.t * 97)))), (L.c = Math.min(L.c, 0.46 + d * 0.2));
         L.rssi = Math.round(-52 - 46 * (1 - q));
       }
       if (G.units.soldiers && G.units.soldiers.draw) G.units.soldiers.draw(G.cam);
       G.ops.tv.card = null;
-      if (G.osd && !G.osd.cut) { const f = G.osd.text; G.osd.cut = 1; G.osd.text = function (s, ...a) { return /PAYLOAD/.test(s) ? undefined : f.call(this, s, ...a); }; }
+      // no game texts in the film: not THROUGH, and of the results only what stands in the static (SHOT DOWN)
+      if (G.gaps && !G.gaps.quiet) { G.gaps.quiet = 1; G.gaps.show = () => {}; }
+      if (G.osd && !G.osd.cut && G.osd.card) { const f = G.osd.card; G.osd.card = function (dt, V) { if (V.hit === 'lost' && G.lost && G.lost.why === 'shot' && G.lost.t < 0.3) return f.call(this, dt, V); this.g.clearRect(0, 0, this.c.width, 500); this.box.length = 0; this.t.needsUpdate = true; }; }
+      if (G.osd && !G.osd.cut) { const f = G.osd.text; G.osd.cut = 1; G.osd.text = function (s, ...a) { return (/PAYLOAD|WEAK SIGNAL/.test(s) || (innerHeight > innerWidth && /km\/h|^-?\d+ ?m$/.test(s))) ? undefined : f.call(this, s, ...a); }; }
       G.draw(dt);
       L.v = v; L.c = c; L.rssi = r;
     },
     sound() {
+      heard = 0;
       delete G.snd.start;
       G.snd.start();
     },
@@ -254,8 +262,8 @@ window.RIG = (() => {
       if (draw) RIG.draw(1 / 30);
       frame++;
       if (sound) {
-        const p = AC.suspend(frame / 30);
-        if (frame === 1) window.DONE = AC.startRendering();
+        const p = AC.suspend(++heard / 30);
+        if (heard === 1) window.DONE = AC.startRendering();
         else AC.realResume();
         await p;
       }
@@ -263,7 +271,7 @@ window.RIG = (() => {
     async wav() {
       AC.realResume();
       const b = await DONE,
-        n = Math.round((frame / 30) * 48000),
+        n = Math.round((heard / 30) * 48000),
         o = new Float32Array(n * 2);
       for (const c of [0, 1]) {
         const d = b.getChannelData(c);

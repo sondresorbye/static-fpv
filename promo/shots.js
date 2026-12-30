@@ -95,6 +95,8 @@
     rows: { m: 'snow', beat: 'works', pilot: 'snow', skill: 'clean', pre: 2, len: 16, safe: 1 },
     glass: { m: 'wire', beat: 'smoke', pilot: 'wire', skill: 'clean', pre: 1, len: 12, safe: 1 },
     duel: { b: 'front', m: 'front', beat: 'duel', pilot: 'front', pre: 1, len: 24 },
+    attack: { m: 'front', beat: 'attack', pilot: 'front', pre: 1, len: 26, safe: 1 },
+    dig: { m: 'front', beat: 'dig', pilot: 'front', pre: 1, len: 26, safe: 1 },
     waits: { b: 'front', m: 'front', beat: 'waits', pilot: 'front', pre: 1, len: 20 },
     hunter: { m: 'lastbus', beat: 'hunter', pilot: 'bus', skill: 'B', pre: 1, len: 24, safe: 1 },
     // the first seconds of the way home: off the back of the pickup
@@ -118,6 +120,54 @@
         }
         R.tail({ x: v.x, z: v.z, yaw: v.yaw, v: mem.sp || 0 }, 9, 0, 6.4, 8);
       } },
+    // the new Front Line, before dawn: low between the tank and the men who run beside it, under a flare, with shells coming down
+    assault: { m: 'front', beat: 'attack', pre: 30, run: 1, len: 4, safe: 1, tilt: 26,
+      each: (S, t) => {
+        const v = mem.v; mem.say = v ? `men ${mem.say2} ${S.foes.slice(0, 4).map((a) => { const m = a.m || a; return (m.x - v.x).toFixed(0) + '/' + (m.z - v.z).toFixed(0); })} tank ${v.x.toFixed(0)},${v.z.toFixed(0)}` : `men ${S.foes.length} armor ${S.armor.map((v) => v.z | 0)}`;
+        if (!v) return;
+        for (const e of (mem.sh ||= [[.3, 34, -11, .8], [.95, 14, 9, .7], [1.6, -8, -9, .8], [2.3, -14, 8, .9], [2.9, -44, -6, 1]])) if (t > e[0] && !e[4]) (e[4] = 1), G.fx.blast(v.x + e[2], H(v.x + e[2], v.z + e[1]), v.z + e[1], e[3]), G.snd.boom(18, .8);
+      },
+      go: (S) => {
+        const v = (mem.v = S.armor.filter((v) => v.alive).sort((a, b) => b.z - a.z)[0]), at = [[4.4, 24], [11, 15], [3.8, 9], [11.2, 5], [3.7, -5], [11.6, 30], [10.6, -6], [3.6, -13], [10.4, -15], [2.6, -20], [10.4, -26], [1, -30]];
+        S.foes.filter((a) => a.alive).forEach((a, i) => { const p = at[i], m = a.m || a; if (p) (m.x = v.x + p[0]), (m.z = v.z + p[1]), (m.y = H(m.x, m.z)); });
+        S.sky.flare(v.x + 6, v.z - 34, { up: 44, life: 14, k: .4 });
+        mem.say2 = S.foes.length; on([[v.x + 12, 3.2, v.z + 54, 17], [v.x + 9, 2.4, v.z + 36, 17], [v.x + 7.2, 1.9, v.z + 18, 16], [v.x + 7, 1.9, v.z + 4, 16], [v.x + 7.2, 1.9, v.z - 10, 16], [v.x + 7, 2, v.z - 26, 17], [v.x + 6, 2.6, v.z - 46, 18], [v.x + 6, 4, v.z - 80, 19]]);
+      }, fly: fol() },
+    // after the drone that flies at the bus: it is in the picture all the way, and he takes it just before it is there
+    chase: { m: 'lastbus', beat: 'hunter', hold: [-217, 60, 700], setup: () => (mem.first = 12.5), pre: 15.1, run: .4, len: 7, safe: 1, tilt: 22,
+      each: (S) => { const v = S.bus.v; S.bus.f.pace = 6; if (S.fpv && !mem.f) (mem.f = 1), (S.fpv.t = mem.first); const u = S.fpv && S.fpv.up[0]; G.threats.air.source = () => null; if (u) (u.v = 11.5), (u.sm = 9); mem.say = u ? `drone ${R.len(R.sub(u.a.p, G.q.p)).toFixed(1)} m, bus ${Math.hypot(u.a.p[0] - v.x, u.a.p[2] - v.z).toFixed(0)} m` : 'no drone'; },
+      go: () => {},
+      fly: (S) => {
+        const u = S.fpv && S.fpv.up[0], v = S.bus.v;
+        if (!u) return R.hands([0, 0, 0], null);
+        const p = u.a.p, w0 = mem.pp ? R.sub(p, mem.pp).map((c) => c * 60) : [0, 0, 0], w = (mem.w = mem.w ? mem.w.map((c, i) => c + (w0[i] - c) * .06) : w0); mem.pp = p.slice(); if (!mem.in && Math.hypot(w0[0], w0[2]) > 4) mem.w = w0;
+        const l = Math.hypot(w[0], w[2]) || 1, n = [w[0] / l, 0, w[2] / l], b = Math.hypot(p[0] - v.x, p[2] - v.z);
+        if (!mem.in) { if (l < 9) return R.hands([0, 0, 0], null); mem.in = 1; R.put([p[0] - n[0] * 6.4, p[1] + .7, p[2] - n[2] * 6.4], [w[0], 0, w[2]], 1); mem.t = RIG.t; }
+        const k = R.cl((RIG.t - mem.t) / 2, 0, 1), back = b < 19 ? 0 : 5.6 - 2.4 * k, d = R.sub(p, G.q.p), c = b < 19 ? 4 : 1.3;
+        R.hands([0, 1, 2].map((i) => w[i] + (d[i] - n[i] * back) * c + (i === 1 && b >= 19 ? .5 * c : 0)), [n[0] * 9 + d[0], 0, n[2] * 9 + d[2]], b < 19 ? { k: 4, lean: 24 } : { k: 2, lean: 9, quick: .2 });
+      } },
+    // Colver: in low from the west between the water tower and the tank that is filling, past the pumps and the drums, and up into the fuel
+    pumps: { m: 'tur', beat: 'kvern', pre: 5, run: .8, len: 5, safe: 1, quiet: 1, tilt: 34,
+      go: () => on([[-22, 4, 744, 27], [8, 2.6, 741, 28], [34, 2.4, 738.5, 28], [45, 3.8, 735.5, 28], [54, 4.4, 733, 27], [64, 3, 730.8, 26], [76, 2, 730, 25], [87, 2.5, 733, 23], [94, 2.8, 737.6, 21], [100, 2.4, 742.3, 21], [106, 2.4, 746, 21]]),
+      fly: () => R.follow(L, { k: 3.4, look: G.q.p[0] > 58 ? [100, H(100, 742) + 2.4, 742] : undefined }) },
+    // Nightjar: it comes past him from behind, crosses close in front of the lens, turns round out there and comes back at him
+    pass: { m: 'front', beat: 'waits', pre: 4, run: 1.2, len: 5.2, safe: 1, tilt: 24,
+      go: () => on([[-146, 7, 432, 12], [-146, 5.6, 415, 12], [-145, 4.6, 398, 12], [-147, 4.2, 380, 12], [-148, 4, 362, 12], [-148, 5, 340, 12]]),
+      each: (S, t) => {
+        const J = S.jar, q = G.q;
+        if (!J || t < -1.2) return;
+        J.lit = true; J.take = J.kill = () => {};
+        const f = q.rotate(0, 0, -1, []), l = Math.hypot(f[0], f[2]) || 1, n = [f[0] / l, 0, f[2] / l], r = [-n[2], 0, n[0]],
+          at = (a, s, h) => [0, 1, 2].map((i) => q.p[i] + n[i] * a + r[i] * s + (i === 1 ? h : 0)),
+          // seconds, ahead of him, to the right, over him
+          way = [[-1.2, -16, -7, 2.5], [0, -5, -3.4, 1.2], [.75, .9, -1.4, .35], [1.15, 1.7, 0, .4], [1.6, 3, 1.3, .7], [2.3, 11, 1.2, 1.6], [2.9, 15, -2.4, 2.4], [3.5, 11, -1.4, 1.8], [4, 3.2, -.2, .7], [4.3, -1.5, .2, .75], [5.2, -14, 2, 3]];
+        let i = 0; while (i < way.length - 2 && way[i + 1][0] < t) i++;
+        const P = [way[i - 1] || way[i], way[i], way[i + 1], way[i + 2] || way[i + 1]], u = R.cl((t - P[1][0]) / (P[2][0] - P[1][0]), 0, 1),
+          c = (k) => 0.5 * (2 * P[1][k] + (P[2][k] - P[0][k]) * u + (2 * P[0][k] - 5 * P[1][k] + 4 * P[2][k] - P[3][k]) * u * u + (3 * P[1][k] - P[0][k] - 3 * P[2][k] + P[3][k]) * u ** 3), g = at(c(1), c(2), c(3));
+        J.want = () => {}; J.meet = () => {}; J.hunt = J.strike = J.over = J.wait = J.gone = () => {}; J.s = 'hunt';
+        J.move = (dt) => { const o = J.p.slice(); for (const k of [0, 1, 2]) (J.p[k] = g[k]), (J.a[k] = R.cl(((g[k] - o[k]) / dt - J.v[k]) / dt, -18, 18) * .3 + J.a[k] * .7), (J.v[k] = (g[k] - o[k]) / dt); J.yaw = t > 2.6 ? Math.atan2(-(q.p[0] - J.p[0]), -(q.p[2] - J.p[2])) : Math.atan2(-J.v[0], -J.v[2]); };
+        mem.say = `jar ${R.len(R.sub(J.p, q.p)).toFixed(1)} m`;
+      }, fly: fol({ k: 3 }) },
     // another drone: the picture comes while it still lies on the pickup, he lifts it off and the jeep is right behind
     again: { m: 'tur', beat: 'jordet', pilot: 'chase', skill: 'knows', pre: 0, len: 12, safe: 1,
       fly: (S) => {

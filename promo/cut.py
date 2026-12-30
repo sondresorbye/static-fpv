@@ -38,7 +38,8 @@ for c in CUTS:
     elif c.get('card') == 'black': frames += [None] * m; continue
     elif c.get('card') == 'title': frames += [f'{D}/title/{i:04d}.jpg' for i in range(m)]; continue
     else:
-        frames += [f"{D}/{c['id']}/{i:04d}.jpg" for i in range(m)]; s = np.fromfile(f"{D}/{c['id']}/sound.f32", np.float32).reshape(-1, 2)
+        # dead: from this second the picture stays lost. The static is the game's own, from the first pictures of "again"
+        frames += [f"{D}/{c['id']}/{i:04d}.jpg" if i / FPS < c.get('dead', 99) else f"{D}/again/{i % 5:04d}.jpg" for i in range(m)]; s = np.fromfile(f"{D}/{c['id']}/sound.f32", np.float32).reshape(-1, 2)
     s = s[:k]; s = np.pad(s, ((0, k - len(s)), (0, 0)))
     r0 = rms(s)
     if not c.get('card'): s = s * 10 ** ((.6 * (-19 - r0) + c.get('g', 0)) / 20) # the cuts are brought nearer to each other in loudness
@@ -58,10 +59,17 @@ x[:, :] = x; x.astype(np.float32).tofile(D + '/mix.f32'); raw = ['-f', 'f32le', 
 def lufs(f, pre=''):
     e = sp.run(['ffmpeg', '-hide_banner', *f, '-af', pre + 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr; e = e[e.rindex('Summary:'):]
     return float(re.search(r'I:\s+(-?[\d.]+)', e)[1]), float(re.search(r'Peak:\s+(-?[\d.inf]+)', e)[1])
-lim = lambda g: f'volume={g}dB,aresample=192000,alimiter=limit=0.7:attack=2:release=60:level=false,aresample=48000'
+lim = lambda g: f'volume={g}dB,aresample=192000,alimiter=limit=0.62:attack=2:release=60:level=false,aresample=48000'
 g = -14.5 - lufs(raw)[0]
 for _ in range(3): g += -14.5 - lufs(raw, lim(g) + ',')[0]
-p = sp.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-framerate', str(FPS), '-i', '-', *raw, '-c:v', 'libx264', '-preset', 'slow', '-crf', '17' if FPS == 30 else '21', '-maxrate', '17M', '-bufsize', '20M', '-pix_fmt', 'yuv420p', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-af', lim(g), '-c:a', 'aac', '-b:a', '256k', '-t', f'{END:.3f}', '-movflags', '+faststart', OUT], stdin=sp.PIPE)
+# the sound is packed first: packing can lift the peaks, so the limit is lowered until what comes out is under -1.2 dB
+top = .62
+while True:
+    sp.run(['ffmpeg', '-y', '-v', 'error', *raw, '-af', lim(g).replace('0.62', f'{top:.2f}'), '-t', f'{END:.3f}', D + '/a.wav'], check=True)
+    sp.run(['ffmpeg', '-y', '-v', 'error', '-i', D + '/a.wav', '-c:a', 'aac', '-b:a', '256k', D + '/a.m4a'], check=True)
+    if lufs(['-i', D + '/a.m4a'])[1] < -1.2 or top < .4: break
+    top -= .03
+p = sp.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-framerate', str(FPS), '-i', '-', '-i', D + '/a.m4a', '-c:v', 'libx264', '-preset', 'slow', '-crf', '17' if FPS == 30 else '21', '-maxrate', '12M', '-bufsize', '16M', '-pix_fmt', 'yuv420p', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-c:a', 'copy', '-t', f'{END:.3f}', '-movflags', '+faststart', OUT], stdin=sp.PIPE)
 still = {}; want = [round((c['at'] + c['len'] * u) * FPS) for c in CUTS for u in (.03, .35, .68, .97)]
 for i, f in enumerate(frames):
     im = Image.new('RGB', (W, H)) if f is None else snow(f[1], i) if isinstance(f, tuple) else Image.open(f).convert('RGB')
