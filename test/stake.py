@@ -15,8 +15,8 @@ const near=(l,p)=>l.slice().sort((a,b)=>Math.hypot(a.x-p[0],a.z-p[2])-Math.hypot
 window.wanted=()=>{const p=G.q.p,A=WHO!=='B';
  if(G.mid==='storm'){const l=G.all.filter(m=>m.alive&&!m.gone);return A?near(l,p)[0]:l.sort((a,b)=>b.z-a.z)[0]}
  if(G.mid==='front'){const D=G.front,R=D.req.filter(r=>(r.told||!A)&&r.marks().length);if(!A){// what he has learned: first what decides the part, then the attack that has got furthest. A probe is left alone
-  const F=D.F,T=D.stock,TN=G.ops.stake.table.front,q=(r)=>{const m=r.marks().find(m=>!m.own)||r.marks()[0],d=Math.hypot(m.x-p[0],m.z-p[2])/17;
-   if(r.type==='breach')return -50+d;if(r.type==='gather')return r.t+d<TN.gather-1?0+d*.1:60;if(r.id0==='gun')return 5;if(r.type==='armour')return r.load?(r.arr?90:3+d*.1):(T.seven>0||G.frame==='seven'?8:50);
+  const F=D.F,TN=G.ops.stake.table.front,q=(r)=>{const m=r.marks().find(m=>!m.own)||r.marks()[0],d=Math.hypot(m.x-p[0],m.z-p[2])/17;
+   if(r.type==='breach')return -50+d;if(r.type==='gather')return r.t+d<TN.gather-1?0+d*.1:60;if(r.id0==='gun')return 5;if(r.type==='armour')return r.load?(r.arr?90:3+d*.1):8;
    if(r.type==='trucks')return r.t<30?20:12;if(r.type==='carrier')return 14;if(r.type==='assault')return r.free?95:(r.needs&&D.req.some(x=>x.id0===r.needs))?30:25+d*.2+(F.f[r.l]>0?10:0);return r.type==='probe'?200:120};
   const S=R.slice().sort((a,b)=>q(a)-q(b))[0];return S&&q(S)<200?S:null}const m=R.map(r=>({...(r.marks().find(m=>!m.own)||r.marks()[0]),r}));return (near(m,p)[0]||{}).r}};
 // The hands are those of pilots.js, the pilot the guns are tuned against: low and weaving. B also knows the covered way in, except on
@@ -27,7 +27,7 @@ window.point=(e)=>{if(!e)return null;const p=G.q.p,man=(x,z,r)=>{let b=null,bd=r
  return e.d&&e.d.size?car(e):[e.x,e.y+.8,e.z,e]};
 window.brain=()=>{const T=B_,A=WHO!=='B';window.WV=WHO==='S'?0:1;if(T.sent!==G.sent||G.t<T.t){T.sent=G.sent;T.S={style:{...STYLES[WHO==='S'?'low straight':G.mid==='front'||A?'low weave':'low cover weave']},t:0};
   window.vi=0;T.was=null;T.w=G.t+(A?1.5+Math.random():Math.random()*.6)+(G.sent<2?Math.random()*3:0)}
- T.t=G.t;if(G.lost&&G.mid==='front'){const D=G.front,e=wanted();D.pick=e&&/armour|trucks/.test(e.type)&&D.stock.seven>0?'seven':D.stock.strike>0?'strike':D.stock.seven>0?'seven':'bomber'}
+ T.t=G.t;
  if(G.lost||G.q.dead){P.axes=[0,0,0.1,0,0,0,0,0];return}
  const S=T.S;S.t+=1/60;if(G.ops.launch.hold){P.axes=[0,0,G.t<T.w?-1:.1,0,0,0,0,0];return}
  // he stays with what he has chosen when he is close, and changes his mind only after he has had time to see it

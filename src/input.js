@@ -14,6 +14,13 @@ const store = {
   },
 };
 export { store };
+// The one way to answer the game with nothing but the sticks. A normal radio sends no switches at all before it is set up for it.
+// Throttle all the way down, then roll right: yes. Roll left: no, back, pause. It counts from the middle and held for a moment, so a
+// stick that was already over when the question came is no answer. Nothing in the game listens for it while a drone is flying, except a
+// question that stands on the screen. Yes is Enter as well, so whatever waits for Enter has it.
+export const YES = 'Throttle down, roll right',
+  NO = 'Throttle down, roll left';
+const HOLD = { yes: 0.3, no: 0.6 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const isRadio = (id) => /1209|4f54|edgetx|opentx|radiomaster|pocket|boxer|tx16|jumper|frsky|taranis|betafpv|flysky|joystick/i.test(id || '');
 const A = (i, inv = false, min = -1, mid = 0, max = 1) => ({ i, inv, min, mid, max });
@@ -102,6 +109,8 @@ export class Input {
     this.count = 0; // keys and clicks so far, and the last one
     this.code = '';
     this.forceKeys = false;
+    this.yes = this.no = false; // in this frame
+    this.fresh();
     addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       if (!this.keys[e.code]) {
@@ -185,7 +194,34 @@ export class Input {
     });
     this._use('hid', (d.productName || 'USB radio') + ' (direct USB)', false);
   }
-  poll() {
+  // a new question: the stick has to start from the middle again
+  fresh() {
+    this.ans = { mid: false, t: 0, was: '' };
+    this.yes = this.no = false;
+  }
+  answer(dt) {
+    if (this.yes) this.edge.Enter = 0; // nobody asked
+    this.yes = this.no = false;
+    if (!this.hasRadio || this.forceKeys || !this.cal) return;
+    const A = this.ans,
+      c = this.read(0),
+      is = c.t < 0.05 && Math.abs(c.r) > 0.8 && Math.abs(c.p) < 0.6 ? (c.r > 0 ? 'yes' : 'no') : '';
+    if (Math.abs(c.r) < 0.35) A.mid = true;
+    A.t = is && is === A.was ? A.t + dt : 0;
+    A.was = is;
+    if (!is || !A.mid || A.t < HOLD[is]) return;
+    A.mid = false;
+    this[is] = true;
+    if (is === 'no') return;
+    this.edge.Enter = 1;
+    this.count++;
+    this.code = 'Enter';
+  }
+  poll(dt = 1 / 60) {
+    this.gather();
+    this.answer(dt);
+  }
+  gather() {
     const now = performance.now();
     if (now - this._t0 > 1000) {
       this.rate = Math.round((this._cnt * 1000) / (now - this._t0));
@@ -301,9 +337,9 @@ export class Wizard {
     ['Roll all the way right', 'Push and hold.'],
     ['Flip the switch you want to arm with', 'From off to on. Optional: if you skip this, the drone arms itself when the throttle is down.'],
     ['Flip the switch for the payload safety', 'From safe to live. Optional: if you skip this, the payload goes live 40 meters from the base.'],
-    ['Flip or press for a new drone', 'Optional. R on the keyboard always works.'],
+    ['Flip or press for a new drone', 'Optional. When the drone lies still, throttle down and roll right does the same.'],
     ['Switch for dropping', 'A short press or a flip. Drops one grenade each time. Optional: E and the left mouse button always work.'],
-    ['Switch for support', 'Optional. Calls in overwatch, drone swarm and artillery when they are ready. 1, 2 and 3 on the keyboard always work.'],
+    ['Switch for support', 'Optional. Calls in overwatch, drone swarm and artillery when they are ready. Without it, throttle down and roll right between two drones does the same.'],
   ];
   get text() {
     return Wizard.STEPS[this.step] || ['Done', ''];

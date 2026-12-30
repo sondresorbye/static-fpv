@@ -183,22 +183,18 @@ def sound(p):
     r=g.evaluate("['jam','hill','wood','far'].map(k=>{const L=G.link;L.goneBy=k;const s=new Set();for(let i=0;i<60;i++)s.add(G.ops.link());return [k,[...s].sort().join()]})");ok('the radio blames the range only when it was the range',all(('link.3' in v)==(k=='far') and 'link.1' in v for k,v in r),r)
     r=g.evaluate("""(async()=>{const S=await window.HS(),o={};for(const k of ['man','vehicle','hurt','miss','own','lost']){const X=new OfflineAudioContext(1,44100*.7,44100);S[k](X,X.destination,.01,3);const d=(await X.startRendering()).getChannelData(0);let pk=0,e=0,hi=0;for(let i=1;i<d.length;i++){pk=Math.max(pk,Math.abs(d[i]));e+=d[i]*d[i];hi+=(d[i]-d[i-1])**2}o[k]=[+pk.toFixed(2),+Math.sqrt(e/d.length).toFixed(3),+(hi/e).toFixed(3)]}return o})()""")
     ok('own sounds: peak, rms, brightness',all(.1<v[0]<1.6 for v in r.values()),r);b.close()
-# The Front Line: roll chooses the next drone and never skips, everything else skips and never chooses
+# The Front Line: nobody chooses. The kind follows the calls, and no key and no stick changes it
 def choice(p):
     b,g=boot(p,640,360)
-    def one(n,each,pick,lo,hi,radio=True):
-        g.evaluate("P.on=true;P.buttons.fill(0);P.axes=[0,0,-.4,0,0,0,0,0];G.start('front');G.front.reel.next=null;window.z=0;for(let i=0;i<5;i++)st();G.front.stock.strike=9;G.front.stock.seven=9;G.front.pick='strike';G.units.enemies().length;"+("" if radio else "P.on=false;G.input.onlost=null;")+"G.input.poll();0")
-        r=g.evaluate("(()=>{const q=G.q;G.ops.launch.hold='';q.p=[300,G.world.height(300,560)+1.2,560];q.v=[0,0,0];const e=G.units.man(300,559,{});G.loadLive=true;const o=run(()=>G.lose('crash'),"+each+");return [o.wait,G.front.pick,G.frame,o.ph.map(x=>x.slice(0,2)),G.input.hasRadio]})()")
-        ok('choice: '+n,r[1]==pick and lo<=r[0]<=hi and r[2]==g.evaluate("G.front.pick") and r[4]==radio,r);return r[0]
+    def one(n,armor,each,frame,lo,hi):
+        g.evaluate("P.on=true;P.buttons.fill(0);P.axes=[0,0,-.4,0,0,0,0,0];G.start('front');G.front.reel.next=null;window.z=0;for(let i=0;i<5;i++)st();G.front.stock={strike:9,seven:9};G.input.poll();0")
+        r=g.evaluate("(a)=>{const q=G.q;G.ops.launch.hold='';q.p=[300,G.world.height(300,560)+1.2,560];q.v=[0,0,0];const e=G.units.man(300,559,{});G.loadLive=true;Object.defineProperty(G.front,'heavy',{get:()=>a});const o=run(()=>G.lose('crash'),"+each+");return [o.wait,G.frame,G.front.stock]}",armor)
+        ok('next drone: '+n,r[1]==frame and lo<=r[0]<=hi,r)
     K="t=>{if(t>.7&&!window.z){window.z=1;dispatchEvent(new KeyboardEvent('keydown',{code:'%s'}))}if(t>1.1&&window.z===1){window.z=2;dispatchEvent(new KeyboardEvent('keyup',{code:'%s'}))}}"
-    base=one('nothing',"()=>{}",'strike',1.3,2.2)
-    one('a roll flick chooses, and does not skip',"t=>{P.axes[0]=t>.7&&t<.85?1:0}",'seven',base-.02,3)
-    one('a flick into the corner chooses only',"t=>{const k=t>.7&&t<.85?1:0;P.axes[0]=k;P.axes[1]=k}",'seven',base-.02,3)
-    one('a pitch flick skips and changes nothing',"t=>{P.axes[1]=t>.7&&t<.85?1:0}",'strike',.8,base-.4)
-    one('a button skips and changes nothing',"t=>{P.buttons[5]=t>.65?1:0}",'strike',.8,base-.4)
-    one('roll first, then a button',"t=>{P.axes[0]=t>.3&&t<.45?1:0;P.buttons[5]=t>.65?1:0}",'seven',.8,base-.4)
-    one('arrow key chooses, and does not skip',K%('ArrowRight','ArrowRight'),'seven',base-.02,3,False)
-    one('number key chooses, and does not skip',K%('Digit2','Digit2'),'seven',base-.02,3,False)
+    one('light',False,"()=>{}",'strike',1.3,2.2)
+    one('heavy for armor',True,"()=>{}",'seven',1.3,2.2)
+    one('a roll flick only hurries it',False,"t=>{P.axes[0]=t>.7&&t<.85?1:0}",'strike',.8,1.8)
+    one('a number key does nothing',False,K%('Digit2','Digit2'),'strike',1.3,2.2)
     b.close()
 # At the size of his window, right after the start and with the radio talking: nothing about taking off while there is no picture, and no
 # message over the words that say how it went.
