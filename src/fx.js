@@ -518,7 +518,7 @@ void main(){
         d = Math.hypot(x - (e.x || 0), z - (e.z || 0));
       if (w.t > 0.5 || d < w.d) ((w.t = 0), (w.d = d), (w.k = k), (w.x = x), (w.z = z));
     }
-    for (const f of this.listeners) f(x, y, z, k);
+    for (const f of this.listeners) f(x, y, z, k, o);
   }
   scorch(x, z, s) {
     const i = this.si++ % 60,

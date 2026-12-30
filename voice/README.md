@@ -129,6 +129,9 @@ All three: calls for help are clear and loud over noise. When it is over the noi
 - **It was 32 kbps until 29 December 2026.** To go back: `"kbps": 32` under `clip` in `voice/tool/cast.json`, then `node voice/tool/generate.mjs --post` (free, about six minutes, needs `voice/tool/raw`). The page gets about 3.5 MB bigger. Measured on 48 clips through the game's radio, against the originals: the bands from 400 to 2700 Hz are off by 1.1 dB on average at 24 and 0.9 at 32, and a recogniser gets 20 of 281 words wrong at both. 16 kbps was clearly worse (1.7 dB). Whispers lose some treble and are lifted a little for it, at most 1.2 dB after the radio in the 15 clips that changed most. The one line that got harder to make out is `bt.return`. No person has compared them.
 - If one part of a joined message has no recording, the whole message is text only (or the browser's voice, if the player has chosen that).
 
+## The shouts of the enemy (not recorded)
+`src/sound/shouts.js` has 12 short shouts in Russian (`ru.heard.1` and so on) with how they sound, what they mean and how to say them. They are not in `lines.csv`, they do not go through the radio, and they are silent until there is a file. **They must be checked by a Russian speaker before anything is recorded.** Record them clean and dry like the rest: the game adds distance, side and echo. Two or three different voices are better than one. The file is `voice/<id>.mp3`, then build.
+
 ## The radio sound
 `src/voice.js` makes it while the game plays. In order: a headset microphone without bass, a compressor that brings whispers and shouts to one level, clipping, fading with short dropouts, a faint second copy of the signal (the warble), receiver noise that ducks a little under the speech, and a steep band from about 400 to 2700 Hz with a hump at 1400. When the key is let go there is a rush of noise, and the squelch shuts. After that nothing runs.
 

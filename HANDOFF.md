@@ -2,8 +2,8 @@
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Where it stands
-0.10.0 is live. `play/next12` is the next release, 0.11.0, made from it. In it so far: play/voice-blood (the car chase in Last Light in five parts, Blood Run, their voices), play/intro (the opening film, about a minute, before Last Light), play/recorder (flights recorded, flown again, filmed and measured), the list for 16 missions, fewer draw calls at the searchlight, play/photo (the photograph of the nine between the missions). `node test/quick.mjs` passes.
-Still to come, each when the one who publishes says so: vehicles from play/look and look/story, play/sound, perhaps play/wire. Quick after each, the full release run once at the end.
+0.10.0 is live. `play/next12` is the next release, 0.11.0, made from it. In it so far: play/voice-blood (the car chase in Last Light in five parts, Blood Run, their voices), play/intro (the opening film, about a minute, before Last Light), play/recorder (flights recorded, flown again, filmed and measured), the list for 16 missions, fewer draw calls at the searchlight, play/photo (the photograph of the nine between the missions), play/sound (the sound of the fight, one ceiling for everything). `node test/quick.mjs` passes.
+Still to come, each when the one who publishes says so: vehicles from play/look and look/story, perhaps play/wire. Quick after each, the full release run once at the end.
 Good to know when merging: wall patterns in ruins.js have numbers, board is 10 and tile is 11. The Train's `engine` and The Last Bus's `market` are no checkpoints. The choice of drone (`#h-pick`) is gone and stays gone.
 
 ## Standing rules from the owner

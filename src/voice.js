@@ -1,5 +1,6 @@
 import { SOUNDS, play } from './hitsound.js';
 import { LINES, textOf } from './lines.js';
+import { TASTE } from './sound/taste.js';
 // Plays recorded lines through a field radio. build.mjs packs voice/*.mp3 (or .ogg, .wav) into the page, one
 // <script type="text/voice" data-v="id" data-d="seconds"> each, after the game itself, so they cost nothing at start-up.
 // A clip is decoded when it is needed. If a line has no clip it is text only,
@@ -274,7 +275,7 @@ export class Voice {
   level() {
     const R = this.r;
     if (!R) return;
-    R.out.gain.value = this.G.snd.vol * this.gain * 1.5 * (this.soft || 1); // soft: a film has music and guns under the words, see story/intro.js
+    R.out.gain.value = this.G.snd.vol * this.gain * 1.5;
     R.pan.pan.value = this.G.set.radioSide || 0;
   }
   // What all messages share: volume, side, and a limiter
@@ -286,7 +287,7 @@ export class Voice {
     limit.threshold.value = -5;
     limit.ratio.value = 14;
     limit.attack.value = 0.001;
-    R.end.gain.value = 0.8; // the limiter lifts the level afterwards, over the top of what the computer can play
+    R.end.gain.value = 0.8 * TASTE.radio; // the limiter lifts the level afterwards, over the top of what the computer can play
     R.out.connect(R.pan).connect(limit).connect(R.end).connect(X.exit);
     return R;
   }

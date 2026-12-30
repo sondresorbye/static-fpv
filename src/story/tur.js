@@ -206,7 +206,7 @@ function* fire(S) {
   gone(K.v.car);
   yield 0.42;
   s.fireball(71, y + 1, 742, 1.8);
-  G.fx.blast(71, y + 1, 744, 1.5, { metal: 1 });
+  G.fx.blast(71, y + 1, 744, 1.5, { metal: 1, kind: 'fuel' });
   s.burn(71, 744, 1.5);
   men(68, 742, 15);
   yield 0.28;

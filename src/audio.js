@@ -1,8 +1,11 @@
 import { clamp } from './util.js';
+import { Combat, ceiling } from './sound/combat.js';
 export class Sound {
   constructor() {
     this.vol = 0.6;
     this.on = false;
+    this.fx = 1; // Effects volume: everything but the radio, the music and the confirmations
+    this.c = new Combat(this); // shots, rounds, blasts, echo, see sound/combat.js
     this.slow = 0; // the speed of time while a failure is shown, 0 is normal. Everything is then deeper, longer and duller
   }
   start() {
@@ -18,19 +21,21 @@ export class Sound {
     }
     this.x = X;
     this.on = true;
-    // everything that sounds goes out here, see film()
+    // everything that sounds goes in here, and through one ceiling to the loudspeaker. A film puts a limiter in between, see film()
     X.exit = X.createGain();
-    (this.pass = X.createGain()).connect(X.destination);
+    this.top = ceiling(X);
+    (this.pass = X.createGain()).connect(this.top);
     X.exit.connect(this.pass);
     const M = (this.m = X.createGain());
-    M.gain.value = this.vol;
+    M.gain.value = this.vol * this.fx;
+    const own = X.createGain(); // his own motors and the wind
     const lim = X.createDynamicsCompressor();
     lim.threshold.value = -14;
     lim.ratio.value = 8;
     const dull = (this.dull = X.createBiquadFilter());
     dull.type = 'lowpass';
     dull.frequency.value = 20000;
-    M.connect(dull).connect(lim).connect(X.exit);
+    dull.connect(lim).connect(X.exit);
     const n = X.sampleRate * 3,
       B = (this.nb = X.createBuffer(1, n, X.sampleRate)),
       d = B.getChannelData(0);
@@ -57,12 +62,12 @@ export class Sound {
       f.Q.value = 0.8;
       a.connect(f);
       b.connect(g2).connect(f);
-      f.connect(g).connect(M);
+      f.connect(g).connect(own);
       a.start();
       b.start();
       return { a, b, g, f };
     });
-    const ch = (type, f, q) => {
+    const ch = (type, f, q, out = own) => {
       const s = noise(),
         b = X.createBiquadFilter(),
         g = X.createGain();
@@ -70,16 +75,25 @@ export class Sound {
       b.frequency.value = f;
       b.Q.value = q;
       g.gain.value = 0;
-      s.connect(b).connect(g).connect(M);
+      s.connect(b).connect(g).connect(out);
       return { b, g };
     };
     this.air = ch('bandpass', 700, 0.5);
     this.prop = ch('bandpass', 1800, 0.9);
-    this.hiss = ch('highpass', 2500, 0.3);
+    this.hiss = ch('highpass', 2500, 0.3, M); // in the headset, not in the air
+    this.c.build(own, dull);
+    this.c.ready();
   }
   setVol(v) {
     this.vol = v;
-    if (this.on) this.m.gain.setTargetAtTime(v, this.x.currentTime, 0.05);
+    this.level();
+  }
+  setFx(v) {
+    this.fx = v;
+    this.level();
+  }
+  level() {
+    if (this.on) this.m.gain.setTargetAtTime(this.vol * this.fx, this.x.currentTime, 0.05);
   }
   drone(q, link, fpv) {
     if (!this.on) return;
@@ -104,6 +118,7 @@ export class Sound {
     this.air.b.frequency.setTargetAtTime(350 + sp * 22, t, 0.06);
     this.prop.g.gain.setTargetAtTime(fpv ? clamp(s / 4, 0, 1) ** 2 * 0.1 + q.wash * 0.35 : 0, t, 0.02);
     this.hiss.g.gain.setTargetAtTime(fpv ? (1 - link.v) ** 2 * 0.09 : 0, t, 0.04);
+    this.c.frame(q, fpv);
   }
   quiet() {
     if (!this.on) return;
@@ -112,41 +127,32 @@ export class Sound {
     const t = this.x.currentTime;
     for (const m of this.mo) m.g.gain.setTargetAtTime(0, t, 0.04);
     for (const k of [this.air, this.prop, this.hiss]) k.g.gain.setTargetAtTime(0, t, 0.05);
+    this.c.quiet();
   }
-  // In a film music, words and guns are loud at the same time, and together they are more than a computer can play. While it runs they
-  // go through one more limiter and a soft ceiling at -1.5 dB. In play everything goes straight out, as it always has
+  // In a film music, words and guns are loud at the same time, and together they are more than a computer can play. While it runs a limiter
+  // holds them down before the ceiling. In play everything goes straight to it
   film(on) {
     const X = this.x;
     if (!X || !!on === !!this.tight) return;
     if (on) {
       const l = X.createDynamicsCompressor(),
-        s = X.createWaveShaper(),
-        g = (this.tight = X.createGain()),
-        lift = X.createGain();
+        g = (this.tight = X.createGain());
       l.threshold.value = -4;
       l.knee.value = 0;
       l.ratio.value = 20;
       l.attack.value = 0.001;
       l.release.value = 0.12;
-      lift.gain.value = 0.77; // the limiter lifts the level afterwards by this much
-      // straight to 0.6, then round, and never over 0.84
-      s.curve = Float32Array.from({ length: 2049 }, (_, i) => {
-        const v = i / 1024 - 1,
-          a = Math.abs(v);
-        return Math.sign(v) * (a < 0.6 ? a : 0.6 + 0.24 * Math.tanh((a - 0.6) / 0.24));
-      });
-      s.oversample = '4x';
       g.gain.value = 0;
-      X.exit.connect(l).connect(lift).connect(s).connect(g).connect(X.destination);
+      X.exit.connect(l).connect(g).connect(this.top);
       this.untie = () => (X.exit.disconnect(l), g.disconnect());
     }
     const t = X.currentTime;
     this.pass.gain.setTargetAtTime(on ? 0 : 1, t, 0.02);
-    this.tight.gain.setTargetAtTime(on ? 1 : 0, t, 0.02);
+    this.tight.gain.setTargetAtTime(on ? 0.77 : 0, t, 0.02); // the limiter lifts the level afterwards by this much
     if (!on) setTimeout(this.untie, 400), (this.tight = null);
   }
   mute(on) {
-    if (this.on) this.m.gain.setTargetAtTime(on ? 0 : this.vol, this.x.currentTime, on ? 0.004 : 0.06);
+    if (this.on) this.m.gain.setTargetAtTime(on ? 0 : this.vol * this.fx, this.x.currentTime, on ? 0.004 : 0.06);
   }
   set slow(v) {
     if (this._slow === v) return;
@@ -173,16 +179,21 @@ export class Sound {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(a, t + 0.006 + dist * 0.00004);
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    s.connect(b).connect(g).connect(this.m);
+    s.connect(b).connect(g).connect(this.c.near);
     s.start(t, Math.random() * 1.5);
     s.stop(t + dur + 0.05);
   }
-  boom(dist, k = 1) {
-    this.burst(dist, k, 2600, 1.5 + k + dist / 500, 3.4 * k);
-    this.burst(dist, k, 190, 2.4 + dist / 400, 4.2 * k);
+  // An explosion somewhere: x, y, z, how big, and what fx.blast() was told about it
+  blast(x, y, z, k, o) {
+    this.c.blast(x, y, z, k, o);
   }
-  shot(dist) {
-    this.burst(dist, 1, 3800, 0.13, 0.5, 'bandpass');
+  // The same when only the distance is known
+  boom(dist, k = 1, pan = 0) {
+    this.c.boom(dist, k, pan);
+  }
+  // A gun: [x, y, z, weapon]
+  shot(s) {
+    this.c.fired(s);
   }
   crash() {
     this.burst(0, 1, 4200, 0.35, 1.3);

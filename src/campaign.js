@@ -659,7 +659,7 @@ export class Campaign {
       this.play('tur');
     };
     const st = $('[data-set=vol]').closest('label');
-    st.insertAdjacentHTML('afterend', '<label class="f">Music<input type="range" min="0" max="100" data-set="music" data-unit="%"><output></output></label>');
+    st.insertAdjacentHTML('afterend', '<label class="f">Music<input type="range" min="0" max="100" data-set="music" data-unit="%"><output></output></label><label class="f">Effects volume<input type="range" min="0" max="100" data-set="fx" data-unit="%"><output></output></label>');
     G.bus.on('end', (e) => this.end(e.win));
     // for the test: things that count as something happening
     for (const k of ['nearmiss', 'kill', 'spawn', 'hurt', 'dodged']) G.bus.on(k, () => G.story && G.story.note(k));

@@ -240,7 +240,7 @@ export function fuelTank(st, x, z, yaw, o = {}) {
       }
     st.mesh(w, [x, y, z, yaw + rr(-0.1, 0.1)], { mat: st.loc });
     st.solid(x, y, z, r * 1.8, r * 0.9, L, yaw);
-    st.fx.blast(x, y + 1.6, z, k, { metal: 1 });
+    st.fx.blast(x, y + 1.6, z, k, { metal: 1, kind: 'fuel' });
     st.fireball(x, y + 1.5, z, k);
     st.burn(x, z, 1.7, y + 0.8, 1e9, 13);
   };
@@ -263,7 +263,7 @@ export function drums(st, x, z, n = 6, o = {}) {
     if (!m.visible) return;
     m.visible = false;
     st.drop(c);
-    st.fx.blast(x, y + 0.6, z, 1.1, { metal: 1 });
+    st.fx.blast(x, y + 0.6, z, 1.1, { metal: 1, kind: 'fuel' });
     st.fireball(x, y + 0.4, z, 1.1);
     st.burn(x, z, 0.8, y + 0.3, 90, 8);
   };

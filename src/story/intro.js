@@ -60,7 +60,6 @@ export class Intro {
       S.goal('');
       S.place('');
       this.G.input.edge = {}; // the key that started the mission
-      this.G.ops.radio.voice.soft = 0.6;
       this.G.snd.film(true);
       this.next();
     }
@@ -167,7 +166,6 @@ export class Intro {
     else this.music.stop(0.15);
     this.card && this.card.remove();
     this.G.snd.mute(false);
-    this.G.ops.radio.voice.soft = 1;
     this.G.snd.film(false);
     this.S.q.length = 0;
     this.S.talk = 0;
