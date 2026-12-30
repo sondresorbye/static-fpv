@@ -74,7 +74,8 @@ export class MenuMusic {
   look(by) {
     const G = this.G,
       want = this.want;
-    if (want && !this.on && (by || G.snd.on || navigator.userActivation?.hasBeenActive)) {
+    // while the page is still being read the music may be there only in part, and half a file cannot be decoded
+    if (want && !this.on && document.readyState !== 'loading' && (by || G.snd.on || navigator.userActivation?.hasBeenActive)) {
       G.snd.start();
       if (G.snd.on) this.start();
     }
