@@ -1,5 +1,6 @@
 // The ground of the test shot: field, parapet, trench, ruts, puddles. H(x, z) is the truth for everybody who stands on it.
 import * as T from 'three';
+import { hp } from './photo.js';
 import { clamp, lerp, smooth, rng, noise, fbm } from '../src/util.js';
 export const LV = 0; // height of the water that stands in the holes
 const TZ = [-1.55, -3.35]; // the trench: near edge, far edge
@@ -29,7 +30,8 @@ export function H(x, z) {
   h += near * (0.02 + (pud - 0.52) * 0.62 * smooth(zn + 0.1, zn + 0.75, z));
   // clods, prints of boots, ruts
   const big = smooth(9, 3, Math.hypot(x, z));
-  h += (ridge(x * 2.3, z * 2.3) - 0.62) * 0.085 + (ridge(x * 5.7 + 3, z * 5.7) - 0.6) * 0.042 * (0.35 + 0.65 * big) + (fbm(x * 13, z * 13, 2) - 0.5) * 0.034 * big;
+  h += (ridge(x * 2.3, z * 2.3) - 0.62) * 0.06 + (ridge(x * 5.7 + 3, z * 5.7) - 0.6) * 0.022 * (0.35 + 0.65 * big);
+  if (z > -14) h += (hp('brown_mud_rocks_01', x, z, 1.7) - 0.5) * 0.085 + (hp('brown_mud_02', x + 0.33, z + 0.33, 0.9) - 0.5) * 0.045 * big;
   for (const s of [-1, 1]) {
     const d = (x - TX - s * 1.42 + (noise(z * 0.3, 2) - 0.5) * 0.3) / 0.3;
     if (z < -5) h -= 0.13 * Math.exp(-d * d * d * d) * (0.75 + 0.25 * Math.sign(Math.sin(z * 23))) * smooth(-5, -8, z);
@@ -73,6 +75,17 @@ export function trench(scene, mats) {
     return m;
   };
   const wob = (x) => (noise(x * 0.35 + 9, 3.3) - 0.5) * 0.35;
+  { // the clay face behind the boards, cut with a spade: lumps and edges that really stand out, in the shape of the photograph
+    const nx = 900, ny = 110, x0 = -9, x1 = 9, p = new Float32Array((nx + 1) * (ny + 1) * 3), ix = [];
+    for (let j = 0, o = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+      const x = x0 + ((x1 - x0) * i) / nx, v = j / ny, zf = TZ[1] + wob(x), top = H(x, zf - 0.32) + 0.015, y = lerp(-1.75, top, v);
+      const cut = 0.17 * (fbm(x * 1.5 + 4, y * 1.9, 3) - 0.5) + 0.15 * (hp('excavated_soil_wall', x, y, 1.6) - 0.5) + 0.045 * Math.abs(Math.sin(x * 8.5 + 3 * noise(x * 1.2, y * 1.1))) - 0.05;
+      p[o++] = x; p[o++] = y + 0.02 * (noise(x * 9, y * 9) - 0.5) * (v < 1 ? 1 : 0); p[o++] = zf + 0.13 + cut - 0.10 * v - 0.36 * Math.pow(smooth(0.9, 1, v), 2);
+      if (i < nx && j < ny) { const a = j * (nx + 1) + i, c = a + nx + 1; ix.push(a, a + 1, c, a + 1, c + 1, c); }
+    }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals();
+    const m = new T.Mesh(g, mats.mud); m.castShadow = m.receiveShadow = true; scene.add(m);
+  }
   const plank = new T.BoxGeometry(1, 1, 1, 24, 3, 1);
   {
     const p = plank.attributes.position;
@@ -82,8 +95,8 @@ export function trench(scene, mats) {
   const pl = [], po = [];
   for (let x = -11; x < 11; x += 1.55) {
     const z = TZ[1] + wob(x) + 0.17;
-    for (let k = 0; k < 8; k++) if (r() > 0.08) pl.push([x + 0.75 + (r() - 0.5) * 0.1, -1.5 + k * 0.215, z + r() * 0.03, (r() - 0.5) * 0.1, wob(x + 1) - wob(x), (r() - 0.5) * 0.045, 1.75, 0.19, 0.035]);
-    po.push([x, -0.72, z + 0.09, 0.04, r(), (r() - 0.5) * 0.09, 1, 2.0 + r() * 0.2, 1]);
+    for (let k = 0; k < 5; k++) if (r() > 0.1) pl.push([x + 0.75 + (r() - 0.5) * 0.1, -1.5 + k * 0.215, z + 0.1 + r() * 0.03, (r() - 0.5) * 0.1, wob(x + 1) - wob(x), (r() - 0.5) * 0.045, 1.75, 0.19, 0.035]);
+    po.push([x, -0.72, z + 0.19, 0.04, r(), (r() - 0.5) * 0.09, 1, 2.0 + r() * 0.2, 1]);
     if (r() > 0.35) po.push([x + 0.6, -0.72, TZ[0] + wob(x) - 0.12, -0.05, r(), (r() - 0.5) * 0.12, 1, 1.9 + r() * 0.4, 1]);
   }
   inst(plank, mats.wood, pl);

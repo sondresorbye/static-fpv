@@ -1,6 +1,7 @@
 // The tank for the offline test. Built in code, no borrowed model. Local space: forward +z, left +x, y 0 where the tracks touch the ground.
 import * as T from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { noise, smooth } from '../src/util.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 export const TRACK = { x: 1.42, w: 0.56, r: 0.34, n: 84 };
 // x along the hull (z), y up: the wheels and where the band goes
@@ -34,6 +35,20 @@ class Bag {
   }
   tube(pts, r, n = 40, m = 7) {
     return this.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), n, r, m));
+  }
+  // a lump of mud
+  lump(x, y, z, a, b, c, k = 0) {
+    let g = new T.IcosahedronGeometry(1, 3); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g); const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const [X, Y, Z] = [p.getX(i), p.getY(i), p.getZ(i)], w = 0.55 + 0.45 * noise(X * 1.7 + k * 7.3, Y * 1.7 + Z * 2.3 + k) + 0.5 * noise(X * 4.1 + k, Y * 4.3 - Z * 3.7); p.setXYZ(i, X * w * a, Y * w * b, Z * w * c); }
+    g.computeVertexNormals();
+    return this.add(g, x, y, z, 0, k * 2.1, 0);
+  }
+  // a hanging sheet: w along z, h down, thin. bend(u, v) says how far out it stands, edge(u) how much of the lower edge is gone
+  sheet(s, x, y, z, w, h, bend, edge, th = 0.018) {
+    const n = 26, m = 14, g = new T.BoxGeometry(th, h, w, 1, m, n), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const u = p.getZ(i) / w + 0.5, v = 0.5 - p.getY(i) / h; p.setXYZ(i, p.getX(i) + s * bend(u, v), -v * (h - edge(u)), p.getZ(i)); }
+    g.computeVertexNormals();
+    return this.add(g, x, y, z);
   }
   // a plate shape seen from the side (z, y), w wide
   side(pts, w, x, bev = 0.02) {
@@ -72,6 +87,42 @@ function band() {
   c.arcLengthDivisions = 1200;
   return c;
 }
+// what hangs along the side over the track: boxes with lids and catches, tools, a cable, rails. All of it used and a little crooked
+function sideOf(B, s, rnd) {
+  const j = (a) => (rnd() - 0.5) * a, X = s * 1.8;
+  for (let i = 0; i < 6; i++) {
+    const z = -2.75 + i * 0.86, h = [0.24, 0.17, 0.28, 0.21, 0.26, 0.15][i], w = 0.72 + 0.08 * rnd(), y = 1.5 + h / 2, a = j(0.05);
+    if (i === 3 && s < 0) { // two cans in a rack, and a roll of canvas
+      for (const d of [-0.2, 0.02]) { B.box(0.36, 0.44, 0.17, s * 1.53, 1.7, z + d, j(0.04), 0, 0, 0.035).box(0.3, 0.3, 0.012, s * 1.53, 1.69, z + d + 0.088, 0.02, 0, 0, 0.004); B.cyl(0.035, 0.05, s * 1.66, 1.94, z + d, 'y', 12); for (const e of [-0.05, 0, 0.05]) B.tube([[s * 1.4, 1.92, z + d + e], [s * 1.41, 1.965, z + d + e], [s * 1.55, 1.965, z + d + e], [s * 1.56, 1.92, z + d + e]], 0.009, 10, 6); }
+      B.box(0.42, 0.03, 0.5, s * 1.53, 1.62, z - 0.08, 0, 0, 0, 0.005);
+      B.add(new T.CylinderGeometry(0.09, 0.1, 0.5, 14, 6), s * 1.5, 1.6, z + 0.36, 0, 0, Math.PI / 2 + j(0.1));
+      continue;
+    }
+    B.box(0.5, h, w, s * 1.51, y, z, 0, a, j(0.02), 0.022).box(0.525, 0.026, w + 0.025, s * 1.51, 1.5 + h - 0.012, z, j(0.02), a, j(0.03), 0.008); // lid
+    for (const e of [-0.24, 0.24]) B.box(0.014, 0.075, 0.038, s * 1.772, 1.5 + h - 0.045, z + e, 0, a, 0, 0.004).box(0.02, 0.022, 0.05, s * 1.78, 1.5 + h - 0.075, z + e, 0, a, 0, 0.004).cyl(0.008, 0.06, s * 1.785, 1.5 + h - 0.02, z + e, 'z', 8); // catches
+    B.tube([[s * 1.765, y - 0.02, z - 0.07], [s * 1.80, y - 0.03, z - 0.06], [s * 1.80, y - 0.035, z + 0.06], [s * 1.765, y - 0.02, z + 0.07]], 0.007, 14, 6); // handle
+    if (i % 2) for (const e of [-0.12, 0.13]) B.box(0.54, h + 0.012, 0.035, s * 1.51, y + 0.004, z + e, 0, a, 0, 0.004); // straps
+    for (const e of [-1, 1]) B.box(0.05, 0.03, 0.05, s * 1.775, 1.508, z + e * w * 0.42).cyl(0.011, 0.02, s * 1.785, 1.528, z + e * w * 0.42, 'y', 6); // feet
+  }
+  // edge iron along the lower lip with bolts, and welded ribs
+  B.box(0.03, 0.035, 6.1, X + s * 0.008, 1.185, -0.1, 0, 0, 0, 0.005);
+  for (let i = 0; i < 9; i++) B.box(0.016, 0.24, 0.024, X + s * 0.002, 1.33, -2.95 + i * 0.6 + j(0.02), 0, 0, 0, 0.004);
+  for (let i = 0; i < 30; i++) B.cyl(0.011, 0.016, X + s * 0.024, 1.187, -3.05 + i * 0.2, 'x', 6);
+  // tow cable, slung in clips, with an eye at each end
+  const cab = []; for (let i = 0; i <= 24; i++) { const z = 1.55 - i * 0.18; cab.push([X + s * (0.034 + 0.008 * Math.sin(i * 2.3)), 1.405 - 0.045 * Math.abs(Math.sin((i / 24) * Math.PI * 4)) ** 1.5 + j(0.006), z]); }
+  for (let k = 0; k < 6; k++) { const P = cab.map(([x, y, z], i) => { const a = (k / 6) * 6.283 + i * 1.05; return [x + Math.cos(a) * 0.0125, y + Math.sin(a) * 0.0125, z]; }); B.tube(P, 0.0085, 200, 5); }
+  for (const i of [0, 6, 12, 18, 24]) B.box(0.05, 0.055, 0.03, X + s * 0.03, cab[i][1], cab[i][2], j(0.2), 0, 0, 0.008);
+  for (const [z, d] of [[1.62, 1], [-2.84, -1]]) B.add(new T.TorusGeometry(0.052, 0.014, 8, 20), X + s * 0.034, 1.405, z + d * 0.03, 0, Math.PI / 2, 0, [1.25, 0.85, 1]);
+  // shovel, axe and bar, strapped on lower down
+  B.cyl(0.0165, 0.95, X + s * 0.03, 1.262, -0.05, 'z', 10).box(0.012, 0.19, 0.25, X + s * 0.03, 1.262, 0.53, 0, 0, 0, 0.005).box(0.02, 0.05, 0.1, X + s * 0.03, 1.262, 0.42).cyl(0.012, 0.12, X + s * 0.03, 1.262, -0.54, 'y', 8);
+  B.cyl(0.0155, 0.8, X + s * 0.03, 1.255, -1.35, 'z', 10).box(0.03, 0.15, 0.075, X + s * 0.03, 1.27, -0.98, 0, 0, 0, 0.006).box(0.01, 0.17, 0.05, X + s * 0.03, 1.2, -0.98, 0.25, 0, 0, 0.003);
+  B.tube([[X + s * 0.03, 1.25, -1.95], [X + s * 0.03, 1.252, -2.7], [X + s * 0.05, 1.27, -2.82]], 0.012, 20, 7);
+  for (const z of [-0.35, 0.22, -1.62, -1.12, -2.05, -2.6]) B.box(0.05, 0.05, 0.026, X + s * 0.028, 1.258, z, j(0.15), 0, 0, 0.006).box(0.012, 0.03, 0.04, X + s * 0.056, 1.258, z, 0, 0, 0, 0.003);
+  // a marker lamp in a cage, a step, a rail to hold on to
+  B.cyl(0.036, 0.05, X + s * 0.03, 1.335, 2.05, 'x', 16).box(0.04, 0.12, 0.13, X + s * 0.008, 1.335, 2.05, 0, 0, 0, 0.008);
+  for (const e of [-0.03, 0.03]) B.tube([[X, 1.39, 2.05 + e], [X + s * 0.075, 1.37, 2.05 + e], [X + s * 0.075, 1.3, 2.05 + e], [X, 1.28, 2.05 + e]], 0.005, 12, 5);
+  B.tube([[X, 1.3, 2.32], [X + s * 0.06, 1.3, 2.34], [X + s * 0.06, 1.225, 2.68], [X, 1.215, 2.7]], 0.011, 18, 7);
+}
 export function buildTank(mats, rnd) {
   const g = new T.Group(),
     B = new Bag(),
@@ -86,8 +137,7 @@ export function buildTank(mats, rnd) {
   for (const s of [-1, 1]) {
     B.side([[-3.36, 1.16], [3.1, 1.16], [3.5, 0.98], [3.56, 1.0], [3.16, 1.24], [1.75, 1.47], [-3.2, 1.5], [-3.4, 1.36]], 0.72, s * 1.44, 0.012); // over the tracks
     B.box(0.6, 0.02, 0.5, s * 1.44, 0.96, 3.62, 0.75, 0, 0); // mud flap in front, bent
-    // boxes along the side
-    for (let i = 0; i < 5; i++) B.box(0.5, 0.2 + 0.05 * rnd(), 0.88, s * 1.5, 1.6, -2.6 + i * 0.95, 0, 0, 0, 0.03), B.box(0.02, 0.07, 0.06, s * 1.76, 1.62, -2.6 + i * 0.95 + 0.25);
+    sideOf(B, s, rnd);
     // lamps with a cage
     B.cyl(0.11, 0.14, s * 0.92, 1.36, 2.42, 'z', 28);
     for (const k of [-0.13, 0, 0.13]) B.tube([[s * 0.92 + k, 1.2, 2.5], [s * 0.92 + k * 1.05, 1.36, 2.62], [s * 0.92 + k * 1.05, 1.5, 2.55], [s * 0.92 + k, 1.54, 2.36]], 0.011, 14, 6);
@@ -123,24 +173,45 @@ export function buildTank(mats, rnd) {
   // tow cable over the front
   B.tube([[-1.08, 1.47, 2.0], [-1.0, 1.36, 2.6], [-0.72, 1.12, 3.2], [-0.2, 1.05, 3.36], [0.5, 1.09, 3.3], [0.95, 1.3, 2.75], [1.12, 1.5, 1.6], [1.14, 1.55, 0.2]], 0.021, 90, 8);
   put(B.done(), mats.paint);
-  // skirts: rubber in panels, some torn
+  const C = new Bag(), cake = mats.paint.userData.cake || mats.track, hi = mats.paint.userData.hi || mats.paint, R = new Bag(), N = new Bag();
+  // skirts: rubber in panels, bent, torn, and caked below
   for (const s of [-1, 1])
     for (let i = 0; i < 7; i++) {
-      if (s > 0 && i === 5) continue;
-      const z0 = -3.1 + i * 0.88,
-        d = 0.42 + 0.06 * rnd() - (i === 6 ? 0.12 : 0),
-        a = (rnd() - 0.5) * 0.09;
-      B.box(0.022, d, 0.86, s * 1.8 + s * a * 0.2, 1.17 - d / 2, z0 + 0.43, 0, 0, s * (0.05 + a), 0.008);
-      if (i > 2) for (const q of [-0.2, 0.2]) B.box(0.09, 0.27, 0.35, s * 1.87, 1.12, z0 + 0.43 + q, 0, 0, s * 0.04, 0.012);
+      if ((s > 0 && i === 5) || (s < 0 && i === 1)) continue; // torn off
+      const z0 = -3.1 + i * 0.88, k = i * 3.7 + s, h = 0.46 + 0.07 * rnd() - (i === 6 ? 0.1 : 0), out = 0.02 + 0.1 * rnd() * (i > 4 ? 1.4 : 0.8), tw = (rnd() - 0.5) * 0.12;
+      B.sheet(s, s * 1.812, 1.185, z0 + 0.43, 0.865, h, (u, v) => v * v * (out + tw * (u - 0.5) * 2) + 0.05 * v * (noise(u * 3 + k, v * 2) - 0.5) + (i === 6 ? 0.16 * v * smooth(0.5, 1, u) : 0), (u) => 0.05 * noise(u * 6 + k, 1) + 0.16 * smooth(0.62, 0.74, noise(u * 2.6 + k, 5)));
+      // the strip that holds it, with bolts
+      R.box(0.014, 0.05, 0.84, s * 1.829, 1.165, z0 + 0.43, 0, 0, 0, 0.004);
+      for (let q = 0; q < 7; q++) R.cyl(0.014, 0.018, s * 1.842, 1.165, z0 + 0.07 + q * 0.12, 'x', 6);
+      // charges that hang outside it, in two rows. Some gone, their studs left
+      if (i > 1) for (const [dz, dy] of [[-0.21, 0], [0.21, 0], [-0.21, 0.285], [0.21, 0.285]]) {
+        const y = 1.02 - dy, gone = rnd() < 0.16 || (dy > 0 && rnd() < 0.25), o = dy ? 0.055 : 0.03;
+        if (gone) { for (const e of [-0.1, 0.1]) R.cyl(0.012, 0.05, s * (1.84 + o), y, z0 + 0.43 + dz + e, 'x', 6); continue; }
+        const rx = (rnd() - 0.5) * 0.09, rz = s * (0.05 + out * 0.7 + (rnd() - 0.5) * 0.06), X = s * (1.875 + o + out * 0.35 * (dy ? 1.6 : 0.5)), Z = z0 + 0.43 + dz;
+        N.box(0.085, 0.262, 0.385, X, y, Z, rx, 0, rz, 0.013).box(0.012, 0.2, 0.32, X + s * 0.047, y, Z, rx, 0, rz, 0.004);
+        for (const e of [-0.165, 0.165]) for (const f of [-0.1, 0.1]) N.cyl(0.0105, 0.016, X + s * 0.05 - s * f * 0.06, y + f, Z + e, 'x', 6);
+      }
+      // mud on the lower edge
+      for (let q = 0; q < 7; q++) if (rnd() < 0.75) C.lump(s * (1.83 + out * 0.8), 1.185 - h + 0.07 * rnd(), z0 + 0.86 * rnd(), 0.022 + 0.02 * rnd(), 0.03 + 0.05 * rnd(), 0.03 + 0.07 * rnd(), i * 7 + q);
     }
   put(B.done(), mats.rubber);
+  put(R.done(), mats.steel);
+  put(N.done(), mats.paint);
+  // mud that lies on ledges and packs in corners
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 46; i++) C.lump(s * (1.79 + 0.02 * rnd()), 1.175 + 0.012 * rnd(), -3.1 + 6.1 * rnd(), 0.018 + 0.02 * rnd(), 0.012 + 0.022 * rnd(), 0.03 + 0.09 * rnd(), i);
+    for (let i = 0; i < 26; i++) C.lump(s * (1.2 + 0.55 * rnd()), 1.0 + 0.04 * rnd(), 3.42 + 0.14 * rnd(), 0.04 + 0.06 * rnd(), 0.02 + 0.03 * rnd(), 0.03 + 0.04 * rnd(), i + 50);
+    for (let i = 0; i < 30; i++) C.lump(s * (1.18 + 0.5 * rnd()), 0.6 + 0.35 * rnd(), 3.2 + 0.1 * rnd() - (rnd() < 0.5 ? 6.5 : 0), 0.03 + 0.05 * rnd(), 0.03 + 0.05 * rnd(), 0.03 + 0.04 * rnd(), i + 90);
+  }
+  put(C.done(), cake);
   // --- running gear
   const wheel = () => {
     const w = new Bag();
     for (const k of [-0.15, 0.15]) {
       w.add(new T.LatheGeometry([[0.0, -0.05], [0.09, -0.06], [0.1, -0.03], [0.22, -0.015], [0.27, -0.05], [0.31, -0.06]].concat([[0.31, 0.06], [0.27, 0.05], [0.0, 0.05]]).map(([r, y]) => new T.Vector2(r, y)), 36), k, 0, 0, 0, 0, Math.PI / 2 * Math.sign(k));
-      for (let i = 0; i < 10; i++) w.cyl(0.014, 0.03, k + Math.sign(k) * 0.045, Math.cos(i * 0.628) * 0.14, Math.sin(i * 0.628) * 0.14, 'x', 6);
-      for (let i = 0; i < 5; i++) w.box(0.03, 0.17, 0.035, k + Math.sign(k) * 0.03, Math.cos(i * 1.2566) * 0.185, Math.sin(i * 1.2566) * 0.185, i * 1.2566);
+      w.cyl(0.075, 0.05, k + Math.sign(k) * 0.075, 0, 0, 'x', 20).cyl(0.045, 0.03, k + Math.sign(k) * 0.105, 0, 0, 'x', 6);
+      for (let i = 0; i < 10; i++) w.cyl(0.017, 0.045, k + Math.sign(k) * 0.05, Math.cos(i * 0.628) * 0.14, Math.sin(i * 0.628) * 0.14, 'x', 6);
+      for (let i = 0; i < 5; i++) w.box(0.05, 0.16, 0.03, k + Math.sign(k) * 0.035, Math.cos(i * 1.2566) * 0.185, Math.sin(i * 1.2566) * 0.185, i * 1.2566);
     }
     return w.done();
   };
@@ -149,6 +220,8 @@ export function buildTank(mats, rnd) {
     for (const k of [-0.15, 0.15]) w.add(new T.TorusGeometry(0.318, 0.035, 8, 40), k, 0, 0, 0, Math.PI / 2, 0, [1, 1, 2.1]);
     return w.done();
   };
+  const filth = (j) => { const w = new Bag(); for (const k of [-1, 1]) for (let i = 0; i < 15; i++) { const a = i * 0.419 + rnd() * 0.3, q = 0.255 + 0.03 * rnd(); w.lump(k * (0.185 + 0.02 * rnd()), Math.cos(a) * q, Math.sin(a) * q, 0.022 + 0.018 * rnd(), 0.03 + 0.03 * rnd(), 0.03 + 0.03 * rnd(), i + j * 20); } for (let i = 0; i < 8; i++) { const a = rnd() * 6.3, q = 0.08 + 0.12 * rnd(); w.lump(-0.2, Math.cos(a) * q, Math.sin(a) * q, 0.02, 0.03 + 0.03 * rnd(), 0.03 + 0.03 * rnd(), i + 7 * j); w.lump(0.2, Math.cos(a) * q, Math.sin(a) * q, 0.02, 0.03 + 0.03 * rnd(), 0.03 + 0.03 * rnd(), i + 9 * j); } return w.done(); };
+  const FI = [filth(1), filth(2), filth(3)];
   const W = wheel(),
     Y = tyre(),
     wheels = [];
@@ -158,6 +231,7 @@ export function buildTank(mats, rnd) {
       o.position.set(s * TRACK.x, WY - 0.0, z);
       put(W, mats.steel, o);
       put(Y, mats.rubber, o);
+      put(FI[(WH.indexOf(z) + (s > 0 ? 1 : 0)) % 3], cake, o).rotation.x = z * 7;
       g.add(o);
       wheels.push(o);
     }
@@ -190,6 +264,8 @@ export function buildTank(mats, rnd) {
       g.add(m);
       return [m, s];
     });
+  const mudOn = [0, 1, 2].map((j) => { const w = new Bag(); for (let i = 0; i < 6; i++) w.lump((rnd() - 0.5) * 0.5, 0.012 + 0.01 * rnd(), (rnd() - 0.5) * 0.1, 0.035 + 0.05 * rnd(), 0.014 + 0.018 * rnd(), 0.02 + 0.03 * rnd(), i + j * 11); for (const e of [-0.28, 0.28]) w.lump(e, 0, 0.03 * rnd(), 0.02 + 0.02 * rnd(), 0.025, 0.03 + 0.03 * rnd(), j * 5 + e * 9); return w.done(); });
+  const caked = links.map(([, s]) => mudOn.map((q, j) => { const m = new T.InstancedMesh(q, cake, Math.floor((n - j + 2) / 3)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); return m; }));
   // the band is looked up often: a table
   const K = 600, tab = [];
   for (let i = 0; i <= K; i++) tab.push([curve.getPointAt((i / K) % 1), curve.getTangentAt((i / K) % 1)]);
@@ -224,7 +300,7 @@ export function buildTank(mats, rnd) {
   for (const x of [-1.24, 1.24]) B.cyl(0.02, 2.55, x, 1.5, -0.28, 'z', 8);
   for (let i = 1; i < 17; i++) B.cyl(0.0065, 2.53, -1.24 + i * 0.146, 1.5 - 0.035 * Math.sin((i / 17) * 3.14) + (rnd() - 0.5) * 0.02, -0.28, 'z', 5);
   for (let i = 1; i < 9; i++) B.cyl(0.0065, 2.48, 0, 1.508, -1.55 + i * 0.281, 'x', 5);
-  put(B.done(), mats.paint, t);
+  put(B.done(), hi, t);
   // gun: sleeve in pieces, evacuator, muzzle
   const q = new T.Group();
   q.position.set(0, 0.3, 1.02);
@@ -237,7 +313,7 @@ export function buildTank(mats, rnd) {
   }
   const mz = new T.LatheGeometry([[0.0625, 0], [0.084, 0], [0.086, 0.1], [0.0625, 0.1], [0.0625, -0.8]].map(([r, y]) => new T.Vector2(r, y)), 28);
   B.add(mz, 0, 0, z - 0.02, Math.PI / 2);
-  put(B.done(), mats.paint, q);
+  put(B.done(), hi, q);
   q.rotation.x = -0.02;
   // rags, whip antenna
   const whip = put(new Bag().tube([[-0.8, 0.55, -1.0], [-0.84, 1.6, -1.1], [-0.95, 2.6, -1.35], [-1.15, 3.3, -1.8]], 0.009, 30, 5).done(), mats.rubber, t);
@@ -251,7 +327,7 @@ export function buildTank(mats, rnd) {
     // s: metres driven
     roll(s) {
       for (const o of wheels) o.rotation.x = s / 0.34;
-      for (const [m, d] of links) {
+      for (const [li, [m, d]] of links.entries()) {
         for (let i = 0; i < n; i++) {
           let u = (((i / n - s / len) % 1) + 1) % 1; // on the ground the band stands still, on top it goes forward
           const k = u * K, a = k | 0, f = k - a, A = tab[a], C = tab[a + 1];
@@ -260,7 +336,9 @@ export function buildTank(mats, rnd) {
           up.crossVectors(tn, X).negate(); // out of the band
           M.makeBasis(NX, up, tn).setPosition(d * TRACK.x, ps.y, ps.z);
           m.setMatrixAt(i, M);
+          caked[li][i % 3].setMatrixAt((i / 3) | 0, M);
         }
+        for (const c of caked[li]) c.instanceMatrix.needsUpdate = true;
         m.instanceMatrix.needsUpdate = true;
       }
     },

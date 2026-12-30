@@ -9,7 +9,8 @@ import { STD } from '../src/parts.js';
 import { FRAMES } from '../src/quad.js';
 import { buildTank, CONTACT, TRACK } from './tank.js';
 import { H, TX, groundMesh, trench } from './ground.js';
-import { noiseTex, noise3, surf } from './glsl.js';
+import { noiseTex, noise3 } from './glsl.js';
+import { surf } from './photo.js';
 
 const Q = new URLSearchParams(location.search), num = (k, d) => +(Q.get(k) ?? d);
 const W = num('w', 1920), HH = Math.round((W * 804) / 1920 / 2) * 2, FPS = 24, LEN = 7.5, SLAM = 4;
