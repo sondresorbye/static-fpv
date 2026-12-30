@@ -9,17 +9,17 @@ export const LIMITS = {
   //                 silver                   gold            how many flights of the pilot who knows the mission got silver or better, and gold
   tur: { silver: { t: 240, lost: 1 }, gold: { t: 186, lost: 1 } }, // 10, 2 of 16
   daggry: { silver: { t: 450, lost: 15 }, gold: { t: 345, lost: 11 } }, // 7, 2 of 16
-  kroner: { silver: { t: 230, lost: 2 }, gold: { t: 208, lost: 1 } }, // 10, 3 of 16
-  blokk: { silver: { t: 330, lost: 8 }, gold: { t: 295, lost: 6 } }, // 7, 2 of 16
-  bro: { silver: { t: 550, lost: 10 }, gold: { t: 310, lost: 5 } }, // 7, 2 of 16
+  kroner: { silver: { t: 204, lost: 2 }, gold: { t: 191.5, lost: 1 } }, // 9, 4 of 16
+  blokk: { silver: { t: 295, lost: 6 }, gold: { t: 262, lost: 5 } }, // 7, 2 of 16
+  bro: { silver: { t: 420, lost: 7 }, gold: { t: 275, lost: 3 } }, // 17, 2 of 32
   tower: { silver: { t: 200, lost: 2 }, gold: { t: 137, lost: 1 } }, // 22, 5 of 40 (test/tower/pilot.mjs whole knows)
   blind: { silver: { t: 290, lost: 2 }, gold: { t: 230, lost: 0 } }, // 8, 2 of 16 (test/blind.py whole B)
-  wire: { silver: { t: 200, lost: 2 }, gold: { t: 144, lost: 0 } }, // 12, 5 of 28 (test/wire/whole.mjs knows)
+  wire: { silver: { t: 114, lost: 1 }, gold: { t: 112, lost: 0 } }, // 9, 4 of 48 (test/wire/whole.mjs knows)
   ship: { silver: { t: 200, lost: 7 }, gold: { t: 150, lost: 2 } }, // 8, 3 of 20 (test/ship/pilot.mjs whole knows)
   train: { silver: { t: 300, lost: 6 }, gold: { t: 138, lost: 1 } }, // worked out from 20 flights of each part (test/train.mjs B)
   lastbus: { silver: { t: 215, lost: 6 }, gold: { t: 178, lost: 2 } }, // 13, 2 of 46 (test/bus.mjs B whole)
   blood: { silver: { t: 105, lost: 3 }, gold: { t: 69, lost: 1 } }, // 24, 3 of 40 (test/blood/pilot.mjs whole knows)
-  nightdrive: { silver: { t: 175, lost: 7 }, gold: { t: 117, lost: 4 } }, // 16, 1 of 20 (test/night.mjs whole knows acro)
+  nightdrive: { silver: { t: 175, lost: 7 }, gold: { t: 124, lost: 6 } }, // 18, 5 of 40 (test/night.mjs whole knows acro)
   front: { silver: { t: 400, lost: 10 }, gold: { t: 305, lost: 6 } }, // 12, 2 of 27 (test/frontpilot.js, weave=1, to the landing)
   snow: { silver: { t: 170, lost: 2 }, gold: { t: 100.8, lost: 0 } }, // 32, 6 of 40 (test/snow/pilot.mjs whole knows)
 };

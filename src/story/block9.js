@@ -882,6 +882,7 @@ export const BLOCK9 = {
         sayEar(S, 'quiet', { gap: 0.5 });
         S.say('bl.find');
         let out = 0,
+          seen = 0,
           calm = 1; // while they talk nobody comes through the wall at them
         S.contact = () => (S.free || calm ? 0 : 0.5 + A.filter((a) => a.alive).length * (out ? 1.3 : 0.12));
         S.free = 0;
@@ -893,7 +894,13 @@ export const BLOCK9 = {
         // the two in the other room go out to look after a while, and then they have the squad from behind
         S.go(
           (function* () {
-            yield [S.said, 20];
+            // they are busy with him, and have not heard the drone yet: it is found or the talk is over before they do
+            const all = [...A, ...e],
+              lag = all.map((a) => a.lag);
+            for (const a of all) a.lag = 1e3;
+            S.stage.moves.push(() => (calm && (S.G.threats.quiet = S.G.threats.t + 0.3), !calm));
+            yield [() => S.said() || seen, 20];
+            all.forEach((a, i) => (a.lag = lag[i]));
             calm = 0;
             yield 25;
             if (S.free) return;
@@ -923,6 +930,7 @@ export const BLOCK9 = {
           return look > 0.5;
         };
         S.note('found');
+        seen = 1;
         S.say('bl.him', { now: 1 });
         S.say('bl.keep');
         S.sq.move('stack', [], 2.6);
