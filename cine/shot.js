@@ -9,6 +9,7 @@ import { STD } from '../src/parts.js';
 import { FRAMES } from '../src/quad.js';
 import { buildTank, CONTACT, TRACK } from './tank.js';
 import { H, TX, groundMesh, trench } from './ground.js';
+import { film } from './film.js';
 import { noiseTex, noise3 } from './glsl.js';
 import { surf } from './photo.js';
 
@@ -60,7 +61,8 @@ scene.add(lantern, back, back.target);
 const M = Object.fromEntries(['mud', 'paint', 'rubber', 'steel', 'track', 'wood', 'cloth'].map((k) => [k, surf(k, U)]));
 M.rubber.side = T.DoubleSide;
 M.lamp = new T.MeshBasicMaterial({ color: new T.Color(26, 19, 11) });
-scene.add(groundMesh(M.mud, num('fine', 1)));
+const NR = num('shot', 1);
+scene.add(groundMesh(M.mud, num('fine', 1), NR === 1 ? 0 : -16));
 const { clod } = trench(scene, M);
 const tank = buildTank(M, rng(3));
 scene.add(tank.g);
@@ -183,9 +185,9 @@ const main = RT(W, HH, { depthBuffer: true, depthTexture: new T.DepthTexture(W, 
 const fsCam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsG = new T.PlaneGeometry(2, 2);
 const pass = (fragmentShader, uniforms, o = {}) => { const s = new T.Scene(), m = new T.Mesh(fsG, new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms, depthTest: false, depthWrite: false, vertexShader: 'out vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'precision highp float; precision highp sampler3D; in vec2 u; out vec4 o;' + fragmentShader, ...o })); m.frustumCulled = false; s.add(m); return (to) => { r.setRenderTarget(to); r.render(s, fsCam); }; };
 const blob = Array.from({ length: 14 }, () => new T.Vector4()), binf = Array.from({ length: 14 }, () => new T.Vector4());
-const VU = { ...U, uD: { value: main.depthTexture }, uIP: { value: new T.Matrix4() }, uCP: { value: V3(0, 0, 0) }, uS1: { value: null }, uM1: { value: null }, uS2: { value: null }, uM2: { value: null }, uJ: { value: 0 }, uB: { value: blob }, uBi: { value: binf }, uHp: { value: V3(0, 0, 0) }, uHd: { value: V3(0, 0, 1) }, uHi: { value: 0 }, uTk: { value: V3(0, 0, 0) } };
+const VU = { ...U, uD: { value: main.depthTexture }, uIP: { value: new T.Matrix4() }, uCP: { value: V3(0, 0, 0) }, uS1: { value: null }, uM1: { value: null }, uS2: { value: null }, uM2: { value: null }, uJ: { value: 0 }, uB: { value: blob }, uBi: { value: binf }, uHp: { value: V3(0, 0, 0) }, uHd: { value: V3(0, 0, 1) }, uHi: { value: 0 }, uG: { value: V3(0, 0, 0) }, uGc: { value: new T.Color(0) }, uTk: { value: V3(0, 0, 0) } };
 const march = pass(`
-uniform sampler2D uD,uS1,uS2; uniform sampler3D uN3; uniform mat4 uIP,uM1,uM2; uniform vec3 uCP,uFl,uFc,uSp,uSc,uHp,uHd,uTk; uniform float uJ,uT,uHi; uniform vec4 uB[14],uBi[14];
+uniform sampler2D uD,uS1,uS2; uniform sampler3D uN3; uniform mat4 uIP,uM1,uM2; uniform vec3 uCP,uFl,uFc,uSp,uSc,uHp,uHd,uTk; uniform float uJ,uT,uHi; uniform vec4 uB[14],uBi[14]; uniform vec3 uG,uGc;
 float heat; float n3(vec3 p){ return texture(uN3,p).r; }
 float dens(vec3 p){ float a=n3(p*vec3(.055,.08,.055)+vec3(uT*.012,0.,uT*.004)), b=n3(p*.31+vec3(uT*.05,-uT*.02,0.)); float y=max(p.y,0.);
  float d=.011*exp(-y/.9)*(.1+1.8*b*b*2.)+.0012*exp(-y/14.); d+=.05*smoothstep(.5,.72,a*.8+b*.2)*exp(-y/7.)*smoothstep(-5.,-15.,p.z); heat=0.;
@@ -199,6 +201,7 @@ void main(){ float z=texture(uD,u).r; vec4 c=uIP*vec4(u*2.-1.,z*2.-1.,1.); vec3 
   float s2=dens(p+uFl*.7)*.9+dens(p+uFl*2.2)*2.2; I+=uFc*pf*sh(uS1,uM1,p)*exp(-s2);
   vec3 q=uSp+vec3(0.,.9,0.)-p; float q2=dot(q,q), ql=sqrt(q2); if(uSc.r>.01) I+=uSc*(hg(dot(d,q/ql),.45)+.03)/(q2+1.2)*sh(uS2,uM2,p)*exp(-.12*ql*min(D,1.));
   vec3 hq=p-uHp; float hl=length(hq); I+=vec3(1.,.8,.55)*uHi*smoothstep(.93,.985,dot(hq/hl,uHd))/(hl*hl+.6)*(hg(dot(d,-hq/hl),.6)+.02);
+  vec3 gq=uG-p; I+=uGc*.08/(dot(gq,gq)+.03);
   I+=vec3(1.,.27,.045)*h+vec3(.5,.36,.12)*h*h*.03; S+=T*(1.-ex)*I; T*=ex; if(T<.01) break; }
  o=vec4(min(S,vec3(60.)),T); }`, VU);
 const AU = { a: { value: main.texture }, b: { value: vol.texture }, n: { value: 1 } };
@@ -218,7 +221,9 @@ void main(){ vec2 p=u, k=vec2(uAs,1.); float dk=0., soft=0.;
 
 // --- the world at a moment
 const tv = V3(0, 0, 0), up = V3(0, 1, 0), camR = V3(0, 0, 0), camU = V3(0, 0, 0);
+let dir = null;
 function world(t, dt, j1, j2) {
+  if (dir) return dir(t, dt, j1, j2);
   U.uT.value = t;
   const fp = flarePos(t), I = flareI(t);
   U.uFp.value.copy(fp);
@@ -270,6 +275,8 @@ function world(t, dt, j1, j2) {
 }
 const RAD = num('lens', 0.011);
 let clock = -1;
+if (NR > 1) dir = film(NR, { T, V3, scene, cam, U, VU, M, tank, more, men, man, soldiers, dr, blob, binf, flare, boom, back, fill, lantern, head, bm, bw, H, noise, smooth, lerp, clamp, rng, trench, sky, line, lampOn: (v) => (lampK = v) });
+let lampK = 1;
 // people have to live through the time before a picture is asked for
 function live(t) { if (clock < 0 || t < clock) { clock = -0.8; } while (clock < t - 1e-6) { const d = Math.min(1 / 60, t - clock); clock += d; world(clock, d, 0, 0); soldiers.draw(cam); } }
 const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = (i / b) | 0; } return x; };
@@ -283,6 +290,7 @@ window.shot = (frame, N, fps = FPS) => {
     clock = Math.max(clock, t);
     // the place in the lens, and in the pixel
     cam.updateProjectionMatrix();
+    if (dir) U.uPx.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / HH;
     const R = RAD * Math.sqrt(c), dx = R * Math.cos(e * 6.2832), dy = R * Math.sin(e * 6.2832), P = cam.projectionMatrix.elements;
     camR.setFromMatrixColumn(cam.matrixWorld, 0); camU.setFromMatrixColumn(cam.matrixWorld, 1);
     cam.position.addScaledVector(camR, dx).addScaledVector(camU, dy);
@@ -298,12 +306,13 @@ window.shot = (frame, N, fps = FPS) => {
   copy(sum);
   let src = sum;
   mips.forEach(([p, q], i) => { BU.a.value = src.texture; BU.d.value.set(1 / (W >> i), 0); blur(q); BU.a.value = q.texture; BU.d.value.set(0, 1 / (HH >> (i + 1))); blur(p); src = p; });
-  PU.uW.value = 0.0 + 0.5 * smooth(SLAM + 0.03, SLAM + 0.1, t0) + 0.3 * smooth(SHELL.t + 0.3, SHELL.t + 0.4, t0);
+  PU.uW.value = dir ? 0 : 0.5 * smooth(SLAM + 0.03, SLAM + 0.1, t0) + 0.3 * smooth(SHELL.t + 0.3, SHELL.t + 0.4, t0);
   post(null);
+  if (dir) return dir.over(r.domElement, t0);
   return r.domElement.toDataURL('image/png');
 };
 // the lamp on its parachute: a point that burns, seen itself
 const lampM = new T.Mesh(new T.SphereGeometry(0.42, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(60, 58, 52) }));
 scene.add(lampM);
-scene.onBeforeRender = ((old) => (...a) => { const t = U.uT.value; lampM.visible = t > 0.35; lampM.position.copy(U.uFp.value); lampM.scale.setScalar(0.45 + 0.55 * flareI(t)); old.apply(scene, a); })(scene.onBeforeRender);
+scene.onBeforeRender = ((old) => (...a) => { const t = U.uT.value; lampM.visible = dir ? lampK > 0 : t > 0.35; lampM.position.copy(U.uFp.value); lampM.scale.setScalar(dir ? 1 : 0.45 + 0.55 * flareI(t)); old.apply(scene, a); })(scene.onBeforeRender);
 window.ready = { slam: PATH.slam, W, HH };
