@@ -110,10 +110,11 @@ if (want('stories')) {
       run(1.5);
       if (G.reel.film) yes(), run(1.5);
       // between two drones, or in a clip: pause and on again
-      for (let i = 0; i < 60 && !G.q.dead; i++) G.lose('crash'), run(0.1);
-      run(0.1);
+      for (let i = 0; i < 60 && !G.q.dead; i++) G.lose('crash'), run(0.05); // at once: in Blood Run the next one is there in under a second
       no();
-      if (ok(id + ': no pauses when no drone flies', G.state === 'pause' && ui.cur === 'pause', [G.state, !!G.lost, !!S.failed])) {
+      // Blood Run has the next one there after half a second, and the pause takes 0.6: there is nothing to pause between two drones
+      if (S.def.verdict) ok(id + ': the next drone is there before anybody could pause', G.state === 'fly' && !G.lost && !G.q.dead);
+      else if (ok(id + ': no pauses when no drone flies', G.state === 'pause' && ui.cur === 'pause', [G.state, !!G.lost, !!S.failed])) {
         run(0.3);
         yes();
         ok(id + ': yes goes on', G.state === 'fly', G.state);

@@ -104,7 +104,7 @@ export class Nav {
         my = 60,
         out = x < mx || x > W - mx || y < my || y > H - my,
         off = out || this.busy(x, y, W, H, 12, true); // outside, or behind something you cannot see through
-      if (off && !big) continue;
+      if (off && !big && !t.edge) continue; // edge: always to be found again, even out of the picture
       if (cp && !off && x > cp.x - 14 && x < cp.x + cp.w + 14 && y > cp.y - 14 && y < cp.y + cp.h + 14) dim = true;
       let s = (big ? 9.5 : 7) * u;
       if (off) {
@@ -125,7 +125,7 @@ export class Nav {
         if (kind === 'place' && big && box && t.label && Math.hypot(x - (box[0] + box[1]) / 2, y - (box[2] + box[3]) / 2) < 120 * u) this.led = true;
       }
       this.hit.push(x - s, x + s, y - s, y + s);
-      if (big || (t.label && !off)) tags.push([t, x, y, s, p.d]);
+      if (big || (t.label && (!off || t.edge))) tags.push([t, x, y, s, p.d]);
     }
     // the names last, when it is known where all the marks are
     let n = 0;

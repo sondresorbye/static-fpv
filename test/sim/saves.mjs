@@ -50,7 +50,7 @@ export const SAVES = {
       G.start('free', 'five');
       const d = G.q.drag;
       G.toMenu();
-      return is({ drag: d === 1.28 && !('drag' in G.set), vol: G.set.vol === 41, hill: at === 'hill' });
+      return is({ drag: d === 1.28 && !('drag' in G.set), vol: G.set.vol === 41, heavy: at === 'heavy' });
     },
   },
   'a mission and a part that are gone': {

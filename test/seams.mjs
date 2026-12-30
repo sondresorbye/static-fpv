@@ -43,7 +43,7 @@ const lose = (why) => {
 };
 let r;
 // ---- Continue ----
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro', 'train', 'lastbus']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro', 'train', 'lastbus', 'blood']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
 G.camp.mem.d.at = { id: 'front', beat: 'duel', m: {}, left: 3 };
 ui.show('menu');
 ok('Continue: The Front Line, on the title page', /^Continue: The Front Line/.test($('#c-go').textContent), $('#c-go').textContent);
@@ -61,7 +61,7 @@ G.camp.mem.d.at = { id: 'tur', beat: 'bakken', m: {}, left: 3 };
 ui.show('menu');
 $('#c-go').click();
 st(1);
-ok('an old save of Last Light: the hill', G.mid === 'tur' && G.story && G.story.beat.id === 'hill', G.story && G.story.beat.id);
+ok('an old save of Last Light: the last one', G.mid === 'tur' && G.story && G.story.beat.id === 'heavy', G.story && G.story.beat.id);
 G.toMenu();
 G.camp.mem.d.at = null;
 // ---- the others ----
@@ -74,7 +74,7 @@ for (const id of ['storm']) {
   ok(id + ' lost: no new drone, no talk about it, then the report', r[0] === 0 && !r[1] && G.state === 'end', [r, G.state]);
   G.toMenu();
 }
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus', 'front']) {
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus', 'blood', 'front']) {
   G.start(id);
   st(3);
   const S = G.story,
@@ -92,7 +92,7 @@ for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', '
   G.toMenu();
 }
 // ---- a missed gap: the next drone starts at the mission's own place, with the first gap ahead of it and all of them to do ----
-for (const [id, beat, n] of [['tur', null, 2], ['bro', 'ring', 1]]) {
+for (const [id, beat, n] of [['bro', 'ring', 1]]) {
   G.set.danger = 1;
   G.start(id);
   const S = G.story;
@@ -131,6 +131,26 @@ for (const [id, beat, n] of [['tur', null, 2], ['bro', 'ring', 1]]) {
     off = Math.abs(Math.atan2(Math.sin(-own.yaw - turn), Math.cos(-own.yaw - turn)));
   ok(id + ': after a missed gap back to the start of the run', Math.hypot(q[0] - own.x, q[2] - own.z) < 25 && d[2] < -35 && row.passed === 0 && row.list.length === n, { q, own, f, d, passed: row.passed });
   console.log('       ' + S.beat.id + ', ' + Math.round(-d[2]) + ' m before the first gap, ' + Math.round(Math.abs(d[0])) + ' m to the side, turned ' + Math.round(off * 57.3) + ' degrees from it');
+  G.toMenu();
+}
+// ---- the barn in Last Light: the start moves. Before the barn the next drone has both doors to do and lies in front of them, after it the row is off ----
+for (const after of [false, true]) {
+  G.set.danger = 1;
+  G.camp.mem.d.at = null;
+  G.camp.from = { id: 'tur', beat: 'farm', m: { krok: 0, harm: 0, barn: 0, fled: 0, down: 3 } };
+  G.start('tur');
+  const S = G.story;
+  st(20, () => S.gate && !G.q.dead && !G.ops.launch.ride && G.ops.launch.t > 0.3);
+  const row = S.gate,
+    g = row.list[0];
+  if (after) st(20, () => ((G.q.p = [S.pick.x, S.pick.y + 9, S.pick.z]), (G.q.v = [0, 0, 0]), S.pd.at > 990 || S.failed));
+  g.ok = true;
+  row.doom = { t: 0, gap: g };
+  const sent = G.sent;
+  G.lose('shot');
+  st(9, () => G.sent > sent && !G.q.dead && !G.ops.launch.ride);
+  const d = row.at(g, G.q.p);
+  ok('Last Light, shot down ' + (after ? 'after the truck is through: the barn is behind us' : 'before the barn: both doors again'), after ? row.off : !row.off && !row.passed && row.list.length === 2 && d[2] < -35 && !S.failed, [row.off, row.passed, d, S.pd.at, !!S.failed]);
   G.toMenu();
 }
 // ---- Daybreak, part 1: our own hold their fire there, and once that silenced the enemy too. A drone that hangs in their light is shot down

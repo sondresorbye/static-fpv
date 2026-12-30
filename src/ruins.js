@@ -40,7 +40,7 @@ const CONC = '#8f8b81',
   STEEL = '#5a5c58',
   CHAR = '#26221f';
 // surface patterns in the shader
-const K = { plain: 0, plaster: 1, panel: 2, paint: 3, floor: 4, metal: 5, brick: 6, paper: 7, ceil: 8, plank: 9 };
+const K = { plain: 0, plaster: 1, panel: 2, paint: 3, floor: 4, metal: 5, brick: 6, paper: 7, ceil: 8, plank: 9, tile: 10 };
 
 // ---- material: the usual matte look plus wall patterns, and baked daylight for the inside ----
 function ruinMat() {
@@ -67,6 +67,7 @@ function ruinMat() {
  else if(k==8.){ C=mix(C,C*vec3(.74,.7,.64),smoothstep(.5,.6,w)); }
  else if(k==4.){ C=mix(C,vec3(.29,.265,.23),smoothstep(.36,.6,w)*.85); C*=.72+.6*n3; }
  else if(k==9.){ float a=pq.x/.24; C*=.8+.35*fract(sin(floor(a)*91.7)*437.5); C*=1.-.6*(1.-smoothstep(.03,.09,fract(a)))*clamp(1.4-fwidth(a)*2.,0.,1.); }
+ else if(k==10.){ vec2 b=pq/.2, f=abs(fract(b)-.5); float fd=clamp(1.3-fwidth(b.x+b.y)*1.6,0.,1.); C*=.93+.12*fract(sin(dot(floor(b),vec2(12.98,78.2)))*437.5); C=mix(C,C*.45,smoothstep(.44,.475,max(f.x,f.y))*fd); C=mix(C,vec3(.36,.33,.28),smoothstep(.57,.6,w)); }
  else if(k==5.){ C*=.8+.28*sin(pq.x*18.)*clamp(1.6-fwidth(pq.x)*9.,0.,1.); C=mix(C,vec3(.17,.085,.05),smoothstep(.45,.62,w*.6+n4*.4)); }
  C*=.66+.42*n1+.3*n3; if(k!=4.&&k!=8.&&k>.5) C*=1.-.24*smoothstep(.45,.75,n4);
  diffuseColor.rgb=C;`,

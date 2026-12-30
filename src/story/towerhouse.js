@@ -46,7 +46,7 @@ const OPEN = {
   25: ['oogoos', 'sogoos', 'oosgoo', 'osogoo'],
   26: ['soogso', 'gosoog', 'ogosso', 'goosog'],
 };
-class Kept extends Bld {
+export class Kept extends Bld {
   constructor(W, o) {
     super(W, PLACE, o);
     this.cols = [];

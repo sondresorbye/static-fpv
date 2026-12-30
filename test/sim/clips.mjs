@@ -52,7 +52,7 @@ for (const id of Object.keys(MISSIONS)) {
   if (S) {
     // again in the middle of the first one: at once, and without it
     for (let k = 0; k < 60; k++) step();
-    const on = !!S.film;
+    const on = !!S.film || !S.def.clips[S.beat.id]; // Last Light begins without one
     S.retry();
     let t = 0;
     while (S.again && t < 9) step(), (t += 1 / 60);

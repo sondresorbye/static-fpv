@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { clamp, Geo, smooth } from '../util.js';
 import { places, HOW } from '../nine.js';
+import { NineThings } from '../ninethings.js';
 import { KNOWN, BARE, BEARD, HAIR } from '../soldier.js';
 import { at, inYard, FACE } from '../yard.js';
 import { CREW } from './crew.js';
@@ -41,6 +42,8 @@ export class Nine {
       a.idle = (dt) => this.stand(q, dt);
     }
     this.dress();
+    // what each of them carries. It hangs on them, so whoever is gone took it along
+    this.things = new NineThings(S.stage.g, Object.fromEntries(Object.values(this.q).map((q) => [q.id, q.m])), { mat: S.stage.loc });
   }
   has(id) {
     return !!this.q[id];
@@ -102,16 +105,13 @@ export class Nine {
     const left = S.mem.d.facts.left || 0;
     if (left) crate(2.95, 0.15, -0.5, 0.75, 0.4, 0.5, '#5d5434');
     for (let i = 0; i < left; i++) put(2.95 + (i % 2 ? 0.17 : -0.17), 0.15, -0.5, 0.43 + (i >> 1) * 0.075).box(0, 0.03, 0, 0.32, 0.07, 0.42, i % 3 ? '#6c6a64' : '#59606a', 0.94, 0.9);
-    // the radio on the ground beside Vance
-    if (this.has('vik')) put(1.72, 1.05, -0.3).box(0, 0.17, 0, 0.3, 0.34, 0.14, '#3f4533').cyl(0.1, 0.72, 0, 0.006, 0.8, '#1d1d1b', 5);
     S.stage.mesh(g);
     // Bram's food tin. Joss has it, and eats. Or it stands on the crate, closed
-    const tin = new Geo();
-    tin.cyl(0, 0, 0, 0.062, 0.075, '#a7a69a', 14).cyl(0, 0.03, 0, 0.064, 0.012, '#7f7e74', 14);
-    if (!this.has('lo')) tin.cyl(0, 0.043, 0, 0.066, 0.016, '#b9b8ab', 14);
-    const X = x0 + -0.22 * c + 0.88 * s,
-      Z = z0 + 0.22 * s + 0.88 * c;
-    this.tin = S.stage.mesh(tin, [X, S.stage.h(X, Z) + 0.37 + 0.042, Z, FACE]);
+    if (!this.has('lo')) {
+      const X = x0 + -0.22 * c + 0.88 * s,
+        Z = z0 + 0.22 * s + 0.88 * c;
+      S.stage.mesh(NineThings.lid(), [X, S.stage.h(X, Z) + 0.37 + 0.042, Z, FACE]);
+    }
     if (this.has('lo')) this.eat();
     if (this.n === 9) this.owes();
   }
@@ -131,8 +131,6 @@ export class Nine {
       H.right = [-0.075 + 0.05 * k, -0.17 + 0.27 * k, 0.36 - 0.15 * k];
       H.elbows = [0.3, 0.3 + 0.5 * k];
       H.head[0] += 9 * (1 - ease(2.4, 3.2, u) * (1 - ease(4.2, 5, u))) * 0.6;
-      const p = this.by(q, 0.02, 0.55, 0.27);
-      this.tin.position.set(...p);
     };
   }
   // All nine: Rafferty takes something out of his breast pocket. Nobody says a word about it
@@ -246,19 +244,23 @@ class Last {
     N.see = [this.p1.x, this.p1.y, this.p1.z];
     if (this.carried) yield 0.7;
     this.to = 0;
-    yield 5.2;
+    yield 3.2;
+    // from here on only the wind and the first birds. The silences are the point of this
+    S.snd.music('off');
+    yield 2;
     // the relief is up on the edge now, and nobody has turned round
     for (const id of ORDER) {
       const by = CREW[id].by;
       S.say('fr2.en.' + by, { gap: 0.1, stay: 0.8 });
       yield said;
-      yield 0.35;
       if (N.has(id)) {
+        yield 0.85;
         N.nod(id);
+        yield 0.25; // about 1.2 s from the name to the answer
         S.say(id === 'eik' ? 'fr2.en.here' : 'db.present.' + by, { gap: 0.1, stay: 0.7 });
         yield said;
         yield 0.75;
-      } else yield 1.75; // she waits just as long
+      } else yield 3; // nobody answers
       if (id === 'tinde' && N.pay) N.pay();
     }
     yield 0.9;
@@ -270,7 +272,7 @@ class Last {
     // Bram is dead: he fell at the end of the night drive, whatever was done. She says his name, waits as long as for the others, and goes on
     S.say('fr2.en.bram', { stay: 0.9 });
     yield said;
-    yield 2.6;
+    yield 4.2;
     S.say('fr2.en.magpie', { stay: 0.9 });
     yield said;
     // nobody can answer this one for him
