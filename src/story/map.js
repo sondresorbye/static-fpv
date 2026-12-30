@@ -9,8 +9,8 @@ import { roadX } from '../world.js';
 import './bus.js';
 const DAY = { top: [0.05, 0.07, 0.12], hor: [0.26, 0.2, 0.17], air: [0.1, 0.09, 0.095], sun: [1, 0.6, 0.35], sky: [0.7, 0.75, 1], i: 0.5, h: 0.5, fog: 0.0022, cov: 0.3, cum: 0.3, wisp: 0.6, cl: [0.3, 0.3], az: 3.7, el: 0.05, wind: 2, turb: 0.2, exp: 1.1, sat: 0.7 },
   state = (w, o) => ({ sun: w.sun, i: w.i, sky: w.sky, h: w.h, fog: w.air, d: w.fog, mist: 0, exp: w.exp, murk: 1e9, wind: w.wind, turb: w.turb, ...o }),
-  COLUMN = 6.5, // the cuts, in seconds
-  WARM = 10,
+  COLUMN = 8.4, // the cuts, in seconds
+  WARM = 10.3,
   EMPTY = 12.9,
   BACK = 15.4,
   LEN = 20,
@@ -19,7 +19,9 @@ export function map(F) {
   const { G, S } = F,
     h = (x, z, a = 0) => G.world.height(x, z) + a,
     T0 = [-325, 562];
-  let c, sheet, V, bus, folk;
+  let c, sheet, V, bus, folk,
+    scratch = 0;
+  const writes = (t) => (t > 0.25 && t < 7.9 && !(t > 3.4 && t < 3.6)) || (t > BACK + 0.1 && t < 19.3);
   return {
     len: LEN,
     sound: 'map',
@@ -42,17 +44,17 @@ export function map(F) {
       G.scene.add(folk.g);
       c = F.card = document.createElement('canvas');
       c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;background:#000';
-      document.body.append(c);
+      document.querySelector('#hud').before(c); // the words are written over it
       sheet = paper(G, c);
       column(0);
       G.warm();
     },
     cues: [
-      [1.0, () => click(0.5)],
+      [0.05, () => click(3)],
       [2.0, F.say('in.river')],
-      [COLUMN + 0.7, F.say('in.wants')],
+      [5.35, F.say('in.wants')], // the names are written while she says them
       [WARM, () => S.snd.ambience({ birds: 0.5, wind: 0.1 })],
-      [WARM + 1.4, F.say('in.ostrey')],
+      [11.4, F.say('in.ostrey')],
       [EMPTY, () => S.snd.ambience({ birds: 0, wind: 0.5 })],
       [BACK, () => S.snd.ambience({ wind: 0 })],
       [BACK + 0.5, F.say('in.nine')],
@@ -61,7 +63,7 @@ export function map(F) {
     step(t, dt) {
       const X = G.threats.fx;
       X.begin();
-      if (t > COLUMN - 0.5 && t < WARM) column(t - COLUMN, dt);
+      if (t > COLUMN - 0.5 && t < WARM) column(t - 6.5, dt); // the first one is already close
       const warm = t < EMPTY,
         on = t >= WARM && t < BACK;
       folk.g.visible = on;
@@ -102,10 +104,15 @@ export function map(F) {
       const flat = t < COLUMN || t > BACK;
       c.style.opacity = flat ? 1 : 0;
       if (flat) sheet(t);
+      // the pencil on the paper: one short stroke after the other
+      if (flat && dt && writes(t) && (scratch -= dt) < 0) {
+        scratch = 0.09 + Math.random() * 0.1;
+        S.snd.noise(...G.cam.position, 2300 + Math.random() * 1200, 3600, 0.1 + Math.random() * 0.06, 0.7, 'bandpass', 0.9, 60);
+      }
     },
     shoot(cam, t) {
       if (t < WARM) {
-        const u = t - COLUMN,
+        const u = t - 6.5,
           x = roadX(-120) + 8.5;
         cam.position.set(x, h(x, -112, 1.5), -112);
         cam.lookAt(roadX(-190) + 1, h(roadX(-190), -190, 2.2), -190);
@@ -393,10 +400,28 @@ function paper(G, c) {
     g.fill();
     g.restore();
   };
+  // a name by hand, as much of it as is written. Returns where the pencil is
+  const write = (t, x, z, col, part) => {
+    const f = 46 * k * 1.28,
+      [a, b] = X(x, z);
+    g.save();
+    g.translate(a, b);
+    g.rotate(-0.03);
+    g.font = `italic bold ${f}px "DejaVu Sans","Helvetica Neue",Arial`;
+    g.letterSpacing = 6 * k + 'px';
+    const n = g.measureText(t).width;
+    g.beginPath();
+    g.rect(-f * 0.2, -f * 1.1, n * part + f * 0.2, f * 1.6);
+    g.clip();
+    g.fillStyle = col;
+    g.fillText(t, 0, 0);
+    g.restore();
+    return [a + n * part, b - n * part * 0.03 - f * (0.36 + 0.3 * Math.sin(part * 60))];
+  };
   return (t) => {
     const late = t > 10,
       // the lamp needs two tries
-      on = t < 1 ? 0 : t < 1.06 ? 0.7 : t < 1.16 ? 0.15 : t > 19.55 ? 0 : 0.97 + 0.03 * Math.sin(t * 31) * Math.sin(t * 7),
+      on = t < 0.05 ? 0 : t < 0.12 ? 0.7 : t < 0.2 ? 0.15 : t > 19.55 ? 0 : 0.97 + 0.03 * Math.sin(t * 31) * Math.sin(t * 7),
       zoom = late ? 0.98 + 0.03 * smooth(15.4, 20, t) : 1.36 - 0.012 * t,
       hand = (a, b, p, q0) => p + (q0 - p) * smooth(a, b, t);
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -411,11 +436,15 @@ function paper(G, c) {
     g.lineCap = g.lineJoin = 'round';
     if (!late) {
       // along the river as far as the bridge, on to the other side, and then a ring round the bridge
-      const p = t < 3.5 ? hand(1.5, 3.3, 0.02, 0.3) : hand(3.5, 4.5, 0.3, 0.62);
+      const p = t < 3.5 ? hand(-0.7, 3.3, 0.03, 0.3) : hand(3.5, 4.4, 0.3, 0.62);
       let tip = ink(g, river, BLUE, 5.5, { part: p, a: 0.85 });
-      if (t > 4.6) tip = ink(g, ring, BLUE, 3.4, { part: smooth(4.75, 5.9, t), a: 0.9 });
+      if (t > 4.5) tip = ink(g, ring, BLUE, 3.4, { part: smooth(4.5, 5.25, t), a: 0.9 });
       word(g, 'Viaduct', -660, 40, 23, INK, -0.03, 'right');
-      pencil(t > 5.95 ? [tip[0] + (t - 5.95) * 60 * k, tip[1] + (t - 5.95) * 90 * k] : tip, '#2c5578', 0.5 + 0.05 * Math.sin(t * 2.3));
+      let col = '#2c5578';
+      // who is on which side of the river, written while she says it
+      if (t > 5.3) (tip = write(THEM, -395, 10, RED, smooth(5.45, 6.6, t))), (col = '#a3281c');
+      if (t > 6.85) (tip = write(US, -395, 290, GREEN, smooth(7.0, 8.0, t))), (col = '#1f5f36');
+      pencil(tip, col, 0.5 + 0.05 * Math.sin(t * 2.3));
     } else {
       ink(g, river, BLUE, 5.5, { a: 0.85 });
       ink(g, ring, BLUE, 3.4, { a: 0.9 });
@@ -429,8 +458,8 @@ function paper(G, c) {
         const p = X(-90 + (i % 10) * 30, -128 + ((i / 10) | 0) * 40);
         g.strokeRect(p[0] - 8 * k, p[1] - 6 * k, 17 * k, 12 * k);
       }
-      word(g, THEM, 235, -94, 32, RED, -0.03);
-      word(g, US, 300, 620, 30, GREEN, -0.03);
+      write(THEM, -470, -100, RED, 1);
+      write(US, -20, 590, GREEN, 1);
       if (t > 17.2) word(g, '9', 205, tz(205) + 62, 34, GREEN, -0.04);
       ink(g, A1, RED, 7, { a: 0.8 });
       ink(g, A2, RED, 7, { a: 0.8 });

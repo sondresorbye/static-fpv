@@ -37,7 +37,7 @@ const limiter = (X) => {
   c.ratio.value = 14;
   c.attack.value = 0.002;
   c.release.value = 0.2;
-  c.connect(X.destination);
+  c.connect(X.exit);
   return c;
 };
 

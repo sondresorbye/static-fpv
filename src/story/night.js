@@ -58,7 +58,8 @@ const NIGHT = { top: [0.004, 0.006, 0.012], hor: [0.022, 0.027, 0.036], air: [0.
   DUG = [30, 451]; // where she sits
 export function night(F) {
   const { G, S } = F;
-  let V, M, I, one, two, three, jar, own, left, fall, cam, beams, red, home, L0;
+  let burnt = null,
+    V, M, I, one, two, three, jar, own, left, fall, cam, beams, red, home, L0;
   const h = (x, z, a = 0) => G.world.height(x, z) + a,
     pt = (t, x, a, z) => [t, x, h(x, z, a), z],
     // where vehicle i is
@@ -256,15 +257,23 @@ export function night(F) {
       // two lamps are all there are in the game: one for what burns, one for the red eyes. A blast may borrow them
       const [a, b] = G.fx.lights,
         w = t > B ? F.wreck : t > A ? pos(2, A) : null;
-      if (w && !a.t) a.position.set(w[0], h(...w, 3.4), w[1]), a.color.set(0xff8038), (a.distance = 60), (a.intensity = 210 * (0.8 + 0.2 * Math.sin(t * 13) * Math.sin(t * 7.7)));
+      if (w && !a.t) near(a, w), a.color.set(0xff8038), (a.distance = 60), (a.intensity = 105 * (0.8 + 0.2 * Math.sin(t * 13) * Math.sin(t * 7.7)));
       if (red && !b.t) b.position.set(...red.p), b.color.set(0xff1208), (b.distance = 22), (b.intensity = red.k);
     },
     close() {
       G.threats.snd.hunter(0, 1, 0);
       G.fx.lights.forEach((l, i) => L0 && ((l.intensity = l.t = 0), l.color.copy(L0[i][0]), (l.distance = L0[i][1])));
       F.engines = F.motors = null;
+      if (burnt) burnt[0].color.copy(burnt[1]), (burnt = null);
     },
   };
+  // The fire lights the ground round it and the side of the wreck that is turned to her, so it is never only a black shape
+  function near(a, w) {
+    const x = cam ? cam.p[0] - w[0] : 0,
+      z = cam ? cam.p[2] - w[1] : 1,
+      d = Math.max(1, Math.hypot(x, z));
+    a.position.set(w[0] + (x / d) * 6.5, h(...w, 3.3), w[1] + (z / d) * 6.5);
+  }
   // ---- what happens ----
   function dead(t) {
     return (t > A && t < A + 0.75) || (t > B && t < B + 0.95) || t > HOME + 0.1;
@@ -284,6 +293,8 @@ export function night(F) {
   function boom(i) {
     const v = V[i];
     v.damage(1e4, [v.x, v.y, v.z]);
+    // burnt steel that shows its sides in the light of the fire. All wrecks share it, so it is set back in close()
+    if (!burnt) (burnt = [v.hull.material, v.hull.material.color.clone()]), burnt[0].color.setRGB(0.12, 0.1, 0.088);
     G.snd.crash();
     S.note('intro hit ' + i);
   }

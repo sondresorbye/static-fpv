@@ -112,6 +112,34 @@ function opening() {
   for (let i = 0; i < 600; i++) step();
   ok('opening: and then he flies', !S.film && !S.failed && G.state === 'fly', [!!S.film, !!S.failed]);
   ok('opening: not the next time', facts().intro && !begin());
+  // what leaves it, and what does not: [name, what happens, whether it leaves]
+  const I = G.input,
+    kind = [I.kind, I.cal, I.axes, I.buttons],
+    radio = () => ((I.kind = 'pad'), (I.cal = { r: { i: 0, min: -1, mid: 0, max: 1 }, p: { i: 1, min: -1, mid: 0, max: 1 }, t: { i: 2, min: -1, max: 1 }, y: { i: 3, min: -1, mid: 0, max: 1 } }), (I.axes = [0, 0, -1, 0, -1]), (I.buttons = [0, 0]));
+  for (const [name, act, leaves] of [
+    ['a letter', () => (I.edge.KeyJ = 1), true],
+    ['Space', () => (I.edge.Space = 1), true],
+    ['Shift', () => (I.edge.ShiftLeft = 1), false],
+    ['Escape', () => (I.edge.Escape = 1), false],
+    ['a button on the radio', () => (I.buttons = [0, 1]), true],
+    ['a switch that comes as a channel', () => (I.axes = [0, 0, -1, 0, 1]), true],
+    ['yes on the sticks', () => (I.axes = [1, 0, -1, 0, -1]), true],
+    ['sticks that are only moved', () => (I.axes = [0.6, 0.5, 0.4, -1, -1]), false],
+  ]) {
+    f = begin(true);
+    const look = I.hasRadio;
+    Object.defineProperty(I, 'hasRadio', { value: true, configurable: true });
+    radio();
+    f.pressed();
+    f.pressed();
+    act();
+    let out = false;
+    for (let k = 0; k < 40; k++) out = f.pressed() || out;
+    ok(`opening: ${name} ${leaves ? 'leaves it' : 'does not leave it'}`, out === leaves, [out, look]);
+    delete I.hasRadio;
+    [I.kind, I.cal, I.axes, I.buttons] = kind;
+    G.toMenu();
+  }
   // in the middle of every part: skipped, and out to the menu
   for (const [i, sec] of [5, 11, 30, 48, 53].entries())
     for (const how of ['skipped', 'left']) {

@@ -5,14 +5,14 @@
 //   map.js     where we are and who they are, 20 s
 //   night.js   the night, 26 s
 //   here       the title, and the bed of the pickup
-// Any scene may be left with Enter or a button on the radio, and then the mission begins.
+// It may be left at any time with any key, any switch on the radio, or yes on the sticks, and then the mission begins.
 import * as T from 'three';
 import { clamp, smooth } from '../util.js';
 import { letters, C } from '../brand.js';
 import { Score } from '../music.js';
 import { map } from './map.js';
 import { night } from './night.js';
-import { lamps } from './pursuit.js';
+import { lamps } from './stage.js';
 const $ = (s) => document.querySelector(s),
   mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k),
   UP = new T.Vector3(0, 1, 0),
@@ -59,8 +59,9 @@ export class Intro {
       S.view = this;
       S.goal('');
       S.place('');
-      this.btn = (this.G.input.buttons || []).slice();
-      this.G.ops.radio.voice.soft = 0.4;
+      this.G.input.edge = {}; // the key that started the mission
+      this.G.ops.radio.voice.soft = 0.6;
+      this.G.snd.film(true);
       this.next();
     }
     this.t += dt;
@@ -71,16 +72,26 @@ export class Intro {
     if (this.pressed()) (this.skipped = true), S.note('skipped'), this.finish();
     else if (this.t >= s.len) this.next();
   }
+  // Any key, but not the ones for sound and screenshots, and Escape is the pause. Any switch on the radio, also one that comes as a channel.
+  // The sticks: throttle down and roll right, held for a moment
   pressed() {
     const I = this.G.input,
-      b = I.hasRadio ? I.buttons || [] : [],
-      c = I.cal || {},
-      safe = ['arm', 'load'].map((k) => (c[k] && c[k].k === 'b' ? c[k].i : -1)),
-      was = this.btn || b;
-    this.btn = b.slice();
-    const go = b.some((q, i) => q && !was[i] && !safe.includes(i)) || ['Enter', 'NumpadEnter'].some((k) => I.hitKey(k));
+      key = Object.keys(I.edge).some((k) => I.edge[k] && !/^(Escape|Mouse|Meta|Alt|Control|Shift|CapsLock|Audio|Media|Volume|Print|Unid|F\d)/.test(k));
     I.edge = {};
-    return go;
+    if (key) return true;
+    if (!I.hasRadio) return false;
+    const c = I.cal,
+      own = c ? ['r', 'p', 'y', 't'].map((k) => c[k] && c[k].i) : [],
+      now = [...(I.buttons || []), ...(c ? (I.axes || []).filter((_, i) => !own.includes(i)) : [])],
+      was = this.btn && this.btn.length === now.length ? this.btn : now;
+    this.btn = was;
+    if (now.some((v, i) => Math.abs(v - was[i]) > 0.5)) return true;
+    if (!c || I.forceKeys) return false;
+    const r = I.read(0),
+      yes = r.t < 0.05 && r.r > 0.8 && Math.abs(r.p) < 0.6;
+    if (Math.abs(r.r) < 0.35) this.mid = true;
+    this.held = yes && this.mid ? (this.held || 0) + 1 / 60 : 0;
+    return this.held > 0.3;
   }
   quiet() {
     const G = this.G;
@@ -157,6 +168,7 @@ export class Intro {
     this.card && this.card.remove();
     this.G.snd.mute(false);
     this.G.ops.radio.voice.soft = 1;
+    this.G.snd.film(false);
     this.S.q.length = 0;
     this.S.talk = 0;
     this.quiet();

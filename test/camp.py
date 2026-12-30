@@ -310,17 +310,26 @@ if __name__=='__main__':
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
                 if g.evaluate("G.state")!='fly' or seen[-1]=='gate':break
             ok('hele The Last Bus kan hoppes gjennom',seen[-1]=='gate' and 'hunter' in seen,seen);g.evaluate("till(null,120)");g.wait_for_timeout(300);ok('ferdig, bussen',g.evaluate("G.state=='end'&&!!G.camp.mem.d.done.lastbus"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
-            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Last Bus',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Last Bus',g.evaluate("document.querySelector('#camp .now b').textContent")=='Blood Run' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
+            # Blood Run: skipped through to the end
+            g.evaluate("window.mode0=G.set.mode;G.set.mode='acro';fly.blood=()=>{};SK={v:17,none:1};G.start('blood');0");seen=[]
+            for _ in range(6):
+                g.evaluate("for(let i=0;i<60;i++)go1();0");seen.append(g.evaluate("G.story.beat.id"))
+                if seen[-1]=='out':break
+                g.evaluate("G.camp.skip();0")
+            ok('hele Blood Run kan hoppes gjennom',seen==['in','down','slit','out'],seen)
+            g.evaluate("for(let i=0;i<60*60&&G.state==='fly';i++){const k=G.story.marks[0];if(k&&k.u){k.u.alive=false}go1()}0");g.wait_for_timeout(300);ok('ferdig, Blood Run',g.evaluate("G.state=='end'&&!!G.camp.mem.d.done.blood"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.done.blood||0)"))
+            g.click('#d-menu');g.wait_for_timeout(100);g.evaluate("G.set.mode=mode0;0");ok('menyen etter Blood Run',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
             # every checkpoint in the later missions: the page is closed there, and Continue goes to that very part
-            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('bro',('banks','marks','ring')),('train',('cut','light','engine')),('lastbus',('bell','market','hunter','gate'))):
+            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('bro',('banks','marks','ring')),('train',('cut','light','engine')),('lastbus',('bell','market','hunter','gate')),('blood',('down','slit','out'))):
                 g.evaluate(f"G.start('{m}');0")
                 for bt in l:
-                    g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=fly.train=fly.lastbus=()=>{};for(let i=0;i<30;i++)go1()}",bt)
-                    g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);g.evaluate('fly.blind=fly.train=fly.lastbus=()=>{};0');t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
+                    g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=fly.train=fly.lastbus=fly.blood=()=>{};for(let i=0;i<30;i++)go1()}",bt)
+                    g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);g.evaluate('fly.blind=fly.train=fly.lastbus=fly.blood=()=>{};0');t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
                     r=g.evaluate("[G.state,G.story&&G.story.id,G.story&&G.story.beat.id,G.q.dead]");ok(f'  {m}: husket {bt} etter omlasting',r==['fly',m,bt,False],(t,r))
             g.evaluate("G.toMenu()")
-            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk,blind,tower,bro,train,lastbus');b.close()
+            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk,blind,tower,bro,train,lastbus,blood');b.close()
         if 'menu' in a:
             for w,h in ((1440,780),(1280,745)):
                 b,g=page(p,w,h,init=MOCK);g.evaluate("ui.turn('missions');G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)

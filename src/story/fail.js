@@ -373,7 +373,7 @@ function bus(snd) {
     c.threshold.value = -5;
     c.ratio.value = 14;
     c.attack.value = 0.002;
-    (snd.last = X.createGain()).connect(c).connect(X.destination);
+    (snd.last = X.createGain()).connect(c).connect(X.exit);
   }
   snd.last.gain.value = snd.vol * 0.8;
   return snd.last;

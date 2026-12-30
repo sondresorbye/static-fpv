@@ -122,7 +122,16 @@
     "in.hers": { "tag": "gruff" },
     "in.left": { "tag": "matter of fact" },
     "in.now": { "tag": "plain" },
-    "ll.loop": { "tag": "low, determined" }
+    "ll.loop": { "tag": "low, determined" },
+    "bd.line": { "tag": "quick, practical" },
+    "bd.down": { "tag": "urgent, low" },
+    "bd.gun": { "tag": "hard, exact" },
+    "bd.edge": { "tag": "flat" },
+    "bd.eye": { "tag": "quiet, uneasy" },
+    "bd.got": { "tag": "hoarse, tired, short of breath" },
+    "bd.have": { "tag": "relieved, tired" },
+    "bd.door": { "tag": "low, tired" },
+    "bd.safe": { "tag": "quietly, disbelieving" }
   },
   "say": {}
 }
