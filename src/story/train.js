@@ -99,8 +99,7 @@ function through(S) {
           },
         },
         pass: (g) => {
-          if (g.id === 'out') S.G.gaps.show('THROUGH');
-          else S.inT = S.t;
+          if (g.id === 'in') S.inT = S.t;
         },
       },
     );
