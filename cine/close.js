@@ -13,7 +13,7 @@ export function close(nr, C) {
   const spot = (c, i, p, to, a = 0.5) => { const l = new T.SpotLight(c, i, 0, a, 0.7, 2); l.position.set(...p); l.target.position.set(...to); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = 0.1; l.shadow.bias = -0.0006; l.shadow.normalBias = 0.004; her.add(l, l.target); spots.push([l, l.position.clone()]); return l; }, spots = [];
   const F = [0, 1.2, 0.08], L = {
     20: () => [spot(0xffb27a, 2.4, [0.7, 1.25, 0.9], [0, 0.62, 0.42], 0.5), spot(0xa9c4ff, 22, [-0.6, 2.0, -0.5], [0, 0.62, 0.42]), spot(0x8fb2ff, 0.9, [-0.5, 1.0, 1.2], [0, 0.62, 0.42], 0.6)],
-    27: () => [spot(0xa9c4ff, 60, [-0.42, 2.2, 0.95], F, 0.25), spot(0xc7d8ff, 26, [-0.75, 1.6, -0.75], F, 0.27), spot(0xffb27a, 1.5, [0.6, 0.95, 0.95], F)],
+    27: () => [spot(0xa9c4ff, 60, [-0.42, 2.2, 0.95], F, 0.25), spot(0xc7d8ff, 26, [-0.75, 1.6, -0.75], F, 0.27), spot(0xe6c4a8, 1.0, [0.6, 0.95, 0.95], F)],
     21: () => [spot(0x8fb2ff, 1.4, [0, 1.12, 0.3], [0, 0.7, 0.36], 0.8), spot(0xffb27a, 6, [1.1, 1.3, 0.5], RC), spot(0xa9c4ff, 12, [-0.8, 1.9, 1.2], RC)],
     22: () => [spot(0xffb27a, 13, [-0.35, 2.0, -1.3], [0, 1, 0], 0.7), spot(0xa9c4ff, 60, [-0.8, 2.5, 1.3], F), spot(0xffb27a, 10, [1.0, 1.5, 1.4], F), spot(0x8fb2ff, 1.0, [0, 1.1, 0.5], RC, 0.9)],
     23: () => [spot(0xff2214, 60, [0.12, 2.3, 0.95], F, 0.6), spot(0xa9c4ff, 5, [-0.7, 2.2, -0.9], F)],

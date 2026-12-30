@@ -100,7 +100,9 @@ export function trench(scene, mats, { seed = 11, x0 = -11, x1 = 11, all = true }
     if (r() > 0.35) po.push([x + 0.6, -0.72, TZ[0] + wob(x) - 0.12, -0.05, r(), (r() - 0.5) * 0.12, 1, 1.9 + r() * 0.4, 1]);
   }
   inst(plank, mats.wood, pl);
-  inst(new T.CylinderGeometry(0.055, 0.062, 1, 14, 6), mats.wood, po);
+  { const g = new T.CylinderGeometry(0.055, 0.062, 1, 22, 16), q = g.attributes.position; // not turned in a lathe: knots, a bend, the end sawn askew
+    for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), r = Math.hypot(x, z), a = Math.atan2(x, z), k = r < 1e-5 ? 1 : 1 + 0.16 * (noise(Math.sin(a) * 1.3 + 7, y * 5 + Math.cos(a) * 1.3) - 0.5) * 2 + 0.05 * Math.sin(a * 5 + y * 9); q.setXYZ(i, x * k + 0.012 * Math.sin(y * 5), y + (y > 0.49 ? x * 0.22 + z * 0.12 : 0), z * k + 0.009 * Math.cos(y * 4)); }
+    g.computeVertexNormals(); inst(g, mats.post || mats.wood, po); }
   // sandbags
   // three shapes: heavy and slack, pressed flat below and where the next one lies, pinched and folded at the ends, a sewn edge
   const bags = [0, 1, 2].map((k) => {

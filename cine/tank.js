@@ -213,11 +213,11 @@ export function buildTank(mats, rnd) {
   // mud that lies on ledges and packs in corners
   for (const s of [-1, 1]) {
     for (let i = 0; i < 46; i++) C.lump(s * (1.79 + 0.02 * rnd()), 1.175 + 0.012 * rnd(), -3.1 + 6.1 * rnd(), 0.018 + 0.02 * rnd(), 0.012 + 0.022 * rnd(), 0.03 + 0.09 * rnd(), i);
-    for (let i = 0; i < 26; i++) C.lump(s * (1.2 + 0.55 * rnd()), 1.0 + 0.04 * rnd(), 3.42 + 0.14 * rnd(), 0.04 + 0.06 * rnd(), 0.02 + 0.03 * rnd(), 0.03 + 0.04 * rnd(), i + 50, 2);
+    for (let i = 0; i < 14; i++) C.lump(s * (1.2 + 0.55 * rnd()), 1.01 + 0.02 * rnd(), 3.42 + 0.12 * rnd(), 0.05 + 0.06 * rnd(), 0.010 + 0.012 * rnd(), 0.02 + 0.03 * rnd(), i + 50, 2);
     for (let i = 0; i < 30; i++) C.lump(s * (1.18 + 0.5 * rnd()), 0.6 + 0.35 * rnd(), 3.2 + 0.1 * rnd() - (rnd() < 0.5 ? 6.5 : 0), 0.03 + 0.05 * rnd(), 0.03 + 0.05 * rnd(), 0.03 + 0.04 * rnd(), i + 90);
   }
   // torn earth and roots under the nose and along the belly
-  for (let i = 0; i < 34; i++) { const z = i < 20 ? 2.45 + 0.85 * rnd() : -2.6 + 5 * rnd(), y = z > 2.55 ? 0.44 + ((z - 2.55) / 0.77) * 0.42 : 0.42; C.lump((rnd() - 0.5) * 1.9, y - 0.01, z, 0.03 + 0.09 * rnd(), 0.015 + 0.035 * rnd(), 0.03 + 0.08 * rnd(), i + 130, 2); }
+  for (let i = 0; i < 22; i++) { const z = i < 12 ? 2.45 + 0.85 * rnd() : -2.6 + 5 * rnd(), y = z > 2.55 ? 0.44 + ((z - 2.55) / 0.77) * 0.42 : 0.42; C.lump((rnd() - 0.5) * 1.9, y - 0.01, z, 0.03 + 0.09 * rnd(), 0.008 + 0.014 * rnd(), 0.03 + 0.08 * rnd(), i + 130, 2); }
   for (let i = 0; i < 6; i++) { const x = (rnd() - 0.5) * 1.9, z = 2.5 + 0.75 * rnd(), y = 0.42 + Math.max(0, z - 2.55) * 0.5, l = 0.08 + 0.2 * rnd(), k = rnd() * 6; C.tube([[x, y + 0.02, z], [x + 0.03 * Math.sin(k), y - l * 0.5, z - 0.03], [x + 0.06 * Math.sin(k * 2), y - l, z - 0.02 - 0.07 * rnd()]], 0.003 + 0.004 * rnd(), 8, 4); }
   small(put(C.done(), cake));
   // --- running gear

@@ -62,7 +62,7 @@ const low = new T.SpotLight(0xffe2c6, 0, 0, 0.42, 0.75, 2); low.position.set(-2.
 scene.add(lantern, back, back.target);
 
 // --- things
-const M = Object.fromEntries(['mud', 'paint', 'rubber', 'steel', 'track', 'wood', 'cloth', 'poncho', 'skin', 'glove', 'white', 'shell', 'scarf', 'web', 'knit', 'strap'].map((k) => [k, surf(k, U)]));
+const M = Object.fromEntries(['mud', 'paint', 'rubber', 'steel', 'track', 'wood', 'cloth', 'poncho', 'skin', 'glove', 'white', 'shell', 'scarf', 'web', 'knit', 'strap', 'post'].map((k) => [k, surf(k, U)]));
 M.rubber.side = T.DoubleSide;
 M.glass = new T.MeshPhysicalMaterial({ color: 0x050608, roughness: 0.09, clearcoat: 1, clearcoatRoughness: 0.05 }); M.eye = new T.MeshPhysicalMaterial({ color: 0x6b625a, roughness: 0.08, clearcoat: 1 }); M.hair = new T.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.7 }); M.screen = new T.MeshBasicMaterial({ color: new T.Color(0.25, 0.5, 0.9) });
 M.lamp = new T.MeshBasicMaterial({ color: new T.Color(26, 19, 11) });
@@ -148,20 +148,20 @@ const fly = (t0, p, v, s, wet = 0) => bits.push({ t0, p, v, s, wet, a: rnd() * 6
 const gauss = () => rnd() + rnd() + rnd() - 1.5;
 for (let t = -0.8; t < 7; t += 0.0062) { // the bands throw it up, all the time
   const [z, y] = PATH.at(t), s = rnd() < 0.5 ? -1 : 1, front = rnd() < 0.35;
-  if (z > -9 || rnd() < 0.4) fly(t, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.6), y + (front ? 0.75 : 0.25), z + (front ? 3.3 : -3.2)), V3(gauss() * 1.4 + s * 0.6, 1.4 + rnd() * 3, front ? 3.6 + rnd() * 2.2 : -2 - rnd() * 4), 0.004 + Math.pow(rnd(), 5) * 0.022), (bits[bits.length - 1].st = 1);
+  if (z > -9 || rnd() < 0.4) fly(t, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.6), y + (front ? 0.75 : 0.25), z + (front ? 3.3 : -3.2)), V3(gauss() * 1.4 + s * 0.6, 1.4 + rnd() * 3, front ? 3.6 + rnd() * 2.2 : -2 - rnd() * 4), 0.003 + Math.pow(rnd(), 6) * 0.014), (bits[bits.length - 1].st = 1);
 }
-for (let i = 0; i < 900; i++) { // the edge breaks under the bands as they climb it: earth is pushed out in front, and falls from the nose
-  const at = i < 420, t = at ? POP - 0.04 + rnd() * 0.12 : 2.3 + rnd() * 1.6, [z, y] = PATH.at(t), s = rnd() < 0.62 ? -1 : 1, drop = !at && rnd() < 0.35, big = Math.pow(rnd(), 6);
-  const wet = rnd() < 0.5 ? 1 : 0, n0 = bits.length;
-  if (drop) fly(t, V3(TX + (rnd() - 0.5) * 3.2, y + 0.55, z + 3.0), V3(gauss() * 0.3, -0.2, 0.4 * rnd()), 0.003 + big * 0.018, wet);
-  else fly(t, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.62), Math.max(H(TX + s * TRACK.x, z + 2.6), y) + 0.05, z + 2.6 + rnd() * 0.7), V3(gauss() * 1.5 + s * 0.4, 0.9 + rnd() * (at ? 4.4 : 2.6), 0.8 + rnd() * (at ? 3.4 : 1.6)), 0.003 + big * 0.022, wet); bits[n0].st = 1; }
+for (let i = 0; i < 3000; i++) { // the edge breaks under the bands as they climb it: earth is pushed out in front, and falls from the nose
+  const at = i < 1500, t = at ? POP - 0.04 + rnd() * 0.12 : 2.3 + rnd() * 1.6, [z, y] = PATH.at(t), s = rnd() < 0.62 ? -1 : 1, drop = !at && rnd() < 0.35, big = Math.pow(rnd(), 6);
+  const wet = rnd() < 0.86 ? 1 : 0, n0 = bits.length, size = wet ? 0.0011 + rnd() * rnd() * 0.0028 : 0.003 + big * 0.012; // nearly all of it is brown spray
+  if (drop) fly(t, V3(TX + (rnd() - 0.5) * 3.2, y + 0.55, z + 3.0), V3(gauss() * 0.3, -0.2, 0.4 * rnd()), size, wet);
+  else fly(t, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.62), Math.max(H(TX + s * TRACK.x, z + 2.6), y) + 0.05, z + 2.6 + rnd() * 0.7), V3(gauss() * 1.5 + s * 0.4, 0.9 + rnd() * (at ? 4.4 : 2.6), 0.8 + rnd() * (at ? 3.4 : 1.6)), size, wet); bits[n0].st = 1; }
 { const [z] = PATH.at(SLAM); // the nose comes down on our edge
   for (let i = 0; i < 1150; i++) { const s = rnd() < 0.6 ? -1 : 1, w = rnd() < 0.55, a = (rnd() - 0.5) * 2.4, sp = 1.5 + Math.pow(rnd(), 1.6) * 6.5; fly(SLAM + rnd() * 0.07, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.7), 0.05, Math.min(0.4, z + 2.5 + rnd() * 1.2)), V3(s * Math.cos(a) * sp * 0.75, 1 + rnd() * 4.6, Math.sin(a) * sp * 0.6 + 1.4), w ? 0.004 + rnd() * 0.006 : 0.006 + Math.pow(rnd(), 4) * 0.05, w ? 1 : 0); } }
 for (let i = 0; i < 2400; i++) { const a = rnd() * 6.283, u = Math.pow(rnd(), 0.7), sp = 7 + rnd() * 19, up = 0.35 + 0.65 * u; fly(SHELL.t + rnd() * 0.03, SHELL.p.clone(), V3(Math.cos(a) * sp * Math.sqrt(1 - up * up) + 0.8, sp * up, Math.sin(a) * sp * Math.sqrt(1 - up * up) + 1.6), 0.008 + Math.pow(rnd(), 6) * 0.085); }
-const waterM = new T.MeshPhysicalMaterial({ color: 0x3a3530, roughness: 0.08, transparent: true, opacity: 0.75 });
+const waterM = new T.MeshPhysicalMaterial({ color: 0x3a2d22, roughness: 0.12, transparent: true, opacity: 0.75 });
 for (let i = 0; i < 420; i++) { const u = Math.pow(rnd(), 0.5), x = (rnd() - 0.5) * 5, z = rnd() < 0.6 ? -1.25 - rnd() * 0.25 : -3.6 - rnd() * 0.5; fly(-1.2 + u * 4.6, V3(x, H(x, z) + 0.012, z), V3((rnd() - 0.5) * 0.5, 0.25 + rnd() * 0.8 * u, (rnd() - 0.5) * 0.4), 0.004 + rnd() * rnd() * 0.014); } // loose earth that hops
 { const c = new T.Mesh(new T.LatheGeometry([[0, 0], [0.036, 0], [0.038, 0.004], [0.04, 0.085], [0.0375, 0.085], [0.0355, 0.006], [0, 0.006]].map((p) => new T.Vector2(...p)), 40), M.steel), h = new T.Mesh(new T.TorusGeometry(0.024, 0.0035, 8, 24, 3.6), M.steel); h.position.set(0.038, 0.045, 0); h.rotation.z = -1.8; for (const o of [c, h]) (o.castShadow = o.receiveShadow = true), cup.add(o); scene.add(cup); }
-const bm = new T.InstancedMesh(clod, M.mud, NB), bw = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), waterM, 1500);
+const bm = new T.InstancedMesh(clod, M.mud, NB), bw = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), waterM, 4000);
 for (const o of [bm, bw]) (o.frustumCulled = false), (o.castShadow = o === bm), scene.add(o);
 const mm = new T.Matrix4(), mq = new T.Quaternion(), me = new T.Euler(), mp = V3(0, 0, 0), ms = V3(0, 0, 0), mv = V3(0, 0, 0);
 function flyAt(t) {
@@ -171,8 +171,8 @@ function flyAt(t) {
     const k = 0.35, e = (1 - Math.exp(-k * u)) / k; // the air holds it back a little
     mp.set(b.p.x + b.v.x * e, b.p.y + b.v.y * e - 4.9 * u * u * (1 - 0.1 * u), b.p.z + b.v.z * e);
     if (mp.y < -1.7 || (u > 0.15 && mp.y < H(mp.x, mp.z) - b.s)) continue;
-    if (b.wet) { if (j >= 1500) continue; mv.set(b.v.x, b.v.y - 9.8 * u, b.v.z); const l = mv.length(); mq.setFromUnitVectors(V3(0, 1, 0), mv.divideScalar(l)); bw.setMatrixAt(j++, mm.compose(mp, mq, ms.set(b.s * 0.8, b.s * (1 + l * 0.35), b.s * 0.8))); }
-    else if (b.st && i < NB) { mv.set(b.v.x, b.v.y - 9.8 * u, b.v.z); const l = mv.length(); mq.setFromUnitVectors(V3(0, 1, 0), mv.divideScalar(l)); bm.setMatrixAt(i++, mm.compose(mp, mq, ms.set(b.s * (0.5 + 0.08 * b.a), b.s * (1.1 + 0.32 * l), b.s * (0.4 + 0.08 * b.b)))); }
+    if (b.wet) { if (j >= 4000) continue; mv.set(b.v.x, b.v.y - 9.8 * u, b.v.z); const l = mv.length(); mq.setFromUnitVectors(V3(0, 1, 0), mv.divideScalar(l)); bw.setMatrixAt(j++, mm.compose(mp, mq, ms.set(b.s * 0.8, b.s * (1 + l * (b.st ? 1.1 : 0.35)), b.s * 0.8))); }
+    else if (b.st && i < NB) { mv.set(b.v.x, b.v.y - 9.8 * u, b.v.z); const l = mv.length(); mq.setFromUnitVectors(V3(0, 1, 0), mv.divideScalar(l)); bm.setMatrixAt(i++, mm.compose(mp, mq, ms.set(b.s * (0.5 + 0.08 * b.a), b.s * (1.2 + 0.75 * l), b.s * (0.4 + 0.08 * b.b)))); }
     else if (i < NB) bm.setMatrixAt(i++, mm.compose(mp, mq.setFromEuler(me.set(b.a + b.w * u, b.b, b.w * u * 0.7)), ms.set(b.s * (0.6 + b.a * 0.13), b.s * (0.45 + b.b * 0.09), b.s)));
   }
   bm.count = i; bw.count = j; bm.instanceMatrix.needsUpdate = bw.instanceMatrix.needsUpdate = true;
@@ -267,6 +267,7 @@ function world(t, dt, j1, j2) {
   VU.uHp.value.copy(head.position); VU.uHd.value.copy(head.target.position).sub(head.position).normalize(); VU.uHi.value = 60;
   // exhaust, and the spray where the nose came down
   for (let i = 0; i < 3; i++) { const g = t - 0.28 * i, [ez, ey] = PATH.at(g); blob[9 + i].set(TX - 1.9 - 0.3 * i, ey + 1.0 + 0.3 * i, ez - 2.6, 0.5 + 0.45 * i); binf[9 + i].set(0.55 - 0.15 * i, 0, 0.3 + i * 0.21, 0); }
+  const pu = t - POP; if (pu > 0 && t < SLAM) for (const i of [0, 1]) { const e = 1 - Math.exp(-pu * 5), sg = i ? 1 : -1, [bz, by] = PATH.at(POP); blob[12 + i].set(TX + sg * TRACK.x, Math.max(0.1, by) + 0.15 + e * 0.35, bz + 2.9 + e * 0.5, 0.25 + e * 0.6); binf[12 + i].set(1.1 * Math.exp(-pu * 3.2), 0, 0.4 + i * 0.3, 0); } // brown mist
   const sl = t - SLAM; if (sl > 0) for (const i of [0, 1]) { const e = 1 - Math.exp(-sl * 5), sg = i ? 1 : -1; blob[12 + i].set(TX + sg * (1.6 + e * 0.5), 0.15 + e * 0.5, PATH.at(SLAM)[0] + 3.2 + e * 0.3, 0.3 + e * 0.8); binf[12 + i].set(1.5 * Math.exp(-sl * 1.9), 0, 0.6 + i * 0.2, 0); }
   for (const m of more) { const zz = m.z + m.v * t; m.g.position.set(m.x + Math.sin(m.yaw) * m.v * t, (H(m.x, zz + 1.5) + H(m.x, zz - 1.5)) / 2 + 0.02, zz); m.g.rotation.x = -(H(m.x, zz + 2) - H(m.x, zz - 2)) / 4; }
   // the ground shakes before anything is seen
