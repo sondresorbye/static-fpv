@@ -48,6 +48,41 @@ jobs:
           cp "${pages[0]}" _site/index.html
           touch _site/.nojekyll
 
+      # The opening film lies on a branch of its own, and src/story/opening.json says which one the game wants: file, branch, size, sha256.
+      # No such file: only the page is published. If anything is wrong with the film the page is published without it, with a warning here, and
+      # the game then plays the older opening: a film must never hold back a repair of the game
+      - name: Fetch the opening film
+        run: |
+          named=src/story/opening.json
+          without() {
+            rm -f _site/opening.mp4
+            echo "::warning title=Published without the opening film::$1. The game plays the older opening instead"
+            exit 0
+          }
+          trap 'without "The step stopped at line $LINENO"' ERR
+          if [ ! -e "$named" ]; then echo "No $named, so no film"; exit 0; fi
+          fields=$(node -e '
+            const o = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+            const ok = o.file === "opening.mp4" && /^media\/[a-z0-9][a-z0-9-]*$/.test(o.branch) && Number.isInteger(o.size) && o.size > 0 && o.size < 1e8 && /^[0-9a-f]{64}$/.test(o.sha256);
+            if (!ok) process.exit(1);
+            console.log(o.branch, o.size, o.sha256);' "$named" 2>/dev/null) || without "$named is not right"
+          read -r branch size sum <<< "$fields"
+          repo=$(mktemp -d)
+          git init -q "$repo"
+          # the repo is public, so nobody has to say who they are
+          export GIT_TERMINAL_PROMPT=0
+          for try in 1 2 3; do
+            if timeout 90 git -C "$repo" -c credential.helper= fetch -q --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "refs/heads/$branch"; then break; fi
+            [ "$try" -lt 3 ] || without "The branch $branch could not be fetched"
+            sleep "${RETRY:-10}"
+          done
+          git -C "$repo" cat-file blob FETCH_HEAD:opening.mp4 > _site/opening.mp4 || without "There is no opening.mp4 on $branch"
+          rm -rf "$repo"
+          got=$(stat -c %s _site/opening.mp4)
+          [ "$got" -eq "$size" ] || without "The film is $got bytes, and $named says $size"
+          echo "$sum  _site/opening.mp4" | sha256sum -c --quiet || without "The film on $branch is not the one in $named"
+          echo "opening.mp4, $size bytes"
+
       - name: Check the page
         run: |
           page=_site/index.html
@@ -66,8 +101,10 @@ jobs:
       - name: Stop if there is a secret
         run: |
           fail() { echo "::error::$1"; exit 1; }
-          extra=$(find _site -mindepth 1 ! -path _site/index.html ! -path _site/.nojekyll)
-          [ -z "$extra" ] || fail "There is more than the page in _site"
+          allowed=(! -path _site/index.html ! -path _site/.nojekyll)
+          if [ -e src/story/opening.json ]; then allowed+=(! -path _site/opening.mp4); fi
+          extra=$(find _site -mindepth 1 "${allowed[@]}")
+          [ -z "$extra" ] || fail "There is more than the page and its film in _site"
           env=$(find . \( -name node_modules -o -name .git \) -prune -o \( -name '.env*' -o -name '*.env' -o -name '*.env.*' \) -print)
           [ -z "$env" ] || fail "There is an env file: ${env//$'\n'/, }"
           # sk_ and sk- (ElevenLabs, Stripe, OpenAI, Anthropic), GitHub, Slack, AWS, Google, private keys,
