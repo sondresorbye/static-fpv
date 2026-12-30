@@ -1674,6 +1674,8 @@ export function vehicleMat() {
       .replace('#include <begin_vertex>', 'vec3 transformed=vq;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vNl; float gAo,gLam,gGla,gDust,gEmb;\n' + FRAG)
+      // where a thin tube twists, the ways its corners look can cancel out
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if(dot(vNormal,vNormal)<1e-10) normal=vec3(0.,0.,1.);')
       .replace('#include <color_fragment>', 'vec2 dSx=dFdx(vS), dSy=dFdy(vS);\n' + BODY)
       .replace(
         '#include <lights_fragment_end>',
@@ -1681,7 +1683,7 @@ export function vehicleMat() {
  reflectedLight.indirectDiffuse*=gAo; reflectedLight.directDiffuse*=mix(1.,gAo,.25);
  { vec3 ve=normalize(vViewPosition), sun=vec3(0.); float sp=0.;
  #if NUM_DIR_LIGHTS > 0
-  sun=directLight.color; sp=max(0.,dot(normal,normalize(directLight.direction+ve)));
+  sun=directLight.color; vec3 hv=directLight.direction+ve; sp=max(0.,dot(normal,hv/max(1e-5,length(hv)))); // looking straight into the sun there is no way between
  #endif
   vec3 sky=ambientLightColor;
  #if NUM_HEMI_LIGHTS > 0
