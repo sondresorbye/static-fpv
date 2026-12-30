@@ -35,7 +35,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--tube);
 #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 body.flying { cursor: none; }
 h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
-h1 { line-height: 0; }
+h1 { line-height: 0; position: relative; }
 /* the font size of h2 is the height of its capitals */
 h2 { font-size: 2.1rem; line-height: 1; font-weight: 700; margin-bottom: 0.35rem; }
 h3 { font: 700 1rem/1.3 var(--body); margin-top: 0.6rem; }

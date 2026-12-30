@@ -1221,6 +1221,7 @@ const ui = {
     document.body.classList.toggle('flying', !n);
     if (G) G.input.fresh();
     if (n === 'menu') this.menu();
+    this.air();
     if (n === 'settings') this.settings();
     if (n === 'radio') this.radio();
     if (n === 'pause') G.camp.paused();
@@ -1243,10 +1244,15 @@ const ui = {
     this.radio();
     this.turn(this.page);
   },
+  // the logo is on the air on the title page only, and nowhere else does anything of it run
+  air() {
+    this.logo && this.logo.live(this.cur === 'menu' && this.page === 'title');
+  },
   // title or missions
   turn(page) {
     this.page = page;
     $('#menu').dataset.page = page;
+    this.air();
     if (G) G.dusk();
     $(page === 'title' ? '#m-title .on' : '#c-now').focus({ preventScroll: true });
     if (G && page === 'missions') G.camp.look();
@@ -1675,9 +1681,10 @@ const ui = {
   },
   bind() {
     dress();
-    // while the logo slips, so do the readings beside it. The picture behind stays steady
+    // when the logo tears badly, so do the readings beside it. The picture behind stays steady
     this.logo = liveLogo($('#m-logo'), {
       title: TITLE,
+      tear: (v, sec) => G.tune.hiss(v, sec),
       slip: (b) => {
         $('#m-mhz').textContent = b ? 5843 + Math.round((Math.random() - 0.5) * 60 * b) : 5843;
         $('#m-lq').textContent = Math.round(98 - 71 * b);
