@@ -124,6 +124,12 @@ for (const rec of l) {
   ok(`${rec.meta.name}: the same in Chrome`, !o.bad && o.sums > 1, `${o.n} pictures, ${o.sums} check sums, ${o.bad} different${o.bad ? `, first at ${o.first}, ${o.off} m` : ''}`);
   await g.context().close();
 }
+{
+  // a short film of the first one, from two cameras. It says itself if the flight was another one
+  const n = l.findIndex((r) => r.meta.id === LIST[0][0]) + 1,
+    m = spawnSync(process.execPath, [new URL('replayfilm.mjs', import.meta.url).pathname, f, String(n), 'here', 'cam=pilot,ground', 'from=5', 'to=5.2', 'size=480x270', 'out=' + dir], { encoding: 'utf8' });
+  ok('a film', m.status === 0 && fs.readdirSync(dir).filter((x) => x.endsWith('.mp4')).length === 2, m.status ? m.stdout + m.stderr : '');
+}
 ok('no errors', !errors.length, errors.slice(0, 3));
 console.log('files in ' + dir);
 await b.close();

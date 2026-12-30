@@ -132,6 +132,17 @@
       return zoom;
     };
   };
+  // seconds until the next picture of the recording, without flying it
+  F.peek = () => {
+    const r = window.RP,
+      it = r.it;
+    if (!it.ahead) {
+      const a = (r.it = { ahead: 1, l: null, next: () => ((a.r = a.l || it.next()), (a.l = null), a.r), look: () => (a.l ||= it.next()) });
+      return F.peek();
+    }
+    const n = it.look();
+    return n.done ? null : n.value.us / 1e6;
+  };
   // Flies on to the next picture of the film. draw: false while it is on its way to the place where the film starts.
   // Pictures that came 1/60 s apart are shown one by one, also when the clock of the screen was a little off
   F.next = async (draw) => {
@@ -140,7 +151,7 @@
     if (!F.more) {
       let k = 0;
       do {
-        const dt = RPs.peek();
+        const dt = F.peek();
         if (dt === null || RPs.done) return false;
         const want = (RPs.t + dt) * fps - F.n;
         k = want < 0.3 ? 0 : want < 1.7 ? 1 : Math.round(want);
