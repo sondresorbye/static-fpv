@@ -20,7 +20,7 @@ const sm = (a, c, x) => { const v = Math.min(1, Math.max(0, (x - a) / (c - a)));
 // the picture slips now and then: a slow roll and a lost line sync, never a flash
 const slip = (t) => ({ z: (t % 1.9) > 1.35 ? sm(1.35, 1.85, t % 1.9) : 0, S: 0.16 + 0.3 * Math.exp(-(((t % 1.9) - 1.5) ** 2) * 40) });
 const JOBS = {
-  snow: (i, t) => ({ A: 0.35 + 0.65 * sm(0, 0.4, t), ...slip(t + 1), w: 0.4, ...(t < 0.5 ? { S: 0.75 * (1 - sm(0.1, 0.5, t)) + 0.1, z: 0 } : {}), src: t < 0.45 ? file(24, len(24) - 1) : null }),
+  snow: (i, t) => ({ A: 0.35 + 0.65 * sm(0, 0.4, t), ...slip(t + 1), w: 0.4, ...(t < 0.5 ? { S: 0.75 * (1 - sm(0.1, 0.5, t)) + 0.1, z: 0 } : {}), src: t < 0.45 ? file(24, fs.readdirSync(D + 'out/s24').length - 1) : null }),
   title: (i, t) => { const e = t > 2.2 ? sm(2.2, 2.5, t) : 0; return { A: 1, S: 0.5 * Math.exp(-t * 5) + 0.1 + 0.5 * e, z: 0, w: 0.4, logo: Math.max(Math.exp(-t * 4.2), e * 0.8) }; },
   '25x': (i, t) => ({ A: 1 - sm(0, 0.36, t), S: 0.6 * (1 - sm(0, 0.36, t)), z: 0, w: -0.3, src: file(25, i) }),
   boot: (i, t) => ({ A: 0.25 + 0.75 * sm(0.12, 0.3, t) - 0.3 * sm(2.1, 2.6, t), ...slip(t + 0.4), w: 0.4, d: 1 - sm(0.1, 0.3, t) }),

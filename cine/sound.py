@@ -81,7 +81,7 @@ for _ in range(46): n = 5200; add(lp(nz(n), 240 + 600 * rg.random()) * np.exp(-n
 for t, g in [(.36, 1.1), (.53, .4)]: n = 7000; add(lp(nz(n), 420) * np.exp(-np.arange(n) / 1000) * 3 + hp(lp(nz(n), 2600), 900) * np.exp(-np.arange(n) / 260) * .8, A['24'] + t, g * .5)  # her goggles in the mud
 # static: hiss, a hum of the picture, and a tear when the lines lose their hold
 hiss = hp(lp(nz(N), 9500), 500) * .16 + hp(nz(N), 5000) * .05 + .02 * np.sign(np.sin(2 * np.pi * 50 * T)); wob = 1 + .3 * np.interp(T, np.arange(0, END + 1, .11), rg.random(int((END + 1) / .11) + 1) - .5)
-s0, t0, b0 = A['snow'], A['title'], A['boot']; add(hiss * wob * env([(0, 0), (s0 - .25, 0), (s0 - .2, .25), (s0 - .1, .05), (s0, .7), (s0 + .3, 1), (s0 + .5, .75), (t0 - .5, .7), (t0 - .02, 1.1), (t0, .35), (t0 + .9, .5), (t0 + 2.3, .9), (t0 + 2.5, 1), (A['25'] + .3, .3), (A['25'] + .42, 0), (b0 + .05, 0), (b0 + .15, .5), (b0 + .35, 1), (END - .4, .8), (END, .6)]), 0, 1.25)
+s0, t0, b0 = A['snow'], A['title'], A['boot']; add(hiss * wob * env([(0, 0), (s0 - .25, 0), (s0 - .2, .25), (s0 - .1, .05), (s0, .7), (s0 + .3, 1), (s0 + .5, .75), (t0 - .5, .7), (t0 - .02, 1.1), (t0, .35), (t0 + .9, .5), (t0 + 2.3, .9), (t0 + 2.5, 1), (A['25'] + .3, .3), (A['25'] + .42, 0), (b0 + .05, 0), (b0 + .15, .5), (b0 + .35, 1), (END - .4, .8), (END, .6)]), 0, 2.6)
 for t in [s0 + .02, s0 + .55, t0 + 2.2, A['25'] + .05, b0 + .12, b0 + 1.2]: n = int(.22 * SR); x = np.arange(n) / SR; add(np.sign(np.sin(2 * np.pi * (70 + 900 * x) * x)) * lp(nz(n), 3000) * np.exp(-x * 11), t, .35)
 # the voices. radio: as in her ear. Without: he sits beside you
 V = sys.argv[3] if len(sys.argv) > 3 else '../voice/'

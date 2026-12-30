@@ -24,10 +24,10 @@ The number in brackets is the shot in the code (`?shot=N`). The order and the ti
 7. **33 to 39.3 s. It is not after her drone (7).** In her goggles, far out over those who run. The red light grows out of the smoke and tears past her. She throws her drone round and hunts it home. **"There's a red light up there. That's not ours."**
 8. **39.3 to 41.2 s. Not after them either (6).** Past the soldiers, one ducks. It brakes hard at the green lamp, snaps round, and goes down the cable. **"Magpie, it's following your cable. Get out of there!"**
 9. **41.2 to 44.3 s. She sees herself (8, 23).** Her drone comes over the edge: a woman in the rain with MAGPIE on her goggles, and the red one drops down behind her. It stands still for half a second. She tears the goggles off and looks up, it is there already, and it dives.
-10. **44.3 to 46.9 s. The blast (9).** Cut at the very instant to the field: white, earth and planks, the mast tips and the green lamp goes out, men thrown flat, things that rain down. Sound: a blink of nothing, the heaviest blow of the film, ringing ears.
-11. **46.9 to 48.8 s. (24)** Her goggles land in the mud. The light in them dies.
-12. **48.8 to 53.8 s. Static (snow, title).** The picture loses its hold and dies into living static. **"Magpie."** Nobody answers. Then the torn STATIC out of it, with one blow.
-13. **53.8 to 61.4 s. You (25, boot).** Daylight comes out of the static. The same cracked goggles in your hands, on a truck that shakes. **"Magpie was the best we had. You're Magpie now."** You put them on. **"Get one up, Magpie! He's right behind us!"** Static, and out of it the drone's picture: the game.
+10. **44.3 to 46.6 s. The blast (9).** Cut at the very instant to the field: white, earth and planks, the mast tips and the green lamp goes out, men thrown flat, things that rain down. Sound: a blink of nothing, the heaviest blow of the film, ringing ears.
+11. **46.6 to 48.5 s. (24)** Her goggles land in the mud. The light in them dies.
+12. **48.5 to 53.5 s. Static (snow, title).** The picture loses its hold and dies into living static. **"Magpie."** Nobody answers. Then the torn STATIC out of it, with one blow.
+13. **53.5 to 61.1 s. You (25, boot).** Daylight comes out of the static. The same cracked goggles in your hands, on a truck that shakes. **"Magpie was the best we had. You're Magpie now."** You put them on. **"Get one up, Magpie! He's right behind us!"** Static, and out of it the drone's picture: the game.
 
 ## One clock
 Both drones have ONE path, in `cine/clock.js`, in seconds of the whole film. Shots 14, 7, 6, 8 and 23 read it at their own time, so a cut can never go back. `node cine/clockcheck.mjs` prints how far both are from her and stops at a fault. Run it after every change of `edit.mjs` or `clock.js`.
