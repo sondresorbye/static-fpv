@@ -31,9 +31,6 @@ The Train, pilot B, 0.12.0 to 0.13.0: all parts together 50 to 46 % of 360. The 
 **Daybreak's second part** is not clearly harder: with a new pilot for each flight 54.5 % of 2880 in 0.12.0 and 52.4 % of 960 now. Careful: `hard.py` flies the same n pilots whatever SEED says, so more seeds do not give more independent flights.
 **Not checked in 0.13.1:** no person has flown it, no real controller, no real Mac.
 **Left for later:**
-- A sheet of paper lies behind the date in the Blood Run briefing.
-- The developer report says "Version Version".
-- The mouse pointer on the mission list lights a second row.
 - The wrecked main engine in Dead Water is coarse close up, and its flames are cut off in straight lines against the metal.
 - `clip()` in src/sound/people.js lists shouts only once. It matters when shouts are recorded.
 - test/ship/walls.mjs has a wrong test spot. `hard.py` should use SEED for the pilots too.

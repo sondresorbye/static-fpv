@@ -814,9 +814,9 @@ export class Campaign {
     // the fiber test is a tool, only for developer mode
     for (const id of ['free', 'course', ...(this.G.set.dev ? ['wiretest'] : [])]) $('#c-free').append(card(id));
     const l = $('#camp ol');
-    l.onscroll = () => this.more();
-    // Tab, and whoever else chooses a row. Not a press with the mouse: the row must stay under the pointer
-    l.addEventListener('focusin', (e) => l.matches(':active') || this.see(e.target.closest('li')));
+    l.onscroll = () => (this.more(), this.keep());
+    // Tab, and whoever else chooses a row. Not the mouse, neither a press nor a move: the row must stay under the pointer
+    l.addEventListener('focusin', (e) => this.pointing || l.matches(':active') || this.see(e.target.closest('li')));
     if (window.ResizeObserver && !this.size) (this.size = new ResizeObserver(() => this.look())).observe($('#menu'));
     $('#c-nine').onclick = () => this.photo.show();
     if (old)
@@ -843,6 +843,23 @@ export class Campaign {
       l.scrollTop = Math.round([...l.children].indexOf(e) - (l.clientHeight / h - 1) / 2) * h;
     }
     this.more();
+  }
+  // the pointer has moved onto b, and b is the chosen one now. The list stays where it is
+  point(b) {
+    this.pointing = true;
+    b.focus({ preventScroll: true });
+    this.pointing = false;
+  }
+  // the wheel has taken the chosen row out of the list: the nearest one that is seen is chosen instead, or none would be lit
+  keep() {
+    const l = $('#camp ol'),
+      a = document.activeElement,
+      b = l.getBoundingClientRect(),
+      y = (q) => q.getBoundingClientRect(),
+      seen = (q) => y(q).top > b.top - 2 && y(q).bottom < b.bottom + 2;
+    if (!l.contains(a) || seen(a)) return;
+    const q = [...l.querySelectorAll('button:not(:disabled)')].filter(seen).sort((c, d) => Math.abs(y(c).top - y(a).top) - Math.abs(y(d).top - y(a).top))[0];
+    if (q) this.point(q);
   }
   row(l) {
     return l.firstElementChild.getBoundingClientRect().height;

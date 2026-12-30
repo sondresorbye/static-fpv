@@ -48,7 +48,10 @@ await Promise.all([1, 2].map(async () => { while (left.length) await run(left.sh
 if (!a.length) {
   const o = f + '.html',
     r = spawnSync(process.execPath, [here('analyse.mjs'), f, 'blokk', 'here', 'nopilots', 'out=' + o], { encoding: 'utf8' });
-  ok('the analysis', r.status === 0 && /Block 9: 1 flight/.test(r.stdout) && !/not fly again/.test(r.stdout) && /class="map"/.test(fs.readFileSync(o, 'utf8')), r.status ? r.stdout + r.stderr : '');
+  const page = fs.readFileSync(o, 'utf8'),
+    v = l[0].meta.version;
+  ok('the version stands once in it', !/Version\s+Version/.test(page) && page.includes(`. Version ${v.replace(/^Version /, '')}.</p>`), v);
+  ok('the analysis', r.status === 0 && /Block 9: 1 flight/.test(r.stdout) && !/not fly again/.test(r.stdout) && /class="map"/.test(page), r.status ? r.stdout + r.stderr : '');
 }
 // it must be able to say no: the sticks, a little, for half a second. As near the middle as the sticks fly the drone: in the opening, on the
 // truck bed or in a clip they do nothing, and there a change of the sticks is no change of the flight

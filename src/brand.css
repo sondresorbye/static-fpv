@@ -49,31 +49,34 @@ h2[data-plain] { font: 700 1.5rem/1.25 var(--body); }
 .osd { font: 700 1rem/1.25 var(--mono); color: #fff; text-shadow: var(--edge); }
 
 /* ---- 3. controls ---- */
+/* #ui.keys: the last thing he used was the keys or the sticks (main.js bind()). A pointer that only lies there lights nothing then */
 button { font: inherit; color: var(--snow); background: var(--panel); border: 0; border-radius: 0; padding: 0.6rem 1.1rem; cursor: pointer; }
-button:hover { background: var(--snow); color: var(--tube); }
+:where(#ui:not(.keys)) button:hover { background: var(--snow); color: var(--tube); }
 button[aria-pressed="true"] { background: var(--held); color: #fff; box-shadow: inset 0 -3px var(--snow); }
 button:disabled, button[aria-disabled="true"] { background: none; color: var(--off); cursor: default; }
 :focus-visible { outline: 3px solid var(--snow); outline-offset: 3px; }
 .go { background: var(--snow); color: var(--tube); font-weight: 700; padding: 0.65rem 1.4rem; }
-.go:hover { background: #fff; }
+:where(#ui:not(.keys)) .go:hover { background: #fff; }
 .go.big { font-size: 1.1rem; padding: 0.8rem 1.6rem; }
 .bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
 .quiet { background: none; padding: 0.2rem 0; color: var(--dim); text-decoration: underline; text-underline-offset: 0.2em; }
-.quiet:hover { background: none; color: var(--snow); }
+:where(#ui:not(.keys)) .quiet:hover { background: none; color: var(--snow); }
 kbd { font: 700 0.86em/1.5 var(--mono); background: var(--panel); color: var(--snow); padding: 0.05rem 0.42rem; white-space: nowrap; }
 .go kbd { background: rgba(20, 20, 20, 0.14); color: inherit; margin-left: 0.5rem; }
 
-/* rows you can press have no rules between them and turn light, like the menu of a camera */
+/* rows you can press have no rules between them and turn light, like the menu of a camera. Only the chosen one, which is the one with the
+   focus: a pointer that moves takes the focus with it (main.js bind()), so there is never a second light row */
 .row, .mn button { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; width: 100%; text-align: left; background: none; padding: 0.42rem 0.7rem; }
 .row b { font-weight: 700; }
 .row span { grid-column: 1; color: var(--dim); font-size: 0.88rem; line-height: 1.4; }
 .row i { grid-row: 1; grid-column: 2; font: 700 0.86rem/1.7 var(--mono); color: var(--dim); }
-.row:hover, .row:focus-visible, .mn button:hover, .mn button:focus-visible { background: var(--snow); color: var(--tube); outline-offset: -3px; outline-color: var(--snow); }
-.row:hover *, .row:focus-visible *, .mn button:hover *, .mn button:focus-visible * { color: inherit; }
+.row:not(:focus), .mn button:not(:focus, .on) { background: none; color: var(--snow); }
+.row:focus, .mn button:focus { background: var(--snow); color: var(--tube); outline-offset: -3px; outline-color: var(--snow); }
+.row:focus *, .mn button:focus * { color: inherit; }
 .mn { list-style: none; }
 .mn i { font: 700 0.93rem/1.6 var(--mono); }
 .mn .on { background: var(--snow); color: var(--tube); font-weight: 700; }
-.mn:hover .on:not(:hover), .mn:focus-within:not(:hover) .on:not(:focus) { background: none; color: var(--snow); } /* one light row at a time */
+.mn:focus-within .on:not(:focus) { background: none; color: var(--snow); } /* one light row at a time */
 .cols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.6rem; margin-inline: -0.7rem; }
 .cols .row { align-content: start; }
 
@@ -84,11 +87,11 @@ kbd { font: 700 0.86em/1.5 var(--mono); background: var(--panel); color: var(--s
 select, input[type="number"], textarea { font: inherit; color: var(--snow); background: var(--panel); border: 0; border-radius: 0; padding: 0.38rem 0.6rem; width: 100%; }
 select { appearance: none; padding-right: 2rem; text-overflow: ellipsis; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23e6e6e6' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 0.7rem center/0.7rem; }
 option { background: var(--deck); }
-select:hover, input[type="number"]:hover { background-color: #484848; }
+:where(#ui:not(.keys)) :is(select, input[type="number"]):hover { background-color: #484848; }
 input[type="number"] { font: 700 0.93rem var(--mono); }
 input[type="range"] { appearance: none; width: 100%; height: 1.4rem; margin: 0; background: linear-gradient(#858585, #858585) center/100% 4px no-repeat; cursor: pointer; }
 input[type="range"]::-webkit-slider-thumb { appearance: none; width: 0.7rem; height: 1.3rem; background: var(--snow); border-radius: 0; }
-input[type="range"]:hover::-webkit-slider-thumb { background: #fff; }
+:where(#ui:not(.keys)) input[type="range"]:hover::-webkit-slider-thumb { background: #fff; }
 input[type="range"]::-moz-range-thumb { width: 0.7rem; height: 1.3rem; background: var(--snow); border: 0; border-radius: 0; }
 
 /* readings: rules between them, numbers in the camera's letters */
@@ -169,7 +172,7 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #menu .st { bottom: 7vh; }
 #m-ver { position: absolute; left: calc(5vw + 0.7rem); bottom: 2vh; color: var(--dim); font-size: 0.8rem; line-height: 1.4; user-select: none; pointer-events: none; } /* in the margin under the menu */
 #menu button.read { background: none; padding: 0; }
-#menu button.read:hover { background: none; color: #fff; text-decoration: underline; text-underline-offset: 0.25em; }
+:where(#ui:not(.keys)) #menu button.read:hover { background: none; color: #fff; text-decoration: underline; text-underline-offset: 0.25em; }
 #camp { display: grid; gap: 0.9rem; max-width: 56rem; }
 #camp .now { display: grid; grid-template-columns: 1fr auto; gap: 0.7rem 2rem; align-items: center; padding: 0.3rem 0 0.5rem; }
 #camp .now b { font-size: 2.3rem; line-height: 1; }
@@ -194,19 +197,20 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #camp li span { color: var(--dim); font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* rows of one height */
 #camp li.next i, #camp li.next em { color: var(--snow); }
 #camp li.lock *, #camp li.soon * { color: var(--off); }
-#camp li button:not(:disabled):is(:hover, :focus-visible) { background: var(--snow); outline-offset: -3px; }
-#camp li button:not(:disabled):is(:hover, :focus-visible) * { color: var(--tube); }
+#camp li button:not(:focus) { background: none; color: var(--snow); }
+#camp li button:focus { background: var(--snow); outline-offset: -3px; }
+#camp li button:focus * { color: var(--tube); }
 #camp h3 { margin: 0; }
 #camp .foot span { display: flex; gap: 0.7rem; }
 #camp .foot { display: flex; justify-content: space-between; align-items: baseline; gap: 2rem; margin: 0.2rem 0 -0.6rem; }
 #c-open { white-space: nowrap; background: none; padding: 0; font-size: 0.88rem; color: var(--dim); text-decoration: underline; text-underline-offset: 0.2em; }
-#c-open:hover { color: var(--snow); }
+:where(#ui:not(.keys)) #c-open:hover { color: var(--snow); }
 .lv { display: flex; align-items: center; gap: 0.7rem; }
 .lv b { font-size: 1.05rem; }
 .lv em { display: block; width: 9rem; height: 4px; background: var(--panel); }
 .lv i { display: block; height: 100%; background: var(--sky); }
 .dot:after { content: ""; display: inline-block; width: 0.45rem; height: 0.45rem; background: var(--sky); margin-left: 0.5rem; vertical-align: 0.1rem; }
-.dot:hover:after { background: var(--tube); }
+.mn .dot:focus:after, :where(#ui:not(.keys)) .dot:not(.mn *):hover:after { background: var(--tube); }
 
 /* 4b. mission card. The picture is never cropped. Alone it goes from edge to edge at the top. With a map the two stand beside the text. */
 #b-map, #d-map { width: 100%; max-width: 27rem; display: block; }
@@ -215,7 +219,9 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #b-see:not(:has(:not([hidden]))) { display: none; }
 #b-pic { position: relative; margin: 0; }
 #b-img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; }
-#b-cap { position: absolute; left: clamp(1.2rem, 3vw, 3rem); bottom: 0.7rem; text-transform: uppercase; }
+/* on the veil, like all text on a picture: whatever lies on the ground there must not mix with the letters. They stay in line with the name below */
+#b-cap { position: absolute; left: clamp(1.2rem, 3vw, 3rem); bottom: 0.7rem; margin-left: -0.6rem; padding: 0.2rem 0.6rem; background: var(--veil); text-transform: uppercase; }
+#b-cap:empty { display: none; }
 #brief:not(.map) { padding-top: 0; }
 #brief:not(.map) #b-see { margin: 0 calc(-1 * clamp(1.2rem, 3vw, 3rem)) 0.4rem; }
 #brief:not(.map):has(#b-pic[hidden]) { padding-top: 1.6rem; }
@@ -335,21 +341,21 @@ ol li { margin: 0.3rem 0; }
 #shop { width: 39rem; gap: 0.55rem; padding-top: 1.4rem; padding-bottom: 1rem; padding-right: 1rem; }
 .tabs { display: flex; gap: 1.2rem; border-bottom: 1px solid var(--line); margin-top: 0.4rem; }
 .tabs button { background: none; padding: 0.35rem 0 0.45rem; color: var(--dim); font-size: 0.93rem; }
-.tabs button:hover { background: none; color: var(--snow); }
+:where(#ui:not(.keys)) .tabs button:hover { background: none; color: var(--snow); }
 .tabs button[aria-pressed="true"] { background: none; color: var(--snow); font-weight: 700; }
 .sl { display: grid; grid-template-columns: 7.8rem 1fr; gap: 0.2rem 0.7rem; padding: 0.55rem 0 0.45rem; border-bottom: 1px solid var(--line); }
 .sl > b { font-weight: 400; font-size: 0.9rem; align-self: center; color: var(--soft); }
 .op { display: flex; gap: 2px; flex-wrap: wrap; }
 .op button { padding: 0.24rem 0.6rem; font-size: 0.86rem; line-height: 1.4; }
 .op button.no { background: rgba(56, 56, 56, 0.35); color: #a0a0a0; }
-.op button.no:hover { background: var(--panel); color: var(--snow); }
+:where(#ui:not(.keys)) .op button.no:hover { background: var(--panel); color: var(--snow); }
 .op button.no small { font: 700 0.76rem var(--mono); margin-left: 0.4rem; }
 .sl p { grid-column: 2; font-size: 0.82rem; line-height: 1.3; color: var(--dim); max-width: none; min-height: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sw { gap: 0.3rem; }
 .sw button { width: 1.78rem; height: 1.5rem; padding: 0; position: relative; }
 .sw button i { position: absolute; inset: 0; display: block; }
 .sw button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--tube), 0 0 0 4px var(--snow); }
-.sw button:hover { box-shadow: 0 0 0 2px var(--tube), 0 0 0 4px var(--dim); }
+:where(#ui:not(.keys)) .sw button:hover { box-shadow: 0 0 0 2px var(--tube), 0 0 0 4px var(--dim); }
 .sw button.no { opacity: 0.34; }
 .sl.c { border: 0; padding: 0.2rem 0; }
 #sh-n { position: absolute; right: 1.4rem; bottom: 1.3rem; width: min(45rem, calc(100vw - 41.5rem)); background: var(--veil); padding: 0.8rem 1.1rem 0.85rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem 1.3rem; pointer-events: none; }

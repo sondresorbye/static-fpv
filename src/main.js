@@ -1283,6 +1283,7 @@ const ui = {
       press(Math.abs(c.p) > Math.abs(c.y) ? (c.p > 0 ? 'ArrowUp' : 'ArrowDown') : c.y > 0 ? 'ArrowRight' : 'ArrowLeft');
       I.keys = {};
     }
+    if (I.no || I.yes) $('#ui').classList.add('keys');
     if (I.no) {
       if (this.cur === 'pause') G.resume();
       else if (this.cur === 'debrief') $('#d-menu').click();
@@ -1684,11 +1685,17 @@ const ui = {
     });
     $('#m-st').onclick = () => this.go('radio');
     $('#m-back').onclick = () => this.back();
-    // one light row at a time: the pointer takes the focus with it
-    $('#m-title').onpointermove = (e) => {
-      const b = e.target.closest('button');
-      if (b && b !== document.activeElement) b.focus({ preventScroll: true });
-    };
+    // One light row at a time: the pointer takes the focus with it, but only when it really moves. Chrome also sends a move when the page
+    // slides under a pointer that lies still. keys: what he uses now is not the pointer, so what lies under it is not lit (brand.css)
+    const keys = (on) => $('#ui').classList.toggle('keys', on);
+    addEventListener('keydown', () => keys(true), true);
+    addEventListener('pointerdown', () => keys(false), true);
+    addEventListener('pointermove', (e) => {
+      if (!e.movementX && !e.movementY) return;
+      keys(false);
+      const b = this.cur === 'menu' && e.target.closest && e.target.closest('#menu button:not(:disabled)');
+      if (b && b !== document.activeElement) G.camp.point(b);
+    });
     const on = (s, f) => {
       $(s).onclick = f;
     };

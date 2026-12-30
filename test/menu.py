@@ -65,6 +65,34 @@ window.openList=(n,done,open)=>{pad=n;const D=G.camp.mem.d,ids=ui.missions().map
 window.see=()=>{const l=document.querySelector('#camp ol'),L=l.getBoundingClientRect(),a=document.activeElement,R=[...l.children].map(e=>e.getBoundingClientRect()),n=q=>{const e=document.querySelector('#camp .more'+q),r=e&&e.getBoundingClientRect();return e&&r.height&&e.textContent.trim()?(r.bottom<=innerHeight?parseInt(e.textContent):-1):0},
  whole=r=>r.top>=L.top-1&&r.bottom<=L.bottom+1,out=r=>r.bottom<=L.top+1||r.top>=L.bottom-1,up=R.filter(r=>r.top<L.top-1).length,down=R.filter(r=>r.bottom>L.bottom+1).length,i=[...l.children].indexOf(a.closest('li')),nx=[...l.children].indexOf(l.querySelector('.next')),bad=[];
  if(L.bottom>innerHeight||L.top<0)bad.push('the list is outside the page');if(i>=0&&!whole(R[i]))bad.push('chosen row '+(i+1)+' is not whole');if(R.some(r=>!whole(r)&&!out(r)))bad.push('a row is cut');if(n('.up')!==up)bad.push('above: '+up+' hidden, the sign says '+n('.up'));if(n('.down')!==down)bad.push('below: '+down+' hidden, the sign says '+n('.down'));return {at:i,next:nx>=0&&whole(R[nx]),bad,up,down,on:[...l.children].flatMap((e,k)=>e.firstChild.disabled?[]:[k]),id:a.id||a.textContent.slice(0,20)}};0"""
+# One row is lit, the chosen one, whoever chose it: a pointer that lies still lights nothing while the keys or the sticks choose, and one
+# that moves takes the choice with it. The same on the title and in the list, and no button on a card is lit by a pointer nobody uses
+LIT="""(()=>{const light=e=>getComputedStyle(e).backgroundColor.match(/\\d+/g).slice(0,3).every(v=>v>200)&&!/, 0\\)$/.test(getComputedStyle(e).backgroundColor),l=[...document.querySelectorAll(ui.cur==='menu'?ui.page==='title'?'.mn button':'#camp li button,#camp .row,#c-nine,#menu .bar button':'#brief button')].filter(e=>e.offsetParent&&light(e)),n=e=>e.id||e.dataset.id||e.textContent;return {lit:l.map(n),at:n(document.activeElement)}})()"""
+def pointer(g,w,h):
+    lit=lambda:g.evaluate(LIT);one=lambda s,at=None:s['lit']==[s['at']] and at in (None,s['at'])
+    def rest(q): # moves there in two steps, so that it has really moved
+        r=g.locator(q).bounding_box();g.mouse.move(r['x']+30,r['y']+r['height']/2-3);g.mouse.move(r['x']+34,r['y']+r['height']/2)
+    for how in ('keys','sticks'):
+        step=(lambda v:g.keyboard.press('ArrowDown' if v>0 else 'ArrowUp')) if how=='keys' else (lambda v:g.evaluate(f"push({-v*.9})"))
+        for page,q,at,q2,at2 in (('title','#m-sh','m-sh','#m-ms','m-ms'),('missions','#camp li:nth-child(3) button','kroner','#camp li:nth-child(2) button','daggry')):
+            g.mouse.move(w-5,5);g.evaluate("([p,s])=>{P.on=s;G.input.poll();openList(0,0,true);ui.turn(p)}",[page,how=='sticks']);bad=[]
+            top=lambda:g.evaluate("document.querySelector('#camp ol').scrollTop")
+            t0=top();rest(q);s=lit()
+            if not one(s,at): bad.append(f'the pointer chooses: {s}')
+            if top()!=t0: bad.append('the list slid away under the pointer')
+            for v in (1,1,-1,-1,-1) if page=='title' else (1,)*9+(-1,)*3: # in the list so far that it slides under the pointer
+                was=s;step(v);g.wait_for_timeout(60);s=lit()
+                if not one(s) or s['at']==was['at']: bad.append(f'{v}: {s}, it was {was["at"]}')
+            if page=='missions': g.evaluate("document.querySelector('#camp ol').scrollTop=0");g.wait_for_timeout(60)
+            rest(q2);s=lit()
+            if not one(s,at2): bad.append(f'the pointer again: {s}')
+            if page=='missions':
+                step(1);step(1);g.mouse.down();g.mouse.up() # a press without a move takes what lies under it
+                if g.evaluate("ui.cur+ui.mid")!='brief'+at2: bad.append('a press on the row under the pointer: '+g.evaluate("ui.cur+ui.mid"))
+                rest('#brief .bar [data-go=back]');s=lit();step(-1);n=lit()
+                if 'Back' not in s['lit'] or 'Back' in n['lit']: bad.append(f'the card: {s}, {n}')
+            ok(f'one light row, the chosen one: {page}, {how}, {w}x{h}',not bad,bad[:4])
+    g.evaluate("P.on=false;G.input.poll();0")
 def rows(p):
     b,g=page(p,1280,745);g.evaluate(ROWS);see=lambda:g.evaluate("see()")
     for w,h in ((1280,745),(1440,780),(1440,900)) if ALL else ((1280,745),):
@@ -106,6 +134,7 @@ def rows(p):
             ok(f'the wheel, {w}x{h}',a['up']==0<c['up'] and not c['bad'],[a['up'],c])
             q=f"#camp li:nth-child({16-c['down']}) button";g.click(q);ok(f'a click on the last one that is seen, {w}x{h}',g.evaluate("ui.cur")=='brief')
         else: ok(f'all 16 have room in {w}x{h}',True)
+        pointer(g,w,h)
     b.close()
 def keys(p):
         b,g=page(p,1280,745);key=g.keyboard.press

@@ -10,7 +10,7 @@ The owner chose direction A in brand/merkevare.html. This page says how it is us
 Static is noise on the air, and a front that does not move. The logo is the picture at the moment the camera loses its hold. Everything around it is calm: a dark tube, light letters, one light thing to press. It is a serious war simulator. The fault belongs to the logo and to moments when signal is really lost.
 
 ## Rules
-1. The thing to press next is light with dark text (`.go`, `.on`). One on each page. What the pointer or the keyboard is on turns light too.
+1. The thing to press next is light with dark text (`.go`, `.on`). One on each page. What the pointer or the keyboard is on turns light too, but only for the one of them he uses now: a pointer that lies still lights nothing while the keys or the sticks choose.
 2. No frames. A button is a filled field. The only outline is keyboard focus.
 3. Rows with rules between them are readings. Rows without rules can be pressed.
 4. One fault at a time: either the logo slips or the picture does, never everything.

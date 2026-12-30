@@ -278,7 +278,7 @@ export function page(missions, wrong, png) {
   }
   for (const w of wrong) T.push('NOT LOOKED AT  ' + w);
   const all = missions.flatMap((m) => m.flights),
-    ver = [...new Set(all.map((f) => f.meta.version))];
+    ver = [...new Set(all.map((f) => String(f.meta.version).replace(/^Version /, '')))]; // a recording has the whole line from the title page
   return { text: T.join('\n').trim(), html: HEAD + `<header><h1>What the flights say</h1><p class="lead">${many(all.length, 'flight')} in ${many(missions.length, 'mission')}. Version ${ver.map(esc).join(', ')}.</p>${wrong.length ? `<p class="note">Not looked at: ${wrong.map(esc).join('. ')}</p>` : ''}</header>${body}<section><h2>How to read it</h2><p>Quiet: no hit, no drone lost, no damage and no round close by. Voices on the radio are not counted, so a quiet stretch can still be a scene. Clips and pauses take no time here. Straight: turns less than 8 degrees a second at more than 14 km/h. Still: slower than 5 km/h. Away from mark: moves away from it, more than 25 m off. Pilot A meets the mission for the first time, pilot B knows it. Both are programs, and fly the present version of the game.</p></section><div id="tip" hidden></div>${TAIL}` };
 }
 const HEAD = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>What the flights say</title><style>
