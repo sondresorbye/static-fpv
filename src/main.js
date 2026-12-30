@@ -1618,7 +1618,8 @@ const ui = {
       this.rates();
     };
     on('#s-reload', () => location.reload());
-    on('#fs', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {})));
+    // window.desktop: the game runs as a program of its own, see desktop/
+    on('#fs', () => (window.desktop ? window.desktop.full() : document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {})));
     addEventListener('pointerdown', () => $('#ui').classList.remove('stick'));
     addEventListener('keydown', (e) => {
       if (e.code === 'Escape' && !e.repeat) {

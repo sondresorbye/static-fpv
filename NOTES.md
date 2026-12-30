@@ -201,6 +201,13 @@ src/sound/. Everything is worked out from noise and arithmetic (make.js, about 0
 - **test/budget.py** (about a minute): what a mission may cost, in draw calls, triangles, memory per picture, shaders and shapes in flight. Run it after adding things to a mission. The limits are at the top. `jobs=2`: only two Chromes at once. `seed=2`: another flight. Last Light is flown whole whatever `sec` is, and has a line for each part (`tur jordet` to `tur kvern`, and the fire): a part that was not flown to its end, or where the drone was never close to those it is after, is a FAIL. The other missions are only seen for their first `sec` seconds from where they start.
 - **test/cost.py** [moments]: the whole account, with where the milliseconds go and which picture was long. `prof`: which functions use memory and time. `gc=1`: memory cleaning. `jobs=1` for honest milliseconds. Nothing is painted, so it does not say how long the graphics card needs. Only a real Mac does.
 
+## The desktop version
+desktop/ wraps the finished page in Electron. It has its own package.json, and desktop/README.md says how it is made and what is left. The page is the same file as on the web and is served as `static://game/`, with a policy that allows nothing from outside.
+- `window.desktop` ({quit, full}) is there only in the program. The game asks for it in four places: Quit in the menu, F, the music that may start without a click, and the text about where things are saved.
+- The progress is still localStorage for the game. preload.cjs fills it from progress.json before the page runs and writes the file when it has changed (every 2 s, and when the page closes), so a new key beginning with `frontlinje.` is saved without doing anything.
+- The page may not use eval or fetch anything but data: and blob:. A new permission the game needs goes in `MAY` in main.cjs.
+- `cd desktop && npm test` starts it for real (Linux, xvfb). It is not in quick or release, because it needs Electron installed.
+
 ## Developer mode: every flight is recorded
 Settings, Developer mode. Off by default; turning it on or off loads the page again, because the map must be made with the repeatable functions too. `src/rec/`:
 - `steady.js` runs before everything else in the page (`steady.mjs` puts it there and does the few changes in the code that build.mjs and the tests share). With developer mode on, it exchanges `Math.random` (known numbers inside a step, a row of its own for drawing, the browser's own otherwise) and sin, pow and so on (`math.js`). Off: nothing is changed.

@@ -902,6 +902,7 @@ export class Campaign {
       `<button id="m-sh"${fresh ? ' class="dot" title="New parts"' : ''}>Workshop</button>`,
       `<button id="m-sv">Service record<i>Level ${G.career.level}</i></button>`,
       '<button id="m-set">Settings</button>',
+      ...(window.desktop ? ['<button id="m-quit">Quit</button>'] : []),
     ]
       .map((b) => `<li>${b}</li>`)
       .join('')}</ul>`;
@@ -913,6 +914,7 @@ export class Campaign {
     on('#m-sh', () => G.pages.open());
     on('#m-sv', () => ui.show('service'));
     on('#m-set', () => ui.go('settings'));
+    if (window.desktop) on('#m-quit', () => window.desktop.quit());
   }
   // for the mission card. Null when it is not one of the stories
   facts(id) {

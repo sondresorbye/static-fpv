@@ -75,7 +75,7 @@ export class MenuMusic {
   look(by) {
     const G = this.G,
       want = this.want;
-    if (want && !this.on && (by || G.snd.on || navigator.userActivation?.hasBeenActive)) {
+    if (want && !this.on && (by || window.desktop || G.snd.on || navigator.userActivation?.hasBeenActive)) {
       G.snd.start();
       if (G.snd.on) this.start();
     }

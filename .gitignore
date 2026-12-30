@@ -15,3 +15,7 @@ __pycache__
 .DS_Store
 # what test/release.mjs wrote
 test/out
+
+# the desktop version: what desktop/make.mjs makes
+desktop/app
+desktop/out

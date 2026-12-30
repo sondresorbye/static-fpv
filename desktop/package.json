@@ -1,0 +1,20 @@
+{
+  "name": "static-desktop",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Static as a program of its own, for Mac and Windows. See README.md",
+  "type": "module",
+  "scripts": {
+    "start": "node make.mjs && electron app",
+    "test": "node test.mjs",
+    "mac": "node make.mjs darwin arm64",
+    "windows": "node make.mjs win32 x64",
+    "linux": "node make.mjs linux x64",
+    "sign-here": "codesign --force --deep --sign - out/Static-darwin-arm64/Static.app"
+  },
+  "devDependencies": {
+    "@electron/fuses": "2.1.3",
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.3"
+  }
+}
