@@ -86,7 +86,7 @@ const LEAN = 0.86,
   SNAP = 26,
   STEP = 0.5; // m between the points of the line he really rides, see line()
 // drives it: leans into the bends, rides two wheels in one track, jumps, hears the drone and does something about it
-class Rider extends Driver {
+export class Rider extends Driver {
   constructor(S, n, way, o) {
     const v = S.U.vehicle('moto', way.pts[0][0], way.pts[0][1], 0),
       a = S.stage.man(way.pts[0][0], way.pts[0][1], { yaw: 0 });

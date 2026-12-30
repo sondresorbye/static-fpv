@@ -205,7 +205,7 @@ export class Story {
       text = textOf(e.ids),
       d = V.length(e.ids) || e.stay || clamp(0.75 + text.length / 16.5, 1.3, 5.4);
     this.talk = d + (e.gap ?? 0.25);
-    this.G.ops.radio.say(e.ids, { rank: 3, wait: 0, hold: d, stay: d + (this.def.one ? 0.2 : 1.1), tone: TONE[by] });
+    this.G.ops.radio.say(e.ids, { rank: 3, wait: 0, hold: d, stay: this.def.brisk ? (V.length(e.ids) ? d + 0.3 : clamp(d + 1.1, Math.min(d, 3.4), 3)) : d + (this.def.one ? 0.2 : 1.1), tone: TONE[by] });
     this.note(SPEAKERS[by].name + ': ' + text);
   }
   // The operation layer talks too ("Miss. Three meters left."). Here it waits its turn. Returns whether it may speak.
@@ -247,7 +247,7 @@ export class Story {
       if (!e) continue;
       if (e.u) {
         if (!e.u.alive || e.u.gone) continue;
-        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind });
+        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind, edge: e.edge });
       } else o.push({ main: !o.length && !e.side, label: '', ...e });
     }
     return o;
@@ -434,6 +434,7 @@ export class Story {
     const v = this.view;
     if (!v || this.G.ops.tv.busy) return false; // first what the strike did
     v.t += dt;
+    if (v.shoot) return v.shoot(c, dt); // somebody's own eyes, see story/bed.js
     const p = (a) => (typeof a === 'function' ? a(v.t) : a);
     c.position.set(...p(v.from));
     const y = this.G.world.height(c.position.x, c.position.z) + 1.2;
@@ -535,7 +536,9 @@ export const story = (def) => ({
   up: def.up, // the camera is tilted at least this much, see tilt() in main.js
   plan: def.plan, // who waits with a missile, see PLAN in threats.js
   glide: 3,
+  live: def.live, // metres from where the drone starts until the load is live, when it is not the usual
   grain: def.grain,
+  glare: def.glare, // how much of the sun lies on the glass, 0 to 1
   trees: def.trees, // factors on where trees change model, see borders() in veg.js
   get tilt() {
     const s = window.G.story;

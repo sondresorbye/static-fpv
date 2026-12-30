@@ -102,8 +102,27 @@
       "infinity": { "id": "gOupLcAkjEnguROwi4oS", "name": "Darian" },
       "default": { "id": "CwhRBWXzGAHq8TQ4Fs17", "name": "Roger" },
       "settings": { "stability": 0.55 }
+    },
+    "Teague": {
+      "who": "woman, about 30, the first Magpie, only in the intro. Calm, dry, a little amused, Canadian. Chosen by the owner out of three",
+      "infinity": { "id": "3T3dPoABJjGZZAI1eif7", "name": "Juno" },
+      "default": { "id": "EXAVITQu4vr4xnSDxMaL", "name": "Sarah" },
+      "settings": { "stability": 0.5 }
     }
   },
-  "lines": {},
+  "lines": {
+    "hr.edge": { "tag": "whispers quickly" },
+    "bl.behind2": { "tag": "whispers quickly" },
+    "in.river": { "tag": "dry, quietly" },
+    "in.wants": { "tag": "dry, quietly" },
+    "in.ostrey": { "tag": "matter of fact" },
+    "in.nine": { "tag": "slowly" },
+    "in.twenty": { "tag": "quickly, low" },
+    "in.magpie": { "tag": "flat" },
+    "in.hers": { "tag": "gruff" },
+    "in.left": { "tag": "matter of fact" },
+    "in.now": { "tag": "plain" },
+    "ll.loop": { "tag": "low, determined" }
+  },
   "say": {}
 }

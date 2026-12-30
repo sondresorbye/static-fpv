@@ -8,6 +8,7 @@ import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
 import { Units } from './units.js';
 import { Link } from './signal.js';
+import { MenuMusic, Score } from './music.js';
 import { Sound } from './audio.js';
 import { Post, Osd } from './post.js';
 import { MISSIONS } from './missions.js';
@@ -109,6 +110,7 @@ class Game {
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
     this.state = 'menu';
+    this.tune = new MenuMusic(this);
     this.q = new Quad('five');
     this.R = rng((Math.random() * 1e9) | 0);
     this.t = 0;
@@ -239,6 +241,7 @@ class Game {
 
   // ---- mission flow ----
   start(id, frame) {
+    this.tune.stop();
     this.career.begin(id);
     this.snd.start();
     this.mid = id;
@@ -443,6 +446,7 @@ class Game {
   // ---- one frame ----
   frameStep(dt) {
     this.input.poll();
+    if (this.state !== 'fly') this.tune.look();
     const I = this.input;
     I.captureKeys = this.state === 'fly';
     if (this.state === 'fly') {
@@ -541,8 +545,8 @@ class Game {
       this.low = low;
     }
     const far = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z),
-      ok = far > 25;
-    this.loadLive = !!q.f.payload && ok && (c.load === null ? far > 40 : c.load);
+      ok = far > (this.m.live ?? 25);
+    this.loadLive = !!q.f.payload && ok && (c.load === null ? far > (this.m.live ?? 40) : c.load);
     this.loadSw = c.load;
     this.dropSw = c.drop;
     if (this.link.failsafe) {
@@ -587,7 +591,7 @@ class Game {
     this.home = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z);
     if (q.speed > 1) this.flown += dt;
     // physics at 4 kHz
-    if (!q.dead && !this.ops.launch.hold) {
+    if (!q.dead && !this.ops.launch.hold && !this.ops.launch.ride) {
       const n = Math.max(1, Math.round(dt * 4000)),
         h = dt / n,
         agl = q.p[1] - w.height(q.p[0], q.p[2]),
@@ -637,7 +641,7 @@ class Game {
               q.eff[e] = Math.max(0.4, q.eff[e] - s * 0.012);
             }
           }
-          const tu = this.units.touch(q.p, q.v, q.f.radius * 0.8);
+          const tu = this.units.touch(q.p, q.v, q.f.radius * 0.8, this.ops.launch.t < 2 && this.ops.launch.clear);
           if (tu && tu.h > 0.5) {
             if ((this.loadLive && tu.h > 1.2) || tu.h > 6.5 || (this.loadLive && v0 > 6)) {
               this.lose('crash', tu);
@@ -693,7 +697,7 @@ class Game {
     }
     this.vidHit = Math.max(0, this.vidHit - dt * 2.5);
     this.threats.before(dt);
-    this.units.update(dt, { active: !q.dead && q.armed && !this.ops.launch.hold, p: q.p, v: q.v });
+    this.units.update(dt, { active: !q.dead && q.armed && !this.ops.launch.hold && !this.ops.launch.ride, p: q.p, v: q.v });
     this.gaps.update(dt);
     const cp = this.cam.position;
     for (const s of this.units.shots.splice(0)) this.snd.shot(Math.hypot(s[0] - cp.x, s[1] - cp.y, s[2] - cp.z));
@@ -704,6 +708,7 @@ class Game {
     this.threats.update(dt);
     if (this.m.pick && !this.m.race) this.gates();
     this.career.tick(dt);
+    this.ops.launch.after();
     this.camera(dt);
     this.bomb.camera();
     this.snd.drone(q, this.link, !q.dead && !this.obsOn);
@@ -866,7 +871,7 @@ class Game {
     u.expo.value = this.world.exposure * (1 + X.gain * (1 - (this.world.sh ?? 1)));
     u.sat.value = this.world.sat;
     p.sun = this.world.sunDir;
-    p.glare = 1 - (this.world.w.cov || 0);
+    p.glare = (1 - (this.world.w.cov || 0)) * ((this.m && this.m.glare) ?? 1);
     u.hit.value = this.vidHit || 0;
     p.size(innerWidth, innerHeight);
     if (!fly) {
@@ -892,7 +897,7 @@ class Game {
     if (ui.cur) osdOn = 0; // behind a page only the picture, without the camera's text
     if (this.chase || this.obsOn) {
       mode = 2;
-      diag = this.obsOn ? (this.reel && (this.ops.tv.view || this.reel.film) ? this.reel.diag : this.ops.tv.diag(this.cam)) : 0.8;
+      diag = this.obsOn ? (this.reel && (this.ops.tv.view || this.reel.film || (this.reel.view && this.reel.view.eyes)) ? this.reel.diag : this.ops.tv.diag(this.cam)) : 0.8;
       curve = 0;
       osdOn = 0;
     }
@@ -917,6 +922,7 @@ class Game {
     u.calm.value = CALM ? 1 : 0;
     u.card.value = card ? 1 : 0;
     u.dark.value = L && ui.cur && !this.obsOn ? 0.4 : 0; // static behind a page is dimmed
+    if (this.story && this.story.view && this.story.view.look) this.story.view.look(u); // his own eyes, see story/bed.js
     if (this.cardWas !== card) this.osd.k = 0; // at once, not at the next turn
     if (this.cardWas !== card) (this.cardWas = card), ui.clear(card ? (card.hit === 'lost' ? 0.6 : card.sub ? 0.84 : 0.79) * innerHeight : 0);
     const snow = air.n > 0.4;
@@ -946,7 +952,7 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !(this.m.story && this.loadLive)) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !(this.m.story && (this.loadLive || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);
@@ -1344,7 +1350,7 @@ const ui = {
       $('#h-name').textContent = G.m.bare ? '' : G.m.name;
       $('#h-left').textContent = G.left === Infinity ? '' : 'Drones left: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
-      $('#h-obs').hidden = !G.obsOn;
+      $('#h-obs').hidden = !G.obsOn || !!(G.story && G.story.view && G.story.view.eyes);
       const c = G.front && G.m.choice && G.front.show && G.state === 'fly' && G.front.keys;
       $('#h-pick').hidden = !c;
       if (c) $('#h-pick').innerHTML = (G.input.hasRadio ? '<span>Next drone, choose with roll</span>' : '<span>Next drone</span>') + c.map((q) => `<b class="${q.on ? 'on' : ''}${q.n ? '' : ' no'}"><kbd>${q.k}</kbd> ${q.name} <i>${q.n}</i></b>`).join('');
@@ -1366,6 +1372,7 @@ const ui = {
         if (k === 'perf') G.perf = perf(G, set.perf);
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
+        if (k === 'vol' || k === 'music') G.tune.look(true);
         if (k === 'vol' || k === 'music') G.camp.snd.level();
         if (/^(vol|radio)/.test(k)) G.ops.radio.voice.level();
         if (k === 'quality' || k === 'season') $('#s-reload').hidden = false;
@@ -1524,7 +1531,7 @@ window.boot = () => {
     throw e;
   }
   window.ui = ui;
-  if (TEST) Object.assign(window, { MISSIONS, jamT });
+  if (TEST) Object.assign(window, { MISSIONS, jamT, Score });
   ui.bind();
   $('#load').remove();
   ui.show('menu');

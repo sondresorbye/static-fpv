@@ -66,7 +66,7 @@ What the campaign remembers: which of the nine are alive, whether Joss got in, w
 
 ## 1. Last Light
 
-Evening sun low in the north-west. Everything has long shadows, and the dust glows. Three minutes.
+Evening sun low in the north-west. Everything has long shadows, and the dust glows. Four minutes. The way home (the first four parts) was made anew on 29 December: before, there was one jeep to stop, and then other things to do. You sit in the pickup yourself now, and the ones who are after it are after you.
 
 ### First draft, and what was wrong with it
 Start in the air over the field, fly through the barn, take a truck on the road, fly to the gas station, hit the tank.
@@ -82,15 +82,20 @@ Criticism, as a picky player:
 ### Part by part
 | Part | Verb | You see and hear | The choice, and its price | How it is lost |
 |---|---|---|---|---|
-| **The fields** | Protect | Yellow grass at 65 km/h. A pickup with a blue roof bounces ahead of you, and a jeep breaks out of the trees and shoots at it. Bram: the one behind me isn't one of ours. The back window goes, then the engine smokes, then a tire burns and he swerves. A shell takes a power pole | Strike at once from a bad angle, or fly up beside it first. Late, and Bram loses the use of his hand | The jeep closes in and the pickup blows up, seen from its own bed. *You failed to protect Bram's truck.* |
-| **The barn** | Get through | Machine guns on both sides of the field open up. Bram: barn's the only way in. The pickup drives into the dark, planks, a bright square. Behind it, two trucks come for the house where he hides | Fast through the doors and more time in the yard, or slow and safe. The first truck or the second: only the first one stops the other | A truck reaches the house, seen from its wall. *The trucks reached the house.* Whoever flies around the barn is shot down |
-| **The hill** | Chase | The other truck turns and flees with men shooting out the back. Tully: is it right that there's people behind us? Odell: yes. Fewer in a minute | Follow it straight into two rifles, or cut the corner over the trees | It gets home. *The truck got back to Colver.* |
+| **The start** | | Your own eyes, in the back of Bram's pickup. A jeep behind it fires, rounds hit the bodywork, Bram shouts. A drone on a board with a 1 in chalk, your gloves, goggles with a crack in the glass. On with them: dark, static, the picture from the drone on the board, the propellers, and it is off over the tailgate with your hands on it. 6.5 seconds, any button skips. A film before the mission ends in the first picture of this, see `Bed.eye()` in bed.js | | |
+| **The fields** | Hit | One jeep, straight behind. It weaves, brakes for the banks between the fields, and turns away when it hears you. The first time you come at it, it throws itself out behind a ridge of earth, where nothing gets at it from the front, and then it stands on the brake. It comes closer all the time, and in the end it rams you | Wait over your truck until it comes out from the ridge, or up and over the ridge at once | *The jeep shot your truck to pieces.* |
+| **Two behind you** | Choose | One on each side. The right one makes all the noise and does little. The left one has a launcher: the first rocket hits the ground beside you, the second takes half the truck, the third all of it | Whom first | *The launcher got your truck.*, or the jeep's text |
+| **The motorcycles** | Keep off | Two of them, one on each side, small and quick. They come right up to the bed, take out a charge, throw it, fall back and come again. It smokes in the bed for a second before it goes off. The load is live from 2.6 m here, not 6 | Out to meet them, or wait beside the truck. A drone that goes off close to the truck costs the truck, one that hits it is the end | *The motorcycles blew up your truck.*, or *You hit your own truck.* |
+| **The farm** | Follow | The field round the barn is covered. Bram drives through, and so do you: in at one end and out at the other at 60 km/h. Whoever goes round or over is shot down. A gun truck waits behind a wall on the other side, and shows its side when it comes out | Hit it as it comes out, or lose it behind you and turn. A drone sent after the barn starts on the far side | *The gun truck shot your truck to pieces.* |
+| **The last one** | Get round | Bram does not lead them home: round the house and out on the field. A carrier with steel in front and a gun that fires three at a time. A drone in the front glances off | Past it and round, and then the side or the back. That takes time, and there is a salvo every five seconds | *The carrier's gun got your truck.* |
 | **Colver** | Break open | The gas station, a tank, people with hoses. Hollis: let's not leave them any. Nets hang on our side of the fuel tanks, a machine gun by the sign, another towards the east. Then engines start, and one after the other they leave | One drone for the net and one for the fuel, or a long way around to the north with one. Each vehicle that leaves stands in the fog tomorrow | The tank is over the hill. *The tank got away from Colver.* |
 | **The fire**, **The number** | | The fuel goes, the roof, the water tower lies down across the road. Odell counts wrecks. Hollis: so we're missing eleven | Watch | |
 
-Running out of drones loses any part, and so does a drone in the back of Bram's pickup.
+Each of the first four ends when the last one who follows is stopped, and that is the checkpoint. Nothing is saved for driving through the barn. Every new drone stands on the board, turned towards the nearest danger, and is off within a second with the speed of the truck and nothing else. The damage goes with the truck from part to part: the window, smoke, a burning tire, and things that fall off. How long it lasts is the same every time (NUM in pursuit.js) and stands still for a while when one of them has been scared by a near miss.
 
-What the campaign remembers: Bram's hand (he is hurt when the jeep is stopped only after the tire has caught fire), and every one of the eighteen vehicles that is not a wreck. They stand in the fog tomorrow. The game keeps that number between eight and fourteen.
+Running out of drones loses any part, and so does a drone in the back of your own truck.
+
+What the campaign remembers: Bram's hand (he is hurt when the tire has caught fire before the last one is stopped), and every one of the eighteen vehicles that is not a wreck. They stand in the fog tomorrow. The game keeps that number between eight and fourteen.
 
 ## 2. Daybreak
 
