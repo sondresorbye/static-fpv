@@ -8,7 +8,8 @@ import { Rider } from './canopy.js';
 import { clamp, Geo } from '../util.js';
 import { Driver, rr, R, lamps, far } from './stage.js';
 import { Bed } from './bed.js';
-import { JeepFront } from './closeup.js';
+import { JeepFront, closeShapes } from './closeup.js';
+import { geom } from '../units.js';
 import { poles } from './sets.js';
 
 export const START = [[-850, 1060], [-780, 1056], [-700, 1050], [-630, 1045], [-560, 1042.6], [-500, 1040], [-430, 1040], [-360, 1046], [-300, 1058], [-240, 1074], [-170, 1088], [-104, 1096], [-48, 1101], [2, 1104], [66, 1081], [103, 1065.3], [140, 1049.6], [166, 1038.4], [184, 1029], [204, 1018]],
@@ -284,6 +285,46 @@ function ridge(S, a, b, l) {
   }
 }
 export const RIDGE = [78, 150, 6.2]; // the first jeep drives behind it, and cannot be hit from the front there
+
+// What comes in the middle of the chase: made once, kept, and drawn once before take-off (stock), so that none of it is a new shape in flight
+const HOLES = [
+  // holes with bare metal round them, and glass that has gone white
+  [[0.6, 1.44, -2.55], [-0.35, 1.22, -2.55], [0.1, 1.38, -2.55], [0.45, 1.66, -0.64], [-0.4, 1.7, -0.64], [0.05, 1.62, -0.64]],
+  [[0.94, 1.1, -1.9], [-0.94, 0.95, -1.2], [0.94, 1.0, 1.4], [-0.72, 1.62, -0.66], [0.7, 1.5, -0.66], [-0.75, 1.3, -2.55]],
+  [[-0.94, 1.0, 1.7], [0.94, 0.8, 0.5], [0.3, 1.1, -2.55], [-0.94, 1.15, -2.1], [-0.15, 1.05, -2.55]],
+];
+const hole = (n) => () => {
+    const g = new Geo().at(0, 0, 0);
+    for (const [x, y, z] of HOLES[n]) {
+      const w = Math.abs(x) > 0.9 ? 0.02 : 0.08,
+        d = Math.abs(x) > 0.9 ? 0.08 : 0.02;
+      g.box(x, y, z, w, 0.07, d, '#8f8c80').box(x, y, z, w + 0.012 - (w > 0.05 ? 0.035 : 0), 0.045, d + 0.012 - (d > 0.05 ? 0.035 : 0), '#0d0d0c');
+    }
+    if (!n) g.box(0, 1.6, -0.69, 1.3, 0.4, 0.02, '#c9d2d0'); // the window behind his head
+    return g;
+  },
+  MAKE = {
+    tube: () => new Geo().at(0, 0, 0).cyl(0.24, 2.52, -0.35, 0.062, 1.25, '#4b5138', 10, 'z').cyl(0.24, 2.52, 0.36, 0.085, 0.3, '#5e6446', 10, 'z').cyl(0.24, 2.52, 0.58, 0.045, 0.2, '#3a3e2c', 8, 'z').cyl(0.24, 2.52, -1.02, 0.09, 0.14, '#33372a', 10, 'z').box(0.24, 2.4, -0.1, 0.04, 0.2, 0.06, '#26271f'),
+    gun: () => new Geo().at(0, 0, 0).cyl(0, 1.75, -0.2, 0.05, 1.05, '#2f3129', 8).box(0, 2.34, -0.2, 0.16, 0.18, 0.55, '#2b2d26').cyl(0, 2.38, 0.5, 0.028, 0.95, '#1d1e1a', 8, 'z').box(0, 2.42, -0.02, 0.95, 0.62, 0.03, '#4d523c').box(0.2, 2.24, -0.2, 0.2, 0.2, 0.3, '#4a4a33'),
+    bag: () => new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.16, 0.26, '#5c5138').box(0, 0.09, 0, 0.36, 0.03, 0.05, '#2c2a22').box(0, 0, 0.02, 0.06, 0.19, 0.28, '#2c2a22'),
+    hole0: hole(0),
+    hole1: hole(1),
+    hole2: hole(2),
+  },
+  kept = {},
+  shape = (k) => (kept[k] ||= Object.assign(MAKE[k]().build(), { keep: true }));
+// one of each, never seen: warm.js finds them
+export function stock(S) {
+  const o = new T.Group(),
+    moto = geom('moto');
+  for (const g of [...Object.keys(MAKE).map(shape), ...closeShapes(), moto.h, moto.t]) {
+    if (!g) continue;
+    g.keep = true; // the stage does not throw it away
+    o.add(new T.Mesh(g, S.stage.loc));
+  }
+  o.visible = false;
+  S.stage.g.add(o);
+}
 
 // ---- the pickup we sit in ----
 export function ours(S, at) {
@@ -772,9 +813,7 @@ function* ram(S, h) {
 }
 // a tube on the shoulder of the man in the hatch
 function tube(S, h) {
-  const g = new Geo().at(0, 0, 0);
-  g.cyl(0.24, 2.52, -0.35, 0.062, 1.25, '#4b5138', 10, 'z').cyl(0.24, 2.52, 0.36, 0.085, 0.3, '#5e6446', 10, 'z').cyl(0.24, 2.52, 0.58, 0.045, 0.2, '#3a3e2c', 8, 'z').cyl(0.24, 2.52, -1.02, 0.09, 0.14, '#33372a', 10, 'z').box(0.24, 2.4, -0.1, 0.04, 0.2, 0.06, '#26271f');
-  h.tube = S.stage.mesh(g, [0, 0, 0], { to: h.v.o });
+  h.tube = S.stage.mesh(shape('tube'), [0, 0, 0], { to: h.v.o });
   h.man.on.pose = 'idle';
 }
 function* launcher(S, h) {
@@ -836,9 +875,7 @@ function guntruck(S, dodge) {
   h.why = 'gun';
   h.man = s.man(v.x, v.z, {});
   h.man.ride(v, 0, 1.24, -1.0, 'kneel');
-  const g = new Geo().at(0, 0, 0);
-  g.cyl(0, 1.75, -0.2, 0.05, 1.05, '#2f3129', 8).box(0, 2.34, -0.2, 0.16, 0.18, 0.55, '#2b2d26').cyl(0, 2.38, 0.5, 0.028, 0.95, '#1d1e1a', 8, 'z').box(0, 2.42, -0.02, 0.95, 0.62, 0.03, '#4d523c').box(0.2, 2.24, -0.2, 0.2, 0.2, 0.3, '#4a4a33');
-  s.mesh(g, [0, 0, 0], { to: v.o });
+  s.mesh(shape('gun'), [0, 0, 0], { to: v.o });
   h.men = [-0.62, 0.62].map((x, i) => s.man(v.x, v.z, {}).ride(v, x, 1.24, -2.1 - i * 0.7, 'sit', x > 0 ? -1.57 : 1.57));
   S.hunters.push(h);
   return h;
@@ -857,7 +894,7 @@ class Moto extends Hunter {
     this.m.dug = 0.4;
     this.m.seat = v.o.quaternion;
     this.m.shotgun = 0;
-    this.bag = S.stage.mesh(new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.16, 0.26, '#5c5138').box(0, 0.09, 0, 0.36, 0.03, 0.05, '#2c2a22').box(0, 0, 0.02, 0.06, 0.19, 0.28, '#2c2a22'), [0, -50, 0]);
+    this.bag = S.stage.mesh(shape('bag'), [0, -50, 0]);
     this.bag.visible = false;
     S.hunters.push(this);
   }
@@ -1079,12 +1116,6 @@ function harm(S, p) {
   const F = S.G.fx,
     s = S.stage,
     h = { k: 0, n: 0, sway: 0, calm: false },
-    marks = [
-      // holes with bare metal round them, and glass that has gone white
-      [[0.6, 1.44, -2.55], [-0.35, 1.22, -2.55], [0.1, 1.38, -2.55], [0.45, 1.66, -0.64], [-0.4, 1.7, -0.64], [0.05, 1.62, -0.64]],
-      [[0.94, 1.1, -1.9], [-0.94, 0.95, -1.2], [0.94, 1.0, 1.4], [-0.72, 1.62, -0.66], [0.7, 1.5, -0.66], [-0.75, 1.3, -2.55]],
-      [[-0.94, 1.0, 1.7], [0.94, 0.8, 0.5], [0.3, 1.1, -2.55], [-0.94, 1.15, -2.1], [-0.15, 1.05, -2.55]],
-    ],
     // what is tied on behind and on the side, and goes first
     loose = [
       new Geo().at(0, 0, 0).cyl(0, 0, 0, 0.36, 0.2, '#1f1f1d', 18, 'z').cyl(0, 0, 0, 0.19, 0.22, '#6b6a5c', 14, 'z'),
@@ -1093,14 +1124,7 @@ function harm(S, p) {
     ].map((g, i) => s.mesh(g, [[0.42, 1.28, -2.72], [0.99, 1.25, -1.0], [-0.45, 1.24, -2.76]][i], { to: p.o }));
   h.to = (n, quiet) => {
     while (h.n < n) {
-      const g = new Geo().at(0, 0, 0);
-      for (const [x, y, z] of marks[h.n]) {
-        const w = Math.abs(x) > 0.9 ? 0.02 : 0.08,
-          d = Math.abs(x) > 0.9 ? 0.08 : 0.02;
-        g.box(x, y, z, w, 0.07, d, '#8f8c80').box(x, y, z, w + 0.012 - (w > 0.05 ? 0.035 : 0), 0.045, d + 0.012 - (d > 0.05 ? 0.035 : 0), '#0d0d0c');
-      }
-      if (!h.n) g.box(0, 1.6, -0.69, 1.3, 0.4, 0.02, '#c9d2d0'); // the window behind his head
-      s.mesh(g, [0, 0, 0], { to: p.o });
+      s.mesh(shape('hole' + h.n), [0, 0, 0], { to: p.o });
       const m = loose[h.n];
       h.n++;
       if (quiet) {
