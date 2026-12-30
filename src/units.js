@@ -681,9 +681,9 @@ export class Units {
     this.soldiers.update(this.men, dt, drone);
   }
   // Returns the vehicle a sphere touches, if any.
-  touch(p, v, r) {
+  touch(p, v, r, not) {
     for (const u of this.vehicles) {
-      if (Math.abs(p[0] - u.x) > 7 || Math.abs(p[2] - u.z) > 7) continue;
+      if (u === not || Math.abs(p[0] - u.x) > 7 || Math.abs(p[2] - u.z) > 7) continue;
       const h = boxHit(u.box, p, v, r);
       if (h > 0) return { u, h };
     }

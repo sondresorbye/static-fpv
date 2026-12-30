@@ -147,7 +147,7 @@ export const BLOOD = {
   id: 'blood',
   name: 'Blood Run',
   line: 'Four degrees when it leaves. Ten, and it is no use to anybody.',
-  brief: 'Evening, day fourteen. The hospital in Tarn is surrounded, and half of it has fallen in. Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her, but a drone does. It carries blood, and the blood gets warmer for every second it is in the air.',
+  brief: 'Evening, day seventeen. The hospital in Tarn is surrounded, and half of it has fallen in. Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her, but a drone does. It carries blood, and the blood gets warmer for every second it is in the air.',
   base: { x: -1010, z: 1150, yaw: 0 }, // far enough away that the charge is live wherever he starts
   range: 60,
   hit: 0.8,
@@ -235,7 +235,7 @@ export const BLOOD = {
       drones: 3,
       *run(S) {
         S.ph = 'in';
-        S.place('Blood Run', 'Day fourteen, 19:40. Tarn hospital.');
+        S.place('Blood Run', 'Day seventeen, 19:40. Tarn hospital.');
         S.snd.music('tense');
         S.launch = () => from(S, START.in, EAST);
         medics(S);
