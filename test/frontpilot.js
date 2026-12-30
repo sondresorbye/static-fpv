@@ -36,6 +36,54 @@
     delay = 0,
     err = null,
     hist = [];
+  // Round the farm on the line through the openings. After an opening: a hard turn, then on to the next one
+  let u = null,
+    un = -1,
+    was = 1,
+    turn = 0,
+    sg = 1,
+    dir = 1;
+  const round = (S, J) => {
+    const q = G.q,
+      p = q.p,
+      R = S.farm.way,
+      hunt = S.beat.id === 'hunt';
+    if (un !== G.sent + S.beat.id) (un = G.sent + S.beat.id), (u = null), (was = 0), (turn = 0), (ph = Math.random() * 9);
+    const n = R.near(p)[1];
+    if (u === null) u = n + (hunt ? 0 : 6);
+    // where he is on it, only a little at a time, so that he does not jump over to the other side
+    for (let i = 0; i < 30; i++) {
+      const a = R.at(u),
+        b = R.at(u + 0.5);
+      if (Math.hypot(p[0] - b[0], p[2] - b[2]) < Math.hypot(p[0] - a[0], p[2] - a[2])) u += 0.5;
+      else break;
+    }
+    if (Math.hypot(p[0] - R.at(u)[0], p[2] - R.at(u)[2]) > 25) u = n;
+    const free = R.free(u),
+      sway = PI.sway ?? PI.miss * 0.7,
+      t = S.t,
+      e = [Math.sin(t * 1.9 + ph) * sway, Math.sin(t * 2.4 + ph * 2) * sway * 0.6, Math.cos(t * 2.1 + ph) * sway];
+    const a = R.at(u + 5),
+      sp = PI.sp || (hunt ? (J.d < 9 ? 14 : 15.5) : 12.5) * (0.82 + 0.18 * free),
+      d = [a[0] + e[0] - p[0], a[1] + e[1] - p[1], a[2] + e[2] - p[2]],
+      l = Math.hypot(...d) || 1;
+    if (hunt && J.d < 7 + 3 * free) {
+      const r = [0, 1, 2].map((i) => J.p[i] + J.v[i] * (0.2 - PI.late * 0.3) + e[i] * 0.6 - p[i]),
+        m = Math.hypot(...r) || 1;
+      return air(r.map((x, i) => (x / m) * 6 + J.v[i]), [J.p[0], 0, J.p[2]], 16);
+    }
+    if (!hunt && PI.how !== 'on') {
+      const out = J.out ? 1 : 0;
+      if (out && !was) (turn = 0.75 + PI.late), (sg = Math.random() < 0.5 ? 1 : -1), (dir = Math.atan2(q.v[0], q.v[2]));
+      was = out;
+      if ((turn -= 1 / 60) > 0 && turn < 0.75) {
+        const w = dir + sg * 1.5;
+        return air([Math.sin(w) * 12, 2.5, Math.cos(w) * 12], [p[0] + Math.sin(w) * 20, 0, p[2] + Math.cos(w) * 20], 22);
+      }
+    }
+    const c = R.at(u + 9);
+    air([(d[0] / l) * sp, (d[1] / l) * sp, (d[2] / l) * sp], [c[0], 0, c[2]], 20);
+  };
   const duel = (J) => {
     const q = G.q,
       p = q.p,
@@ -48,9 +96,9 @@
     let w = [(f[0] / h) * 13, (g + 9 - p[1]) * 1.2, (f[2] / h) * 13],
       look = [p[0] + f[0] * 20, 0, p[2] + f[2] * 20];
     // round the field, between the wrecks
-    const a = Math.atan2(p[0] - 22, p[2] - 325) + 0.55;
-    if (p[2] < 372 || Math.abs(p[0] - 22) > 45) {
-      const to = [22 + Math.sin(a) * 46, 0, 325 + Math.cos(a) * 46],
+    const a = Math.atan2(p[0] + 150, p[2] - 335) + 0.45;
+    if (p[2] < 375 || Math.abs(p[0] + 146) > 45) {
+      const to = [-150 + Math.sin(a) * 58, 0, 335 + Math.cos(a) * 58],
         d = Math.hypot(to[0] - p[0], to[2] - p[2]) || 1;
       w = [((to[0] - p[0]) / d) * 13, w[1], ((to[2] - p[2]) / d) * 13];
       look = [p[0] + w[0], 0, p[2] + w[2]];
@@ -167,7 +215,8 @@
         s = Math.min(9, d * 0.55);
       return air([((to[0] - p[0]) / (d || 1)) * s, d < 1.2 ? Math.max(-1.6, (g - p[1]) * 0.9) : (g + 3.2 + d * 0.07 - p[1]) * 1.2, ((to[1] - p[2]) / (d || 1)) * s], [23, 0, 445], 6);
     }
-    if (S.beat.id === 'duel' && J && J.alive) return duel(J);
+    if ((S.beat.id === 'duel' || S.beat.id === 'hunt') && J && J.alive) return round(S, J);
+    if (S.beat.id === 'waits' && J && J.alive) return duel(J);
     air([0, 0, 0], [q.p[0], 0, q.p[2] - 50]);
   };
 })();

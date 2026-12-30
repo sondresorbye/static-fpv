@@ -553,7 +553,7 @@ class Game {
       this.low = low;
     }
     const far = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z),
-      ok = far > 25 && !(this.story && this.story.safe); // safe: the last drone of all has nothing on it
+      ok = far > 25 && !(this.story && (this.story.safe || this.story.bare)); // safe: the last drone of all has nothing on it
     this.loadLive = !!q.f.payload && ok && (c.load === null ? far > 40 : c.load);
     this.loadSw = c.load;
     this.dropSw = c.drop;
@@ -977,7 +977,7 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !(this.m.story && (this.loadLive || this.story.safe))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !(this.m.story && (this.loadLive || this.story.safe || this.story.bare))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);

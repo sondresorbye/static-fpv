@@ -1,13 +1,7 @@
-// The Front Line, part 3: two drones left over the empty field, yours and Nightjar's. What it does is in nightjar.js, this is the field,
-// what is said, and the picture of it in the mud.
+// The Front Line: the wrecks the last attack left on the field, and the picture of Nightjar's drone in the mud. The duel itself is in passes.js.
 import * as T from 'three';
 import { clamp, Geo } from '../util.js';
-import { Nightjar, expects, num } from './nightjar.js';
-const X = 22, // m, the middle of the field, in front of the dugout
-  START = 436,
-  SIDE = 58, // how far out it waits
-  DEEP = 334;
-export const DUELNUM = { drones: [5, 4, 3] };
+import { whole } from './crash.js';
 // the wrecks of the attack: something to hide behind, and to lead it into
 const WRECKS = [['tank', 80, 338, 0.7], ['ifv', -36, 338, -0.5], ['truck', 8, 372, 1.9], ['tank', 38, 306, 2.6], ['ifv', -4, 288, 0.2], ['truck', 66, 382, -0.9], ['truck', -62, 366, 2.4], ['ifv', 112, 356, 1.2]];
 export function field(S, fire = true) {
@@ -18,95 +12,13 @@ export function field(S, fire = true) {
     if (fire && i % 3 === 0) S.stage.burn(x, z, 0.7, undefined, 1e9, 5);
   }
 }
-const spot = (S) => (side) => {
-  const x = X + side * SIDE,
-    z = DEEP - 7;
-  return [x, S.G.world.height(x, z) + 3.1, z];
-};
-const word = { left: 'fr2.du.left', right: 'fr2.du.right' };
-export const DUEL = {
-  id: 'duel',
-  name: 'the empty field',
-  cp: true,
-  set(S) {
-    S.jar = null;
-    field(S);
-  },
-  *run(S) {
-    const G = S.G,
-      W = G.world;
-    G.left = num(S, DUELNUM.drones);
-    S.jar && S.jar.free();
-    S.snd.music('hush');
-    S.snd.ambience({ birds: 0, wind: 0.22, muffle: 0.1 });
-    S.launch = { x: X, z: START, yaw: 0, v: 13, h: 7 };
-    S.goal('Bring down Nightjar');
-    let told = 0,
-      hinted = false;
-    const J = (S.jar = new Nightjar(S, {
-      way: S.m.way,
-      at: spot(S),
-      to: [X, W.height(X, 392) + 9, 392],
-      // it has just been past, and is in front of him
-      miss: () => {
-        S.snd.music('rise');
-        S.hint('It is in front of you, and slow. <b>Point your nose at it</b>', 3);
-      },
-      take: (how) => {
-        S.snd.music('hush');
-        told = 0;
-        if (how === 'same' || how === 'straight') S.say(how === 'same' && word[expects(S.m.way)] ? word[expects(S.m.way)] : 'fr2.du.same', { now: 1 });
-      },
-    }));
-    S.mark(() => J.mark());
-    if (!S.tries) S.say('fr2.du.here');
-    let sent = -1,
-      t0 = 0;
-    S.go(
-      (function* () {
-        for (;;) {
-          yield () => J.live && sent !== G.sent;
-          sent = G.sent;
-          t0 = S.t;
-          if (!S.tries && G.sent && !told) S.say(word[expects(S.m.way)] || 'fr2.du.same', { old: 6 });
-          told = 1;
-          yield [() => J.s !== 'wait' || G.q.dead, 7];
-          if (J.s === 'wait' && !G.q.dead && !S.told_waits) (S.told_waits = 1), S.say('fr2.du.waits', { old: 3 });
-        }
-      })(),
-    );
-    S.go(
-      (function* () {
-        yield () => J.s === 'hunt' && J.live && J.d < 60;
-        S.snd.music('tense');
-        if (!hinted) S.hint('It gets behind you. When its motor screams, <b>turn, but not the way it expects</b>', 6);
-        hinted = true;
-      })(),
-    );
-    yield () => !J.alive;
-    S.wait = true;
-    S.marks = [];
-    S.goal('');
-    S.hint('');
-    S.snd.music('hush');
-    S.m.jar = J.how;
-    yield [() => J.down, 5];
-    yield J.how === 'ram' ? 1.6 : 1.1;
-    const f = new Mud(S, J);
-    S.film = S.view = f;
-    document.querySelector('#hud').classList.add('cut');
-    yield () => S.film !== f;
-    J.free();
-    S.wait = false;
-    return 'end';
-  },
-};
-
 // ---- it lies in the mud ----
 // Close to the ground beside it. A red lamp, a number in chalk on the battery: over there too somebody writes numbers on them
 const NUMBER = '112';
-class Mud {
-  constructor(S, J) {
+export class Mud {
+  // of: the film it belongs to, when it is the last picture of another one
+  constructor(S, J, of) {
+    this.of = of || this;
     this.S = S;
     this.G = S.G;
     this.J = J;
@@ -127,22 +39,8 @@ class Mud {
     J.yaw = this.a + 2.5;
     J.m.rotation.set(0.12, J.yaw, 0.1, 'YXZ');
     J.m.position.y = p[1] = Math.max(p[1], W.height(p[0], p[2]) + 0.09);
-    // the propellers stand still now: two blades each, and three of them broken
-    const g = new Geo().at(0, 0, 0);
-    g.box(0, 0, 0, 0.13, 0.09, 0.34, '#26282a', 0.8, 0.8).box(0, 0.01, -0.22, 0.09, 0.07, 0.14, '#8d2f1c', 0.5, 0.6).box(0, 0.075, 0.03, 0.09, 0.06, 0.2, '#3a3d33');
-    let i = 0;
-    for (const x of [-1, 1])
-      for (const z of [-1, 1]) {
-        const r = [0.4, 1.9, 2.6, 1.1][i];
-        g.at(x * 0.12, 0, z * 0.12, Math.atan2(x, z)).box(0, 0, 0.06, 0.03, 0.02, 0.24, '#191a1b').at(0, 0, 0).cyl(x * 0.21, 0.02, z * 0.21, 0.022, 0.05, '#4d4a42', 10);
-        for (const e of [0, 1]) {
-          const l = e ? [0.115, 0.05, 0.075, 0.03][i] : 0.115,
-            q = r + e * Math.PI;
-          g.at(x * 0.21 + (Math.sin(q) * l) / 2, 0.05, z * 0.21 + (Math.cos(q) * l) / 2, q).box(0, 0, 0, 0.021, 0.005, l, '#3c3b36', 0.7, 1);
-        }
-        i++;
-      }
-    J.m.geometry = g.build();
+    J.m.geometry = whole(true); // the propellers stand still now, and most of them are broken
+    J.m.scale.setScalar(1.5);
     this.chalk();
   }
   chalk() {
@@ -193,7 +91,7 @@ class Mud {
     const t = this.t;
     // the lamp goes out: it falters first
     J.lamp = t < 4.4 ? 1 : t < 5.6 ? clamp(0.9 - (t - 4.4) * 0.55, 0, 1) * (Math.sin(t * 31) * Math.sin(t * 13) > -0.25 ? 1 : 0.15) : 0;
-    if (J.lamp > 0) J.light(J.lamp * 0.45, 0.2);
+    if (J.lamp > 0) J.light(J.lamp * 0.5, 0.2, 1);
     const l = this.G.fx.lights[1];
     if (l) (l.position.set(J.p[0] + Math.sin(J.yaw) * -0.75, J.p[1] + 0.16, J.p[2] + Math.cos(J.yaw) * -0.75), l.color.set(0xff1208), (l.distance = 4), (l.intensity = 0.1 * J.lamp));
     if (was(6.8)) S.say('fr2.du.alone', { now: 1 });
@@ -212,7 +110,7 @@ class Mud {
   look() {}
   draw() {}
   end() {
-    if (this.S.film !== this) return;
+    if (this.S.film !== this.of) return;
     this.S.film = this.S.view = null;
     const l = this.G.fx.lights[1];
     if (l) (l.intensity = 0), l.color.set(0xffa040);

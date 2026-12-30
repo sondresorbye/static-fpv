@@ -335,6 +335,8 @@ add('odell', 'The Front Line. The last night. Everything they have left comes ov
 ]);
 add('odell', 'The Front Line. Two drones left over the empty field: ours, and the one that has hunted us for a week.', [
   ['fr2.du.here', "One left. It's that one.", 'low, she has known it all night'],
+  ['fr2.du.shake', "It's right behind you. Go through something tight, and turn the moment you're out.", 'fast, but every word is clear'],
+  ['fr2.du.hurt', "It's hurt, and it's running. Go through after it.", 'quick, low. Now it is the other way round'],
   ['fr2.du.left', 'You always go left. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
   ['fr2.du.right', 'You always go right. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
   ['fr2.du.same', 'You come in the same way every time. It knows that.', 'quiet and exact, a warning'],

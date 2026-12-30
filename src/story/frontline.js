@@ -4,7 +4,8 @@ import { SQUAD, word } from './crew.js';
 import { Habit } from './nightjar.js';
 import { ATTACK } from './attack.js';
 import { DIG } from './dig.js';
-import { DUEL } from './duelend.js';
+import { DUEL, WAITS, HUNT } from './passes.js';
+import { farm } from './farm.js';
 import { END } from './end.js';
 // just before the sun: the sky is light, the ground is not
 const SKYS = { top: [0.012, 0.024, 0.062], hor: [0.46, 0.2, 0.09], air: [0.075, 0.078, 0.1], sun: [1, 0.56, 0.3], sky: [0.55, 0.7, 1], i: 0.5, h: 0.34, fog: 0.0016, cov: 0.35, cum: 0.1, wisp: 1, cl: [0.22, 0.15], az: 0.35, el: 0.035, wind: 1.6, turb: 0.2, exp: 1.3, sat: 1 },
@@ -27,19 +28,29 @@ export const FRONTLINE = {
   fails: {
     over: { text: 'They drove over the trench.', hint: 'Look at the label. Each of them is open in one place only.' },
     inside: { text: 'They reached the squad.', hint: 'Drop into the trench just before the cover, and go in low.' },
-    empty: { text: 'It followed your picture home.', hint: 'It aims where you usually turn. Turn the other way, then point your nose at it.' },
+    away: { text: 'Nightjar got away.', hint: 'It cannot throw itself about inside the openings. Get close in there.' },
+    empty: { text: 'That was the last drone.' },
   },
+  noDrones: (S) =>
+    ({
+      attack: { hint: 'Look at the label. Each of them is open in one place only.' },
+      dig: { hint: 'Drop into the trench just before the cover, and go in low.' },
+      duel: { text: 'It followed your picture home.', hint: 'Fly through something tight, and turn hard the moment you are out.' },
+      waits: { text: 'It followed your picture home.', hint: 'It aims where you usually turn. Turn the other way.' },
+      hunt: { text: 'It followed your picture home.', hint: 'Follow the way it flies through the openings.' },
+    })[S.beat.id] || {},
   start: () => ({}),
   dawn: GREY,
   sky: { attack: [DARK, NIGHT], dig: [SKYS, GREY], duel: [SKYS, LIGHT] },
   build(S, id) {
     S.G.base = this.base;
     S.sky.start(...(this.sky[id] || this.sky.duel));
+    farm(S);
     S.habit = new Habit(S);
   },
   tick(S, dt) {
     if (S.jar) S.jar.update(dt);
-    if (S.beat.id !== 'duel') S.habit.update(dt);
+    if (S.beat.id === 'attack' || S.beat.id === 'dig') S.habit.update(dt);
   },
   close(S) {
     if (S.jar) S.jar.free();
@@ -50,6 +61,8 @@ export const FRONTLINE = {
     ATTACK,
     DIG,
     DUEL,
+    WAITS,
+    HUNT,
     END,
   ],
   report(S) {

@@ -70,6 +70,7 @@ export class Story {
     this.launch = null;
     this.black = 0;
     this.safe = false; // true: this drone carries nothing that can go off
+    this.bare = false; // the same for every drone of a part, and they are still counted
     this.onLost = this.onKill = null;
     this.gapMin = 0;
     this.wait = false;
