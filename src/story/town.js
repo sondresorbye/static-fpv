@@ -3,12 +3,13 @@
 // townmap.js, and never where the bus has to get past, so what the map says is what the bus can do.
 // What looks open is open: glass, shutters and doors are shut, and everything you can see through has no collider in it.
 import * as T from 'three';
+import { husk } from '../armor.js';
 import { clamp, lerp, rng, noise, sharedNoise } from '../util.js';
 import { CX, CZ, HALF, NODES, STREETS, SQUARE, BUS, sweep } from './townmap.js';
 
 // ---- the surface ----
 export const K = { plain: 0, plaster: 1, metal: 5, brick: 6, plank: 9, tile: 10, ground: 11, glass: 12, lit: 13, sign: 14, cloth: 15, stone: 16 };
-const uni = { uLit: { value: 1 }, uSunC: { value: new T.Color(1, 0.6, 0.3) }, uSunD: { value: new T.Vector3(0, 0.2, 1) }, uSkyC: { value: new T.Color(0.4, 0.45, 0.55) }, uSign: { value: null }, uWarm: { value: Array.from({ length: 8 }, () => new T.Vector4(0, -99, 0, 0)) }, uLift: { value: 1 } };
+const uni = { uLit: { value: 1 }, uHome: { value: 0 }, uSunC: { value: new T.Color(1, 0.6, 0.3) }, uSunD: { value: new T.Vector3(0, 0.2, 1) }, uSkyC: { value: new T.Color(0.4, 0.45, 0.55) }, uSign: { value: null }, uWarm: { value: Array.from({ length: 8 }, () => new T.Vector4(0, -99, 0, 0)) }, uLift: { value: 1 } };
 export const townLight = uni;
 function townMat() {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
@@ -22,7 +23,7 @@ function townMat() {
       .replace(
         '#include <common>',
         `#include <common>
-varying vec4 vQ; varying vec3 vP; varying vec3 vG; uniform sampler2D uN,uSign; uniform float uLit,uLift; uniform vec4 uWarm[8]; uniform vec3 uSunC,uSunD,uSkyC;
+varying vec4 vQ; varying vec3 vP; varying vec3 vG; uniform sampler2D uN,uSign; uniform float uLit,uLift,uHome; uniform vec4 uWarm[8]; uniform vec3 uSunC,uSunD,uSkyC;
 float h21(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*437.58); }`,
       )
       .replace(
@@ -63,6 +64,7 @@ float h21(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.23)))*437.58); }`,
   vec3 in0=vec3(.018,.019,.021); float cur=step(.42,h21(vec2(floor(pq.x*.5),floor(pq.y*.3)))); in0=mix(in0,vec3(.1,.09,.075)*(.7+.3*sin(pq.x*40.)),cur*step(.5,fract(pq.x*.5+.25))*.6);
   float up=smoothstep(-.05,.35,Rf.y+(n2-.5)*.06); vec3 sky=mix(vec3(.05,.047,.045),uSkyC,up); float sd=max(dot(Rf,uSunD),0.); sky+=uSunC*(pow(sd,14.)*.5+pow(sd,160.)*5.);
   E=sky*fr*(.7+.3*n2)*1.0; C=in0*(1.-fr);
+  if(k==12.&&r<uHome) E+=vec3(1.05,.5,.16)*(.35+.65*fract(r*37.))*(1.-.5*cur*step(.5,fract(pq.x*.5+.25))); // somebody is at home. Only in the opening
   if(k==13.){ vec2 f=fract(pq*vec2(.6,.5)); E+=vec3(1.5,.82,.32)*uLit*(.45+.55*smoothstep(1.2,.1,length(f-.5)*1.6))*(.8+.2*step(.5,fract(pq.x*1.1))); } }
  else C*=.7+.35*n2+.3*n3;
  diffuseColor.rgb=C;`,
@@ -1278,13 +1280,18 @@ export class Town {
   car(u, v, yaw, burnt) {
     this.frame(u, v, yaw);
     const c = burnt ? '#3a2a22' : this.pick(['#6d3029', '#4d5c60', '#8c8774', '#52604a']),
-      k = 0,
-      dark = '#141312';
-    this.box(0, 0.28, 0, 1.7, 0.5, 4.1, c, k, { under: true, top: 0.97 });
-    this.box(0, 0.76, -0.25, 1.5, 0.52, 2.2, burnt ? dark : '#15181a', burnt ? 0 : K.glass, { top: 0.84, notop: true });
-    this.box(0, 1.26, -0.25, 1.3, 0.05, 1.9, c, k);
-    for (const x of [-0.72, 0.72]) for (const z of [-1.2, 0.72]) this.bar([x, 0.78, z], [x * 0.88, 1.28, z * 0.86 - 0.02], 0.04, c, k);
-    for (const x of [-0.78, 0.78]) for (const z of [-1.3, 1.3]) this.wheel(x, burnt ? 0.24 : 0.3, z, burnt ? 0.24 : 0.31, burnt ? '#4a3628' : dark);
+      k = 0;
+    // the shape comes from armor.js, white in it is the colour of this one
+    const q = husk(burnt ? 'car' : 'sedan'),
+      C = rgb(c);
+    for (let i = 0; i < q.p.length; i += 3) {
+      const own = q.c[i] > 0.8 && q.c[i + 2] > 0.8,
+        a = this.w(q.p[i], q.p[i + 1] - (burnt ? 0.17 : 0), q.p[i + 2]),
+        o = this.w(0, 0, 0),
+        n = this.w(q.n[i], q.n[i + 1], q.n[i + 2]).map((x, j) => x - o[j]);
+      const e = this.b.v(a, n, own ? C : [q.c[i], q.c[i + 1], q.c[i + 2]], q.p[i], q.p[i + 1], k, 0.35 + 0.65 * q.e[(i / 3) * 4 + 1]);
+      this.b.i.push(e);
+    }
     this.solid(0, 0.1, 0, 1.75, 0.7, 4.1);
     this.solid(0, 0.7, -0.25, 1.4, 0.62, 2.1);
   }

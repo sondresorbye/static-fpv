@@ -1,5 +1,6 @@
 import { SOUNDS, play } from './hitsound.js';
 import { LINES, textOf } from './lines.js';
+import { TASTE } from './sound/taste.js';
 // Plays recorded lines through a field radio. build.mjs packs voice/*.mp3 (or .ogg, .wav) into the page, one
 // <script type="text/voice" data-v="id" data-d="seconds"> each, after the game itself, so they cost nothing at start-up.
 // A clip is decoded when it is needed. If a line has no clip it is text only,
@@ -286,8 +287,8 @@ export class Voice {
     limit.threshold.value = -5;
     limit.ratio.value = 14;
     limit.attack.value = 0.001;
-    R.end.gain.value = 0.8; // the limiter lifts the level afterwards, over the top of what the computer can play
-    R.out.connect(R.pan).connect(limit).connect(R.end).connect(X.destination);
+    R.end.gain.value = 0.8 * TASTE.radio; // the limiter lifts the level afterwards, over the top of what the computer can play
+    R.out.connect(R.pan).connect(limit).connect(R.end).connect(X.exit);
     return R;
   }
   // The field radio, made anew for each message and thrown away after it.

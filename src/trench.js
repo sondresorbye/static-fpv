@@ -177,7 +177,7 @@ export class TrenchEnd {
       ux = (t.x - x) / d + rr(-0.05, 0.05),
       uz = (t.z - z) / d + rr(-0.05, 0.05),
       s = rr(2, d - 9); // a short piece of light somewhere on the way, never close to the lens
-    if (m.burst % 2 && d > 12) G.threats.fx.streak(x + ux * (s + 2.2), y, z + uz * (s + 2.2), x + ux * s, y, z + uz * s, 0.008, 0.5, col, 0.8);
+    if (m.burst % 2 && d > 12) G.threats.fx.streak(x + ux * (s + 2.2), y, z + uz * (s + 2.2), x + ux * s, y, z + uz * s, -0.008, 0.5, col, 0.8);
     G.fx.emit(x, y, z, 0, 0, 0, 0.13, 0.3, 0.05, [9, 6, 2.4], [5, 2, 0.5], 1, { add: 1, fade: 0, wind: 0 });
     G.units.shots.push([m.x, y, m.z]);
     // it strikes the bags in front of the lens

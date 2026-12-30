@@ -4,6 +4,7 @@ import * as T from 'three';
 import { clamp, Geo } from '../util.js';
 import { rr, R } from './stage.js';
 import { TYPES } from '../units.js';
+import { lorry, model } from '../armor.js';
 const BAG = ['#75694c', '#6a5f45', '#7d7156'],
   V = new T.Vector3();
 
@@ -240,7 +241,7 @@ export function fuelTank(st, x, z, yaw, o = {}) {
       }
     st.mesh(w, [x, y, z, yaw + rr(-0.1, 0.1)], { mat: st.loc });
     st.solid(x, y, z, r * 1.8, r * 0.9, L, yaw);
-    st.fx.blast(x, y + 1.6, z, k, { metal: 1 });
+    st.fx.blast(x, y + 1.6, z, k, { metal: 1, kind: 'fuel' });
     st.fireball(x, y + 1.5, z, k);
     st.burn(x, z, 1.7, y + 0.8, 1e9, 13);
   };
@@ -263,7 +264,7 @@ export function drums(st, x, z, n = 6, o = {}) {
     if (!m.visible) return;
     m.visible = false;
     st.drop(c);
-    st.fx.blast(x, y + 0.6, z, 1.1, { metal: 1 });
+    st.fx.blast(x, y + 0.6, z, 1.1, { metal: 1, kind: 'fuel' });
     st.fireball(x, y + 0.4, z, 1.1);
     st.burn(x, z, 0.8, y + 0.3, 90, 8);
   };
@@ -475,21 +476,5 @@ TYPES.lorry = {
   name: 'Troop truck',
   size: [2.6, 2.3, 7.6],
   pts: 130,
-  make(h) {
-    const c = '#5b6242',
-      w = '#6b5b3c';
-    for (const x of [-1.05, 1.05]) for (const z of [2.4, -1.2, -2.5]) h.cyl(x, 0.56, z, 0.56, 0.4, '#1d1b19', 12, 'x').cyl(x * 1.02, 0.56, z, 0.28, 0.4, '#4b4a40', 8, 'x');
-    h.box(0, 0.95, 0, 1.1, 0.3, 7.2, '#2a2a26')
-      .box(0, 1.7, 2.45, 2.3, 1.35, 1.6, c, 0.92, 0.86)
-      .box(0, 1.25, 3.5, 2.1, 0.75, 0.7, c)
-      .box(0, 1.98, 3.24, 1.95, 0.55, 0.1, '#15191b', 0.95)
-      .box(0, 1.18, -1.35, 2.5, 0.12, 4.7, w)
-      .box(0, 1.6, 1.02, 2.5, 0.8, 0.07, c)
-      .box(0, 1.42, -3.68, 2.5, 0.4, 0.07, c);
-    for (const s of [-1, 1]) {
-      h.box(s * 1.22, 1.42, -1.35, 0.07, 0.4, 4.7, c).box(s * 1.22, 1.86, -1.35, 0.05, 0.06, 4.7, c).box(s * 0.95, 1.52, -1.35, 0.4, 0.06, 4.4, w);
-      for (const z of [0.8, -0.7, -2.2, -3.6]) h.box(s * 1.22, 1.75, z, 0.06, 0.3, 0.06, c);
-      h.box(s * 0.8, 1.2, 3.88, 0.25, 0.2, 0.05, '#d9d5b8');
-    }
-  },
+  make: model(lorry),
 };

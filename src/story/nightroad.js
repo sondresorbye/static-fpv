@@ -56,6 +56,8 @@ export function paint(S) {
       const x = V.wdata[i],
         z = V.wdata[i + 2];
       if (was.has((X(z) * N + X(x)) * 4)) weeds.push(i + 5, V.wdata[i + 5]), (V.wdata[i + 5] = 0);
+      // the field where it ends: only a few of the pale tufts, and lower
+      else if (Math.hypot(x - 268, z - 668) < 95) weeds.push(i + 5, V.wdata[i + 5]), (V.wdata[i + 5] *= noise(x * 3.1, z * 3.1) < 0.6 ? 0 : 0.6);
     }
     V.sq = null;
   }

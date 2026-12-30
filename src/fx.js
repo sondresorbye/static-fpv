@@ -518,7 +518,7 @@ void main(){
         d = Math.hypot(x - (e.x || 0), z - (e.z || 0));
       if (w.t > 0.5 || d < w.d) ((w.t = 0), (w.d = d), (w.k = k), (w.x = x), (w.z = z));
     }
-    for (const f of this.listeners) f(x, y, z, k);
+    for (const f of this.listeners) f(x, y, z, k, o);
   }
   scorch(x, z, s) {
     const i = this.si++ % 60,
@@ -528,6 +528,28 @@ void main(){
     this.sm.setMatrixAt(i, this.M);
     this.sm.count = Math.max(this.sm.count, i + 1);
     this.sm.instanceMatrix.needsUpdate = true;
+  }
+  // How much smoke and dust lies between two points: 0 nothing, 1 cannot be seen through.
+  thick(ax, ay, az, bx, by, bz) {
+    const dx = bx - ax,
+      dy = by - ay,
+      dz = bz - az,
+      l = dx * dx + dy * dy + dz * dz || 1,
+      A = this.a.array,
+      B = this.b.array,
+      C = this.c.array;
+    let clear = 1;
+    for (let i = 0, n = this.g.instanceCount * 4; i < n; i += 4) {
+      const r = A[i + 3];
+      if (r < 0.4 || C[i + 1] > 0.5) continue; // crumbs, and what glows
+      const x = A[i] - ax,
+        y = A[i + 1] - ay,
+        z = A[i + 2] - az,
+        t = clamp((x * dx + y * dy + z * dz) / l, 0, 1),
+        d = Math.hypot(x - dx * t, y - dy * t, z - dz * t);
+      if (d < r) clear *= 1 - clamp(B[i + 3] * (1 - d / r), 0, 1);
+    }
+    return 1 - clear;
   }
   tracer(x, y, z, tx, ty, tz) {
     if (this.tr.length > 110) return;
@@ -675,7 +697,8 @@ void main(){
     if (this.tr.length) this.tr = this.tr.filter((t) => {
       t.s += 620 * dt;
       if (t.s > t.m) return false;
-      const a = Math.max(0, t.s - 7);
+      const near = Math.hypot(t.x + t.d[0] * t.s - cam.x, t.y + t.d[1] * t.s - cam.y, t.z + t.d[2] * t.s - cam.z),
+        a = Math.max(0, t.s - 7 * clamp(near / 18, 0.3, 1)); // shorter close by, like a camera sees it
       for (const s of [a, t.s]) {
         tp[n++] = t.x + t.d[0] * s;
         tp[n++] = t.y + t.d[1] * s;

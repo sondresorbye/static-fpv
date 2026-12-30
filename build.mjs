@@ -2,10 +2,12 @@ import { build, transform } from 'esbuild';
 import fs from 'fs';
 import { logo, favicon } from './src/brand.js';
 import { TITLE, SLUG } from './src/title.js';
-import { LINES } from './src/lines.js';
+import { LINES as RADIO } from './src/lines.js';
+import { SHOUTS } from './src/sound/shouts.js';
 import { seconds } from './voice/length.mjs';
 import { version } from './version.mjs';
 import { steady, names, options } from './steady.mjs';
+const LINES = { ...RADIO, ...SHOUTS }; // everything that can be recorded
 const v = version();
 const r = await build({
   entryPoints: ['src/main.js'],
@@ -36,8 +38,8 @@ const clips = files.map((f) => {
   sec += d;
   return `<script type="text/voice" data-v="${id}" data-d="${d.toFixed(2)}">${b.toString('base64')}</script>`;
 });
-// the music, from music/. The sound of the opening is not packed before the opening is there: INTRO=1 node build.mjs
-const tunes = ['music', ...(process.env.INTRO ? ['music/intro'] : [])].flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.ogg')).map((f) => [f.slice(0, -4), fs.readFileSync(`${d}/${f}`)]) : []));
+// the music, from music/: the menu, and the parts of the opening
+const tunes = ['music', 'music/intro'].flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.ogg')).map((f) => [f.slice(0, -4), fs.readFileSync(`${d}/${f}`)]) : []));
 const out = process.env.OUT || 'dist';
 fs.mkdirSync(out, { recursive: true });
 if (out === 'dist') for (const f of fs.readdirSync(out)) if (f.endsWith('.html')) fs.rmSync(`${out}/${f}`); // the name follows the title

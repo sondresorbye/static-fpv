@@ -25,6 +25,7 @@ const num = (S, a) => (Array.isArray(a) ? a[lv(S)] : a),
   truck = (S) => ({ u: S.pick, label: 'Your truck', own: true, side: 1, edge: 1 });
 function place(S, id) {
   ours(S, NUM[id].at, { track: ROAD, narrow: [[0, NUM.home.at]] });
+  S.U.ready('truck'); // the relay and the one with rockets come while he flies
   S.harm.to(S.m.harm || 0, true);
   S.harm.k = [0, 0.08, 0.16, 0.24][S.harm.n];
   S.harm.lines = ['nd.hit1', 'nd.hit2', 'nd.hit3'];

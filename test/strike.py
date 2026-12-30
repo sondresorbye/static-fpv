@@ -116,6 +116,8 @@ def story(p):
     ok('the fuel tank',r[0]==['kill Fuel tank'] and any('observer|FUEL TANK HIT' in x[1] for x in r[2]) and any(x[1].startswith('story||') for x in r[2]),r)
     # out of drones: MISSION FAILED, no new drone behind it, and back to the checkpoint through static when he asks for it
     g.evaluate("G.camp.from={id:'tur',beat:'pair',m:{line:1,lost:{},krok:0,barn:1,fled:0}};G.start('tur');for(let i=0;i<20;i++)st();0")
+    # it stands in the back of the pickup first, where nothing takes it: it can be shot down when it has lifted off
+    r=g.evaluate("(()=>{let i=0;while(G.ops.launch.ride&&i++<1200)st();return [i,!G.ops.launch.ride,G.state,G.q.dead,!!G.lost]})()");ok('the drone leaves the pickup',r[0]>0 and r[1:]==[True,'fly',False,False],r)
     r=g.evaluate("(()=>{G.left=0;let up=0,f=0;const o=run(()=>{G.ops.launch.t=99;G.ops.launch.hold='';G.loadLive=false;G.lose('shot')},()=>{const F=G.story.failed;if(F){f++;up+=!G.q.dead;if(f>240)F.go=true}},1500);return [f,up,o.wait,!!G.story.failed,G.story.beat.id,G.q.dead,G.left]})()");ok('out of drones: failed, then back to the checkpoint',r[0]>=240 and r[1]==0 and not r[3] and r[4]=='pair' and not r[5] and r[6]>0,r)
     b.close()
 def angle(p):

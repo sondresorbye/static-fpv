@@ -19,6 +19,7 @@ if (process.env.NIGHT) await g.evaluate(fs.readFileSync(ROOT + '/test/nightpilot
 await g.evaluate(([part, skill, seed]) => {
   const night = !!window.chaseMind;
   chasePilot(skill, seed);
+  G.camp.mem.d.facts.intro = 1; // the opening has been seen
   G.camp.from = night ? { id: 'nightdrive', beat: part, m: { harm: 0 } } : part === 'jordet' ? null : { id: 'tur', beat: part, m: { krok: 0, harm: 1, barn: 0, fled: 0, down: 0 } };
   G.start(night ? 'nightdrive' : 'tur');
   window.pic = () => (G.world.update(1 / 30, G.cam.position), G.fx.update(1 / 30, G.cam.position), G.draw(1 / 30), ui.tick(1 / 30));

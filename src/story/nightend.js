@@ -93,7 +93,10 @@ export function landing(S, o) {
 const LONG = 14,
   WIDE = 7,
   // the open door, on the left, and the dark behind it
-  DOOR = [0.95, 1.28, 0.86];
+  DOOR = [0.91, 1.05, 0.98],
+  // and where the lamps of the pickup are, in armor.js
+  LAMP = [0.62, 0.86, 2.56],
+  TAIL = [0.84, 0.92, -2.58];
 export function lamps(S) {
   const p = S.pick,
     st = S.stage,
@@ -149,14 +152,14 @@ export function lamps(S) {
     beam = new T.MeshBasicMaterial({ map: tex, color: 0xffffff, transparent: true, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide, fog: false }),
     air = [[], []];
   beam.color.setRGB(0.045, 0.043, 0.038);
-  for (const [i, x] of [0.68, -0.68].entries())
+  for (const [i, x] of [LAMP[0], -LAMP[0]].entries())
     for (const roll of [0, 1.05, 2.09]) {
       const w = new T.PlaneGeometry(8, 46);
       w.translate(0, 23, 0);
       w.rotateY(roll);
       w.rotateX(Math.PI / 2 + 0.012);
       const o = new T.Mesh(w, beam);
-      o.position.set(x, 0.95, 2.6);
+      o.position.set(x, LAMP[1], LAMP[2]);
       o.renderOrder = 5;
       air[i].push(o);
       p.o.add(o);
@@ -164,9 +167,9 @@ export function lamps(S) {
   // the door he left open
   const d = new Geo().at(0, 0, 0),
     [dx, dy, dz] = DOOR;
-  d.box(dx - 0.005, dy, 0.32, 0.03, 1.1, 1.02, '#060606');
+  d.box(dx + 0.035, dy - 0.2, 0.27, 0.09, 0.72, 1.36, '#050505').box(dx - 0.05, dy + 0.34, 0.2, 0.08, 0.42, 1.12, '#050505');
   const hole = st.mesh(d, [0, 0, 0], { to: p.o }),
-    leaf = st.mesh(new Geo().at(0, 0, 0).box(0, 0, -0.5, 0.06, 0.62, 1, '#5d6a55').box(0, 0.52, -0.5, 0.04, 0.06, 0.92, '#3c4538').box(0, 0.42, -0.98, 0.04, 0.26, 0.05, '#3c4538').box(-0.05, 0.02, -0.55, 0.04, 0.4, 0.8, '#2a2f28'), [dx + 0.02, dy - 0.2, dz, -1.15], { to: p.o });
+    leaf = st.mesh(new Geo().at(0, 0, 0).box(0, -0.2, -0.65, 0.07, 0.72, 1.3, '#3d4b52').box(-0.045, -0.18, -0.65, 0.03, 0.5, 1.1, '#23282a').box(0, 0.56, -0.72, 0.04, 0.05, 1.1, '#3d4b52').box(0, 0.36, -1.26, 0.04, 0.42, 0.05, '#3d4b52').box(0, 0.32, -0.2, 0.04, 0.5, 0.05, '#3d4b52'), [dx + 0.05, dy, dz, -1.15], { to: p.o });
   hole.visible = leaf.visible = false;
   B.open = () => (hole.visible = leaf.visible = true);
   st.moves.push(() => {
@@ -188,13 +191,13 @@ export function lamps(S) {
         P[o + 1] = st.h(P[o], P[o + 2]) + 0.3;
       }
     g.attributes.position.needsUpdate = true;
-    for (const x of B.one ? [0.68] : [0.68, -0.68]) {
-      const l = S.bed.at(x, 0.95, 2.62),
+    for (const q of B.one ? [1] : [1, -1]) {
+      const l = S.bed.at(q * LAMP[0], LAMP[1], LAMP[2]),
         e = S.G.cam.position,
         k = clamp((Math.hypot(l[0] - e.x, l[1] - e.y, l[2] - e.z) - 8) / 40, 0, 1); // small close up, as in pursuit.js
       S.sky.glow.add(...l, 0.1 + 0.12 * k, [6, 5, 3.4], 0.1);
       if (k > 0.05) S.sky.glow.add(...l, 0.4 + 0.5 * k, [0.3 * k, 0.24 * k, 0.15 * k], 0.1);
-      const t = S.bed.at(x, 0.95, -2.62);
+      const t = S.bed.at(q * TAIL[0], TAIL[1], TAIL[2]);
       S.sky.glow.add(...t, 0.07, [1.6, 0.06, 0.03], 0.1);
     }
     return false;
@@ -217,12 +220,17 @@ export function stands(S) {
   // the lamp on the ground and on the dust in front of it
   S.front = (l) => {
     if (!B.on) return;
-    l.position.set(...S.bed.at(0.68, 1.5, 9));
+    l.position.set(...S.bed.at(LAMP[0], 1.5, 9));
     l.color.setRGB(1, 0.84, 0.6);
     l.distance = 26;
     l.decay = 1;
     l.intensity = 3;
   };
+  // what burns is the strongest light here, so the shadows fall away from it. This is done where the picture changes
+  const k = S.rack,
+    n = S.sky.now;
+  S.sky.sun0.set(k.x - p.x, 17, k.z - p.z).normalize();
+  S.sky.now = { ...n, sun: [1, 0.68, 0.5], i: n.i * 0.9 };
   let t = 0;
   S.stage.moves.push((dt) => {
     if ((t -= dt) > 0) return false;
@@ -232,7 +240,7 @@ export function stands(S) {
     // dust that hangs in the beam
     if (B.on) {
       const f = 4 + 26 * R(),
-        d = S.bed.at(0.68 + rr(-1, 1) * (0.2 + f * 0.05), 0.95 + rr(-0.5, 0.8) * (0.3 + f * 0.03), 2.6 + f);
+        d = S.bed.at(LAMP[0] + rr(-1, 1) * (0.2 + f * 0.05), 0.95 + rr(-0.5, 0.8) * (0.3 + f * 0.03), 2.6 + f);
       F.emit(...d, rr(-0.1, 0.1), rr(-0.05, 0.12), rr(-0.1, 0.1), 0.025, 0.025, rr(1.5, 3), [0.7, 0.6, 0.42], [0.5, 0.42, 0.3], 0.7, { add: 0.8, drag: 0.5, wind: 0.3, fade: 0.3 });
     }
     return false;

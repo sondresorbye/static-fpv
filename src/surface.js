@@ -128,6 +128,7 @@ float line(float d,float w,float p){ p=max(p,w*.5); return clamp((w-d)/p+.5,0.,1
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.98,78.2)))*437.5); }`;
 // The slope of gH turns the normal, less and less up to 40 m. Most of a room has no sun, only light from all round, and there a slope
 // would hardly show: gR says how much a spot faces the brighter side, for the light from all round.
+// Closer than a metre or so (6 mm to a pixel) the grain would be a slope for every dot, and low sun makes noise of it: there it is flatter.
 export const SURF_NORMAL = `#include <normal_fragment_maps>
  float gR; { vec3 n0=normal, sx=dFdx(vViewPosition), sy=dFdy(vViewPosition), r1=cross(sy,normal), r2=cross(normal,sx); float det=dot(sx,r1);
-  vec2 dh=clamp(vec2(dFdx(gH),dFdy(gH)),-.8*length(sx),.8*length(sx))*(1.-smoothstep(14.,40.,vViewPosition.z)); normal=normalize(abs(det)*normal+sign(det)*(dh.x*r1+dh.y*r2)); gR=dot(normal-n0,(viewMatrix*vec4(.5,.74,.45,0.)).xyz); }`;
+  vec2 dh=clamp(vec2(dFdx(gH),dFdy(gH)),-.8*length(sx),.8*length(sx))*(1.-smoothstep(14.,40.,vViewPosition.z))*clamp(length(sx)/.006,.12,1.); normal=normalize(abs(det)*normal+sign(det)*(dh.x*r1+dh.y*r2)); gR=dot(normal-n0,(viewMatrix*vec4(.5,.74,.45,0.)).xyz); }`;

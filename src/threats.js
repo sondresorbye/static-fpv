@@ -1,5 +1,5 @@
 import { Euler, Matrix4 } from 'three';
-import { clamp } from './util.js';
+import { clamp, lerp, smooth } from './util.js';
 import { TYPES } from './units.js';
 import { ThreatFX } from './threatfx.js';
 import { ThreatSound } from './threatsnd.js';
@@ -200,6 +200,7 @@ export class Threats {
       }
       m.point = this.t + this.L.spot + 0.5;
       this.snd.whistle(this.pan(x, y, z), this.far(x, y, z));
+      if (m.x !== undefined) this.G.snd.c.people.say('seen', m);
     }
     this.seenT = this.t;
     return this.t - this.spotT > this.L.spot;
@@ -212,7 +213,7 @@ export class Threats {
     const p = this.G.q.p;
     for (const m of this.G.units.men)
       if (m.alive && !m.own && !m.gone && !m.yields && Math.hypot(m.x - p[0], m.z - p[2]) < HEARD * this.G.units.hear) {
-        if (this.t - this.seenT > 7) this.spotT = this.t;
+        if (this.t - this.seenT > 7) (this.spotT = this.t), this.G.snd.c.people.say('heard', m);
         this.seenT = this.t;
         return;
       }
@@ -353,6 +354,7 @@ export class Threats {
         hurt: W.hurt,
       };
       if (kind === 'mg') this.say('mg');
+      if (a && who.brave) this.G.snd.c.people.say('fire', who);
     }
     s.t += dt;
     if (s.aim && !s.lost) this.mark('aim', who, 0.3).k = s.k;
@@ -479,7 +481,7 @@ export class Threats {
     aim[2] += hz * a;
     this.bullet(x, y, z, aim, W.v, W.r, s, (s.i = (s.i || 0) + 1) % 2 === 1 || s.aim); // an aimed stream is all tracers, so it can be read
     this.fx.flash(x, y, z, W.r * 22);
-    this.G.units.shots.push([x, y, z]);
+    this.G.units.shots.push([x, y, z, W]);
     this.G.uav.shot(s.who);
   }
   // A single round on its way. show: a tracer, otherwise it is only heard and felt.
@@ -540,17 +542,25 @@ export class Threats {
           if (m < rad) {
             if (this.strike(b, cx, cy, cz)) gone = true;
           } else if (m < 6) this.near(b, cx, cy, cz, m);
+          else if (m < 22) this.snd.crack(clamp((cx * this.right[0] + cy * this.right[1] + cz * this.right[2]) / m, -1, 1), m, b); // only heard
         }
       }
       b.d += st;
       if (b.show) {
-        const len = Math.min(b.d, Math.max(9, b.v * dt * 1.15));
-        F.streak(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d, b.x + b.ux * (b.d - len), b.y + b.uy * (b.d - len), b.z + b.uz * (b.d - len), b.r, b.hot ? 1.9 : 0.85, b.hot ? HOT : ORANGE, 1);
+        // From 18 m and in it is as short as the camera would see it, a sixtieth of a second with the shutter open half of the time
+        const e = this.G.cam.position,
+          c = (e.x - b.x) * b.ux + (e.y - b.y) * b.uy + (e.z - b.z) * b.uz, // where on its way it is nearest to the camera
+          long = Math.max(9, b.v * dt * 1.15),
+          at = clamp(c, b.d - long, b.d),
+          far = Math.hypot(b.x + b.ux * at - e.x, b.y + b.uy * at - e.y, b.z + b.uz * at - e.z),
+          len = Math.min(b.d, lerp(Math.min(long, b.v / 120), long, smooth(4, 18, far)));
+        F.streak(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d, b.x + b.ux * (b.d - len), b.y + b.uy * (b.d - len), b.z + b.uz * (b.d - len), -b.r, b.hot ? 1.9 : 0.85, b.hot ? HOT : ORANGE, 1);
       }
       if (gone || b.d >= b.max - 0.01) {
         if (!gone && b.what && (b.hot ? hot : dust) > 0 && this.far(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d) < 120) {
           b.hot ? hot-- : dust--;
           F.strike(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d, b.what);
+          this.snd.landed(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d, b.what);
           if (b.hot && b.what === 'ground' && (this.dug = !this.dug)) F.spout(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d);
         }
         if (b.show) this.traces.push({ x: b.x, y: b.y, z: b.z, ux: b.ux, uy: b.uy, uz: b.uz, d: b.d, r: b.r, t: 0, k: b.hot ? 0.35 : 0.2 });
@@ -564,7 +574,7 @@ export class Threats {
       if (t.t > 0.16) continue;
       this.traces[k++] = t;
       const a = Math.max(0.5, t.d * 0.12);
-      F.streak(t.x + t.ux * t.d, t.y + t.uy * t.d, t.z + t.uz * t.d, t.x + t.ux * a, t.y + t.uy * a, t.z + t.uz * a, t.r * 0.5, 0.6, [1.6, 0.7, 0.3], t.k * (1 - t.t / 0.16));
+      F.streak(t.x + t.ux * t.d, t.y + t.uy * t.d, t.z + t.uz * t.d, t.x + t.ux * a, t.y + t.uy * a, t.z + t.uz * a, -t.r * 0.5, 0.6, [1.6, 0.7, 0.3], t.k * (1 - t.t / 0.16));
     }
     this.traces.length = k;
   }
@@ -583,10 +593,7 @@ export class Threats {
     this.stat.near++;
     if (b.s && b.s.cloud) return;
     const pan = clamp((x * this.right[0] + y * this.right[1] + z * this.right[2]) / 2.5, -1, 1);
-    if (this.t - this.crackT > 0.045 || !this.crackT) {
-      this.crackT = this.t;
-      this.snd.crack(pan, d);
-    }
+    this.snd.crack(pan, d, b);
     if (d < 4) {
       const k = 0.35 * (1 - d / 4);
       this.kick(k * (R() - 0.5), -k * Math.sign(pan || 1) * 0.8);

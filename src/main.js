@@ -61,6 +61,7 @@ const DEF = {
   radioVol: 80,
   radioSide: 0, // -0.8 left, 0 both, 0.8 right
   music: 55,
+  fx: 100, // effects volume: shots, blasts, motors, everything but the radio and the music
   launch: {}, // start point per mission, near or base
   season: 'summer',
   perf: 0, // the Performance readout, see perf.js
@@ -113,6 +114,8 @@ class Game {
     this.career = new Career(this);
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
+    this.snd.fx = set.fx / 100;
+    this.snd.G = this;
     this.state = 'menu';
     this.tune = new MenuMusic(this);
     this.q = new Quad('five');
@@ -141,10 +144,10 @@ class Game {
     this.osd = new Osd();
     this.post.u.osd.value = this.osd.t;
     this.dusk();
-    this.fx.listeners.push((x, y, z, k) => {
+    this.fx.listeners.push((x, y, z, k, o) => {
       const c = this.cam.position,
         d = Math.hypot(x - c.x, y - c.y, z - c.z);
-      this.snd.boom(d, k);
+      this.snd.blast(x, y, z, k, o);
       if (this.state === 'fly' && this.q && !this.q.dead && d < 45) {
         const f = (1 - d / 45) ** 2 * k,
           p = this.q.p,
@@ -273,9 +276,9 @@ class Game {
     this.result = null;
     this.frame = frame === 'bomber' && (m.bomber || m.pick) ? frame : m.frame || frame || 'five';
     if (this.frame === 'bomber' && !m.pick && m.frame !== 'bomber') this.left = m.bombers || BOMBERS;
+    this.base = { ...m.base }; // its own copy: in Last Light it follows the pickup, and the mission must not remember where that ended
     m.setup(this);
     this.threats.start();
-    this.base = m.base;
     this.heard = 1;
     this.equip();
     this.bomb.start();
@@ -741,8 +744,7 @@ class Game {
     this.threats.before(dt);
     this.units.update(dt, { active: !q.dead && q.armed && !this.ops.launch.hold && !this.ops.launch.ride, p: q.p, v: q.v });
     this.gaps.update(dt);
-    const cp = this.cam.position;
-    for (const s of this.units.shots.splice(0)) this.snd.shot(Math.hypot(s[0] - cp.x, s[1] - cp.y, s[2] - cp.z));
+    for (const s of this.units.shots.splice(0)) this.snd.shot(s);
     this.bomb.update(dt);
     if (this.m.tick && this.state === 'fly') this.m.tick(this, dt);
     this.uav.update(dt);
@@ -900,6 +902,13 @@ class Game {
     leanNose(this.nose, this.tilt());
     this.threats.jolt(c, dt);
   }
+  // The height on the picture: over the place he took off from, and where that lies higher than he is, over what is right below him.
+  // It changes over half a metre late, so that it does not jump back and forth. Only for the eye, nothing in a mission reads it.
+  tall(p) {
+    const h = p[1] - this.world.height(this.base.x, this.base.z);
+    this.sunk = h < (this.sunk ? 0.5 : -0.5);
+    return Math.max(0, this.sunk ? p[1] - this.world.under(p[0], p[1], p[2]) : h);
+  }
   draw(dt) {
     this.jams.look(dt);
     if (this.pages.on) return void (this.post.u.mono.value = 0) || this.pages.draw(dt); // the workshop in colour: it shows the paint
@@ -945,6 +954,9 @@ class Game {
       curve = 0;
       osdOn = 0;
     }
+    // the opening is seen through other cameras, see story/intro.js
+    const own = this.story && this.story.film && this.story.film.pic;
+    if (own) (mode = own.mode), (diag = own.diag), (curve = own.curve), (osdOn = own.osd ? 1 : 0);
     // a hard punch opens the view by a hair. Nothing happens under 5 g, so precision flying is untouched.
     const pull = q.armed && !q.dead && !CALM ? clamp((q.acc - 5) / 6, 0, 1) : 0;
     this.pull = (this.pull || 0) + (pull - (this.pull || 0)) * Math.min(1, dt * 7);
@@ -975,7 +987,9 @@ class Game {
       osdOn = u.osdA.value = 1;
       this.osd.card(dt, card);
     } else if (L) osdOn = u.osdA.value = 0;
-    if (osdOn && !card) {
+    if (own) {
+      if (own.osd) this.cam.updateMatrixWorld(), own.osd(dt, horizon(this.cam, diag));
+    } else if (osdOn && !card) {
       const f = V(0, 0, -1).applyQuaternion(this.cam.quaternion),
         dx = this.base.x - q.p[0],
         dz = this.base.z - q.p[2],
@@ -1013,7 +1027,7 @@ class Game {
         time: this.t,
         mode: { acro: 'ACRO', angle: 'ANGLE', assist: 'ASSIST' }[this.mode],
         clock: String((mm / 60) | 0).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0'),
-        alt: q.p[1] - this.world.height(this.base.x, this.base.z),
+        alt: this.tall(q.p),
         home: this.home,
         homeA: b - a,
         thr: this.thr || 0,
@@ -1046,6 +1060,12 @@ class Game {
     // Behind the menus thirty pictures a second is plenty, like the camera itself, and the machine stays cool. Not where the sticks move.
     const slow = this.state === 'menu' && /^(menu|brief|settings|keys)$/.test(ui.cur);
     if (slow && now - this.last < (CALM ? 480 : 30)) return;
+    // the photograph covers everything, so the world behind it is not drawn
+    if (ui.cur === 'nine') {
+      this.input.poll(clamp((now - this.last) / 1000, 0, 0.1));
+      this.last = now;
+      return ui.sticks();
+    }
     const raw = now - (this.last || now);
     this.last = now;
     const dt = clamp(raw / 1000, 0.0005, 0.1); // real time down to 10 pictures a second
@@ -1176,7 +1196,7 @@ const ui = {
       else this.back();
     } else if (I.yes && p) {
       const a = document.activeElement,
-        b = p.contains(a) && /^(BUTTON|SUMMARY)$/.test(a.tagName) ? a : this.cur === 'debrief' ? this.next() : p.querySelector('.go:not([hidden]):not(:disabled),.on:not([hidden])');
+        b = this.cur === 'nine' ? $('#n-on') : p.contains(a) && /^(BUTTON|SUMMARY)$/.test(a.tagName) ? a : this.cur === 'debrief' ? this.next() : p.querySelector('.go:not([hidden]):not(:disabled),.on:not([hidden])');
       if (b) b.click();
     }
   },
@@ -1197,7 +1217,7 @@ const ui = {
     if (!l.includes(a)) return (p.querySelector('.go:not([hidden]),.on') || l[0]).focus();
     const m = mid(a);
     let best = null;
-    for (const q of l) {
+    for (const q of G.camp.near(l, a, d[1])) {
       if (q === a) continue;
       const r = mid(q),
         gap = Math.max(0, r[0] - m[2], m[0] - r[2]), // sideways, nothing when one is over the other
@@ -1207,7 +1227,9 @@ const ui = {
       const c = d[1] ? on + gap * 2 + Math.abs(r[0] - m[0]) * 0.02 : on + Math.abs(dy) * 4;
       if (!best || c < best.c) best = { q, c };
     }
-    if (best) best.q.focus();
+    if (!best) return;
+    best.q.focus({ preventScroll: !!best.q.closest('#camp ol') });
+    G.camp.went(a, best.q, d[1]);
   },
   brief(id, from) {
     this.from.brief = from || (this.cur === 'brief' ? this.from.brief : 'menu');
@@ -1447,6 +1469,7 @@ const ui = {
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
         if (k === 'vol' || k === 'music') G.tune.look(true);
+        if (k === 'fx') G.snd.setFx(set.fx / 100);
         if (k === 'vol' || k === 'music') G.camp.snd.level();
         if (/^(vol|radio)/.test(k)) G.ops.radio.voice.level();
         if (k === 'quality' || k === 'season') $('#s-reload').hidden = false;
@@ -1593,6 +1616,7 @@ const ui = {
         if (this.cur === 'pause') setTimeout(() => G.resume(), 0);
         else if (/^(menu|brief|radio|wizard|settings|keys)$/.test(this.cur)) this.back();
       }
+      if (this.cur === 'nine') return G.camp.photo.key(e);
       if (this.cur && e.code.startsWith('Arrow')) this.arrow(e);
       if (/^(Numpad)?Enter$/.test(e.code) && this.cur === 'debrief' && !e.repeat) {
         e.preventDefault();
@@ -1620,6 +1644,7 @@ window.boot = () => {
   G.world.update(0, G.cam.position); // the sun, for the first picture
   G.perf = perf(G, set.perf);
   G.rec = developer(G, MISSIONS, set);
+  if (!TEST) G.snd.c.idle(); // makes the waves of the fight, a little at a time
   if (!TEST) requestAnimationFrame((t) => G.loop(t));
   window.ready = 1;
 };

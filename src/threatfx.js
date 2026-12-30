@@ -32,17 +32,19 @@ export class ThreatFX {
       blendSrc: T.OneFactor,
       blendDst: T.OneMinusSrcAlphaFactor,
       uniforms: this.u,
-      vertexShader: `attribute vec4 sa,sb,sc; uniform float px,haze; varying vec2 q; varying float l; varying vec4 c;
+      vertexShader: `attribute vec4 sa,sb,sc; uniform float px,haze; varying vec2 q; varying float l,far; varying vec4 c;
+// A round (radius below 0) that passes close by is on the picture for a moment only: it grows no wider than it is at 12 m, and thinner after that
+float wide(float z,float r,float m){ return r>0.?max(r/z,m):max(-r/max(z,12.),m)*mix(.4,1.,smoothstep(2.,14.,z)); }
 void main(){ vec3 h=(viewMatrix*vec4(sa.xyz,1.)).xyz, t=(viewMatrix*vec4(sb.xyz,1.)).xyz; const float N=-.12;
  c=sc; c.a*=exp(haze*.5*(h.z+t.z)); if(h.z>N&&t.z>N){ gl_Position=vec4(2.,2.,2.,1.); return; }
  if(h.z>N) h=mix(t,h,(N-t.z)/(h.z-t.z)); if(t.z>N) t=mix(h,t,(N-h.z)/(t.z-h.z));
  vec2 a=h.xy/-h.z, b=t.xy/-t.z, d=a-b; float len=length(d); d=len>1e-5?d/len:vec2(1.,0.); vec2 n=vec2(-d.y,d.x);
- float w0=max(sa.w/-h.z,sb.w*px), w1=max(sa.w/-t.z,sb.w*px); float e=(position.x>0.?w0:w1)*3.; w0*=3.;
+ float w0=wide(-h.z,sa.w,sb.w*px), w1=wide(-t.z,sa.w,sb.w*px); float e=(position.x>0.?w0:w1)*3.; w0*=3.;
  vec2 s=(position.x>0.?a+d*e:b-d*e)+n*position.y*e; float z=position.x>0.?h.z:t.z;
- l=len/max(w0,1e-6); q=vec2(position.x>0.?l+1.:-1.,position.y);
+ far=sa.w>0.?99.:-z; l=len/max(w0,1e-6); q=vec2(position.x>0.?l+1.:-1.,position.y);
  gl_Position=projectionMatrix*vec4(s*-z,z,1.); }`,
-      fragmentShader: `varying vec2 q; varying float l; varying vec4 c;
-void main(){ float x=clamp(q.x,0.,l), d=length(vec2(q.x-x,q.y)), f=l>0.?clamp(q.x/l,0.,1.):1.; float k=mix(.25,1.,f)*c.a;
+      fragmentShader: `varying vec2 q; varying float l,far; varying vec4 c;
+void main(){ float x=clamp(q.x,0.,l), d=length(vec2(q.x-x,q.y)), f=l>0.?clamp(q.x/l,0.,1.):1.; float k=mix(.25,1.,f)*c.a*mix(.3,1.,smoothstep(1.,14.,far));
  float core=smoothstep(.42,.2,d), halo=pow(max(0.,1.-d),2.2); if(halo<.01) discard;
  gl_FragColor=vec4((c.rgb*halo*.55+(c.rgb*.8+dot(c.rgb,vec3(.09)))*core)*k,clamp(halo*.55+core,0.,1.)*k*.85); }`,
     });
@@ -107,7 +109,7 @@ void main(){ float x=clamp(q.x,0.,l), d=length(vec2(q.x-x,q.y)), f=l>0.?clamp(q.
     this.u.haze.value = this.fog.density;
     this.n = 0;
   }
-  // from tail to head
+  // from tail to head. r below 0: a round, see wide() in the shader
   streak(hx, hy, hz, tx, ty, tz, r, px, c, k = 1) {
     if (this.n >= MAX) return;
     const i = this.n++ * 4,

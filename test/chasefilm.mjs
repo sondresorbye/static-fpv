@@ -37,6 +37,7 @@ await Promise.all(
     await g.evaluate(NEXT);
     await g.evaluate(
       ([part, from]) => {
+        G.camp.mem.d.facts.intro = 1; // the opening has been seen
         const night = !!window.chaseMind;
         G.camp.from = night ? { id: 'nightdrive', beat: part, m: { harm: 0 } } : part === 'jordet' ? null : { id: 'tur', beat: part, m: { krok: 0, harm: 1, barn: 0, fled: 0, down: 0 } };
         G.start(night ? 'nightdrive' : 'tur');

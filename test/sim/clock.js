@@ -41,10 +41,10 @@
     if (!game) kept.push((n) => (r = make(s + n)));
     return () => r();
   };
-  // what is on a thing now: every field, and what lies in short lists. Called again, the result puts it all back
+  // what is on a thing now: every field, and what lies in lists, up to the free particles in fx.js. Called again, the result puts it all back
   const own = (o) => {
       const f = new Map(Object.keys(o).map((k) => [k, o[k]])),
-        l = [...f.values()].filter((v) => (Array.isArray(v) || ArrayBuffer.isView(v)) && v.length < 2000).map((v) => [v, v.slice()]);
+        l = [...f.values()].filter((v) => (Array.isArray(v) || ArrayBuffer.isView(v)) && v.length < 4000).map((v) => [v, v.slice()]);
       return () => {
         // not deleted if it can be avoided: that makes V8 slow with the thing from then on (a third more time for a flight)
         for (const k of Object.keys(o))

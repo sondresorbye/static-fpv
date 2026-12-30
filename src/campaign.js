@@ -28,6 +28,7 @@ import { LASTBUS } from './story/lastbus.js';
 import { TOWER } from './story/tower.js';
 import { BLOOD } from './story/blood.js';
 import { NIGHTDRIVE } from './story/nightdrive.js';
+import { Photo } from './photo.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -379,7 +380,7 @@ export class Story {
   show(o) {
     if (o.corner && (hunted(this.G) || this.G.ops.cut.on || this.G.ops.launch.hold)) return void (this.later = { o, t: this.later && this.later.o === o ? this.later.t : this.t }); // when nothing is after him
     this.later = null;
-    const f = new Clip(this, o);
+    const f = o.film ? o.film(this) : new Clip(this, o);
     if (o.say) this.say(o.say, { old: 6 });
     if (o.corner) {
       if (this.side) this.side.end();
@@ -392,7 +393,7 @@ export class Story {
   // the one that belongs to this part, as soon as there is a drone to fly afterwards
   offer() {
     const G = this.G;
-    if (!this.due || this.film || this.failed || this.again || this.over || this.view || G.lost || G.q.dead || G.ops.tv.busy) return;
+    if (!this.due || this.film || this.failed || this.again || this.over || (this.view && !this.view.eyes) || G.lost || G.q.dead || G.ops.tv.busy) return; // eyes: the start of Last Light, which the opening goes before
     const c = this.def.clips[this.due],
       o = typeof c === 'function' ? c(this) : c;
     if (o === false) return; // not yet
@@ -403,13 +404,15 @@ export class Story {
   play(dt) {
     const G = this.G;
     this.film.update(dt);
+    const F = this.film; // it may be over now
     this.speak(dt);
     G.ops.radio.update(dt);
     G.ops.tv.update(dt);
     this.sky.update(dt);
-    this.snd.update(dt, []);
+    this.snd.update(dt, (F && F.engines) || []);
     this.sky.glow.end();
     G.camera(dt);
+    if (F && F.motors) return G.snd.drone(F.motors, F.hiss, true); // the opening, see story/intro.js
     G.snd.drone(G.q, G.link, !G.obsOn && !G.q.dead); // his own again in the last moment before he flies
   }
   // the opening to use, lit up for a moment. h: the frame it is given in. Shown again when the part is, and when the way is another one
@@ -629,6 +632,7 @@ export class Campaign {
     this.stage = new Stage(G);
     this.sky = new Sky(G);
     this.snd = new StorySound(G);
+    this.photo = new Photo(this); // the nine
     const q = G.snd.quiet.bind(G.snd);
     G.snd.quiet = () => {
       q();
@@ -646,13 +650,18 @@ export class Campaign {
       this.skip();
     };
     $('#d-again').insertAdjacentHTML('beforebegin', '<button class="go big" id="c-next" hidden></button>');
-    $('#c-next').onclick = () => this.play(this.after, this.back);
+    $('#c-next').onclick = () => (this.back ? this.play(this.after, true) : this.photo.show(() => this.play(this.after), 'Next: ' + this.nameOf(this.after)));
     $('#b-start').insertAdjacentHTML('beforebegin', '<button id="b-cp" hidden></button>');
     $('#b-cp').onclick = () => {
       window.ui.mid === 'front' ? this.front.resume(G) : this.play(this.at.id, true);
     };
+    $('#b-start').insertAdjacentHTML('afterend', '<button id="b-film" hidden>Watch the opening</button>');
+    $('#b-film').onclick = () => {
+      this.watch = true; // see EVENING in story/clipplan.js
+      this.play('tur');
+    };
     const st = $('[data-set=vol]').closest('label');
-    st.insertAdjacentHTML('afterend', '<label class="f">Music<input type="range" min="0" max="100" data-set="music" data-unit="%"><output></output></label>');
+    st.insertAdjacentHTML('afterend', '<label class="f">Music<input type="range" min="0" max="100" data-set="music" data-unit="%"><output></output></label><label class="f">Effects volume<input type="range" min="0" max="100" data-set="fx" data-unit="%"><output></output></label>');
     G.bus.on('end', (e) => this.end(e.win));
     // for the test: things that count as something happening
     for (const k of ['nearmiss', 'kill', 'spawn', 'hurt', 'dodged']) G.bus.on(k, () => G.story && G.story.note(k));
@@ -766,6 +775,13 @@ export class Campaign {
     this.mem.save();
   }
 
+  get order() {
+    return LIST.map((m) => m.id);
+  }
+  nameOf(id) {
+    return (LIST.find((m) => m.id === id) || {}).name || '';
+  }
+
   // ---- pages ----
   menu(box, card) {
     const D = this.mem.d,
@@ -776,33 +792,89 @@ export class Campaign {
     const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? 'Done ' + clock(D.done[m.id].t) : m === n ? (at || cp ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
     box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : cp ? `From ${cp.name}.` : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
-<ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol>
-<div class="foot"><h3>Practice</h3>${old ? '<button id="c-open">Unlock all</button>' : ''}</div><div class="cols" id="c-free"></div></div>`;
+<p class="more up" aria-hidden="true"></p><ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol><p class="more down" aria-hidden="true"></p>
+<div class="foot"><h3>Practice</h3><span><button id="c-nine">The nine</button>${old ? '<button id="c-open">Unlock all</button>' : ''}</span></div><div class="cols" id="c-free"></div></div>`;
     $('#c-now').onclick = () => (cp ? this.front.resume(this.G) : this.play(n.id, !!at));
     this.title(n, at, begun, cp);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
     for (const id of ['free', 'course']) $('#c-free').append(card(id));
-    $('#camp ol').onscroll = () => this.more();
-    if (window.ResizeObserver) new ResizeObserver(() => this.look()).observe($('#camp ol')); // also when Unlock all has made the page again
+    const l = $('#camp ol');
+    l.onscroll = () => this.more();
+    // Tab, and whoever else chooses a row. Not a press with the mouse: the row must stay under the pointer
+    l.addEventListener('focusin', (e) => l.matches(':active') || this.see(e.target.closest('li')));
+    if (window.ResizeObserver && !this.size) (this.size = new ResizeObserver(() => this.look())).observe($('#menu'));
+    $('#c-nine').onclick = () => this.photo.show();
     if (old)
       $('#c-open').onclick = () => {
         D.open = true;
         this.mem.save();
         this.menu(box, card);
+        this.look();
       };
   }
-  // the page with the missions is on the screen: the next one in the middle of the list, when the list is longer than its place
+  // The page with the missions is on the screen, or has got another size. When the list is longer than its place it is made a whole number of
+  // rows high, with a line above and below for how many are hidden there, and the chosen one, or else the next, is put in the middle
   look() {
-    const l = $('#camp ol'),
-      e = l && l.querySelector('.next');
-    if (!e) return;
-    l.scrollTop = e.offsetTop - (l.clientHeight - e.offsetHeight) / 2;
+    const l = $('#camp ol');
+    if (!l || !l.offsetParent) return;
+    const c = $('#camp'),
+      e = l.contains(document.activeElement) ? document.activeElement.parentElement : l.querySelector('.next');
+    c.classList.remove('long');
+    l.style.minHeight = l.style.maxHeight = '';
+    if (l.scrollHeight > l.clientHeight + 1) {
+      c.classList.add('long');
+      const h = this.row(l);
+      l.style.minHeight = l.style.maxHeight = Math.max(1, Math.floor((l.clientHeight + 0.5) / h)) * h + 'px';
+      l.scrollTop = Math.round([...l.children].indexOf(e) - (l.clientHeight / h - 1) / 2) * h;
+    }
+    this.more();
+  }
+  row(l) {
+    return l.firstElementChild.getBoundingClientRect().height;
+  }
+  // the row that is chosen is always whole, with one more on each side of it when there is room
+  see(li) {
+    const l = li.parentElement,
+      h = this.row(l),
+      i = [...l.children].indexOf(li),
+      n = Math.round(l.clientHeight / h),
+      side = n > 2 ? 1 : 0,
+      at = Math.round(l.scrollTop / h);
+    l.scrollTop = Math.min(Math.max(at, i + side + 1 - n), i - side) * h;
     this.more();
   }
   more() {
+    const l = $('#camp ol'),
+      h = this.row(l),
+      up = Math.ceil(l.scrollTop / h - 0.1),
+      down = Math.ceil((l.scrollHeight - l.clientHeight - l.scrollTop) / h - 0.1);
+    for (const [q, n] of [['.up', up], ['.down', down]]) $('#camp .more' + q).textContent = n > 0 ? n + ' more' : '';
+  }
+  // Which of all there is to press on the page (all) an arrow may go to from a, d is -1 up, 1 down, 0 to a side. Up and down in the list: every
+  // row before anything outside it. Else only a row that is seen, or from below the last one, for the end of the list can be all locked
+  near(all, a, d) {
     const l = $('#camp ol');
-    l.classList.toggle('up', l.scrollTop > 2);
-    l.classList.toggle('down', l.scrollTop < l.scrollHeight - l.clientHeight - 2);
+    if (!l || !l.offsetParent) return all;
+    const rows = all.filter((q) => l.contains(q)),
+      i = rows.indexOf(a);
+    if (i >= 0 && d) return rows[i + d] ? [rows[i + d]] : all.filter((q) => !l.contains(q));
+    const b = l.getBoundingClientRect(),
+      seen = rows.filter((q) => {
+        const r = q.getBoundingClientRect();
+        return r.top > b.top - 2 && r.bottom < b.bottom + 2;
+      });
+    if (d < 0 && !seen.length && a.closest('#camp .foot')) return rows.slice(-1);
+    return all.filter((q) => !l.contains(q) || seen.includes(q));
+  }
+  // the arrow has gone from a to q. Out of the list at an end: the list goes to that end, so that locked ones are seen too
+  went(a, q, d) {
+    const l = $('#camp ol');
+    if (!l || !l.offsetParent) return;
+    if (l.contains(q)) this.see(q.parentElement);
+    else if (d && l.contains(a)) {
+      l.scrollTop = d > 0 ? l.scrollHeight : 0;
+      this.more();
+    }
   }
   // The first page: one line about where the story is, and the way on. A mission that is not begun starts from its card.
   title(n, at, begun, cp) {
@@ -844,6 +916,7 @@ export class Campaign {
     c.classList.toggle('go', !c.hidden); // the one light button
     $('#b-start').classList.toggle('go', c.hidden);
     $('#b-start').textContent = c.hidden ? 'Start' : 'Start over';
+    $('#b-film').hidden = id !== 'tur' || !this.mem.d.facts.intro || !c.hidden; // the first time it comes by itself, and it never costs him a checkpoint
   }
   paused() {
     const S = this.G.story;

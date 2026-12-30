@@ -44,7 +44,7 @@ export class StorySound {
     if (this.X || !this.on) return !!this.X;
     const X = (this.X = this.s.x),
       out = (this.out = X.createGain());
-    out.connect(this.s.m);
+    out.connect(this.s.c.world);
     // a short room for shouts and steel, made from noise that dies out
     const len = (X.sampleRate * 1.6) | 0,
       ir = X.createBuffer(2, len, X.sampleRate);
@@ -90,7 +90,7 @@ export class StorySound {
     M.gain.value = 0;
     const lim = X.createDynamicsCompressor();
     lim.threshold.value = -20;
-    M.connect(lim).connect(X.destination);
+    M.connect(lim).connect(X.exit);
     const lp = (this.mlp = X.createBiquadFilter());
     lp.type = 'lowpass';
     lp.frequency.value = 200;
@@ -418,9 +418,7 @@ export class StorySound {
     this.noise(x, y, z, 900, 240, 0.16, 1.1, 'lowpass', 1, 60);
   }
   cannon(x, y, z, k = 1) {
-    this.noise(x, y, z, 5200, 500, 0.12, 3 * k, 'lowpass', 0.6, 130);
-    this.noise(x, y, z, 420, 60, 1.3, 3.6 * k, 'lowpass', 0.8, 130, 0.01);
-    this.tone(x, y, z, 88, 34, 0.7, 2 * k, 'sine', 0, 130);
+    if (this.build()) this.s.c.fired([x, y, z, 'tank'], k);
   }
   low() {
     if (!this.X) return;
