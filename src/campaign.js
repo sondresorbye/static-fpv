@@ -27,6 +27,7 @@ import { BRIDGE } from './story/bridge.js';
 import { TRAIN } from './story/train.js';
 import { LASTBUS } from './story/lastbus.js';
 import { TOWER } from './story/tower.js';
+import { BLOOD } from './story/blood.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -206,7 +207,7 @@ export class Story {
       text = textOf(e.ids),
       d = V.length(e.ids) || e.stay || clamp(0.75 + text.length / 16.5, 1.3, 5.4);
     this.talk = d + (e.gap ?? 0.25);
-    this.G.ops.radio.say(e.ids, { rank: 3, wait: 0, hold: d, stay: d + (this.def.one ? 0.2 : 1.1), tone: TONE[by] });
+    this.G.ops.radio.say(e.ids, { rank: 3, wait: 0, hold: d, stay: this.def.brisk ? (V.length(e.ids) ? d + 0.3 : clamp(d + 1.1, Math.min(d, 3.4), 3)) : d + (this.def.one ? 0.2 : 1.1), tone: TONE[by] });
     this.note(SPEAKERS[by].name + ': ' + text);
   }
   // The operation layer talks too ("Miss. Three meters left."). Here it waits its turn. Returns whether it may speak.
@@ -248,7 +249,7 @@ export class Story {
       if (!e) continue;
       if (e.u) {
         if (!e.u.alive || e.u.gone) continue;
-        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind, mute: e.mute });
+        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind, mute: e.mute, edge: e.edge });
       } else o.push({ main: !o.length && !e.side, label: '', ...e });
     }
     return o;
@@ -435,6 +436,7 @@ export class Story {
     const v = this.view;
     if (!v || this.G.ops.tv.busy) return false; // first what the strike did
     v.t += dt;
+    if (v.shoot) return v.shoot(c, dt); // somebody's own eyes, see story/bed.js
     const p = (a) => (typeof a === 'function' ? a(v.t) : a);
     c.position.set(...p(v.from));
     const y = this.G.world.height(c.position.x, c.position.z) + 1.2;
@@ -536,7 +538,9 @@ export const story = (def) => ({
   up: def.up, // the camera is tilted at least this much, see tilt() in main.js
   plan: def.plan, // who waits with a missile, see PLAN in threats.js
   glide: 3,
+  live: def.live, // metres from where the drone starts until the load is live, when it is not the usual
   grain: def.grain,
+  glare: def.glare, // how much of the sun lies on the glass, 0 to 1
   trees: def.trees, // factors on where trees change model, see borders() in veg.js
   get tilt() {
     const s = window.G.story;
@@ -598,9 +602,9 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD) };
 
-// all of them, in order. id: the mission. soon: not made yet.
+// all of them, in order. id: the mission. soon: not made yet. added: came into the row after people had saves, see open()
 export const LIST = [
   { id: 'tur', name: 'Last Light', line: 'A pickup coming home over the fields, and somebody behind it.', sky: 'Low sun', cap: 'Day 11, evening', intro: 'Evening, day eleven. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.' },
   { id: 'daggry', name: 'Daybreak', line: 'They hear them before they see them.', sky: 'Fog', cap: 'Day 12, before sunrise', intro: 'Day twelve, half an hour before sunrise. Fog lies thick over the line, and the listening post has stopped answering.' },
@@ -612,6 +616,7 @@ export const LIST = [
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 13, evening', intro: 'Dusk, day thirteen. The river stopped their vehicles, so the shells for the morning come by rail. The train has left, and nothing else we have can keep up with it.' },
   { id: 'lastbus', name: 'The Last Bus', line: 'It drives by itself. You clear the road.', sky: 'Low sun', cap: 'Day 13, evening', intro: 'Day thirteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself. You take out what is in its way.' },
+  { id: 'blood', name: 'Blood Run', line: 'Four degrees when it leaves. At ten it is no use to anybody.', sky: 'Low sun', cap: 'Day 14, evening', added: 1, intro: 'Evening, day fourteen. The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her. A drone does.' },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
 ];
 const clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');
@@ -727,8 +732,13 @@ export class Campaign {
   open(i) {
     const m = LIST[i];
     if (m.id === 'front' || this.mem.d.open || !i || this.mem.d.done[m.id] || this.mem.d.kept[m.id]) return true;
-    const p = LIST.slice(0, i).filter((l) => !l.soon).pop(); // the one before that is made
-    return !p || !!this.mem.d.done[p.id];
+    const done = (l) => !!this.mem.d.done[l.id],
+      made = LIST.slice(0, i).filter((l) => !l.soon),
+      p = made.pop(); // the one before that is made
+    if (!p || done(p)) return true;
+    // one that was added later is open for whoever has been past its place, and never shuts what the one before it had opened
+    if (m.added && LIST.slice(i + 1).some((l) => l.id !== 'front' && done(l))) return true;
+    return !!p.added && made.length > 0 && done(made[made.length - 1]);
   }
   // the first one that is made, open and not finished. When all that exist are done: the front.
   get next() {
@@ -868,7 +878,7 @@ export class Campaign {
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BRIDGE, TRAIN, LASTBUS],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BLOOD, BRIDGE, TRAIN, LASTBUS],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
