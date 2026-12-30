@@ -139,9 +139,9 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #nine .at .un { opacity: 0.75; }
 #nine [data-l] { display: none; }
 #nine [data-l].on { display: inline; }
-#nine [data-l].now path { animation: draw 0.62s cubic-bezier(0.5, 0, 0.3, 1) both; }
-#nine [data-l].now .b path { animation-duration: 0.3s; animation-delay: 0.8s; }
-@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+#nine [data-l] path { stroke: #19191a; }
+#nine [data-l].now path { animation: lead 0.02s both; }
+@keyframes lead { from { visibility: hidden; } to { visibility: visible; } }
 #nine .print button { position: absolute; background: none; padding: 0; outline: none; cursor: default; }
 #nine .say { min-height: 1.7em; font-size: 1.12rem; text-align: center; color: #c9c9c9; }
 #nine .say b { color: #fff; margin-right: 0.5em; }

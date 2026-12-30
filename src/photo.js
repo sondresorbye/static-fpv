@@ -85,7 +85,7 @@ export function write(text, x, y, k, seed) {
   return [d, w * k];
 }
 // a line drawn with a ruler nobody had: from a to b, a little bowed and not quite steady
-const stroke = (a, b, seed, wild = 1) => {
+const stroke = (a, b, seed) => {
   const r = dice(seed),
     n = 9,
     L = Math.hypot(b[0] - a[0], b[1] - a[1]),
@@ -94,13 +94,47 @@ const stroke = (a, b, seed, wild = 1) => {
   return curve(
     Array.from({ length: n }, (_, i) => {
       const t = i / (n - 1),
-        o = bow * 4 * t * (1 - t) + r() * L * 0.0035 * wild;
+        o = bow * 4 * t * (1 - t) + r() * L * 0.0035;
       return [a[0] + (b[0] - a[0]) * t + u * o, a[1] + (b[1] - a[1]) * t + v * o];
     }),
   );
 };
 // pencil: a pale edge where the paper gave way, the line, and a second pass that did not quite follow it
 const pencil = (d, w, c = '') => `<g class="pn ${c}"><path pathLength="1" class="g" d="${d}" stroke-width="${w * 1.9}"/><path pathLength="1" d="${d}" stroke-width="${w}"/><path pathLength="1" class="t" d="${d}" stroke-width="${w * 0.5}" transform="translate(${f1(w * 0.35)} ${f1(-w * 0.3)})"/></g>`;
+
+// The line through each of them, from and to, in the picture (1500 by 1000). Placed by hand: it touches nobody else, and no face.
+const MARK = {
+  ask: [122, 372, 296, 318],
+  myr: [258, 522, 444, 464],
+  rim: [434, 368, 562, 320],
+  tinde: [604, 354, 728, 304],
+  lo: [692, 538, 832, 490],
+  eik: [802, 350, 950, 300],
+  siv: [1020, 394, 1146, 346],
+  vik: [1112, 530, 1282, 472],
+  berg: [1226, 326, 1348, 284],
+};
+// One pass of the pencil, in short pieces, so that it can be light where it lands and lifts, and be drawn from one end to the other.
+// w: how wide in the middle, at and sec: when it is drawn, and for how long
+const lead = (a, b, seed, w, at, sec) => {
+  const r = dice(seed * 131 + 7),
+    n = 30,
+    L = Math.hypot(b[0] - a[0], b[1] - a[1]),
+    [u, v] = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L],
+    bow = r() * L * 0.022,
+    [f, g] = [r() * 3, r() * 3];
+  let o = '',
+    p = null;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n,
+      k = bow * 4 * t * (1 - t) + (Math.sin(t * 23 + f) * 0.6 + Math.sin(t * 51 + g) * 0.35 + r() * 0.25) * 0.9,
+      q = [f1(a[0] + (b[0] - a[0]) * t + u * k), f1(a[1] + (b[1] - a[1]) * t + v * k)],
+      press = Math.min(1, t * 5 + 0.12, (1 - t) * 3.2 + 0.1) * (0.88 + 0.12 * r());
+    if (p) o += `<path d="M${p}L${q}" stroke-width="${f1(w * (0.45 + 0.55 * press))}" opacity="${(0.3 + 0.62 * press).toFixed(2)}" style="animation-delay:${(at + t * sec).toFixed(2)}s"/>`;
+    p = q.join(' ');
+  }
+  return o;
+};
 
 export class Photo {
   constructor(camp) {
@@ -123,14 +157,15 @@ export class Photo {
         px = X + hx * 1500,
         py = Y + hy * 1000;
       names.push(`<g data-n="${id}"><path class="un" d="${stroke([nx - w / 2, ny + 13], [nx + w / 2 + 6, ny + 10], 9 + i)}"/>${pencil(d, 3.1)}</g>`);
-      // through the person, over the chest so that the face is left alone, and through the name. Two passes, pressed harder the first time
-      const a = [px - h * 0.6, py + h * 0.72],
-        b = [px + h * 0.66, py + h * 0.36];
-      lines.push(`<g data-l="${id}">${pencil(stroke(a, b, 5 + i * 7, 2), 5.2, 'a')}${pencil(stroke([a[0] + h * 0.05, a[1] + 1], [b[0] - h * 0.09, b[1] + 3], 8 + i * 3), 2.6, 'a')}${pencil(stroke([nx - w / 2 - 14, ny - 11], [nx + w / 2 + 20, ny - 19], 3 + i * 5, 2), 4.2, 'b')}</g>`);
+      // through the person and through the name: there, and back again
+      const [x1, y1, x2, y2] = MARK[id];
+      lines.push(
+        `<g data-l="${id}">${lead([X + x1, Y + y1], [X + x2, Y + y2], 5 + i * 7, 3.1, 0, 0.36)}${lead([X + x2 - 5, Y + y2 + 5], [X + x1 + 11, Y + y1 + 1], 8 + i * 3, 2.3, 0.44, 0.3)}${lead([nx - w / 2 - 14, ny - 11], [nx + w / 2 + 20, ny - 19], 3 + i * 5, 2.9, 1, 0.26)}</g>`,
+      );
     });
     $('#ui').insertAdjacentHTML(
       'beforeend',
-      `<section class="panel" id="nine" hidden><h2 class="sr">The nine</h2><div class="room"><div class="print"><img alt="Nine soldiers in front of a trench. The shadow of the one who took the picture lies in the foreground." src="${NINE}"><i class="grain"></i><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><filter id="lead" x="-10%" y="-40%" width="120%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 -.95" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>${names.join('')}${lines.join('')}</svg>${ORDER.map((id) => `<button data-id="${id}"></button>`).join('')}</div></div><p class="say" aria-live="polite"></p><div class="bar"><button class="go" id="n-on"></button></div></section>`,
+      `<section class="panel" id="nine" hidden><h2 class="sr">The nine</h2><div class="room"><div class="print"><img alt="Nine soldiers in front of a trench. The shadow of the one who took the picture lies in the foreground." src="${NINE}"><i class="grain"></i><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><filter id="lead" x="-10%" y="-40%" width="120%" height="180%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G" result="d"/><feColorMatrix in="n" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 -.95" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>${names.join('')}${lines.join('')}</svg>${ORDER.map((id) => `<button data-id="${id}"></button>`).join('')}</div></div><p class="say" aria-live="polite"></p><div class="bar"><button class="go" id="n-on"></button></div></section>`,
     );
     const e = (this.el = $('#nine'));
     this.print = $('.print', e);
@@ -219,14 +254,15 @@ export class Photo {
     const [hx, hy, bx, by] = SPOT[id],
       x = (X + ((hx + bx) / 2) * 1500) / W,
       y = (Y + (hy * 0.6 + by * 0.4) * 1000) / H,
-      k = 2.5;
+      k = 1.6;
     s.transform = `translate(${((0.5 - x) * k * 100).toFixed(2)}%,${((0.5 - y) * k * 100).toFixed(2)}%) scale(${k}) rotate(-.6deg)`;
   }
   draw(id) {
     const l = $(`[data-l=${id}]`, this.el);
     l.setAttribute('class', 'on now');
-    this.G.snd.pencil && this.G.snd.pencil(0.62);
-    this.G.snd.pencil && this.G.snd.pencil(0.3, 0.8);
+    this.G.snd.pencil && this.G.snd.pencil(0.36);
+    this.G.snd.pencil && this.G.snd.pencil(0.3, 0.44);
+    this.G.snd.pencil && this.G.snd.pencil(0.26, 1);
   }
   // the one that is looked at. own: he did it himself
   pick(id, own) {
