@@ -27,6 +27,11 @@ export const hp = (n, u, v, size) => {
   return ((G(i, j) * (1 - f) + G(i + 1, j) * f) * (1 - g) + (G(i, j + 1) * (1 - f) + G(i + 1, j + 1) * f) * g) / 255;
 };
 // which pictures, how many metres each covers, and what is made of them. ca/cb/cc: colour and height, na/nb/nc: slope, rough, shade
+const CLOTH = (c, rough, mud, fine, bump) => `
+ vec4 a=tri(q*1.3,w), b=tri(q*5.,w), d=tri(q*19.,w); vec2 v=(w.y>.5?vL.xz:w.x>.5?vL.zy:vL.xy)*${fine}; vec2 fw=fwidth(v); float fade=1.-smoothstep(.8,2.6,max(fw.x,fw.y)), wv=.5+.5*fade*sin(v.x+v.y)*sin(v.x-v.y);
+ float up=clamp(vNw.y,0.,1.), soak=smoothstep(.40,.66,a.r*.55+b.r*.25+up*.35), dirt=${mud}*smoothstep(.50,.68,a.g*.4+b.r*.35+(ca.a-.5)*.5+.22+.25*smoothstep(.55,.1,vP.y+1.6));
+ col=${c}*(.70+.5*b.r)*(.78+.4*wv); col*=mix(1.,.50,soak); col=mix(col,ca.rgb*vec3(.33,.29,.25)*mix(.5,1.,na.a),dirt);
+ off=oa*dirt*.8; float bead=smoothstep(.24,.09,tri(q*27.,w).a)*up; spc=mix(.45,1.,soak)*mix(1.,.5,dirt); rough=mix(${rough},.34,soak)+.18*(d.b-.5); rough=mix(rough,.15,bead); hgt=(wv*.00022+d.b*.00035+b.g*.0009)*${bump}+bead*.0004+dirt*ca.a*.002;`;
 const KIND = {
   mud: { t: [['brown_mud_rocks_01', 1.7], ['brown_mud_02', 0.9], ['excavated_soil_wall', 1.6]], world: 1, body: `
  float big=tri(q*.23,w).r, k=smoothstep(.40,.60,tri(q*.71,w).r+(ca.a-cb.a)*.35), wall=max(smoothstep(.62,.38,abs(vNw.y))*smoothstep(.42,.05,vP.y),smoothstep(-.12,-.25,vP.y)*smoothstep(.95,.8,vNw.y));
@@ -61,6 +66,17 @@ const KIND = {
  float soak=smoothstep(.35,.62,a.r*.7+b.r*.3+.12*(1.-abs(vNw.y))), mud=smoothstep(.40,.60,a.g*.45+a.r*.5+(ca.a-.5)*.5+.06*smoothstep(.0,-.05,vL.y));
  col=mix(vec3(.092,.080,.058),vec3(.125,.110,.082),fract(vI*7.3))*(.55+.7*b.r)*(.72+.45*wv)*(.8+.4*d.b); col*=mix(1.,.45,soak); col=mix(col,ca.rgb*vec3(.33,.29,.25)*mix(.5,1.,na.a),mud*.9);
  off=oa*mix(.25,1.1,mud); spc=mix(.35,.55,soak)*mix(1.,.5,mud); rough=mix(.80,.50,soak)+.2*(d.b-.5); hgt=wv*.0009*(1.-mud)+mud*ca.a*.003+b.g*.0025;` },
+  // her clothes: thick wet cloth, dark where the water stands in it, with drops on what is turned up
+  coat: { t: [['brown_mud_02', 0.5]], body: CLOTH('vec3(.040,.043,.038)', '.66', '.38', '2600.', '1.') },
+  web: { t: [['brown_mud_02', 0.5]], body: CLOTH('vec3(.024,.024,.023)', '.70', '.30', '3400.', '1.') },
+  scarf: { t: [['brown_mud_02', 0.5]], body: CLOTH('vec3(.050,.046,.040)', '.85', '.0', '1500.', '.8') },
+  band: { t: [['brown_mud_02', 0.35]], body: CLOTH('vec3(.62,.60,.54)', '.78', '.10', '2200.', '.6') },
+  glove: { t: [['brown_mud_02', 0.3]], body: CLOTH('vec3(.030,.028,.025)', '.52', '.35', '4200.', '1.') },
+  foam: { t: [['brown_mud_02', 0.5]], body: 'vec4 b=tri(q*22.,w); col=vec3(.014)*(.6+.8*b.r); rough=.95; spc=.4; hgt=b.b*.0006;' },
+  shell: { t: [['metal_plate_02', 0.35], ['brown_mud_02', 0.3]], body: `vec4 a=tri(q*3.,w), b=tri(q*14.,w), c=tri(q*31.,w); float mud=.55*smoothstep(.62,.85,a.r+(cb.a-.5)*.4), bead=smoothstep(.26,.10,c.a)*(1.-mud); col=mix(vec3(.018,.019,.021)*(.8+.5*b.r),cb.rgb*vec3(.33,.29,.25),mud*.7); col=mix(col,vec3(.10),smoothstep(.80,.9,b.g)*.12); rough=mix(.42+.2*(b.b-.5),.5,mud); rough=mix(rough,.18,bead); hgt=bead*.0005+c.b*.00006;` },
+  pin: { t: [['metal_plate_02', 0.1]], body: 'vec4 b=tri(q*30.,w); col=vec3(.10,.10,.105)*(.8+.4*b.r); rough=.38+.2*(b.b-.5);' },
+  skin: { t: [['brown_mud_02', 0.25]], body: `vec4 a=tri(q*4.,w), b=tri(q*17.,w), c=tri(q*60.,w); float lip=smoothstep(.0215,.018,abs(vL.x))*smoothstep(.0085,.006,abs(vL.y-.0985))*step(.15,vL.z), dirt=smoothstep(.45,.72,a.r+(b.r-.5)*.5);
+ col=mix(vec3(.30,.175,.12),vec3(.33,.15,.105),smoothstep(.4,.7,a.g)*.6); col=mix(col,vec3(.24,.085,.07),lip*.75); col*=.86+.25*b.b; col=mix(col,vec3(.085,.062,.045),dirt*.62); float bead=smoothstep(.22,.08,tri(q*24.,w).a); rough=mix(.44+.2*(c.b-.5)-.1*lip,.12,bead); spc=.75; hgt=c.g*.00009+bead*.0004;` },
   wood: { t: [['raw_plank_wall', 1.3], ['brown_mud_02', 0.6]], body: `
  vec4 b=tri(q*.6,w), e=tri(q*3.,w); float mud=smoothstep(.42,.60,b.r+(cb.a-.5)*.4+smoothstep(-.6,-1.5,vP.y)*.2); col=ca.rgb*vec3(.21,.195,.175)*(.55+.8*e.r); col=mix(vec3(dot(col,vec3(.3,.6,.1))),col,.42); col=mix(col,cb.rgb*vec3(.33,.29,.25),mud*.85); off=mix(oa,ob,mud)*1.1; rough=mix(.44,.40,mud)+.25*(e.b-.5); hgt=mud*cb.a*.003;` },
 };
