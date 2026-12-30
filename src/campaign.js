@@ -27,6 +27,7 @@ import { TRAIN } from './story/train.js';
 import { LASTBUS } from './story/lastbus.js';
 import { TOWER } from './story/tower.js';
 import { BLOOD } from './story/blood.js';
+import { SHIP } from './story/ship.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -597,7 +598,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD), ship: story(SHIP) };
 
 // all of them, in order. id: the mission. soon: not made yet. added: came into the row after people had saves, see open()
 export const LIST = [
@@ -870,7 +871,7 @@ export class Campaign {
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, BLOOD, BRIDGE, TRAIN, LASTBUS],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, BLOOD, BRIDGE, TRAIN, LASTBUS, SHIP],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));
