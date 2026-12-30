@@ -9,9 +9,9 @@ export const LIMITS = {
   //                 silver                   gold            how many flights of the pilot who knows the mission got silver or better, and gold
   tur: { silver: { t: 240, lost: 1 }, gold: { t: 186, lost: 1 } }, // 10, 2 of 16
   daggry: { silver: { t: 450, lost: 15 }, gold: { t: 345, lost: 11 } }, // 7, 2 of 16
-  kroner: { silver: { t: 204, lost: 2 }, gold: { t: 191.5, lost: 1 } }, // 9, 4 of 16
-  blokk: { silver: { t: 295, lost: 6 }, gold: { t: 262, lost: 5 } }, // 7, 2 of 16
-  bro: { silver: { t: 420, lost: 7 }, gold: { t: 275, lost: 3 } }, // 17, 2 of 32
+  kroner: { silver: { t: 204, lost: 2 }, gold: { t: 185, lost: 1 } }, // 37, 15 of 64
+  blokk: { silver: { t: 335, lost: 7 }, gold: { t: 290, lost: 6 } }, // 29, 8 of 64
+  bro: { silver: { t: 420, lost: 7 }, gold: { t: 275, lost: 3 } }, // 37, 4 of 64
   tower: { silver: { t: 200, lost: 2 }, gold: { t: 137, lost: 1 } }, // 22, 5 of 40 (test/tower/pilot.mjs whole knows)
   blind: { silver: { t: 290, lost: 2 }, gold: { t: 230, lost: 0 } }, // 8, 2 of 16 (test/blind.py whole B)
   wire: { silver: { t: 150, lost: 1 }, gold: { t: 112, lost: 0 } }, // 55, 27 of 120 (test/wire/whole.mjs knows)
