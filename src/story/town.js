@@ -3,6 +3,7 @@
 // townmap.js, and never where the bus has to get past, so what the map says is what the bus can do.
 // What looks open is open: glass, shutters and doors are shut, and everything you can see through has no collider in it.
 import * as T from 'three';
+import { husk } from '../armor.js';
 import { clamp, lerp, rng, noise, sharedNoise } from '../util.js';
 import { CX, CZ, HALF, NODES, STREETS, SQUARE, BUS, sweep } from './townmap.js';
 
@@ -1278,13 +1279,18 @@ export class Town {
   car(u, v, yaw, burnt) {
     this.frame(u, v, yaw);
     const c = burnt ? '#3a2a22' : this.pick(['#6d3029', '#4d5c60', '#8c8774', '#52604a']),
-      k = 0,
-      dark = '#141312';
-    this.box(0, 0.28, 0, 1.7, 0.5, 4.1, c, k, { under: true, top: 0.97 });
-    this.box(0, 0.76, -0.25, 1.5, 0.52, 2.2, burnt ? dark : '#15181a', burnt ? 0 : K.glass, { top: 0.84, notop: true });
-    this.box(0, 1.26, -0.25, 1.3, 0.05, 1.9, c, k);
-    for (const x of [-0.72, 0.72]) for (const z of [-1.2, 0.72]) this.bar([x, 0.78, z], [x * 0.88, 1.28, z * 0.86 - 0.02], 0.04, c, k);
-    for (const x of [-0.78, 0.78]) for (const z of [-1.3, 1.3]) this.wheel(x, burnt ? 0.24 : 0.3, z, burnt ? 0.24 : 0.31, burnt ? '#4a3628' : dark);
+      k = 0;
+    // the shape comes from armor.js, white in it is the colour of this one
+    const q = husk(burnt ? 'car' : 'sedan'),
+      C = rgb(c);
+    for (let i = 0; i < q.p.length; i += 3) {
+      const own = q.c[i] > 0.8 && q.c[i + 2] > 0.8,
+        a = this.w(q.p[i], q.p[i + 1] - (burnt ? 0.17 : 0), q.p[i + 2]),
+        o = this.w(0, 0, 0),
+        n = this.w(q.n[i], q.n[i + 1], q.n[i + 2]).map((x, j) => x - o[j]);
+      const e = this.b.v(a, n, own ? C : [q.c[i], q.c[i + 1], q.c[i + 2]], q.p[i], q.p[i + 1], k, 0.35 + 0.65 * q.e[(i / 3) * 4 + 1]);
+      this.b.i.push(e);
+    }
     this.solid(0, 0.1, 0, 1.75, 0.7, 4.1);
     this.solid(0, 0.7, -0.25, 1.4, 0.62, 2.1);
   }

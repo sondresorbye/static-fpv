@@ -2,101 +2,16 @@
 import * as T from 'three';
 import { clamp, Geo } from '../util.js';
 import { TYPES } from '../units.js';
+import { coach, model } from '../armor.js';
 import { Follow } from './follow.js';
 import { CX, CZ, BUS } from './townmap.js';
-const CREAM = '#a89d82',
-  BLUE = '#2b4556',
-  DARK = '#15191c',
-  L = BUS.L / 2;
-// half of the body seen from behind, from the floor up: across, up
-const SIDE = [[1.18, 0.42], [1.25, 0.62], [1.25, 1.32], [1.23, 1.4], [1.16, 2.42], [1.08, 2.72], [0.82, 2.93], [0, 3.02]];
+const L = BUS.L / 2;
 TYPES.bus = {
   hp: 1e6,
   name: 'The bus',
   size: [BUS.W, BUS.H, BUS.L],
   pts: 0,
-  make(h) {
-    const cut = [-L, -L + 0.16, -3.9, -2.2, 0, 2.2, 3.9, L - 0.35, L - 0.05], // along it, and how it narrows at the ends
-      k = [0.93, 1, 1, 1, 1, 1, 1, 0.985, 0.9],
-      lean = (i, y) => (i === cut.length - 1 ? -0.16 * clamp((y - 1.3) / 1.6, 0, 1) : 0),
-      P = (i, j, s) => {
-        const [x, y] = SIDE[j];
-        return [s * x * k[i], i === 0 || i === cut.length - 1 ? y * 0.985 + 0.01 : y, cut[i] + lean(i, y)];
-      },
-      col = (j) => (j < 2 ? BLUE : j < 3 ? CREAM : j < 6 ? CREAM : '#b9ae90');
-    for (let i = 0; i < cut.length - 1; i++)
-      for (let j = 0; j < SIDE.length - 1; j++) {
-        h.quad(P(i + 1, j, 1), P(i, j, 1), P(i, j + 1, 1), P(i + 1, j + 1, 1), col(j));
-        h.quad(P(i, j, -1), P(i + 1, j, -1), P(i + 1, j + 1, -1), P(i, j + 1, -1), col(j));
-      }
-    // front and back
-    for (const [i, f] of [[cut.length - 1, 1], [0, -1]])
-      for (let j = 0; j < SIDE.length - 1; j++) {
-        const a = P(i, j, -f),
-          b = P(i, j, f),
-          c = P(i, j + 1, f),
-          d = P(i, j + 1, -f);
-        h.quad(a, b, c, d, col(j));
-      }
-    h.box(0, 0.43, 0, 2.3, 0.06, 10, '#1a1a1a');
-    // windows down both sides, three of them boarded and two taped
-    const W = [-4.35, -3.1, -1.85, -0.6, 0.65, 1.9, 3.1];
-    for (const s of [1, -1])
-      W.forEach((z, i) => {
-        if (s < 0 && i === 6) return; // the door
-        const boarded = (s > 0 && (i === 1 || i === 4)) || (s < 0 && i === 2),
-          x0 = 1.238,
-          x1 = 1.168,
-          y0 = 1.46,
-          y1 = 2.36,
-          a = z - 0.53,
-          b = z + 0.53,
-          q = (e, y00, y11, za, zb, c) => {
-            const X = (y) => s * (x0 + ((x1 - x0) * (y - 1.4)) / 1.02 + e),
-              v = [[X(y00), y00, zb], [X(y00), y00, za], [X(y11), y11, za], [X(y11), y11, zb]];
-            s > 0 ? h.quad(v[0], v[1], v[2], v[3], c) : h.quad(v[1], v[0], v[3], v[2], c);
-          };
-        q(0.006, y0 - 0.05, y1 + 0.05, a - 0.05, b + 0.05, '#2b2c2b');
-        q(0.012, y0, y1, a, b, boarded ? '#6d5a40' : DARK);
-        if (boarded) for (const y of [1.66, 1.9, 2.14]) q(0.016, y, y + 0.02, a, b, '#2e261b');
-        else {
-          q(0.016, 2.08, 2.11, a, b, '#6a6c69');
-          if (i === 3 || i === 5) for (let e = 0; e < 5; e++) q(0.017, 1.5 + e * 0.17, 1.52 + e * 0.17, a + e * 0.05, b - e * 0.03, '#a59c84'); // tape over the cracks
-        }
-      });
-    // the doors on the right hand side
-    for (const z of [2.86, 3.42]) h.box(-1.245, 1.42, z, 0.03, 1.9, 0.5, '#23485f').box(-1.25, 1.7, z, 0.035, 1.2, 0.38, DARK);
-    // the front: a big window in two, the sign over it, lamps, grille and bumper
-    const F = L + 0.01;
-    h.box(0, 1.92, F - 0.12, 2.0, 0.98, 0.16, '#26282a', 0.94, 0.4).box(-0.49, 1.92, F - 0.075, 0.9, 0.84, 0.16, DARK, 0.96, 0.4).box(0.49, 1.92, F - 0.075, 0.9, 0.84, 0.16, DARK, 0.96, 0.4);
-    h.box(0, 2.62, F - 0.24, 1.4, 0.3, 0.12, '#101010').box(0, 2.62, F - 0.19, 1.2, 0.18, 0.06, '#c9b98a').box(-0.24, 2.62, F - 0.155, 0.5, 0.09, 0.02, '#1c1c1c').box(0.32, 2.62, F - 0.155, 0.12, 0.11, 0.02, '#1c1c1c');
-    h.box(0, 0.98, F - 0.03, 1.1, 0.26, 0.06, '#3a3c3c').box(0, 0.98, F, 0.9, 0.03, 0.05, '#8b8c86').box(0, 1.06, F, 0.9, 0.03, 0.05, '#8b8c86').box(0, 0.9, F, 0.9, 0.03, 0.05, '#8b8c86');
-    for (const x of [-0.88, 0.88]) h.cyl(x, 0.98, F - 0.02, 0.15, 0.1, '#77756c', 12, 'z').cyl(x, 0.98, F + 0.01, 0.115, 0.1, '#e8e0c4', 12, 'z');
-    h.box(0, 0.55, F + 0.02, 2.36, 0.24, 0.2, '#8f8d84').box(0, 0.55, -F - 0.02, 2.36, 0.24, 0.2, '#8f8d84');
-    for (const s of [-1, 1]) h.box(s * 1.38, 2.05, F - 0.1, 0.16, 0.36, 0.08, '#1c1d1d').box(s * 1.28, 2.28, F - 0.16, 0.24, 0.04, 0.04, '#1c1d1d');
-    // the back: a window, the engine lid, red lamps
-    h.box(0, 1.95, -F + 0.05, 1.7, 0.72, 0.1, '#26282a').box(0, 1.95, -F + 0.02, 1.56, 0.6, 0.1, DARK).box(0, 1.0, -F + 0.05, 1.5, 0.6, 0.1, '#274a61');
-    for (let i = 0; i < 5; i++) h.box(0, 0.8 + i * 0.1, -F, 1.3, 0.035, 0.06, '#101418');
-    for (const x of [-0.98, 0.98]) h.box(x, 0.98, -F + 0.02, 0.2, 0.3, 0.08, '#7c1f18').box(x, 1.24, -F + 0.02, 0.2, 0.14, 0.08, '#b06a1e');
-    // on the roof: a hatch, a rack with stretchers and bags, a sheet with white tape so that ours do not shoot
-    h.box(0, 3.06, 2.6, 0.9, 0.1, 0.9, '#8f8973').box(0, 3.05, -1.4, 1.5, 0.06, 4.2, '#3c3d3a');
-    for (const x of [-0.75, 0.75]) h.box(x, 3.2, -1.4, 0.05, 0.05, 4.2, '#3c3d3a');
-    for (const z of [-3.4, -2, -0.6, 0.6]) for (const x of [-0.75, 0.75]) h.box(x, 3.12, z, 0.05, 0.2, 0.05, '#3c3d3a');
-    [['#5a5a3e', -2.7, 0.9], ['#6d4a34', -1.7, 0.7], ['#4a5560', -0.8, 0.8], ['#7a6c4a', 0.1, 0.7]].forEach(([c, z, w], i) => h.box((i % 2 ? -1 : 1) * 0.15, 3.24, z, 1.1, 0.34, w, c, 0.86, 0.86));
-    // what you know him by from the air: a red blanket over the bags, his number in white, and yellow lamps at the corners of the roof
-    h.box(0, 3.44, -1.5, 1.9, 0.05, 3.5, '#c0281c');
-    for (const s of [-1, 1]) h.box(s * 0.98, 3.3, -1.5, 0.04, 0.32, 3.5, '#a32117');
-    h.box(0, 3.475, -0.35, 1.2, 0.03, 0.3, '#f2eee2');
-    for (let i = 0; i < 9; i++) h.box(-0.42 + i * 0.085, 3.475, -0.6 - i * 0.22, 0.34, 0.03, 0.26, '#f2eee2');
-    for (const z of [L - 0.6, -L + 0.4]) for (const x of [-0.8, 0.8]) h.box(x, 3.0, z, 0.22, 0.12, 0.16, '#c98a1e');
-    // wheels in dark arches
-    for (const z of [L - BUS.front, L - BUS.front - BUS.base])
-      for (const s of [-1, 1]) {
-        h.cyl(s * 1.16, 0.6, z, 0.62, -0.2, '#0d0e0e', 18, 'x').cyl(s * 1.14, 0.48, z, 0.48, -0.3, '#1b1a18', 18, 'x').cyl(s * 1.2, 0.48, z, 0.25, -0.22, '#7b7a72', 12, 'x').cyl(s * 1.22, 0.48, z, 0.1, -0.24, '#3b3a36', 8, 'x');
-      }
-    // mud along the bottom
-    for (const s of [-1, 1]) h.box(s * 1.2, 0.46, 0, 0.12, 0.2, 9.8, '#4a4334');
-  },
+  make: model((h) => coach(h, { L, front: BUS.front, base: BUS.base })),
 };
 // what is round you in there when it goes wrong: posts, the roof, seats
 export function inside() {
