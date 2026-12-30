@@ -626,7 +626,8 @@ export const SNOW = {
           if ((grind -= dt) < 0 && S.slot > 0) (grind = 0.5), S.snd.noise(0, 1, HANGAR.z0, 240, 170, 0.6, 0.8, 'bandpass', 3, 22), S.snd.creak(R() < 0.5 ? -8 : 8, 4, HANGAR.z0, 0.25);
           const p = S.G.q.p;
           if (p[2] < HANGAR.z0 - 0.4 && Math.abs(p[0]) < 25) in_ = true;
-          S.near = in_ ? 'You are in' : 'Doors closing';
+          S.near = 'Doors closing';
+          if (in_) S.clock = 0; // he made it: nothing counts down any more
           if (!in_ && S.slot < 0.3 && flying(S)) S.fail('shut', { at: [0, 4, HANGAR.z0], bang: null, hit: 0.3, cut: 0.7 });
         });
         S.onLost = () => S.fuel.alive && again(S, in_ ? 'The fuel truck, at the back. Not the aircraft.' : 'In while the gap is wide. Do not brake.');
@@ -684,8 +685,8 @@ export const SNOW = {
           fall(S, t, dt);
           const z = S.G.q.p[2],
             n = z < OPEN.shop[6].z ? 2 : z < OPEN.shop[3].z ? 1 : 0;
-          S.near = n > 1 ? 'You are through' : n ? 'One more door' : 'Two doors';
-          if (n > 1) S.sec = Math.max(S.sec, 0.5);
+          S.near = n ? 'One more door' : 'Two doors';
+          if (n > 1) S.clock = 0;
           if (n < 2 && S.fd[n].k >= 1 && flying(S)) S.fail('fire', { at: [S.fd[n].q.x, 2, S.fd[n].q.z], bang: null, hit: 0.3, cut: 0.7 });
           if (n && !S.rows) (S.rows = 1), S.say('sn.rows', { old: 2 });
         });

@@ -387,6 +387,7 @@ class Game {
     }
     let hit = false,
       r = {},
+      thing = null, // a named target of a story that is no vehicle, see stage.js. It counts as a hit
       hp = null;
     if (q.f.payload && this.loadLive && why !== 'link' && why !== 'reset') {
       this.lost.boom = true;
@@ -394,10 +395,11 @@ class Game {
       r = this.units.blast(p, dir, direct, q.f.payload, this.fit.x);
       this.bus.emit('boom', { p, frame: this.frame });
       hit = this.ops.tally(r, p, direct || r.who.some((m) => Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < 1.8) ? 'direct' : 'blast');
-      if (hit || r.hurt) this.hits++;
+      thing = this.ops.tv.prop;
+      if (hit || r.hurt || thing) this.hits++;
     } else this.snd.crash();
     this.ops.tv.judge(r, this.lost, direct, hp); // sends 'strike'
-    this.bus.emit('lost', { why, hit, hurt: !!r.hurt && !hit, zone: r.zone, own: r.own || 0 });
+    this.bus.emit('lost', { why, hit: hit || !!thing, hurt: !!r.hurt && !hit, zone: r.zone, own: r.own || 0 });
   }
   end(win, why) {
     if (this.result) return;
