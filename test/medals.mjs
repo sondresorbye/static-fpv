@@ -30,7 +30,7 @@ const a = run(400, L.silver.lost + 1),
 ok('won slowly: bronze', A.medal === 1 && A.lost === L.silver.lost + 1 && A.hits === 1 && Math.round(A.t) === 400, a);
 ok('the report says what is missing for silver', a.includes(`For silver: ${400 - L.silver.t} s faster, at most 1 drone lost, not 2.`) && a.includes('Your first time.') && a.includes('It cost most here'));
 const b = run(L.silver.t - 5, 1);
-ok('faster and with one lost: silver', r().best.tur.medal === 2 && b.includes(`For gold: ${L.silver.t - 5 - L.gold.t} s faster, no drones lost.`) && b.includes(`${405 - L.silver.t} s faster than before`), b);
+ok('faster and with one lost: silver', r().best.tur.medal === 2 && b.includes(`For gold: ${L.silver.t - 5 - L.gold.t} s faster${L.gold.lost ? '.' : ', no drones lost.'}`) && b.includes(`${405 - L.silver.t} s faster than before`), b);
 const c = run(100, 0);
 ok('fast and clean: gold, and nothing more to ask for', r().best.tur.medal === 3 && !c.includes('For '), c);
 const d = run(300, 3);

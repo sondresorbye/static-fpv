@@ -240,7 +240,15 @@ Settings, Developer mode. Off by default; turning it on or off loads the page ag
 
 ## Best times and medals
 `src/medals.js`, and only there: it reads the game after each step and never changes it.
-- `LIMITS` is the one table with the limits: change it when there are real flights. The numbers beside each line are what the scripted pilot who knows the mission does. `python3 test/medals.py n=10 [mission ...]` flies the missions that camp.py has a whole pilot for; `TALLY=1` in front of any scripted pilot (train.mjs, bus.mjs, tower/pilot.mjs, blind.py) prints the same count for it.
+- `LIMITS` is the one table with the limits: change it when there are real flights. The numbers beside each line are what the scripted pilot who knows the mission does. `python3 test/medals.py n=16 [mission ...]` flies the missions that camp.py has a whole pilot for, `medalfront.mjs` The Front Line, and `medaltally.py` counts medals from the others; `TALLY=1` in front of any scripted pilot (train.mjs, bus.mjs, tower/pilot.mjs, blind.py) prints the same count for it.
 - Time is the clock of the story, so clips and pauses are out and failed attempts are in. A drone is lost when it hit nothing. Both go on from a checkpoint (`career.r.tally`). The best is `career.r.best`: time, drones lost, hits, medal, and the best time of each part.
 - Bronze only: enemy accuracy below Normal. Nothing at all: a part was skipped.
 - The outline of the best flight (Settings, off by default) is a place each 0.1 s in `ghost.<mission>`, saved for the fastest attempt that got through a part. It is drawn, never flown: `test/medals.mjs` flies the same second with and without it and compares.
+
+## Controllers
+- `src/controllers.js` knows the names (`identify`), what the USB says in the wrong mode (`wrongMode`, `Plug`), and where each fact comes from. **Nothing there is tried with a real controller, except an earlier version of the game with the Pocket.** One with a sure axis order works at once. The others (BETAFPV, DJI, unknown) are sent to the guided setup, never guessed.
+- `Input.who` is the one in use. `cal.<id>` is what is saved for each. Old ones are used as they are.
+- A throttle that springs back (`cal.pad` with `cal.feel`): `Input.thumbs()`. The middle is `q.hover`. `c.spring` in main.js gives angle in Automatic, 0.7 of the turning rates in acro, and no throttle curve. The physics know nothing about it.
+- The browser cannot see a radio in storage or serial mode through the Gamepad API. "Find my controller" asks WebUSB: he picks it once in Chrome's list, and after that `Plug` sees it by itself.
+- Falls out in flight: `ui.gone`. The pause ends 3 s after the same controller is back.
+- `test/controllers.mjs` has made-up controllers of each kind, and the proof that a saved Pocket reads as before.
