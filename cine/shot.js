@@ -284,6 +284,7 @@ function world(t, dt, j1, j2) {
 const RAD = num('lens', 0.011);
 let clock = -1;
 if (NR > 1) dir = (NR >= 20 ? close : film)(NR, { T, V3, scene, cam, U, VU, M, tank, more, men, man, soldiers, dr, blob, binf, flare, boom, back, fill, lantern, head, bm, bw, H, noise, smooth, lerp, clamp, rng, trench, sky, line, lampOn: (v) => (lampK = v) });
+if (NR >= 20 || [3, 6, 7, 8, 12, 13].includes(NR)) pool.visible = false; // the mirror costs a whole extra picture
 let lampK = 1;
 // people have to live through the time before a picture is asked for
 function live(t) { if (clock < 0 || t < clock) { clock = dir ? -0.8 : -2.7; } while (clock < t - 1e-6) { const d = Math.min(1 / 60, t - clock); clock += d; world(clock, d, 0, 0); soldiers.draw(cam); } }

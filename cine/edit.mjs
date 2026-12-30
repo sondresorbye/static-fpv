@@ -1,6 +1,6 @@
 // The order and the time of every shot. [shot, where in the shot it starts, seconds]. The beat is B's: 124.44 a minute, and it falls in at 6.0 s
 const Q = 60 / 124.4444;
-export const EDIT = [[20, 0, 3.4], [1, 2.4, 2.6 + 8 * Q], [2, 0, 6 * Q], [21, 0, 2 * Q], [3, 0, 6 * Q], [4, 0, 4 * Q], [26, 0, 2 * Q], [12, 0, 6 * Q], [15, 0, 4 * Q], [22, 0, 2 * Q], [13, 0, 4 * Q], [16, 0, 4 * Q], [14, 0, 8 * Q], [6, 0, 12 * Q], [7, 0, 8 * Q], [8, 0, 10 * Q], [23, 0, 4 * Q], [9, 0, 2.9], [24, 0, 2.7], ['words', 0, 2.2], ['title', 0, 2.3], [25, 0, 2.6], ['truck', 0, 5.7]];
+export const EDIT = [[20, 0, 1.75], [27, 0, 1.65], [1, 2.4, 2.6 + 8 * Q], [2, 0, 6 * Q], [21, 0, 2 * Q], [3, 0, 6 * Q], [4, 0, 4 * Q], [26, 0, 2 * Q], [12, 0, 6 * Q], [15, 0, 4 * Q], [22, 0, 2 * Q], [13, 0, 4 * Q], [16, 0, 4 * Q], [14, 0, 8 * Q], [6, 0, 12 * Q], [7, 0, 8 * Q], [8, 0, 10 * Q], [23, 0, 4 * Q], [9, 0, 2.9], [24, 0, 2.7], ['words', 0, 2.2], ['title', 0, 2.3], [25, 0, 2.6], ['truck', 0, 5.7]];
 let t = 0; export const CUT = EDIT.map(([s, from, d]) => { const a = Math.round(t * 24), b = Math.round((t += d) * 24); return { s, from: Math.round(from * 24), n: b - a, at: a / 24 }; });
 if (process.argv[2] === 'jobs') { const want = process.argv[3]?.split(','); for (const c of CUT) if (typeof c.s === 'number' && (!want || want.includes('' + c.s))) for (let i = 0; i < c.n; i += 24) console.log(c.s, c.from + i, c.from + Math.min(c.n, i + 24)); }
 if (process.argv[2] === 'list') for (const c of CUT) console.log(c.s, c.from, c.n, c.at.toFixed(3));
