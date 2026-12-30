@@ -54,7 +54,7 @@ const head = new T.SpotLight(0xffd9a0, 0, 60, 0.32, 0.7, 1.6);
 scene.add(flare, flare.target, boom, boom.target, fill, head, head.target);
 // a lamp down in the trench, and a little light back from our side, so that what is black is not empty
 const lantern = new T.PointLight(0xffa862, 5, 0, 2); lantern.position.set(-2.6, -0.45, -2.5);
-const back = new T.DirectionalLight(0x8fa6c8, 0.2); back.position.set(-7, 1.7, 2.6);
+const back = new T.DirectionalLight(0x8fa6c8, 0.2); back.position.set(-6, 1.8, 4.2);
 scene.add(lantern, back, back.target);
 
 // --- things
@@ -66,7 +66,7 @@ scene.add(groundMesh(M.mud, num('fine', 1), NR === 1 ? 0 : -16));
 const { clod } = trench(scene, M);
 const tank = buildTank(M, rng(3));
 scene.add(tank.g);
-const more = [[-15, -44, 2.6, 0.12], [13.5, -52, 3, -0.1], [-3, -78, 3, 0.02], [30, -84, 3, -0.15], [-34, -72, 3, 0.2]].map(([x, z, v, yaw]) => { const g = tank.g.clone(); g.rotation.y = yaw; scene.add(g); return { g, x, z, v, yaw }; });
+const more = [[-15, -44, 2.6, 0.12], [13.5, -52, 3, -0.1], [-3, -78, 3, 0.02], [30, -84, 3, -0.15], [-34, -72, 3, 0.2]].map(([x, z, v, yaw]) => { const g = tank.far(); g.rotation.y = yaw; scene.add(g); return { g, x, z, v, yaw }; });
 
 // how the tank moves: a stiff body on springs, over the ground that is really there
 const PATH = (() => {
@@ -281,9 +281,9 @@ let lampK = 1;
 function live(t) { if (clock < 0 || t < clock) { clock = -0.8; } while (clock < t - 1e-6) { const d = Math.min(1 / 60, t - clock); clock += d; world(clock, d, 0, 0); soldiers.draw(cam); } }
 const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = (i / b) | 0; } return x; };
 window.shot = (frame, N, fps = FPS) => {
-  const t0 = frame / fps, sh = 0.5 / fps;
+  const t0 = frame / fps, sh = 0.24 / fps;
   live(t0);
-  U.uLen.value = sh; U.uTr.value = t0 + sh / 2; // every streak is drawn whole, in all the part-pictures U.uPx.value = (2 * Math.tan((38 * Math.PI) / 360)) / HH;
+  U.uLen.value = Math.max(sh, 0.4 / fps); U.uTr.value = t0 + sh / 2; // every streak is drawn whole, in all the part-pictures U.uPx.value = (2 * Math.tan((38 * Math.PI) / 360)) / HH;
   r.setRenderTarget(acc); r.setClearColor(0, 0); r.clear();
   for (let i = 0; i < N; i++) {
     const t = t0 + (sh * (i + halton(i + 1, 2))) / N, a = halton(i + 1, 3), b = halton(i + 1, 5), c = halton(i + 1, 7), e = halton(i + 1, 11), F = world(t, Math.max(0, t - clock), a * 2 - 1, b * 2 - 1);

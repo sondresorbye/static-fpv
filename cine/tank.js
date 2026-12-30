@@ -37,8 +37,8 @@ class Bag {
     return this.add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(...p))), n, r, m));
   }
   // a lump of mud
-  lump(x, y, z, a, b, c, k = 0) {
-    let g = new T.IcosahedronGeometry(1, 3); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g); const p = g.attributes.position;
+  lump(x, y, z, a, b, c, k = 0, fine = 1) {
+    let g = new T.IcosahedronGeometry(1, fine); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g); const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const [X, Y, Z] = [p.getX(i), p.getY(i), p.getZ(i)], w = 0.55 + 0.45 * noise(X * 1.7 + k * 7.3, Y * 1.7 + Z * 2.3 + k) + 0.5 * noise(X * 4.1 + k, Y * 4.3 - Z * 3.7); p.setXYZ(i, X * w * a, Y * w * b, Z * w * c); }
     g.computeVertexNormals();
     return this.add(g, x, y, z, 0, k * 2.1, 0);
@@ -132,6 +132,7 @@ export function buildTank(mats, rnd) {
       p.add(o);
       return o;
     };
+  const small = (o) => ((o.castShadow = false), (o.userData.close = true), o); // seen only from near
   // --- hull
   B.side([[-3.25, 0.62], [-2.7, 0.44], [2.55, 0.44], [3.32, 0.86], [3.38, 0.94], [1.72, 1.5], [-3.2, 1.5], [-3.42, 1.25]], 2.2, 0);
   for (const s of [-1, 1]) {
@@ -166,7 +167,19 @@ export function buildTank(mats, rnd) {
   for (const x of [-0.17, 0, 0.17]) B.box(0.15, 0.07, 0.1, x, 1.57, 1.78, 0, x * -1.2);
   // bolts along the edge of the front plate, belly plates
   for (let i = 0; i < 15; i++) B.cyl(0.018, 0.02, -1.0 + i * 0.143, 0.89, 3.37, 'z', 6);
-  for (let i = 0; i < 4; i++) B.box(1.5, 0.02, 0.9, 0, 0.435, -1.9 + i * 1.12);
+  // the belly, seen as it goes over us: plates with bolts round the edge, round covers, two ribs, a dent, a hose
+  for (let i = 0; i < 4; i++) {
+    const z = -1.9 + i * 1.12;
+    B.box(1.5, 0.02, 0.9, 0, 0.435, z, (rnd() - 0.5) * 0.012, 0, (rnd() - 0.5) * 0.01, 0.006);
+    for (let q = 0; q < 9; q++) for (const e of [-0.41, 0.41]) B.cyl(0.015, 0.022, -0.68 + q * 0.17, 0.42, z + e, 'y', 6);
+    for (let q = 1; q < 5; q++) for (const e of [-0.7, 0.7]) B.cyl(0.015, 0.022, e, 0.42, z - 0.41 + q * 0.164, 'y', 6);
+    if (i % 2) B.cyl(0.19, 0.03, i > 1 ? 0.36 : -0.3, 0.418, z, 'y', 28).cyl(0.05, 0.05, i > 1 ? 0.36 : -0.3, 0.41, z, 'y', 6);
+  }
+  for (const e of [-0.93, 0.93]) { B.box(0.05, 0.07, 5.4, e, 0.42, -0.1, 0, 0, 0, 0.01); for (let i = 0; i < 6; i++) B.box(0.3, 0.09, 0.14, e * 1.1, 0.47, WH[i] + 0.12, 0, 0, 0, 0.02).cyl(0.06, 0.5, e * 1.2, 0.42, WH[i], 'x', 16); }
+  B.tube([[-0.55, 0.415, 2.4], [-0.5, 0.40, 1.5], [-0.58, 0.405, 0.4], [-0.52, 0.40, -0.8], [-0.6, 0.41, -2.3]], 0.014, 60, 7);
+  // the lower front plate: ribs, a row of bolts, two eyes
+  for (const e of [-0.62, 0, 0.62]) B.box(0.035, 0.05, 0.72, e, 0.63, 2.96, -0.5, 0, 0, 0.008);
+  for (let i = 0; i < 12; i++) B.cyl(0.016, 0.03, -0.93 + i * 0.169, 0.5, 2.66, 'y', 6);
   // stern: log and barrels
   B.cyl(0.17, 2.7, 0, 1.38, -3.62, 'x', 14);
   for (const s of [-1, 1]) B.cyl(0.29, 0.85, s * 0.72, 1.78, -3.4, 'x', 24);
@@ -192,7 +205,7 @@ export function buildTank(mats, rnd) {
         for (const e of [-0.165, 0.165]) for (const f of [-0.1, 0.1]) N.cyl(0.0105, 0.016, X + s * 0.05 - s * f * 0.06, y + f, Z + e, 'x', 6);
       }
       // mud on the lower edge
-      for (let q = 0; q < 7; q++) if (rnd() < 0.75) C.lump(s * (1.83 + out * 0.8), 1.185 - h + 0.07 * rnd(), z0 + 0.86 * rnd(), 0.022 + 0.02 * rnd(), 0.03 + 0.05 * rnd(), 0.03 + 0.07 * rnd(), i * 7 + q);
+      for (let q = 0; q < 7; q++) if (rnd() < 0.75) C.lump(s * (1.83 + out * 0.8), 1.185 - h + 0.07 * rnd(), z0 + 0.86 * rnd(), 0.022 + 0.02 * rnd(), 0.03 + 0.05 * rnd(), 0.03 + 0.07 * rnd(), i * 7 + q, 2);
     }
   put(B.done(), mats.rubber);
   put(R.done(), mats.steel);
@@ -200,10 +213,13 @@ export function buildTank(mats, rnd) {
   // mud that lies on ledges and packs in corners
   for (const s of [-1, 1]) {
     for (let i = 0; i < 46; i++) C.lump(s * (1.79 + 0.02 * rnd()), 1.175 + 0.012 * rnd(), -3.1 + 6.1 * rnd(), 0.018 + 0.02 * rnd(), 0.012 + 0.022 * rnd(), 0.03 + 0.09 * rnd(), i);
-    for (let i = 0; i < 26; i++) C.lump(s * (1.2 + 0.55 * rnd()), 1.0 + 0.04 * rnd(), 3.42 + 0.14 * rnd(), 0.04 + 0.06 * rnd(), 0.02 + 0.03 * rnd(), 0.03 + 0.04 * rnd(), i + 50);
+    for (let i = 0; i < 26; i++) C.lump(s * (1.2 + 0.55 * rnd()), 1.0 + 0.04 * rnd(), 3.42 + 0.14 * rnd(), 0.04 + 0.06 * rnd(), 0.02 + 0.03 * rnd(), 0.03 + 0.04 * rnd(), i + 50, 2);
     for (let i = 0; i < 30; i++) C.lump(s * (1.18 + 0.5 * rnd()), 0.6 + 0.35 * rnd(), 3.2 + 0.1 * rnd() - (rnd() < 0.5 ? 6.5 : 0), 0.03 + 0.05 * rnd(), 0.03 + 0.05 * rnd(), 0.03 + 0.04 * rnd(), i + 90);
   }
-  put(C.done(), cake);
+  // torn earth and roots under the nose and along the belly
+  for (let i = 0; i < 90; i++) { const z = i < 50 ? 2.45 + 0.85 * rnd() : -2.6 + 5 * rnd(), y = z > 2.55 ? 0.44 + ((z - 2.55) / 0.77) * 0.42 : 0.42; C.lump((rnd() - 0.5) * 1.9, y - 0.01, z, 0.03 + 0.09 * rnd(), 0.015 + 0.035 * rnd(), 0.03 + 0.08 * rnd(), i + 130, 2); }
+  for (let i = 0; i < 26; i++) { const x = (rnd() - 0.5) * 1.9, z = 2.5 + 0.75 * rnd(), y = 0.42 + Math.max(0, z - 2.55) * 0.5, l = 0.08 + 0.2 * rnd(), k = rnd() * 6; C.tube([[x, y + 0.02, z], [x + 0.03 * Math.sin(k), y - l * 0.5, z - 0.03], [x + 0.06 * Math.sin(k * 2), y - l, z - 0.02 - 0.07 * rnd()]], 0.003 + 0.004 * rnd(), 8, 4); }
+  small(put(C.done(), cake));
   // --- running gear
   const wheel = () => {
     const w = new Bag();
@@ -231,7 +247,7 @@ export function buildTank(mats, rnd) {
       o.position.set(s * TRACK.x, WY - 0.0, z);
       put(W, mats.steel, o);
       put(Y, mats.rubber, o);
-      put(FI[(WH.indexOf(z) + (s > 0 ? 1 : 0)) % 3], cake, o).rotation.x = z * 7;
+      small(put(FI[(WH.indexOf(z) + (s > 0 ? 1 : 0)) % 3], cake, o)).rotation.x = z * 7;
       g.add(o);
       wheels.push(o);
     }
@@ -265,7 +281,7 @@ export function buildTank(mats, rnd) {
       return [m, s];
     });
   const mudOn = [0, 1, 2].map((j) => { const w = new Bag(); for (let i = 0; i < 6; i++) w.lump((rnd() - 0.5) * 0.5, 0.012 + 0.01 * rnd(), (rnd() - 0.5) * 0.1, 0.035 + 0.05 * rnd(), 0.014 + 0.018 * rnd(), 0.02 + 0.03 * rnd(), i + j * 11); for (const e of [-0.28, 0.28]) w.lump(e, 0, 0.03 * rnd(), 0.02 + 0.02 * rnd(), 0.025, 0.03 + 0.03 * rnd(), j * 5 + e * 9); return w.done(); });
-  const caked = links.map(([, s]) => mudOn.map((q, j) => { const m = new T.InstancedMesh(q, cake, Math.floor((n - j + 2) / 3)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; g.add(m); return m; }));
+  const caked = links.map(([, s]) => mudOn.map((q, j) => { const m = new T.InstancedMesh(q, cake, Math.floor((n - j + 2) / 3)); m.receiveShadow = true; m.userData.close = true; m.frustumCulled = false; g.add(m); return m; }));
   // the band is looked up often: a table
   const K = 600, tab = [];
   for (let i = 0; i <= K; i++) tab.push([curve.getPointAt((i / K) % 1), curve.getTangentAt((i / K) % 1)]);
@@ -324,6 +340,8 @@ export function buildTank(mats, rnd) {
   g.add(lamp);
   return {
     g, turret: t, gun: q, lamp,
+    // a copy for the distance, without what only the lens beside it can see
+    far() { const c = g.clone(), out = []; c.traverse((o) => o.userData.close && out.push(o)); for (const o of out) o.parent.remove(o); return c; },
     // s: metres driven
     roll(s) {
       for (const o of wheels) o.rotation.x = s / 0.34;

@@ -76,7 +76,7 @@ export function trench(scene, mats, { seed = 11, x0 = -11, x1 = 11, all = true }
   };
   const wob = (x) => (noise(x * 0.35 + 9, 3.3) - 0.5) * 0.35;
   { // the clay on both sides, cut with a spade: lumps and edges that really stand out, in the shape of the photograph
-    const nx = Math.round((x1 - x0) * 50), ny = 105, w = nx + 1, p = new Float32Array(2 * w * (ny + 1) * 3), ix = [];
+    const nx = Math.round((x1 - x0) * 34), ny = 72, w = nx + 1, p = new Float32Array(2 * w * (ny + 1) * 3), ix = [];
     for (let side = 0, o = 0; side < 2; side++) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
       const x = x0 + ((x1 - x0) * i) / nx, v = j / ny, d = side ? -1 : 1, e = side ? TZ[0] + wob(x) + (noise(x * 1.7, 7) - 0.5) * 0.22 : TZ[1] + wob(x), top = H(x, e - d * 0.3) + 0.012, y = lerp(-1.75, top, v), q = x + side * 5.3;
       const cut = 0.17 * (fbm(q * 1.5 + 4, y * 1.9, 3) - 0.5) + 0.15 * (hp('excavated_soil_wall', x, y, 1.6) - 0.5) + 0.045 * Math.abs(Math.sin(q * 8.5 + 3 * noise(q * 1.2, y * 1.1)));
