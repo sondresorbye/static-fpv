@@ -56,7 +56,7 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **9. The Last Bus** (day 13, evening). Ostrey falls tonight, and one bus is still in there with eleven wounded and Sabine. Marlow drives the streets the drone flies, so the choice of street decides who lives. Three ways in with launchers in the windows, the square under the belfry, the market under mortar fire, Gate Road with an enemy drone that hunts both, and one hit from behind on the carrier in the gate. Then the windows of the town go dark, one by one. The script, the map and the numbers are in docs/town.md.
 
-**10. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 6.)
+**10. The Front Line** (the night to day 18, and dawn). It comes right after The Night Drive. The relief was due on day 12 and is six days late. The last attack, the trench, the duel with Nightjar in three passes, and the end: the last drone is put down in the trench, and those who are left of the nine stand dark against the dawn while Odell reads the names.
 
 What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, and that the messengers were stopped. The number of vehicles in mission 2 is worked out from mission 1.
 

@@ -343,7 +343,7 @@ add('odell', 'The Front Line. Two drones left over the empty field: ours, and th
   ['fr2.hu.waits', "It's waiting. So make it wait.", 'slowly, she has just seen how it can be done'],
   ['fr2.hu.alone', "You're alone up there, Magpie. I've looked twice.", 'after a long silence. Relief, and she hardly dares to say it'],
 ]);
-add('hollis', 'The Front Line. Dawn, day eighteen. The relief, three days late.', [['fr2.en.road', "That's the relief. They're on the farm road.", 'quiet. He has waited for this longer than he has said']]);
+add('hollis', 'The Front Line. Dawn, day eighteen. The relief, six days late.', [['fr2.en.road', "That's the relief. They're on the farm road.", 'quiet. He has waited for this longer than he has said']]);
 add('tully', 'The Front Line. Dawn, and it is over. One drone is left in the air with nothing to do.', [
   ['fr2.en.land', "Put it down here, Magpie. There's room.", 'worn out and warm, almost a smile'],
   ['fr2.en.here', 'Here.', 'plain, tired. He stands in front of the others'],
