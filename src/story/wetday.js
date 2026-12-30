@@ -138,7 +138,7 @@ vec3 drops(vec2 p,float s,float many){ p*=s; vec2 i=floor(p), f=fract(p)-.5; flo
 }
 // Water and mud off the wheels. Each drop knows where and when it left, and the graphics card works out the rest: only the new ones are sent.
 // It has dice of its own, so that nothing in the mission is changed by it
-const MANY = 2400,
+const MANY = 3200,
   PRINTS = 900; // tyre marks: pieces of a metre
 class Spray {
   constructor(S, u) {
@@ -160,12 +160,12 @@ class Spray {
         transparent: true,
         depthWrite: false,
         uniforms: this.u,
-        // p0: where, when. v0: how fast, and the kind: under 1 water, over 1 earth, over 2 lumps of it
+        // p0: where, when. v0: how fast, and the kind: under 1 water, over 1 earth, over 2 lumps of it, over 3 a breath of fine water
         vertexShader: `attribute vec4 p0,v0; uniform float t; varying vec2 q; varying float k,a,d;
 void main(){ float T=t-p0.w; k=v0.w; float e=exp(-T*.9); vec3 v=v0.xyz*e+vec3(0.,-9.8*T,0.), p=p0.xyz+v0.xyz*(1.-e)/.9+vec3(0.,-4.9*T*T,0.); q=position.xy;
- vec4 A=viewMatrix*vec4(p,1.), B=viewMatrix*vec4(p-v*.03,1.); vec2 s=A.xy-B.xy; float l=length(s); s=l>1e-4?s/l:vec2(0.,1.); d=-A.z; float earth=step(1.,k), r=(k>=2.?.05+.1*fract(k*7.):earth>.5?.014+.026*fract(k*7.):k<0.?.008+.02*fract(k*13.):.003+.007*fract(k*13.))+d*.0005;
- a=step(0.,T)*(1.-smoothstep(.7,1.1,T))*(earth>.5?.9:.55); A.xy+=s*position.y*(r+l*.45)+vec2(s.y,-s.x)*position.x*r; gl_Position=a>.0?projectionMatrix*A:vec4(2.,2.,2.,1.); }`,
-        fragmentShader: `uniform vec3 c,fogC; varying vec2 q; varying float k,a,d; void main(){ float r=dot(q,q); if(r>1.) discard; vec3 o=k>=1.?vec3(.028,.022,.016):c*(.55+.6*max(0.,q.y)); gl_FragColor=vec4(mix(o,fogC,1.-exp(-(k>=2.?.4:1.)*d*.004)),a*(1.-r*r)); }`,
+ vec4 A=viewMatrix*vec4(p,1.), B=viewMatrix*vec4(p-v*.03,1.); vec2 s=A.xy-B.xy; float l=length(s); s=l>1e-4?s/l:vec2(0.,1.); d=-A.z; float earth=step(1.,k), r=(k>=3.?(.12+.3*fract(k*7.))*(1.+1.8*T):k>=2.?.05+.1*fract(k*7.):earth>.5?.014+.026*fract(k*7.):k<0.?.008+.02*fract(k*13.):.003+.007*fract(k*13.))+d*.0005;
+ a=step(0.,T)*(1.-smoothstep(.7,1.1,T))*(k>=3.?.11:earth>.5?.9:.55); A.xy+=s*position.y*(r+l*.45)+vec2(s.y,-s.x)*position.x*r; gl_Position=a>.0?projectionMatrix*A:vec4(2.,2.,2.,1.); }`,
+        fragmentShader: `uniform vec3 c,fogC; varying vec2 q; varying float k,a,d; void main(){ float r=dot(q,q); if(r>1.) discard; vec3 o=k>=3.?fogC*.62:k>=1.?vec3(.028,.022,.016):c*(.55+.6*max(0.,q.y)); gl_FragColor=vec4(mix(o,fogC,1.-exp(-(k>=2.?.4:1.)*d*.004)),a*(1.-r*r)); }`,
       }),
     ));
     m.frustumCulled = false;
@@ -258,7 +258,7 @@ void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; float x=abs(q.x),
     const at = this.at.get(v);
     if (at?.hit) (at.hit = 0), at.wet.forEach((w, i) => w && this.splash(v, sp, at.wet.length > 1 ? i * 2 - 1 : 0, at.was[i] ? 0.3 : 1));
     const bike = v.d.size[0] < 1.3; // its back wheel digs: a fan of mud stands up behind the rider, and is seen from far away
-    let n = (this.owed.get(v) || 0) + dt * Math.min(460, sp * (bike ? 40 : 24));
+    let n = (this.owed.get(v) || 0) + dt * Math.min(560, sp * (bike ? 40 : 38));
     const s = Math.sin(v.yaw),
       c = Math.cos(v.yaw),
       [P, V] = [this.g.attributes.p0, this.g.attributes.v0],
@@ -272,7 +272,7 @@ void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; float x=abs(q.x),
         out = e * this.r(0.1, bike ? 1.9 : 1.5),
         go = sp * this.r(0.25, 0.7); // it is thrown back from the wheel, and still goes the way of the car
       P.setXYZW(i, v.x + s * back + c * W * e, v.y + this.r(0.1, 0.4), v.z + c * back - s * W * e, this.S.G.t);
-      V.setXYZW(i, s * go + c * out, up, c * go - s * out, this.r(0, 1) < (bike ? 0.6 : 0.35) ? this.r(bike ? 2 : 1, bike ? 3 : 2) : this.r(0, 0.99));
+      V.setXYZW(i, s * go + c * out, up, c * go - s * out, this.r(0, 1) < (bike ? 0.6 : 0.35) ? this.r(bike ? 2 : 1, bike ? 2.99 : 1.99) : this.r(0, 1) < 0.2 ? this.r(3, 3.99) : this.r(0, 0.99));
       P.needsUpdate = V.needsUpdate = true;
     }
     this.owed.set(v, n);

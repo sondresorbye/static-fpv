@@ -180,11 +180,13 @@ export class Stage {
     return f;
   }
   dust(x, z, n = 12, k = 1, col = [0.42, 0.37, 0.3]) {
+    this.fx.thin = n === 1 ? 0.08 : 0; // one at a time is from a wheel, see dusty()
     for (let i = 0; i < n; i++) {
       const a = R() * 6.28,
         v = rr(2, 8) * k;
       this.fx.emit(x + Math.cos(a) * k, this.h(x, z) + 0.4, z + Math.sin(a) * k, Math.cos(a) * v, rr(0.6, 3) * k, Math.sin(a) * v, 0.9 * k, rr(2.6, 5) * k, rr(1.8, 4.5), col, col, 0.55, { drag: 1.6, g: 0.1, wind: 0.7 });
     }
+    this.fx.thin = 0;
   }
 }
 
@@ -569,8 +571,10 @@ export class Driver {
         s = Math.sin(v.yaw),
         c = Math.cos(v.yaw),
         L = v.d.size[2] * 0.42;
+      this.st.fx.thin = 0.08; // where it is wet this is hardly there: what is seen is the spray
       for (const e of [-0.8, 0.8])
         this.st.fx.emit(v.x - s * L + c * e, v.y + 0.35, v.z - c * L - s * e, rr(-0.6, 0.6) + s * 1.5, rr(0.5, 1.3), rr(-0.6, 0.6) + c * 1.5, 0.45, rr(1.7, 3.3) * k, rr(1.5, 3.2), this.dirt || [0.24, 0.18, 0.12], this.dirt || [0.3, 0.24, 0.17], (this.dirt ? 0.16 : 0.3) * k, { drag: 1.1, g: 0.05, wind: 0.9 });
+      this.st.fx.thin = 0;
     }
   }
   // stands on its wheels: rests on two axles, leans in turns, nods when it brakes, shakes with the ground
