@@ -58,11 +58,11 @@ scene.add(flare, flare.target, boom, boom.target, fill, head, head.target);
 // a lamp down in the trench, and a little light back from our side, so that what is black is not empty
 const lantern = new T.PointLight(0xffa862, 5, 0, 2); lantern.position.set(-2.6, -0.45, -2.5);
 const back = new T.DirectionalLight(0x8fa6c8, 0.2); back.position.set(-6, 1.8, 4.2);
-const low = new T.SpotLight(0xffd0a8, 0, 0, 0.42, 0.75, 2); low.position.set(-2.3, 0.75, 1.7); low.target.position.set(1.7, 1.25, -3.4); scene.add(low, low.target); // a fire in the trench on our side: the nose and the belly can be read as it tips over
+const low = new T.SpotLight(0xffe2c6, 0, 0, 0.42, 0.75, 2); low.position.set(-2.3, 0.75, 1.7); low.target.position.set(1.7, 1.25, -3.4); scene.add(low, low.target); // a fire in the trench on our side: the nose and the belly can be read as it tips over
 scene.add(lantern, back, back.target);
 
 // --- things
-const M = Object.fromEntries(['mud', 'paint', 'rubber', 'steel', 'track', 'wood', 'cloth', 'poncho', 'skin', 'glove', 'white', 'shell', 'scarf', 'web', 'knit'].map((k) => [k, surf(k, U)]));
+const M = Object.fromEntries(['mud', 'paint', 'rubber', 'steel', 'track', 'wood', 'cloth', 'poncho', 'skin', 'glove', 'white', 'shell', 'scarf', 'web', 'knit', 'strap', 'post'].map((k) => [k, surf(k, U)]));
 M.rubber.side = T.DoubleSide;
 M.glass = new T.MeshPhysicalMaterial({ color: 0x050608, roughness: 0.09, clearcoat: 1, clearcoatRoughness: 0.05 }); M.eye = new T.MeshPhysicalMaterial({ color: 0x6b625a, roughness: 0.08, clearcoat: 1 }); M.hair = new T.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.7 }); M.screen = new T.MeshBasicMaterial({ color: new T.Color(0.25, 0.5, 0.9) });
 M.lamp = new T.MeshBasicMaterial({ color: new T.Color(26, 19, 11) });
@@ -130,10 +130,10 @@ const quad = new T.PlaneGeometry(1, 1);
 const drops = (n, vs, fs) => { const g = new T.InstancedBufferGeometry(); g.index = quad.index; g.setAttribute('position', quad.attributes.position); const a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = rnd(); g.setAttribute('aR', new T.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
   const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: U, side: T.DoubleSide, vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); m.frustumCulled = false; m.renderOrder = 5; scene.add(m); return m; };
 const LIT = `uniform float uT; uniform vec3 uFl,uFc,uSp,uSc; vec3 lit(vec3 p){ vec3 v=normalize(p-cameraPosition), s=uSp-p; float d=dot(s,s); float a=max(dot(v,uFl),0.), b=max(dot(v,normalize(s)),0.); return uFc*(.03+.9*pow(a,14.)+.12*a)+uSc*(.05+.8*pow(b,6.))/(d+4.)+vec3(.0025,.0033,.0045); }`;
-U.uLen = { value: 0.02 }; U.uTr = { value: 0 }; U.uPx = { value: 1 / 1168 };
-const rain = drops(num('rain', 11000), LIT + `uniform float uLen,uPx,uTr; attribute vec4 aR; varying vec3 vC; varying vec2 vQ; void main(){ float far=step(.35,aR.w); vec3 b=mix(vec3(5.,4.,5.),vec3(26.,9.,24.),far), vel=normalize(vec3(-.13,-1.,.09)); float sp=8.2+2.4*fract(aR.w*17.);
- vec3 p=vec3((aR.x-.5)*b.x,mod(aR.y*b.y-uTr*sp,b.y)-.1,1.2-aR.z*b.z); p.xz+=vel.xz/vel.y*(p.y)*1.; vec3 e=cross(vel,normalize(p-cameraPosition)); e=normalize(e); float d=distance(p,cameraPosition), w=max(.0017,uPx*d*.9);
- vC=lit(p)*(.0017/w)*.26; vQ=position.xy; p+=e*position.x*w+vel*position.y*uLen*sp; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+U.uLen = { value: 0.02 }; U.uTr = { value: 0 }; U.uPx = { value: 1 / 1168 }; U.uLo = { value: V3(0, 0, 0) }; U.uFo = { value: 5 }; U.uAp = { value: 0 }; // where in the lens this part-picture is taken from, what is sharp, how wide the lens is
+const rain = drops(num('rain', 11000), LIT + `uniform float uLen,uPx,uTr,uFo,uAp; uniform vec3 uLo; attribute vec4 aR; varying vec3 vC; varying vec2 vQ; void main(){ float far=step(.35,aR.w); vec3 b=mix(vec3(5.,4.,5.),vec3(26.,9.,24.),far), vel=normalize(vec3(-.13,-1.,.09)); float sp=8.2+2.4*fract(aR.w*17.);
+ vec3 p=vec3((aR.x-.5)*b.x,mod(aR.y*b.y-uTr*sp,b.y)-.1,1.2-aR.z*b.z); p.xz+=vel.xz/vel.y*(p.y)*1.; vec3 e=cross(vel,normalize(p-cameraPosition)); e=normalize(e); float d=distance(p,cameraPosition), dz=-(viewMatrix*vec4(p,1.)).z, w=max(.0017,uPx*d*.9)+1.5*uAp*abs(dz-uFo)/uFo; p+=uLo*(1.-dz/uFo);
+ vC=lit(p)*(.0017/w)*.26; vQ=position.xy; p+=e*position.x*w+vel*position.y*uLen*sp*(.45+1.1*fract(aR.w*41.)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
   'varying vec3 vC; varying vec2 vQ; void main(){ gl_FragColor=vec4(vC*(1.-abs(vQ.x*2.))*smoothstep(.5,.2,abs(vQ.y)),1.); }');
 const splash = drops(2600, LIT + `attribute vec4 aR; varying vec3 vC; varying vec2 vQ; varying float vA; uniform sampler2D uNz; float h1(float n){return fract(sin(n)*43758.5453);} void main(){ float life=.16, k=uT/life+aR.w*7.; float c=floor(k); vA=fract(k); float a=h1(c*1.7+aR.x*91.), b=h1(c*2.3+aR.y*57.); vec3 p=vec3((a-.5)*7.*(.35+b),.035,.75-b*b*2.1); p.y+=.02*aR.z; vC=lit(p)*1.6; vQ=position.xy*2.; float s=.012+.02*aR.z; vec3 rt=normalize(cross(p-cameraPosition,vec3(0.,1.,0.))); p+=rt*position.x*s*2.*(.4+vA)+vec3(0.,1.,0.)*(position.y+.4)*s*1.8; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
   `varying vec3 vC; varying vec2 vQ; varying float vA; void main(){ float o=0.; for(int i=0;i<6;i++){ float f=float(i)/5.*2.-1.; vec2 c=vec2(f*(.25+.65*vA),-.6+ (1.4-f*f*.7)*4.*vA*(1.-vA)*.9); o+=smoothstep(.13,.03,length(vQ-c)); } gl_FragColor=vec4(vC*o*(1.-vA)*.5,1.); }`);
@@ -148,19 +148,20 @@ const fly = (t0, p, v, s, wet = 0) => bits.push({ t0, p, v, s, wet, a: rnd() * 6
 const gauss = () => rnd() + rnd() + rnd() - 1.5;
 for (let t = -0.8; t < 7; t += 0.0062) { // the bands throw it up, all the time
   const [z, y] = PATH.at(t), s = rnd() < 0.5 ? -1 : 1, front = rnd() < 0.35;
-  if (z > -9 || rnd() < 0.4) fly(t, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.6), y + (front ? 0.75 : 0.25), z + (front ? 3.3 : -3.2)), V3(gauss() * 1.4 + s * 0.6, 1.4 + rnd() * 3, front ? 3.6 + rnd() * 2.2 : -2 - rnd() * 4), 0.007 + Math.pow(rnd(), 4) * 0.045);
+  if (z > -9 || rnd() < 0.4) fly(t, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.6), y + (front ? 0.75 : 0.25), z + (front ? 3.3 : -3.2)), V3(gauss() * 1.4 + s * 0.6, 1.4 + rnd() * 3, front ? 3.6 + rnd() * 2.2 : -2 - rnd() * 4), 0.003 + Math.pow(rnd(), 6) * 0.014), (bits[bits.length - 1].st = 1);
 }
-for (let i = 0; i < 900; i++) { // the edge breaks under the bands as they climb it: earth is pushed out in front, and falls from the nose
-  const at = i < 420, t = at ? POP - 0.04 + rnd() * 0.12 : 2.3 + rnd() * 1.6, [z, y] = PATH.at(t), s = rnd() < 0.62 ? -1 : 1, drop = !at && rnd() < 0.35, big = Math.pow(rnd(), 6);
-  if (drop) fly(t, V3(TX + (rnd() - 0.5) * 3.2, y + 0.55, z + 3.0), V3(gauss() * 0.3, -0.2, 0.4 * rnd()), 0.006 + big * 0.03);
-  else fly(t, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.62), Math.max(H(TX + s * TRACK.x, z + 2.6), y) + 0.05, z + 2.6 + rnd() * 0.7), V3(gauss() * 1.5 + s * 0.4, 0.9 + rnd() * (at ? 4.4 : 2.6), 0.8 + rnd() * (at ? 3.4 : 1.6)), 0.005 + big * 0.05); }
+for (let i = 0; i < 3000; i++) { // the edge breaks under the bands as they climb it: earth is pushed out in front, and falls from the nose
+  const at = i < 1500, t = at ? POP - 0.04 + rnd() * 0.12 : 2.3 + rnd() * 1.6, [z, y] = PATH.at(t), s = rnd() < 0.62 ? -1 : 1, drop = !at && rnd() < 0.35, big = Math.pow(rnd(), 6);
+  const wet = rnd() < 0.86 ? 1 : 0, n0 = bits.length, size = wet ? 0.0011 + rnd() * rnd() * 0.0028 : 0.003 + big * 0.012; // nearly all of it is brown spray
+  if (drop) fly(t, V3(TX + (rnd() - 0.5) * 3.2, y + 0.55, z + 3.0), V3(gauss() * 0.3, -0.2, 0.4 * rnd()), size, wet);
+  else fly(t, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.62), Math.max(H(TX + s * TRACK.x, z + 2.6), y) + 0.05, z + 2.6 + rnd() * 0.7), V3(gauss() * 1.5 + s * 0.4, 0.9 + rnd() * (at ? 4.4 : 2.6), 0.8 + rnd() * (at ? 3.4 : 1.6)), size, wet); bits[n0].st = 1; }
 { const [z] = PATH.at(SLAM); // the nose comes down on our edge
   for (let i = 0; i < 1150; i++) { const s = rnd() < 0.6 ? -1 : 1, w = rnd() < 0.55, a = (rnd() - 0.5) * 2.4, sp = 1.5 + Math.pow(rnd(), 1.6) * 6.5; fly(SLAM + rnd() * 0.07, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.7), 0.05, Math.min(0.4, z + 2.5 + rnd() * 1.2)), V3(s * Math.cos(a) * sp * 0.75, 1 + rnd() * 4.6, Math.sin(a) * sp * 0.6 + 1.4), w ? 0.004 + rnd() * 0.006 : 0.006 + Math.pow(rnd(), 4) * 0.05, w ? 1 : 0); } }
 for (let i = 0; i < 2400; i++) { const a = rnd() * 6.283, u = Math.pow(rnd(), 0.7), sp = 7 + rnd() * 19, up = 0.35 + 0.65 * u; fly(SHELL.t + rnd() * 0.03, SHELL.p.clone(), V3(Math.cos(a) * sp * Math.sqrt(1 - up * up) + 0.8, sp * up, Math.sin(a) * sp * Math.sqrt(1 - up * up) + 1.6), 0.008 + Math.pow(rnd(), 6) * 0.085); }
-const waterM = new T.MeshPhysicalMaterial({ color: 0x3a3530, roughness: 0.08, transparent: true, opacity: 0.75 });
+const waterM = new T.MeshPhysicalMaterial({ color: 0x3a2d22, roughness: 0.12, transparent: true, opacity: 0.75 });
 for (let i = 0; i < 420; i++) { const u = Math.pow(rnd(), 0.5), x = (rnd() - 0.5) * 5, z = rnd() < 0.6 ? -1.25 - rnd() * 0.25 : -3.6 - rnd() * 0.5; fly(-1.2 + u * 4.6, V3(x, H(x, z) + 0.012, z), V3((rnd() - 0.5) * 0.5, 0.25 + rnd() * 0.8 * u, (rnd() - 0.5) * 0.4), 0.004 + rnd() * rnd() * 0.014); } // loose earth that hops
 { const c = new T.Mesh(new T.LatheGeometry([[0, 0], [0.036, 0], [0.038, 0.004], [0.04, 0.085], [0.0375, 0.085], [0.0355, 0.006], [0, 0.006]].map((p) => new T.Vector2(...p)), 40), M.steel), h = new T.Mesh(new T.TorusGeometry(0.024, 0.0035, 8, 24, 3.6), M.steel); h.position.set(0.038, 0.045, 0); h.rotation.z = -1.8; for (const o of [c, h]) (o.castShadow = o.receiveShadow = true), cup.add(o); scene.add(cup); }
-const bm = new T.InstancedMesh(clod, M.mud, NB), bw = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), waterM, 1500);
+const bm = new T.InstancedMesh(clod, M.mud, NB), bw = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), waterM, 4000);
 for (const o of [bm, bw]) (o.frustumCulled = false), (o.castShadow = o === bm), scene.add(o);
 const mm = new T.Matrix4(), mq = new T.Quaternion(), me = new T.Euler(), mp = V3(0, 0, 0), ms = V3(0, 0, 0), mv = V3(0, 0, 0);
 function flyAt(t) {
@@ -170,7 +171,8 @@ function flyAt(t) {
     const k = 0.35, e = (1 - Math.exp(-k * u)) / k; // the air holds it back a little
     mp.set(b.p.x + b.v.x * e, b.p.y + b.v.y * e - 4.9 * u * u * (1 - 0.1 * u), b.p.z + b.v.z * e);
     if (mp.y < -1.7 || (u > 0.15 && mp.y < H(mp.x, mp.z) - b.s)) continue;
-    if (b.wet) { if (j >= 1500) continue; mv.set(b.v.x, b.v.y - 9.8 * u, b.v.z); const l = mv.length(); mq.setFromUnitVectors(V3(0, 1, 0), mv.divideScalar(l)); bw.setMatrixAt(j++, mm.compose(mp, mq, ms.set(b.s * 0.8, b.s * (1 + l * 0.35), b.s * 0.8))); }
+    if (b.wet) { if (j >= 4000) continue; mv.set(b.v.x, b.v.y - 9.8 * u, b.v.z); const l = mv.length(); mq.setFromUnitVectors(V3(0, 1, 0), mv.divideScalar(l)); bw.setMatrixAt(j++, mm.compose(mp, mq, ms.set(b.s * 0.8, b.s * (1 + l * (b.st ? 1.1 : 0.35)), b.s * 0.8))); }
+    else if (b.st && i < NB) { mv.set(b.v.x, b.v.y - 9.8 * u, b.v.z); const l = mv.length(); mq.setFromUnitVectors(V3(0, 1, 0), mv.divideScalar(l)); bm.setMatrixAt(i++, mm.compose(mp, mq, ms.set(b.s * (0.5 + 0.08 * b.a), b.s * (1.2 + 0.75 * l), b.s * (0.4 + 0.08 * b.b)))); }
     else if (i < NB) bm.setMatrixAt(i++, mm.compose(mp, mq.setFromEuler(me.set(b.a + b.w * u, b.b, b.w * u * 0.7)), ms.set(b.s * (0.6 + b.a * 0.13), b.s * (0.45 + b.b * 0.09), b.s)));
   }
   bm.count = i; bw.count = j; bm.instanceMatrix.needsUpdate = bw.instanceMatrix.needsUpdate = true;
@@ -247,7 +249,7 @@ function world(t, dt, j1, j2) {
   flare.color.setRGB(1, 0.965, 0.88); flare.intensity = 5.2 * I;
   U.uFc.value.copy(flare.color).multiplyScalar(5.2 * I);
   U.uHor.value = 0.05 * Math.pow(Math.max(0, noise(t * 5.3, 8) - 0.45) * 1.8, 2) + (t > -1.2 ? 0.1 * Math.exp(-(t + 1.2) * 7) : 0) + (t > 0.7 ? 0.1 * Math.exp(-(t - 0.7) * 8) : 0) + (t > 2.2 ? 0.12 * Math.exp(-(t - 2.2) * 9) : 0) + (t > 3.35 ? 0.1 * Math.exp(-(t - 3.35) * 9) : 0);
-  low.intensity = 170 * (0.8 + 0.5 * (noise(t * 7, 21) - 0.5) + 0.35 * (noise(t * 19, 23) - 0.5)) * smooth(POP - 0.9, POP - 0.1, t) * (1 - 0.7 * smooth(4.2, 5, t));
+  low.intensity = 260 * (0.8 + 0.5 * (noise(t * 7, 21) - 0.5) + 0.35 * (noise(t * 19, 23) - 0.5)) * smooth(POP - 0.9, POP - 0.1, t) * (1 - 0.68 * smooth(3.15, 3.8, t) - 0.12 * smooth(4.2, 5, t));
   back.intensity = 0.06 + 1.7 * I; lantern.intensity = 5 * (0.9 + 0.25 * (noise(t * 6, 5) - 0.5)); fill.intensity = 0.4 + 0.5 * I; scene.environmentIntensity = 0.04 + 0.16 * I;
   // the shell
   const b = boomI(t), u = t - SHELL.t;
@@ -265,6 +267,7 @@ function world(t, dt, j1, j2) {
   VU.uHp.value.copy(head.position); VU.uHd.value.copy(head.target.position).sub(head.position).normalize(); VU.uHi.value = 60;
   // exhaust, and the spray where the nose came down
   for (let i = 0; i < 3; i++) { const g = t - 0.28 * i, [ez, ey] = PATH.at(g); blob[9 + i].set(TX - 1.9 - 0.3 * i, ey + 1.0 + 0.3 * i, ez - 2.6, 0.5 + 0.45 * i); binf[9 + i].set(0.55 - 0.15 * i, 0, 0.3 + i * 0.21, 0); }
+  const pu = t - POP; if (pu > 0 && t < SLAM) for (const i of [0, 1]) { const e = 1 - Math.exp(-pu * 5), sg = i ? 1 : -1, [bz, by] = PATH.at(POP); blob[12 + i].set(TX + sg * TRACK.x, Math.max(0.1, by) + 0.15 + e * 0.35, bz + 2.9 + e * 0.5, 0.25 + e * 0.6); binf[12 + i].set(1.1 * Math.exp(-pu * 3.2), 0, 0.4 + i * 0.3, 0); } // brown mist
   const sl = t - SLAM; if (sl > 0) for (const i of [0, 1]) { const e = 1 - Math.exp(-sl * 5), sg = i ? 1 : -1; blob[12 + i].set(TX + sg * (1.6 + e * 0.5), 0.15 + e * 0.5, PATH.at(SLAM)[0] + 3.2 + e * 0.3, 0.3 + e * 0.8); binf[12 + i].set(1.5 * Math.exp(-sl * 1.9), 0, 0.6 + i * 0.2, 0); }
   for (const m of more) { const zz = m.z + m.v * t; m.g.position.set(m.x + Math.sin(m.yaw) * m.v * t, (H(m.x, zz + 1.5) + H(m.x, zz - 1.5)) / 2 + 0.02, zz); m.g.rotation.x = -(H(m.x, zz + 2) - H(m.x, zz - 2)) / 4; }
   // the ground shakes before anything is seen
@@ -292,7 +295,7 @@ function world(t, dt, j1, j2) {
 }
 const RAD = num('lens', 0.011);
 let clock = -1;
-if (NR > 1) dir = (NR >= 20 ? close : film)(NR, { T, V3, scene, cam, U, VU, M, tank, more, men, man, soldiers, dr, blob, binf, flare, boom, back, fill, lantern, head, bm, bw, H, noise, smooth, lerp, clamp, rng, trench, sky, line, lampOn: (v) => (lampK = v) });
+if (NR > 1) dir = (NR >= 20 ? close : film)(NR, { T, V3, scene, cam, U, VU, M, tank, more, men, man, soldiers, dr, blob, binf, flare, boom, back, fill, lantern, head, bm, bw, H, noise, smooth, lerp, clamp, rng, trench, sky, line, drops, lampOn: (v) => (lampK = v) });
 if (NR >= 20 || [3, 6, 7, 8, 12, 13].includes(NR)) pool.visible = false; // the mirror costs a whole extra picture
 let lampK = 1;
 // people have to live through the time before a picture is asked for
@@ -312,6 +315,7 @@ window.shot = (frame, N, fps = FPS) => {
     const R = RAD * Math.sqrt(c), dx = R * Math.cos(e * 6.2832), dy = R * Math.sin(e * 6.2832), P = cam.projectionMatrix.elements;
     camR.setFromMatrixColumn(cam.matrixWorld, 0); camU.setFromMatrixColumn(cam.matrixWorld, 1);
     cam.position.addScaledVector(camR, dx).addScaledVector(camU, dy);
+    U.uLo.value.set(0, 0, 0).addScaledVector(camR, dx).addScaledVector(camU, dy); U.uFo.value = F; U.uAp.value = RAD;
     P[8] += (-P[0] * dx) / F + ((halton(i + 1, 13) - 0.5) * 2) / W; P[9] += (-P[5] * dy) / F + ((halton(i + 1, 17) - 0.5) * 2) / HH;
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
     cam.updateMatrixWorld(true);
