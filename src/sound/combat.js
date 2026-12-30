@@ -365,7 +365,9 @@ export class Combat {
     const t = this.X.currentTime,
       dt = Math.min(0.1, Math.max(0, t - (this.last || t)));
     this.last = t;
-    for (let i = 0; i < 3; i++) this.v[i] = fpv ? q.v[i] : 0;
+    // in the opening film the motors belong to a drone that is only heard: it has no speed and no place but the camera's
+    const film = !q.v;
+    for (let i = 0; i < 3; i++) this.v[i] = fpv && !film ? q.v[i] : 0;
     let k = 0;
     for (const e of this.due) {
       if (e.at > t + 0.06) this.due[k++] = e;
@@ -384,6 +386,7 @@ export class Combat {
     if (fpv && !this.fpv) this.open();
     this.fpv = fpv;
     this.room.frame(q, fpv, dt);
+    if (film) return; // and nobody shouts there, and no far guns come into its music
     this.people.frame(dt);
     this.front.frame(dt);
   }

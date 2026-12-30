@@ -57,7 +57,14 @@ def live(g): # the game as he plays it, with a real sound card and its own loop:
     g.goto(lib.URL);g.wait_for_function('window.ready');g.wait_for_timeout(4000);j=g.evaluate("G.snd.c.job");g.evaluate("G.start('front');G.snd.start();0")
     r=g.evaluate('''(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),c=G.snd.c;await w(3000);const p=G.cam.position;for(let i=0;i<6;i++)G.fx.blast(p.x+15+i,p.y,p.z-10,1.2,i%2?{metal:1}:{});G.snd.setFx(.5);await w(1500);G.pause&&G.pause();await w(400);G.resume&&G.resume();await w(1500);G.snd.setFx(1);G.start('blokk');await w(3000);return{state:G.snd.x.state,on:G.snd.on,count:c.count,most:c.most,live:c.live.length,due:c.due.length,ear:c.ear.frequency.value,duck:c.duck.gain.value}})()''')
     say(not with_err and r['on'] and r['state']=='running' and r['count']>10 and r['most']<=34,'live: %s, waves made in the menu: %s%s'%(json.dumps(r),j,' '.join(with_err)[:300]))
-PARTS=dict(card=card,live=live,echo=echo,rounds=rounds,burst=burst,blasts=blasts,radio=radio,quiet=quiet,window=window,cost=cost)
+def opening(g): # the opening film from end to end with its sound switched on: the motors in it belong to no real drone
+    r=g.evaluate("""(()=>{G.snd.start();G.camp.mem.d.facts.intro=0;G.start('tur');let m=0,n=0;for(let i=0;i<60*75;i++){G.input.poll();const F=G.story.film;if(F&&F.motors)m++;if(F&&F.scenes)n++;G.fly(1/60)}return{film:n/60,motors:m/60,over:!(G.story.film&&G.story.film.scenes),tight:!!G.snd.tight}})()""")
+    say(r['film']>40 and r['motors']>1 and r['over'] and not r['tight'],'the opening plays through with sound: '+json.dumps(r))
+def words(g): # the radio before the ceiling, at normal volume: nothing over full, and the last words of the film as loud as the first of the mission
+    r=g.evaluate("""async(ids)=>{const out=[],OA=OfflineAudioContext;G.set.voice='on';for(const id of ids){const V=G.ops.radio.voice,X=new OA(2,Math.round(48000*(V.length(id)+.3)),48000);window.AudioContext=function(){return X};X.resume=()=>Promise.resolve();G.snd.on=false;G.snd.start();G.snd.pass.disconnect();G.snd.pass.connect(X.destination);V.r=V.line=null;V.now=[];V.cache.clear();V.end=0;
+      V.say(id);for(let i=0;i<400&&!V.line;i++)await new Promise(r=>setTimeout(r,5));const c=(await X.startRendering()).getChannelData(0);let pk=0;const e=[];for(let i=0;i<c.length;i++)pk=Math.max(pk,Math.abs(c[i]));for(let i=0;i+4800<c.length;i+=4800){let s=0;for(let k=i;k<i+4800;k++)s+=c[k]*c[k];e.push(s/4800)}e.sort((a,b)=>b-a);const n=Math.ceil(e.length*.6);out.push([id,10*Math.log10(e.slice(0,n).reduce((a,b)=>a+b)/n),pk])}return out}""",['in.hers','in.now','ll.up','ll.goodday','hit.1'])
+    t=' '.join('%s %.1f dB peak %.2f,'%tuple(x) for x in r);say(max(x[2] for x in r)<1,'the radio at normal volume: '+t);say(abs(r[1][1]-r[2][1])<2.5,'from the film to the mission: %.1f dB'%(r[2][1]-r[1][1]))
+PARTS=dict(opening=opening,words=words,card=card,live=live,echo=echo,rounds=rounds,burst=burst,blasts=blasts,radio=radio,quiet=quiet,window=window,cost=cost)
 if __name__=='__main__':
     want=[a for a in sys.argv[1:] if a in PARTS]
     if len(want)==1:

@@ -298,7 +298,7 @@ export class Room {
       } else if (S.on && t - S.off > 1) (S.on = false), S.send.disconnect(S.d);
     }
     if (!fpv) return void this.still();
-    this.feel(q.p, cam.matrixWorld.elements);
+    this.feel(q.p || [p.x, p.y, p.z], cam.matrixWorld.elements);
     let om = 0;
     for (let i = 0; i < 4; i++) om += q.om[i];
     const th = unit(om / 4 / 2600);
