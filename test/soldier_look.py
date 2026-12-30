@@ -7,7 +7,7 @@ window.S=G.units.soldiers;window.C0=[%s];window.men=[];window.FAR={active:true,p
 window.mk=(x,z,o={})=>{const m={x:C0[0]+x,z:C0[1]+z,yaw:o.yaw||0,alive:true,own:o.own||0,s:o.s||'idle',pose:o.s||'idle',burst:0,trench:o.trench,v:o.v||0};m.y=G.world.height(m.x,m.z);men.push(m);S.men=men;S.init(m);Object.assign(m.A,o.A||{});return m};
 window.adv=(t,dt=1/60)=>{for(let i=0;i<Math.round(t/dt);i++){for(const m of men)if(m.v&&m.alive){m.x+=Math.sin(m.yaw)*m.v*dt;m.z+=Math.cos(m.yaw)*m.v*dt;m.y=G.world.height(m.x,m.z);}S.update(men,dt,FAR);S.draw(G.cam);}};
 window.clr=()=>{men=[];S.men=men;S.boom=null};
-window.look=(a,b,f=0.3)=>{const c=G.cam,w=G.world,h=(x,z)=>w.height(C0[0]+x,C0[1]+z);c.position.set(C0[0]+a[0],h(b[0],b[2])+a[1],C0[1]+a[2]);c.lookAt(C0[0]+b[0],h(b[0],b[2])+b[1],C0[1]+b[2]);w.update(.02,c.position);const u=G.post.u;u.expo.value=w.exposure;u.mode.value=2;u.osdA.value=0;u.dark.value=0;G.post.size(innerWidth,innerHeight);G.post.render(G.scene,c,f,0);};
+window.look=(a,b,f=0.3)=>{const c=G.cam,w=G.world,h=(x,z)=>w.height(C0[0]+x,C0[1]+z);c.position.set(C0[0]+a[0],h(b[0],b[2])+a[1],C0[1]+a[2]);c.lookAt(C0[0]+b[0],h(b[0],b[2])+b[1],C0[1]+b[2]);w.update(.02,c.position);const u=G.post.u;u.expo.value=w.exposure;u.mode.value=2;u.q.value=1;u.hit.value=0;u.osdA.value=0;u.dark.value=0;G.post.size(innerWidth,innerHeight);G.post.render(G.scene,c,f,0);};
 S.all=true;0"""
 SPOT=os.environ.get('SPOT','6,622')
 def sheet(fs,out,tile): subprocess.run(['montage',*fs,'-tile',tile,'-geometry','+3+3',out])
@@ -27,6 +27,11 @@ with sync_playwright() as p:
             sheet([snap(f'c{i}{k}',f"{c},[0,{y},0],{f}") for k,(c,f) in enumerate([("[0.8,1.5,3.4]",.42),("[3.5,1.4,.3]",.42),("[-2.4,1.6,-2.4]",.42),("[1.2,3.4,2.4]",.36)])],OUT+f'close_{s}.jpg','2x')
         g.evaluate("clr();mk(0,0,{A:{k1:.3,opt:4,h:1,seed:.9,look:0,lookT:99,lookW:0}});mk(1,0,{own:1,A:{k1:.8,opt:8|32,h:1,seed:.21,look:0,lookT:99,lookW:0}});adv(.5);0")
         snap('face',"[.45,1.75,1.9],[.5,1.5,0],.42");snap('boots',"[.9,.8,1.9],[.5,.35,0],.42")
+    if 'reload' in pick: # five moments of it, from in front and from the side
+        fs=[]
+        for c in ["[1.0,1.3,2.6],[0,.8,0],.33","[2.7,1.2,.6],[0,.8,0],.33"]:
+            for i in range(5): g.evaluate(f"clr();mk(0,0,{{s:'reload',A:{{k1:0,k3:.1,opt:5,h:1}}}});adv({1.2+i*.235});0");fs.append(snap(f'r{len(fs)}',c))
+        sheet(fs,OUT+'reload.jpg','5x')
     for nm,v,k3 in [('run',4.0,.1),('sprint',5.6,.9),('walk',1.3,.1)]:
         if nm in pick:
             n=8

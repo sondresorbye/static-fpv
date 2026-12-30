@@ -135,8 +135,9 @@ export class Wits {
       if (m.act && (!m.act.q || m.act.q.length || m.act.on)) continue; // he has something to do
       const g = m.gun,
         late = g && this.U.threats.t - g.last < 0.3 && !g.s;
+      if (late && g.dry && g.t > 0.25 && !(w.load > t)) w.load = t + Math.max(1.1, g.t); // he finishes it, also when it is gone meanwhile
       if (w.low > t) m.pose = 'cower';
-      else if (late && g.dry && g.t > 0.25) m.pose = 'reload';
+      else if (w.load > t && !(g && g.s)) m.pose = 'reload';
       else if (w.know > t && w.at && !m.tgt && !m.trench && (!m.act || m.act.wary) && !(g && this.U.threats.t - g.last < 0.1)) {
         // turns to the sound, and when it is gone he looks to both sides of where it was
         const gone = !w.see && w.eyed > 0 ? Math.sin((t - w.eyed) * 1.9 + m.ph * 6) * 0.6 : 0,

@@ -10,15 +10,16 @@ import simlib
 if simlib.on(): from simlib import sync_playwright
 else: from playwright.sync_api import sync_playwright
 # clock: known random numbers and a clock that follows the flight (sim/clock.js), as in Node. A seed number
+def LEGACY(): return open(ROOT+'/test/legacy.js').read()+('\n'+open(ROOT+'/test/acro.js').read() if os.environ.get('ACRO') else '') # ACRO=1: see acro.js
 def page(p,w=1280,h=800,test=True,init=None,clock=None):
-    if isinstance(p,simlib.Sim): return p.page(w,h,test,init,clock,open(ROOT+'/test/legacy.js').read())
+    if isinstance(p,simlib.Sim): return p.page(w,h,test,init,clock,LEGACY())
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);g=b.new_page(viewport={'width':w,'height':h});g.set_default_timeout(280000)
     g.on('console',lambda m:None if 'GPU stall' in m.text or 'GL Driver' in m.text else print('CON',m.type,m.text[:900]));g.on('pageerror',lambda e:print('ERR',e,(e.stack or '')[:600]))
     if clock:g.add_init_script(open(ROOT+'/test/sim/clock.js').read()+f';simSeed({clock});')
     if init:g.add_init_script(init)
     g.goto(URL+('#test' if test else ''));g.wait_for_function('window.ready',timeout=240000)
     if clock:g.evaluate('simWatch(G);0')
-    if test:g.evaluate(open(ROOT+'/test/legacy.js').read())
+    if test:g.evaluate(LEGACY())
     return b,g
 # waits until the page stands still: letters loaded, everything that slides or fades has arrived, and two pictures shown. Instead of a fixed time
 def settle(g,limit=2000):

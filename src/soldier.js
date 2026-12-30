@@ -1710,9 +1710,9 @@ export const GESTURE = {
       s = u > 0.78 && u < 0.88 ? 1 : 0;
     P[AW] = 0;
     P[LW] = 1;
-    set(P, GP, -0.05, -0.1 + 0.02 * s, 0.26);
-    set(P, GR, -24, 26, -18);
-    set(P, LH, 0.02 + 0.18 * e, -0.17 - 0.2 * e + 0.05 * s, 0.34 - 0.2 * e);
+    set(P, GP, -0.09, -0.05 + 0.015 * s, 0.27);
+    set(P, GR, 26, -24, 16);
+    set(P, LH, -0.01 + 0.18 * e, -0.13 - 0.22 * e + 0.04 * s, 0.34 - 0.18 * e);
     set(P, SP, 20, 4, 0);
     set(P, HD, 16 + A.lookP * 0.7, A.look * 0.8, 0); // but he keeps an eye on it
     P[EO] = 0.5;
