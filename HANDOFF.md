@@ -2,16 +2,41 @@
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Where it stands
-0.12.0 is live (main df14847). `play/next14` is 0.13.0, on its way. The version number is set by the one who publishes.
-**In 0.13.0 so far:** play/faster (the page opens faster: the game first, then music, pictures and voices in the order of the missions, src/blocks.js), play/controllers (more controllers known by name, a guided setup with pictures, a flight that goes on when the cable is back, medal limits from whole flights), the silent menu music after a reload.
-**Still to come in 0.13.0:** look/armor (hit zones and working tank frames), play/enemies (smarter enemies), the new tests in test/release.mjs, and then the full release run.
+0.12.0 is live (main df14847). `play/next14` (8544bd8) is 0.13.0. The version number is set by the one who publishes.
+**In 0.13.0:**
+- play/faster: the page opens faster: the game first, then music, pictures and voices in the order of the missions, src/blocks.js.
+- play/controllers: more controllers known by name, a guided setup with pictures, a flight that goes on when the cable is back, medal limits from whole flights.
+- The menu music is no longer silent after a reload.
+- look/armor: hit zones that follow the shape of the vehicle, and tank frames that work.
+- play/enemies: smarter enemies.
+- fix/steel (208108a): scrap plates, cage and freighter in their own steel, and new briefing pictures.
+- fix/missions (32cf415): shorter waits and films, a drone is never taken without the reason on the screen, medal limits counted again. The Long Wire's silver, 150 s, is set by hand.
+- fix/hits (b6dd349): the picture after a hit shows what was hit, the white card is only for what is finished, no training gates in missions.
+- 18e164e: the rust in Dead Water no longer shines in the dark.
+- The Bridge (b395139): hitting the first one while the box says Wait is lost again.
+- The Night Drive (8544bd8): a drone just handed out is never taken, and those the mission takes back do not count as lost. The limits for lost drones are silver 5 and gold 3.
+
+**Tests of 0.13.0:** the full release run on d5b7efc was 115 of 118. The three that failed were the red light, every start with nobody on the sticks, and camp cp. All three are fixed. On 8544bd8: quick 43 of 43, and 73 of 73 of the release jobs the fixes touch. The whole list was not run again after the fixes. The page is 15.6 MB. Most in one picture: 212 draw calls and 1.68 M triangles, at the searchlight in The Train.
+**How hard it is, with test pilots, 0.12.0 to 0.13.0:** Front attack 161 to 159 of 180, Block 9 293 to 303 of 480, Daybreak 253 to 239 of 450. The second part of Daybreak, `royken`, went from 52 to 42 of 90, which may be chance.
+The Train: being measured against 0.12.0, 60 flights of each part, not finished when this was written.
+**Not checked in 0.13.0:** no person has flown it, no real controller and no real Mac has been tried.
+**For 0.13.1:**
+- fix/hits 34f7448, not merged yet: after a hit indoors the camera is in the room and the fallen lie on their own floor, no rain below deck, small lamps in the trench picture, every tree is seen.
+- The gun turret of the caged carrier in The Last Bus looks too yellow in low sun. Check it at normal exposure.
+- A sheet of paper lies behind the date in the Blood Run briefing.
+- The developer report says "Version Version".
+- The mouse pointer on the mission list lights a second row.
+- `clip()` in src/sound/people.js lists shouts only once. It matters when shouts are recorded.
+- test/ship/walls.mjs has a wrong test spot.
+
+**For the owner to decide:** there is real Russian text on enemy vehicles (src/armor.js) and on signs in Whiteout (src/story/snowbase.js). docs/story.md wants Cyrillic, the rule says no real nations.
 **Good to know for 0.13.0:** a new mission needs a group in GROUPS in src/blocks.js, `test/blocks.mjs` checks it. A medal that is earned is saved and never drops when the limits change. The RadioMaster Pocket was compared with 0.12.0 by made-up signals, 120,000 samples, and reads the same. No real controller has been tried.
 **In 0.11.0 (main 74b07b8):** the opening film before Last Light, the car chase in Last Light in five parts, Blood Run, flights recorded and flown again (play/recorder), the photograph of the nine (play/photo), the sound of the fight (play/sound), the new vehicles with wear and wrecks (look/story, look/chase), rain and lamps (look/rain), the mission list for 16 missions, fewer draw calls at the searchlight in The Train, TARNISTAN on the map.
 **Not in 0.11.0:** The Long Wire, Whiteout, The Night Drive, The Front Line's new ending, Dead Water, medals, story2.
 **A crash that was found late:** Last Light stopped when the first parked truck drove off, if the player was still at Colver after about 44 s. The mission and the shadows in units.js kept different things in the same field, `v.was`. Fixed in 9b919f6, e74b7c4 and d7ece62. Lesson: before a mission puts a new field on a Vehicle, look in units.js for the name. `test/lastlight.mjs` flies it to the end, and an error in the page now fails every game test in Chrome.
 **Tests of 0.11.0:** the full release run on af05e9b was 99 of 99. With the crash fix, and with two tests added, it was 99 of 101: the two that failed were test/screen.py, and both pass after the fix of the hint (6f4e750). The full list is not run again after that. On 6f4e750 these are green: quick 31 of 31, screen, budget, lastlight, strike, radioonly. The page is 15.6 MB. Most in one picture: 213 draw calls and 1.68 M triangles, both at the searchlight in The Train.
 **In 0.12.0:** all of 0.11.0, and Dead Water, The Night Drive, the new Front Line, The Long Wire, Whiteout, medals, the calendar of docs/story.md (story2), the shader test (look/glsl), the new vehicles (look/chase) and the gunner (look/gunner). The page is 15.2 MB, 18 is the most.
-**Tests of 0.12.0:** the full release run on b473fa6 was 94 of 102. Seven of the eight were fixed and rerun by themselves, there has been no full run after that. The one that is left is `dodge.py table`: low and straight flight reaches the target 55 % of the time, the limit is 50. All of it comes from The Front Line: in `attack` whoever flies straight at the first tanks gets through (32 of 32, Normal), so dodging does not pay there. 0ebb33a changed the attack because of it: straight flight costs the drone now. The full run for 0.13.0 will show if the test is green.
+**Tests of 0.12.0:** the full release run on b473fa6 was 94 of 102. Seven of the eight were fixed and rerun by themselves, there has been no full run after that. The one that is left is `dodge.py table`: low and straight flight reaches the target 55 % of the time, the limit is 50. All of it comes from The Front Line: in `attack` whoever flies straight at the first tanks gets through (32 of 32, Normal), so dodging does not pay there. 0ebb33a changed the attack because of it: straight flight costs the drone now. In 0.13.0 the test is green.
 **No person has flown** the new missions in 0.12.0, not with the RadioMaster and not on the MacBook Air. The medal limits come from scripted pilots.
 Words that must not be mixed: `m.bare` no mission name on the screen, `m.away` a mission on its own land or at sea (nothing of the common map), `S.bare` indoors, `S.empty` this drone has no load. Never `was` on a vehicle.
 Good to know when merging: wall patterns in ruins.js have numbers, board is 10 and tile is 11. The Train's `engine` and The Last Bus's `market` are no checkpoints. The choice of drone (`#h-pick`) is gone and stays gone.
