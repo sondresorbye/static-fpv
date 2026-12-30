@@ -131,6 +131,21 @@ add('odell', 'Last Light. It went wrong, and the pilot is back at the checkpoint
   ['ll.net', "They've hung a net over our side of it. One drone to open it, one to burn it. Or go all the way around.", 'practical, reads what she sees', { ctx: 'The fuel tanks at Colver.' }],
   ['ll.again.own', 'Again. Green roof is ours.', 'low, even', { ctx: 'The pilot hit the pickup himself.' }],
 ]);
+// Last Light, the way home in the back of the pickup (29 December). New lines, not recorded.
+add('bram', 'Last Light. He drives, and shouts to the pilot who sits in the back. Somebody is right behind them.', [
+  ['ll.up', "Get one up, Magpie! He's right behind us!", 'shouts over his shoulder, engine and wind. Pressed, not afraid', { ctx: 'The first line of the mission. Rounds hit the bodywork.' }],
+  ['ll.two', 'Two more! One each side!', 'shouts, eyes on the mirrors'],
+  ['ll.bikes', 'Motorcycles! Both sides!', 'shouts, engine and wind', { ctx: 'They come right up to the bed and throw charges into it.' }],
+  ['ll.loop', "I'm not leading them home. Going round.", 'has made up his mind, dry again', { ctx: 'He drives past his own house and out on the field again.' }],
+]);
+add('odell', 'Last Light. She sees it all from above, and says who is coming.', [
+  ['ll.gun', 'Gun truck, behind the wall!', 'quick, a warning that comes just in time', { ctx: 'They have just come out of the barn, and it waits on the other side.' }],
+  ['ll.carrier', "Carrier behind you. It's only thin at the back and sides.", 'level, a little slower than usual'],
+  ['ll.notfront', 'Not the front. Get round it.', 'short, quick', { ctx: 'The drone went off against steel, and it drives on.' }],
+  ['ll.again.rocket', 'Again. The launcher first.', 'low, even', { ctx: 'A rocket took the pickup.' }],
+  ['ll.again.bikes', 'Again. Stop them before they reach the truck.', 'low, even', { ctx: 'The motorcycles blew up the pickup.' }],
+  ['ll.again.side', 'Again. From the side this time.', 'low, even', { ctx: 'The carrier took the pickup.' }],
+]);
 
 // ==== 2. DAYBREAK ====
 add('joss', 'Daybreak. He lies alone in a hole in the fog, the enemy a few meters away.', [
@@ -561,6 +576,27 @@ add('marlow', 'The Last Bus. He has driven this line for thirty years. The bus i
   ['lb.open', "It's open. Hold on to something.", 'loud, over the engine'],
   ['lb.out', "We're out.", 'quiet, does not believe it yet'],
   ['lb.last', "Thirty years on this line. That was the last bus.", 'slow, to himself'],
+]);
+// ==== BLOOD RUN ====
+add('odell', 'Blood Run. The drone carries blood through a ruined hospital.', [
+  ['bd.in', "Two bags, four degrees. Ward, chimney, long wing.", 'quick, quiet, she has counted the seconds'],
+  ['bd.line', "They've strung a wire. Fly over it and it takes the bag.", 'practical, no time to repeat it'],
+  ['bd.out', "They see you out there! Get back inside!", 'sharp, sudden'],
+  ['bd.down', "One left. Down through the floors, and don't stop. It's coming apart.", 'urgent, low'],
+  ['bd.gun', "Gun in the porter's lodge. Put one through the slit.", 'hard, exact'],
+  ['bd.edge', "That was the wall. There's a window round the north side, if you have the time.", 'flat, no blame'],
+  ['bd.quiet', "He's quiet. Sabine, go. Go!", 'fast'],
+  ['bd.ward', "Machine gun, up in the ward! Come at him from behind.", 'sudden, sharp'],
+  ['bd.car', "Car between the wings! Out through the cellar door!", 'sudden, sharp'],
+  ['bd.run', "One on foot with a charge, in the covered way. Catch him!", 'sudden, sharp'],
+  ['bd.eye', "Something sat on that chimney the whole time. Not ours.", 'quiet, uneasy'],
+]);
+add('sabine', 'Blood Run. In the cellar under the hospital with the wounded.', [
+  ['bd.got', "Upstairs has theirs. The other one's for me.", 'hoarse, short of breath, working while she talks'],
+  ['bd.have', "Got it. It's cold. It's still cold.", 'relief that nearly breaks, then straight back to work'],
+  ['bd.door', "That door won't take much more.", 'low, splinters in the background'],
+  ['bd.out1', "We're out. Three stretchers. Keep them off us.", 'running, out of breath'],
+  ['bd.safe', "That's all of them. All of them are out.", 'cannot quite believe it'],
 ]);
 add('sabine', 'The Last Bus. She sits on the floor of the bus with the wounded.', [
   ['lb.eleven', 'Eleven on board, and none of them can walk.', 'quick, hands busy'],

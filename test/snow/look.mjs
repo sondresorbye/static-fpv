@@ -65,6 +65,7 @@ for (const [i, [beat, sec, p, q, fov]] of list.entries()) {
         G.story.due = null;
         G.story.film = G.story.view = null;
         for (let i = 0; i < sec * 60; i++) {
+          if (beat === 'works') (G.q.p = [p[0], p[1], p[2]]), (G.q.v = [0, 0, -8]);
           if (window.step2) step2();
           G.input.poll();
           G.ops.launch.air = 9;

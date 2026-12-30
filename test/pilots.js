@@ -252,9 +252,6 @@
   // the scenes: mission, part of it, and seconds until there is somebody to fly at. Daybreak is not here: its parts are no longer
   // about flying straight at somebody who shoots, hard.py measures them
   window.SCENES = {
-    'Last Light, field': ['tur', 'jordet', 9],
-    'Last Light, yard': ['tur', 'tunet', 1],
-    'Last Light, road': ['tur', 'veien', 7],
     'Last Light, Colver': ['tur', 'kvern', 2.5],
     'The Front Line': ['front', null, 34],
     'Free Flight': ['free', null, 0.2],

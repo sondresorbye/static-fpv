@@ -569,8 +569,8 @@ class Game {
       this.low = low;
     }
     const far = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z),
-      ok = far > 25;
-    this.loadLive = !!q.f.payload && ok && (c.load === null ? far > 40 : c.load);
+      ok = far > (this.m.live ?? 25);
+    this.loadLive = !!q.f.payload && ok && (c.load === null ? far > (this.m.live ?? 40) : c.load);
     this.loadSw = c.load;
     this.dropSw = c.drop;
     if (this.link.failsafe) {
@@ -635,7 +635,7 @@ class Game {
     this.home = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z);
     if (q.speed > 1) this.flown += dt;
     // physics at 4 kHz
-    if (!q.dead && !this.ops.launch.hold) {
+    if (!q.dead && !this.ops.launch.hold && !this.ops.launch.ride) {
       const n = Math.max(1, Math.round(dt * 4000)),
         h = dt / n,
         agl = q.p[1] - w.height(q.p[0], q.p[2]),
@@ -673,6 +673,7 @@ class Game {
           const v0 = q.speed,
             s = w.collide(q.p, q.v, q.f.radius * 0.75);
           if (s > 0.5) {
+            this.knock = Math.max(this.knock || 0, s); // a story may carry something that does not like it
             if ((this.loadLive && s > 2.5) || s > 6.5) {
               this.lose('crash');
               break;
@@ -684,7 +685,7 @@ class Game {
               q.eff[e] = Math.max(0.4, q.eff[e] - s * 0.012);
             }
           }
-          const tu = this.units.touch(q.p, q.v, q.f.radius * 0.8);
+          const tu = this.units.touch(q.p, q.v, q.f.radius * 0.8, this.ops.launch.t < 2 && this.ops.launch.clear);
           if (tu && tu.h > 0.5) {
             if ((this.loadLive && tu.h > 1.2) || tu.h > 6.5 || (this.loadLive && v0 > 6)) {
               this.lose('crash', tu);
@@ -740,7 +741,7 @@ class Game {
     }
     this.vidHit = Math.max(0, this.vidHit - dt * 2.5);
     this.threats.before(dt);
-    this.units.update(dt, { active: !q.dead && q.armed && !this.ops.launch.hold, p: q.p, v: q.v });
+    this.units.update(dt, { active: !q.dead && q.armed && !this.ops.launch.hold && !this.ops.launch.ride, p: q.p, v: q.v });
     this.gaps.update(dt);
     const cp = this.cam.position;
     for (const s of this.units.shots.splice(0)) this.snd.shot(Math.hypot(s[0] - cp.x, s[1] - cp.y, s[2] - cp.z));
@@ -751,6 +752,7 @@ class Game {
     this.threats.update(dt);
     if (this.m.pick && !this.m.race) this.gates();
     this.career.tick(dt);
+    this.ops.launch.after();
     this.camera(dt);
     this.bomb.camera();
     this.snd.drone(q, this.link, !q.dead && !this.obsOn);
@@ -913,7 +915,7 @@ class Game {
     u.expo.value = this.world.exposure * (1 + X.gain * (1 - (this.world.sh ?? 1)));
     u.sat.value = this.world.sat;
     p.sun = this.world.sunDir;
-    p.glare = 1 - (this.world.w.cov || 0);
+    p.glare = (1 - (this.world.w.cov || 0)) * ((this.m && this.m.glare) ?? 1);
     u.hit.value = this.vidHit || 0;
     p.size(innerWidth, innerHeight);
     if (!fly) {
@@ -941,7 +943,7 @@ class Game {
     if (ui.cur) osdOn = 0; // behind a page only the picture, without the camera's text
     if (this.chase || this.obsOn) {
       mode = 2;
-      diag = this.obsOn ? (this.reel && (this.ops.tv.view || this.reel.film) ? this.reel.diag : this.ops.tv.diag(this.cam)) : 0.8;
+      diag = this.obsOn ? (this.reel && (this.ops.tv.view || this.reel.film || (this.reel.view && this.reel.view.eyes)) ? this.reel.diag : this.ops.tv.diag(this.cam)) : 0.8;
       curve = 0;
       osdOn = 0;
     }
@@ -966,6 +968,7 @@ class Game {
     u.calm.value = CALM ? 1 : 0;
     u.card.value = card ? 1 : 0;
     u.dark.value = L && ui.cur && !this.obsOn ? 0.4 : 0; // static behind a page is dimmed
+    if (this.story && this.story.view && this.story.view.look) this.story.view.look(u); // his own eyes, see story/bed.js
     if (this.cardWas !== card) this.osd.k = 0; // at once, not at the next turn
     if (this.cardWas !== card) (this.cardWas = card), ui.clear(card ? (card.hit === 'lost' ? 0.6 : card.sub ? 0.84 : 0.79) * innerHeight : 0);
     const snow = air.n > 0.4;
@@ -995,7 +998,7 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !(this.m.story && this.loadLive)) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !(this.m.story && (this.loadLive || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);
@@ -1426,7 +1429,7 @@ const ui = {
       $('#h-name').textContent = G.m.bare ? '' : G.m.name;
       $('#h-left').textContent = G.left === Infinity ? '' : 'Drones left: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
-      $('#h-obs').hidden = !G.obsOn;
+      $('#h-obs').hidden = !G.obsOn || !!(G.story && G.story.view && G.story.view.eyes);
     }
   },
   settings() {

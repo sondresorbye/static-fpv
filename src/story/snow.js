@@ -201,6 +201,7 @@ function radar(S) {
     on = 0,
     awake = false;
   const men = [[8, 9], [10, 4], [-9, 8], [3, -9]].map(([a, b]) => S.stage.man(x + a, z + b, { yaw: R() * 6 }));
+  S.crew.push(...men);
   S.radar = { x, y: y + 3.4, z, alive: true };
   S.tickers.push((dt) => {
     if (!S.radar.alive) return;
@@ -323,7 +324,7 @@ function leaves(S) {
     if (!v.alive) return;
     const c = Math.cos(v.yaw),
       s = Math.sin(v.yaw);
-    for (const e of [-0.6, 0.6]) S.sky.glow.add(v.x + s * 2.3 + c * e, 0.9, v.z + c * 2.3 - s * e, 1.2, [4.4, 4, 3.4], 0.3);
+    for (const e of [-0.6, 0.6]) S.sky.glow.add(v.x + s * 2.3 + c * e, 0.95, v.z + c * 2.3 - s * e, 0.8, [1.5, 1.3, 1], 0.5);
   });
 }
 // The works is awake: the lamp of every drone comes on row by row in front of him, drones ride across under the roof, and somebody welds
@@ -541,7 +542,30 @@ function fires(S) {
   });
   const [x, , z] = STORE;
   S.store = { x, y: 1.4, z, alive: true };
-  S.stage.prop({ name: 'Batteries', x, y: 1.4, z: z - 0.4, r: 4, hit: () => (S.store.alive = false) });
+  S.stage.prop({
+    name: 'Batteries',
+    x,
+    y: 1.4,
+    z: z - 0.4,
+    r: 4,
+    hit: () => {
+      S.store.alive = false;
+      // one pack takes the next: white jets and sparks, first in the middle and then in the racks beside it
+      let t = 0,
+        n = 0;
+      for (const e of [-3.2, 0, 3.2]) S.stage.burn(x + e, z - 0.3, e ? 0.8 : 1.1, 0.7, 9, 9);
+      S.tickers.push((dt) => {
+        t += dt;
+        while (n < t * 26 && t < 6) {
+          n++;
+          const X = x + rr(-1, 1) * Math.min(4, 1 + t * 2),
+            Y = rr(0.4, 2.8);
+          S.fx.emit(X, Y, z + rr(-0.9, 0.7), rr(-3, 3), rr(1, 6), rr(0, 5), 0.03, 0.014, rr(0.4, 1.1), [12, 10, 7], [6, 2, 0.3], 1, { add: 1, g: 8, drag: 0.4, wind: 0 });
+          if (n % 6 === 0) S.stage.flash(X, Y, z, 1.6), S.snd.clank(X, Y, z, 0.5);
+        }
+      });
+    },
+  });
 }
 function fall(S, t, dt) {
   for (const d of S.fd) {
@@ -622,7 +646,7 @@ export const SNOW = {
     S.high = S.lit = 0;
     S.tower = S.radar = S.gen = S.fuel = S.store = S.doors = S.fd = null;
     for (const p of LU.uBp.value) p.w = 0;
-    S.snow = new Snow(S, { storm: { base: 3, peak: 9, shut: 0.75, open: 0.38, free: 15.5, gap: [2.4, 4] }, fence: { base: 2, peak: 5, fall: 0.8, run: 0.8, free: 12.5 }, hangar: { base: 1.5, peak: 4, fall: 0.7, run: 0.7, free: 13 }, works: { base: 1, peak: 2.5, fall: 0.6, run: 0.5, free: 8.5 } }[id]);
+    S.snow = new Snow(S, { storm: { base: 3, peak: 9, shut: 0.75, open: 0.38, free: 15.5, gap: [2.4, 4] }, fence: { base: 2, peak: 5, fall: 0.8, run: 1, free: 12.5 }, hangar: { base: 1.5, peak: 4, fall: 0.7, run: 1, free: 13 }, works: { base: 1, peak: 2.5, fall: 0.6, run: 0.5, free: 8.5 } }[id]);
     S.snow.warm.push([-8, 2.7, -61, 4], [GEN[0], 1.5, GEN[2], 5]);
     const n = ['storm', 'fence', 'hangar', 'works'].indexOf(id);
     if (n === 0) {
@@ -635,12 +659,19 @@ export const SNOW = {
     if (n === 0) for (const w of S.tower) w.on = 0;
     LU.uPw.value = n > 1 ? 0.03 : 1;
     LU.uDk.value = 0;
+    LU.uFi.value.set(-999, 0);
     if (n > 1) power('base', 0), flame(S, [GEN[0], 1, GEN[2]], 1.7);
     if (n <= 2) hangar(S), engines(S);
     if (n > 2) burnt(S);
     fires(S);
     awake(S);
     S.eye = null;
+    // the display says it once: the battery holds less in this cold
+    S.cool = n === 0 && !S.tries ? -1 : 0;
+    S.warn = (W) => {
+      if (S.cool < 0 && S.t > 7) S.cool = S.t + 3.2;
+      if (S.cool > S.t) W.push(['BATTERY COLD', 0]);
+    };
     for (const o of K.rows) o.visible = n > 1; // the shelves are far behind walls until then
     lamps(S, 1);
   },
@@ -651,12 +682,20 @@ export const SNOW = {
     if (S.failed || S.over) return;
     if (S.snow.ice > 0.5 && !S.iced && flying(S)) (S.iced = 1), S.hint('Ice on the glass. Speed clears it.', 3);
     for (const f of S.tickers) f(dt);
-    // breath, and the leak in the pipes
+    // everyone who breathes shows it, each in his own time. It takes the light of the lamps, or it would be as dark as the night. And the leak in the pipes
+    const cam = G.cam.position;
+    for (const a of S.crew) {
+      if (!a.alive || (a.puff = (a.puff ?? rr(0, 2.4)) - dt) > 0) continue;
+      a.puff = rr(1.7, 2.6);
+      const m = a.m,
+        sx = Math.sin(m.yaw),
+        sz = Math.cos(m.yaw);
+      const y = m.y + (m.pose === 'kneel' ? 1.22 : m.pose === 'prone' ? 0.4 : 1.62);
+      if (Math.hypot(m.x - cam.x, m.z - cam.z) < 50) for (let i = 0; i < 5; i++) S.fx.emit(m.x + sx * 0.28, y, m.z + sz * 0.28, sx * rr(0.3, 1), rr(0.1, 0.35), sz * rr(0.3, 1), 0.07, rr(0.24, 0.5), rr(0.8, 1.5), [1.5, 1.6, 1.8], [1, 1.1, 1.25], 0.34, { add: 0.4, tear: 0.2, drag: 1.7, g: -0.12, wind: 0.12, shape: 0 });
+    }
     if ((S.br = (S.br || 0) - dt) < 0) {
       S.br = 0.12;
-      const a = S.crew[(R() * S.crew.length) | 0];
-      if (a && a.alive && R() < 0.4) steam(S, a.m.x, a.m.y + 1.6, a.m.z, 0.6);
-      if (G.cam.position.z < 40 && G.cam.position.z > -90) for (let i = 0; i < 2; i++) steam(S, -8.6 + rr(-1, 1), 2.9, -61, 1.6, 2);
+      if (cam.z < 40 && cam.z > -90) for (let i = 0; i < 2; i++) steam(S, -8.6 + rr(-1, 1), 2.9, -61, 1.6, 2);
     }
     if (S.clock && !S.wait) {
       S.sec = Math.max(0, S.sec - dt * pace(S));
@@ -722,7 +761,7 @@ export const SNOW = {
         S.wait = false;
         S.launch = START.fence;
         S.sky.to(SKY.fence, 0.6);
-        Object.assign(S.snow.o, { base: 2, peak: 5, fall: 0.8, run: 0.8, shut: 0.32, open: 0, free: 12.5, gap: [3.6, 6.4] });
+        Object.assign(S.snow.o, { base: 2, peak: 5, fall: 0.8, run: 1, shut: 0.32, open: 0, free: 12.5, gap: [3.6, 6.4] });
         power('base', 1);
         for (const w of S.tower) w.on = 1;
         row(S, 'fence');
@@ -766,7 +805,7 @@ export const SNOW = {
         S.G.left = Math.max(1, S.G.left);
         S.launch = START.hangar;
         S.sky.to(SKY.hangar, 0.4);
-        Object.assign(S.snow.o, { base: 1.5, peak: 4, fall: 0.7, run: 0.7, free: 13 });
+        Object.assign(S.snow.o, { base: 1.5, peak: 4, fall: 0.7, run: 1, free: 13 });
         S.tower && S.tower.forEach((w) => (w.on = 0));
         row(S, 'hangar');
         S.what = 'The hangar';
@@ -841,6 +880,9 @@ export const SNOW = {
         S.mark({ x: STORE[0], y: 1.6, z: STORE[2], label: 'Batteries', kind: 'goal' });
         S.say('sn.works', { now: 1 });
         crowd(S, [[2, -377, -9, -376], [-4, -391, -10, -390], [5, -402, 10, -402], [-7, -426, -10, -425], [6, -449, 10, -448], [-3, -461, -10, -460]]);
+        // the last shift, outside by the long wall. They run when the first pack goes
+        const out = [[14.5, -384], [15, -392], [14.2, -399], [15.5, -407], [14.6, -416], [15.2, -428], [14.4, -437]].map(([x, z]) => S.stage.man(x, z, { yaw: R() * 6 }));
+        S.crew.push(...out);
         let t = 0;
         S.tickers.push((dt) => {
           if (S.wait || S.again) return;
@@ -862,32 +904,49 @@ export const SNOW = {
         S.goal('');
         S.G.gaps.clear();
         S.snd.music('hush');
-        yield 0.5;
+        out.forEach((a, i) => a.wait(0.1 * i).go(47 + 3 * i, -372 + 4 * i, rr(5.4, 6.6)));
+        S.snow.o.dir = [-0.93, 0.36]; // the smoke leans away from where one looks at last
+        Object.assign(S.snow.o, { base: 5, peak: 7 });
+        yield 0.4;
         // The end. The hall goes from the far end to the near one, and then it is quiet
-        const far = [46, 24, -352];
+        const far = [46, 24, -352],
+          F = LU.uFi.value;
         S.shot({ from: (t) => [far[0] + t * 0.8, far[1] + t * 0.7, far[2] - t * 0.5], to: (t) => {
           // from the fire and out into the dark beside it
-          const k = clamp((t - 4) / 3.4, 0, 1),
-            e = k * k * (3 - 2 * k);
-          return [e * 26, 5 + e * 22, -420 + t * 2 * (1 - e) - e * 80];
-        }, len: 15, min: 11, fov: 0.6 });
+          const k = clamp((t - 7) / 3.4, 0, 1),
+            e = k * k * (3 - 2 * k),
+            u = Math.min(t, 8);
+          return [e * 26 + (1 - e) * 4, 5 + e * 22, -412 + u * (1 - e) - e * 88];
+        }, len: 60, min: 14, fov: 0.6 }); // to the very end, so that nothing comes back after the red light
+        F.set(STORE[2] - 6, 1);
+        S.tickers.push((dt) => (F.y = Math.min(1, F.y + dt)));
+        yield 1.1;
         for (let i = 0; i < 9; i++) {
           const z = STORE[2] + i * 11;
-          S.fx.blast(rr(-6, 6), 4, z, 2.4);
-          S.stage.fireball(rr(-7, 7), 6, z, 3);
-          flame(S, [rr(-7, 7), 6.5, z], 2.4);
+          F.x = z + 6;
+          S.fx.blast(rr(-6, 6), 7.5, z, 2.2);
+          S.stage.fireball(rr(-7, 7), 7, z, 2.6);
+          flame(S, [rr(-7, 7), 7.8, z], 2.8);
           S.snd.cannon(0, 3, z, 1.3);
-          yield 0.2;
+          yield 0.24;
         }
+        F.x = -365;
         K.rows.forEach((o) => (o.visible = false)); // and all their lamps with them
         S.say('sn.done');
-        yield 3.6;
+        let pop = 0.5;
+        S.tickers.push((dt) => {
+          if ((pop -= dt) > 0 || S.lone >= 0) return;
+          pop = rr(0.35, 0.9);
+          S.stage.fireball(rr(-9, 9), 7.6, rr(-462, -380), rr(0.6, 1.1));
+        });
+        yield S.said;
+        yield 1.1; // nothing is said, and nothing more blows up
         // one red light, far out in the dark, where nobody of ours is
-        S.lone = 0;
+        S.lone = S.gone = 0;
         S.tickers.push((dt) => {
           S.lone += dt;
           const t = S.lone,
-            k = clamp(t / 0.5, 0, 1) * (t > 7.6 ? 0 : 1),
+            k = clamp(t / 0.5, 0, 1) * (S.gone ? 0 : 1),
             x = 27 + Math.sin(t * 0.7) * 2,
             y = 29 + Math.sin(t * 1.3) * 0.5 + t * 0.2;
           S.sky.glow.add(x, y, -492, 0.7, [9 * k, 0.5 * k, 0.2 * k], 0.12);
@@ -898,11 +957,12 @@ export const SNOW = {
             S.snd.tone(c.x - 6, c.y, c.z - 6, 197.5, 199, 0.42, 0.11, 'sawtooth', 7, 20);
           }
         });
-        yield 2.2;
+        yield 2.6;
         S.say('sn.red');
         yield S.said;
-        yield 2.6;
-        S.view = null;
+        yield 1.2; // it hangs there and looks back, and then it is put out
+        S.gone = 1;
+        yield 1.8;
       },
     },
   ],

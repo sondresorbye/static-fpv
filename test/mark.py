@@ -16,7 +16,7 @@ RUN="""(()=>{for(let i=0;i<60*%d&&G.state==='fly';i++){go1();const S=G.story;if(
                   if(i%%30===0){const a=audit(G);for(const k in a[0])q.K[k]=1;for(const o of a[1])if(!q.out.includes(o))q.out.push(o)}}return G.state})()"""
 if __name__=='__main__':
     with sync_playwright() as p:
-        b,g=page(p,960,540,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(open('pilots.js').read());g.evaluate(HARD);g.evaluate(HANG);g.evaluate('window.COL='+json.dumps(COL)+';0');g.evaluate(SPY);g.evaluate("G.snd.start=()=>{};0")
+        b,g=page(p,960,540,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(open('pilots.js').read());g.evaluate(open('chasepilot.js').read());g.evaluate(HARD);g.evaluate(HANG);g.evaluate('window.COL='+json.dumps(COL)+';0');g.evaluate(SPY);g.evaluate("G.snd.start=()=>{};0")
         # ---- one kind at a time ----
         g.evaluate("G.start('front');G.world.weather('summer');o_quiet=true;hang([20,14,500],[20,0,455]);hold(.2);window.TT=G.m.targets;0")
         r=g.evaluate("""()=>{const c=COL,h=G.world.height(20,470),o={},p=(e)=>({x:14,y:h+2,z:465,...e});
@@ -44,7 +44,7 @@ if __name__=='__main__':
         for m in ['free','course','front']:
             g.evaluate(f"G.start('{m}');o_quiet=true;hang([G.base.x,20,G.base.z-60],[G.base.x,0,G.base.z-160]);hold(3);0");k,o=g.evaluate("audit(G)");ok('kinds '+m,not o,[k,o])
         # ---- the stories: on where the table says, off everywhere else ----
-        WANT={'tur':['veien','hill','kvern'],'daggry':['lettingen','siste'],'kroner':['road','bridge'],'blokk':['fourth','stairs','gun','open','cross'],'tower':['floors','drop','fall'],'bro':['banks','marks','ring'],'train':['hunt','last'],'lastbus':[],'snow':[]}
+        WANT={'tur':['kvern'],'daggry':['lettingen','siste'],'kroner':['road','bridge'],'blokk':['fourth','stairs','gun','open','cross'],'tower':['floors','drop','fall'],'bro':['banks','marks','ring'],'train':['hunt','last'],'lastbus':[],'snow':[]}
         g.evaluate("fly.train=fly.lastbus=fly.tower=()=>{};0") # nobody flies here, every part is looked at from where the drone starts
         for m,w in WANT.items():
             g.evaluate(f"{skill(m,'good')};G.set.danger=.5;G.camp.mem.d.at=null;G.start('{m}');lastS=G.story;window.Q={{}};0")

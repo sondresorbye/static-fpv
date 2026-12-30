@@ -1,11 +1,16 @@
 // An acro pilot for Whiteout. He flies with the sticks only and errs like a person: he sees everything a moment late, his hands wander, and he
 // goes through each opening a little beside its middle. It is worse the less he knows the mission.
+//   "end": goes on through the ending. "lines": when each line is said, how long it lasts, and what happens meanwhile
 //   node test/snow/pilot.mjs [part or whole] [skill: first | knows | clean | angle | slow] [n=10] [seed=1] [v: tell what happens]
 import { boot } from '../sim/sim.mjs';
+import { execFileSync } from 'child_process';
+import fs from 'fs';
 const A = process.argv.slice(2),
   opt = Object.fromEntries(A.filter((a) => a.includes('=')).map((a) => a.split('='))),
-  [part = 'whole', skill = 'knows'] = A.filter((a) => !a.includes('=') && a !== 'v'),
+  [part = 'whole', skill = 'knows'] = A.filter((a) => !a.includes('=') && !['v', 'end', 'lines'].includes(a)),
   say = A.includes('v'),
+  toEnd = A.includes('end'),
+  lines = A.includes('lines'),
   seed = +(opt.seed || 1);
 await boot({ seed, code: process.env.SIMPACK });
 // lag: seconds behind. think: seconds before he turns to the next opening. aim: metres beside the middle, one standard deviation.
@@ -148,6 +153,12 @@ const N = +(opt.n || 10),
 let won = 0;
 const most = {};
 if (process.argv[1].endsWith('pilot.mjs')) {
+  if (lines) {
+    // there is no sound here: the lines last as long as the recordings do
+    const D = new URL('../../voice/', import.meta.url).pathname,
+      L = Object.fromEntries(fs.readdirSync(D).filter((f) => /^sn\..*mp3$/.test(f)).map((f) => [f.slice(0, -4), +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', D + f])]));
+    G.ops.radio.voice.length = (ids) => [].concat(ids).reduce((a, i) => a + (L[i] || 0), 0);
+  }
   for (let i = 0; i < N; i++) {
     G.camp.from = part === 'whole' ? null : { id: 'snow', beat: part, m: {} };
     G.camp.mem.d.at = null;
@@ -163,6 +174,8 @@ if (process.argv[1].endsWith('pilot.mjs')) {
     for (; t < 60 * 300; t++) {
       step();
       const S = G.story;
+      if (lines && S.talk > (S.was || 0) + 0.05) console.log('  ' + S.t.toFixed(1).padStart(6), S.beat.id.padEnd(7), S.talk.toFixed(1) + ' s', S.log.filter((l) => /: /.test(l[2])).pop()?.[2], '| z', G.q.p[2].toFixed(0), G.lost ? 'no drone' : (G.q.speed * 3.6).toFixed(0) + ' km/h', S.wait ? 'scene' : '');
+      S.was = S.talk;
       if (say) for (; log < S.log.length; log++) if (!/radio|: |nearmiss|blast/.test(S.log[log][2])) console.log(S.log[log][0].toFixed(1), S.log[log][1], S.log[log][2], G.left);
       if (!G.q.dead) (most[S.beat.id] ||= []).push(G.q.speed * 3.6);
       if (G.lost && G.lost !== held) {
@@ -176,7 +189,7 @@ if (process.argv[1].endsWith('pilot.mjs')) {
         why = S.beat.id + ':' + (S.failed ? S.failed.o.id : 'lost');
         break;
       }
-      if (S.over || (part !== 'whole' && S.beat.id !== part) || (S.beat.id === 'works' && !S.store.alive)) {
+      if (G.state !== 'fly' || (S.over && !toEnd) || (part !== 'whole' && S.beat.id !== part) || (!toEnd && S.beat.id === 'works' && !S.store.alive)) {
         why = 'won';
         break;
       }

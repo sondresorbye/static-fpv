@@ -162,6 +162,24 @@ class Site {
     }
     return this;
   }
+  // a cable that hangs from one place to another
+  wire(x0, y0, z0, x1, y1, z1, sag, col = '#0f1215', r = 0.022) {
+    const P = (i) => {
+        const t = i / 6;
+        return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - sag * 4 * t * (1 - t), z0 + (z1 - z0) * t];
+      },
+      l = Math.hypot(x1 - x0, z1 - z0) || 1,
+      a = (-(z1 - z0) / l) * r,
+      c = ((x1 - x0) / l) * r;
+    for (let i = 0; i < 6; i++) {
+      const [A, B] = [P(i), P(i + 1)],
+        v = (p, e, h) => [p[0] + a * e, p[1] + h * r, p[2] + c * e];
+      this.g.quad(v(A, 1, 0), v(B, 1, 0), v(B, 0, 1), v(A, 0, 1), col);
+      this.g.quad(v(A, 0, 1), v(B, 0, 1), v(B, -1, 0), v(A, -1, 0), col);
+      this.g.quad(v(A, -1, 0), v(B, -1, 0), v(B, 1, 0), v(A, 1, 0), col);
+    }
+    return this;
+  }
   // a lamp: its light on the snow, its halo in the drift, and a cone when it points down. grp: which of them go out together
   lamp(x, y, z, grp, col, r = 15, size = 0.8, cone = 0) {
     const p = this.w(x, y, z);
@@ -169,6 +187,7 @@ class Site {
     return this;
   }
 }
+const FIRE = '#ff5a00'; // a pane with fire behind it, see uFi. Dark until then
 const AMBER = [1, 0.42, 0.08],
   WARM = [1, 0.58, 0.24],
   COLD = [0.75, 0.9, 1],
@@ -532,7 +551,10 @@ function works() {
   s.b(-12, 0, 0, 0.3, H.h, L, BRICK).b(12, 0, 0, 0.3, H.h, L, BRICK).b(0, 0, -L / 2, 24, H.h, 0.3, BRICK).b(0, H.h, 0, 24.6, 0.4, L + 0.6, DARK);
   for (let i = -8; i <= 8; i++) s.b(0, H.h - 0.7, i * 6, 24, 0.3, 0.2, '#3d464f', 0);
   s.at(q.x, q.z, 0, 0).b(0, 0, 1.4, 3, 0.45, 2.6, CON).lamp(0, 3.4, 0.7, 'shop', AMBER, 11, 0.8).lamp(-9, 5, 0.7, 'shop', REDL, 8, 0.6);
-  K.shelf = []; // where a drone lies: [x, y, z, yaw]
+  K.shelf = []; // where a drone is: [x, y, z, yaw, 1 when it leans against the back of the shelf and shows its whole cross]
+  K.plates = []; // white numbers: [x, y, z, half the width, height, number]
+  K.leds = []; // the batteries that charge: [x, y, z, 1 green or 2 amber]
+  let nr = 0;
   const R = rng(80);
   for (const p of OPEN.shop) {
     if (p.id[0] === 's') {
@@ -563,21 +585,104 @@ function works() {
       const y = 0.2 + k * 0.86;
       for (const [u, v] of [[-a, -Q], [Q, b]]) s.b((u + v) / 2, y, 0, v - u, 0.05, 1.1, '#69727b', 0);
       if (y > y1 || y < y0 - 0.3) s.b(0, y, 0, p.w, 0.05, 1.1, '#69727b', 0);
-      if (k < 6) for (let x = -a + 0.55; x < b - 0.4; x += 0.72) if ((Math.abs(x) > Q + 0.36 || y > y1 - 0.02 || y < y0 - 0.45) && R() < 0.93) K.shelf.push([p.x + x, y + 0.06, p.z + 0.12, (R() - 0.5) * 0.24]);
+      if (k < 6) for (let x = -a + 0.55; x < b - 0.4; x += 0.72) if ((Math.abs(x) > Q + 0.36 || y > y1 - 0.02 || y < y0 - 0.45) && R() < 0.93) K.shelf.push([p.x + x, y + 0.42, p.z + 0.02, (R() - 0.5) * 0.2, 1]);
+    }
+    // a pale back, so that every drone stands dark against it, and the way through is the only dark hole
+    for (const [u, v, h0, h1] of [[-a, -Q - 0.1, 0.2, 5.1], [Q + 0.1, b, 0.2, 5.1], [-Q - 0.1, Q + 0.1, y1 + 0.05, 5.1], [-Q - 0.1, Q + 0.1, 0.05, y0 - 0.06]]) if (h1 - h0 > 0.15) s.b((u + v) / 2, h0, -0.5, v - u, h1 - h0, 0.04, '#8d979e', 0);
+    nr++;
+    // numbers: one on the edge of every shelf in every bay, and a large one on each side of the way through
+    for (let x = -a + 1.5, i = 0; x < b - 0.6; x += 2.4, i++)
+      for (let k = 0; k < 6; k++) {
+        const y = 0.225 + k * 0.86;
+        if (Math.abs(x) < Q + 0.4 && y > y0 - 0.3 && y < y1 + 0.1) continue;
+        s.b(x, y - 0.13, 0.57, 0.66, 0.24, 0.03, '#14181c', 0);
+        K.plates.push([p.x + x, y - 0.11, p.z + 0.6, 0.3, 0.2, nr * 100 + k * 10 + i]);
+      }
+    for (const e of [-1, 1]) {
+      const x = e * (Q + 1.9);
+      s.b(x, top + 0.02, 0.52, 2.5, 1.02, 0.06, '#14181c', 0);
+      K.plates.push([p.x + x, top + 0.09, p.z + 0.57, 1.12, 0.88, nr * 100 + (e > 0 ? 2 : 1)]);
     }
     s.lamp(0, 6.4, 5, 'shop', COLD, 13, 0.7, 0.45);
   }
-  // benches between the racks
+  // benches between the racks: a lamp on an arm, coils of wire, boxes of parts, and what they were working on
   for (const [x, z] of [[-6, -379], [-7, -391], [8, -403], [7.5, -414], [6, -426], [-8, -438], [-6.5, -449], [-7, -461]]) {
     s.at(x, z, 0, 0).b(0, 0.85, 0, 5, 0.08, 1.2, WOOD).b(0, 0, 0, 4.6, 0.84, 0.9, STEEL);
-    for (let i = 0; i < 5; i++) K.shelf.push([x - 2 + i, 1, z, R() * 6]);
+    for (let i = 0; i < 5; i++) K.shelf.push([x - 2 + i, 1, z, R() * 6, 0]);
+    for (const e of [-1.5, 1.4]) s.b(e, 0.93, -0.45, 0.06, 0.75, 0.06, DARK, 0).b(e + 0.16, 1.66, -0.3, 0.4, 0.05, 0.3, YEL, 0).lamp(e + 0.2, 1.6, -0.28, 'shop', COLD, 5, 0.26);
+    for (let i = 0; i < 6; i++) s.b(-2.2 + i * 0.84 + 0.2 * R(), 0.93, 0.42 - 0.75 * R(), 0.16 + 0.2 * R(), 0.1 + 0.16 * R(), 0.2, [GREEN, RED, '#c9ccc8', YEL, STEEL][(R() * 5) | 0], 0);
+    s.cyl(2.2, 1.06, -0.3, 0.16, 0.2, '#8e4a22', 9, 'x').cyl(-0.4, 1.06, -0.4, 0.13, 0.16, '#2c5a78', 9, 'x');
+    for (let i = 0; i < 4; i++) s.b(-1.8 + i * 1.2, 0.1, 0.5, 0.7, 0.45, 0.12, [GREEN, '#5e6a75', RED, WOOD][i], 0);
+  }
+  for (const l of K.lamps) if (l.grp === 'shop' && l.r === 5) l.dim = 1; // a halo only: the ten lamps that light are for the way through
+  // two machines that still run
+  for (const [x, z] of [[-7.5, -391], [6.6, -426]]) {
+    s.at(x, z, 0, 0).b(0, 0.93, -0.25, 0.9, 0.22, 0.6, GREEN, 0).b(-0.36, 1.1, -0.35, 0.22, 0.95, 0.3, GREEN, 0).b(-0.05, 1.85, -0.3, 0.75, 0.24, 0.3, GREEN, 0).b(0.2, 1.35, -0.28, 0.12, 0.5, 0.12, '#c9ccc8', 0).b(-0.36, 1.5, -0.18, 0.16, 0.16, 0.03, RED, 0);
+    s.cyl(0.2, 1.24, -0.28, 0.05, 0.22, '#d9dcd8', 7);
+  }
+  // cables from the roof down to the benches and across the hall, over his head
+  for (const [x, z] of [[-6, -379], [-7, -391], [8, -403], [7.5, -414], [6, -426], [-8, -438], [-6.5, -449], [-7, -461]]) {
+    s.at(0, z, 0, 0);
+    const e = Math.sign(x);
+    s.wire(x - e, 7.1, -0.4, x + e * 1.4, 1.3, -0.5, 0.5).wire(x + e, 7.1, 0.3, x - e * 1.5, 2, -0.5, 0.35);
+    s.wire(-11.6, 6.6, 1.6, 11.6, 6.4, 0.8, 1.3 + R()).wire(-11.6, 6.9, -1.8, 11.6, 6.7, -1.2, 0.9 + R(), '#5a1d17').wire(x * 0.4, 6.9, -3, x * 0.4 + e * 3, 5.2, 3, 0.9);
   }
   for (const z of BELTS) s.at(0, z, 0, 0).b(0, 4.15, 0, 23.6, 0.1, 0.14, YEL, 0).b(0, 4.3, 0, 23.6, 0.06, 0.5, DARK, 0);
   // the battery store at the end, behind netting
   s.at(STORE[0], STORE[2], 0, 0);
-  for (const x of [-3.2, 3.2]) for (let k = 0; k < 5; k++) s.b(x, 0.1 + k * 0.62, 0, 2, 0.5, 2.6, k % 2 ? '#a8761d' : '#8f6418');
-  for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) s.b(-1.5 + i, 0.1 + k * 0.6, -1.4, 0.9, 0.52, 1.4, (i + k) % 2 ? '#a8761d' : '#3b444d');
+  // where it stops a drone: as large as the racks are
+  for (const x of [-3.2, 3.2]) s.hard(x, 0.1, 0, 2, 3, 2.6);
+  s.hard(0, 0.1, -1.4, 3.9, 2.4, 1.4);
+  // racks of small packs that charge: [middle, front, width, depth, shelves]
+  for (const [x, z, w, d, n] of [[-3.2, 1.3, 2, 2.6, 5], [3.2, 1.3, 2, 2.6, 5], [0, -0.7, 3.9, 1.4, 4]]) {
+    for (const e of [-1, 1]) for (const f of [0, -d]) s.b(x + e * (w / 2 - 0.03), 0, z + f, 0.06, 0.2 + n * 0.62, 0.06, STEEL, 0);
+    s.b(x, 0.1, z - d + 0.03, w, n * 0.62, 0.03, '#6d767d', 0);
+    for (let k = 0; k < n; k++) {
+      const y = 0.12 + k * 0.62;
+      s.b(x, y, z - d / 2, w, 0.04, d, '#59636c', 0).b(x, y - 0.02, z + 0.01, w, 0.07, 0.02, YEL, 0);
+      const pack = (X, Z, W, D, lit, front) => {
+        const c = ['#23282d', '#1a2a38', '#2f3338', '#54301a'][(R() * 4) | 0],
+          h = 0.24 + 0.08 * R();
+        s.b(X, y + 0.04, Z, W, h, D, c, 0).b(X, y + 0.04 + h, Z, W * 0.7, 0.03, D * 0.6, '#c58a1c', 0);
+        if (!lit) return;
+        const q = s.w(X, y + 0.19, Z + (front ? D / 2 + 0.02 : 0));
+        K.leds.push([q[0] + (front ? 0 : lit * (W / 2 + 0.02)), q[1], q[2], R() < 0.6 ? 1 : 2]);
+        // from the pack up to the rail with the chargers
+        if (R() < 0.6) s.wire(X, y + 0.05 + h, Z + (front ? D * 0.3 : 0), X + 0.1, y + 0.57, z - 0.05 - (front ? 0 : z - Z), 0.06, R() < 0.5 ? '#a11f16' : '#0f1215', 0.012);
+      };
+      for (let X = x - w / 2 + 0.19; X < x + w / 2 - 0.1; X += 0.27) pack(X, z - 0.2, 0.2, 0.32, 1, true);
+      // the sides that turn towards the middle are seen too
+      if (x) for (let Z = z - 0.6; Z > z - d + 0.1; Z -= 0.3) pack(x - Math.sign(x) * (w / 2 - 0.17), Z, 0.28, 0.22, -Math.sign(x), false);
+      s.b(x, y + 0.54, z - 0.06, w - 0.1, 0.06, 0.08, '#c9ccc8', 0);
+    }
+  }
+  // thick cables from the cabinet on the wall to all three
+  s.b(0, 2.9, -5.6, 1.6, 1.7, 0.5, '#7d868d', 0).b(-0.35, 3.1, -5.32, 0.6, 1.3, 0.03, '#5d666d', 0).b(0.4, 3.9, -5.32, 0.4, 0.3, 0.03, YEL, 0);
+  for (const [x, z] of [[-3.2, -1], [3.2, -1], [0.6, -1.6], [-0.6, -1.6]]) s.wire(x * 0.15, 3, -5.3, x, z < -1.2 ? 2.7 : 3.3, z, 0.5, '#0f1215', 0.05);
+  for (const e of [-1, 1]) for (let i = 0; i < 5; i++) s.b(e * 4.7, 0.02, 2.6 - i * 1.1, 0.16, 0.02, 0.7, i % 2 ? '#15181b' : YEL, 0); // painted on the floor
   s.lamp(0, 4.8, 1.4, 'shop', REDL, 11, 0.9);
+  // ---- from outside: panes that glow when it burns, pipes, vents, and the snow that hangs over the edge ----
+  s.at(0, (H.z0 + H.z1) / 2, 0, 0);
+  const Z0 = L / 2;
+  for (const e of [-1, 1]) {
+    for (let i = 0; i < 22; i++) {
+      const z = Z0 - 3.4 - i * 4.4;
+      s.b(e * 12.16, 3.1, z, 0.05, 2, 2.3, FIRE, 0).b(e * 12.2, 4.05, z, 0.07, 0.08, 2.3, DARK, 0).b(e * 12.24, 2.98, z, 0.26, 0.12, 2.6, CON, 0);
+      for (const f of [-1.18, -0.4, 0.4, 1.18]) s.b(e * 12.2, 3.1, z + f, 0.07, 2, 0.08, DARK, 0);
+      if (i % 4 === 1) s.b(e * 12.4, 0, z + 2.2, 0.2, H.h + 0.3, 0.2, RUST, 0);
+      s.heap(e * 12.5, 3.1, z, 0.5, 0.16, 2.6);
+    }
+    s.cyl(e * 12.5, 2.35, 0, 0.17, L - 6, '#8d969d', 8, 'z').cyl(e * 12.45, 2.75, 0, 0.09, L - 6, RUST, 6, 'z');
+    for (let i = 0; i < 26; i++) s.heap(e * (11.7 + 0.3 * R()), H.h + 0.34, Z0 - 2 - i * 3.85, 2 + R(), 0.3 + 0.3 * R(), 5.2);
+    for (let z = Z0 - 3; z > -Z0; z -= 4.5 + 3 * R()) s.heap(e * 13.7, 0, z, 2.9, 0.35 + 0.8 * R(), 9 + 6 * R()).heap(e * (15 + R()), 0, z + 2, 4, 0.2 + 0.25 * R(), 11);
+    for (let i = 0; i < 40; i++) s.b(e * 12.36, H.h - 0.5 - 0.3 * R(), Z0 - 1.5 - i * 2.45 - R(), 0.05, 0.8, 0.05, '#bcd6ee', [1.6, 1.6]);
+  }
+  for (let i = 0; i < 9; i++) {
+    const z = Z0 - 6 - i * 11,
+      x = i % 2 ? 4.5 : -4;
+    s.b(x, H.h + 0.4, z, 1.9, 1.1, 1.9, '#77828a', 0).b(x, H.h + 1.5, z, 2.2, 0.16, 2.2, DARK, 0).heap(x, H.h + 1.62, z, 2.1, 0.3, 2.1).heap(x + 1.4, H.h + 0.36, z, 2.6, 0.5, 3.4);
+    s.cyl(-x * 0.9, H.h + 1.5, z + 4, 0.26, 2.4, RUST, 8).cyl(-x * 0.9, H.h + 2.85, z + 4, 0.45, 0.3, DARK, 8, 'y', 0.12);
+  }
   return s;
 }
 // ---- what the snow remembers ----
@@ -670,6 +775,7 @@ export const LU = {
   uBd: { value: [new T.Vector3(0, -1, 0), new T.Vector3(0, -1, 0)] },
   uPw: { value: 1 }, // the light behind the windows
   uDk: { value: 0 }, // and how far out from the generator it is dark
+  uFi: { value: new T.Vector2(-999, 0) }, // the works burns behind this z, and how much
   uSn: { value: new T.Vector4(0, 0, 0, 0) }, // how far the drift has blown in x and z, the time, and how hard it blows
 };
 const ROOFS = [HANGAR, SHOP, DIESEL].map((h) => `(abs(vW.x-(${h.x.toFixed(1)}))<${(h.w / 2 - 0.05).toFixed(2)}&&vW.z<${(h.z0 - 0.1).toFixed(2)}&&vW.z>${h.z1.toFixed(2)}&&vW.y<${(h.h + 0.2).toFixed(1)})`).join('||');
@@ -683,7 +789,7 @@ function material(map, land) {
     Object.assign(s.uniforms, LU, { uN: { value: sharedNoise() }, uTr: { value: map } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz; vWN=mat3(modelMatrix)*normal;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN,uTr; uniform vec4 uSn; uniform float uPw,uDk; ${LIGHTGL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN,uTr; uniform vec4 uSn; uniform float uPw,uDk; uniform vec2 uFi; ${LIGHTGL}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -702,7 +808,9 @@ function material(map, land) {
  diffuseColor.rgb=snow;`
      : `if(!in_){ white=max(smoothstep(.5,.8,wn.y+(g1-.5)*.5),smoothstep(.75,.0,vW.y-g1*.9)*.75*step(-.5,wn.y)); white=max(white,smoothstep(.62,.7,g1*.6+g2*.4)*.35*step(.0,wn.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.83,.93)*(.82+.25*g2),white); }`
  }
- totalEmissiveRadiance+=diffuseColor.rgb*pools(vW,wn);${land ? `totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.58,.24)*town*${POWERED};` : `if(vColor.r>.97&&vColor.g>.5&&vColor.b>.12&&vColor.b<.5){ totalEmissiveRadiance+=vColor.rgb*${POWERED}*.95; diffuseColor.rgb=vColor.rgb*.12; }`}`,
+ totalEmissiveRadiance+=diffuseColor.rgb*pools(vW,wn);${land ? `totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.58,.24)*town*${POWERED};` : `if(vColor.r>.97&&vColor.g>.5&&vColor.b>.12&&vColor.b<.5){ totalEmissiveRadiance+=vColor.rgb*${POWERED}*.95; diffuseColor.rgb=vColor.rgb*.12; }
+ else if(vColor.r>.97&&vColor.g<.2){ float f=uFi.y*smoothstep(0.,3.,uFi.x-vW.z)*(.7+.3*sin(uSn.z*9.+floor(vW.z/4.4)*2.1)*sin(uSn.z*5.3+vW.z)); totalEmissiveRadiance+=mix(vec3(2.6,.62,.09),vec3(4.,2.1,.7),smoothstep(5.,3.2,vW.y+g1))*f; diffuseColor.rgb=vec3(.02,.025,.032); }
+ if(uFi.y>0.&&vW.z<uFi.x&&vW.z>-473.&&abs(vW.x)<13.2&&vW.y>7.4){ float q=g1*.65+g2*.35; diffuseColor.rgb*=mix(1.,.1,smoothstep(.36,.5,q)*uFi.y); totalEmissiveRadiance+=vec3(2.8,.7,.1)*smoothstep(.56,.7,q)*uFi.y*step(.5,wn.y); }`}`,
       );
     // totalEmissiveRadiance is made before the colour is known in some versions, after in others: here it always exists first
     if (!/totalEmissiveRadiance = emissive;[\s\S]*#include <map_fragment>/.test(s.fragmentShader)) console.error('snow: the order in the shader has changed');
@@ -775,10 +883,11 @@ const SIGNS = [
   ['КОРПУС 4', '#e8e4d8', '#2a3036', [[-17, 3.4, -93.4, 0, 2.6], [-5, 3.4, -93.4, 0, 2.6]]],
   ['ДИЗЕЛЬНАЯ', '#d8a21c', '#15181b', [[-3.9, 3, -130.75, -0.2, 2.4]]],
   ['АНГАР 3', '#e8e4d8', '#2a3036', [[0, 11, -261.6, 0, 11]]],
-  ['НЕ КУРИТЬ', '#a5231c', '#f4f1ea', [[-13, 4.4, -333.6, 0, 4], [12, 4.4, -333.6, 0, 4], [-6, 2.6, -371.8, 0, 2]]],
+  ['НЕ КУРИТЬ', '#a5231c', '#f4f1ea', [[-13, 4.4, -333.6, 0, 4], [12, 4.4, -333.6, 0, 4], [-6, 2.6, -371.8, 0, 2], [8.6, 4.6, -471.7, 0, 3]]],
   ['ЦЕХ 7', '#e8e4d8', '#2a3036', [[-3, 5.6, -371.8, 0, 5]]],
-  ['СКЛАД АКБ', '#d8a21c', '#15181b', [[3.4, 5.8, -470.8, 0, 4.4]]],
-  ['ОГНЕОПАСНО', '#d8a21c', '#a5231c', [[-1, 4.4, -333.6, 0, 5]]],
+  ['СКЛАД АКБ', '#d8a21c', '#15181b', [[3.4, 6.1, -471.4, 0, 4.4]]],
+  ['ОГНЕОПАСНО', '#d8a21c', '#a5231c', [[-1, 4.4, -333.6, 0, 5], [-3.2 + 3.4, 3.55, -464.66, 0, 1.9], [6.6, 3.55, -464.66, 0, 1.9]]],
+  ['ВЫСОКОЕ НАПРЯЖЕНИЕ', '#e8e4d8', '#a5231c', [[3.4, 4.95, -471.3, 0, 2.2], [3.4, 2.75, -467.3, 0, 2.6]]],
 ];
 function signs(g) {
   const c = document.createElement('canvas'),
@@ -819,44 +928,50 @@ function signs(g) {
 // One shape many times, and a number in chalk on the battery of each: three digits out of one small picture
 function drones() {
   const g = new Geo().at(0, 0, 0);
-  g.box(0, 0.06, 0, 0.12, 0.05, 0.3, '#23272b').box(0, 0.12, 0.01, 0.11, 0.07, 0.2, '#1b1d20');
-  for (const e of [-1, 1]) g.at(0, 0, 0, e * 0.78).box(0, 0.05, 0, 0.62, 0.02, 0.045, '#2b3036');
+  g.box(0, 0.05, 0, 0.13, 0.05, 0.34, '#14171a').box(0, 0.11, 0.02, 0.11, 0.08, 0.21, '#8a5a16').box(0, 0.09, -0.17, 0.09, 0.09, 0.06, '#0a0c0e');
+  for (const e of [-1, 1]) g.at(0, 0, 0, e * 0.785).box(0, 0.05, 0, 0.7, 0.025, 0.055, '#121518');
   g.at(0, 0, 0);
-  for (const x of [-0.22, 0.22]) for (const z of [-0.22, 0.22]) g.cyl(x, 0.08, z, 0.03, 0.05, '#6b7178', 5).box(x, 0.11, z, 0.24, 0.008, 0.03, '#111315');
+  // a motor, and a propeller that is one flat blade with orange tips: there are seven hundred of these, so every triangle counts
+  for (const x of [-0.24, 0.24])
+    for (const z of [-0.24, 0.24]) {
+      g.at(x, 0, z, x * 5 + z * 9).box(0, 0.085, 0, 0.055, 0.06, 0.055, '#9aa1a7');
+      for (const [u, v, c] of [[-0.145, -0.1, '#c8661a'], [-0.1, 0.1, '#0d0f11'], [0.1, 0.145, '#c8661a']]) g.quad([u, 0.12, 0.02], [v, 0.12, 0.02], [v, 0.12, -0.02], [u, 0.12, -0.02], c);
+    }
   const n = K.shelf.length,
     m = new T.InstancedMesh(g.build(), new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x20262c }), n),
     M = new T.Matrix4(),
     c = document.createElement('canvas'),
     x = ((c.width = 640), (c.height = 64), c.getContext('2d')),
     q = new T.InstancedBufferGeometry(),
-    a = new Float32Array(n * 4),
-    b = new Float32Array(n);
-  K.shelf.forEach(([X, Y, Z, yaw], i) => {
-    m.setMatrixAt(i, M.makeRotationY(yaw).setPosition(X, Y, Z));
-    a.set([X, Y, Z, yaw], i * 4);
-    b[i] = 100 + ((i * 7919) % 899);
-  });
+    N = K.plates.length,
+    a = new Float32Array(N * 3),
+    b = new Float32Array(N * 3),
+    L = new T.Matrix4();
+  K.shelf.forEach(([X, Y, Z, yaw, lean], i) => m.setMatrixAt(i, M.makeRotationY(yaw).multiply(L.makeRotationX(lean ? 1.16 : 0)).setPosition(X, Y, Z)));
+  K.plates.forEach(([X, Y, Z, w, h, v], i) => (a.set([X, Y, Z], i * 3), b.set([w, h, v], i * 3)));
   m.geometry.keep = true;
   m.frustumCulled = false;
   x.fillStyle = '#fff';
-  x.font = '600 58px "Comic Sans MS", "Bradley Hand", "Segoe Print", cursive';
+  x.font = '700 62px "Arial Narrow", Arial, "DejaVu Sans", sans-serif';
   x.textAlign = 'center';
-  for (let i = 0; i < 10; i++) x.fillText(i, i * 64 + 32, 52);
+  for (let i = 0; i < 10; i++) x.fillText(i, i * 64 + 32, 54);
   q.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
   q.setIndex([0, 1, 2, 0, 2, 3]);
-  q.setAttribute('a', new T.InstancedBufferAttribute(a, 4));
-  q.setAttribute('b', new T.InstancedBufferAttribute(b, 1));
-  q.instanceCount = n;
+  q.setAttribute('a', new T.InstancedBufferAttribute(a, 3));
+  q.setAttribute('b', new T.InstancedBufferAttribute(b, 3));
+  q.instanceCount = N;
   q.keep = true;
-  const t = new T.CanvasTexture(c),
-    k = new T.Mesh(
+  const t = new T.CanvasTexture(c);
+  t.generateMipmaps = false; // or a line shows where one digit meets the next
+  t.minFilter = T.LinearFilter;
+  const k = new T.Mesh(
       q,
       new T.ShaderMaterial({
         transparent: true,
         depthWrite: false,
         uniforms: { t: { value: t }, l: { value: 1 } },
-        vertexShader: 'attribute vec4 a; attribute float b; varying vec2 u; varying float n,f; void main(){ u=vec2(position.x*.5+.5,position.y); n=b; float c=cos(a.w),s=sin(a.w); vec3 p=vec3(position.x*.17,.02+position.y*.15,.155); p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+a.xyz; vec4 q=viewMatrix*vec4(p,1.); f=1.-smoothstep(20.,34.,-q.z); gl_Position=f>0.?projectionMatrix*q:vec4(2.,2.,2.,1.); }',
-        fragmentShader: 'uniform sampler2D t; uniform float l; varying vec2 u; varying float n,f; void main(){ float i=floor(u.x*3.), d=mod(floor(n/pow(10.,2.-i)+.001),10.); float k=texture2D(t,vec2((d+fract(u.x*3.)*.8+.1)/10.,u.y)).a; gl_FragColor=vec4(vec3(.62,.65,.66)*l,k*f*.9); }',
+vertexShader: 'attribute vec3 a,b; varying vec2 u; varying float n,f; void main(){ u=vec2(position.x*.5+.5,position.y); n=b.z; vec4 q=viewMatrix*vec4(a+vec3(position.x*b.x,position.y*b.y,0.),1.); float d=18.+b.y*60.; f=1.-smoothstep(d,d*1.5,-q.z); gl_Position=f>0.?projectionMatrix*q:vec4(2.,2.,2.,1.); }',
+        fragmentShader: 'uniform sampler2D t; uniform float l; varying vec2 u; varying float n,f; void main(){ float i=floor(u.x*3.), d=mod(floor(n/pow(10.,2.-i)+.001),10.); float k=texture2D(t,vec2((d+fract(u.x*3.)*.8+.1)/10.,u.y)).a; gl_FragColor=vec4(vec3(.86,.89,.9)*l,k*f); }',
       }),
     );
   k.frustumCulled = false;
@@ -864,10 +979,13 @@ function drones() {
   // the lamp on the back of each. They wake row by row: uW.x is how far in the light has come, y the time, z how strong
   const e = new T.BufferGeometry(),
     ep = [],
-    er = [];
-  K.shelf.forEach(([X, Y, Z], i) => (ep.push(X, Y + 0.17, Z + 0.17), er.push((i * 0.618) % 1)));
+    er = [],
+    ec = [];
+  K.shelf.forEach(([X, Y, Z], i) => (ep.push(X, Y + (K.shelf[i][4] ? -0.02 : 0.17), Z + 0.19), er.push((i * 0.618) % 1), ec.push(0)));
+  K.leds.forEach(([X, Y, Z, c], i) => (ep.push(X, Y, Z), er.push((i * 0.381) % 1), ec.push(c)));
   e.setAttribute('position', new T.Float32BufferAttribute(ep, 3));
   e.setAttribute('r', new T.Float32BufferAttribute(er, 1));
+  e.setAttribute('c', new T.Float32BufferAttribute(ec, 1));
   e.keep = true;
   K.wake = { value: new T.Vector3(1e4, 0, 1) };
   const l = new T.Points(
@@ -877,8 +995,9 @@ function drones() {
       depthWrite: false,
       blending: T.AdditiveBlending,
       uniforms: { uW: K.wake, H: { value: 540 } },
-      vertexShader: 'attribute float r; uniform vec3 uW; uniform float H; varying float k; void main(){ vec4 q=viewMatrix*vec4(position,1.); float d=position.z-uW.x-r*5.; k=step(0.,d)*(d<2.?.35+.65*step(.5,fract(d*2.5)):1.)*(.75+.25*sin(uW.y*(5.+4.*r)+r*40.))*uW.z; gl_Position=k>0.?projectionMatrix*q:vec4(2.,2.,2.,1.); gl_PointSize=clamp(H*.16/max(.3,-q.z),2.5,46.); k*=clamp(9./-q.z,.35,1.); }',
-      fragmentShader: 'varying float k; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4((vec3(3.2,.16,.06)*exp(-r*r*7.)+vec3(3.,1.6,1.2)*smoothstep(.3,.1,r))*k*step(r,1.),1.); }',
+      // each blinks in its own time. c: 0 a drone, red. 1 and 2 a battery that charges, green or amber, and smaller
+      vertexShader: 'attribute float r,c; uniform vec3 uW; uniform float H; varying float k; varying vec3 col; void main(){ vec4 q=viewMatrix*vec4(position,1.); float d=position.z-uW.x-r*5.; col=c<.5?vec3(1.,.05,.02):c<1.5?vec3(.1,1.,.25):vec3(1.,.42,.04); k=step(0.,d)*(d<2.?.35+.65*step(.5,fract(d*2.5)):1.)*(.3+.7*step(c<.5?.42:.25,fract(uW.y*(.55+.6*r)+r*17.)))*uW.z; gl_Position=k>0.?projectionMatrix*q:vec4(2.,2.,2.,1.); gl_PointSize=clamp(H*(c<.5?.15:.085)/max(.3,-q.z),2.5,46.); k*=clamp(9./-q.z,.35,1.); }',
+      fragmentShader: 'varying float k; varying vec3 col; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4((col*3.2*exp(-r*r*7.)+(col*1.5+1.)*smoothstep(.3,.1,r))*k*step(r,1.),1.); }',
     }),
   );
   l.frustumCulled = false;
@@ -908,7 +1027,7 @@ function build(W) {
     sm = signs(sg);
   add(sg, sm);
   K.sign = sm;
-  for (const l of K.lamps) if (l.dim) K.map.light(l);
+  for (const l of K.lamps) if (l.dim && l.grp === 'base') K.map.light(l);
   K.map.needsUpdate = true;
   const D = drones();
   K.g.add(D.m, D.k, D.l, D.belt);
@@ -938,6 +1057,18 @@ function sees(W, ax, ay, az, bx, by, bz) {
   }
   return true;
 }
+// The ground as a picture, like W.htex. Smoke, steam and breath fade where they meet the ground, and without this they met the summer map's
+function heights() {
+  const N = 1024,
+    H = new Uint16Array(N * N),
+    at = (i) => ((i + 0.5) / N - 0.5) * 2400;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (at(j) > 45 && at(j) < 760 && Math.abs(at(i)) < 400 || Math.abs(at(i) + 4) > 68) H[j * N + i] = Math.abs(at(i)) < 400 && Math.abs(at(j)) < 760 ? T.DataUtils.toHalfFloat(ground(at(i), at(j))) : 0;
+  const t = new T.DataTexture(H, N, N, T.RedFormat, T.HalfFloatType);
+  t.magFilter = t.minFilter = T.LinearFilter;
+  t.needsUpdate = true;
+  t.keep = true;
+  return t;
+}
 // Puts the winter up and hides everything else. Gives back what the mission works with
 export function winter(S) {
   const G = S.G,
@@ -945,10 +1076,10 @@ export function winter(S) {
     st = S.stage;
   if (!K) build(W);
   const hide = [],
-    was = { solids: W.solids, trunks: W.trunks, feat: W.feat };
+    was = { solids: W.solids, trunks: W.trunks, feat: W.feat, htex: W.htex };
   // on another layer. Hiding would not last: the plants and warm.js decide for themselves what is seen
   for (const o of summer(G)) o.traverse((q) => (hide.push([q, q.layers.mask]), q.layers.set(9)));
-  Object.assign(W, { solids: K.solids, trunks: K.none, feat: K.none });
+  Object.assign(W, { solids: K.solids, trunks: K.none, feat: K.none, htex: K.htex ||= heights() });
   W.height = W.base = ground;
   W.sees = (...a) => sees(W, ...a);
   W.shades = () => W.shadeKey; // the long shadows of the summer map are left as they are
