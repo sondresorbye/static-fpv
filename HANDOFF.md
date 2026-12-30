@@ -2,7 +2,7 @@
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Where it stands
-`play/next11` is the next release, made from `play/next10` (0.9.1). In it: pause on the radio, music in the menu and new voice clips, High Rise with the lift shaft, a deed at the end of every part, The Last Bus rebuilt, and from the work on the picture: video, explosions, surfaces, neutral static and the new soldiers with covered faces. Not in it: the opening film (its sound and `in.*` clips are in the folders, but not in the page) and new vehicles. Version number and publishing are done by hand.
+`play/next11` is the next release, made from 0.9.1 (`main`). In it: pause on the radio, music in the menu and new voice clips, High Rise with the lift shaft, a deed at the end of every part, The Last Bus rebuilt, and from the work on the picture: video, explosions, surfaces, neutral static and the new soldiers with covered faces. Last, developer mode, which records every mission so that it can be flown again (NOTES.md). Not in it: the opening film (its sound and `in.*` clips are in the folders, but not in the page) and new vehicles. Version number and publishing are done by hand.
 
 ## Standing rules from the owner
 1. A deed ends every part: hit, break, drop or save something. Never passing or arriving. `node test/sim/pass.mjs` checks every checkpoint, and nothing is excepted now.
