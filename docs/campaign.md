@@ -340,7 +340,7 @@ The end: the mast falls, the hum stops, one voice, then all of them, and thirty 
 
 Old saves: whoever had finished Blind Them before this came keeps The Bridge open (`news` in the save, src/story/crew.js).
 
-@@BAL@@
+Balance, scripted pilots on Normal, the whole mission: one who knows it 27 of 30, a first timer 15 of 40. The aim was about half, and under 15 %. It is still too easy for them, and nobody has flown it by hand. Most first timers stop inside, on the clock or in a door frame. The places to turn are `NUM.inside.clock` and the widths in `DOORS` in wiresite.js.
 
 ### The lines, none recorded
 | Id | Who | Text | How | Characters |

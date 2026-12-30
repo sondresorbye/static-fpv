@@ -83,7 +83,7 @@ function trackers(S) {
     const was = T.t;
     T.t -= dt;
     if (was > 10 && T.t <= 10) S.say('lw.near', { now: 1 });
-    if (T.t <= 0) S.fail('found', { at: up(S, YARD.x, YARD.z + 1.6, 0.6), cam: { on: up(S, YARD.x + 4.5, YARD.z - 5.5, 1.7), offset: [0, 0, 0], look: () => up(S, YARD.x - 1.2, YARD.z + 0.6, 1), fov: 0.36 }, bang: null, hit: 1.8 });
+    if (T.t <= 0) S.fail('found', { at: up(S, YARD.x, YARD.z + 1.6, 0.6), cam: { on: up(S, YARD.x + 0.9, YARD.z - 8, 2.3), offset: [0, 0, 0], look: () => up(S, YARD.x - 2, YARD.z + 1.2, 0.9), fov: 0.4 }, bang: null, hit: 1.8 });
   };
   return T;
 }
