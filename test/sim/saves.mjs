@@ -31,6 +31,17 @@ export const SAVES = {
       return r;
     },
   },
+  // the engine is no checkpoint any more: it is one part with the searchlight
+  'at the engine in The Train': {
+    store: k({ camp: { v: 1, done: { tur: { n: 1, t: 192 } }, lost: {}, facts: {}, at: { id: 'train', beat: 'engine', m: { dead: ['front', 'rear'], freed: 5, s: 3420 } }, open: false } }),
+    check: () => {
+      document.querySelector('#c-go').click();
+      const S = G.story,
+        r = is({ flying: G.state === 'fly' && G.mid === 'train', part: S && S.beat.id === 'light', 'before the open fields': S && S.train.s < 3000 });
+      G.toMenu();
+      return r;
+    },
+  },
   // air resistance was a setting, and the hill in Last Light had another name
   'version 0.2: air resistance, the old hill': {
     store: k({ set: { look: 4, feel: 2, cam: 1, drag: 0.7, vol: 41 }, camp: { v: 1, done: {}, lost: {}, facts: {}, at: { id: 'tur', beat: 'bakken', m: {} } }, 'front.cp': { v: 1, part: 3 } }),

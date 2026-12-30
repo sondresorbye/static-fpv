@@ -766,7 +766,8 @@ const WHY = {
   r3: ['You let the rider with the map get home.', 'Bring the bridge down before he gets there. Then he has to walk.'],
   r1: ['You let the first rider get home.', 'He leaves the road in the same places every time. Stay on the road, and be there when he comes out.'],
   r2: ['You let the second rider get home.', 'Fly slowly while his engine is off. He hears you coming.'],
-  hunter: ['The hunters took all your drones.', 'Keep your speed up, and stay low on the footpath.'],
+  hunter: ['The hunters took all your drones.', 'Go under the trees at speed, and straight on into their crew.'],
+  crew: ['You ran out of drones. Their crew is still up.', 'Go in low, under their tarp. On top of it does nothing.'],
   gap: ['You missed the gap.', 'Line up early, and go under the fallen tree. Not over it, not around it.'],
   high: ['They shot your last drone down above the trees.', 'Stay under the crowns. The soldiers in the glades cannot see you down there.'],
   out: ['You ran out of drones.', 'Stay behind him until you have the shot.'],
@@ -970,6 +971,43 @@ const LOW = DASH.cuts.flatMap((u, i) =>
     return { id: 'low' + i + j, at: a, x: c[n][0], z: c[n][1], yaw: Math.atan2(c[n + 1][0] - c[n - 1][0], c[n + 1][1] - c[n - 1][1]), w: 3.2, h: 2.1, thick: 1 };
   }),
 );
+// The two who send the hunters up. They stand on the footpath past the last fallen tree, with the next ones ready in their cases: the
+// three gaps are the way to them, and hitting them is what ends it.
+const CREW = (() => {
+  const s = GAPS[2].s + 46;
+  return { s, ...onPath(s) };
+})();
+function launchers(S) {
+  const s = S.stage,
+    { x, z, yaw } = CREW,
+    c = Math.cos(yaw),
+    n = Math.sin(yaw),
+    at = (a, f) => [x + c * a + n * f, z - n * a + c * f],
+    y = s.h(x, z),
+    box = [[-1.1, 0.5, 0.2, 0.9, 0.42, 0.6, '#59603f'], [-1.1, 0.5, 0.35, 0.8, 0.36, 0.55, '#525a3b', 0.42], [0.95, 0.9, -0.3, 0.9, 0.42, 0.6, '#616845'], [1.2, -0.7, 0.1, 0.5, 0.3, 0.4, '#3b3f36']],
+    g = boxes(s, box.map(([a, f, t, ...o]) => [...at(a, f), yaw + t, ...o])),
+    [mx, mz] = at(1.35, 0.1);
+  // the mast they steer by, and the next drone on its case
+  g.at(mx, y + 1.9, mz, yaw).cyl(0, 0, 0, 0.035, 3.8, '#2a2c29', 7).box(0, 1.75, 0, 0.5, 0.05, 0.05, '#2a2c29').box(0, 1.5, 0.06, 0.34, 0.34, 0.06, '#cfcab8');
+  const [dx, dz] = at(0.95, 0.9);
+  g.at(dx, y + 0.52, dz, yaw + 0.4).box(0, 0, 0, 0.16, 0.1, 0.26, '#23262a').box(0, 0.03, 0, 0.62, 0.025, 0.05, '#17191b').box(0, 0.03, 0, 0.05, 0.025, 0.62, '#17191b');
+  // a low tarp over them, open at the two ends the path goes through. From above it takes the blast: he has to go in under it
+  const roof = 2.25;
+  for (const [a, f] of [[-1.75, -1.9], [1.75, -1.9], [-1.75, 1.9], [1.75, 1.9]]) {
+    const [px, pz] = at(a, f);
+    g.at(px, y + roof / 2, pz, yaw).cyl(0, 0, 0, 0.045, roof, '#4a3f30', 6);
+  }
+  for (const e of [-1, 1]) g.at(x + c * e * 0.92, y + roof + 0.17, z - n * e * 0.92, yaw, 0, -e * 0.16).box(0, 0, 0, 1.98, 0.05, 4.2, e < 0 ? '#4d5636' : '#48512f');
+  s.solid(x, y + roof - 0.02, z, 3.7, 0.3, 4.2, yaw);
+  s.mesh(g);
+  S.ops = [[-0.3, 0.9, 'kneel'], [0.45, -0.1, 'call']].map(([a, f, rest]) => {
+    const [px, pz] = at(a, f),
+      e = s.man(px, pz, { yaw: yaw + Math.PI });
+    e.rest = rest;
+    return e;
+  });
+  return { x, y: y + 0.7, z };
+}
 function fallen(S, list, seed) {
   const W = S.G.world,
     st = S.stage,
@@ -1167,7 +1205,8 @@ export const CANOPY = {
   id: 'kroner',
   pulse: { road: 'weak', bridge: 'weak' }, // leaves in the way. Off while you look for the one who sits still, and while you are hunted
   gaps: GAPS,
-  clips: WOOD({ onPath, GAPS, SPAN, NEST: NESTS[0].at }),
+  crew: CREW,
+  clips: WOOD({ onPath, GAPS, CREW, SPAN, NEST: NESTS[0].at }),
   name: 'Under the Canopy',
   line: 'Three motorcycles in the woods, and something hunting you.',
   trees: [0.8, 0.85], // the most trees in view of any mission
@@ -1252,7 +1291,7 @@ export const CANOPY = {
       const r = S.r;
       if (L.high) fail(S, 'high', { at: { x: L.p[0], y: L.p[1], z: L.p[2] } });
       else if (S.hunted && L.why === 'shot') fail(S, 'hunter', wreckCam(S, L));
-      else fail(S, 'out', { at: r ? r.v : { x: L.p[0], y: L.p[1], z: L.p[2] } });
+      else fail(S, S.hunted ? 'crew' : 'out', { at: r ? r.v : { x: L.p[0], y: L.p[1], z: L.p[2] } });
     }
     // leaves in the air, so that you can feel how fast you fly
     const q = S.G.q;
@@ -1395,10 +1434,12 @@ export const CANOPY = {
       drones: 2,
       set(S) {
         S.sky.now = { ...S.sky.now, ...F.hunted };
+        S.crew = launchers(S);
       },
       *run(S) {
         S.wait = false;
         stock(S, 2);
+        S.crew ||= launchers(S);
         const G = S.G,
           A = G.threats.air,
           W = G.world,
@@ -1410,16 +1451,34 @@ export const CANOPY = {
         S.shook = 0;
         // Every drone starts here and has all three gaps before it. A gap is not a checkpoint
         const RUN = GAPS[0].s - 126; // from here the first gap is right ahead and in the open. Closer in, the path bends away from it
+        // Whoever has been through all three starts in front of the last one: what is left is the crew
         S.launch = () => {
-          const l = onPath(RUN),
-            m = onPath(RUN + 18);
+          const at = S.shook > 2 ? GAPS[2].s - 62 : RUN,
+            l = onPath(at),
+            m = onPath(at + 18);
           return { x: l.x, z: l.z, yaw: Math.atan2(l.x - m.x, l.z - m.z), v: 14, h: 2.2 };
         };
         relay(S);
         yield () => G.flown > 0.8 && !G.q.dead;
         S.say('uc.up');
         S.live = S.hunted = true;
-        G.obj = [['Go through the gaps. It cannot follow', () => `<br>Gaps ${S.shook} of 3`]];
+        G.obj = [[{ toString: () => (S.shook < 3 ? 'Get through to their launch crew' : 'Hit the launch crew') }, () => (S.shook < 3 ? `<br>Gaps ${S.shook} of 3. It cannot follow` : '')]];
+        let won = false;
+        S.stage.prop({
+          name: 'Launch crew',
+          x: S.crew.x,
+          y: S.crew.y,
+          z: S.crew.z,
+          r: 1.6, // under the tarp, not on it
+          hit() {
+            won = true;
+            S.live = false;
+            S.note('crew');
+            for (const e of S.ops) if (e.alive) (e.m.alive = false), (e.m.by = 'drone');
+            if (A.h && !A.h.led) A.bust(); // nobody steers it any more
+          },
+        });
+        S.mark(() => !won && { x: S.crew.x, y: S.crew.y + 2.9, z: S.crew.z, label: 'Launch crew', side: S.shook < 3 ? 1 : 0 });
         const row = (S.row = S.gaps(
           GAPS.map((k) => ({ id: k.id, x: k.x, y: k.y + k.h / 2, z: k.z, yaw: k.yaw + Math.PI, w: k.w, h: k.h, name: 'Gap' })),
           { line: '', deny: { by: () => {} }, miss: (g, L) => fail(S, 'gap', { ...wreckCam(S, L), say: 'uc.around' }) },
@@ -1443,8 +1502,9 @@ export const CANOPY = {
               if (h && h.d < 60 && !h.led) S.go(into(S, h, k), true);
               if (S.shook <= best) continue;
               best = S.shook;
-              if (S.shook === 1) S.say('uc.wide', { old: 3 });
+              if (S.shook === 1) S.say('uc.wide', { old: 3 }), S.say('uc.crew', { old: 8 });
               if (S.shook === 2) S.say('uc.last', { old: 3 });
+              if (S.shook === 3) S.say('uc.crew2', { now: 1 });
             }
           })(),
         );
@@ -1456,17 +1516,17 @@ export const CANOPY = {
           S.note('hunter');
         };
         G.threats.air.pace = 20;
-        while (S.shook < 3) {
-          yield () => (!G.q.dead && G.flown > 1.4 && !S.side) || S.shook > 2; // not while he is shown the first gap
-          if (S.shook > 2) break;
+        while (!won) {
+          yield () => won || (!G.q.dead && G.flown > 1.4 && !S.side); // not while he is shown the first gap
+          if (won) break;
           // the first comes up beside you, so that you see it. The others from behind
           if (!A.h) start(...(told ? [44, died % 2 ? 14 : -14] : [-34, 22]));
           if (!told) (told = 1), S.say(['uc.barn', 'uc.gap']);
-          yield () => G.q.dead || !A.h || S.shook > 2;
+          yield () => won || G.q.dead || !A.h;
           if (S.failing) yield () => false;
           if (G.q.dead) {
             if (++died === 1 && G.lost.why === 'shot') S.say('uc.behind', { old: 4 });
-            yield () => !G.q.dead;
+            yield () => won || !G.q.dead;
           } else yield 1.1;
         }
         S.hunted = S.live = false;

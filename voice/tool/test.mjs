@@ -211,7 +211,7 @@ ok('nobody answers: tries again, then says so', r.code === 1 && (r.out.match(/Tr
 // ---- check ----
 await fresh({ tier: 'free', limit: 10000, used: 0, page: 7 });
 r = await run(['check']);
-ok('check, free plan', r.code === 2 && !posts() && /Plan: free .*10,000 left.*2027-01-28/.test(r.out) && /NOT for commercial use/.test(r.out) && /Set "default": all 17 voices are ready to use/.test(r.out) && /Set "infinity": 0 of 17/.test(r.out) && /after 2026-12-31/.test(r.out), r.out);
+ok('check, free plan', r.code === 2 && !posts() && /Plan: free .*10,000 left.*2027-01-28/.test(r.out) && /NOT for commercial use/.test(r.out) && /Set "default": all 18 voices are ready to use/.test(r.out) && /Set "infinity": 0 of 18/.test(r.out) && /after 2026-12-31/.test(r.out), r.out);
 console.log(r.out.replace(/^/gm, '      | '));
 r = await run(['check', ...D]);
 ok('check --set default is content', r.code === 0, r.out);
@@ -219,7 +219,7 @@ const infinity = Object.values(JSON.parse(fs.readFileSync(path.join(ROOT, 'voice
   library = (without) => new Map(infinity.filter((v) => v.name !== without).map((v) => [v.id, { name: v.name + ' - Somebody' }]));
 await fresh({ shared: library() });
 r = await run(['check']);
-ok('check, paid plan, voices only in the library', r.code === 0 && !posts() && /lists it from Starter up/.test(r.out) && /Florence: in the library, works on a paid plan/.test(r.out) && /Set "infinity": all 17 voices are ready to use, 17 of them from the library/.test(r.out), r.out);
+ok('check, paid plan, voices only in the library', r.code === 0 && !posts() && /lists it from Starter up/.test(r.out) && /Florence: in the library, works on a paid plan/.test(r.out) && /Set "infinity": all 18 voices are ready to use, 18 of them from the library/.test(r.out), r.out);
 await fresh({ shared: library(), tier: 'free' });
 r = await run(['check']);
 ok('the library is not for the free plan', r.code === 2 && /Florence: only in the library, not for the free plan/.test(r.out), r.out);
@@ -227,7 +227,7 @@ const last = infinity[Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, 'vo
   west = ['--set', 'infinity', '--go', '--no-group', '--only'];
 await fresh({ shared: library(last) });
 r = await run(['check', '--set', 'infinity']);
-ok('one voice is gone: check says which', r.code === 2 && new RegExp(`East +${last}: NOT FOUND, not in the library either`).test(r.out) && /16 of 17 voices can be used, 1 cannot/.test(r.out), r.out);
+ok('one voice is gone: check says which', r.code === 2 && new RegExp(`East +${last}: NOT FOUND, not in the library either`).test(r.out) && /17 of 18 voices can be used, 1 cannot/.test(r.out), r.out);
 r = await run([...west, 'll.picture']);
 ok('it does not stop a run that does not need it', r.code === 0 && posts() === 1, r.out);
 r = await run([...west, 'll.picture,East', '--max', '9000']);

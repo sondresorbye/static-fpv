@@ -41,6 +41,8 @@ def version(p):
         if PICS: g.screenshot(path=f'{OUT}version_{h}.png')
         t=g.evaluate("document.querySelector('#m-ver').innerText");ok('the version is the one of this source (if not: build again)',t==want!='',[t,want])
         f=g.evaluate(FIT);ok(f'title fits in {w}x{h}',f[0],f);o=g.evaluate(OVER);ok(f'the version is on the page, on top of nothing and never in the way, {w}x{h}',o==[[],True,-1,'none','none'],o);contrast(g,f'title {w}x{h}')
+        # black, grey and white: docs/static.md. The owner does not want purple, or any other tint
+        v=g.evaluate("['tube','deck','panel','held','snow','soft','dim','off','sky'].map(k=>[k,getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()])");odd=[x for x in v if len(x[1])!=7 or max(int(x[1][i:i+2],16) for i in(1,3,5))-min(int(x[1][i:i+2],16) for i in(1,3,5))>2];ok('no tint in the menus',not odd and g.evaluate("G.post.u.mono.value")==1,odd)
         g.evaluate("ui.turn('missions')");ok('and only on the title',not g.evaluate("document.querySelector('#m-ver').offsetWidth"))
     b.close()
 PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",**{'card_'+m:f"ui.brief('{m}')" for m in ('kroner','blokk','tower','blind','bro','train','lastbus','nightdrive')},'card_front':"ui.brief('front')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"G.m=MISSIONS.free;ui.show('pause')",'settings':"ui.show('settings')"}

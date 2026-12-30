@@ -1,10 +1,10 @@
-// How hard is The Last Bus? node bus.mjs [A|B|straight|high] [way|bell|market|hunter|gate|whole] [n=20] [seed=1] [danger=1] [log]
+// How hard is The Last Bus? node bus.mjs [A|B|straight|high] [way|bell|hunter|gate|whole] [n=20] [seed=1] [danger=1] [log]
 // One process, no picture. A has good hands and does not know the town. B has flown it before. straight flies straight at the mark.
 import { boot, timers } from './sim/sim.mjs';
 const a = process.argv.slice(2),
   num = (k, d) => +((a.find((x) => x.startsWith(k + '=')) || '=' + d).split('=')[1]),
   who = a.find((x) => /^(A|B|straight|high)$/.test(x)) || 'B',
-  part = a.find((x) => /^(way|bell|market|hunter|gate|whole)$/.test(x)) || 'way',
+  part = a.find((x) => /^(way|bell|hunter|gate|whole)$/.test(x)) || 'way',
   N = num('n', 20),
   log = a.includes('log');
 await boot({ seed: num('seed', 1) });
@@ -66,7 +66,7 @@ for (let i = 0; i < N; i++) {
   sum.t += t / 60;
   sum.sent += G.sent;
   sum.life += S.bus.life;
-  if (log) console.log(S.log.filter((x) => /took|hunter down|hit|Another|Enemy/.test(x[2])).map((x) => x[0].toFixed(1) + ' ' + x[2].slice(0, 40)).join(' | '));
+  if (log) console.log(S.log.filter((x) => /raid|dives|close|last corner|kill|gun|Truck|truck|Launcher|Carrier|square/.test(x[2])).map((x) => x[0].toFixed(1) + ' ' + x[2].slice(0, 40)).join(' | '));
   if (log) console.log(r, (t / 60).toFixed(0) + ' s', why.join(' | '));
   G.toMenu();
 }

@@ -51,12 +51,18 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     p('ways through Block 9', ['b9_routes.py'], 1, 6),
     { name: 'what the missions share', cmd: [node, 'seams.mjs'], sec: 10 },
     { name: 'clips from the observer drone', cmd: [node, 'sim/clips.mjs'], sec: 10 },
+    ...[0, 1, 2].map((i) => n(`not won by only being there, part ${i + 1} of 3`, ['sim/pass.mjs', `heap=${i}/3`], 35)),
+    ...[['blokk:30', 'front:110', 'train:30', 'front:25'], ['tur:50', 'lastbus:60', 'daggry:45', 'tower:50'], ['kroner:50', 'bro:45', 'blind:45', 'lastbus:45']].map((l, i) => ({ name: `recorded flights fly again the same, part ${i + 1} of 3`, cmd: [node, 'rec.mjs', ...l], cores: 2, sec: 60 })),
+    n('sticks only: the stories', ['radioonly.mjs', 'words', 'stories'], 22),
+    n('sticks only: The Front Line', ['radioonly.mjs', 'front'], 50),
     { name: 'every start, nobody on the sticks', cmd: [node, 'sim/nostick.mjs'], sec: 15 },
     p('marks and the pulse', ['mark.py'], 1, 15),
     p('checkpoints of the front', ['front_cp.py'], 2, 60),
     p('The Bridge, how hard', ['rate.py', 'bro', 'A', 'B', 'n=4'], half, 40),
     p('voice player', ['voice.py'], 2, 18),
+    p('music of the menu', ['music.py'], 2, 60),
     p('Node flies as Chrome', ['same.py', 'tur', 'kroner', 'blokk', 'front', 'sec=30', 'every=30'], 2, 100),
+    { name: 'recorded in Chrome, flown again', cmd: [node, 'rec_chrome.mjs'], cores: 2, sec: 330, limit: 1200 },
     p('order does not matter', ['order.py'], half, 80),
   ];
 for (const [t, more] of Object.entries(PARTS)) {

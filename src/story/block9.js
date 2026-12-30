@@ -260,7 +260,7 @@ function toll(S, n, order) {
     for (const q of l) {
       if (!q.a.alive || q.out === 2 || q.state === 'dead') continue;
       // one who still waits lies flat behind the edge
-      q.luck -= RATE.open * k * d * dt * (q.out ? 1 : 0.05) * (calm > 0 ? 0.3 : 1);
+      q.luck -= RATE.open * k * d * dt * (q.out ? 1 : S.waitT ? clamp((S.t - S.waitT - 18) / 30, 0.05, 1) : 0.05) * (calm > 0 ? 0.3 : 1);
       if (q.luck > 0) {
         worst = Math.max(worst, 1 - q.luck / q.full);
         continue;
@@ -287,7 +287,7 @@ function toll(S, n, order) {
   };
 }
 // how fast each part goes wrong for every one of them who is on the squad, per second. AGAIN: what is left after somebody was hit
-const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, gun: 0.015, open: 0.037, cross: 0.017 },
+const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, behind: 0.032, gun: 0.015, open: 0.037, cross: 0.017 },
   AGAIN = 0.45,
   HASTE = [0.68, 1, 1.18], // times those rates, on Low, Normal and High
   // the reason, straight to the pilot, and what may help if it goes the same way twice
@@ -296,9 +296,10 @@ const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, gun: 0.015, open: 0.03
     charge: ['The man with the charge reached the door.', 'He comes from the far end. Take him before the stairs.'],
     stairs: ['They got up the stairs to the squad.', 'More come until the lowest landing is down.'],
     third: ['They found the squad before you found the man.', 'He is behind the second window from the right. Make noise there.'],
+    behind: ['The two behind the squad got to them.', 'They are in the room with the open window on the left.'],
     man: ['You killed the caretaker.', 'Be heard outside his window. The squad takes the room.'],
     gun: ['The machine gun cut the squad off.', 'Hit the gun itself. Another man takes over if you only hit the gunner.'],
-    open: ['You left the squad alone on the rubble.', 'Those who hear you turn away from the squad.'],
+    open: ['You left the squad alone on the rubble.', 'Noise only buys seconds. Hit where two stand close together.'],
     cross: ['The tank reached the squad.', 'Hit it from behind before it is round the shed.'],
     many: ['You lost too many of the squad.', 'Be quicker from the start of every part.'],
     own: ['You killed Tully.', 'Ours have green bands.'],
@@ -365,7 +366,7 @@ function part(S, ph) {
 // what comes on its own legs or tracks is slower on Low
 const level = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0), // the setting is 0 (never), 0.5, 1 or 2
   pace = (S) => [0.68, 1, 1.08][level(S)];
-const NEAR = { door: 'At the door', stairs: 'On the stairs', third: 'Behind the wall', gun: 'Pinned on the stairs', open: 'Above and below', cross: 'In the open' };
+const NEAR = { door: 'At the door', stairs: 'On the stairs', third: 'Behind the wall', behind: 'Behind them', gun: 'Pinned on the stairs', open: 'Above and below', cross: 'In the open' };
 
 // ---- them ----
 function foe(S, x, f, z, yaw = 0, o = {}) {
@@ -848,7 +849,7 @@ export const BLOCK9 = {
       id: 'third',
       name: 'the third floor',
       cp: true,
-      drones: 5,
+      drones: 4,
       set: (S) => S.sq.put('third'),
       *run(S) {
         const f = 2;
@@ -962,10 +963,33 @@ export const BLOCK9 = {
           a.m.by = 'own';
           S.note('ours');
         }
-        for (const a of A) if (a.alive) (a.m.alive = false), (a.m.by = 'own');
         S.fight = null;
         yield 0.5;
         S.say('bl.together');
+        // His noise took the room. The two behind them he has to take himself: they are in the room with the other open window, and fire
+        // down the corridor from its door
+        if (A.some((a) => a.alive)) {
+          part(S, 'behind');
+          for (const [i, a] of A.entries()) {
+            if (!a.alive) continue;
+            a.stop();
+            if (out) walk(a, S.h, [[-6.6, f * FH, 0.6], [-6.6, f * FH, 2.2]], 2.6);
+            walk(a, S.h, [i ? [-9.4, f * FH, 4.2] : [-7.3, f * FH, 2.7]], 2.2, 'sneak');
+            a.then(() => ((a.at = squadNear(S)(a)), (a.look = i ? 130 : 110), (a.ear = 5)));
+          }
+          S.contact = () => A.filter((a) => a.alive).length;
+          S.fight = (q) => (q.i % 2 ? (A.find((a) => a.alive) || {}).m : null);
+          S.say(out ? 'bl.behind2' : 'bl.behind', { gap: 0.2 });
+          S.goal('Hit the two behind the squad');
+          S.lead(S.h, WAY.behind);
+          S.marks = [mark(S, A, 'Behind the squad')];
+          yield () => !A.some((a) => a.alive);
+          S.note('behind them');
+          S.contact = S.fight = null;
+          S.marks = [];
+          S.goal('');
+          yield 0.8;
+        }
         S.say('bl.cellar');
         // and he comes along
         S.m.guest = 1;
@@ -1119,6 +1143,7 @@ export const BLOCK9 = {
       },
       *run(S) {
         part(S, 'open');
+        S.waitT = false;
         S.snd.music('rise');
         S.launch = () => from(S, 4, 54, 9, 3, 8, 12);
         S.lead(S.h, WAY.open);
@@ -1143,6 +1168,14 @@ export const BLOCK9 = {
         for (const a of all) (a.at = () => (bare()[0] ? bare()[0].a.m : squadNear(S)(a)())), (a.wide = 1.2);
         // those who hear the drone turn to it, and leave the squad alone for as long as it is there
         const l = S.sq.men.sort((a, b) => b.a.slow - a.a.slow || a.i - b.i);
+        // That covers those who are on their way, but it does not clear the way: while the rest wait for him to hit somebody, each of them
+        // turns round for so long, and then he knows what it is and goes on with the squad
+        const BORED = [10, 8, 6][level(S)];
+        let wise = 0;
+        S.stage.moves.push((dt = 1 / 60) => {
+          for (const a of all) if (S.waitT && a.alive && a.hears && (a.fed = (a.fed || 0) + dt) > BORED) (a.ear = 0), wise++ || (S.note('they know the noise'), S.say('bl.wise', { now: 1 }));
+          return S.beat.id !== 'open' || S.failing || !S.toll;
+        });
         S.toll = toll(S, () => all.filter((a) => a.alive && !a.hears).length, l);
         S.fight = (q) => (q.i % 2 ? null : (alive(S)[(q.i >> 1) % Math.max(1, alive(S).length)] || {}).m);
         S.go(
@@ -1161,9 +1194,17 @@ export const BLOCK9 = {
         yield 2.6;
         // one after the other down the rubble, those who limp last
         S.say('bl.climb');
-        S.goal('Cover them down the rubble');
-        for (const q of l) {
+        // Three get down on the surprise. The others stay flat until he has thinned out those who fire: being there is not enough
+        const NEED = 2,
+          fell = () => Math.min(NEED, all.filter((a) => !a.alive).length);
+        S.G.obj = [['Hit those who fire at the rubble', () => (fell() < NEED ? `<br>${fell()} of ${NEED} before the rest can go` : '')]];
+        for (const [i, q] of l.entries()) {
           if (!q.a.alive) continue;
+          if (i === 3 && fell() < NEED) {
+            S.waitT = S.t;
+            yield () => fell() >= NEED;
+            S.waitT = false;
+          }
           down(S, q);
           yield 3.1;
         }

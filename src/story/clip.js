@@ -31,7 +31,8 @@
 //     building: (G) => new Glass(G, h, ...), see xray.js. Full screen only. step(dt, t) and look(u) if it has them: a flash of lightning
 // An entry that is a function may answer false: not yet, ask again in the next step.
 //   fades    [in from, in to, out from, out to] seconds for that
-// Skipped with Enter or a button on the radio, or a flick on a stick. Before the flight any key will do.
+// Skipped with Enter or a button on the radio, or with throttle down and roll right (input.js). Before the flight any key will do.
+import { YES } from '../input.js';
 import * as T from 'three';
 import { clamp } from '../util.js';
 import { C, FONT } from '../brand.js';
@@ -47,7 +48,7 @@ export const HUE = {
   foe: C.foe,
   text: C.osd,
 };
-const EDGE = 'rgba(10,9,14,.85)',
+const EDGE = 'rgba(10,10,10,.85)',
   OTHER = /^(Escape|Key[CFILMPTV]|Digit|Numpad\d|Page|Shift|Control|Alt|Meta|Tab|CapsLock|F\d)/, // these do something else, as in strike.js
   LEAD = 0.9,
   LOW = 0.76, // of the height of the picture: no words further down
@@ -271,7 +272,7 @@ export class Clip {
       if (o.look === 'heat') G.units.soldiers.plan(1, '#ffffff', '#ffffff', 3);
       else if (this.glass && this.glass.gone) G.units.soldiers.plan(this.k, HUE.foe, HUE.own, 0.75);
     }
-    if (t > MIN && this.pressed()) (this.skipped = true), this.over();
+    if (t > MIN && this.pressed()) (this.skipped = true), this.G.bus.emit('skip', { id: this.S.beat && this.S.beat.id }), this.over();
     else if (t >= this.len) this.over();
   }
   // The picture is over. He gets his own back, and a moment to find the sticks
@@ -284,9 +285,9 @@ export class Clip {
     const I = this.G.input,
       c = I.read(0),
       cal = I.cal || {},
-      safe = ['arm', 'load'].map((k) => (cal[k] && cal[k].k === 'b' ? cal[k].i : -1)),
+      safe = ['arm', 'load', 'pause'].map((k) => (cal[k] && cal[k].k === 'b' ? cal[k].i : -1)),
       b = I.hasRadio ? I.buttons : [],
-      was = this.btn || b,
+      was = this.btn || (I.fresh(), b),
       n = I.count || 0,
       key = this.n !== undefined && n !== this.n && (this.start ? !OTHER.test(I.code || '') : /Enter$/.test(I.code || '')), // in the air his fingers are on the others
       full = !this.o.corner;
@@ -294,13 +295,6 @@ export class Clip {
     this.btn = b.slice();
     this.n = n;
     this.rs = !!c.reset;
-    this.mid ||= {};
-    if (!c.keys && full && (this.start || this.t > 0.8))
-      for (const k of ['r', 'p', 'y']) {
-        const v = Math.abs(c[k] || 0);
-        if (v < 0.35) this.mid[k] = true;
-        else if (v > 0.75 && this.mid[k]) go = true;
-      }
     if (full) I.edge = {}; // or Space would disarm the drone he is about to get
     return go;
   }
@@ -517,7 +511,7 @@ export class Clip {
     I.text('OBSERVER DRONE', x, y, C.osd, 11, 'left');
     if (o.title) I.text(o.title.toUpperCase(), x, y + 15 * u, C.osd, 10, 'left', 0.85);
     I.text(`ALT ${Math.max(0, Math.round(c.y - G.world.height(c.x, c.z)))} m   ZOOM ${(1 / Math.tan(this.fov)).toFixed(1)}x`, W - x, y, C.osd, 10, 'right', 0.85);
-    if (this.t > MIN) I.text(G.input.hasRadio ? 'ANY BUTTON: SKIP' : 'ENTER: SKIP', W - x, H - m - 9 * u, C.osd, 10, 'right', 0.85);
+    if (this.t > MIN) I.text(G.input.hasRadio ? YES.toUpperCase() + ': SKIP' : 'ENTER: SKIP', W - x, H - m - 9 * u, C.osd, 10, 'right', 0.85);
   }
   // his own picture again: a ring that closes, and then he flies
   ready() {
