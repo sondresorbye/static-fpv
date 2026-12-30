@@ -263,7 +263,7 @@ uniform sampler2D uGr;
 float boot(vec2 p){ float o=0.; if(p.y<-3.1||p.y>-1.1||p.x<-.2||p.x>1.) return o; for(int i=0;i<${nb};i++){ vec4 b=uBt[i]; vec2 d=(p-b.xy)*1.27, q; if(dot(d,d)>.05) continue; q=vec2(d.x*b.z-d.y*b.w,d.x*b.w+d.y*b.z); q+=(texture2D(uN,p*2.3).rg-.5)*.05; float t=length((q-vec2(0.,-.055))/vec2(.052,.095)), k=length((q-vec2(0.,.095))/vec2(.04,.052)), m=min(t,k);
   o=max(o,(1.-smoothstep(.75,1.1,m))*(.8+.2*smoothstep(.2,.8,abs(fract(q.y*26.)-.5)*2.))); } return o; }
 // the belts of the tank: blocks with mud between them, but only where it has not sunk together again
-float block(vec2 t,float keep){ float a=abs(abs(t.x)-1.05), u=abs(fract(t.y*5.3+.5*step(1.05,abs(t.x)))-.5)*2.; return smoothstep(.27,.20,a)*smoothstep(.018,.05,a)*smoothstep(.22,.42,u)*keep; }
+float block(vec2 t,float keep){ float a=abs(abs(t.x)-1.05), u=abs(fract(t.y*5.3+.5*step(1.05,abs(t.x)))-.5)*2.; return (1.-smoothstep(.20,.27,a))*smoothstep(.018,.05,a)*smoothstep(.22,.42,u)*keep; }
 // lumps, crumbs and stones, metres. m: how much of the small and of the large there is here
 mat2 G2=mat2(.80,.60,-.60,.80), G3=mat2(.39,-.92,.92,.39);
 vec4 dx,dy; vec2 lod;
@@ -273,8 +273,8 @@ void main(){ vec3 e=vW-cameraPosition; float l=length(e); e/=l; vec3 n=normalize
  dx=vec4(dFdx(p)*1.9,G2*dFdx(p)*.71); dy=vec4(dFdy(p)*1.9,G2*dFdy(p)*.71);
  lod=log2(max(vec2(1.),512.*vec2(max(length(dx.xy),length(dy.xy)),max(length(dx.zw),length(dy.zw)))*.5)); lod=floor(lod+.5);
  // where the mud lies in heaps, and where it is flat and the rain stands on it. A row of such places leads from the pool to the goggles
- float way=exp(-sq((p.x+p.y*.40+.24+.12*sin(p.y*2.7))*3.4))*smoothstep(-4.4,-3.2,p.y)*smoothstep(-.95,-1.35,p.y);
- float heap=smoothstep(.40,.62,t0*.55+big*.45), bt=boot(p), keep=smoothstep(.40,.50,texture2D(uN,p*.53+.7).g+.25*(t1-.5))*mid, bl=block(vT,keep), belt=smoothstep(.27,.20,abs(abs(vT.x)-1.05));
+ float way=exp(-sq((p.x+p.y*.40+.24+.12*sin(p.y*2.7))*3.4))*smoothstep(-4.4,-3.2,p.y)*(1.-smoothstep(-1.35,-.95,p.y));
+ float heap=smoothstep(.40,.62,t0*.55+big*.45), bt=boot(p), keep=smoothstep(.40,.50,texture2D(uN,p*.53+.7).g+.25*(t1-.5))*mid, bl=block(vT,keep), belt=(1.-smoothstep(.20,.27,abs(abs(vT.x)-1.05)));
  vec3 m1=vec3(.024*(.45+.55*heap)*(1.-.75*belt),.062*(.12+.88*heap)*(1.-.85*belt)*(1.-.5*way),0.)*(1.-.7*bt);
  float top=m1.x+m1.y, lev=top*(.20+(.44+.12*t1)*smoothstep(.52,.68,1.-t0*.5-big*.5)+.20*way*smoothstep(.36,.56,t0*.6+t1*.4))+.014*bt+.006*belt*(1.-bl)+(.030*bl-.020)*belt*mid-.06*max(0.,vH-.03)*(1.-way); lev=max(lev,-vH+.004);
  // the way of the eye goes down among the lumps, till it meets one, or water
@@ -296,8 +296,8 @@ void main(){ vec3 e=vW-cameraPosition; float l=length(e); e/=l; vec3 n=normalize
  float gl=.35+1.3*smoothstep(.45,.75,t1*.5+a3.r*.5), sQ=mix(bandQ(v)*gl,bandQ(v),w), sF=mix(bandF(v,FL)*gl*.8,bandF(v,FL),w), oc=1.;
  // what lies in the water: the posts, the wreck, the goggles
  if(w>.02){ sQ*=.72+.7*texture2D(uN,v.xz/(v.y+.13)*.035).r;
-  for(int i=0;i<${np};i++){ vec4 q=uPo[i]; vec2 o=q.xy-p, k=normalize(v.xz); float u=dot(o,k), y=u*v.y/length(v.xz), h=y/q.z; if(u>0.&&h<1.) oc*=1.-.9*smoothstep(.085+.002*u,.045,abs(o.x*k.y-o.y*k.x-q.w*y)); }
-  { vec2 o=uEm.xz-p, k=normalize(v.xz); float u=dot(o,k), y=vW.y+u*v.y/length(v.xz), q=o.x*k.y-o.y*k.x; oc*=1.-.75*smoothstep(2.9,2.6,abs(q))*smoothstep(1.5,1.3,y); }
+  for(int i=0;i<${np};i++){ vec4 q=uPo[i]; vec2 o=q.xy-p, k=normalize(v.xz); float u=dot(o,k), y=u*v.y/length(v.xz), h=y/q.z; if(u>0.&&h<1.) oc*=1.-.9*(1.-smoothstep(.045,.085+.002*u,abs(o.x*k.y-o.y*k.x-q.w*y))); }
+  { vec2 o=uEm.xz-p, k=normalize(v.xz); float u=dot(o,k), y=vW.y+u*v.y/length(v.xz), q=o.x*k.y-o.y*k.x; oc*=1.-.75*(1.-smoothstep(2.6,2.9,abs(q)))*(1.-smoothstep(1.3,1.5,y)); }
   vec3 a=(uGo*vec4(vW,1.)).xyz, b=mat3(uGo)*v, iv=1./b, c=(-vec3(.092,.05,.036)-a)*iv, f=(vec3(.092,.05,.036)-a)*iv, lo=min(c,f), hi=max(c,f); float x=max(lo.x,max(lo.y,lo.z)); if(x<min(hi.x,min(hi.y,hi.z))&&x>0.) oc*=.14; }
  // where the goggles touch it, it is dark
  vec3 ga=(uGo*vec4(vW,1.)).xyz; float gd=length(max(abs(ga)-vec3(.09,.048,.034),0.)), ao=mix(.35,1.,smoothstep(.0,.013,gd))*(1.-.45*bt*(1.-w))*(1.-.5*bl*(1.-w));
@@ -386,7 +386,7 @@ void main(){ vec3 e=vW-cameraPosition; float l=length(e); e/=l; vec3 n=normalize
       this.still,
       g,
       this.mat(`void main(){ vec3 e=normalize(vW-cameraPosition), n=normalize(vN); float g=texture2D(uN,vec2((vW.x+vW.z)*3.,vW.y*.35)).g, k=texture2D(uN,vec2((vW.x-vW.z)*9.,vW.y*.8)).r;
- float ed=pow(1.-abs(dot(n,e)),3.); vec3 v=reflect(e,normalize(n+vec3(g-.5,0.,k-.5)*.9)); v.y=abs(v.y); vec3 to=normalize(vec3(e.x+n.x*.45,.05,e.z)); float al=.05+.28*g*k;
+ float ed=pow(max(0.,1.-abs(dot(n,e))),3.); vec3 v=reflect(e,normalize(n+vec3(g-.5,0.,k-.5)*.9)); v.y=abs(v.y); vec3 to=normalize(vec3(e.x+n.x*.45,.05,e.z)); float al=.05+.28*g*k;
  put(al*.022*(.6+.4*n.y)+ed*bandQ(to)*(.35+.7*k),al*ember(vW,n,.15)*2.4,al*.03*max(0.,.4-n.z)+ed*bandF(to,FL)*(.2+.4*k),v,.06+.10*ed,0.); }`, { side: T.DoubleSide }),
     );
   }
@@ -421,7 +421,7 @@ void main(){ vec3 e=vW-cameraPosition; float l=length(e); e/=l; vec3 n=normalize
       }
     G.setAttribute('position', new T.Float32BufferAttribute(p, 3));
     G.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
-    this.add(this.still, G, this.mat(`void main(){ vec3 e=normalize(vW-cameraPosition), n=normalize(vN); float g=texture2D(uN,vW.xy*.7).r, ed=pow(1.-abs(dot(n,e)),3.);
+    this.add(this.still, G, this.mat(`void main(){ vec3 e=normalize(vW-cameraPosition), n=normalize(vN); float g=texture2D(uN,vW.xy*.7).r, ed=pow(max(0.,1.-abs(dot(n,e))),3.);
  put(.0018*g+(.3*ed+.22*max(0.,n.y)*g)*hazeQ(e),.2*g*ember(vW,n,.1),(.2*ed+.1*max(0.,n.y))*bandF(vec3(e.x,.02,e.z),FL),reflect(e,n),.05,0.); }`, { side: T.DoubleSide }));
     this.u.uEm.value.copy(V(-0.1, 1.2, -0.6).applyMatrix4(A));
   }
@@ -501,7 +501,7 @@ vec3 drop(vec2 p,float s,float many){ p*=s; vec2 i=floor(p), f=fract(p)-.5; floa
 float spat(vec2 p,float s,float many){ p*=s; vec2 i=floor(p), f=fract(p)-.5; float r=hs(i+11.), k=.10+.30*sq(hs(i+2.)); vec2 c=(vec2(hs(i+8.),hs(i+4.))-.5)*.5; float a=texture2D(uN,p*.21).g; return r<many?1.-smoothstep(k*.75,k,length(f-c)+(a-.5)*.25):0.; }
 void main(){ vec3 e=normalize(vW-cameraPosition), n=normalize(vN); if(dot(n,e)>0.) n=-n; float a=texture2D(uN,vL.xy*9.+vL.z*5.).r, b=texture2D(uN,vL.xy*31.+vL.zx*17.).g, al=.14, gl=.5, nm=0., glass=step(1.5,vK)*step(vK,2.5);
  vec2 q=vK<1.5?vec2(vL.x+vL.z,vL.y+vL.z*.5):vL.xy; vec3 d=drop(q,120.,.55), d2=drop(q+.03,230.,.5); if(d.z<=0.) d=d2*.8;
- float low1=-.020-vL.y, mud=smoothstep(-.004,.020,low1+(a-.5)*.045+(b-.5)*.016); mud=max(mud,max(spat(q+.013,46.,.20+.5*smoothstep(.03,-.03,vL.y)),spat(q+.2,105.,.16+.4*smoothstep(.03,-.03,vL.y))));
+ float low1=-.020-vL.y, mud=smoothstep(-.004,.020,low1+(a-.5)*.045+(b-.5)*.016); mud=max(mud,max(spat(q+.013,46.,.20+.5*(1.-smoothstep(-.03,.03,vL.y))),spat(q+.2,105.,.16+.4*(1.-smoothstep(-.03,.03,vL.y)))));
  if(vK>2.5){ al=.11+.07*step(.42,fract(vL.y*300.+vL.x*60.)); gl=.25; mud=smoothstep(.50,.66,a)*.8; d*=0.; }
  else if(glass>.5){ al=.014; gl=1.; vec2 u=vec2((vL.x+.006)/.128,(vL.y-.004)/.047); u=mat2(.999,.045,-.045,.999)*u+.5; if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.) nm=texture2D(uNm,u).r;
   vec2 fr=abs(vL.xy)/vec2(.080,.037); float ri=max(fr.x,fr.y); if(ri>.93){ al=.20; gl=.6; } nm=max(nm,.30*texture2D(uNm,vec2(vL.x/.16+.5,vL.y/.074+.5)).g); nm*=1.-mud*.9; }
@@ -513,7 +513,7 @@ void main(){ vec3 e=normalize(vW-cameraPosition), n=normalize(vN); if(dot(n,e)>0
  float bead=step(.001,d.z)*(.028*smoothstep(.2,.9,d.y+.5*d.x)+.012*(1.-d.z))*(1.-mud);
  float c=al*(.020*(.6+.4*m.y)+.10*(.45+.55*m.y)+.07*max(0.,m.z))+gl*f*sk*mix(1.3,.6,glass)+gl*.06*sk+bead+1.15*pow(1.-clamp(-dot(n,e),0.,1.),2.2)*hz*top*step(vK,1.5)+glass*(1.-mud)*.007*smoothstep(-.35,.6,vL.x*5.+vL.y*14.+(a-.5)*.3)+.30*step(2.5,vK)*pow(max(0.,n.y+.2),2.)*hz;
  c=mix(c,(.25+.08*b)*(.6+.5*max(0.,m.z)),nm*.95);
- float ao=1.-.45*smoothstep(.05,.02,vW.y); c*=ao;
+ float ao=1.-.45*(1.-smoothstep(.02,.05,vW.y)); c*=ao;
  float fl=(al*.10+gl*f*.10+nm*.16+bead*.6+.10*top*step(vK,1.5)*pow(1.-clamp(-dot(n,e),0.,1.),2.))*ao;
  put(c,al*ember(vW,m,.3)*2.,fl,v,(gl*f*.9+.05*nm+.03*max(0.,m.y))*ao,0.); }`, { side: T.DoubleSide }, 'attribute float kind; varying float vK; ' + VERT.replace('vL=position;', 'vL=position; vK=kind;')));
     o.matrixAutoUpdate = false;
@@ -537,11 +537,11 @@ void main(){ vec4 A=texture2D(uA,q); vec3 d=normalize(vD), eye=vec3(0.,cameraPos
   // smoke from the wreck. It goes up slowly and leans with the wind
   float z=(uEm.z-eye.z)/d.z, X=eye.x+d.x*z-uEm.x, Y=eye.y+d.y*z-uEm.y+.5; if(Y>0.&&abs(X-Y*.2)<3.+Y*.7){
    float w=.30+Y*.17+Y*Y*.006, x=(X-Y*.10-Y*Y*.020)/w; vec2 s=vec2((X-Y*.10-Y*Y*.020)*.055/(.45+Y*.05),Y*.034-uT*.010); float g=texture2D(uN,s+.13).r, h=texture2D(uN,s*2.7-vec2(0.,uT*.014)).g; x+=(g-.5)*2.4;
-   float a=exp(-x*x*1.2)*smoothstep(0.,.9,Y)*smoothstep(26.,9.,Y)*smoothstep(.22,.62,g*.6+h*.55-.08*x), sd=smoothstep(-.8,1.,x+(h-.5)*2.);
+   float a=exp(-x*x*1.2)*smoothstep(0.,.9,Y)*(1.-smoothstep(9.,26.,Y))*smoothstep(.22,.62,g*.6+h*.55-.08*x), sd=smoothstep(-.8,1.,x+(h-.5)*2.);
    c=mix(c,bandQ(vec3(d.x,.02,d.z))*(.10+.26*sd*h)+uGlow*.20*exp(-Y*.9)*(.3+h)+uFa.w*.05*(.4+h)+uFl.y*.10*sd,a*.9); }
   // the flare: a point, the air round it, and the smoke it leaves behind
   if(uFa.w>0.){ float a=length(f-d); c+=uFa.w*(.10*exp(-a*20.)*(.4+1.1*k)+.036*exp(-a*4.5)*(.1+1.3*k)+40.*exp(-sq(a*640.))+.8*exp(-a*150.));
-   vec2 o=vec2(side(d)-side(f),(d.y-f.y)/max(.05,-d.z)); if(o.y>0.&&o.y<.30){ float u=o.y/.30, wv=.007*sin(o.y*52.-uT*.5)*u+uTr.x*u*u*.9+(texture2D(uN,vec2(o.y*2.,uT*.012)).r-.5)*.05*u, x=(o.x-wv)/(.0012+.012*u); c+=uFa.w*uTr.y*.26*exp(-x*x)*pow(1.-u,2.2)*smoothstep(0.,.012,o.y)*(.25+1.2*smoothstep(.35,.65,texture2D(uN,vec2(o.x*9.,o.y*4.+uT*.01)).g)); } }
+   vec2 o=vec2(side(d)-side(f),(d.y-f.y)/max(.05,-d.z)); if(o.y>0.&&o.y<.30){ float u=o.y/.30, wv=.007*sin(o.y*52.-uT*.5)*u+uTr.x*u*u*.9+(texture2D(uN,vec2(o.y*2.,uT*.012)).r-.5)*.05*u, x=(o.x-wv)/(.0012+.012*u); c+=uFa.w*uTr.y*.26*exp(-x*x)*pow(max(0.,1.-u),2.2)*smoothstep(0.,.012,o.y)*(.25+1.2*smoothstep(.35,.65,texture2D(uN,vec2(o.x*9.,o.y*4.+uT*.01)).g)); } }
   // somebody is out there. The only colour on the page, see mono in post.js
   if(uRed.z>0.){ vec2 o=vec2(side(d)-uRed.x,d.y/max(.05,-d.z)-uRed.y); red=uRed.z*(1.3*exp(-dot(o,o)*5.5e5)+.16*exp(-dot(o,o)*3e4)); } }
  if(A.a>.004){ // the ground and all that stands on it

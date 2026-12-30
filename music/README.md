@@ -13,7 +13,7 @@ The rhythm in the low strings is Morse for MAGPIE. The theme is D, A, B flat, E 
 - The menu music starts softly at the first key or click. Browsers do not allow it before that, and sticks do not count for them.
 - It fades when a mission starts, comes back when you are in the menu again, is silent while somebody speaks on the radio, and stops when the page is hidden.
 - "Music" in the settings decides how loud it is, together with "Volume". At 0 nothing is decoded.
-- Wind, far guns and a drone that passes are made on the spot, so they never repeat.
+- Wind, faint rain, far guns and a drone that passes are made on the spot, so they never repeat. Each gun belongs to a flash behind the menus (field.js) and is heard 2 to 6 seconds after it. Rain and wind lie about 20 dB under the music, a strong gun about 14 dB under.
 
 ## The opening
 `Score` in `src/music.js` plays it for `src/story/intro.js`: `play('map' | 'night' | 'hit' | 'pickup')` and `stop(s)`. `CUES` says what sounds when in each scene.

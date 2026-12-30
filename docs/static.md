@@ -21,7 +21,7 @@ Static is noise on the air, and a front that does not move. The logo is the pict
 ## Black, grey and white
 The owner did not like the purple the first version had. Since 0.9 everything in the menus and on the panels in flight is neutral: red, green and blue are the same number, never a tint, not even a cold one. Colour is only for what means something: blue is the mission, red the enemy, green ours, and `jam` is danger or a lost signal. Do not bring purple back, and do not add a new accent colour: what has to stand out is white.
 
-The picture behind the menus is graded to black and white, hard and grainy like an old war photograph: `mono` in post.js, `MONO` in main.js (1 black and white, 2 nearly, with a little warm light left). In flight it is 0, and so in the workshop, where the paint has to be seen. The pictures on the mission cards show the game as it is, in colour.
+The picture behind the menus is graded to black and white, hard and grainy like an old war photograph: `mono` in post.js, `MONO` in main.js (1 black and white, 2 nearly, with a little warm light left). In flight it is 0, and so in the workshop, where the paint has to be seen. One thing has colour: the tiny red light far out in the field, about once a minute. The pictures on the mission cards show the game as it is, in colour.
 
 ## Colours
 CSS name, name in `C` in brand.js, value, role.
@@ -94,7 +94,7 @@ Tube, logo standing still, one line of text. To do: index.html has `<b>{{TITLE}}
 
 ### Title: `#menu[data-page="title"]`
 Logo at the top left over the live picture, a story line, the menu at the bottom left, readings in OSD letters at the right. `.front .mn` holds: Continue (or Start) and the mission, Missions with "n of 6", Free flight, Workshop (class `dot` when there are new parts), Service record, Settings. At the top right `.osd.read.fq`: 5843 MHz, LQ 98. At the bottom right `button.osd.read.st`: the radio state, opens the radio page. The exact markup is in brand/preview/static.src.html, section `s-title`.
-To do: campaign.js `menu()` builds it and switches `data-page` between `title` and `missions`. Stop and start nothing: the logo looks after itself. main.js `draw()` shows the menu picture with `u.mode.value = 2`. On the title use the analog picture (mode 0) with low noise, at low sun, from a fixed spot with a barn or a treeline to the right. Keys and Fullscreen move to the missions page and stay on F.
+To do: campaign.js `menu()` builds it and switches `data-page` between `title` and `missions`. Stop and start nothing: the logo looks after itself. main.js `draw()` shows the menu picture with `u.mode.value = 2`. On the title use the analog picture (mode 0) with low noise, from the field after the opening film (src/field.js): night, rain, wet mud, posts and wire, a burnt tank far away that smoulders, and Magpie's goggles in the mud with the name on them. Dark and calm behind the text at the left, the light to the right. Slow and sad: a far flash every 8 to 25 seconds, a flare about once a minute, never a large area that flashes fast. Nobody lies there, and nothing says which country it is. Keys and Fullscreen move to the missions page and stay on F.
 
 ### Missions: `#menu[data-page="missions"]`, `#camp`
 The list that exists today: `.now` with the mission in lettering, `ol` with six rows, practice. To do: `setHead` on `.now b`, a Back button to the title, remove `CSS` from campaign.js.
