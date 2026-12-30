@@ -986,7 +986,7 @@ const PLACES = [...[0, 1, 2].flatMap((l) => [0, 1, 2].map((d) => [spot(l, d), at
 for (const [k, the] of PLACES) {
   add('hollis', 'The Front Line. The enemy attacks.', [
     ['fr.as.ask.a.' + k, `Attack on ${the}. They're crossing open ground.`, D.cmd],
-    ['fr.ar.ask.c.' + k, `It's going for ${the}. Use the seven-inch.`, D.cmd, { ctx: 'The Front Line. Right after "Tank, with infantry behind it." The seven-inch is the big drone.' }],
+    ['fr.ar.ask.h.' + k, `It's going for ${the}. We're sending you up something heavier.`, D.cmd, { ctx: 'The Front Line. Right after "Tank, with infantry behind it." The next drone he gets is the big one.' }],
     ['fr.took.b.' + k, `We have ${the}. Hold it.`, D.cmd],
     ...(/0$/.test(k) ? [] : [['fr.lost.b.' + k, `We've lost ${the}.`, 'low, a fact']]),
   ]);
@@ -1028,7 +1028,7 @@ add('hollis', 'The Front Line.', [
   ['fr.part.two', 'Armored carrier, full of men. Stop it before they get out. The ones on foot can wait.', D.cmd],
   ['fr.part.trucks', "They're gathering, and there are trucks behind them. Let the trucks through, and we'll have a tank to deal with.", D.cmd],
   ['fr.part.carrier', 'Our carrier is bringing men for the center. Clear the road for it, and the center will hold by itself.', D.cmd],
-  ['fr.part.tanks', 'Two tanks, one on each side. Save the big drones for them.', D.cmd],
+  ['fr.part.heavy', "Two tanks, one on each side. You get heavy drones until they're stopped.", D.cmd],
   ['fr.part.last', 'This is their last push, all along the line. Hit them while they gather.', 'low, clear. The last minutes'],
   ['fr.part.last.g', 'Their last push. The center can look after itself now, so watch the sides.', 'low, clear. The last minutes'],
   ['fr.ga.ok', 'That broke them up. Nobody is coming from there.', D.news],
