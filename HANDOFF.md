@@ -2,7 +2,7 @@
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Where it stands
-0.12.0 is live (main df14847). `play/next14` (8544bd8) is 0.13.0. The version number is set by the one who publishes.
+0.13.0 is live (main ad89429, 30 December 2026). `play/next15` is 0.13.1, on its way. The version number is set by the one who publishes.
 **In 0.13.0:**
 - play/faster: the page opens faster: the game first, then music, pictures and voices in the order of the missions, src/blocks.js.
 - play/controllers: more controllers known by name, a guided setup with pictures, a flight that goes on when the cable is back, medal limits from whole flights.
@@ -18,7 +18,7 @@ The work moved here from a Claude chat. This is everything the next session need
 
 **Tests of 0.13.0:** the full release run on d5b7efc was 115 of 118. The three that failed were the red light, every start with nobody on the sticks, and camp cp. All three are fixed. On 8544bd8: quick 43 of 43, and 73 of 73 of the release jobs the fixes touch. The whole list was not run again after the fixes. The page is 15.6 MB. Most in one picture: 212 draw calls and 1.68 M triangles, at the searchlight in The Train.
 **How hard it is, with test pilots, 0.12.0 to 0.13.0:** Front attack 161 to 159 of 180, Block 9 293 to 303 of 480, Daybreak 253 to 239 of 450. The second part of Daybreak, `royken`, went from 52 to 42 of 90, which may be chance.
-The Train: being measured against 0.12.0, 60 flights of each part, not finished when this was written.
+The Train, pilot B, 0.12.0 to 0.13.0: all parts together 50 to 46 % of 360. The two parts that looked worse, last and cut, were flown 300 times more on each version: 42 to 41 % and 44 to 42 %. No change, 60 flights were too few.
 **Not checked in 0.13.0:** no person has flown it, no real controller and no real Mac has been tried.
 **For 0.13.1:**
 - fix/hits 34f7448, not merged yet: after a hit indoors the camera is in the room and the fallen lie on their own floor, no rain below deck, small lamps in the trench picture, every tree is seen.
