@@ -1,8 +1,9 @@
 // Makes a film of a recorded flight, picture by picture, with the sound of the game:
-// node test/replayfilm.mjs FILE [number] [cam=pilot,follow,ground] [from=12] [to=30] [size=1920x1080] [fps=60] [out=folder] [graphics=high]
-// cam     pilot: what he saw. follow: a camera behind the drone. ground: cameras that stand still and turn, placed by themselves. all: the three.
+// node test/replayfilm.mjs FILE [number] [cam=pilot,clean,follow,ground] [from=12] [to=30] [size=1920x1080] [fps=60] [out=folder] [graphics=high]
+// cam     pilot: what was seen in the goggles. clean: the same without instruments and words. follow: a camera behind the drone. ground: cameras that stand still and turn, placed by themselves. all: the four.
 //         spot=x,y,z puts the one on the ground there instead. One film for each, all equally long, so they can be cut together
 // size    3840x2160 is drawn at 1920x1080 with two points for each, so the letters are as large as in the game
+//         1080x1920 is a standing film, drawn that way and not cut out of a lying one. Best with clean, follow and ground
 // graphics  the setting he flew with is kept, but drawn at the full size of the film. high: more trees and grass. It is told if the flight then changes
 // It uses the version of the game it was recorded with, taken from git and built by itself. It needs ffmpeg and Chrome.
 import fs from 'fs';
@@ -20,9 +21,9 @@ if (!f) throw new Error('node test/replayfilm.mjs FILE [number] [cam=all] [from=
 const l = await read(new Uint8Array(fs.readFileSync(f))),
   rec = l[n - 1],
   dir = (!a.includes('here') && at(rec.meta.version)) || ROOT,
-  cams = (o.cam === 'all' ? 'pilot,follow,ground' : o.cam || 'pilot').split(','),
+  cams = (o.cam === 'all' ? 'pilot,clean,follow,ground' : o.cam || 'pilot').split(','),
   [W, H] = (o.size || '1920x1080').split('x').map(Number),
-  scale = H > 1440 ? 2 : 1,
+  scale = Math.min(W, H) > 1440 ? 2 : 1,
   fps = +(o.fps || 60),
   from = +(o.from || 0),
   to = Math.min(+(o.to || 1e9), rec.meta.sec),
@@ -51,7 +52,7 @@ await Promise.all(
   cams.map(async (cam) => {
     const g = await open(),
       t = Date.now(),
-      file = path.join(out, `${name}-${cam}.mp4`),
+      file = path.join(out, `${name}-${cam}${H > W ? '-standing' : ''}.mp4`),
       ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-crf', o.crf || '16', '-preset', o.preset || 'medium', '-pix_fmt', 'yuv420p', '-color_range', 'tv', file + '.v.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] }),
       end = new Promise((r) => ff.on('close', r));
     await g.evaluate(

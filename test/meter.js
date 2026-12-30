@@ -4,7 +4,7 @@
   const r1 = (v) => Math.round(v * 10) / 10,
     inc = (o, k, n = 1) => (o[k] = (o[k] || 0) + n),
     // what counts as something happening. A voice on the radio does not
-    HAPPENS = ['strike', 'kill', 'hurt', 'nearmiss', 'dodged', 'lost', 'checkpoint', 'requestdone', 'skip'];
+    HAPPENS = ['strike', 'kill', 'hurt', 'nearmiss', 'dodged', 'lost', 'checkpoint', 'requestdone', 'skip', 'gap'];
   const why = (S) => {
     const f = S && S.log.findLast((l) => l[2].startsWith('fail '));
     return f ? f[2].slice(5) : '';
@@ -20,16 +20,22 @@
         return r;
       };
       for (const k of HAPPENS) G.bus.on(k, (e) => M.event(k, e || {}));
+      const skip = G.camp.skip;
+      G.camp.skip = function (...a) {
+        M.close('skipped');
+        M.cur = null;
+        return skip.apply(this, a);
+      };
       G.bus.on('spawn', () => M.a && ((M.a.drones = (M.a.drones || 0) + 1), (M.air = 0)));
       return M;
     },
     // the part he is in, and a new attempt at it
     part(id, name) {
       M.close();
-      const p = (M.P[id] ||= { id, name, tries: [], path: [], lost: [], hits: [], off: [], miss: [], t: 0, fly: 0, straight: 0, hover: 0, back: 0, far: 0, thr: Array(10).fill(0), stick: Array(10).fill(0), full: 0, rate: Array(12).fill(0), speed: Array(12).fill(0), low: 0, what: {} });
+      const p = (M.P[id] ||= { id, name, tries: [], path: [], lost: [], hits: [], off: [], miss: [], gaps: [], t: 0, fly: 0, straight: 0, hover: 0, back: 0, far: 0, thr: Array(10).fill(0), stick: Array(10).fill(0), quick: Array(24).fill(0), full: 0, rate: Array(12).fill(0), speed: Array(12).fill(0), low: 0, what: {} });
       if (!M.order.includes(id)) M.order.push(id);
       M.cur = p;
-      M.a = { at: r1(M.t), t: 0, first: null, quiet: 0, qat: 0, last: 0, drones: 0, hits: 0, goal: [], end: 'stopped' };
+      M.a = { t: 0, first: null, quiet: 0, qat: 0, last: 0, drones: 0, hits: 0, goal: [], end: 'stopped', at: r1(M.t), lost: [] };
       p.tries.push(M.a);
     },
     close(end) {
@@ -38,6 +44,7 @@
       if (a.t - a.last > a.quiet) (a.quiet = a.t - a.last), (a.qat = a.last);
       for (const k of ['t', 'quiet', 'qat', 'last']) a[k] = r1(a[k]);
       if (end) a.end = end;
+      a.p = M.G.q.p.map(r1);
       M.a = null;
     },
     event(k, e) {
@@ -49,7 +56,7 @@
       if (a.t - a.last > a.quiet) (a.quiet = a.t - a.last), (a.qat = a.last);
       a.last = a.t;
       const at = q.p.map(r1);
-      if (k === 'lost') p.lost.push({ why: e.why, p: at, t: r1(a.t), air: r1(M.air), v: r1(q.speed || 0), goal: M.goal === null ? null : r1(M.goal) });
+      if (k === 'lost') a.lost.push(e.why), p.lost.push({ why: e.why, p: at, t: r1(a.t), air: r1(M.air), v: r1(q.speed || 0), goal: M.goal === null ? null : r1(M.goal) });
       if (k === 'strike' && e.hit === 'miss') {
         const V = M.G.ops.tv.V || {};
         p.off.push({ what: e.what || '', p: at, m: V.aim ? V.aim.n : null, way: V.aim ? V.aim.way : '', wall: !!(V.aim && V.aim.wall) });
@@ -59,6 +66,18 @@
         p.hits.push({ what: e.what || '', p: at, t: r1(a.t) });
         a.hits++;
         a.first ??= r1(a.t);
+      }
+      if (k === 'gap' && !e.open && !e.round) {
+        // how far the middle of the drone was from the nearest edge, where it went through
+        const g = e.ok && e.row && e.row.list.find((g) => g.id === e.id);
+        let m = null;
+        if (g) {
+          const o = e.row.at(g, q.p),
+            f = q.v[0] * g.fx + q.v[2] * g.fz,
+            t = f > 1 ? o[2] / f : 0;
+          m = Math.round(Math.min(g.w / 2 - Math.abs(o[0] - t * (q.v[0] * g.rx + q.v[2] * g.rz)), g.h / 2 - Math.abs(o[1] - t * q.v[1])) * 100) / 100;
+        }
+        p.gaps.push({ id: e.id, name: (g && g.name) || '', ok: !!e.ok, m, v: r1(q.speed || 0), p: at });
       }
       if (k === 'nearmiss') p.miss.push(Math.round((e.d || 0) * 100) / 100);
     },
@@ -101,6 +120,9 @@
       p.thr[Math.min(9, Math.max(0, Math.floor(c.t * 10)))] += dt;
       p.stick[Math.min(9, Math.floor(s * 10))] += dt;
       if (s > 0.97) p.full += dt;
+      // how fast the sticks are moved, whole throws a second
+      if (M.c) p.quick[Math.min(23, Math.floor((Math.max(Math.abs(c.r - M.c.r), Math.abs(c.p - M.c.p), Math.abs(c.y - M.c.y)) / dt) * 2))] += dt;
+      M.c = { r: c.r, p: c.p, y: c.y };
       p.rate[Math.min(11, Math.floor(w / 60))] += dt;
       p.speed[Math.min(11, Math.floor((v * 3.6) / 15))] += dt;
       const g = q.p[1] - G.world.height(q.p[0], q.p[2]);
@@ -127,8 +149,8 @@
           p.far += 12 * dt;
           if (M.goal > was + 0.2) p.back += 12 * dt;
         }
-        a.goal.push([r1(a.t), M.goal === null ? null : Math.round(M.goal)]);
-        p.path.push([r1(q.p[0]), r1(q.p[2]), p.tries.length]);
+        a.goal.push([r1(a.t), M.goal === null ? null : Math.round(M.goal), Math.round(v * 3.6)]);
+        p.path.push([r1(q.p[0]), r1(q.p[2]), p.tries.length, Math.round(v * 3.6)]);
       }
     },
     done() {
@@ -152,8 +174,10 @@
             z = z0 + (j + 0.5) * s,
             y = W.height(x, z);
           h.push(r1(y));
-          const b = Math.max(y, W.base(x, z)); // the ground may be dug out: a trench, or a river
-          k.push(b - y > 4 ? 3 : !W.sees(x, b + 60, z, x + 0.01, b + 1.2, z) ? 1 : T[j * n + i]);
+          // a river is one very wide solid
+          const wet = (W.solids.get(x, z) || []).some((c) => c.hx > 30 && c.hz > 30 && Math.abs(x - c.x) < c.hx && Math.abs(z - c.z) < c.hz && y < c.y1),
+            b = Math.max(y, W.base(x, z)); // the ground may be dug out
+          k.push(wet ? 3 : !W.sees(x, b + 60, z, x + 0.01, b + 1.2, z) ? 1 : T[j * n + i]);
         }
       return { x0, z0, size, n, h, k };
     },

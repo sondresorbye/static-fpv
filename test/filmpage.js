@@ -27,7 +27,7 @@
     F.cam = G.cam.clone(false);
     let inside = false;
     r.render = function (...a) {
-      if (F.on && (inside || o.cam === 'pilot')) raw.apply(this, a);
+      if (F.on && (inside || o.cam === 'pilot' || o.cam === 'clean')) raw.apply(this, a);
     };
     P.render = function (scene, cam, diag, curve) {
       F.args = [scene, cam, diag, curve];
@@ -39,11 +39,14 @@
         L = F.last;
       inside = true;
       try {
-        if (o.cam === 'pilot') {
+        if (o.cam === 'pilot' || o.cam === 'clean') {
           const p = cam.position.clone(),
             q = cam.quaternion.clone();
           if (alpha < 1 && L && L.p.distanceTo(p) < 6) cam.position.lerpVectors(L.p, p, alpha), cam.quaternion.slerpQuaternions(L.q, q, alpha);
+          const a = P.u.osdA.value;
+          if (o.cam === 'clean') P.u.osdA.value = 0; // the goggles without a word in them
           render.call(P, scene, cam, diag, curve);
+          P.u.osdA.value = a;
           cam.position.copy(p);
           cam.quaternion.copy(q);
           return;

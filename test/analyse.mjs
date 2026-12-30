@@ -1,4 +1,5 @@
-// What recorded flights say about the missions: node test/analyse.mjs FILE or FOLDER ... [out=report.html] [mission ...] [nopilots] [n=4] [here]
+// What recorded flights say about the missions: node test/analyse.mjs FILE or FOLDER ... [out=report.html] [mission ...] [nopilots] [n=4] [limits=limits.json] [here]
+// limits: also writes what the person does with speed and sticks, so that the scripted pilots can be held to it: meter.py ... limits=FILE
 // Every flight is flown again in Node, on the version of the game it was recorded with, and measured by meter.js on the way. The scripted pilots
 // (meter.py) fly the same missions n times each and are measured the same way. The result is a page with a map for each mission and a summary here.
 // It needs python3 for the pilots only. PY=... another python.
@@ -11,7 +12,7 @@ import { execFile } from 'child_process';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { read } from '../src/rec/pack.js';
 import { at } from './replay.mjs';
-import { page } from './report.mjs';
+import { page, limits } from './report.mjs';
 const ME = fileURLToPath(import.meta.url),
   HERE = path.dirname(ME),
   args = process.argv.slice(2),
@@ -137,6 +138,7 @@ for (const id of [...new Set(flights.map((f) => f.id))]) {
 const { html, text } = page(missions, wrong, (rgb, w, h) => png(rgb, w, h)),
   out = path.resolve(opt.out || 'report.html');
 fs.writeFileSync(out, html);
+if (opt.limits) fs.writeFileSync(path.resolve(opt.limits), JSON.stringify(limits(missions), null, 1));
 console.log('\n' + text + '\n\nThe page with maps: ' + out);
 fs.rmSync(tmp, { recursive: true, force: true });
 
