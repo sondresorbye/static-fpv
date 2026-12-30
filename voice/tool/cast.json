@@ -131,7 +131,15 @@
     "bd.got": { "tag": "hoarse, tired, short of breath" },
     "bd.have": { "tag": "relieved, tired" },
     "bd.door": { "tag": "low, tired" },
-    "bd.safe": { "tag": "quietly, disbelieving" }
+    "bd.safe": { "tag": "quietly, disbelieving" },
+    "sn.start": { "tag": "low, dry" },
+    "sn.low": { "tag": "calm" },
+    "sn.dark": { "tag": "relieved, quietly" },
+    "sn.works": { "tag": "quickly, cold" },
+    "sn.rows": { "tag": "quiet, uneasy" },
+    "sn.red": { "tag": "very quiet, low" },
+    "sn.time": { "tag": "level, urgent" },
+    "sn.done": { "tag": "warm, tired" }
   },
   "say": {}
 }
