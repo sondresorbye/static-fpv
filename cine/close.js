@@ -1,4 +1,5 @@
 // The close shots of her. 20 front, goggles come down. 21 the hands. 22 from behind and the side. 23 she tears them off and looks up. 24 the goggles in the mud. 25 daylight
+import { START, red } from './clock.js';
 import { RC, NECK, body, goggles, head } from './her.js';
 export function close(nr, C) {
   const { T, V3, scene, cam, U, VU, M, H, noise, smooth, lerp, clamp, blob, flare, boom, back, fill, lantern, head: lampT, bm, bw, men, tank, more, dr, trench } = C;
@@ -44,8 +45,12 @@ export function close(nr, C) {
     20.5(t) { const k = 1 - sm(1.35, 1.95, t); hd.setGog(k); hd.rotation.set(-0.06 * k + 0.1 * sm(1.7, 2.3, t), 0.1 * (1 - sm(0, 1.4, t)), 0.02); bd.position.y = 0.002 * Math.sin(t * 2.2); return look([0.36, 1.2, 0.98 - 0.05 * t], [0.0, 1.17, 0.08], 27, t); },
     21(t) { const f = t * 7; bd.sticks(0.7 * n(t, 3, 1), 0.8 * n(t, 3.3, 2), 0.9 * n(t, 4, 3), 0.8 * n(t, 3.6, 4)); return look([0.2, 1.06, 0.72], [0, 0.69, 0.35], 27, t, 0.003); },
     22(t) { hd.rotation.set(0.06 + 0.03 * n(t, 2, 1), 0.12 * n(t, 1.6, 2), 0.05 * n(t, 1.4, 3)); bd.sticks(0.7 * n(t, 3, 1), 0.8 * n(t, 3.3, 2), 0.9 * n(t, 4, 3), 0.8 * n(t, 3.6, 4)); return look([0.4, 1.62, -0.92 + 0.05 * t], [0.0, 0.93, 0.2], 42, t); },
-    23(t) { hunt.position.set(0.1 + 0.02 * Math.sin(t * 3), 2.2 - (t > 1.72 ? 6 * (t - 1.72) ** 2 * 3 : 0), 1.02); hunt.rotation.set(0.1, 0, 0.05 * Math.sin(t * 4)); her.localToWorld(VU.uG.value.copy(hunt.position)); VU.uGc.value.setRGB(1, 0.06, 0.03).multiplyScalar(6); hd.rotation.set(0.1 - 0.62 * sm(0.1, 0.7, t), 0.08, 0.02); return look([-0.42, 0.93, -0.42], [0.06, 1.42 + 0.05 * sm(0.2, 0.9, t), 0.34], 44, t); },
-    24(t) { const v = 1 - sm(0.9, 1.7, t) * (0.6 + 0.4 * (noise(t * 31, 2) > 0.5 ? 1 : 0.2)); L[0].intensity = 3.4 * Math.max(0, v); L[1].intensity = 3.2 * (1 - 0.75 * sm(0.8, 2.2, t)); return look([0.16, 0.2, 1.0 - 0.02 * t], [0.02, 0.035, 0.5], 27, t, 0.001); },
+    23(t) { // she has torn them off, and looks up. It is there already
+      const f = START[23] + t, d = sm(43.9, 44.3, f); her.worldToLocal(hunt.position.set(...red(f))); hunt.position.x += 0.02 * Math.sin(t * 23); hunt.rotation.set(0.1 + 0.9 * d, 0, 0.12 * Math.sin(t * 13) * (1 - d)); her.localToWorld(VU.uG.value.copy(hunt.position)); VU.uGc.value.setRGB(1, 0.06, 0.03).multiplyScalar(6 + 30 * d); hd.rotation.set(0.12 - 0.6 * sm(-0.05, 0.24, t), 0.08, 0.05 * n(t, 6, 1)); L[0].intensity = 60 + 160 * d;
+      return look([-0.42, 0.93, -0.42], [0.04, lerp(1.4, 1.32, d), 0.34], 46 - 6 * d, t, 0.004 + 0.02 * d); },
+    24(t) { // they fall, and lie. The light in them dies
+      const g = 0.36, y = t < g ? 0.9 * (1 - (t / g) ** 2) : 0.07 * Math.max(0, Math.sin(((t - g) / 0.17) * Math.PI)) * (t < g + 0.17 ? 1 : 0), r = Math.max(0, 1 - t / (g + 0.12)); lost.position.set(0.02 - 0.1 * r, -0.012 + y, 0.5); lost.rotation.set(-0.42 - 2.2 * r, 0.28 + 1.4 * r, 0.16 + 1.1 * r);
+      const v = 1 - sm(0.8, 1.7, t) * (0.55 + 0.45 * (noise(t * 31, 2) > 0.5 ? 1 : 0.2)); L[0].intensity = 3.4 * Math.max(0, v); L[1].intensity = 2.6 * (1 - 0.6 * sm(0.8, 1.9, t)) + 14 * Math.exp(-t * 3.5); return look([0.16, 0.2, 1.0 - 0.02 * t], [0.02, 0.035, 0.5], 27, t, 0.001 + 0.004 * Math.exp(-t * 2)); },
     25(t) { const on = sm(4.25, 4.85, t); L[0].intensity = 230 * (0.55 + 0.75 * noise(t * 2.6, 4)); hot.visible = t > 2.9 && t < 4.4; hot.position.set(-0.05 + 0.055 * (t - 2.9), 0.672 + 0.004 * n(t, 5, 2), 0.405); const b = Math.abs(n(t, 3.4, 6)) * 0.02 + 0.006 * n(t, 11, 2); bd.position.set(0.03 * on, b + 0.5 * on, -0.3 * on); return look([0.03, 1.17 + b * 1.4, 0.12], [0, 0.635 + b, 0.43], 31, t, 0.012); },
     26(t) { hd.setGog(0); L[3].intensity = 60 * Math.exp(-Math.max(0, t) * 5); hd.rotation.set(0.04, 0.16 * sm(0.15, 0.5, t) - 0.05, 0.03); return look([0.2, 1.17, 0.72], [0.0, 1.2, 0.1], 17, t); },
   }[nr];
