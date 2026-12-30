@@ -488,7 +488,7 @@ function light(st) {
       blendDst: T.OneFactor,
       vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader:
-        'varying vec2 u; void main(){ float x=abs(u.x), l=min(1.,abs(x-.32)*1.5), k=(1.-smoothstep(.55,1.,x))*(1.-.5*l)*smoothstep(0.,.09,u.y)*pow(1.-u.y,1.7); gl_FragColor=vec4(vec3(26.,21.5,14.)*k,1.); }',
+        'varying vec2 u; void main(){ float x=abs(u.x), l=min(1.,abs(x-.32)*1.5), k=(1.-smoothstep(.55,1.,x))*(1.-.5*l)*smoothstep(0.,.09,u.y)*pow(max(0.,1.-u.y),1.7); gl_FragColor=vec4(vec3(26.,21.5,14.)*k,1.); }',
     }),
   );
   m.frustumCulled = false;

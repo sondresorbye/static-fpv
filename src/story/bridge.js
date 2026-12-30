@@ -493,7 +493,7 @@ class Beams {
         blending: T.AdditiveBlending,
         uniforms: { D: { value: 0 } },
         vertexShader: 'attribute vec2 k; varying vec2 a; varying float f,e; uniform float D; void main(){ vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); a=k; f=exp(-D*-p.z*.5); e=smoothstep(.5,4.,-p.z); gl_Position=projectionMatrix*p; }',
-        fragmentShader: 'varying vec2 a; varying float f,e; void main(){ float b; if(a.y>.5){ float x=(a.y-1.5)*2.; b=.42*smoothstep(0.,.16,a.x)*pow(1.-a.x,1.6)*(1.-x*x); } else b=.085*a.x*a.x; gl_FragColor=vec4(vec3(1.,.86,.6)*b*f*e,1.); }',
+        fragmentShader: 'varying vec2 a; varying float f,e; void main(){ float b; if(a.y>.5){ float x=(a.y-1.5)*2.; b=.42*smoothstep(0.,.16,a.x)*pow(max(0.,1.-a.x),1.6)*max(0.,1.-x*x); } else b=.085*a.x*a.x; gl_FragColor=vec4(vec3(1.,.86,.6)*b*f*e,1.); }',
       }),
       16,
     );
