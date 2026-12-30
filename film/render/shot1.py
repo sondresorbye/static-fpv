@@ -94,7 +94,7 @@ def build_ground(M):
 # ---- things that fly: worked out from when they were thrown ----
 def bases(k=7):
     out = []
-    for i in range(k): v, f, m = Pile().ball((1, .8, .65), (0, 0, 0), 2, 0, (i, i * 2, 0), .55, i).done(); out.append((v, f))
+    for i in range(k): v, f, m = Pile().ball((1, .8, .65), (0, 0, 0), 3, 0, (i, i * 2, 0), .8, i).done(); out.append((v, f))
     return out
 BASE = None
 def throw(name, mats, t, rows, floor=True, drag=.35, squash=1.):
@@ -125,9 +125,9 @@ def make_throws():
         mud.append((t0, p, v, size(.006, .05), r.uniform(-14, 14)))
     # the edge breaks under it, and when it comes down on our side
     for t0, y, n, k in ((3.02, 3.4, 300, .9), (3.16, 3.0, 420, 1.), (3.28, 2.6, 520, 1.1), (3.42, 1.9, 420, 1.), (3.6, 1.5, 260, .8), (4.10, -1.7, 520, 1.15), (4.2, -1.9, 260, .8)):
-        for i in range(n):
-            s = r.choice([-1, 1]); p = np.array([TANK_X + s * (MO.TX + r.uniform(-.55, .5)), y + r.uniform(-.4, .4), r.uniform(.05, .5)]); v = np.array([s * abs(r.normal(.8, 1.3)) + .5 * (s > 0), -abs(r.normal(1.4, 1.5)), abs(r.normal(2.4, 1.5))]) * k
-            mud.append((t0 + r.uniform(0, .16), p, v, size(.006, .085), r.uniform(-12, 12)))
+        for i in range(int(n * 2.2)):
+            s = r.choice([-1, 1, 1]); p = np.array([TANK_X + s * (MO.TX + r.uniform(-.55, .5)), y + r.uniform(-.4, .4), r.uniform(.05, .5)]); v = np.array([s * abs(r.normal(.8, 1.3)) + .5 * (s > 0), -abs(r.normal(1.4, 1.5)), abs(r.normal(2.4, 1.5))]) * k
+            mud.append((t0 + r.uniform(0, .16), p, v, size(.007, .13), r.uniform(-12, 12)))
             if i % 2 == 0: wat.append((t0 + r.uniform(0, .16), p, v * r.uniform(.9, 1.5), size(.003, .012), 0))
     # the shell
     for i in range(2400):
@@ -184,11 +184,11 @@ def materials():
     m = new('bag'); p = m.attr('rest'); wv = m.math('ADD', m.math('SINE', m.math('MULTIPLY', m.n('ShaderNodeSeparateXYZ', {0: p}).outputs[0], 900.)), m.math('SINE', m.math('MULTIPLY', m.n('ShaderNodeSeparateXYZ', {0: p}).outputs[2], 900.))); b = m.noise(p, 3, 5); c = m.mix(m.rng(b, .4, .65), (.030, .024, .017, 1), (.075, .062, .044, 1)); m.bsdf(Base_Color=c, Roughness=.6, Coat_Weight=.35, Coat_Roughness=.2, Normal=m.bump(m.math('ADD', m.math('MULTIPLY', wv, .12), m.math('MULTIPLY', m.noise(p, 11, 4), 3.)), .010, .7))
     m = new('board'); p = m.attr('rest'); c = m.n('ShaderNodeHueSaturation', {'Color': m.mul(m.img('raw_plank_wall', 'diff', p, 1.4), (.17, .175, .175, 1)), 'Saturation': .45}).outputs[0]; m.bsdf(Base_Color=c, Roughness=.35, Coat_Weight=.4, Coat_Roughness=.12, Normal=m.bump(m.img('raw_plank_wall', 'disp', p, 1.4), .02, .8))
     m = new('glass'); m.bsdf(Base_Color=(.01, .014, .014, 1), Roughness=.04, Coat_Weight=1.)
-    m = new('lamp'); m.glow((1., .86, .62), 420.)
+    m = new('lamp'); m.glow((1., .90, .74), 420.); m.m.cycles.emission_sampling = 'NONE'; e = m.t.nodes[-1]; lp = m.n('ShaderNodeLightPath'); m.t.links.new(m.math('MULTIPLY', lp.outputs['Is Camera Ray'], 420.), e.inputs['Strength'])
     m = new('carbon'); p = m.attr('rest'); m.bsdf(Base_Color=(.012, .012, .013, 1), Roughness=.28, Coat_Weight=.8, Coat_Roughness=.05, Normal=m.bump(m.n('ShaderNodeTexChecker', {'Vector': p, 'Scale': 420.}).outputs[1], .0004, .5))
     m = new('plastic'); m.bsdf(Base_Color=(.018, .018, .019, 1), Roughness=.35, Coat_Weight=.6, Coat_Roughness=.1); m = new('wrap'); p = m.attr('rest'); m.bsdf(Base_Color=(.045, .045, .040, 1), Roughness=.30, Coat_Weight=.6, Normal=m.bump(m.noise(p, 70, 4), .002, .8)); m = new('led'); m.glow((.75, .9, 1.), 60.)
     m = new('prop'); a = m.n('ShaderNodeBsdfPrincipled', {'Base Color': (.03, .03, .032, 1), 'Roughness': .3}); tr = m.n('ShaderNodeBsdfTransparent'); x = m.n('ShaderNodeMixShader', {0: .16, 1: tr.outputs[0], 2: a.outputs[0]}); m.t.links.new(x.outputs[0], m.out.inputs[0])
-    m = new('clod'); p = m.attr('rest'); m.bsdf(Base_Color=(.030, .022, .016, 1), Roughness=.32, Coat_Weight=.6, Coat_Roughness=.1, Normal=m.bump(m.noise(p, 3, 5), .3, .6))
+    m = new('clod'); p = m.attr('rest'); m.bsdf(Base_Color=(.030, .022, .016, 1), Roughness=.62, Coat_Weight=.14, Coat_Roughness=.25, Normal=m.bump(m.noise(p, 3, 6, .7), .6, 1.))
     m = new('drop'); m.bsdf(Base_Color=(.8, .85, .9, 1), Roughness=.05, Transmission_Weight=.85, IOR=1.33)
     m = new('rain'); a = m.n('ShaderNodeBsdfTranslucent', {'Color': (.8, .86, .95, 1)}); b = m.n('ShaderNodeBsdfDiffuse', {'Color': (.8, .86, .95, 1)}); s = m.n('ShaderNodeAddShader', {0: a.outputs[0], 1: b.outputs[0]}); tr = m.n('ShaderNodeBsdfTransparent'); x = m.n('ShaderNodeMixShader', {0: .30, 1: tr.outputs[0], 2: s.outputs[0]}); m.t.links.new(x.outputs[0], m.out.inputs[0])
     m = new('flare'); m.glow((1., .93, .80), 1.); M['_flare'] = m
@@ -239,6 +239,10 @@ class Shot:
         # what the wet ground throws back at the tank: a low light for the tank alone
         s.key = s.lamp('key', 'POINT', color=(.90, .94, 1.), shadow_soft_size=.35); s.key.location = (3.4, -4.6, 1.1)
         L = bpy.data.collections.new('tank'); L.objects.link(s.hull); L.objects.link(s.tur); s.tank_only = L; s.key.light_linking.receiver_collection = L
+        s.not_tank = N = bpy.data.collections.new('not_tank') # its own lamps do not light the gun
+        for o in (s.hull, s.tur): N.objects.link(o)
+        for q in N.collection_objects: q.light_linking.link_state = 'EXCLUDE'
+        for h in s.head: h.light_linking.receiver_collection = N
         v, f, m = Pile().ball(.16, (0, 0, 0), 2).done(); s.star = mesh('star', v, f, [s.M['flare']]); s.star.visible_shadow = False
     def air(s):
         o = mesh('air', *Pile().box((120, 104, 40), (0, 47.6, 17.5), bevel=0).done()[:2], [s.M['air']], smooth=False); o.visible_shadow = True
@@ -307,7 +311,7 @@ class Shot:
         o = bpy.data.objects['tracks']; o.name in s.tank_only.objects or s.tank_only.objects.link(o)
         s.men(t); throw('clods', [M['clod']], t, s.mud); throw('drops', [M['drop']], t, s.wat, squash=1.); rain(M, t, f)
         # light
-        p, k = flare_p(t), flare_k(t); s.fl.location = s.star.location = p; s.fl.data.energy = 42000 * k; s.far.data.energy = 6500 * (.2 + .8 * k); s.key.data.energy = 5200 * (.15 + .85 * k); M['_flare'].t.nodes[-1].inputs['Strength'].default_value = 2600 * k; s.star.hide_render = k <= 0
+        p, k = flare_p(t), flare_k(t); s.fl.location = s.star.location = p; s.fl.data.energy = 42000 * k; s.far.data.energy = 6500 * (.2 + .8 * k); s.key.data.energy = 6300 * (.15 + .85 * k); M['_flare'].t.nodes[-1].inputs['Strength'].default_value = 2600 * k; s.star.hide_render = k <= 0
         if t < T_FLARE: # it goes up as a spark
             a = t / T_FLARE; s.star.hide_render = False; s.star.location = (-10 + a, 40 - 2 * a, 3 + 23 * a ** .7); M['_flare'].t.nodes[-1].inputs['Strength'].default_value = 60; s.fl.location = s.star.location; s.fl.data.energy = 500
         q = t - T_SHELL; b = 0 if q < 0 else math.exp(-q * 9) + .10 * math.exp(-q * 2.2); s.boom.location = SHELL + [0, 0, .9 + 3 * max(0, q)]; s.boom.data.energy = 420000 * b
