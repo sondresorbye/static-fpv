@@ -14,7 +14,7 @@ export const LIMITS = {
   bro: { silver: { t: 420, lost: 7 }, gold: { t: 275, lost: 3 } }, // 17, 2 of 32
   tower: { silver: { t: 200, lost: 2 }, gold: { t: 137, lost: 1 } }, // 22, 5 of 40 (test/tower/pilot.mjs whole knows)
   blind: { silver: { t: 290, lost: 2 }, gold: { t: 230, lost: 0 } }, // 8, 2 of 16 (test/blind.py whole B)
-  wire: { silver: { t: 114, lost: 1 }, gold: { t: 112, lost: 0 } }, // 9, 4 of 48 (test/wire/whole.mjs knows)
+  wire: { silver: { t: 150, lost: 1 }, gold: { t: 112, lost: 0 } }, // ?, 4 of 48 (test/wire/whole.mjs knows). Silver is set by hand to 150: at 114 it was 9 of 48
   ship: { silver: { t: 200, lost: 7 }, gold: { t: 150, lost: 2 } }, // 8, 3 of 20 (test/ship/pilot.mjs whole knows)
   train: { silver: { t: 300, lost: 6 }, gold: { t: 138, lost: 1 } }, // worked out from 20 flights of each part (test/train.mjs B)
   lastbus: { silver: { t: 215, lost: 6 }, gold: { t: 178, lost: 2 } }, // 13, 2 of 46 (test/bus.mjs B whole)
