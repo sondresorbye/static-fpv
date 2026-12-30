@@ -29,10 +29,10 @@ export const hp = (n, u, v, size) => {
 // which pictures, how many metres each covers, and what is made of them. ca/cb/cc: colour and height, na/nb/nc: slope, rough, shade
 const KIND = {
   mud: { t: [['brown_mud_rocks_01', 1.7], ['brown_mud_02', 0.9], ['excavated_soil_wall', 1.6]], world: 1, body: `
- float big=tri(q*.23,w).r, k=smoothstep(.40,.60,tri(q*.71,w).r+(ca.a-cb.a)*.35), wall=smoothstep(.62,.38,abs(vNw.y))*smoothstep(.35,.0,vP.y);
+ float big=tri(q*.23,w).r, k=smoothstep(.40,.60,tri(q*.71,w).r+(ca.a-cb.a)*.35), wall=max(smoothstep(.62,.38,abs(vNw.y))*smoothstep(.42,.05,vP.y),smoothstep(-.12,-.25,vP.y)*smoothstep(.95,.8,vNw.y));
  vec4 c=mix(ca,cb,k), n=mix(na,nb,k); c=mix(c,cc,wall); n=mix(n,nc,wall); off=mix(mix(oa,ob,k),oc*1.2,wall)*1.25;
  float wet=clamp(smoothstep(.20,-.02,vP.y+(c.a-.5)*.10)*(1.-wall)+.45*smoothstep(.42,.62,big)+.25,0.,1.);
- col=c.rgb*mix(vec3(.62,.56,.50),vec3(.30,.265,.235),wet)*mix(.55,1.,n.a)*(.45+.95*c.a); col*=mix(1.,.62,wall);
+ col=c.rgb*mix(vec3(.62,.56,.50),vec3(.30,.265,.235),wet)*mix(.55,1.,n.a)*(.45+.95*c.a); col*=mix(1.,.62,wall); col=mix(vec3(dot(col,vec3(.3,.6,.1))),col,mix(.72,.50,wall));
  rough=mix(.72,.30,wet*(1.-.35*c.a))+.18*(n.b-.5)+wall*.12; amt=mix(1.,.72,wet); spc=mix(.30,1.,wet*smoothstep(.62,.36,c.a))*(1.-.7*wall);` },
   paint: { t: [['green_metal_rust', 0.9], ['brown_mud_02', 0.62], ['rusty_metal_02', 0.7]], body: `
  vec4 a=tri(q*.41,w), b=tri(q*2.3,w); float low=smoothstep(1.45,.5,vL.y+LIFT), up=clamp(vNw.y,0.,1.), side=1.-abs(vNw.y);
@@ -41,7 +41,7 @@ const KIND = {
  float st=texture2D(uNz,vec2(dot(q.xz,vec2(1.7,1.9)),q.y*.10+.3)).r, s2=texture2D(uNz,vec2(dot(q.xz,vec2(5.1,4.7)),q.y*.21)).r; float run=smoothstep(.40,.66,st*.6+s2*.4)*side;
  col=mix(col,col*.36+vec3(.010,.0065,.0035),run*.85); col=mix(col,vec3(.034,.018,.010),smoothstep(.64,.78,s2*.55+b.g*.5)*side*.5);
  float mud=clamp(low*.62+(a.r-.42)*1.5*low+up*.42*smoothstep(.42,.6,a.r)+run*.24*low,0.,1.); mud=smoothstep(.32,.50,mud+(cb.a-.5)*.42);
- col=mix(col,cb.rgb*vec3(.36,.31,.27)*mix(.5,1.,nb.a),mud); off=mix(oa*.45+oc*chip*.6,ob*1.3,mud); spc=mix(1.,.16+.5*smoothstep(.55,.3,cb.a),mud);
+ col=mix(col,cb.rgb*vec3(.42,.36,.31)*mix(.35,1.,nb.a)*(.35+1.2*cb.a),mud); off=mix(oa*.45+oc*chip*.6,ob*1.3,mud); spc=mix(1.,.16+.5*smoothstep(.55,.3,cb.a),mud);
  float bead=smoothstep(.20,.07,tri(q*9.,w).a)*(1.-mud); rough=mix(.40+.24*(na.b-.5)-.13*run,.46+.3*(nb.b-.5),mud)-.16*bead; hgt=mud*cb.a*.004;` },
   rubber: { t: [['metal_plate_02', 0.8], ['brown_mud_02', 0.55]], body: `
  vec4 a=tri(q*.6,w), b=tri(q*3.1,w); float low=smoothstep(1.15,.62,vL.y), st=texture2D(uNz,vec2(dot(q.xz,vec2(2.3,2.1)),q.y*.12)).r;
@@ -56,7 +56,7 @@ const KIND = {
   cake: { t: [['brown_mud_02', 0.45], ['brown_mud_rocks_01', 0.6]], body: `
  float k=smoothstep(.4,.6,tri(q*1.3,w).r); vec4 c=mix(ca,cb,k), n=mix(na,nb,k); col=c.rgb*vec3(.38,.33,.28)*mix(.4,1.,n.a)*(.5+.9*c.a); off=mix(oa,ob,k)*1.5; spc=.22+.6*smoothstep(.55,.3,c.a); rough=.40+.3*(n.b-.5); hgt=c.a*.006;` },
   wood: { t: [['raw_plank_wall', 1.3], ['brown_mud_02', 0.6]], body: `
- vec4 b=tri(q*.6,w), e=tri(q*3.,w); float mud=smoothstep(.42,.60,b.r+(cb.a-.5)*.4+smoothstep(-.6,-1.5,vP.y)*.2); col=ca.rgb*vec3(.21,.195,.175)*(.55+.8*e.r); col=mix(col,cb.rgb*vec3(.33,.29,.25),mud*.85); off=mix(oa,ob,mud)*1.1; rough=mix(.44,.40,mud)+.25*(e.b-.5); hgt=mud*cb.a*.003;` },
+ vec4 b=tri(q*.6,w), e=tri(q*3.,w); float mud=smoothstep(.42,.60,b.r+(cb.a-.5)*.4+smoothstep(-.6,-1.5,vP.y)*.2); col=ca.rgb*vec3(.21,.195,.175)*(.55+.8*e.r); col=mix(vec3(dot(col,vec3(.3,.6,.1))),col,.42); col=mix(col,cb.rgb*vec3(.33,.29,.25),mud*.85); off=mix(oa,ob,mud)*1.1; rough=mix(.44,.40,mud)+.25*(e.b-.5); hgt=mud*cb.a*.003;` },
 };
 export function surf(kind, U, o = {}) {
   const lift = o.lift || 0; delete o.lift; const K = KIND[kind]; if (!K) return plain(kind, U, o);

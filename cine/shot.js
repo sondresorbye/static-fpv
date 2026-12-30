@@ -53,7 +53,7 @@ const head = new T.SpotLight(0xffd9a0, 0, 60, 0.32, 0.7, 1.6);
 scene.add(flare, flare.target, boom, boom.target, fill, head, head.target);
 // a lamp down in the trench, and a little light back from our side, so that what is black is not empty
 const lantern = new T.PointLight(0xffa862, 5, 0, 2); lantern.position.set(-2.6, -0.45, -2.5);
-const back = new T.DirectionalLight(0x8fa6c8, 0.2); back.position.set(-3, 2.2, 6);
+const back = new T.DirectionalLight(0x8fa6c8, 0.2); back.position.set(-7, 1.7, 2.6);
 scene.add(lantern, back, back.target);
 
 // --- things
@@ -229,7 +229,7 @@ function world(t, dt, j1, j2) {
   flare.color.setRGB(1, 0.965, 0.88); flare.intensity = 5.2 * I;
   U.uFc.value.copy(flare.color).multiplyScalar(5.2 * I);
   U.uHor.value = 0.05 * Math.pow(Math.max(0, noise(t * 5.3, 8) - 0.45) * 1.8, 2) + (t > 0.05 && t < 0.4 ? 0.16 * Math.exp(-(t - 0.05) * 14) : 0) + (t > 2.2 ? 0.12 * Math.exp(-(t - 2.2) * 9) : 0) + (t > 3.35 ? 0.1 * Math.exp(-(t - 3.35) * 9) : 0);
-  back.intensity = 0.05 + 0.34 * I; lantern.intensity = 5 * (0.9 + 0.25 * (noise(t * 6, 5) - 0.5)); fill.intensity = 0.4 + 0.5 * I; scene.environmentIntensity = 0.04 + 0.16 * I;
+  back.intensity = 0.06 + 1.7 * I; lantern.intensity = 5 * (0.9 + 0.25 * (noise(t * 6, 5) - 0.5)); fill.intensity = 0.4 + 0.5 * I; scene.environmentIntensity = 0.04 + 0.16 * I;
   // the shell
   const b = boomI(t), u = t - SHELL.t;
   U.uSp.value.copy(SHELL.p); U.uSc.value.setRGB(1, 0.5, 0.19).multiplyScalar(420 * b);
