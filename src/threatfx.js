@@ -173,14 +173,21 @@ void main(){ float x=clamp(q.x,0.,l), d=length(vec2(q.x-x,q.y)), f=l>0.?clamp(q.
   }
   // a round strikes: dirt, brick dust or bark
   strike(x, y, z, k, n = 2) {
+    if (this.wet && k === 'ground') return this.jet(x, y, z, 2 + n, 0.5);
     const c = k === 'tree' ? [0.2, 0.13, 0.07] : k === 'wall' ? [0.5, 0.46, 0.4] : [0.27, 0.22, 0.15],
       e = k === 'tree' ? [0.26, 0.2, 0.12] : k === 'wall' ? [0.6, 0.57, 0.5] : [0.36, 0.31, 0.23];
     for (let i = 0; i < n; i++)
       this.fx.emit(x, y + 0.05, z, rr(-1, 1), k === 'ground' ? rr(1.5, 5) : rr(-0.3, 1.6), rr(-1, 1), 0.1, rr(0.5, 1.1), rr(0.35, 0.8), c, e, 0.8, { g: 5, drag: 2, fade: 0.02 });
     if (k === 'wall') this.fx.emit(x, y, z, rr(-4, 4), rr(0, 4), rr(-4, 4), 0.05, 0.03, 0.2, [8, 5, 2], [4, 1, 0.2], 1, { add: 1, g: 9, fade: 0 });
   }
+  // the same into water: thin, white, and gone at once
+  jet(x, y, z, n, k) {
+    for (let i = 0; i < n; i++)
+      this.fx.emit(x, y + 0.1, z, rr(-0.7, 0.7), (2 + i * 1.7 + rr(0, 1.5)) * k, rr(-0.7, 0.7), 0.28 * k, rr(0.6, 1.1) * k, rr(0.5, 0.95), [0.46, 0.5, 0.51], [0.36, 0.4, 0.42], 0.55, { g: 11, drag: 0.7, fade: 0.01, wind: 0.5 });
+  }
   // a heavy round into earth: a tall column that stands for a moment
   spout(x, y, z) {
+    if (this.wet) return this.jet(x, y, z, 7, 1);
     for (let i = 0; i < 8; i++)
       this.fx.emit(x, y + 0.2, z, rr(-1, 1), 2.5 + i * 1.5 + rr(0, 1.5), rr(-1, 1), 0.7, rr(1.3, 2.3), rr(0.9, 1.4), [0.03, 0.02, 0.012], [0.07, 0.05, 0.032], 1.7, { g: 11, drag: 0.9, fade: 0.01, wind: 0.2 });
   }

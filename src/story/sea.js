@@ -79,7 +79,8 @@ export class Sea {
       was = sc.onBeforeRender;
     for (const o of sc.children) {
       if (o.isPointLight) break; // what comes after it belongs to the game and not to the map
-      if (o.isLight || o.isCamera || (o.type === 'Object3D' && !o.children.length) || (o.material && o.material.isShaderMaterial)) continue;
+      if (o.isLight || o.isCamera || o.info || // o.info: the soldiers
+         (o.type === 'Object3D' && !o.children.length) || (o.material && o.material.isShaderMaterial)) continue;
       o.traverse((q) => (l.push([q, q.layers.mask]), (q.layers.mask = 0)));
     }
     sc.onBeforeRender = () => {}; // no grass and no trees to put out

@@ -10,13 +10,13 @@ const ROOT = new URL('../..', import.meta.url).pathname,
   FPS = 30;
 fs.mkdirSync(D, { recursive: true });
 const cut = (f) => fs.readFileSync(ROOT + 'test/ship/' + f, 'utf8').replace(/^import .*$/gm, ''),
-  hs = cut('hands.mjs').replace(/^export /gm, ''),
+  hs = cut('hands.mjs').replace(/^export /gm, '') + '\n' + fs.readFileSync(ROOT + 'src/story/shipplan.js', 'utf8').replace(/^export /gm, ''),
   pl = cut('pilot.mjs').replace(/^export /gm, '').replace(/if \(typeof process[\s\S]*$/, '');
 const AUDIO = `window.LEN=40;const OA=window.OfflineAudioContext;window.AudioContext=window.webkitAudioContext=function(){const c=new OA(2,48000*LEN,48000);window.AC=c;c.realResume=c.resume.bind(c);c.resume=()=>Promise.resolve();return c};`;
 const NEXT = `window.FR=0;window.sound=()=>{delete G.snd.start;G.snd.start();FR=0};
 window.next=async()=>{step();step();pic();FR++;const p=AC.suspend(FR/30);if(FR===1)window.DONE=AC.startRendering();else AC.realResume();await p};
 window.wav=async()=>{AC.realResume();const b=await DONE,n=Math.round(FR/30*48000),o=new Int16Array(n*2);for(const c of [0,1]){const d=b.getChannelData(c);for(let i=0;i<n;i++)o[i*2+c]=Math.max(-1,Math.min(1,d[i]))*32767}let s='';const u=new Uint8Array(o.buffer);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
-window.pic=()=>{G.world.update(1/30,G.cam.position);G.fx.update(1/30,G.cam.position);G.draw(1/30);ui.tick(1/30)};0`;
+window.pic=()=>{G.world.update(1/30,G.cam.position);G.fx.update(1/30,G.cam.position);G.units.soldiers.draw(G.cam);G.draw(1/30);ui.tick(1/30)};0`;
 const file = fs.readdirSync(ROOT + 'dist').find((f) => f.endsWith('.html')),
   b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 await Promise.all(

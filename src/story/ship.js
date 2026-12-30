@@ -124,6 +124,13 @@ export const SHIP = {
     const w = WORDS[S.why];
     return { hold: 0.55, ...(w ? { title: w[0], sub: w[1] } : {}) };
   },
+  words: { crash: 'crash.1' }, // no ground to hit out here
+  // the engine is hit inside her: what can be seen from the air is the funnel
+  look(S, V) {
+    if (S.beat.id === 'fast' && V.hit !== 'lost') return [S.fastB.x, S.fastB.y + 2, S.fastB.z, 15];
+    if (S.beat.id !== 'down' || S.ship.engine) return null;
+    return [...S.ship.world(0, 20, -52), 24];
+  },
   build(S, id) {
     const n = ['mast', 'lanes', 'down', 'fast', 'home'].indexOf(id);
     S.fx = S.G.fx;
@@ -141,6 +148,18 @@ export const SHIP = {
     S.sky.start(DAY, LIGHT);
     S.snd.ambience({ wind: 1, muffle: 0 });
     S.sea = new Sea(S);
+    // no trenches out here: the lines on the small map are taken away
+    {
+      const W = S.G.world,
+        a = W.enemyLine,
+        b = W.ownLine,
+        off = (l) => l.map((p) => [p[0], p[1] + 1e5]);
+      W.enemyLine = off(a);
+      W.ownLine = off(b);
+      S.stage.undo.push(() => ((W.enemyLine = a), (W.ownLine = b)));
+    }
+    S.G.threats.fx.wet = true; // rounds throw up water here, not dirt
+    S.stage.undo.push(() => (S.G.threats.fx.wet = false));
     const F = (S.ship = new Freighter(S, S.sea));
     S.storm = new Gale(S, { base: 7, peak: 12, dir: [0.42, -0.9], rain: 0.45 });
     S.fastB = new Boat(S, S.sea, fast(), F.mat, 24, TUNE.start, { leap: 1 });
@@ -172,7 +191,7 @@ export const SHIP = {
     for (const b of [S.fastB, S.own, ...S.lifes]) if (b.o.visible) b.place(dt);
     S.storm.update(dt);
     S.wall(S.t);
-    S.sky.glow.add(...S.own.world(0, 4.6, 1.9), 0.7, [9, 6, 2.4], 0.7);
+    S.sky.glow.add(...S.own.world(0, 4.6, 1.9), 0.28, [9, 6, 2.4], 0.6);
     steam(S, dt);
     if (S.failed || S.over) return;
     if (S.n !== G.sent && !G.lost) {
@@ -202,6 +221,7 @@ export const SHIP = {
       cp: true,
       drones: 3,
       *run(S) {
+        S.tilt = 30; // degrees the camera looks up
         const F = S.ship;
         S.place('Dead Water', 'Day thirteen, 17:20. The mouth of the river.');
         S.snd.music('tense');
@@ -248,6 +268,7 @@ export const SHIP = {
       cp: true,
       drones: 3,
       *run(S) {
+        S.tilt = 22; // degrees the camera looks up
         const F = S.ship;
         S.wait = false;
         S.pin = null;
@@ -281,12 +302,13 @@ export const SHIP = {
       cp: true,
       drones: 2,
       *run(S) {
+        S.tilt = 10; // degrees the camera looks up
         const F = S.ship,
           all = TUNE.hatch / HASTE[level(S)];
         S.wait = false;
         S.away = 0;
         S.snd.music('rise');
-        S.launch = () => start(F.world(-7, 23, 84), ASTERN, 13);
+        S.launch = () => start(F.world(-7, 20, 84), ASTERN, 13);
         S.what = 'The hatch';
         S.goal('Get down through the hatch');
         const deep = (l) => l[1] < DECK - 1 && l[2] < 23 && l[2] > -53 && Math.abs(l[0]) < 8;
@@ -332,6 +354,7 @@ export const SHIP = {
       cp: true,
       drones: 3,
       *run(S) {
+        S.tilt = 30; // degrees the camera looks up
         const B = S.fastB,
           sp = TUNE.boat * HASTE[level(S)];
         S.wait = false;
@@ -429,6 +452,7 @@ export const SHIP = {
       cp: true,
       drones: 1,
       *run(S) {
+        S.tilt = -20; // the camera looks down: the deck stays in the picture until he is over it
         const G = S.G,
           B = S.own;
         S.wait = false;
@@ -472,7 +496,7 @@ export const SHIP = {
             const w = B.vel(q.p, B.w.clone());
             const s = Math.hypot(q.v[0] - w.x, q.v[1] - w.y, q.v[2] - w.z);
             if (s < TUNE.land) {
-              done = true;
+              done = S.landed = true;
               pose = l;
               S.note('landed ' + s.toFixed(1));
             }

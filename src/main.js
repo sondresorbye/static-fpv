@@ -937,7 +937,7 @@ class Game {
       if (this.ops.launch.hold) W.push([this.ops.launch.hold === 'arm' ? 'FLIP THE ARM SWITCH' : 'THROTTLE UP TO START', 1]);
       else {
         if (this.link.failsafe) W.push(['FAILSAFE', 1]);
-        else if (!q.armed)
+        else if (!q.armed && !(this.story && this.story.landed))
           W.push([
             this.input.cal && this.input.cal.arm && !this.wantArm && this.input.hasRadio
               ? 'FLIP THE ARM SWITCH'
