@@ -19,6 +19,7 @@ import { DAGGRY } from './story/daggry.js';
 import { BLOCK9 } from './story/block9.js';
 import { CANOPY } from './story/canopy.js';
 import { BLIND } from './story/blind.js';
+import { WIRE } from './story/wire.js';
 import { Failed, tail, chime } from './story/fail.js';
 import { Cue } from './story/xray.js';
 import { Clip, hunted } from './story/clip.js';
@@ -249,7 +250,7 @@ export class Story {
       if (!e) continue;
       if (e.u) {
         if (!e.u.alive || e.u.gone) continue;
-        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind, edge: e.edge });
+        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind, mute: e.mute, edge: e.edge });
       } else o.push({ main: !o.length && !e.side, label: '', ...e });
     }
     return o;
@@ -604,7 +605,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD) };
 
 // all of them, in order. id: the mission. soon: not made yet. added: came into the row after people had saves, see open()
 export const LIST = [
@@ -614,6 +615,7 @@ export const LIST = [
   { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', sky: 'Low sun', cap: 'Day 13, morning', intro: 'Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor.' },
   { id: 'tower', name: 'High Rise', line: 'Twenty-four floors up, and they are shooting the legs off the house.', sky: 'High sun', cap: 'Day 13, late morning', intro: 'Late morning, day thirteen. The relief cannot hear them, so Tully has carried the radio up the tallest house in Tarn. It works from there. Now the others are in the house below, and on the floors around.' },
   { id: 'blind', name: 'Blind Them', line: 'They see everything we do. Take their eyes.', sky: 'High sun', cap: 'Day 13, early afternoon', intro: 'Early afternoon, day thirteen. Since this morning their guns have hit everything on the road with the first shell. Something up there is telling them where, and it is looking for the farm.' },
+  { id: 'wire', name: 'The Long Wire', line: 'Every drone fell out of the sky. This one is on a wire.', sky: 'High sun', cap: 'Day 13, two o\'clock', intro: 'Day thirteen, two o\'clock. We took their eyes. An hour later every drone we have fell out of the sky at once, and the radio went with them. Bram has carried a wooden crate to the edge of the wood, and he will not say what is in it.' },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 14, afternoon', intro: 'Day fourteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 15, dusk', intro: 'Dusk, day fifteen. The river stopped their vehicles, so the shells for the attack come by rail. The train has left, and nothing else we have can keep up with it.' },
   { id: 'lastbus', name: 'The Last Bus', line: 'It drives by itself. You clear the road.', sky: 'Low sun', cap: 'Day 16, evening', intro: 'Day sixteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself. You take out what is in its way.' },
@@ -795,7 +797,7 @@ export class Campaign {
     $('#c-now').onclick = () => (cp ? this.front.resume(this.G) : this.play(n.id, !!at));
     this.title(n, at, begun, cp);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
-    for (const id of ['free', 'course']) $('#c-free').append(card(id));
+    for (const id of ['free', 'course', 'wiretest']) $('#c-free').append(card(id));
     const l = $('#camp ol');
     l.onscroll = () => this.more();
     // Tab, and whoever else chooses a row. Not a press with the mouse: the row must stay under the pointer
@@ -949,7 +951,7 @@ export class Campaign {
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, BLOOD, BRIDGE, TRAIN, LASTBUS],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BLOOD, BRIDGE, TRAIN, LASTBUS],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

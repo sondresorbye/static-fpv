@@ -8,6 +8,7 @@ import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
 import { Units } from './units.js';
 import { Link } from './signal.js';
+import { Fibre } from './fibre.js';
 import { MenuMusic, Score } from './music.js';
 import { Sound } from './audio.js';
 import { Post, Osd } from './post.js';
@@ -141,6 +142,7 @@ class Game {
     this.link = new Link(this.world);
     this.jams = new jamT.Jams(this); // what is seen, heard and known of jammers, see jam.js
     this.post = new Post(r, q);
+    this.fibre = new Fibre(this); // the glass thread behind a drone that no jammer can touch, see fibre.js
     this.osd = new Osd();
     this.post.u.osd.value = this.osd.t;
     this.dusk();
@@ -306,6 +308,7 @@ class Game {
   }
   // the last mission may have changed the weather or put things on the map
   leave() {
+    this.fibre.off();
     if (this.m && this.m.close) this.m.close(this);
     if (this.wx) this.world.weather(set.weather);
     this.wx = this.front = null;
@@ -570,8 +573,9 @@ class Game {
       this.low = low;
     }
     const far = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z),
-      ok = far > (this.m.live ?? 25);
-    this.loadLive = !!q.f.payload && ok && (c.load === null ? far > (this.m.live ?? 40) : c.load);
+      safe = this.m.live ?? this.m.safe ?? 25, // metres from the people who sent it. Shorter where the way is short
+      ok = far > safe;
+    this.loadLive = !!q.f.payload && ok && (c.load === null ? far > (this.m.live ?? Math.min(40, safe * 1.6)) : c.load);
     this.loadSw = c.load;
     this.dropSw = c.drop;
     if (this.link.failsafe) {
@@ -740,6 +744,7 @@ class Game {
         this.beepT = 0.7;
       }
     }
+    this.fibre.update(dt);
     this.vidHit = Math.max(0, this.vidHit - dt * 2.5);
     this.threats.before(dt);
     this.units.update(dt, { active: !q.dead && q.armed && !this.ops.launch.hold && !this.ops.launch.ride, p: q.p, v: q.v });
@@ -1010,12 +1015,13 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !(this.m.story && (this.loadLive || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !this.fibre.on && !(this.m.story && (this.loadLive || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);
         if (this.link.jam > 6) W.push(['JAMMING', 1]);
         else if (this.link.c < 0.45) W.push(['WEAK SIGNAL', 1]);
+        this.fibre.warn(W);
         this.threats.warn(W);
         if (this.story && this.story.warn) this.story.warn(W);
       }
@@ -1033,11 +1039,14 @@ class Game {
         thr: this.thr || 0,
         warn: ((this.warnN = W.length), W), // the markers keep clear of them
         hz: horizon(this.cam, diag),
+        bare: this.story && this.story.bare, // indoors: a room shows by itself what is level
         cam: this.camT && this.camT.s,
         note: tv.note,
         extra: L ? null : (o) => this.threats.osd(o),
       });
     }
+    this.fibre.look(u, dt);
+    this.fibre.draw();
     const F = this.story ? this.story.failed : this.ops.stake.seq;
     if (F) diag = F.look(u);
     if (!F || !F.full) p.render(this.scene, this.cam, diag, curve);

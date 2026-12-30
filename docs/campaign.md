@@ -50,6 +50,8 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **6. Blind Them** (day 13, early afternoon). The enemy sees everything we do, and their artillery hits every time. Odell and Bram stand in the yard of the farm with a pickup, and something up there is looking for them. You take their eyes: a small quadcopter that hangs still, a scout plane, the same with a hunter drone beside it, and at last the big one that walks the shells in on the farm. Then it is quiet, for the first time that day. And then the wind turns.
 
+**The Long Wire** (day 13, two o'clock, between Blind Them and The Bridge, no number of its own yet). With their eyes gone they switch on a jammer, and every drone we have falls out of the sky. The first one can still be reached blind. Then the radio is dead, and Bram takes out a reel of glass fiber he has been waiting years to use. Through a wood, a barn and a house in one line with the fiber behind you, against the two men who follow the last one home, and somebody with a red light who wants to cut it. When the big jammer dies, everybody can hear everybody again, and everything that can fly takes off.
+
 **7. The Bridge** (day 14, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
 
 **8. The Train** (day 15, dusk). The river stopped their vehicles, so the shells come by rail, on their way to the guns that will fire at our trench the next day. The train never stops. You fly low beside it and in through the one open wagon to see what it carries, and in the next wagon sit seven of our people. Then the two gun wagons, which have to be still where the line runs through the lattice bridge, the wood and the gallery. Then the coupling: one hit in the curve, not before and not after, and the wagon with our people rolls free. After dark a rail car hunts you with a searchlight, from shadow to shadow along the wagons. At last the engine, through the one door that is open, in the last curve before the station. Five or seven of them get home. The script and the numbers are in `docs/train.md`.
@@ -334,6 +336,76 @@ A small observer quadcopter over the front, now and then, on their side. While i
 - **The price:** a drone, and the time to climb, while the trench below needs you. High up you are also in sight of the missile.
 - **What it costs to draw:** 10 calls and about 630 triangles (measured), and a little more where it throws a shadow. No camera in the corner there.
 - **To measure before it stays:** how often each side wins without it, with it, and with it taken every time. The Front Line's balance is made without it.
+
+## The Long Wire
+Id `wire`. Day thirteen, two o'clock, high sun. About six minutes. The only mission that is about flying exactly, and it is flown fast: 30 to 45 km/h in the wood, about 30 through the barn and the house, one line and no stops. The numbers are in `NUM` in src/story/wireplan.js, the fiber's own in `FIBRE` in src/fibre.js.
+
+What would I tell a friend? That I flew through a barn, a gate, a front door, up the stairs and through four rooms in one go with a thread behind me, while two men followed the last thread back to my mate.
+
+| Part | Verb | Task | The choice, and what it costs | Ends when |
+|---|---|---|---|---|
+| **Blind** | Line up | An ordinary drone at a jammer truck in a field. The picture goes, then the sticks go | Line and speed are all you have the last of the way. The mark on the truck goes with the picture. When the first one is gone a second wakes up behind a timber frame: straight through the frame and you are lined up, and that is the last thing you see | Both trucks are hit |
+| **The reel** (checkpoint) | Thread | Through the wood and the barn on the fiber. Two men walk past the barn | The narrow window is the straight way and the fast one, the wide gate of the barn is easier and slower. Three gates of timber on the way. Wait for the two, or go in front of them | The generator is hit, and the gate has no lock any more |
+| **The gate** (checkpoint) | Flow | Ten openings in one line: barn window, back door, gate, front door, hall, stairs, four doorways. The next one can be seen from the last | A patrol has found the old fiber and follows it to Bram. The clock is theirs, 30, 15 or 13 seconds from when the drone moves, and it runs on from drone to drone: 21 km/h is too slow. A man upstairs hears the drone, gets up and fires at whoever lingers. Fly the line, or spend a drone on the two men and nobody comes | The jammer upstairs is hit. An opening gives nothing |
+| **The red light** (checkpoint) | Turn round | A rival drone that comes down on the fiber, mostly when you look the other way | Meet him and hit him, or pass close in front of him: then he is after you, and he turns badly between trees | His drones are down: one, two, two |
+| **The smoke** (checkpoint) | Follow | They have lit smoke in the trees, and there is nothing to see but the old glass Bram lost a drone on this morning. It goes through three timber frames | Close to the glass and slow, or fast and you lose it. Nothing is marked until the machine is 13 m away | The smoke machine is hit, and it lifts |
+| **The trees** (checkpoint) | Straight | Between the trees to the big jammer | Every tree you go round costs | The big one is hit |
+| **The silence** | Listen | | | |
+
+Lost: by running out of drones, or when the two men reach Bram. The reason says what took the last one: the fiber broke, he cut it, or the jammer took it.
+
+The end: the mast falls, the hum stops, one voice, then all of them, and thirty drones rise from the field. What is passed on: `facts.wire`.
+
+Old saves: whoever had finished Blind Them before this came keeps The Bridge open (`news` in the save, src/story/crew.js).
+
+Balance, scripted pilots on Normal, the whole mission on one set of drones for each part and no second try: one who knows it 58 of 120, a first timer 1 of 60. From its own checkpoint a first timer gets through the gate 14 times in 60. The pilots know the line in the smoke, so that part is harder for people than for them. In ANGLE they fail in the house nearly every time, and they did before this too. Nobody has flown it by hand. The places to turn are `NUM.inside.clock` and `hear`, the drones of each part, and the widths in `DOORS` in wiresite.js.
+
+### The lines, none recorded
+| Id | Who | Text | How | Characters |
+|---|---|---|---|---|
+| lw.fall | Odell | They're falling, Magpie. Every drone we have. All at once. | low, she has never seen it before | 58 |
+| lw.where | Odell | The truck with the mast. Line up early. Close in, you won't see a thing. | level, this is how it is done | 72 |
+| lw.hold | Odell | Don't touch anything. | almost a whisper | 21 |
+| lw.miss.1 | Odell | It went past. Same again, straighter. | level | 37 |
+| lw.miss.2 | Odell | Faster. It has to carry you the last of the way. | level | 48 |
+| lw.two | Odell | That's one. There's another, to the right. It just woke up. | level, no time to be pleased | 59 |
+| lw.frame | Odell | There's a timber frame in front of it. Straight through that, and you're lined up. | precise, like aiming a rifle for somebody | 82 |
+| lw.hit | Odell | That's both. But I still hear... Magpie? Mag... | pleased, then puzzled, and cut off in the middle of the word | 47 |
+| lw.back | Odell | I hear you, Tully. I hear everybody. | lets go of a breath she has held for an hour | 36 |
+| lw.dead | Bram | Radio's dead from here to the river. So we do it my way. | dry. He has waited years for this | 56 |
+| lw.glass | Bram | Glass, thin as a hair. You can't jam a wire. | proud, tries to hide it | 44 |
+| lw.rule | Bram | It lies where you've flown. | a mechanic explaining a machine. The drone has not taken off yet | 27 |
+| lw.turn | Bram | Every corner strains it. One full turn and it snaps. | the same, a little quicker. The drone is in the air | 52 |
+| lw.gen | Bram | Generator behind the barn. It holds their gate shut. | practical | 52 |
+| lw.patrol | Bram | Two men by the barn. Let them walk past. | whispers | 40 |
+| lw.creak | Bram | Hear that? Too many corners. Go back the way you came. | quick, low | 54 |
+| lw.broke.1 | Bram | That was the glass. I've got another reel. | dry | 42 |
+| lw.broke.2 | Bram | Snapped. Fewer corners. | dry, short | 23 |
+| lw.open | Bram | No power, no lock. The gate's open. | satisfied | 35 |
+| lw.in | Bram | Barn, gate, front door, stairs. It's one line all the way up. Don't stop. | whispers, like a street address | 73 |
+| lw.up | Bram | There's a man upstairs. He can hear you. | whispers, quick | 40 |
+| lw.track | Bram | They've found the old glass. They're following it to me. | very quiet. He can see them | 56 |
+| lw.near | Bram | I can hear their boots. | whispers, and then he does not breathe | 23 |
+| lw.again | Bram | New reel, new spot. They'll find the glass again. Go. | quick, low | 53 |
+| lw.small | Bram | That's the small one. The big one's in the trees out back. | dry, a little out of breath | 58 |
+| lw.red | Bram | There's a red light up there. That's not ours. | low, slower | 46 |
+| lw.nightjar | Bram | I know that whine. Nightjar. He doesn't shoot. He cuts. | low, with a kind of respect | 55 |
+| lw.dive.1 | Bram | He's going for the fiber! | quick | 25 |
+| lw.dive.2 | Bram | He's coming down on it! | quick, louder | 23 |
+| lw.cut | Bram | He cut it. New reel. Keep him off the line. | angry, quiet | 43 |
+| lw.lead | Bram | He's after you now. Take him through the trees. | quick, almost pleased | 47 |
+| lw.second | Bram | He's got another one up. Of course he has. | dry | 42 |
+| lw.out | Bram | No whine. No light. He went home. | listens, then lets go | 33 |
+| lw.smoke | Bram | They've lit smoke in the trees. You won't see your own nose. | low, he had not counted on that | 60 |
+| lw.thread | Bram | I lost one in there this morning. The glass still lies where it flew. Follow it. | slow, he gets the idea while he says it | 80 |
+| lw.lift | Bram | It's lifting. Now you see them, and they see you. | relief, then not | 49 |
+| lw.big | Bram | Now the big one. Straight through the trees, and don't go round any. | back to work | 68 |
+| lw.listen | Bram | Listen. | whispers | 7 |
+| lw.end | Bram | Look at that. Not one wire between them. | warm, dry. Last line of the mission | 40 |
+| lw.any | Tully | ...anybody? This is Tully. Can anybody hear me? | hoarse, he has said it a hundred times | 47 |
+| lw.all | Hollis | All stations. The air is ours again. Everything that can fly, up. Now. | level, and then the last word harder | 70 |
+
+41 lines, 1923 characters.
 
 ## 7. The Bridge
 

@@ -509,7 +509,7 @@ void main(){
     const l = this.lights[this.li++ % 2];
     l.position.set(x, y + 1.8, z);
     l.t = 1;
-    l.k = k * (hot ? 1.5 : 1);
+    l.k = k * (hot ? 1.5 : 1) * (o.light ?? 1); // light: less of it in a small room
     if (!up) {
       this.scorch(x, z, 5 * k);
       // only one wave at a time: the one that is nearest to the camera

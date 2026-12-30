@@ -99,6 +99,9 @@ function ruinMat() {
   float ds=smoothstep(.2,.62,w+(.62-clamp(vQ.w,0.,1.))*.25); vec3 q=vec3(.29,.265,.23); C*=1.-.55*cr; C=mix(C*(.94+gr*.5),q*(.95+.12*S2.a),ds*.86);
   float g1=S2.r*.6+S1.r*.4, bt=smoothstep(.58,.72,g1), dk=smoothstep(.42,.3,g1); C*=1.-.26*dk; C=mix(C,mix(vec3(.36,.33,.29),vec3(.2,.1,.07),step(.8,S1.a)),bt*.5);
   C*=1.085+gr*.55; C*=1.-.16*smoothstep(.55,.8,st)*(1.-ds); gH=gH*.85+bt*.001-cr*.005*(1.-ds); }
+ else if(k==11.){ // tiles of 20 cm with dark joints. Some have come off, and there the mortar shows
+  vec2 b=pq/.2, f=(.5-abs(fract(b)-.5))*.2; float fd=clamp(1.3-fwidth(b.x+b.y)*1.6,0.,1.), h=hash(floor(b)), jn=line(min(f.x,f.y),.007,px)*fd, m=smoothstep(-ws,ws,w-.72+.12*(h-.5)*fd);
+  C*=.93+.12*h; C=mix(C,C*.45,jn); C*=1.-.4*cr; C=mix(C,vec3(.36,.33,.28)*(1.+gr),m); gH=gH*(.2+.8*m)-jn*.002*(1.-m)-m*.006; }
  else if(k==9.||k==10.){ // planks: rows of them with gaps, or one board. The grain runs along pq.y
   float a=k==9.?pq.x/.24:.5, h=k==9.?fract(sin(floor(a)*91.7)*437.5):.2+.6*S0.a, o=k==9.?h:0., f=(.5-abs(fract(a)-.5))*.24, on=clamp(1.4-fwidth(a)*2.,0.,1.); vec2 gq=vec2(pq.x*1.7+o*7.,pq.y*.16+o*3.);
   float g1=texture2D(uS,gq).b, kn=smoothstep(.6,.72,S1.r)*nf; C*=(k==9.?.8:.86)+.35*h; C*=.86+.28*g1; C=mix(C,vec3(dot(C,vec3(.4,.5,.1)))*vec3(1.02,1.,.97),.1*S0.a); C*=1.-.4*kn;

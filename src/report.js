@@ -81,7 +81,7 @@ function quote(G) {
   }
   return /out of drones/.test(why) ? 'any.empty' : null;
 }
-const BY = { hill: 'Lost behind terrain', wood: 'Lost behind trees', jam: 'Lost to jamming', far: 'Lost out of range' },
+const BY = { hill: 'Lost behind terrain', wood: 'Lost behind trees', jam: 'Lost to jamming', far: 'Lost out of range', fibre: 'Its fiber broke', cut: 'Its fiber was cut' },
   ENDS = { shot: 'Shot down', crash: 'Crashed', tree: 'Flew into a tree', batt: 'Out of battery', reset: 'Given up' };
 // what happened to the last drone, in one sentence
 function fate(e) {

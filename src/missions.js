@@ -3,6 +3,7 @@ import { RUINS } from './ruins.js';
 import { FRONT } from './frontplan.js';
 import { STORIES } from './campaign.js';
 import { Race } from './gaps.js';
+import { TEST as WIRETEST } from './story/wiretest.js';
 const near = (R, s, r) => {
   const a = R() * 6.283,
     d = Math.sqrt(R()) * r;
@@ -75,6 +76,7 @@ export const MISSIONS = {
       return [{ x: g.x, y: g.y, z: g.z, label: '', main: true, gap: true }];
     },
   },
+  wiretest: WIRETEST, // Practice: the drone on an optical fiber
   free: {
     map: {
       view: [-590, 90, 1060],

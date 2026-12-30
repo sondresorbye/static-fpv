@@ -1,10 +1,10 @@
 # What the game costs, mission by mission, flown by the scripted pilots in Chrome with a picture for every 1/60 s at the size of a MacBook Air.
 # There is no graphics card here, so nothing is painted (cost.js): draw calls, triangles, passes, uploads, compiled shaders, memory and the
 # milliseconds of the game's own code are measured. How long the card needs is not.
-# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk tower blind bro fall front5 front6 course free train tcut tlight tend lastbus gateroad gate blood slit out, and intro: the opening film] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med] [seed=1: another flight]
+# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk tower blind wire bro fall front5 front6 course free wiretest train tcut tlight tend lastbus gateroad gate blood slit out, and intro: the opening film] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med] [seed=1: another flight]
 import sys,os,json,time,subprocess
 A=[a for a in sys.argv[1:] if '=' not in a and a!='prof'];O=dict(a.split('=') for a in sys.argv[1:] if '=' in a);PROF='prof' in sys.argv
-ALL=['intro','tur','daggry','kroner','blokk','tower','blind','bro','fall','front5','front6','course','free','train','tcut','tlight','tend','lastbus','gateroad','gate','blood','slit','out'];BUS={'gateroad':'hunter','gate':'gate'};OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
+ALL=['intro','tur','daggry','kroner','blokk','tower','blind','wire','bro','fall','front5','front6','course','free','wiretest','train','tcut','tlight','tend','lastbus','gateroad','gate','blood','slit','out'];BUS={'gateroad':'hunter','gate':'gate'};OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
 if len(A)!=1:
     # one process for each, three at a time
     T=A or ALL;run=[];T=T[:]
@@ -59,6 +59,9 @@ with chrome() as c:
             g.evaluate("()=>{"+src[src.index('  const cl = (v, a, b)'):src.index("  process.on('message'")]+"P.on=true;G.set.mode='angle';window.brain0=()=>{const S=G.story;if(S&&!G.q.dead)fly(S,'B');else P.axes=[0,0,-1,0,0,0,0,0];step();if(window.WRECK&&S.t>1.5){const T=S.train,p=T.world(T.engine,1.34,2.45,-3.1);WRECK=0;S.U.fx.blast(p[0],p[1],p[2],1,{})}}}")
         elif MID=='lastbus':
             g.evaluate(open('buspilot.js').read()+";G.set.mode='angle';G.snd.start=snd0;G.start('lastbus');window.BP=busPilot('B',5);G.toMenu();navigator.getGamepads=()=>[{id:'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)',index:0,connected:true,mapping:'',timestamp:performance.now(),axes:BP.P.axes.slice(),buttons:Array.from({length:24},()=>({pressed:false,value:0}))}];window.brain0=()=>{const S=G.story;if(S&&!S.wait&&!S.failed&&!S.film)BP.fly(S);step()};BP.fresh();0")
+        elif MID in('wiretest','wire'):
+            src=open('tower/pilot.mjs').read()
+            g.evaluate("()=>{const skill='clean',seed=1;"+src[src.index('export const SKILL'):src.index('// ---- the four parts')].replace('export ','')+""+open('wire/hands.js').read()+(open('wire/whole.js').read()+";G.set.danger=0;window.mind=pilotAll" if MID=='wire' else ";window.mind=sticks")+";G.set.mode='acro';window.brain0=()=>{mind();window.step()}}")
         elif MID=='blood': # the pilot of blood/pilot.mjs, on the sticks of ACRO
             src=open('blood/pilot.mjs').read();g.evaluate('{const skill="knows",seed=1,opt={},A=[];'+(open('../src/story/bloodplan.js').read()+src[src.index('export const SKILL'):src.index('export { step, st }')]).replace('\nexport ','\n')+";G.set.mode='acro';delete G.input.read;window.brain0=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold)decide(S);else{st.r=st.p=st.y=0;st.t=G.q.hover}P.axes=[st.r,st.p,st.t*2-1,st.y,0,0,0,0];window.step()}}0")
         elif CAMP: g.evaluate(camp.skill(MID,{'blokk':'B','bro':'B','kroner':'B'}.get(MID,'good'))+';window.brain0=go1;0')

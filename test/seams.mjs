@@ -75,7 +75,7 @@ $('#fail .bar').querySelectorAll('button')[1].click();
 st(1, () => G.state === 'menu');
 ok('  back to the menu', G.state === 'menu' && $('#fail').hidden && !K.seq && !K.fin, G.state);
 // ---- Continue ----
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro', 'train', 'lastbus', 'blood']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'wire', 'bro', 'train', 'lastbus', 'blood']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
 ui.show('menu');
 ok('Continue: The Front Line, on the title page', new RegExp('^Continue: The Front Line' + F.checkpoint().name).test($('#c-go').textContent), $('#c-go').textContent);
 const xp = { men: G.career.r.men };

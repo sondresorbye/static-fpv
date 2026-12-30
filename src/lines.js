@@ -102,6 +102,44 @@ add('hollis', 'Last Light.', [
   ['ll.numbers', 'Odell. Numbers.', 'low, tired, straight to it'],
 ]);
 add('hollis', 'Last Light. The end. What is missing will come back in the next mission.', [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((n) => ['ll.missing.n' + n, `So we're missing ${word(n)}.`, 'does the sum aloud, does not like it']));
+add('bram', 'The Night Drive. The night to day eighteen. He drives without lights, with the pilot in the back. It is the last time they hear him.', [
+  ['nd.dark', "No lights from here on. You're my eyes.", 'low, close to the microphone, the engine under him'],
+  ['nd.two', 'Something landed on us. Two of them. Push them off.', 'not afraid, annoyed. It is his truck'],
+  ['nd.moved', 'It jumped. Other side.', 'quick, he hears it on the metal'],
+  ['nd.off1', "One's gone.", 'short'],
+  ['nd.off2', "That's both. Mind the paint next time.", 'dry, relieved'],
+  ['nd.hit1', 'That was the window. Still here.', 'dry'],
+  ['nd.hit2', 'It pulls to the left now.', 'he holds the wheel hard'],
+  ['nd.hit3', 'One more and we walk, Magpie.', 'short of breath'],
+  ['nd.fine', "I'm fine. Keep flying.", 'too quick, one breath too few. He is hurt, and does not say so', { ctx: 'The window beside him has just been broken.' }],
+  ['nd.look', 'Look ahead for me. Is the crossroads empty?', 'tired, close'],
+  ['nd.clear', "Good. That's the last battery on you, so bring it home. Land it in the back.", 'as if it was an ordinary thing to ask'],
+  ['nd.landed', 'Ha. Nobody will believe that.', 'he laughs, and it hurts'],
+  ['nd.off', "This is you. Take the box, and walk the rest.", 'low, the engine idles'],
+  ['nd.lights', "There's something out there you can't see. I'll show you.", 'calm. He has made up his mind'],
+  ['nd.there', 'There. See it?', 'quick, there is shooting round him'],
+  ['nd.tully', 'Tully.', 'only the name. He wanted to say more', { ctx: 'The last thing he says, when Joss is dead.' }],
+  ['nd.again.land', 'Again. Behind me first, then down.', 'calm'],
+  ['nd.again.push', 'Again. Softly.', 'calm'],
+]);
+add('odell', 'The Night Drive. She follows the truck on the net.', [
+  ['nd.leak', "That isn't your picture, Magpie. It's theirs.", 'level, she has just understood it'],
+  ['nd.near', 'It gets clearer the closer you are to whoever sends it.', 'thinks while she talks'],
+  ['nd.fell', "They're dropping. All of them.", 'quiet surprise'],
+  ['nd.three', 'Two behind you. And one more, and that one sits still.', 'listens while she talks'],
+  ['nd.left', "It's waiting on the left. You always go left.", 'quick and low'],
+  ['nd.right', "It's waiting on the right. You always go right.", 'quick and low'],
+  ['nd.wall', 'One hit the wall. Now it knows that way too.', 'quick'],
+  ['nd.knew', 'It knew where you would go.', 'level'],
+  ['nd.slow', 'The one behind you had time. Go through sooner.', 'level'],
+  ['nd.beside', 'Not past the wall. Through it.', 'short'],
+  ['nd.both', "Both down. There's still one.", 'does not trust it'],
+  ['nd.leaves', "It's leaving. Why is it leaving?", 'to herself'],
+  ['nd.raise', "It's raising its rockets, Magpie.", 'held back'],
+  ['nd.again.way', 'Again. Not the way you went last time.', 'level'],
+  ['nd.again.rack', 'Again. Follow his lights.', 'level'],
+  ['nd.again.eyes', 'Again. Follow the picture.', 'level'],
+]);
 add('bram', 'Last Light. Bram drives home with the last drones, and somebody shoots at him.', [
   ['ll.pickup', "That's me in the pickup. Stay close.", 'dry, engine noise, bouncing over a field. Not frightened, annoyed'],
   ['ll.notus', "The one behind me isn't one of ours.", 'dry, as if he mentions the weather'],
@@ -802,6 +840,53 @@ add('bram', 'Blind Them. He sits by a screen in the farmyard, with batteries on 
   ['bt.hears', 'It hears your video. When you get close, it turns.', 'matter of fact, a mechanic explaining a machine'],
 ]);
 
+// ==== THE LONG WIRE (story/wire.js) ====
+add('odell', 'The Long Wire. Day. An enemy jammer has taken every radio and every drone on the line.', [
+  ['lw.fall', "They're falling, Magpie. Every drone we have. All at once.", 'low, she has never seen it before', { ctx: 'The first line of the mission. The enemy has switched on a jammer.' }],
+  ['lw.where', "The truck with the mast. Line up early. Close in, you won't see a thing.", 'level, this is how it is done'],
+  ['lw.hold', "Don't touch anything.", 'almost a whisper', { ctx: 'The picture is gone and the drone is still flying at the truck.' }],
+  ['lw.miss.1', 'It went past. Same again, straighter.', 'level'],
+  ['lw.miss.2', "Faster. It has to carry you the last of the way.", 'level'],
+  ['lw.two', "That's one. There's another, to the right. It just woke up.", 'level, no time to be pleased'],
+  ['lw.frame', "There's a timber frame in front of it. Straight through that, and you're lined up.", 'precise, like aiming a rifle for somebody'],
+  ['lw.hit', "That's both. But I still hear... Magpie? Mag...", 'pleased, then puzzled, and cut off in the middle of the word', { ctx: 'A third, far stronger jammer is switched on and takes the radio.' }],
+  ['lw.back', 'I hear you, Tully. I hear everybody.', 'lets go of a breath she has held for an hour'],
+]);
+add('bram', 'The Long Wire. The radio is dead, so he is the only voice. He crouches beside the pilot with a reel of optical fiber.', [
+  ['lw.dead', "Radio's dead from here to the river. So we do it my way.", 'dry. He has waited years for this'],
+  ['lw.glass', "Glass, thin as a hair. You can't jam a wire.", 'proud, tries to hide it'],
+  ['lw.rule', "It lies where you've flown.", 'a mechanic explaining a machine. The drone has not taken off yet'],
+  ['lw.turn', 'Every corner strains it. One full turn and it snaps.', 'the same, a little quicker. The drone is in the air'],
+  ['lw.gen', 'Generator behind the barn. It holds their gate shut.', 'practical'],
+  ['lw.patrol', 'Two men by the barn. Let them walk past.', 'whispers'],
+  ['lw.creak', "Hear that? Too many corners. Go back the way you came.", 'quick, low'],
+  ['lw.broke.1', "That was the glass. I've got another reel.", 'dry'],
+  ['lw.broke.2', 'Snapped. Fewer corners.', 'dry, short'],
+  ['lw.open', "No power, no lock. The gate's open.", 'satisfied'],
+  ['lw.in', "Barn, gate, front door, stairs. It's one line all the way up. Don't stop.", 'whispers, like a street address'],
+  ['lw.up', "There's a man upstairs. He can hear you.", 'whispers, quick'],
+  ['lw.track', "They've found the old glass. They're following it to me.", 'very quiet. He can see them'],
+  ['lw.near', 'I can hear their boots.', 'whispers, and then he does not breathe'],
+  ['lw.again', "New reel, new spot. They'll find the glass again. Go.", 'quick, low'],
+  ['lw.small', "That's the small one. The big one's in the trees out back.", 'dry, a little out of breath'],
+  ['lw.red', "There's a red light up there. That's not ours.", 'low, slower'],
+  ['lw.nightjar', "I know that whine. Nightjar. He doesn't shoot. He cuts.", 'low, with a kind of respect'],
+  ['lw.dive.1', "He's going for the fiber!", 'quick'],
+  ['lw.dive.2', "He's coming down on it!", 'quick, louder'],
+  ['lw.cut', 'He cut it. New reel. Keep him off the line.', 'angry, quiet'],
+  ['lw.lead', "He's after you now. Take him through the trees.", 'quick, almost pleased'],
+  ['lw.second', "He's got another one up. Of course he has.", 'dry'],
+  ['lw.out', 'No whine. No light. He went home.', 'listens, then lets go'],
+  ['lw.smoke', "They've lit smoke in the trees. You won't see your own nose.", 'low, he had not counted on that'],
+  ['lw.thread', 'I lost one in there this morning. The glass still lies where it flew. Follow it.', 'slow, he gets the idea while he says it'],
+  ['lw.lift', "It's lifting. Now you see them, and they see you.", 'relief, then not'],
+  ['lw.big', "Now the big one. Straight through the trees, and don't go round any.", 'back to work'],
+  ['lw.listen', 'Listen.', 'whispers'],
+  ['lw.end', "Look at that. Not one wire between them.", 'warm, dry. Last line of the mission'],
+]);
+add('tully', 'The Long Wire. The jammer has just died, and the radio works again.', [['lw.any', "...anybody? This is Tully. Can anybody hear me?", 'hoarse, he has said it a hundred times']]);
+add('hollis', 'The Long Wire. Command, the moment the radio is back.', [['lw.all', 'All stations. The air is ours again. Everything that can fly, up. Now.', 'level, and then the last word harder']]);
+
 // ==== THE TRAIN (story/train.js) ====
 add('odell', 'The Train. Dusk. An armoured train at 60 km/h, seen from her own drone high up. She reads it off, and then she sees something she did not want to see.', [
   ['tn.there', "There she is, Magpie. On the viaduct.", 'quiet, almost admiring', { ctx: 'The first line of the mission.' }],
@@ -1127,3 +1212,24 @@ how('hollis', 'Command, about the trench or the road.', {
   win: ["They're turning back. We held.", "It's over. They're going home."],
   lost: ["We've lost it. Everybody back.", 'They are through. Pull everybody back.'],
 });
+
+// ==== WHITEOUT (story/snow.js) ====
+add('odell', 'Whiteout. Winter, three months later. The pilot flies in under the radar in a snow storm.', [
+  ['sn.start', "Three months to find this place. It's right in front of you, and you won't see a thing.", 'low, dry. She has waited for this'],
+  ['sn.low', 'Stay under five meters, or their radar has you. Follow the lamps.', 'exact'],
+  ['sn.over', 'Too high. Get down!', 'sharp'],
+  ['sn.radar', 'There. The dish. Between the two walls.', 'fast, clear'],
+  ['sn.fence', "They're awake. Stay out of the lights, and kill the generator.", 'fast, level'],
+  ['sn.light', "You're lit. Get out of it!", 'sharp'],
+  ['sn.dark', 'Lights out. Every one of them.', 'one breath out'],
+  ['sn.doors', "They're closing the hangar. The fuel truck, at the back. Go!", 'fast'],
+  ['sn.works', "The long brick hall. That's where they build them. The batteries are at the far end.", 'fast, cold'],
+  ['sn.rows', 'There are hundreds. All of them numbered.', 'quiet, does not like it'],
+  ['sn.red', 'Hollis. Then whose light is that?', 'very quiet. Last line of the mission'],
+]);
+add('hollis', 'Whiteout. Command, behind the drones that follow.', [
+  ['sn.time', 'The others are at the ridge. Twenty seconds.', 'level, urgent'],
+  ['sn.blind', "Their radar's gone. The others are coming in behind you.", 'relieved, brief'],
+  ['sn.burn', "That's every aircraft they had.", 'level'],
+  ['sn.done', "It's gone. All of it. That was the last of them. Come home, Magpie.", 'warm, tired. She believes it'],
+]);
