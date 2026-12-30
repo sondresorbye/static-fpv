@@ -89,7 +89,8 @@ export class Story {
       b = (this.beat = this.def.beats[i]);
     this.i = i;
     this.cue = this.later = null;
-    this.due = !again && this.def.clips && this.def.clips[b.id] ? b.id : null;
+    // a part without a checkpoint is reached again on every try: its clip is for the first time only
+    this.due = !again && (b.cp || !this.tries) && this.def.clips && this.def.clips[b.id] ? b.id : null;
     this.pulse = null;
     this.threads = this.threads.filter((t) => t.keep);
     this.mute = false; // true: nothing at all about the drone, not even on the screen. fail() sets it too
@@ -610,7 +611,7 @@ export const LIST = [
   { id: 'wire', name: 'The Long Wire', line: 'Every drone fell out of the sky. This one is on a wire.', sky: 'High sun', cap: 'Day 13, two o\'clock', intro: 'Day thirteen, two o\'clock. We took their eyes. An hour later every drone we have fell out of the sky at once, and the radio went with them. Bram has carried a wooden crate to the edge of the wood, and he will not say what is in it.' },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
   { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 13, evening', intro: 'Dusk, day thirteen. The river stopped their vehicles, so the shells for the morning come by rail. The train has left, and nothing else we have can keep up with it.' },
-  { id: 'lastbus', name: 'The Last Bus', line: 'It drives the street you lead it into.', sky: 'Low sun', cap: 'Day 13, evening', intro: 'Day thirteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. The driver cannot see around the corners. You can.' },
+  { id: 'lastbus', name: 'The Last Bus', line: 'It drives by itself. You clear the road.', sky: 'Low sun', cap: 'Day 13, evening', intro: 'Day thirteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself. You take out what is in its way.' },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
 ];
 const clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');

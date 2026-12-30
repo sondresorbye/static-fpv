@@ -123,9 +123,10 @@ export class Bus {
     this.v.update = (dt) => this.step(dt);
     this.v.damage = (n) => {
       // it is not live for the first seconds: they send it off right over his roof. After that, twice is the end of him
-      if (n > 6) this.hurt(S.G.flown < 5 ? 0.03 : S.fpv && S.fpv.on ? 0.08 : Math.min(0.45, n / 90), 'you'); // against what flies the splinters are few
+      if (n > 6) this.hurt(S.G.flown < 5 ? 0.03 : S.fpv && S.fpv.on ? 0.08 : Math.min(0.25, n / 140), 'you'); // against what flies the splinters are few
       return false;
     };
+    this.sw = [0, 0, 0]; // metres to the side of his line, the speed of it, and where he wants to be
     this.tilt = [0, 0, 0, 0]; // pitch and its speed, roll and its speed
     this.y = null;
     this.put(0);
@@ -138,23 +139,28 @@ export class Bus {
     this.by = by;
     this.hitT = this.S.t;
   }
-  // the drone as the driver knows it
-  drone() {
-    const G = this.S.G,
-      q = G.q;
-    if (q.dead || G.lost || !G.flown) return null;
-    const p = q.p,
-      e = this.eye,
-      W = G.world,
-      d = Math.hypot(p[0] - e[0], p[2] - e[2]);
-    this.look = (this.look || 0) - 1;
-    if (this.look < 0) (this.look = 4), (this.seen = d < 26 || (d < 80 && W.sees(...e, ...p)));
-    return { u: p[0] - CX, v: p[2] - CZ, h: p[1] - W.height(p[0], p[2]), sees: this.seen };
+  // away from what comes from p
+  swerve(p) {
+    const x = (p[0] - this.v.x) * Math.cos(this.v.yaw) - (p[2] - this.v.z) * Math.sin(this.v.yaw);
+    this.sw[2] = (x > 0 ? -1 : 1) * 1.15 * Math.min(1, Math.abs(this.f.sp) / 2.5);
+  }
+  // something has gone off at p: it rocks, and the windows on that side go. k: 1 for a hit
+  jolt(p, k) {
+    const S = this.S,
+      x = (p[0] - this.v.x) * Math.cos(this.v.yaw) - (p[2] - this.v.z) * Math.sin(this.v.yaw),
+      e = x > 0 ? 1 : -1;
+    this.tilt[3] += -e * 1.5 * k;
+    this.tilt[1] += 0.5 * k;
+    for (let i = 0; i < 26 * k; i++) {
+      const a = this.at(e * 1.2, 1.5 + Math.random() * 0.8, -4 + Math.random() * 8.5);
+      S.G.fx.emit(...a, (a[0] - this.v.x) * (0.6 + Math.random() * 1.5), 1 + Math.random() * 2, (a[2] - this.v.z) * (0.3 + Math.random() * 0.8), 0.09, 0.05, 0.9 + Math.random() * 0.5, [0.75, 0.85, 0.9], [0.6, 0.7, 0.75], 0.9, { drag: 0.6, g: 9 });
+    }
+    S.snd.noise(...this.at(e, 2, 0), 5200, 3000, 0.45, 0.4 * k, 'highpass', 1, 40);
   }
   step(dt) {
     const f = this.f,
       s0 = f.sp;
-    f.update(dt, this.S.stage.held ? null : this.drone());
+    f.update(dt);
     this.acc = dt ? (f.sp - s0) / dt : 0;
     this.put(dt);
     this.lamps(dt);
@@ -192,9 +198,14 @@ export class Bus {
     t[0] += t[1] * dt;
     t[3] += ((clamp(turn * this.f.sp * 0.02, -0.06, 0.06) + bump * 0.6 - t[2]) * 50 - t[3] * 6) * dt;
     t[2] += t[3] * dt;
-    v.x = CX + p.u;
-    v.z = CZ + p.v;
-    v.yaw = p.yaw;
+    // what he does when something comes at him: out to the side, and back
+    const w = this.sw;
+    w[1] += ((w[2] - w[0]) * 14 - w[1] * 5) * (dt || 0);
+    w[0] += w[1] * (dt || 0);
+    w[2] *= 1 - Math.min(1, (dt || 0) * 0.9);
+    v.x = CX + p.u + c * w[0];
+    v.z = CZ + p.v - s * w[0];
+    v.yaw = p.yaw + clamp(w[1] * 0.09, -0.13, 0.13);
     v.v = Math.abs(this.f.sp);
     v.y = this.y = this.y === null || !dt ? y : this.y + (y - this.y) * Math.min(1, dt * 12);
     v.o.position.set(v.x, v.y, v.z);
@@ -207,7 +218,6 @@ export class Bus {
     b.y1 = v.y + BUS.H;
     b.c = c;
     b.s = s;
-    this.eye = this.at(0.4, 2.1, L - 0.6);
   }
   // a point on it: right as the driver sees it is minus x
   at(x, y, z) {

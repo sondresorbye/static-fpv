@@ -1,13 +1,24 @@
 # Handoff, 28 December 2026
 The work moved here from a Claude chat. This is everything the next session needs.
 
+## Where it stands
+`play/next11` is the next release, made from 0.9.1 (`main`). In it: pause on the radio, music in the menu and new voice clips, High Rise with the lift shaft, a deed at the end of every part, The Last Bus rebuilt, and from the work on the picture: video, explosions, surfaces, neutral static and the new soldiers with covered faces. Last, developer mode, which records every mission so that it can be flown again (NOTES.md). Not in it: the opening film (its sound and `in.*` clips are in the folders, but not in the page) and new vehicles. Version number and publishing are done by hand.
+
+## Standing rules from the owner
+1. A deed ends every part: hit, break, drop or save something. Never passing or arriving. `node test/sim/pass.mjs` checks every checkpoint, and nothing is excepted now.
+2. Only the controller is needed during play. `node test/radioonly.mjs` checks it.
+3. No choice of drone in missions.
+4. Precision at speed: many tight openings and little time.
+5. The enemy is Voskarya and we are Tarnistan, both invented. No real nations or emblems.
+6. Menus are black, grey and white (docs/static.md). No purple.
+
 ## Branches
 - `main`: version 8 in English, playable. New physics, campaign missions 1 and 2, The Front Line, workshop, service record. Catalogue of 645 spoken lines (src/lines.js, voice/lines.csv), player for recorded voices (src/voice.js), campaign script (docs/campaign.md), cast (voice/README.md) and a test for leftover Norwegian (test/english.py). `npm install && node build.mjs`, then open the HTML file in dist/.
 - `static/*`: parts of the Static design on their way into `main`.
 
 ## Next steps, in this order
 1. Done: the English version is `main`.
-2. Voices: THE CAST IS APPROVED, Dylan as East included. 1133 lines were recorded on 28 and 29 December 2026 and are in voice/. What is left, and why, is in voice/README.md. Ask him before more is recorded, and count again.
+2. Voices: THE CAST IS APPROVED, Dylan as East included. 1128 recorded lines from 28 and 29 December 2026 are in voice/. What is left, and why, is in voice/README.md. Ask him before more is recorded, and count again.
    - The sample scene with radio sound A, which he chose: voice/tool/sample/sample-infinity-A.mp3, 58 s. The first sample, with the set `default` on the free plan, is still there. sample/, raw/ and log/ are not in git. Keep them, they are what is paid for.
    - The voices in `infinity` come from the library and work without being added to the account. East is a new voice, Dylan, since the old one is gone.
    - About 25,000 characters are left on the plan until 28 January. The price was 0.4 for each character of text.

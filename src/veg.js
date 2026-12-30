@@ -872,6 +872,7 @@ export class Veg {
     this.w = world;
     this.q = world.q;
     this.summer = world.summer;
+    this.wave = { value: new T.Vector4() }; // pressure from a blast: where, how far it has come, how strong
     this.items = []; // {x,y,z,v,sx,sy,yaw,lx,lz,tint}
     this.R0 = 26 * this.q.lod;
     this.R1 = 74 * this.q.lod;
@@ -1775,10 +1776,10 @@ Object.assign(Veg.prototype, {
     mask.needsUpdate = true;
     const common = (s) => {
       this.common(s);
-      Object.assign(s.uniforms, { uBare: (this.bare ||= { value: new T.Vector3(0, 0, -9) }), ht: { value: ht }, lt: { value: w.ltex }, gt: { value: w.gtex }, uM: { value: mask } });
+      Object.assign(s.uniforms, { uWave: this.wave, uBare: (this.bare ||= { value: new T.Vector3(0, 0, -9) }), ht: { value: ht }, lt: { value: w.ltex }, gt: { value: w.gtex }, uM: { value: mask } });
       s.vertexShader = s.vertexShader.replace(
         '#include <common>',
-        `#include <common>\nuniform sampler2D ht,lt,gt,uM; uniform float uTime; uniform vec3 uCam,uWind,uSun,uBare; varying vec3 vT; varying vec4 vG; varying float vO; ${PLANT_CELL}
+        `#include <common>\nuniform sampler2D ht,lt,gt,uM; uniform float uTime; uniform vec3 uCam,uWind,uSun,uBare; uniform vec4 uWave; varying vec3 vT; varying vec4 vG; varying float vO; ${PLANT_CELL}
          float ground(vec2 p){ return texture2D(ht,p/${S}.+.5).r; }`,
       );
       s.fragmentShader = s.fragmentShader
@@ -1815,7 +1816,7 @@ Object.assign(Veg.prototype, {
       return g;
     };
     const gm = lin(`rgb(${GMEAN})`).map((v) => (1 / v).toFixed(2));
-    const WIND = 'float ph=wp.x*.35+wp.z*.2; float sw=(sin(uTime*2.2+ph)*.5+sin(uTime*3.7+ph*2.3)*.25+.45)*uWind.x*.07*uv.y*uv.y*H; wp.xz+=uWind.yz*sw;';
+    const WIND = 'float ph=wp.x*.35+wp.z*.2; float sw=(sin(uTime*2.2+ph)*.5+sin(uTime*3.7+ph*2.3)*.25+.45)*uWind.x*.07*uv.y*uv.y*H; wp.xz+=uWind.yz*sw; vec2 bd=wp.xz-uWave.xy; float bl=length(bd)+.01, bw=(bl-uWave.z)*.32; bw=uWave.w*exp(-bw*bw)*uv.y*H; wp.xz+=bd/bl*bw; wp.y-=bw*.45;'; // the last part: the pressure from a blast (fx.js) lays it down
     // 1. grass that follows the camera round, wraps at the edge of its square
     const rad = q.lod < 0.8 ? 30 : q.lod > 1.2 ? 48 : 40;
     this.tuft = mesh(

@@ -24,11 +24,14 @@ try {
       { name: 'physics', cmd: [node, 'physics.mjs'] },
       { name: 'build', cmd: [node, 'build.mjs'], cwd: ROOT, env: { OUT: tmp } },
     );
+  if (!only.length) jobs.push({ name: 'recorded flights fly again the same', cmd: [node, 'rec.mjs'], cores: 2, env: { SIMPACK: pack } }); // the longest, so it starts first
   // the missions in four heaps, each heap one start of the game. smoke.mjs takes them from the game itself, so a new one is here at once
   for (let i = 0; i < N; i++) jobs.push(sim(only.length ? only.filter((m, j) => j % N === i).join(' ') : `missions, part ${i + 1} of ${N}`, ...only, `heap=${i}/${N}`));
   if (!only.length) jobs.push({ name: 'clips from the observer drone', cmd: [node, 'sim/clips.mjs'], env: { SIMPACK: pack } });
   if (!only.length)
     for (const [name, ...k] of [['sticks only: the stories', 'words', 'stories'], ['sticks only: The Front Line', 'front']]) jobs.push({ name, cmd: [node, 'radioonly.mjs', ...k], env: { SIMPACK: pack } });
+  // no part is won by flying through a gap and arriving: see sim/pass.mjs, also for the missions that are left out for now
+  if (!only.length) for (let i = 0; i < 3; i++) jobs.push({ name: `not won by only being there, part ${i + 1} of 3`, cmd: [node, 'sim/pass.mjs', `heap=${i}/3`], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'what the missions share', cmd: [node, 'seams.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push(...Object.keys(SAVES).map((s) => sim('save: ' + s, 'saves', s)));
   bad = (await run(jobs)).bad;

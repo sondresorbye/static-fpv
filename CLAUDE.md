@@ -8,6 +8,14 @@ FPV drone war simulator for Mac: three.js, one HTML file opened in Chrome. Owner
 - Never use em dashes, in the game, in code or in messages.
 - He is not technical on the code side. Explain in plain words, short.
 
+## Standing rules from Sondre
+- A deed ends every part of a mission: something is hit, broken, dropped or saved. Never passing a gap or arriving somewhere. `test/sim/pass.mjs` checks it, with no exceptions.
+- Only the controller is needed during play. Yes, no and pause are on the radio. The keyboard is extra.
+- No choice of drone in missions. The mission hands you the right one.
+- What is hard is precision at speed: many tight openings, little time.
+- The enemy is Voskarya and we are Tarnistan. Both are invented: no real nations, people or emblems.
+- Menus and panels are black, grey and white. No tint, no purple, no new accent colour (docs/static.md).
+
 ## What the game must be
 - A real war simulator that is as exciting as CoD. Not arcade, not cartoon, not Roblox. AAA ambition.
 - Very realistic FPV physics. It must not float.

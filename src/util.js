@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { clouds } from './look.js';
+import { surface, SURF_HEAD, SURF_NORMAL } from './surface.js';
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v),
   lerp = (a, b, t) => a + (b - a) * t,
   smooth = (a, b, v) => {
@@ -197,7 +198,7 @@ export function noiseTexture(size = 256) {
 }
 let NT;
 export const sharedNoise = () => NT || (NT = noiseTexture());
-// Vertex coloured matte material with world space grime.
+// Vertex coloured matte material with world space grime and a fine relief.
 export function matte(opts = {}) {
   const local = opts.local;
   const o = { ...opts };
@@ -205,6 +206,7 @@ export function matte(opts = {}) {
   const m = new T.MeshLambertMaterial({ vertexColors: true, ...o });
   m.onBeforeCompile = (s) => {
     s.uniforms.uN = { value: sharedNoise() };
+    s.uniforms.uS = { value: surface() };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN;')
       .replace(
@@ -212,14 +214,21 @@ export function matte(opts = {}) {
         `#include <begin_vertex>\n mat4 mW = modelMatrix;\n#ifdef USE_INSTANCING\n mW = modelMatrix*instanceMatrix;\n#endif\n vW = ${local ? 'position' : '(mW*vec4(position,1.)).xyz'}; vWN = abs(${local ? 'normal' : 'mat3(mW)*normal'});`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN;\n' + SURF_HEAD)
       .replace(
         '#include <color_fragment>',
-        `#include <color_fragment>\n vec2 pq = vWN.y>.7? vW.xz : vWN.x>vWN.z? vW.zy : vW.xy; float g1 = texture2D(uN,pq*.11).r, g2 = texture2D(uN,pq*.9).g; diffuseColor.rgb *= .5+.62*g1+.5*g2;
- // worn paint, dust on everything that faces up, dirt that has run down the sides
+        `#include <color_fragment>\n vec2 pq = vWN.y>.7? vW.xz : vWN.x>vWN.z? vW.zy : vW.xy; float g1 = texture2D(uN,pq*.11).r, nf=1.-smoothstep(9.,20.,vViewPosition.z);
+ vec4 S1=texture2D(uS,pq*.47+g1*.3), S2=vec4(.5,0.,.5,.5); if(nf>0.) S2=mix(S2,texture2D(uS,mat2(.8,.6,-.6,.8)*pq*2.1),nf);
+ // grain, pits and scratches, now and then a crack. g2 is spread like the noise it stands in for
+ float gr=(S1.r-.5)*.5+(S2.r-.5)*.6, g2=.492+(S1.a-.5)*.3+gr*.55; diffuseColor.rgb*=(.5+.62*g1+.5*g2)*(1.-.4*S1.g*smoothstep(.45,.6,g1)-.25*S2.g);
+ gH=(S1.r-.5)*.006+(S2.r-.5)*.0026*nf;
+ // worn paint, dust on everything that faces up, dirt that has run down the sides: here a lot, there nothing
  float wl=dot(diffuseColor.rgb,vec3(.3,.6,.1)), wd=smoothstep(.42,.72,g1*.6+g2*.4); diffuseColor.rgb=mix(vec3(wl),diffuseColor.rgb,.78);
- if(vWN.y>.7) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.125,.092)*(.6+.8*g2),.18+.4*wd); else diffuseColor.rgb*=1.-.42*smoothstep(.4,.75,texture2D(uN,vec2(pq.x*.8,pq.y*.07)).r);`,
-      );
+ if(vWN.y>.7) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.125,.092)*(.6+.8*g2+gr*.4),.18+.4*wd);
+ else { float st=texture2D(uS,vec2(pq.x*.37,pq.y*.11)).b; diffuseColor.rgb*=.94-vec3(.35,.36,.38)*smoothstep(.5,1.05,st*.6+S1.a*.25+(g1-.35)*.9); }`,
+      )
+      .replace('#include <normal_fragment_maps>', SURF_NORMAL)
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse*=clamp(1.+gR*.9,.5,1.5);');
     clouds(s);
   };
   // or three.js takes the two for the same shader, and the one that is drawn first decides for both
