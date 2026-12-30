@@ -33,6 +33,7 @@ export class Post {
       mv: { value: new T.Vector2() }, // camera turn during the shutter time
       uN: { value: sharedNoise() },
       ...jamU, // how a jammer breaks up the picture, see jam.js
+      salt: { value: 0 }, // dried sea on the lens, 0 to 1. story/sea.js
       rain: { value: { x: 0, y: 0 } }, // drops on the lens, 0 to 1. story/storm.js
     };
     this.s = new T.Scene();
@@ -44,7 +45,7 @@ export class Post {
       vertexShader:
         'varying vec2 u; varying vec2 vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vec4 a=texture2D(ae,vec2(.5)); vE=vec2(expo*clamp(exp((-1.75-a.r)*.5),.62,3.2),a.g); gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `
-precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec2 rain; uniform vec4 air; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
+precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec2 rain; uniform float salt; uniform vec4 air; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
 float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
 float vn(float x,float s){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(vec2(i,s)),h(vec2(i+1.,s)),f); }
 vec2 lens(vec2 v){ vec2 p=v*2.-1.; if(th<.05) return v; p*=dim; float r=length(p); float s= r<1e-4 ? 1. : tan(min(r*th,1.5))/tan(th)/r; return p*s/dim*.5+.5; }
@@ -69,6 +70,8 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
  // dirt and grease on the glass, and stray light from the sun
  float d1=texture2D(uN,u*vec2(.9,.55)+.13).r, d2=texture2D(uN,u*vec2(2.7,1.3)+.4).g; float dirt=smoothstep(.5,.78,d1*.65+d2*.35); smudge=1.-.1*dirt; veil=vec3(0.);
  if(sun.z>0.){ vec2 sp=(lens(u)-sun.xy)*dim*2.; float sr=length(sp); veil=vec3(1.,.95,.86)*sun.z*vE.y*(.006+.022/(1.+sr*sr*6.)+.35*exp(-sr*7.)+.06*exp(-abs(sp.x)*30.)*exp(-abs(sp.y)*2.2))*(1.+2.*dirt); }
+ // salt: pale rings and grains where drops have dried, most of it away from the middle
+ if(salt>0.){ vec2 w=(u-.5)*dim; float g=texture2D(uN,u*vec2(5.1,2.9)+.2).r, n=texture2D(uN,u*vec2(1.3,.8)+.6).g, e=smoothstep(.08,.55,length(w)); float k=salt*e*(smoothstep(.42,.75,n)*.55+smoothstep(.62,.8,g)*smoothstep(.35,.6,n)); smudge*=1.-.25*k; veil+=vec3(.92,.97,1.)*.075*k*(1.+3.*dirt); }
  if(mode==0){
   // cheap analog camera and transmitter: an = how worn the picture is even with a perfect signal
   // and the slip: a zone where the lines lose their hold and slide out, like the letters of the logo. Only on a link that really is weak: none over half of it

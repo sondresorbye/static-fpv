@@ -250,5 +250,9 @@ export class Gale extends Storm {
     super.update(dt);
     this.wet = (this.wet || 0) * Math.exp(-dt * 0.9);
     this.G.post.u.rain.value.x += this.wet;
+    // the sea dries on the glass: slowly from the air, fast after a splash. A new drone has a clean one
+    if (this.sent !== this.G.sent) (this.sent = this.G.sent), (this.salt = 0);
+    this.salt = Math.min(1, this.salt + dt * (0.016 + this.wet * 0.16));
+    this.G.post.u.salt.value = this.G.lost || this.S.view ? 0 : this.salt;
   }
 }

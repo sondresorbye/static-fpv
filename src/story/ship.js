@@ -159,7 +159,7 @@ export const SHIP = {
       S.stage.undo.push(() => ((W.enemyLine = a), (W.ownLine = b)));
     }
     S.G.threats.fx.wet = true; // rounds throw up water here, not dirt
-    S.stage.undo.push(() => (S.G.threats.fx.wet = false));
+    S.stage.undo.push(() => ((S.G.threats.fx.wet = false), (S.G.post.u.salt.value = 0)));
     const F = (S.ship = new Freighter(S, S.sea));
     S.storm = new Gale(S, { base: 7, peak: 12, dir: [0.42, -0.9], rain: 0.45 });
     S.fastB = new Boat(S, S.sea, fast(), F.mat, 24, TUNE.start, { leap: 1 });
