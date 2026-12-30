@@ -1,5 +1,5 @@
-// The whole game with nothing but the sticks of a radio that has no switches: every mission from its card to the next one, and The Front
-// Line flown to the end. And no words in a mission that ask for another drone. node radioonly.mjs [words] [stories] [front] (part of quick.mjs)
+// The whole game with nothing but the sticks of a radio that has no switches: every mission from its card to the next one, and a drone
+// that lies still. And no words in a mission that ask for another drone. node radioonly.mjs [words] [stories] [air] (part of quick.mjs)
 import { boot, errors, timers } from './sim/sim.mjs';
 import { LINES, textOf } from '../src/lines.js';
 const only = process.argv.slice(2),
@@ -125,7 +125,10 @@ if (want('stories')) {
       const at = G.mid;
       run(0.3);
       yes();
-      ok(id + ': yes on the report takes the next one', (G.state === 'fly' || ui.cur === 'brief') && (G.state === 'fly' ? G.mid : ui.mid) !== at, [G.state, ui.cur, G.mid]);
+      // the photograph of the nine comes between, and yes puts it away
+      if (ui.cur === 'nine') run(12, () => (yes(), ui.cur !== 'nine'));
+      // after the last one there is no next: it flies again
+      ok(id + ': yes on the report takes the next one', id === 'front' ? G.state === 'fly' : (G.state === 'fly' || ui.cur === 'brief') && (G.state === 'fly' ? G.mid : ui.mid) !== at, [G.state, ui.cur, G.mid]);
       ok(id + ': no key, no mouse', !hands.n, hands.n);
     } catch (e) {
       errors.push(e.stack);
@@ -136,105 +139,14 @@ if (want('stories')) {
   }
 }
 
-if (want('front')) {
-  const T = G.ops.stake.table.front,
-    keep = { ...T },
-    e0 = errors.length;
+if (want('air')) {
+  // free flight: the sticks on the ground, in the air, and a button for pause
+  const e0 = errors.length;
   hands.n = 0;
-  MISSIONS.front.another();
   G.toMenu();
-  ui.brief('front');
-  run(0.2);
-  yes();
-  ok('The Front Line: yes on the card starts it', G.state === 'fly' && G.mid === 'front', [G.state, G.mid]);
-  // it goes by itself before a stick is moved
-  run(1);
-  if (G.reel.film) yes(), ok('  the clip is skipped', run(1.2, () => !G.reel.film));
-  const kinds = {},
-    st = { asked: 0, said: 0, got: 0, wrong: [], pause: 0 };
-  let sent = 0,
-    paused = false,
-    lost = null,
-    job = null;
-  T.lost = 1e9; // the battle itself is for stake.py: here the way through it is what counts
-  const pilot = () => {
-    const D = G.front;
-    if (!G.q.dead && G.sent !== sent) {
-      sent = G.sent;
-      kinds[G.frame] = (kinds[G.frame] || 0) + 1;
-      if (G.frame !== (D.heavy ? 'seven' : 'strike') && G.q.t === undefined && G.ops.launch.t < 0.05) st.wrong.push([G.frame, D.heavy]);
-    }
-    const m = D.req.filter((r) => r.told && r.marks().some((m) => !m.own)).sort((a, b) => (b.type === 'armour') - (a.type === 'armour') || a.t0 - b.t0)[0],
-      k = m && m.marks().find((q) => !q.own);
-    if (!k) return fly([20, 0, 330]);
-    if (k.u) {
-      const s = Math.hypot(k.u.x - G.q.p[0], k.u.z - G.q.p[2]) / 18;
-      return fly([k.u.x + Math.sin(k.u.yaw) * (k.u.v || 0) * s, k.u.y + 1, k.u.z + Math.cos(k.u.yaw) * (k.u.v || 0) * s]);
-    }
-    let b = null,
-      bd = 40;
-    for (const e of G.units.men) if (e.alive && !e.own && !e.gone && Math.hypot(e.x - k.x, e.z - k.z) < bd) (b = e), (bd = Math.hypot(e.x - k.x, e.z - k.z));
-    fly(b ? [b.x, b.y + 0.7, b.z] : [k.x, k.y - 2, k.z]);
-  };
-  const S = G.ops.support;
-  let guard = 0;
-  while (G.state === 'fly' && guard++ < 60 * 900) {
-    if (G.front.stock.strike < 2) G.front.stock.strike = 4; // what he has earned is for stake.py too
-    if (G.lost && lost !== G.lost) {
-      lost = G.lost;
-      job = null;
-      if (S.asks) {
-        st.asked++;
-        run(0.4);
-        const w = S.asks && S.best.id;
-        if (w && !$('#h-hint').hidden && /roll right.*(overwatch|swarm|artillery)/i.test($('#h-hint').textContent)) st.said++;
-        yes();
-        if (w && S.wish && S.wish.id === w) st.got++;
-      } else if (!paused && G.front.part > 1) {
-        paused = true;
-        no();
-        if (G.state === 'pause') run(0.2), yes(), (st.pause = +(G.state === 'fly'));
-      }
-      stick(0, 0, 0);
-      continue;
-    }
-    pilot();
-    frame();
-  }
-  ok('  flown to the end with the sticks', G.result && G.result.win, [G.result, Math.round(G.t), G.front && G.front.part]);
-  console.log(`     ${sent} drones ${JSON.stringify(kinds)}, support ${JSON.stringify(st)}, ${G.men} men, ${Math.round(G.t)} s`);
-  ok('  both kinds of drone came', kinds.strike > 0 && kinds.seven > 0 && !kinds.bomber, kinds);
-  ok('  the kind that fits, every time', !st.wrong.length, st.wrong);
-  ok('  support called with the sticks', st.asked > 0 && st.got >= st.asked * 0.7 && st.said >= st.got, st);
-  ok('  pause and on again', st.pause === 1, st);
-  run(4, () => ui.cur === 'debrief');
-  run(0.3);
-  yes();
-  ok('  and once more from the report', G.state === 'fly' && G.sent === 1, [G.state, ui.cur, G.sent]);
-  Object.assign(T, keep);
-  // ---- never without the one that fits ----
-  run(1);
-  if (G.reel.film) yes(), run(1.5);
-  const D = G.front,
-    heavy = (v, s) => {
-      Object.defineProperty(D, 'heavy', { value: v, configurable: true });
-      D.stock = { ...s };
-      G.sent++;
-      MISSIONS.front.sortie(G);
-      return [G.frame, D.stock.strike + D.stock.seven];
-    };
-  ok('  armor and no heavy ones left: a light one is traded', String(heavy(true, { strike: 3, seven: 0 })) === 'seven,2');
-  ok('  men and no light ones left: the other way', String(heavy(false, { strike: 0, seven: 2 })) === 'strike,1');
-  delete D.heavy;
-  // ---- lost, and back ----
-  G.ops.stake.film = true; // the picture of it, which the tests go without
-  G.ops.stake.finish('You failed to hold the trench.');
-  run(12, () => $('#fail') && !$('#fail').hidden && $('#fail .bar').style.visibility !== 'hidden');
-  yes();
-  ok('  lost: yes tries again', run(6, () => G.state === 'fly' && !G.q.dead && $('#fail').hidden), [G.state]);
+  G.start('free');
   // ---- on the ground ----
   run(1);
-  if (G.reel.film) yes(), run(1.5);
   stick(0, 0, 0.5);
   run(0.4);
   G.ops.launch.hold = '';

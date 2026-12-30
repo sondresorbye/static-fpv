@@ -2,8 +2,7 @@ import { store } from './input.js';
 import { BONUS } from './ops.js';
 import { briefMap } from './nav.js';
 import { setHead, signalCurve } from './brand.js';
-import { SPEAKERS, LINES, textOf, spot } from './lines.js';
-import { LANES } from './frontpos.js';
+import { SPEAKERS, LINES, textOf } from './lines.js';
 // The mission report. The only place with points, statistics and a personal best.
 // The two tempos score differently, so they keep a best each. Missions without support share the old one.
 export const bestKey = (G, id, fast) => (fast ? 'rapport.' : 'best.') + id;
@@ -68,17 +67,6 @@ function quote(G) {
     { win, why } = G.result;
   if (S) return !win ? null : { tur: S.m.wrecks === undefined ? null : ['ll.wrecks.n' + S.m.wrecks, 'll.counted'], daggry: 'db.rest' }[G.mid];
   if (G.ownLost) return 'own.2';
-  if (G.front) {
-    const { f, f0 } = G.front.F,
-      g = G.front.F.gained(),
-      by = [0, 1, 2].sort((a, b) => f[b] - f0[b] - (f[a] - f0[a])), // the lane that went best first
-      top = by[0],
-      low = by[2];
-    // the same three results as the headline has. A place is only named when it changed hands and that is how it stands now
-    if (!win || g < -45) return f[low] < f0[low] && f0[low] > 0 ? 'fr.lost.b.' + spot(low, f0[low]) : null;
-    if (g > 45) return f[top] > f0[top] && f[top] > 0 ? 'fr.took.b.' + spot(top, f[top]) : null;
-    return 'fr.act.build';
-  }
   return /out of drones/.test(why) ? 'any.empty' : null;
 }
 const BY = { hill: 'Lost behind terrain', wood: 'Lost behind trees', jam: 'Lost to jamming', far: 'Lost out of range' },

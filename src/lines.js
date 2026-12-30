@@ -334,14 +334,14 @@ add('odell', 'The Front Line. The last night. Everything they have left comes ov
   ['fr2.di.quiet', "It's quiet. Wait. There's something else in the air.", 'the first half lets go, the second half does not'],
 ]);
 add('odell', 'The Front Line. Two drones left over the empty field: ours, and the one that has hunted us for a week.', [
-  ['fr2.du.here', "One left. It's that one.", 'low, she has known it all night'],
-  ['fr2.du.shake', "It's right behind you. Go through something tight, and turn the moment you're out.", 'fast, but every word is clear'],
-  ['fr2.du.hurt', "It's hurt, and it's running. Go through after it.", 'quick, low. Now it is the other way round'],
-  ['fr2.du.left', 'You always go left. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
-  ['fr2.du.right', 'You always go right. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
-  ['fr2.du.same', 'You come in the same way every time. It knows that.', 'quiet and exact, a warning'],
-  ['fr2.du.waits', "It's waiting. So make it wait.", 'slowly, she has just seen how it can be done'],
-  ['fr2.du.alone', "You're alone up there, Magpie. I've looked twice.", 'after a long silence. Relief, and she hardly dares to say it'],
+  ['fr2.hu.here', "One left. It's that one.", 'low, she has known it all night'],
+  ['fr2.hu.shake', "It's right behind you. Go through something tight, and turn the moment you're out.", 'fast, but every word is clear'],
+  ['fr2.hu.hurt', "It's hurt, and it's running. Go through after it.", 'quick, low. Now it is the other way round'],
+  ['fr2.hu.left', 'You always go left. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
+  ['fr2.hu.right', 'You always go right. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
+  ['fr2.hu.same', 'You come in the same way every time. It knows that.', 'quiet and exact, a warning'],
+  ['fr2.hu.waits', "It's waiting. So make it wait.", 'slowly, she has just seen how it can be done'],
+  ['fr2.hu.alone', "You're alone up there, Magpie. I've looked twice.", 'after a long silence. Relief, and she hardly dares to say it'],
 ]);
 add('hollis', 'The Front Line. Dawn, day eighteen. The relief, three days late.', [['fr2.en.road', "That's the relief. They're on the farm road.", 'quiet. He has waited for this longer than he has said']]);
 add('tully', 'The Front Line. Dawn, and it is over. One drone is left in the air with nothing to do.', [

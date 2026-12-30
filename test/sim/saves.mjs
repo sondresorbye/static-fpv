@@ -19,7 +19,7 @@ export const SAVES = {
   // numbers he chose himself stay, and so does the calibration of the radio
   'his own numbers': {
     store: k({ set: { look: 4, feel: 2, cam: 1, thrMid: 40, thrExpo: 30, tiltfive: 41, weather: 'fog' }, 'front.level': 2, course: { v: 1, t: 91.5, sp: [1, 2, 3] } }),
-    check: () => is({ throttle: G.set.thrMid === 40 && G.set.thrExpo === 30, tilt: G.set.tiltfive === 41, weather: G.set.weather === 'fog', level: MISSIONS.front.level === 2 }),
+    check: () => is({ throttle: G.set.thrMid === 40 && G.set.thrExpo === 30, tilt: G.set.tiltfive === 41, weather: G.set.weather === 'fog' }),
   },
   'mission 1 done, at a checkpoint in mission 2': {
     store: k({ camp: { v: 1, done: { tur: { n: 1, t: 192 } }, lost: {}, facts: {}, at: { id: 'daggry', beat: 'royken', m: { line: 1, lost: {} } }, open: false } }),
@@ -50,7 +50,7 @@ export const SAVES = {
       G.start('free', 'five');
       const d = G.q.drag;
       G.toMenu();
-      return is({ drag: d === 1.28 && !('drag' in G.set), vol: G.set.vol === 41, hill: at === 'hill', front: !MISSIONS.front.checkpoint() });
+      return is({ drag: d === 1.28 && !('drag' in G.set), vol: G.set.vol === 41, hill: at === 'hill' });
     },
   },
   'a mission and a part that are gone': {

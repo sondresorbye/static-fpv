@@ -1,6 +1,6 @@
 # The jammer: how big the bubble is, and whether it gives a choice. Scripted pilots fly the real game (physics, link, sticks), and see no more
 # than the picture gives them: the worse it is the later and the less exactly they steer, and without one they hold the sticks where they were.
-# python3 jam.py [size] [fly 40] [parts 30] [guns 40] [front 8] [free 8] [look] [lost] [request] [brief]     pictures in /tmp/jam
+# python3 jam.py [size] [fly 40] [parts 30] [guns 40] [free 8] [look] [lost] [brief]     pictures in /tmp/jam
 import simlib,sys
 if not {'look','lost','brief'}&set(sys.argv): simlib.nodraw()
 from lib import *
@@ -77,11 +77,11 @@ def fly(g,n,o='{}',tag=''):
 # In the real missions, on Normal, with everybody shooting. Two ways to the jammer: high and straight at it, and low where the map shows holes in the zone, clear of the guns.
 MIS=r"""
 window.foes=()=>[...G.units.enemies(),...G.units.vehicles.filter(v=>v.alive&&!v.own&&v.d.gun)];
-window.ready=(m)=>{G.set.mode='angle';G.set.danger=1;G.start(m,m==='free'?'strike':undefined);G.uav.live=0;let u;if(m==='front'){for(let i=0;i<3000;i++){if(G.q.dead||G.lost)0;G.q.p=[300,60,700];G.q.v=[0,0,0];G.q.dead=true;step()}G.front.req.length=0;const r=G.front.start('jammer',1,{});if(!r)return null;for(let i=0;i<2400&&!r.g.v.arrived;i++){G.q.dead=true;step()}u=r.g.v}else u=G.units.vehicles.find(v=>v.type==='jammer');u.known=true;
+window.ready=(m)=>{G.set.mode='angle';G.set.danger=1;G.start(m,m==='free'?'strike':undefined);G.uav.live=0;let u;u=G.units.vehicles.find(v=>v.type==='jammer');u.known=true;
  const l=foes().filter(f=>f!==u).map(f=>[f.x,f.z]);return{u,t:u,l,a:0,guns:1,ways:jamT.jamWays(G.world,u,l).length,near:Math.min(...l.map(q=>Math.hypot(q[0]-u.x,q[1]-u.z)))}};
-window.go2=(m,how)=>{const F=ready(m);if(!F)return null;const u=F.u,E=jamT.jamEdge(u,1),s=[u.x+RR(-60,60),Math.min(u.z+E+110,m==='front'?420:u.z+E+110)];F.a=Math.atan2(u.x-s[0],u.z-s[1]);G.lost=null;const h0=G.threats.stat.hits;let r;
+window.go2=(m,how)=>{const F=ready(m);if(!F)return null;const u=F.u,E=jamT.jamEdge(u,1),s=[u.x+RR(-60,60),Math.min(u.z+E+110,u.z+E+110)];F.a=Math.atan2(u.x-s[0],u.z-s[1]);G.lost=null;const h0=G.threats.stat.hits;let r;
  if(how==='straight')r=sortie(F,u,[s],36,{dive:120,v:25,short:3});
- else{const W=G.world,cost=(x,z)=>{const a=edge(u,x,z);let c=1+wood(x,z)+(W.solids.get(x,z)?20:0);if(a<1.05){const p=a/jamT.jamPast(W,u,x,W.base(x,z)+5,z);if(p<1)c+=(1-p)*(1-p)*14+2}for(const q of F.l){const d=Math.hypot(q[0]-x,q[1]-z);if(d<120)c+=2+(1-d/120)*14}return c};let w=null,b=1e9;for(const k of m==='front'?[-1.15,-.6,0,.6,1.15]:[0]){const S=[u.x+Math.sin(k)*300,u.z+Math.cos(k)*300],q=route(S,[u.x,u.z],cost);let c=0;for(const n of q)c+=cost(n[0],n[1]);if(c<b){b=c;w=q}}r=sortie(F,u,w,4,{v:22,free:60})}
+ else{const W=G.world,cost=(x,z)=>{const a=edge(u,x,z);let c=1+wood(x,z)+(W.solids.get(x,z)?20:0);if(a<1.05){const p=a/jamT.jamPast(W,u,x,W.base(x,z)+5,z);if(p<1)c+=(1-p)*(1-p)*14+2}for(const q of F.l){const d=Math.hypot(q[0]-x,q[1]-z);if(d<120)c+=2+(1-d/120)*14}return c};let w=null,b=1e9;for(const k of [0]){const S=[u.x+Math.sin(k)*300,u.z+Math.cos(k)*300],q=route(S,[u.x,u.z],cost);let c=0;for(const n of q)c+=cost(n[0],n[1]);if(c<b){b=c;w=q}}r=sortie(F,u,w,4,{v:22,free:60})}
  return{...r,ways:F.ways,near:F.near,shot:G.lost&&G.lost.why==='shot'?1:0,x:u.x|0,z:u.z|0}};0"""
 def mission(g,m,n):
     g.evaluate(MIS)
@@ -106,9 +106,6 @@ def car(g):
     g.evaluate("F=field({at:[20,250]});G.set.video=2;0")
     for d in [16,60,150]:
         g.evaluate(f"(()=>{{const u=F.u;for(let i=0;i<200;i++){{u.update(1/30,{{}});G.fx.update(1/30,G.cam.position)}}const c=G.cam,W=G.world;c.fov=30;c.position.set(u.x-{d}*.8,W.base(u.x,u.z)+{d}*.12+3,u.z-{d}*.6);c.lookAt(u.x,u.y+3.5,u.z);G.post.u.mode.value=2;G.post.u.osdA.value=0;G.post.u.jam;jamT.jamU.jam.value.set(0,0,0,0);G.post.held=false;c.updateMatrixWorld();for(let i=0;i<4;i++){{G.post.u.time.value+=.1;G.post.render(G.scene,c,{.42 if d<100 else .3},0)}}}})()");g.screenshot(path=f'{O}car_{d}.png')
-def request(g):
-    # the request as the player gets it: is it called, does it clear, what it says, and what the map shows
-    print(g.evaluate(r"""(()=>{const o=[];for(const kill of [1,0]){G.start('front');const said=[];const P=G.front,ra=P.say;P.say=function(r,k,...a){const o=ra.call(this,r,k,...a);if(r.type==='jammer')said.push(k+' '+JSON.stringify(o));return o};for(let i=0;i<300;i++){G.q.dead=true;G.input.poll();G.fly(1/60)}G.front.req.length=0;const h=G.front.F.adv.slice();const r=G.front.start('jammer',1,{});let t=0,k=0;while(!r.over&&t<200){G.q.dead=true;G.input.poll();G.fly(1/60);t+=1/60;if(r.told&&!k){k=t}if(kill&&k&&t>k+20)r.g.v.damage(1e3,[r.g.v.x,r.g.v.y,r.g.v.z])}o.push((kill?'killed':'left alone')+': told at '+k.toFixed(0)+' s, on the map '+r.g.v.known+', over at '+t.toFixed(0)+' s, said '+said.join(' ')+', asked as: '+r.text)}return o.join('\\n')})()"""))
 def lost(g):
     # lost inside the bubble: over the mast the link goes, it falls and says so. Shot or crashed in the snow: the static of strike.js alone, no jamming left in it
     g.evaluate("""window.sit=(how)=>{const F=field({at:[20,250]});G.link.jamK=1;put(F,F.u.x-Math.sin(F.a)*(how==='link'?150:70),F.u.z-Math.cos(F.a)*(how==='link'?150:70),14,Math.atan2(Math.sin(F.a),-Math.cos(F.a)),24);P.axes=[0,-.12,0,0,0,0,0,0];const o=[];let n=0,k=0;
@@ -138,7 +135,7 @@ if __name__=='__main__':
         if 'guns' in A:fly(g,num('guns',40),'{guns:1}')
         if 'parts' in A:
             for t,o in [('Anti-jam   ','{k:.55,db:-5}'),('Long range ','{k:1.35,db:7}')]:fly(g,num('parts',30),o,t)
-        for m in ['front','free']:
+        for m in ['free']:
             if m in A:mission(g,m,num(m,8))
         if look or 'request' in A:request(g)
         if look:look_(g);car(g)

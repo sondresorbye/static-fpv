@@ -435,7 +435,6 @@ export class Units {
     this.vehicles = [];
     this.men = [];
     this.range = 130;
-    this.front = null; // the battle in front.js, when that mission runs
   }
   vehicle(type, x, z, yaw, o) {
     const v = new Vehicle(this, type, x, z, yaw, o);
@@ -516,15 +515,11 @@ export class Units {
   update(dt, drone) {
     for (const v of this.vehicles) v.update(dt, drone);
     const w = this.world;
-    if (!this.front) this.crossfire(dt);
+    this.crossfire(dt);
     const range = this.range * this.eye;
     const chargers = this.men.filter((m) => m.alive && m.goal && !m.gone);
     for (const m of this.men) {
       if (m.gone) continue;
-      if (m.squad && this.front) {
-        this.front.man(m, dt, drone); // squads think for themselves
-        continue;
-      }
       if (m.act) {
         m.act.step(dt, drone); // follows a script, see story/stage.js
         continue;

@@ -1,4 +1,4 @@
-# A film of the marks and the pulse in real flight, with the game's own sound: /tmp/play-mark/pulse.mp4. python3 markfilm.py [front block wood]
+# A film of the marks and the pulse in real flight, with the game's own sound: /tmp/play-mark/pulse.mp4. python3 markfilm.py [block wood]
 # The sound is made by the game in an OfflineAudioContext that is stopped at every picture, so it follows the pictures exactly.
 import re,base64,subprocess,shutil
 exec(open('marklook.py').read().split("if __name__=='__main__':\n    W=")[0])
@@ -13,10 +13,6 @@ window.wav=async()=>{AC.realResume();const b=await DONE,n=Math.round(FR/30*48000
 window.pic=()=>{G.draw(1/30);ui.tick(1/30)};0"""
 # where each part starts, and how the pilot flies. n: seconds
 PARTS={
- 'front':(5.0,"""G.start('front');G.set.danger=0;hang([20,60,560],[20,0,300]);window.sq=null;
-   for(let i=0;i<150&&!sq;i++){hold(1);sq=G.front.F.squads.filter(s=>!s.side&&s.alive>=4&&s.order==='attack'&&s.cz>20&&s.men.filter(m=>m.alive).every(m=>!m.trench)).sort((a,b)=>b.cz-a.cz)[0]}
-   window.at0=[sq.cx,sq.cz];hang([sq.cx+16,9,sq.cz+112],[sq.cx,1,sq.cz]);G.uav.wipe();G.uav.next=1.5;o_quiet=false;hold(.2);G.q.v=[0,0,-13];
-   window.pilot=()=>bot([sq.cx,0,sq.cz-60],{v:15,agl:9,dive:0})"""),
  'block':(3.6,"""G.camp.mem.d.facts.pulse=1;G.camp.mem.d.at=null;G.start('blokk');G.set.danger=0;{const h=G.story.h,a=h.w(9,12.6,31),b=h.w(-4,11.5,0);hang(a,b,{abs:1})}hold(4.5);G.uav.wipe();G.uav.next=.7;
    window.t0=G.t;window.pilot=()=>{const h=G.story.h,k=G.t-t0,p=h.w(15-3.6*k,11.5,40-1.6*k),o=h.w(-3-1.2*k,12,0);thread([[8-2.6*k,12.6,29-2.6*k]],{look:[-2-.6*k,11.6,0],key:'f',v:5})}"""),
  'wood':(2.3,"""G.camp.mem.d.facts.pulse=1;G.camp.mem.d.at=null;G.start('kroner');G.set.danger=0;skill1();for(let i=0;i<60*6;i++){go1()}G.uav.next=.5;
@@ -36,7 +32,7 @@ if __name__=='__main__':
     # together. cap: a small text in the corner
     from PIL import Image,ImageDraw,ImageFont
     font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf',26);A=D+'all/';shutil.rmtree(A,ignore_errors=True);os.makedirs(A);n=0;pcm=b'';CUT={'wood':54} # after that he is under the picture
-    for k,pre,cap in [('front','',''),('block','',''),('wood','','')]:
+    for k,pre,cap in [('block','',''),('wood','','')]:
         for f in sorted(f for f in os.listdir(D+k) if len(f)==7+len(pre) and f.startswith(pre))[:CUT.get(k)]:
             im=Image.open(f'{D}{k}/{f}').convert('RGB')
             if cap: ImageDraw.Draw(im).text((50,96),cap,font=font,fill='white',stroke_width=3,stroke_fill=(10,9,14))

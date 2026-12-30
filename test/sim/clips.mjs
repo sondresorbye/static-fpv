@@ -45,7 +45,7 @@ for (const id of Object.keys(MISSIONS)) {
   G.camp.from = null;
   G.start(id);
   const S = G.story;
-  if (!(S ? S.def.clips : id === 'front')) {
+  if (!S || !S.def.clips) {
     G.toMenu();
     continue;
   }

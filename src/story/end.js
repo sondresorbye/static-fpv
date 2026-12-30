@@ -266,7 +266,7 @@ class Last {
     yield said;
     yield 0.5;
     // until the night drive is there he is alive, and answers
-    if (S.mem.alive('krok')) S.say('fr2.en.bramhere', { stay: 0.8 }), yield said;
+    if (!S.mem.d.lost.krok) S.say('fr2.en.bramhere', { stay: 0.8 }), yield said;
     yield 2;
     S.say('fr2.en.magpie', { stay: 0.9 });
     yield said;

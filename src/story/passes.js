@@ -26,7 +26,7 @@ export const NUM = {
   away: [130, 110, 95], // m, and it is gone
   laps: 3,
 };
-const word = { left: 'fr2.du.left', right: 'fr2.du.right' };
+const word = { left: 'fr2.hu.left', right: 'fr2.hu.right' };
 
 // ---- the three ways it flies here ----
 class Jar extends Nightjar {
@@ -367,11 +367,11 @@ export const DUEL = {
     S.mark(...holes(S));
     G.obj = [['Shake it off', () => `<b>${Math.min(need, J.hits)}</b> of ${need}`]];
     if (!S.tries) {
-      S.say('fr2.du.here');
+      S.say('fr2.hu.here');
       S.go(
         (function* () {
           yield () => J.s === 'tail';
-          S.say('fr2.du.shake', { old: 5 });
+          S.say('fr2.hu.shake', { old: 5 });
         })(),
       );
     }
@@ -422,18 +422,18 @@ export const WAITS = {
       miss: () => {},
       take: (how) => {
         S.snd.music('hush');
-        if (how === 'same' || how === 'straight') S.say(how === 'same' && word[expects(S.m.way)] ? word[expects(S.m.way)] : 'fr2.du.same', { now: 1 });
+        if (how === 'same' || how === 'straight') S.say(how === 'same' && word[expects(S.m.way)] ? word[expects(S.m.way)] : 'fr2.hu.same', { now: 1 });
       },
     }));
     J.lit = false;
     S.mark(() => J.mark());
     G.obj = [['Make it miss', () => `<b>${Math.min(need, J.hits)}</b> of ${need}`]];
-    if (!S.tries) S.say(word[expects(S.m.way)] || 'fr2.du.same', { old: 6 });
+    if (!S.tries) S.say(word[expects(S.m.way)] || 'fr2.hu.same', { old: 6 });
     S.go(
       (function* () {
         yield () => J.live && J.s === 'wait';
         yield [() => J.s !== 'wait', 6];
-        if (J.s === 'wait' && J.live) S.say('fr2.du.waits', { old: 3 });
+        if (J.s === 'wait' && J.live) S.say('fr2.hu.waits', { old: 3 });
       })(),
     );
     S.go(
@@ -479,7 +479,7 @@ export const HUNT = {
     S.sentOne = 0;
     S.mark(() => J.mark());
     G.obj = [['Ram it', () => (G.q.dead ? '' : Math.round(J.d || 0) + ' m')]];
-    if (!S.tries) S.say('fr2.du.hurt');
+    if (!S.tries) S.say('fr2.hu.hurt');
     while (J.alive) {
       yield 0;
       if (J.far > 4 || J.lap > NUM.laps) {

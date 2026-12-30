@@ -47,7 +47,7 @@ def play(p):
     b.close()
 def starts(p):
     b,g=page(p,1280,720,init=MOCK);g.evaluate(SET)
-    for m in ['storm','front']:
+    for m in ['storm']:
         for near in ['near','base']:
             go(g,m,danger=1,tempo='high',launch={m:near})
             # 30 starts from places where a drone could have been lost, sticks centred and throttle at the bottom for the first half second
@@ -100,14 +100,14 @@ window.boxes=()=>{TB.length=0;G.osd.k=0;G.ops.hud.was='';ui.ht=0;ui.tick(.3);fla
  const c=G.ops.cut;if(c.on&&!G.obsOn){const r=c.rect(innerWidth,innerHeight);b.push({l:'inset',s:'inset',x0:r.x,x1:r.x+r.w,y0:r.y,y1:r.y+r.h})}
  const bad=[];b.forEach((p,i)=>b.slice(i+1).forEach(q=>{if(p.x0<q.x1&&q.x0<p.x1&&p.y0<q.y1&&q.y0<p.y1&&!(p.l==='ops'&&q.l==='inset'&&(p.s==='OBSERVER DRONE'||p.s==='DROP CAM'))&&!(p.l==='osd'&&q.l==='osd'))bad.push(p.l+':'+p.s+' x '+q.l+':'+q.s)}));
  for(const p of b)if(p.x0<0||p.x1>innerWidth||p.y0<0||p.y1>innerHeight)bad.push('utenfor '+p.s);return bad};0"""
-LM=['storm','front']
+LM=['storm']
 def layout(p):
     # the tightest size of window, or with all: both
     b,g=page(p,1280,720,init=MOCK);g.evaluate(SET);g.evaluate(CAM);g.evaluate(BOXES)
     for w,h in [(1280,720),(1440,800)] if 'all' in sys.argv else [(1280,720)]:
         size(g,w,h)
         for m in LM:
-            go(g,m,danger=0,tempo='high');g.evaluate('if(G.front)G.front.reel.next=null;0') # without the opening clip: it hides all this and stops the clock
+            go(g,m,danger=0,tempo='high');g.evaluate('0') # without the opening clip: it hides all this and stops the clock
             r=g.evaluate("""(()=>{const S=G.ops.support,out=new Set();for(let i=0;i<200;i++)st(nb2);
               const full=()=>{S.stock={watch:2,swarm:1,arty:1};S.row=7;G.ops.log=[];for(const s of ['12 soldiers','2 Armored carrier','Machine gun nest','14 of ours'])G.ops.note(s,0,'');G.ops.radio.say('sup.watch',{wait:0});st();G.ops.radio.say(['hit.2','veh.tank.2','down.all'],{wait:0});st()};
               full();boxes().forEach(s=>out.add('fri '+s));G.thr=1;G.q.amps=120;G.osd.k=0;boxes().forEach(s=>out.add('full gass '+s));
@@ -129,7 +129,7 @@ def support(p):
     # overwatch: live for 20 s, then ordinary sweeps again
     r=g.evaluate("""(()=>{G.ops.support.stock.watch=1;G.input.edge.Digit1=1;let on=0,off=0,err=0,n=0;const hov=()=>{G.q.p=[0,60,330];G.q.v=[0,0,0]};st(hov);while(G.uav.live>0&&n++<2000){st(hov);on++;for(const e of G.uav.pings)err=Math.max(err,Math.hypot(e.x-e.m.x,e.z-e.m.z))}for(let i=0;i<120;i++)st(hov);return [on/60,+err.toFixed(2),G.uav.pings.length>0,G.uav.next>0]})()""");ok('overvåking',19.5<r[0]<20.5 and r[1]<.3 and r[2],r)
     # swarm and artillery from many places, in every mission: takes, time, own losses, walls
-    for m in ['storm','front']:
+    for m in ['storm']:
         go(g,m,danger=0,tempo='high')
         r=g.evaluate("""(()=>{const o={swarm:[],arty:[],own:0,refused:0,time:0,through:0};
           for(let k=0;k<8;k++){for(let i=0;i<60*3;i++)G.units.update(1/60,{active:false,p:[0,0,0],v:[0,0,0]});
@@ -186,7 +186,7 @@ def sound(p):
     b.close()
 def cost(p):
     b,g=page(p,1440,800,init=MOCK);g.evaluate(SET);g.evaluate(CAM)
-    for m in ['storm','front']:
+    for m in ['storm']:
         go(g,m,danger=0,tempo='high')
         r=g.evaluate("""(()=>{for(let i=0;i<120;i++)st(nb2);G.r.info.autoReset=false;const f=(k)=>{G.r.info.reset();G.ops.cut.k=k;draw0.call(G,.001);return [G.r.info.render.calls,Math.round(G.r.info.render.triangles/1000)]};G.ops.cut.stop();const a=f(9);const q=G.q.p;G.obs=G.ops.cut.stand(q,G.base,false);G.ops.cut.start(G.obs,q);const b=f(-1),c=f(9);
           const t=performance.now();for(let i=0;i<20;i++)G.ops.cut.stand(q,G.base,i%2);const s=(performance.now()-t)/20;const t2=performance.now();for(let i=0;i<20;i++)G.ops.launch.place();G.r.info.autoReset=true;return {vanlig:a,medBilde:b,mellom:c,standMs:+s.toFixed(1),startMs:+((performance.now()-t2)/20).toFixed(1)}})()""")
@@ -194,15 +194,13 @@ def cost(p):
     b.close()
 def again(p):
     # the ordinary game loop, keyboard only: start, fly, lose one, next one, report, Enter
-    b,g=page(p,480,300,test=False);g.click('#m-ms');g.click("#missions [data-id=front]");g.click('#b-start');g.wait_for_function("G.state==='fly'&&G.t>1")
+    b,g=page(p,480,300,test=False);g.click('#m-ms');g.click("#missions [data-id=free]");g.click('#b-start');g.wait_for_function("G.state==='fly'&&G.t>1")
     g.evaluate("G.ops.launch.t=9;const m=G.units.man(G.q.p[0],G.q.p[2]-9,{goal:[20,430]});G.q.p[1]=m.y+1;G.loadLive=true;G.q.p[2]=m.z+1;G.lose('crash');0");g.wait_for_function("G.sent>=2",timeout=200000)
     r=g.evaluate("[G.state,G.sent,!!G.lost,G.q.armed,G.ops.launch.hold,G.ops.st.hit]");ok('vanlig løkke',r[1]>=2 and r[5]==1,r)
     g.evaluate("G.end(false,'Prøve.');0");g.wait_for_selector('#debrief:not([hidden])');n=g.evaluate("document.activeElement.id");g.keyboard.press('Enter');g.wait_for_function("G.state==='fly'")
     r=g.evaluate("[G.state,G.sent,ui.cur,G.score]");ok('Enter starter igjen',r[0]=='fly' and r[1]==1 and n=='d-again',r);b.close()
 def views(p):
     b,g=page(p,1440,800,init=MOCK);g.evaluate(SET);g.evaluate(CAM)
-    for m in ['front']:
-        go(g,m,danger=0,tempo='high',launch={'front':'near'});g.evaluate("for(let i=0;i<150;i++)st(nb2);G.lost=null;G.spawn();for(let i=0;i<8;i++)st();0");pic(g,'start_'+m)
     g.evaluate("G.ops.cut.stop();G.ops.launch.t=9;const t=G.units.vehicle('truck',30,240,0);look(t.x+20,t.z+20,3,0);strike(t);G.lost.t=.3;for(let i=0;i<16;i++)st();0");pic(g,'truck')
     b.close()
 PARTS={'play':play,'starts':starts,'pics':pics,'layout':layout,'support':support,'arm':arm,'real':real,'sound':sound,'cost':cost,'again':again,'views':views}

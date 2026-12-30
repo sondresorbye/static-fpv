@@ -9,6 +9,7 @@ import * as T from 'three';
 import { clamp } from './util.js';
 import { store, YES } from './input.js';
 import { headline, setHead } from './brand.js';
+import './pickup.js';
 import { TONE, Memory } from './story/crew.js';
 import { LINES, SPEAKERS, textOf } from './lines.js';
 import { deal, Stage } from './story/stage.js';

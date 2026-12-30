@@ -9,8 +9,7 @@ import { play } from './hitsound.js';
 import { Strike } from './strike.js';
 import { clamp } from './util.js';
 // The course of an operation: who was hit and how, what the observer says about it, what comes next, and the numbers for the report.
-const COMBAT = ['front'],
-  WEIGHT = { uaz: 2, truck: 2, crates: 2, gun: 3, ifv: 3, jammer: 3, tank: 4 }; // a vehicle counts as this many hits in a row
+const WEIGHT = { uaz: 2, truck: 2, crates: 2, gun: 3, ifv: 3, jammer: 3, tank: 4 }; // a vehicle counts as this many hits in a row
 export const BONUS = {
   first: ['First hit', 50],
   two: ['Two in one hit', 50],
@@ -23,7 +22,7 @@ export const BONUS = {
   late: ['Stopped right at the trench', 100],
   back: ['Hit right after being shot down', 50],
 };
-export const combat = (id, m) => m.ops ?? COMBAT.includes(id);
+export const combat = (id, m) => !!m.ops;
 // The quick missions use more drones at high tempo, since the next one is always on its way.
 export const supply = (id, m, tempo) => (tempo !== 'real' && m.quick && combat(id, m) ? m.fast ?? Math.ceil(m.drones * 1.25) : m.drones);
 const NEARMISS = { bullet: 5, missile: 40, hunter: 25 },

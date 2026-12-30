@@ -8,7 +8,7 @@ KB=480      # new memory per picture, on average: more means more cleaning
 LATE=0      # shaders built while flying: each one is a jolt. What is new belongs in the scene before take-off, where warm.js finds it
 BUFS=40     # shapes sent to the graphics card while flying, a minute
 A=[a for a in sys.argv[1:] if '=' not in a];sec=next((a[4:] for a in sys.argv if a.startswith('sec=')),'15')
-G=[[a] for a in A] or [['tur','daggry','kroner'],['blokk','bro','fall'],['tower'],['blind'],['course','free','front6'],['train','tcut','tlight','tend'],['lastbus','market','gateroad','gate']];A=[m for g in G for m in g] # each group in one Chrome
+G=[[a] for a in A] or [['tur','daggry','kroner'],['blokk','bro','fall'],['tower'],['blind'],['course','free'],['fattack','fdig','fduel','fwaits','fhunt','fend'],['train','tcut','tlight','tend'],['lastbus','market','gateroad','gate']];A=[m for g in G for m in g] # each group in one Chrome
 D=tempfile.mkdtemp();here=os.path.dirname(os.path.abspath(__file__));bad=0
 P=[subprocess.Popen([sys.executable,'cost.py','+'.join(g),f'sec={sec}',f'out={D}'],cwd=here,stdout=open(f'{D}/{i}.log','w'),stderr=subprocess.STDOUT) for i,g in enumerate(G)]
 for p in P:p.wait()

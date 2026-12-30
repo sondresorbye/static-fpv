@@ -67,10 +67,8 @@ def record(p):
     r=g.evaluate("(()=>{const L=G.link,b={x:0,z:478};L.reset();for(let i=0;i<60*900;i++)L.update(1/60,[0,60,300],b,[]);const f=L.flight();L.reset();return [f.v.length,L.trace.every,L.flight().v.length,Math.min(...f.v)>.3]})()");ok('et langt fly får plass i samme minne, og neste drone begynner på nytt',80<=r[0]<=160 and r[1]==.25 and r[2]==0 and r[3],r)
     # ---- the line from the squad can not say anything else than the numbers do ----
     r=g.evaluate("""(()=>{const o=[],see=(n)=>{ui.debrief();const e=document.querySelector('#d-say');o.push([n,e.hidden?'':e.innerText])};
-      const front=(n,f0,f,g,win,own)=>{G.start('front');step(3);const F=G.front.F;F.f0=f0;F.f=f;F.gained=()=>g;G.ownLost=own||0;G.end(win,win?'':'The trench is lost.');see(n);G.toMenu()};
-      front('fram',[1,1,1],[2,1,1],60,true);front('holdt',[1,1,0],[0,1,1],0,true);front('tilbake',[1,1,1],[1,0,1],-60,true);front('tapt',[0,1,1],[-1,-1,1],-200,false);front('tapt, aldri vår',[0,0,1],[-1,-1,1],-200,false);front('egne',[1,1,1],[2,2,2],150,true,2);
       for(const [n,m,win,why] of [['storm','storm',true,''],['tom','storm',false,'You ran out of drones.']]){G.start(m);step(3);G.men=36;G.ops.st.man=[36,1800];G.end(win,why);see(n);G.toMenu()}return o})()""")
-    want=['Command We have their west trench. Hold it.',"Command We hold what we have. There's movement on the other side, so stay sharp.","Command We've lost the roadblock.","Command We've lost the roadblock.",'','Observer You hit our own people.','',"Workshop That's all of them. I'll fetch more."]
+    want=['',"Workshop That's all of them. I'll fetch more."]
     for (n,t),w in zip(r,want): ok('replikk: '+n,t==w,t)
     print('sidefeil:',g.evaluate("(window.er||[]).join()") or 'ingen');b.close()
 def files(p):

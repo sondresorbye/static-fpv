@@ -17,7 +17,6 @@ import { Bus } from './bus.js';
 import { Bomber, BOMBERS, CHOICE } from './bomber.js';
 import { Threats } from './threats.js';
 import { Ops, combat, supply } from './ops.js';
-import { NEAR, nearDefault } from './launch.js';
 import { settle, report, bestKey } from './report.js';
 import { clamp, lerp, rng } from './util.js';
 import { Career } from './career.js';
@@ -299,7 +298,7 @@ class Game {
   leave() {
     if (this.m && this.m.close) this.m.close(this);
     if (this.wx) this.world.weather(set.weather);
-    this.wx = this.front = null;
+    this.wx = null;
   }
   // The light behind the menus. The next mission puts the player's own weather back, see leave().
   dusk() {
@@ -429,7 +428,6 @@ class Game {
     this.state = 'menu';
     this.snd.quiet();
     if (this.m && this.m.close) this.m.close(this);
-    this.front = null;
     this.dusk();
     this.units.clear();
     this.gaps.clear();
@@ -592,7 +590,7 @@ class Game {
   }
   // who shows clips from the observer drone: the story, or The Front Line
   get reel() {
-    return this.story || (this.front && this.front.reel);
+    return this.story;
   }
   fly(dt) {
     dt *= (this.story || this.ops.stake).rate; // slow only while a failure is shown, and then nobody flies
@@ -1212,8 +1210,6 @@ const ui = {
           ' Throttle down and roll right is yes everywhere, and roll left is back, or pause when no drone is flying.'
         : 'The radio is connected with the standard setup. It is a good idea to calibrate it first.'
       : 'No radio found, so you fly with the keyboard: <kbd>W</kbd> <kbd>S</kbd> altitude, <kbd>A</kbd> <kbd>D</kbd> turn, arrow keys for speed and sideways.';
-    $('#b-launch').hidden = set.tempo === 'real' || !NEAR[id];
-    this.launch();
     $('#b-map').hidden = !m.map;
     if (m.map) briefMap($('#b-map'), G.world, { ...m.map, start: m.base });
     // the picture on top. Without one the map is the picture, and with both the map stands beside the text
@@ -1254,11 +1250,6 @@ const ui = {
       };
     });
     $('#b-altt').textContent = CHOICE[a](a ? m.bombers : supply(this.mid, m, set.tempo));
-  },
-  // where the drones start: close to the front, or at the base
-  launch() {
-    const s = (set.launch || {})[this.mid] || (nearDefault(this.mid) ? 'near' : 'base');
-    $$('#b-launch button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.l === s));
   },
   // difficulty, for missions that have it
   levels(m) {
@@ -1500,14 +1491,6 @@ const ui = {
         }),
     );
     on('#b-start', () => G.start(this.mid, MISSIONS[this.mid].pick ? this.frame : this.kind));
-    $$('#b-launch button').forEach(
-      (b) =>
-        (b.onclick = () => {
-          set.launch = { ...set.launch, [this.mid]: b.dataset.l };
-          saveSet();
-          this.launch();
-        }),
-    );
     $$('#b-pick button').forEach(
       (b) =>
         (b.onclick = () => {

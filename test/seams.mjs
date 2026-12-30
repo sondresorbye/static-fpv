@@ -1,5 +1,4 @@
-// Where the missions meet what they share: The Front Line lost and back at its checkpoint with the same MISSION FAILED as the stories,
-// one CHECKPOINT notice, Continue on the menu, and in every mission: silence and no new drone after it is lost. node seams.mjs (part of quick.mjs)
+// Where the missions meet what they share: Continue on the menu, and in every mission: silence and no new drone after it is lost. node seams.mjs (part of quick.mjs)
 import fs from 'fs';
 import { boot, errors, evaluate } from './sim/sim.mjs';
 await boot({ code: process.env.SIMPACK || undefined, seed: 1 });
@@ -22,22 +21,7 @@ const ok = (n, c, x = '') => {
 G.input.poll = () => {};
 G.set.danger = 0;
 K.film = true;
-const F = MISSIONS.front;
 
-// ---- a checkpoint in The Front Line ----
-F.another();
-G.start('front');
-st(4);
-let D = G.front;
-D.F.f = [1, 1, 1];
-D.k = 92.9; // the end of the first breather, by the clock of the parts
-D.F.squads.filter((s) => !s.side && s.order === 'attack').forEach((s) => D.F.give(s, 'back', 2));
-D.req = [];
-st(40, () => D.part > 1);
-ok('checkpoint in The Front Line', D.part === 2 && !!F.checkpoint(), [D.part, D.k]);
-ok('  one notice, the same as in the stories', $('#h-cp').classList.contains('on') && /CHECKPOINT/i.test($('#h-cp').textContent) && $('#h-cp').textContent.length > 12, $('#h-cp').textContent);
-ok('  under the bar', $('#hud').classList.contains('stake'));
-st(3);
 // ---- lost ----
 const lose = (why) => {
   let n = 0;
@@ -57,42 +41,21 @@ const lose = (why) => {
   delete G.spawn;
   return [n, said.some(Boolean)];
 };
-const men0 = F.checkpoint().G.men;
-let r = lose('You failed to hold the trench.');
-ok('The Front Line lost: MISSION FAILED, with the reason', !!K.seq && K.seq.open && !$('#fail').hidden && /hold the trench/.test($('#fail p').textContent), $('#fail') && $('#fail').textContent);
-ok('  no new drone behind it, and nobody talks about the drone', r[0] === 0 && !r[1], r);
-const tell = () => $('#fail .go').textContent;
-ok('  the button says checkpoint', /From the checkpoint/.test(tell()), tell());
-$('#fail .go').click();
-st(3, () => !K.seq);
-st(1);
-ok('  back at the checkpoint', G.state === 'fly' && G.mid === 'front' && G.front.part === 2 && !K.fin && !K.mute && $('#fail').hidden && !$('#hud').hidden, [G.state, G.front && G.front.part]);
-ok('  and the radio works again', R.say('hit.1', { wait: 0, rank: 2 }));
-// lost for the second time in the same way: now with advice
-lose('You failed to hold the trench.');
-ok('  second time: a hint', !!$('#fail small'), $('#fail').textContent);
-$('#fail .bar').querySelectorAll('button')[1].click();
-st(1, () => G.state === 'menu');
-ok('  back to the menu', G.state === 'menu' && $('#fail').hidden && !K.seq && !K.fin, G.state);
+let r;
 // ---- Continue ----
 for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro', 'train', 'lastbus']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
+G.camp.mem.d.at = { id: 'front', beat: 'duel', m: {}, left: 3 };
 ui.show('menu');
-ok('Continue: The Front Line, on the title page', new RegExp('^Continue: The Front Line' + F.checkpoint().name).test($('#c-go').textContent), $('#c-go').textContent);
-const xp = { men: G.career.r.men };
+ok('Continue: The Front Line, on the title page', /^Continue: The Front Line/.test($('#c-go').textContent), $('#c-go').textContent);
 $('#c-go').click();
 st(1);
-ok('  in the same part', G.state === 'fly' && G.mid === 'front' && G.front.part === 2, [G.state, G.mid]);
+ok('  in the same part', G.state === 'fly' && G.mid === 'front' && G.story.beat.id === 'duel', [G.state, G.mid]);
 G.pause();
-ok('  the pause page has the checkpoint too', !$('#p-cp').hidden && $('#p-skip').hidden);
+ok('  the pause page has the checkpoint too', !$('#p-cp').hidden);
 $('#p-cp').click();
 st(1);
-ok('  and goes there', G.state === 'fly' && G.front.part === 2);
-// what was counted before the checkpoint is not counted again
-G.career.run.from.men = 30;
-G.men = 34;
-G.career.run.sec = 60;
+ok('  and goes there', G.state === 'fly' && G.story.beat.id === 'duel');
 G.toMenu();
-ok('  men from before the checkpoint are counted once', G.career.r.men - xp.men <= 5, [xp.men, G.career.r.men]);
 // ---- a story, with a part that has changed its name, comes first ----
 G.camp.mem.d.at = { id: 'tur', beat: 'bakken', m: {}, left: 3 };
 ui.show('menu');
@@ -111,7 +74,7 @@ for (const id of ['storm']) {
   ok(id + ' lost: no new drone, no talk about it, then the report', r[0] === 0 && !r[1] && G.state === 'end', [r, G.state]);
   G.toMenu();
 }
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus']) {
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus', 'front']) {
   G.start(id);
   st(3);
   const S = G.story,
