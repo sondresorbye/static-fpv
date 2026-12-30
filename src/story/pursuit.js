@@ -6,7 +6,7 @@
 import * as T from 'three';
 import { Rider } from './canopy.js';
 import { clamp, Geo } from '../util.js';
-import { Driver, rr, R, lamps } from './stage.js';
+import { Driver, rr, R, lamps, far } from './stage.js';
 import { Bed } from './bed.js';
 import { JeepFront } from './closeup.js';
 import { poles } from './sets.js';
@@ -889,8 +889,10 @@ class Moto extends Hunter {
     const g = this.S.sky.glow,
       s = Math.sin(v.yaw),
       c = Math.cos(v.yaw);
-    g.add(v.x + s * 0.98, v.y + 1, v.z + c * 0.98, 0.42, [7, 6, 4.4], 0.5);
-    g.add(v.x + s * 1.05, v.y + 1, v.z + c * 1.05, 1.5, [0.9, 0.75, 0.5], 0.35);
+    const k = far(this.S, [v.x, v.y + 1, v.z]),
+      n = 0.2 + 0.8 * k;
+    g.add(v.x + s * 0.98, v.y + 1, v.z + c * 0.98, 0.42 * n, [7 * n, 6 * n, 4.4 * n], 0.5);
+    if (k > 0.05) g.add(v.x + s * 1.05, v.y + 1, v.z + c * 1.05, 1.5 * n, [0.9 * k * k, 0.75 * k * k, 0.5 * k * k], 0.35);
     g.add(v.x - s * 1.02, v.y + 0.78, v.z - c * 1.02, 0.24, [6, 0.5, 0.25], 0.5); // and a red one behind, for the one who comes after them
   }
   move(dt) {
