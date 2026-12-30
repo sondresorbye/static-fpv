@@ -14,6 +14,7 @@ export function pilot(skill = 'clean', seed = 1, opt = {}) {
     return x > o.x ? (o.x - 2.7 + x - 1.22) / 2 : (o.x + 2.7 + x + 1.22) / 2;
   };
   // s: in the frame of the ship. g: he can be beside the middle of it. id: the opening moves. v: metres a second
+  const V = skill === 'angle' ? 0.76 : 1; // in ANGLE he leans less, and must take the lanes slower
   const LINES = {
     lanes: [
       { s: [-19, 13, -110], v: 14 },
@@ -52,7 +53,7 @@ export function pilot(skill = 'clean', seed = 1, opt = {}) {
     P = 0,
     key = '',
     last = null;
-  const eta = (S, q) => Math.max(0, (Math.abs(q.s[2] - S.ship.local(H.me().p)[2]) - 1) / q.v),
+  const eta = (S, q) => Math.max(0, (Math.abs(q.s[2] - S.ship.local(H.me().p)[2]) - 1) / q.v / V),
     pt = (S, q) => S.ship.world(q.id ? gap(S, q.id, eta(S, q)) + q.o[0] : q.s[0] + q.o[0], q.s[1] + q.o[1], q.s[2]);
   function on(S, W, u) {
     u = cl(u, 0, L.length - 1.001);
@@ -109,7 +110,7 @@ export function pilot(skill = 'clean', seed = 1, opt = {}) {
         return u;
       },
       sp = Math.max(5, len(me.v)),
-      v = L[cl(i + 1, 0, L.length - 1)].v * K.v,
+      v = L[cl(i + 1, 0, L.length - 1)].v * K.v * (S.beat.id === 'lanes' ? V : 1),
       p0 = on(S, W, P),
       n = on(S, W, go(sp * 0.3 + 0.5)),
       f = on(S, W, go(sp * 0.7 + 2)),
@@ -168,7 +169,7 @@ export function pilot(skill = 'clean', seed = 1, opt = {}) {
       d0 = sub([B.x, B.y + 1.3, B.z], me.p),
       t = cl(d0[2] / 9, 0, 1.2) * (late ? 0.4 : 1),
       w = (k) => S.sea.h(me.p[0], me.p[2] + k),
-      y = d0[2] > 9 ? Math.max(w(0), w(6), w(12), w(18), w(24) - 1) + 3.2 : B.y + 1.6 + B.vy * t * 0.5,
+      y = d0[2] > 9 ? Math.max(w(0), w(6), w(12), w(18), w(24) - 1) + 4 + late * 0.4 : B.y + 1.6 + B.vy * t * 0.5,
       d = [d0[0], y - me.p[1], d0[2] + 11 * t],
       l = len(d) || 1,
       v = 22 * K.v;
@@ -227,6 +228,7 @@ if (typeof process !== 'undefined' && process.argv[1] && process.argv[1].endsWit
   const p = pilot(skill, +(opt.seed || 1), opt);
   for (let i = 0; i < N; i++) {
     G.camp.from = part === 'whole' ? null : { id: 'ship', beat: part, m: {} };
+    if (opt.whole) G.camp.from = null;
     G.camp.mem.d.at = null;
     G.start('ship');
     G.set.mode = skill === 'angle' ? 'angle' : 'acro';

@@ -15,8 +15,8 @@ const DAY = { top: [0.045, 0.06, 0.08], hor: [0.4, 0.34, 0.29], air: [0.2, 0.2, 
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: [0.17, 0.18, 0.185], d: 0.0021, mist: 0.12, exp: DAY.exp, murk: 1e9, wind: 9, turb: 0.5 };
 // all the numbers one tunes by
 export const TUNE = {
-  seen: [1.4, 4.2], // seconds in her sight: the first rounds, and when they have him
-  near: [2.4, 6.2], // the same when he is so close that he has to climb
+  seen: [1.7, 5.2], // seconds in her sight: the first rounds, and when they have him
+  near: [2.8, 6.8], // the same when he is so close that he has to climb
   hatch: 42, // seconds until it is shut
   boat: 11.5, // m/s
   start: 40, // where the fast boat starts, z
@@ -145,6 +145,9 @@ export const SHIP = {
     S.storm = new Gale(S, { base: 7, peak: 12, dir: [0.42, -0.9], rain: 0.45 });
     S.fastB = new Boat(S, S.sea, fast(), F.mat, 24, TUNE.start, { leap: 1 });
     S.fastB.o.visible = n > 2;
+    S.fastB.wall(0, -0.3, 0.2, 2.8, 1.5, 9.6);
+    S.fastB.wall(0, 1, 0.8, 1.9, 1.7, 2.8);
+    S.fastB.wall(0, 1, -2, 2.4, 1.2, 2.4);
     S.own = new Boat(S, S.sea, ours(), F.mat, -66, -600, {});
     S.own.wall(PAD.x, 0, PAD.z, PAD.w + 0.4, PAD.y, PAD.d + 0.3);
     S.own.wall(0, 0.9, 2.3, 1.9, 2, 1.7);
@@ -154,7 +157,7 @@ export const SHIP = {
     S.wall = mole(S, F.mat, TUNE.wall);
     const W = S.G.world,
       was = W.collide;
-    W.collide = (p, v, r) => Math.max(was(p, v, r), S.own.hit(p, v, r));
+    W.collide = (p, v, r) => Math.max(was(p, v, r), S.own.hit(p, v, r), S.fastB.o.visible ? S.fastB.hit(p, v, r) : 0);
     // what has been done already
     if (n > 0) F.fall = 1, (F.mast.rotation.z = 1.72), (F.mast.rotation.x = 0.3), F.drop(...F.mastBox), F.fires.push({ x: 0, y: 23.5, z: -46, s: 0.7 });
     if (n > 1) wreck(S);
@@ -276,7 +279,7 @@ export const SHIP = {
       id: 'down',
       name: 'the hatch',
       cp: true,
-      drones: 3,
+      drones: 2,
       *run(S) {
         const F = S.ship,
           all = TUNE.hatch / HASTE[level(S)];
@@ -404,7 +407,7 @@ export const SHIP = {
             who.z = B.z;
             who.y = B.y;
             // he holds on when she leaves the water, and for a moment after she has hit it
-            const n = S.G.threats.engage(who, 'mg', B.x, B.y + 3, B.z - 1.2, calm > 0.9 && sees(S, [B.x, B.y + 3.2, B.z], q), dt);
+            const n = S.G.threats.engage(who, 'mg', B.x, B.y + 3, B.z - 1.2, calm > 1.4 && sees(S, [B.x, B.y + 3.2, B.z], q), dt);
             if (n) S.stage.flash(B.x, B.y + 3, B.z - 1.4, 0.8);
           }
           if (m <= 0) (S.pin = null), S.fail('wall', { at: [B.x, B.y + 1, B.z], bang: null });
