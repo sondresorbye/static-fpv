@@ -6,7 +6,7 @@
 import * as T from 'three';
 import { Rider } from './canopy.js';
 import { clamp, Geo } from '../util.js';
-import { Driver, rr, R } from './stage.js';
+import { Driver, rr, R, lamps } from './stage.js';
 import { Bed } from './bed.js';
 import { JeepFront } from './closeup.js';
 import { poles } from './sets.js';
@@ -204,18 +204,6 @@ class Hunter extends Driver {
     this.st.dust(v.x, v.z, 7, 0.7);
     this.S.snd.skid && this.S.snd.skid(v.x, v.y, v.z);
     this.S.snd.noise(v.x, v.y, v.z, 900, 420, 0.7, 0.6, 'bandpass', 2.5, 90);
-  }
-}
-// It is evening, and they drive with their lights on: two points to find against the sun
-function lamps(S, u) {
-  const a = Math.sin(u.yaw),
-    b = Math.cos(u.yaw),
-    f = u.box.hz + 0.06,
-    w = u.box.hx * 0.74;
-  for (const e of [-w, w]) {
-    const l = [u.x + a * f + b * e, u.y + 1.04, u.z + b * f - a * e];
-    S.sky.glow.add(...l, 0.22, [5, 4.2, 3], 0.4);
-    S.sky.glow.add(...l, 0.8, [0.3, 0.24, 0.15], 0.3);
   }
 }
 const ground = (S, x, z) => {

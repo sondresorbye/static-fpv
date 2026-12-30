@@ -103,9 +103,9 @@ function ruinMat() {
   float g1=texture2D(uS,gq).b, kn=smoothstep(.6,.72,S1.r)*nf; C*=(k==9.?.8:.86)+.35*h; C*=.86+.28*g1; C=mix(C,vec3(dot(C,vec3(.4,.5,.1)))*vec3(1.02,1.,.97),.1*S0.a); C*=1.-.4*kn;
   float gp=k==9.?line(f,.013,px)*on:0.; vec2 ne=vec2(f-.045,(abs(fract(pq.y/1.2+.5*h)-.5))*1.2); float nl=k==9.?line(length(ne),.007,px)*nf:0.; C*=1.-.75*gp; C=mix(C,vec3(.07,.045,.035),nl*.8); C*=1.-.35*smoothstep(.93,.99,g1)*nf;
   gH=gH*.4+(g1-.5)*.0035-gp*.014+(h-.5)*.006*on+nl*.001; }
- else if(k==11.){ // small tiles on walls and floors, some of them dull, with grout between them
-  vec2 b=pq/.2, f=(.5-abs(fract(b)-.5))*.2; float fd=clamp(1.3-fwidth(b.x+b.y)*1.6,0.,1.), h=hash(floor(b)), gp=line(min(f.x,f.y),.006,px)*fd; C*=.93+.12*h; C*=1.-.55*gp; C=mix(C,vec3(.36,.33,.28),smoothstep(.66,.72,w));
-  gH=gH*.35-gp*.004+(h-.5)*.0015*fd; }
+ else if(k==11.){ // glazed tiles, 20 cm, with joints that have gone dark. Here and there one has come off with its mortar
+  vec2 g=pq/.2, f=(.5-abs(fract(g)-.5))*.2; float h=hash(floor(g)), on=clamp(1.3-(pw.x+pw.y)*8.,0.,1.), j=line(min(f.x,f.y),.006,px)*on, m=max(smoothstep(-ws,ws,w-.76),step(.965,h)*step(.5,w)*on);
+  C*=.93+.12*mix(.5,h,on); C*=1.-.4*cr*step(.5,h); C*=1.-.52*j; C=mix(C,vec3(.36,.33,.28)*(1.+gr),m); gH=gH*(.2+.8*m)-j*.003*(1.-m)-m*.007-cr*.002; }
  else if(k==5.){ // corrugated sheets, 35 cm to a wave. They rust from the seams, the bolts and the top edge
   float wv=sin(pq.x*18.), on=clamp(1.6-pw.x*9.,0.,1.), sx=(.5-abs(fract(pq.x/1.0472+.0833)-.5))*1.0472, sy=(.5-abs(fract(pq.y/1.9)-.5))*1.9; float sm=min(sx+.01,sy);
   vec2 bo=vec2(abs(fract(pq.x*18./6.28319-.25)-.5),abs(fract(pq.y/.95+.05)-.5))*vec2(.349,.95); bo.x=abs(bo.x); float bl=line(length(bo),.013,px), bs=(1.-smoothstep(.0,.05,bo.x))*(1.-smoothstep(.0,.3,abs(bo.y-.02)));

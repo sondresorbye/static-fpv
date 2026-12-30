@@ -378,7 +378,7 @@ export class Story {
   show(o) {
     if (o.corner && (hunted(this.G) || this.G.ops.cut.on || this.G.ops.launch.hold)) return void (this.later = { o, t: this.later && this.later.o === o ? this.later.t : this.t }); // when nothing is after him
     this.later = null;
-    const f = new Clip(this, o);
+    const f = o.film ? o.film(this) : new Clip(this, o);
     if (o.say) this.say(o.say, { old: 6 });
     if (o.corner) {
       if (this.side) this.side.end();
@@ -391,7 +391,7 @@ export class Story {
   // the one that belongs to this part, as soon as there is a drone to fly afterwards
   offer() {
     const G = this.G;
-    if (!this.due || this.film || this.failed || this.again || this.over || this.view || G.lost || G.q.dead || G.ops.tv.busy) return;
+    if (!this.due || this.film || this.failed || this.again || this.over || (this.view && !this.view.eyes) || G.lost || G.q.dead || G.ops.tv.busy) return; // eyes: the start of Last Light, which the opening goes before
     const c = this.def.clips[this.due],
       o = typeof c === 'function' ? c(this) : c;
     if (o === false) return; // not yet
@@ -402,13 +402,15 @@ export class Story {
   play(dt) {
     const G = this.G;
     this.film.update(dt);
+    const F = this.film; // it may be over now
     this.speak(dt);
     G.ops.radio.update(dt);
     G.ops.tv.update(dt);
     this.sky.update(dt);
-    this.snd.update(dt, []);
+    this.snd.update(dt, (F && F.engines) || []);
     this.sky.glow.end();
     G.camera(dt);
+    if (F && F.motors) return G.snd.drone(F.motors, F.hiss, true); // the opening, see story/intro.js
     G.snd.drone(G.q, G.link, !G.obsOn && !G.q.dead); // his own again in the last moment before he flies
   }
   // the opening to use, lit up for a moment. h: the frame it is given in. Shown again when the part is, and when the way is another one
@@ -649,6 +651,11 @@ export class Campaign {
     $('#b-cp').onclick = () => {
       window.ui.mid === 'front' ? this.front.resume(G) : this.play(this.at.id, true);
     };
+    $('#b-start').insertAdjacentHTML('afterend', '<button id="b-film" hidden>Watch the opening</button>');
+    $('#b-film').onclick = () => {
+      this.watch = true; // see EVENING in story/clipplan.js
+      this.play('tur');
+    };
     const st = $('[data-set=vol]').closest('label');
     st.insertAdjacentHTML('afterend', '<label class="f">Music<input type="range" min="0" max="100" data-set="music" data-unit="%"><output></output></label>');
     G.bus.on('end', (e) => this.end(e.win));
@@ -842,6 +849,7 @@ export class Campaign {
     c.classList.toggle('go', !c.hidden); // the one light button
     $('#b-start').classList.toggle('go', c.hidden);
     $('#b-start').textContent = c.hidden ? 'Start' : 'Start over';
+    $('#b-film').hidden = id !== 'tur' || !this.mem.d.facts.intro || !c.hidden; // the first time it comes by itself, and it never costs him a checkpoint
   }
   paused() {
     const S = this.G.story;

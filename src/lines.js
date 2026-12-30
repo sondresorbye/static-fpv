@@ -7,7 +7,8 @@
 //   dir     direction for the actor. tag: audio tag for the voice service. ctx: what is going on
 // Lines that differ only in a last number (hit.1, hit.2) are a pool: pool('hit') is the list, and the radio never picks the
 // same one twice in a row. Several ids in a row (['hit.1', 'down.3']) are played one after another as one message.
-// This file has no imports but the names of the places, so that node can read it (voice/csv.mjs, build.mjs).
+// This file has no imports but the names of the places and of the two countries, so that node can read it (voice/csv.mjs, build.mjs).
+import { THEM, US } from './names.js';
 import { LANES, place } from './frontpos.js';
 
 // name: what the campaign calls them. role: what the other missions call them, where nobody has been introduced.
@@ -30,6 +31,7 @@ export const SPEAKERS = {
   east: { name: 'East', role: 'East' },
   driver: { name: 'Carrier', role: 'Carrier' },
   marlow: { name: 'Marlow', role: 'Bus driver' },
+  teague: { name: 'Teague', role: 'Pilot' }, // the Magpie before you
 };
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
   TEN = { 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 60: 'sixty', 70: 'seventy', 80: 'eighty', 90: 'ninety' };
@@ -52,6 +54,29 @@ const add = (by, ctx, rows) => {
 const many = (by, ctx, key, dir, texts, o) => add(by, ctx, texts.map((t, i) => [`${key}.${i + 1}`, t, dir, o]));
 export const pool = (k) => POOL[k] || [];
 export const textOf = (ids) => [].concat(ids).map((i) => LINES[i].text).join(' ');
+
+// ==== 0. THE OPENING ====
+// story/intro.js. The night the line broke, and the morning after somebody has to take over. New lines, not recorded.
+add('odell', 'The opening. A map on a table, a lamp. She tells the new pilot where we are, in as few words as she can.', [
+  ['in.river', 'One river. One bridge that will take a tank.', 'low, dry, close. She draws while she talks', { ctx: 'A pencil follows the river on the map and stops at the bridge.' }],
+  ['in.wants', `${THEM} wants it. We're ${US}. We're in the way.`, 'the same tone. The last sentence is as near to a joke as she gets', { ctx: 'Their column on the road.' }],
+  ['in.ostrey', 'Ten days ago nine thousand people lived here.', 'no weight on it. The number does that', { ctx: 'A street, first with lights in the windows, then empty.' }],
+  ['in.nine', 'Nine people, in a trench dug for thirty.', 'slower. She knows all nine', { ctx: 'She counts them on the map.' }],
+]);
+add('odell', 'The opening. Night, the attack. She sees it from above and talks to Teague, the pilot before you, a friend.', [
+  ['in.twenty', 'Magpie. I count twenty.', 'low and even. She has already counted twice', { ctx: 'The attack is on its way to the trench.' }],
+  ['in.magpie', 'Magpie.', 'quiet. She knows. It is hardly a question', { ctx: 'The picture is gone, and so is the one who flew it. Nobody answers.' }],
+]);
+add('teague', 'The opening. She flies her last three drones. Tired, quick, at home in this. Never a hero.', [
+  ['in.three', "I've got three.", 'dry, almost a joke. Three drones against twenty vehicles', { ctx: 'She answers Odell, who has counted twenty.' }],
+  ['in.behind', "They're through. Coming round behind.", 'short, busy with her hands', { ctx: 'The vehicles have driven over the trench.' }],
+  ['in.alone', 'Odell. Are we alone up here?', 'slower. She has heard a motor that is not hers', { ctx: 'Something red shines behind the wreck.' }],
+]);
+add('bram', 'The opening. In the pickup the evening after. He drives, and talks through the open window behind him.', [
+  ['in.hers', 'Those were hers.', 'gruff, eyes on the road. He means the goggles with the crack', { ctx: 'The new pilot turns them round in his hands.' }],
+  ['in.left', 'She always went left. So it waited there.', 'has thought about it all day. No drama', { ctx: 'What killed Teague.' }],
+  ['in.now', "You're Magpie now.", 'plain. Not a gift', { ctx: 'The name goes on to the next one.' }],
+]);
 
 // ==== 1. LAST LIGHT ====
 add('odell', 'Last Light. Evening. The pilot follows a pickup over the fields.', [

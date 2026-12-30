@@ -945,6 +945,9 @@ class Game {
       curve = 0;
       osdOn = 0;
     }
+    // the opening is seen through other cameras, see story/intro.js
+    const own = this.story && this.story.film && this.story.film.pic;
+    if (own) (mode = own.mode), (diag = own.diag), (curve = own.curve), (osdOn = own.osd ? 1 : 0);
     // a hard punch opens the view by a hair. Nothing happens under 5 g, so precision flying is untouched.
     const pull = q.armed && !q.dead && !CALM ? clamp((q.acc - 5) / 6, 0, 1) : 0;
     this.pull = (this.pull || 0) + (pull - (this.pull || 0)) * Math.min(1, dt * 7);
@@ -975,7 +978,9 @@ class Game {
       osdOn = u.osdA.value = 1;
       this.osd.card(dt, card);
     } else if (L) osdOn = u.osdA.value = 0;
-    if (osdOn && !card) {
+    if (own) {
+      if (own.osd) this.cam.updateMatrixWorld(), own.osd(dt, horizon(this.cam, diag));
+    } else if (osdOn && !card) {
       const f = V(0, 0, -1).applyQuaternion(this.cam.quaternion),
         dx = this.base.x - q.p[0],
         dz = this.base.z - q.p[2],

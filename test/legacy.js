@@ -107,3 +107,5 @@
     check: (G) => (G.goals.filter((v) => !v.alive).length > 5 ? 'win' : null),
   };
 })();
+
+G.camp.mem.d.facts.intro = 1; // the opening film is a test of its own, see opening() in sim/clips.mjs
