@@ -245,7 +245,7 @@ function bank(S, s, w = 46) {
     g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
     g.computeVertexNormals();
   }
-  S.stage.mesh(g, null, { shadow: false });
+  S.stage.mesh(g, null, { shadow: false, mat: S.wet?.ground });
 }
 
 // a long ridge of earth beside the track, higher than a jeep. l: metres to the left of the track
@@ -262,7 +262,7 @@ function ridge(S, a, b, l) {
         e = (j / N) * 2 - 1,
         [x, z] = S.way.at(a + (b - a) * u, l + e * W),
         h = H * Math.min(1, Math.sin(Math.PI * u) * 2.2) * (1 - e * e) ** 0.7 * (0.88 + 0.12 * k);
-      return [x, S.stage.h(x, z) - 0.1 + h, z, [0.11 + 0.05 * k, 0.1 + 0.03 * k + 0.05 * (1 - e * e), 0.055 + 0.02 * k]];
+      return [x, S.stage.h(x, z) - 0.1 + h, z, S.wet ? [0.085 + 0.05 * k, 0.076 + 0.042 * k, 0.056 + 0.03 * k] : [0.11 + 0.05 * k, 0.1 + 0.03 * k + 0.05 * (1 - e * e), 0.055 + 0.02 * k]];
     };
   for (let i = 0; i < n; i++)
     for (let j = 0; j < N; j++) {
@@ -276,7 +276,7 @@ function ridge(S, a, b, l) {
     for (let i = 0; i < P.length; i += 9) for (let k = 0; k < 3; k++) [P[i + k], P[i + 3 + k]] = [P[i + 3 + k], P[i + k]];
     up();
   }
-  S.stage.mesh(g, null, { shadow: false });
+  S.stage.mesh(g, null, { shadow: false, mat: S.wet?.ground });
   for (let e = a + 2.5; e < b - 1; e += 3) {
     const [x, z, y] = S.way.at(e, l);
     S.stage.solid(x, S.stage.h(x, z) - 0.2, z, 3.4, 1.4, 3.2, y);

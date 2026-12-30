@@ -395,9 +395,10 @@ void main(){
     p.s1 = s1;
     p.life = life;
     p.t = 0;
-    p.c0 = c0;
-    p.c1 = c1;
-    p.a = a;
+    const w = this.damp && !add && c0[0] > c0[2] * 1.15; // dust, where the ground is wet: see story/wetday.js
+    p.c0 = w ? this.damp(c0) : c0;
+    p.c1 = w ? this.damp(c1) : c1;
+    p.a = w ? a * 0.62 : a;
     p.rot = R() * TAU;
     p.vr = rr(-0.5, 0.5) / (1 + s1 * 0.3);
     p.add = add;

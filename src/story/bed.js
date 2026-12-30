@@ -43,8 +43,10 @@ export class Bed {
     g.cyl(0.66, 1.3, -1.02, 0.11, 0.42, '#5b5a4c', 14).cyl(0.66, 1.53, -1.02, 0.05, 0.05, '#2a2a26', 10);
     // straps from side to side
     for (const z of [-2.28, -1.36]) g.box(0, 1.555, z, 1.72, 0.012, 0.05, '#2f3026');
-    s.mesh(g, [0, 0, 0], { to: o });
+    if (S.wet) worn(g);
+    s.mesh(g, [0, 0, 0], { to: o, mat: S.wet?.boards });
     this.chalk = chalk(this.G);
+    if (S.wet) this.chalk.material.color.setScalar(0.5), (this.chalk.material.opacity = 0.75);
     this.chalk.position.set(-0.36, BOARD[1] + 0.004, BOARD[2] + 0.02);
     o.add(this.chalk);
     // seen from the air somebody sits there
@@ -261,6 +263,36 @@ function goggles() {
 }
 // numbers in chalk, 1 to 8, written by a man with cold hands
 let TEX = null;
+// after the rain, close up: ribs, rope handles and catches on the boxes, screws are in the shader (wetday.js), and what lies about on the floor
+function worn(g) {
+  for (const x of [-0.55, 0.55]) {
+    const f = BOARD[2] + 0.222;
+    for (const e of [-0.13, 0.13]) g.box(x + e, 1.35, f, 0.035, 0.42, 0.018, '#3b412b').box(x + e, 1.35, f + 0.01, 0.012, 0.012, 0.012, '#6b675c');
+    g.box(x, 1.5, f, 0.36, 0.012, 0.006, '#1c1f14').box(x, 1.5, f + 0.012, 0.05, 0.06, 0.012, '#5d5a50').box(x, 1.475, f + 0.02, 0.022, 0.035, 0.014, '#7b766a');
+    for (let i = 0; i < 7; i++) {
+      const u = (i - 3) / 3.5;
+      g.at(x + u * 0.09, 1.3 - 0.035 * (1 - u * u), f + 0.03, 0, 0, u * 0.7).box(0, 0, 0, 0.032, 0.018, 0.018, i % 2 ? '#6f6a58' : '#5c5747');
+    }
+    g.at(0, 0, 0);
+  }
+  // a coil of rope, a battery on its side, a rag
+  for (let k = 0; k < 4; k++)
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2 + k,
+        r = 0.125 - k * 0.012 + 0.006 * Math.sin(i * 2.3 + k);
+      g.at(0.2 + Math.cos(a) * r, 1.105 + k * 0.017, -1.3 + Math.sin(a) * r, -a, 0, 0).box(0, 0, 0, 0.018, 0.018, 0.05, (i + k) % 2 ? '#746e5b' : '#625d4c');
+    }
+  g.at(-0.2, 1.12, -1.42, 0.5, 0, 0).box(0, 0, 0, 0.15, 0.06, 0.07, '#23272b').box(0.02, 0.031, 0, 0.07, 0.002, 0.06, '#8d8a80').box(-0.08, 0.01, 0, 0.03, 0.02, 0.02, '#6e2a1e');
+  g.at(0, 0, 0);
+  // torn ends on the board, and earth from boots
+  for (const [x, z, w] of [[0.753, -0.13, 0.03], [-0.756, 0.02, 0.04], [0.76, 0.17, 0.05]]) g.box(x, BOARD[1] - 0.022, BOARD[2] + z, w, 0.026, 0.05, '#6b5a40');
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.399,
+      q = (i * 0.618) % 1;
+    g.at(0.05 + Math.cos(a) * 0.5 * q, 1.1, -1.25 + Math.sin(a) * 0.3 * q, a, 0, 0).box(0, 0, 0, 0.02 + 0.03 * q, 0.014, 0.018 + 0.02 * (1 - q), '#2c241b', 0.6, 0.6);
+  }
+  g.at(0, 0, 0);
+}
 function chalk(G) {
   if (!TEX) {
     const c = document.createElement('canvas');

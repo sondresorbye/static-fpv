@@ -142,7 +142,8 @@ export class Vehicle {
     const u = this.u,
       L = (this.l ||= { x: this.x, z: this.z, yaw: this.yaw, a: 0, b: 0, st: 0, v: 0, p: 0, pv: 0, r: 0, rv: 0, h: 0 });
     if (this.hull.material !== this.mat) this.burn(!this.burnt); // others put on a burnt material of their own
-    const near = Math.hypot(cam.x - this.o.position.x, cam.y - this.o.position.y, cam.z - this.o.position.z) * k < (this.U.world.veg?.q?.lod < 1 ? LOW : NEAR),
+    const away = Math.hypot(cam.x - this.o.position.x, cam.y - this.o.position.y, cam.z - this.o.position.z),
+      near = away * k < (this.U.world.veg?.q?.lod < 1 ? LOW : NEAR),
       g = near ? this.g.near : this.g.far;
     if (this.hull.geometry !== g.h) {
       this.hull.geometry = g.h;
@@ -156,6 +157,7 @@ export class Vehicle {
       u.uT.value.set(t.position.y, t.position.z, Math.sin(t.rotation.y), Math.cos(t.rotation.y));
     }
     u.uL.value.w = this.net && this.alive ? 1 : 0;
+    u.uPale.value = this.own || !this.alive || this.type === 'nest' ? 1 : 1 + (A.PALE.value - 1) * clamp((away - 8) / 22, 0.12, 1);
     if (this.fresh !== undefined) u.uDead.value = 1 + 0.4 * Math.min(1, (this.U.clock - this.fresh) / 25); // the edges glow for a while
     const m = A.MAN[this.type];
     if (m) u.uM.value.set(m[0], m[1], m[2], this.alive ? 1 : 0);

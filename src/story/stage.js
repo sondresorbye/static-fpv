@@ -36,6 +36,7 @@ export class Stage {
     this.props = [];
     this.moves = []; // things that change every step: fn(dt) returns true when it is over
     this.rounds = [];
+    this.spray = null;
     this.undo = []; // what a scene has changed in the world, put back by strike()
     this.on = false;
   }
@@ -560,6 +561,7 @@ export class Driver {
   // dust from the wheels
   dusty(dt) {
     const v = this.v;
+    this.st.spray?.wheels(v, this.sp, dt); // and water, where it has rained
     this.du = (this.du || 0) + dt * this.sp;
     if (this.du > 2.1 && this.sp > 3) {
       this.du = 0;
@@ -661,6 +663,7 @@ export function lamps(S, u) {
     const k = far(S, l),
       n = 0.28 + 0.72 * k;
     S.sky.glow.add(...l, 0.22 * n, [5 * n, 4.2 * n, 3 * n], 0.4);
-    if (k > 0.05) S.sky.glow.add(...l, 0.8 * n, [0.3 * k, 0.24 * k, 0.15 * k], 0.3);
+    const w = S.wet ? 1 + 0.8 * k * k : 1; // wet air: a wider ring
+    if (k > 0.05) S.sky.glow.add(...l, 0.8 * n * w, [0.3 * k * w, 0.24 * k * w, 0.15 * k * w], 0.3);
   }
 }

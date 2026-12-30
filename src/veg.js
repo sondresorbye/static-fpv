@@ -859,6 +859,9 @@ void RE_IndVeg( const in vec3 irr, const in vec3 p, const in vec3 n, const in ve
 #define RE_Direct RE_Veg
 #define RE_IndirectDiffuse RE_IndVeg
 `;
+// A spray of leaves becomes the bare twigs of the same size, in the same picture. Many fall away altogether (that corner of the picture is empty). Pines stay. A few keep brown leaves
+const TWIGS = `bool toTwigs(inout vec2 uv,float r){ vec2 q=uv*${GRID}., c=floor(q); if((c.y==1.&&c.x>1.)||(c.y==2.&&c.x<2.)) return false; if(r>.5){ uv=vec2(.004,2.004)/${GRID}.; return true; } uv=(fract(q)+vec2(mod(c.x,2.)+(r<.015?2.:0.),2.))/${GRID}.; return true; }
+`;
 const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }';
 const SWAY = /* glsl */ `
 vec3 sway(vec3 root,float h,float flex,float rnd){ float ph=root.x*.13+root.z*.17, a=uWind.x;
@@ -1009,10 +1012,11 @@ export class Veg {
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;');
   }
   // near and middle distance share these uniforms, so tests can move the borders
-  mat3d(near, r0, r1) {
+  // bare: the same trees after the leaves have fallen, see strip()
+  mat3d(near, r0, r1, bare) {
     const m = new T.MeshLambertMaterial({ map: this.leafTex, vertexColors: true, alphaTest: 0.4, side: T.DoubleSide, alphaToCoverage: this.q.msaa > 0 });
-    const uR = { value: new T.Vector2(r0, r1) };
-    (this.uRs ||= []).push(uR); // trees first, then bushes
+    const uR = bare ? r0 : { value: new T.Vector2(r0, r1) };
+    if (!bare) (this.uRs ||= []).push(uR); // trees first, then bushes
     m.onBeforeCompile = (s) => {
       this.common(s);
       s.uniforms.uBark = { value: this.barkTex };
@@ -1042,12 +1046,21 @@ export class Veg {
            float bv=vA.y<.5?bk.r*1.75:vA.y<1.5?bk.g*1.15:bk.b*1.9;
            diffuseColor=gLeaf>.5?lf:vec4(vec3(bv),1.);`,
         );
+      if (!bare) return;
+      s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n bool fell=false; if(aV.y>2.5){ fell=toTwigs(vMapUv,aV.w); }').replace('#include <common>', '#include <common>\n' + TWIGS + ' varying float vFell;')
+        .replace('#include <fog_vertex>', '#include <fog_vertex>\n if(fell&&aV.w>.5) gl_Position=vec4(2.,2.,2.,1.);') // what has fallen is not painted at all
+        .replace('vA=aV;', 'vA=aV; vFell=fell?1.:0.; if(fell){ vColor.rgb=vec3(dot(instanceColor.rgb,vec3(.3,.6,.1)))*vec3(.42,.4,.4)*(.7+.4*aV.w); vA.x=mix(vA.x,1.,.35); }');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFell;').replace('vec4(vec3(bv),1.);', 'vec4(vec3(bv),1.); if(vFell>.5) gLeaf=.12;');
+      bare(s);
+      clouds(s);
     };
-    m.customProgramCacheKey = () => 'veg3d' + near;
+    if (bare) m.userData.cl = 1;
+    m.customProgramCacheKey = () => 'veg3d' + near + (bare ? 'bare' : '');
     return m;
   }
   // Photographs every model from 8 sides and 3 heights. Shape, colour, normals and shade come from the near model.
-  bake(r) {
+  // bare: after the leaves have fallen, for strip()
+  bake(r, bare) {
     const t0 = performance.now(),
       F = (this.F = this.q.lod < 0.8 ? 64 : this.q.lod > 1.2 ? 128 : 96),
       AZ = 8,
@@ -1071,7 +1084,7 @@ export class Veg {
       side: T.DoubleSide,
       glslVersion: T.GLSL3,
       uniforms: { map: { value: this.leafTex }, uBark: { value: this.barkTex } },
-      vertexShader: 'in vec3 color; in vec4 aV; out vec2 u; out vec3 c,n; out vec4 a; void main(){ u=uv; c=color; n=normal; a=aV; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      vertexShader: (bare ? TWIGS : '') + 'in vec3 color; in vec4 aV; out vec2 u; out vec3 c,n; out vec4 a; void main(){ u=uv; c=color; n=normal; a=aV; ' + (bare ? 'if(aV.y>2.5&&toTwigs(u,aV.w)){ c=vec3(.7+.4*aV.w); a.x=mix(a.x,1.,.35); } ' : '') + 'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader:
         'layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; uniform sampler2D map,uBark; in vec2 u; in vec3 c,n; in vec4 a; void main(){ vec4 lf=texture(map,u,-1.); vec3 bk=texture(uBark,u).rgb; float L=step(2.5,a.y); float bv=a.y<.5?bk.r*1.75:a.y<1.5?bk.g*1.15:bk.b*1.9; vec4 d=L>.5?lf:vec4(vec3(bv),1.); if(d.a<.4) discard; o0=vec4(pow(clamp(d.rgb*c,0.,1.),vec3(1./2.2)),1.); o1=vec4(normalize(n)*.5+.5,a.x); }',
     });
@@ -1140,7 +1153,7 @@ export class Veg {
     r.shadowMap.enabled = keep[3];
     rt.dispose();
     mat.dispose();
-    this.atlas = coverMips(A, W, H, F, F, 6, 0.4, true, 0);
+    const atlas = coverMips(A, W, H, F, F, 6, 0.4, true, 0);
     // normals at half size
     const W2 = W / 2,
       H2 = H / 2,
@@ -1158,14 +1171,32 @@ export class Veg {
         }
         for (let e = 0; e < 4; e++) B2[o + e] = a[e] / s;
       }
-    const nt = (this.natlas = new T.DataTexture(B2, W2, H2, T.RGBAFormat));
+    const nt = new T.DataTexture(B2, W2, H2, T.RGBAFormat);
     nt.generateMipmaps = true;
     nt.minFilter = T.LinearMipmapNearestFilter;
     nt.magFilter = T.LinearFilter;
     nt.needsUpdate = true;
+    if (bare) return [atlas, nt];
+    this.atlas = atlas;
+    this.natlas = nt;
     this.grid2 = [cols, rows];
     this.ms.bake = performance.now() - t0;
     this.far();
+  }
+  // The trees of one mission without leaves. fog(s) gets each shader, for the haze of that mission (story/wetday.js). Returns the way back.
+  // The other missions never see any of it: the meshes get materials of their own, and theirs again afterwards.
+  strip(r, fog) {
+    if (!this.farMesh) return () => {};
+    if (!this.twig) {
+      const u = this.uRs;
+      this.twig = { near: [0, 1].map((low) => [1, 0].map((n) => this.mat3d(n, u[low * 2 + (1 - n)], 0, fog))), far: this.farMats(...this.bake(r, true), fog) };
+    }
+    const was = [],
+      put = (o, k, v) => (was.push([o, k, o[k]]), (o[k] = v));
+    this.near.forEach((l, v) => l.forEach((o, q) => put(o, 'material', this.twig.near[isLow(v) ? 1 : 0][q])));
+    put(this.farMesh, 'material', this.twig.far[0]);
+    put(this.farMesh, 'customDepthMaterial', this.twig.far[1]);
+    return () => was.forEach(([o, k, v]) => (o[k] = v));
   }
   far() {
     const I = this.items,
@@ -1187,18 +1218,29 @@ export class Veg {
     g.setIndex([0, 1, 2, 0, 2, 3]);
     for (const [k, v] of [['iP', a], ['iS', b], ['iC', c], ['iL', d]]) g.setAttribute(k, new T.InstancedBufferAttribute(v, 4));
     g.instanceCount = n;
+    this.uR4 = { value: new T.Vector4(this.R0, this.R1, this.B0, this.B1) };
+    const [m, dm] = this.farMats(this.atlas, this.natlas),
+      o = new T.Mesh(g, m);
+    o.frustumCulled = false;
+    o.castShadow = this.q.shadow > 0;
+    o.receiveShadow = false;
+    o.customDepthMaterial = dm;
+    this.scene.add(o);
+    this.farMesh = o;
+  }
+  farMats(atlas, natlas, bare) {
     const el = this.EL.map((e) => e.toFixed(3)),
+      leaves = this.summer && !bare,
       U = (s) => {
         s.uniforms.uTime = this.w.uni.uTime;
         s.uniforms.uCam = this.w.uni.uCam;
         s.uniforms.uWind = this.uW;
         s.uniforms.uSun = this.uSun;
-        s.uniforms.uAt = { value: this.atlas };
-        s.uniforms.uNt = { value: this.natlas };
+        s.uniforms.uAt = { value: atlas };
+        s.uniforms.uNt = { value: natlas };
         s.uniforms.uN = { value: sharedNoise() };
         s.uniforms.uR = this.uR4;
       };
-    this.uR4 = { value: new T.Vector4(this.R0, this.R1, this.B0, this.B1) };
     const HEAD = /* glsl */ `
 attribute vec4 iP,iS,iC,iL; uniform float uTime; uniform vec3 uCam,uWind,uSun; uniform vec4 uR; varying vec4 vUV; varying vec3 vT; varying vec2 vF; varying vec2 vY; varying float vB; ${SWAY}
 vec2 cellUV(float az,float row,vec2 p){ az=mod(az,8.); float v=iS.z; vec2 o=vec2(mod(v,${this.grid2[0]}.)*8.+az,floor(v/${this.grid2[0]}.)*3.+row); return (o+clamp(p*.5+.5,.012,.988))/vec2(${this.grid2[0] * 8}.,${this.grid2[1] * 3}.); }
@@ -1216,7 +1258,7 @@ vec3 board(vec3 V,out vec3 q){ float az=(atan(V.z,V.x)+iP.w)/6.2831853*8.; az=mo
         .replace('#include <begin_vertex>', 'vec3 transformed=vec3(0.);')
         .replace(
           '#include <project_vertex>',
-          `vec3 root=iP.xyz; float dc=distance(root,uCam); vec2 R=iS.w>.5?uR.zw:uR.xy; vF=vec2(smoothstep(R.y-5.,R.y+5.,dc),0.); vT=iC.rgb; vY=vec2(sin(iP.w),cos(iP.w)); vec3 q; vec3 wp=root;
+          `vec3 root=iP.xyz; float dc=distance(root,uCam); vec2 R=iS.w>.5?uR.zw:uR.xy; vF=vec2(smoothstep(R.y-5.,R.y+5.,dc),0.); vT=${bare ? 'vec3(dot(iC.rgb,vec3(.3,.6,.1)))*vec3(.42,.4,.4)' : 'iC.rgb'}; vY=vec2(sin(iP.w),cos(iP.w)); vec3 q; vec3 wp=root;
            if(vF.x>0.){ vec3 o=board(normalize(uCam-root-vec3(0.,iS.y*.5,0.)),q); o.xz+=iL.xy*o.y; wp+=o+sway(root,max(0.,o.y),0.,0.); }
            vec4 mvPosition=viewMatrix*vec4(wp,1.); gl_Position=projectionMatrix*mvPosition; if(vF.x<=0.) gl_Position=vec4(2.,2.,2.,1.);`,
         )
@@ -1226,15 +1268,16 @@ vec3 board(vec3 V,out vec3 q){ float az=(atan(V.z,V.x)+iP.w)/6.2831853*8.; az=mo
         .replace(
           '#include <map_fragment>',
           `if(ign(gl_FragCoord.xy)>=vF.x) discard; vec4 A=texture2D(uAt,vUV.xy), B=texture2D(uAt,vUV.zw); float ab=mix(A.a,B.a,vB);
-           vec4 N=mix(texture2D(uNt,vUV.xy),texture2D(uNt,vUV.zw),vB); vec3 al=mix(A.rgb*(A.a+.01),B.rgb*(B.a+.01),vB)/(ab+.01); diffuseColor=vec4(al*vT,ab); gOcc=N.a; gLeaf=${this.summer ? '1.' : '.3'};`,
+           vec4 N=mix(texture2D(uNt,vUV.xy),texture2D(uNt,vUV.zw),vB); vec3 al=mix(A.rgb*(A.a+.01),B.rgb*(B.a+.01),vB)/(ab+.01); diffuseColor=vec4(al*vT,ab); gOcc=N.a; gLeaf=${leaves ? '1.' : bare ? '.12' : '.3'};`,
         )
         .replace(
           'vec3 normal=normalize(vNormal);',
           'vec3 nl=N.xyz*2.-1.; nl=vec3(nl.x*vY.y+nl.z*vY.x,nl.y,-nl.x*vY.x+nl.z*vY.y); vec3 normal=normalize((viewMatrix*vec4(nl,0.)).xyz);',
         );
+      if (bare) bare(s);
       clouds(s); // made after cloudScene() has been through the scene
     };
-    m.customProgramCacheKey = () => 'vegfar';
+    m.customProgramCacheKey = () => 'vegfar' + (bare ? 'bare' : '');
     m.userData.uR = this.uR4;
     m.userData.cl = 1;
     // Shadows of all plants, near and far: the picture taken from the sun's side, standing upright through the trunk.
@@ -1248,16 +1291,10 @@ vec3 board(vec3 V,out vec3 q){ float az=(atan(V.z,V.x)+iP.w)/6.2831853*8.; az=mo
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform sampler2D uAt,uN; varying vec4 vUV; varying float vB;')
         // flecks of light between the leaves
-        .replace('#include <map_fragment>', `diffuseColor.a=mix(texture2D(uAt,vUV.xy).a,texture2D(uAt,vUV.zw).a,vB)-${this.summer ? '.7' : '0.'}*smoothstep(.53,.62,texture2D(uN,vUV.xy*vec2(5.,${((5 * this.grid2[1] * 3) / (this.grid2[0] * 8)).toFixed(1)})).r);`);
+        .replace('#include <map_fragment>', `diffuseColor.a=mix(texture2D(uAt,vUV.xy).a,texture2D(uAt,vUV.zw).a,vB)-${leaves ? '.7' : '0.'}*smoothstep(.53,.62,texture2D(uN,vUV.xy*vec2(5.,${((5 * this.grid2[1] * 3) / (this.grid2[0] * 8)).toFixed(1)})).r);`);
     };
-    dm.customProgramCacheKey = () => 'vegshadow';
-    const o = new T.Mesh(g, m);
-    o.frustumCulled = false;
-    o.castShadow = this.q.shadow > 0;
-    o.receiveShadow = false;
-    o.customDepthMaterial = dm;
-    this.scene.add(o);
-    this.farMesh = o;
+    dm.customProgramCacheKey = () => 'vegshadow' + (bare ? 'bare' : '');
+    return [m, dm];
   }
   // Once per picture: which plants are near, and which of them does the camera see.
   cull(cam) {
@@ -1774,17 +1811,18 @@ Object.assign(Veg.prototype, {
     const mask = new T.DataTexture(new Uint8Array(im.buffer), N, N);
     mask.magFilter = mask.minFilter = T.LinearFilter;
     mask.needsUpdate = true;
+    this.tone = { value: new T.Vector4(1, 1, 1, 0) }; // a mission can tint what grows here: colour, and how much of its own it loses
     const common = (s) => {
       this.common(s);
-      Object.assign(s.uniforms, { uWave: this.wave, uBare: (this.bare ||= { value: new T.Vector3(0, 0, -9) }), ht: { value: ht }, lt: { value: w.ltex }, gt: { value: w.gtex }, uM: { value: mask } });
+      Object.assign(s.uniforms, { uWave: this.wave, uBare: (this.bare ||= { value: new T.Vector3(0, 0, -9) }), uTone: this.tone, ht: { value: ht }, lt: { value: w.ltex }, gt: { value: w.gtex }, uM: { value: mask } });
       s.vertexShader = s.vertexShader.replace(
         '#include <common>',
         `#include <common>\nuniform sampler2D ht,lt,gt,uM; uniform float uTime; uniform vec3 uCam,uWind,uSun,uBare; uniform vec4 uWave; varying vec3 vT; varying vec4 vG; varying float vO; ${PLANT_CELL}
          float ground(vec2 p){ return texture2D(ht,p/${S}.+.5).r; }`,
       );
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vT; varying vec4 vG; varying float vO;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb*=vT; diffuseColor.rgb=mix(diffuseColor.rgb,vG.rgb,vG.a); gOcc=vO; gLeaf=.8;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vT; varying vec4 vG; varying float vO; uniform vec4 uTone;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb*=vT; diffuseColor.rgb=mix(diffuseColor.rgb,vG.rgb,vG.a); gOcc=vO; gLeaf=.8; if(uTone.w>0.){ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),uTone.w)*uTone.rgb; gLeaf=.25; }');
     };
     const mat = (key, body, o = {}) => {
       const m = new T.MeshLambertMaterial({ map: tex, alphaTest: 0.38, side: T.DoubleSide, alphaToCoverage: q.msaa > 0, ...o });

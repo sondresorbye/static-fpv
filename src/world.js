@@ -531,11 +531,13 @@ export class World {
         this.ltex.needsUpdate = true; // only when something was growing there: the picture is large
       }
   }
-  groundMat() {
+  // wet: see groundShader()
+  groundMat(wet) {
     const m = new T.MeshLambertMaterial({ map: this.gtex });
-    this.detail = groundDetail();
-    this.uni.uSd = { value: new T.Vector3(0, 1, 0) };
-    groundShader(m, { uD: { value: this.detail }, uM: { value: this.ltex }, uSd: this.uni.uSd }, this.summer);
+    this.detail ||= groundDetail();
+    this.uni.uSd ||= { value: new T.Vector3(0, 1, 0) };
+    groundShader(m, { uD: { value: this.detail }, uM: { value: this.ltex }, uSd: this.uni.uSd }, this.summer, wet);
+    if (wet) m.customProgramCacheKey = () => 'ground-wet';
     m.userData.cl = 1;
     return m;
   }
@@ -1303,6 +1305,7 @@ export class World {
     B.cum.value = W.cum || 0;
     B.cov.value = W.cov || 0;
     B.wisp.value = W.wisp || 0;
+    B.slit.value = W.slit || 0;
     this.skyU.sunC.value.setRGB(...W.sun).multiplyScalar(W.i * 0.2 * (1 - (W.cov || 0)));
     this.sat = (W.sat || 0.9) * (this.summer ? 1 : 0.8);
     this.scene.fog.color.setRGB(...(W.air || W.hor));

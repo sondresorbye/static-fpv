@@ -1,16 +1,15 @@
 // 1. Last Light. Evening, four minutes. The first half, the way home in the pickup, is in pursuit.js and bed.js. The script is in docs/campaign.md. What people say is in lines.js (ll.).
-// The internal names (tur, jordet, tunet, KVELD) are older than the English text. Saved games use them.
+// The internal names (tur, jordet, tunet) are older than the English text. Saved games use them.
 import { THEM } from '../names.js';
 import { EVENING } from './clipplan.js';
 import { roadX } from '../world.js';
 import { clamp, Geo } from '../util.js';
 import { word, Word } from './crew.js';
 import { rr, R } from './stage.js';
-import { PARTS, stock } from './pursuit.js';
+import { PARTS, START, LOOP, stock } from './pursuit.js';
+import { WetDay, WEATHER, LIGHT } from './wetday.js';
 import { fuelTank, drums, shed, waterTower, bags, boxes, hose, hulk } from './sets.js';
-const KVELD = { top: [0.05, 0.1, 0.25], hor: [0.8, 0.4, 0.18], air: [0.42, 0.26, 0.17], sun: [1, 0.56, 0.27], sky: [0.66, 0.76, 1], i: 5.6, h: 0.72, fog: 0.00095, cov: 0, cum: 0.3, wisp: 1, cl: [0.3, 0.24], az: 3.72, el: 0.15, wind: 1.6, turb: 0.2, exp: 1.12, sat: 1.12 },
-  LIGHT = { sun: KVELD.sun, i: KVELD.i, sky: KVELD.sky, h: KVELD.h, fog: KVELD.air, d: KVELD.fog, mist: 0, exp: KVELD.exp, murk: 1e9 },
-  CAME = 18; // vehicles that came through in the night
+const CAME = 18; // vehicles that came through in the night
 const TOP = [100, 742];
 // Every number that decides how hard it is, for Low, Normal and High. The times are the same each time it is flown.
 const NUM = {
@@ -286,7 +285,8 @@ export const TUR = {
       S.G.base = this.base;
       S.launch = { x: roadX(966) - 1, z: 966, yaw: -0.17, v: 19, h: 5 }; // through the opening in the trees, and up
     };
-    S.sky.start(KVELD, LIGHT);
+    S.sky.start(WEATHER, LIGHT);
+    S.wet = new WetDay(S, [...START, ...LOOP]);
     S.snd.ambience({ birds: 0.25, wind: 0.35, muffle: 0 });
     kvern(S);
     farm(S);

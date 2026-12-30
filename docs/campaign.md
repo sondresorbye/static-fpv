@@ -85,7 +85,7 @@ Then the hall burns, and one red light comes on in the dark. Cold: the slower yo
 
 ## 1. Last Light
 
-Evening sun low in the north-west. Everything has long shadows, and the dust glows. Four minutes. The way home (the first four parts) was made anew on 29 December: before, there was one jeep to stop, and then other things to do. You sit in the pickup yourself now, and the ones who are after it are after you.
+Evening, and it has just stopped raining. Heavy cloud with one warm gap at the horizon in the north-west, wet mud with ruts and puddles, bare trees that go into the haze, water off the wheels. It has to look like the film that ends where it starts. Four minutes. The way home (the first four parts) was made anew on 29 December: before, there was one jeep to stop, and then other things to do. You sit in the pickup yourself now, and the ones who are after it are after you.
 
 ### First draft, and what was wrong with it
 Start in the air over the field, fly through the barn, take a truck on the road, fly to the gas station, hit the tank.

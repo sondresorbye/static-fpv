@@ -166,7 +166,8 @@ export function groundDetail() {
 
 // ---- the ground shader ----
 // map.rgb = painted colour, map.a = churned earth. uM: r = plant cover, g = direction of the rows, b = crop, a = baked shadow far away
-export function groundShader(m, u, summer) {
+// wet: the ground of one mission after rain, a function that changes the finished shader (story/wetday.js)
+export function groundShader(m, u, summer, wet) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader
@@ -232,6 +233,7 @@ export function groundShader(m, u, summer) {
   vec3 gr=sign(det)*(dh.x*r1+dh.y*r2); normal=normalize(abs(det)*normal-gr); }`,
       )
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse*=gSh; reflectedLight.indirectDiffuse*=.72+.28*gSh;');
+    if (wet) wet(s);
     clouds(s);
   };
 }
@@ -291,13 +293,14 @@ export class SkyBake {
       cov: { value: 0 },
       wisp: { value: 0 },
       seed: { value: 0 },
+      slit: { value: 0 }, // the cloud ends just over the horizon, and there is light under it
     };
     const m = new T.ShaderMaterial({
       uniforms: this.u,
       depthTest: false,
       depthWrite: false,
       vertexShader: VS,
-      fragmentShader: `precision highp float; varying vec2 u; uniform sampler2D n3; uniform vec3 top,hor,sunC,amb,sunD; uniform float cum,cov,wisp,seed;
+      fragmentShader: `precision highp float; varying vec2 u; uniform sampler2D n3; uniform vec3 top,hor,sunC,amb,sunD; uniform float cum,cov,wisp,seed,slit;
 float n(vec3 x){ vec3 p=floor(x), f=fract(x); f=f*f*(3.-2.*f); vec2 q=(p.xy+vec2(37.,17.)*p.z)+f.xy; vec2 g=textureLod(n3,(q+.5)/256.,0.).yx; return mix(g.x,g.y,f.z); }
 // heights in kilometres: flat bases at 1.1, tops up to 2.2
 float shape(vec3 p){ vec2 w=mat2(.8,.6,-.6,.8)*p.xz; w+=(vec2(n(vec3(w*1.3,21.)),n(vec3(w*1.3,43.)))-.5)*.9; vec3 q=vec3(w,3.7)+seed; float a=n(q*.55)*.6+n(vec3(mat2(.28,.96,-.96,.28)*q.xy,5.)*1.6)*.27+n(q*3.9)*.13; float th=1.-cum; float c=(a-th)/max(.001,1.-th); if(c<=-.05) return -1.; c=clamp(c,0.,1.); float h=(p.y-1.1)/(.09+.85*sqrt(c)*(.45+.75*n(vec3(p.x*1.9,p.z*1.9,9.)+seed))); return min(c*7.,smoothstep(-.03,.08,h)*1.15)-h*h*.85; }
@@ -310,6 +313,10 @@ void main(){ float el=mix(${SKY_LOW.toFixed(3)},1.5708,u.y*u.y), az=u.x*6.28319;
  if(d.y>0.&&wisp>0.){ vec2 w=d.xz/(d.y+.18); vec2 k=vec2(w.x*.8+w.y*.6,w.y*.8-w.x*.6); float a=n(vec3(k*vec2(.9,3.2),1.))*.5+n(vec3(k*vec2(2.1,11.),5.))*.3+n(vec3(k*vec2(5.,29.),9.))*.2; float m=smoothstep(.5,.85,a)*smoothstep(.35,.7,n(vec3(w*.7,2.))); c=mix(c,hor*1.12+glow*.6,m*wisp*smoothstep(.02,.25,d.y)); }
  // overcast: broad rolls of grey
  if(cov>0.&&d.y>0.){ vec2 w=mat2(.8,.6,-.6,.8)*d.xz/(d.y+.14); w+=(vec2(n(vec3(w*1.7,31.)),n(vec3(w*1.7,53.)))-.5)*.3; float a=n(vec3(w*.8,11.))*.42+n(vec3(w*1.9,4.))*.28+n(vec3(w*4.3,7.))*.18+n(vec3(w*9.7,2.))*.12; float k=smoothstep(.82-cov*.62,1.02-cov*.42,a); vec3 g=mix(hor*1.3,top*.72,smoothstep(.36,.66,a+(n(vec3(w*2.6+7.,3.))-.5)*.12)); g+=sunC*pow(s,5.)*.12; c=mix(c,g,k*smoothstep(0.,.12,d.y)); }
+ if(slit>0.){ vec2 rd=vec2(cos(az),sin(az)); float e=asin(clamp(d.y,-1.,1.)), n1=n(vec3(rd*5.,7.))*.6+n(vec3(rd*17.,2.))*.3+n(vec3(rd*47.,4.))*.1, cs=max(0.,dot(normalize(d.xz),normalize(sunD.xz))), w=.16+.84*pow(cs,3.);
+  // the underside of the cloud: long torn bands, lit from below where the gap is
+  float q=e*26.+n1*3., bd=n(vec3(rd*3.,q))*.55+n(vec3(rd*8.,q*2.1+6.))*.3+n(vec3(rd*21.,q*4.3+8.))*.15; c*=mix(1.,.62+.7*bd,1.-smoothstep(.1,.75,e)); c+=sunC*w*.16*slit*bd*exp(-max(0.,e-.1)*7.);
+  float hi=.115+.07*(n1-.5)+.05*w, b=1.-smoothstep(hi-.035,hi+.02,e+(bd-.5)*.07); vec3 g=mix(hor*2.1,sunC*vec3(1.,.86,.72)*1.15,w*(.35+.65*smoothstep(.0,.07,e)))*(.75+.4*bd); c=mix(c,g,b*slit*(.65+.35*w)); c+=sunC*vec3(1.,.8,.6)*slit*b*(pow(s,60.)*.7+pow(s,900.)*2.2)*(.5+.6*bd); c=mix(c,hor,slit*(1.-smoothstep(-.005,.03,e))*(1.-.55*w)); }
  if(cum>0.&&d.y>.018){ float a=1.08/d.y, b=min(2.45/d.y,a+3.6), dt=(b-a)/44.; float T=1.; vec3 L=vec3(0.); float t=a+dt*fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2)))*43758.5); float ph=1.02+.5*pow(s,3.)+1.5*pow(s,24.);
   for(int i=0;i<44;i++){ vec3 p=d*t; float q=shape(p); float k=dens(p,q); if(k>.005){ float o=0.; for(int j=1;j<5;j++){ vec3 r=p+sunD*(.05*float(j)*float(j)*.62); o+=low(r,shape(r))*(.05*float(j)); }
      float e=exp(-o*9.); float y=clamp((p.y-1.1)/.8,0.,1.); vec3 l=sunC*ph*(e*.82+.1*exp(-o*2.2))+amb*(.6+.6*y); float x=exp(-k*dt*15.); L+=T*(1.-x)*l; T*=x; if(T<.02) break; } t+=dt; }
