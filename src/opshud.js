@@ -140,6 +140,9 @@ export class OpsHud {
       M = O.mark,
       A = S.aim,
       obs = this.obs();
+    // the hint stands on the messages, also while no drone flies and no marker asks where there is room
+    this.changed(this.mo.takeRecords());
+    if (this.stale || this.size !== W + 'x' + H) this.measure(W, H);
     // redraw only when something on it changes
     const now = [
       W,
