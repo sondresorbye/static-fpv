@@ -20,7 +20,7 @@ On GitHub, click a file and then "Download raw file" (or "View raw").
 1. **Gunfire.** From 1 s a machine gun walks its fire in from the right. Each round cracks as it passes and the gun itself comes after it. At 5 s a second one from the left. At 8 s a rifle, close. At 10.5 s a heavy gun, far off and slower. At 12 s a round hits your own frame. Can you tell the three guns apart? Do you hear the burst coming nearer?
 2. **Hit at 20 m.** At 2 s. A sharp blow, then your ears close for a moment, then pieces come down.
 3. **Hit at 300 m.** You would see the flash at 2 s. It is heard almost a second later, dark and rolling.
-4. **Window.** You fly towards a house, go in at about 1.7 s, fly through it and are out again at about 8.5 s. A far machine gun fires five times, so that you hear how it changes. Your own motors get louder and brighter near the walls. This is meant to help you judge distance.
+4. **Window.** You fly towards a house, go in at about 3.5 s, fly through it and are out again at about 7 s. A far machine gun fires five times, so that you hear how it changes. Your own motors get louder and brighter near the walls. This is meant to help you judge distance.
 5. **Street.** Rifles at 1, 3 and 4 s, a blast at 6 s, a machine gun at 8.6 s. Listen to what is left after each shot.
 
 ## Good questions to answer
