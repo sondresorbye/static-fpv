@@ -1,0 +1,409 @@
+shot 17  1.83 to 1.96 s  lens: lens / trench wall  -0.1 m  at -15 0.2 -1.6  out of picture
+shot 27  3.17 to 4.17 s  lens: lens / trench wall  -0.08 m  at -16.5 -0.5 -1.5  out of picture
+shot 1  4.38 to 4.88 s  man in the air: their man 9 (walk) / ground  0.27 m  at -7.5 0.4 -49.4  IN PICTURE
+shot 1  4.75 to 6.25 s  man in vehicle: our man 0 (kneel) / the tank  -0.24 m  at 0.8 1.3 -4.9  IN PICTURE
+shot 1  4.83 to 4.83 s  vehicle in thing: the tank / wire or mast  -0.02 m  at 0.5 0.6 -6.2  IN PICTURE
+shot 1  4.88 to 6.96 s  man in vehicle: our man 1 (run) / the tank  -0.71 m  at 3.1 1.3 -4.8  IN PICTURE
+shot 1  4.96 to 5.04 s  man in ground: their man 11 (walk) / ground  -0.21 m  at 2.5 0.1 -37.2  IN PICTURE
+shot 1  5.08 to 6.79 s  vehicle in thing: the tank / sandbag  -0.05 m  at 2.6 0.7 -4.9  IN PICTURE
+shot 1  5.58 to 5.83 s  man in the air: their man 11 (walk) / ground  0.22 m  at 2.4 0.3 -36.6  IN PICTURE
+shot 1  5.92 to 6.58 s  man in vehicle: our man 1 (run) / the tank's turret  -0.4 m  at 2.6 2.1 -4.7  IN PICTURE
+shot 1  6.25 to 6.42 s  man in thing: our man 0 (run) / sandbag  -0.05 m  at 0.2 0.7 -4.8  IN PICTURE
+shot 1  6.38 to 6.38 s  man in ground: our man 2 (run) / ground  -0.2 m  at -5.1 0.2 -11.9  IN PICTURE
+shot 1  6.38 to 6.42 s  man in ground: their man 9 (walk) / ground  -0.2 m  at -7.1 0 -43.7  IN PICTURE
+shot 1  6.54 to 6.71 s  man in thing: our man 1 (run) / sandbag  -0.05 m  at 2.1 0.7 -4.8  IN PICTURE
+shot 1  6.58 to 6.79 s  man in the air: our man 2 (run) / ground  0.38 m  at -5.1 0 -10.8  IN PICTURE
+shot 1  6.58 to 9.79 s  vehicle in ground: tank 6 / ground  -2.09 m  at -30.6 -1.1 -55.1  IN PICTURE
+shot 1  6.63 to 6.88 s  man in ground: our man 3 (run) / ground  -0.6 m  at -7.5 0 -13.6  IN PICTURE
+shot 1  6.63 to 6.79 s  man in ground: their man 11 (walk) / ground  -0.3 m  at 2.7 -0.2 -34.1  IN PICTURE
+shot 1  6.83 to 7.08 s  man in the air: our man 4 (run) / ground  0.4 m  at 1.2 0.4 -16.3  IN PICTURE
+shot 1  6.92 to 7.13 s  man in the air: our man 3 (run) / ground  0.33 m  at -7.6 1.3 -13.3  IN PICTURE
+shot 1  7.00 to 7.00 s  man in the air: their man 9 (walk) / ground  0.17 m  at -7.1 0.5 -43  IN PICTURE
+shot 1  7.04 to 7.46 s  vehicle in thing: the tank / trench wall  -0.05 m  at 2.3 0.1 -1.3  IN PICTURE
+shot 1  7.08 to 7.25 s  man in man: our man 0 (run) / our man 5 (prone)  -0.19 m  at -3.3 1.6 -4.8  IN PICTURE
+shot 1  7.08 to 9.83 s  man in vehicle: their man 13 (walk) / tank 3  -0.47 m  at 12.3 1.1 -33.5  IN PICTURE
+shot 1  7.13 to 7.33 s  man in the air: their man 8 (walk) / ground  0.28 m  at -11.2 0.3 -37.2  IN PICTURE
+shot 1  7.21 to 7.25 s  vehicle in thing: the tank / sandbag  -0.03 m  at 4.1 0.5 -3.9  IN PICTURE
+shot 1  7.29 to 7.29 s  man in the air: our man 4 (run) / ground  0.17 m  at 0.8 0.3 -13.7  IN PICTURE
+shot 1  7.33 to 7.63 s  vehicle in thing: the tank / post or plank  -0.03 m  at 3.5 0.3 -1.7  IN PICTURE
+shot 1  7.46 to 9.83 s  man in thing: our man 5 (prone) / sandbag  -0.05 m  at -3.5 0.7 -3.7  IN PICTURE
+shot 1  7.50 to 7.50 s  man in thing: our man 2 (run) / wire or mast  -0.05 m  at -5.5 0.5 -7.7  out of picture
+shot 1  7.58 to 7.58 s  man in the air: our man 4 (run) / ground  0.16 m  at 0.8 0.2 -13.4  IN PICTURE
+shot 1  7.67 to 7.71 s  man in the air: our man 2 (run) / ground  0.21 m  at -5.4 0.2 -7.6  out of picture
+shot 1  7.83 to 8.04 s  man in thing: our man 2 (run) / wire or mast  -0.06 m  at -5.6 0.9 -6.2  out of picture
+shot 1  7.83 to 9.83 s  vehicle in thing: tank 6 / tree  -0.05 m  at -30.1 2 -51.8  IN PICTURE
+shot 1  7.88 to 8.21 s  man in man: our man 1 (run) / our man 5 (prone)  -0.18 m  at -3.3 0.8 -4.6  IN PICTURE
+shot 1  7.96 to 8.00 s  man in the air: our man 3 (run) / ground  0.18 m  at -7.5 0.9 -9.4  out of picture
+shot 1  8.13 to 9.83 s  vehicle in thing: tank 2 / tree  -0.05 m  at -12.1 3 -26.9  IN PICTURE
+shot 1  8.54 to 8.54 s  man in man: our man 1 (run) / our man 2 (run)  -0.07 m  at -5.7 0.7 -4.6  out of picture
+shot 1  8.67 to 9.08 s  man in thing: our man 4 (run) / wire or mast  -0.11 m  at -0.1 0.8 -7.6  IN PICTURE
+shot 1  8.88 to 9.83 s  man in vehicle: their man 8 (walk) / tank 2  -0.2 m  at -11.4 1.2 -28.9  IN PICTURE
+shot 1  8.92 to 8.96 s  man in thing: our man 4 (run) / picket  -0.13 m  at -0.4 1.1 -6.6  IN PICTURE
+shot 1  8.96 to 9.50 s  man in man: our man 1 (run) / our man 2 (run)  -0.22 m  at -8 1.8 -4.5  out of picture
+shot 1  9.08 to 9.08 s  man in man: our man 2 (run) / our man 3 (run)  -0.03 m  at -7.8 1.6 -4.6  out of picture
+shot 1  9.50 to 9.83 s  man in man: our man 1 (run) / our man 3 (run)  -0.14 m  at -10.5 1.8 -4.5  out of picture
+shot 1  9.83 to 9.83 s  man in man: our man 4 (run) / our man 5 (prone)  -0.18 m  at -3.3 0.7 -4.6  IN PICTURE
+shot 2  9.88 to 11.58 s  man in vehicle: their man 17 (walk) / far tank 6  -0.55 m  at -35.4 1 -45.5  IN PICTURE
+shot 2  9.88 to 12.71 s  man in vehicle: their man 24 (walk) / far tank 8  -0.43 m  at -20.4 0.4 -41  IN PICTURE
+shot 2  9.88 to 10.83 s  man in vehicle: their man 28 (walk) / far tank 27  -0.52 m  at -12.6 0.7 -69.6  out of picture
+shot 2  9.88 to 12.71 s  man in vehicle: their man 50 (walk) / far tank 33  -0.94 m  at 34.5 0.9 -61.1  out of picture
+shot 2  9.88 to 9.88 s  her drone: her drone / sandbag  -0.01 m  at -14 0.6 -4  IN PICTURE
+shot 2  9.88 to 9.88 s  her drone: her drone / ground  -0.24 m  at -14 0.6 -4  IN PICTURE
+shot 2  9.88 to 10.67 s  vehicle in ground: far tank 9 / ground  -0.55 m  at -10.3 -0.4 -50  out of picture
+shot 2  9.88 to 11.08 s  vehicle in ground: far tank 14 / ground  -1.42 m  at 32.3 -1.2 -47.9  out of picture
+shot 2  9.88 to 9.92 s  vehicle in ground: far tank 33 / ground  -0.65 m  at 34.7 -0.4 -67.6  out of picture
+shot 2  9.88 to 10.79 s  vehicle in ground: far tank 35 / ground  -0.6 m  at 50.1 -0.7 -74  out of picture
+shot 2  9.88 to 10.04 s  vehicle in the air: far tank 54 / ground  0.19 m  at 53.1 -0.3 -100.5  out of picture
+shot 2  10.00 to 10.00 s  vehicle in ground: far tank 4 / ground  -0.46 m  at -51.4 -0.2 -51.7  out of picture
+shot 2  10.21 to 11.00 s  vehicle in ground: far tank 10 / ground  -0.5 m  at -2.6 -0.2 -49.6  out of picture
+shot 2  10.38 to 12.71 s  man in vehicle: their man 38 (walk) / far tank 30  -0.42 m  at 9.7 0.2 -62.9  IN PICTURE
+shot 2  10.38 to 11.08 s  vehicle in ground: far tank 22 / ground  -0.63 m  at -57.4 -0.6 -72.6  out of picture
+shot 2  10.42 to 12.71 s  vehicle in ground: far tank 34 / ground  -1.9 m  at 41.9 -1.7 -68.7  out of picture
+shot 2  10.50 to 11.79 s  vehicle in ground: far tank 33 / ground  -0.62 m  at 34.7 -0.5 -64.7  out of picture
+shot 2  10.54 to 10.54 s  vehicle in ground: far tank 4 / ground  -0.45 m  at -51.4 -0.2 -50.4  out of picture
+shot 2  10.67 to 11.04 s  vehicle in ground: far tank 7 / ground  -0.54 m  at -27 -0.2 -42.4  out of picture
+shot 2  10.75 to 11.17 s  vehicle in ground: far tank 16 / ground  -0.77 m  at 49 -0.2 -42.4  out of picture
+shot 2  10.79 to 11.00 s  vehicle in the air: far tank 17 / ground  0.28 m  at 55.5 0.6 -44.6  out of picture
+shot 2  10.83 to 11.54 s  vehicle in ground: far tank 3 / ground  -0.56 m  at -58.3 -0.3 -42.2  IN PICTURE
+shot 2  10.88 to 10.96 s  man in ground: their man 19 (walk) / ground  -0.2 m  at -31.9 -1.3 -54.4  out of picture
+shot 2  10.92 to 12.71 s  vehicle in thing: far tank 10 / tree  -0.04 m  at -3.5 0.5 -46  IN PICTURE
+shot 2  10.96 to 11.50 s  vehicle in ground: far tank 42 / ground  -0.5 m  at -43.9 -1 -99.8  IN PICTURE
+shot 2  11.13 to 12.71 s  man in vehicle: their man 6 (walk) / far tank 22  -0.16 m  at -59 0.1 -67.6  IN PICTURE
+shot 2  11.17 to 11.33 s  vehicle in ground: far tank 15 / ground  -0.49 m  at 38.8 -0.2 -49.1  out of picture
+shot 2  11.21 to 12.46 s  vehicle in ground: far tank 29 / ground  -0.86 m  at 1.6 -0.9 -69.3  IN PICTURE
+shot 2  11.25 to 11.58 s  man in ground: their man 19 (walk) / ground  -0.29 m  at -32 -0.8 -53.7  IN PICTURE
+shot 2  11.29 to 11.75 s  vehicle in the air: far tank 17 / ground  0.21 m  at 55.5 0.7 -43  out of picture
+shot 2  11.38 to 12.71 s  vehicle in ground: far tank 6 / ground  -0.51 m  at -34.4 0 -39.5  IN PICTURE
+shot 2  11.63 to 11.92 s  man in vehicle: their man 45 (walk) / far tank 32  -0.03 m  at 24 0.1 -70  IN PICTURE
+shot 2  11.79 to 12.00 s  man in ground: their man 19 (walk) / ground  -0.22 m  at -31.8 0 -53.1  IN PICTURE
+shot 2  11.79 to 11.83 s  vehicle in ground: far tank 42 / ground  -0.47 m  at -43.9 -1 -97.9  IN PICTURE
+shot 2  12.08 to 12.50 s  vehicle in ground: far tank 14 / ground  -0.49 m  at 32.3 -0.2 -43  out of picture
+shot 2  12.13 to 12.71 s  vehicle in thing: far tank 13 / tree  -0.04 m  at 25 0 -43.9  out of picture
+shot 2  12.13 to 12.13 s  vehicle in ground: far tank 15 / ground  -0.46 m  at 38.8 -0.1 -46.9  out of picture
+shot 2  12.17 to 12.71 s  vehicle in ground: far tank 16 / ground  -0.51 m  at 49 0.1 -38.9  out of picture
+shot 2  12.21 to 12.58 s  vehicle in ground: far tank 9 / ground  -0.63 m  at -10.3 -0.4 -45.6  IN PICTURE
+shot 2  12.42 to 12.42 s  vehicle in ground: far tank 15 / ground  -0.45 m  at 38.8 -0.1 -46.2  out of picture
+shot 2  12.67 to 12.67 s  man in vehicle: their man 45 (walk) / far tank 32  -0.03 m  at 24.1 0.1 -68.6  IN PICTURE
+shot 2  12.71 to 12.71 s  man in ground: their man 32 (walk) / ground  -0.16 m  at -3 -0.1 -55.5  IN PICTURE
+shot 3  13.71 to 14.13 s  man in vehicle: their man 6 (walk) / far tank 25  -0.15 m  at -32.1 0 -70.8  IN PICTURE
+shot 3  13.71 to 16.58 s  man in vehicle: their man 8 (walk) / far tank 25  -0.45 m  at -29.1 0.1 -75.9  IN PICTURE
+shot 3  13.71 to 16.58 s  man in vehicle: their man 13 (walk) / far tank 8  -0.44 m  at -20.2 0.4 -46  IN PICTURE
+shot 3  13.71 to 15.21 s  man in vehicle: their man 19 (walk) / tank 4  -0.24 m  at -12.5 1 -54.9  IN PICTURE
+shot 3  13.71 to 16.58 s  man in vehicle: their man 27 (walk) / tank 2  -0.31 m  at 0.7 0.6 -41.9  IN PICTURE
+shot 3  13.71 to 16.54 s  man in vehicle: their man 29 (walk) / tank 6  -0.26 m  at 3.2 1.4 -59.7  IN PICTURE
+shot 3  13.71 to 16.58 s  man in vehicle: their man 30 (walk) / tank 6  -1.07 m  at 4.8 1.1 -60.7  IN PICTURE
+shot 3  13.71 to 16.46 s  man in vehicle: their man 42 (walk) / tank 3  -0.22 m  at 23.6 0.6 -61.6  IN PICTURE
+shot 3  13.71 to 16.38 s  man in vehicle: their man 45 (walk) / far tank 32  -0.41 m  at 27.3 0 -72.6  IN PICTURE
+shot 3  13.71 to 13.92 s  man in vehicle: their man 50 (walk) / far tank 33  -0.25 m  at 35.1 0.4 -64.6  IN PICTURE
+shot 3  13.71 to 16.58 s  vehicle in vehicle: tank 4 / far tank 9  0 m  at -12 0.6 -54.4  IN PICTURE
+shot 3  13.71 to 16.58 s  vehicle in ground: far tank 9 / ground  -0.5 m  at -10.3 -0.3 -51.4  IN PICTURE
+shot 3  13.71 to 16.58 s  vehicle in vehicle: far tank 11 / far tank 30  -0.84 m  at 8.4 -0.6 -190.8  IN PICTURE
+shot 3  13.71 to 16.58 s  vehicle in ground: far tank 14 / ground  -1.37 m  at 32.3 -1.1 -48.3  IN PICTURE
+shot 3  13.71 to 16.58 s  vehicle in ground: far tank 33 / ground  -0.64 m  at 34.7 -0.4 -67.7  IN PICTURE
+shot 3  13.71 to 16.58 s  vehicle in ground: far tank 35 / ground  -0.6 m  at 50.1 -0.7 -74  IN PICTURE
+shot 3  13.71 to 16.58 s  vehicle in the air: far tank 54 / ground  0.18 m  at 53.1 -0.3 -100.6  IN PICTURE
+shot 3  13.88 to 14.67 s  man in ground: their man 23 (walk) / ground  -0.6 m  at -6 -0.2 -44  IN PICTURE
+shot 3  13.96 to 14.04 s  man in ground: their man 27 (walk) / ground  -0.23 m  at 0.1 -0.1 -46.1  IN PICTURE
+shot 3  14.33 to 14.38 s  man in ground: their man 24 (walk) / ground  -0.21 m  at -4.2 0.3 -43.9  IN PICTURE
+shot 3  14.38 to 16.58 s  man in vehicle: their man 23 (walk) / the tank  -0.22 m  at -5.7 0.8 -42.3  IN PICTURE
+shot 3  14.92 to 15.04 s  debris in vehicle: 1 of 700 / a tank  -0.1 m  at -4.1 1 -40.8  out of picture
+shot 3  15.04 to 15.04 s  man in ground: their man 23 (walk) / ground  -0.2 m  at -6 0.2 -43.8  out of picture
+shot 3  15.08 to 15.08 s  lens: lens / tree  -0.17 m  at -3.1 1 -45.9  out of picture
+shot 3  15.08 to 15.63 s  debris in vehicle: 1 of 1050 / a tank  -0.1 m  at -3.1 1 -45.9  out of picture
+shot 3  15.17 to 16.58 s  man in vehicle: their man 19 (walk) / far tank 9  -0.13 m  at -11.9 0.5 -52  IN PICTURE
+shot 3  15.17 to 15.38 s  man in ground: their man 28 (walk) / ground  -0.19 m  at 1.9 -0.3 -67.6  out of picture
+shot 3  15.67 to 16.58 s  debris in vehicle: 8 of 1400 / a tank  -0.1 m  at 10.2 1.6 -57.5  out of picture
+shot 3  15.75 to 16.58 s  man in vehicle: their man 18 (walk) / far tank 27  -0.66 m  at -14 0.8 -70.1  IN PICTURE
+shot 3  15.75 to 16.25 s  man in thing: their man 43 (walk) / tree  -0.16 m  at 24.9 1 -44  out of picture
+shot 3  15.88 to 15.92 s  man in ground: their man 29 (walk) / ground  -0.21 m  at 3.4 -0.1 -57.1  out of picture
+shot 3  15.92 to 16.58 s  man in vehicle: their man 11 (walk) / far tank 26  -0.57 m  at -24.1 0.5 -72.9  IN PICTURE
+shot 3  16.58 to 16.58 s  man in ground: their man 18 (walk) / ground  -0.17 m  at -14.1 -0.3 -69.3  out of picture
+shot 4  16.63 to 16.92 s  man in the air: their man 11 (prone) / ground  0.52 m  at 1.4 0.4 -48.8  out of picture
+shot 4  16.63 to 16.88 s  man in the air: their man 13 (prone) / ground  0.42 m  at 6.6 0.5 -47.8  IN PICTURE
+shot 4  16.63 to 16.92 s  man in the air: their man 14 (prone) / ground  0.57 m  at 9.4 0.4 -53.9  IN PICTURE
+shot 4  16.63 to 16.71 s  man in vehicle: their man 15 (prone) / the tank  -0.15 m  at 12.4 0.1 -54.4  IN PICTURE
+shot 4  16.63 to 16.83 s  man in the air: their man 15 (prone) / ground  0.18 m  at 11.7 0 -54.3  IN PICTURE
+shot 4  16.63 to 17.08 s  man in vehicle: their man 16 (prone) / the tank  -0.38 m  at 14.9 0.4 -53  IN PICTURE
+shot 4  16.63 to 16.92 s  man in the air: their man 16 (prone) / ground  0.36 m  at 14.1 0.2 -53.3  IN PICTURE
+shot 4  16.63 to 16.92 s  man in the air: their man 17 (prone) / ground  0.6 m  at 17.5 0.5 -49.4  IN PICTURE
+shot 4  16.63 to 18.50 s  vehicle in the air: tank 2 / ground  0.43 m  at 25 0.1 -60  IN PICTURE
+shot 4  16.63 to 18.50 s  vehicle in the air: tank 3 / ground  0.44 m  at 5 0.1 -66  out of picture
+shot 4  16.63 to 18.50 s  vehicle in vehicle: tank 3 / far tank 29  -0.84 m  at 3.2 1 -67.5  out of picture
+shot 4  16.63 to 18.50 s  vehicle in vehicle: tank 4 / far tank 33  -0.14 m  at 34.8 0.5 -70.8  IN PICTURE
+shot 4  16.63 to 18.50 s  vehicle in the air: tank 5 / ground  0.6 m  at 20 0.1 -75.2  IN PICTURE
+shot 4  16.63 to 18.50 s  vehicle in the air: tank 6 / ground  0.25 m  at 43 0.1 -80  IN PICTURE
+shot 4  16.63 to 18.50 s  vehicle in ground: far tank 13 / ground  -0.57 m  at 23.3 -1.2 -122.6  IN PICTURE
+shot 4  16.63 to 18.50 s  vehicle in ground: far tank 22 / ground  -0.45 m  at -55.4 0 -74.8  out of picture
+shot 4  16.63 to 18.50 s  vehicle in ground: far tank 33 / ground  -0.64 m  at 34.9 -0.4 -73.7  IN PICTURE
+shot 4  16.67 to 16.92 s  man in the air: their man 10 (prone) / ground  0.49 m  at -1.6 0.4 -54.6  out of picture
+shot 4  16.71 to 16.83 s  man in the air: their man 18 (prone) / ground  0.21 m  at 19.6 0 -57.4  IN PICTURE
+shot 4  16.75 to 17.13 s  debris in vehicle: 2 of 70 / a tank  -0.1 m  at 1 1.4 -43.5  out of picture
+shot 4  16.75 to 17.58 s  debris in vehicle: 6 of 350 / a tank  -0.1 m  at 1 1.4 -43.5  out of picture
+shot 4  16.79 to 16.88 s  man in the air: their man 12 (prone) / ground  0.18 m  at 3.9 -0.1 -57.4  out of picture
+shot 4  16.92 to 18.50 s  man in man: their man 9 (cower) / their man 10 (prone)  -0.17 m  at -3.7 0.4 -54.7  out of picture
+shot 4  17.00 to 18.50 s  man in ground: their man 10 (prone) / ground  -0.65 m  at -3.1 -0.4 -54.8  out of picture
+shot 4  17.33 to 17.33 s  man in ground: their man 17 (prone) / ground  -0.16 m  at 18.1 -0.3 -47.9  IN PICTURE
+shot 4  17.33 to 18.50 s  vehicle in vehicle: tank 5 / far tank 31  -0.07 m  at 18.7 0.8 -72.2  IN PICTURE
+shot 4  17.33 to 18.50 s  vehicle in vehicle: tank 6 / far tank 34  -0.13 m  at 42.4 0.9 -74.3  IN PICTURE
+shot 4  17.58 to 17.58 s  debris in vehicle: 1 of 70 / a tank  -0.1 m  at 1 1.4 -43.5  out of picture
+shot 4  17.63 to 17.88 s  debris in vehicle: 1 of 140 / a tank  -0.1 m  at 1 1.4 -43.5  out of picture
+shot 4  17.63 to 18.50 s  debris in vehicle: 1 of 700 / a tank  -0.1 m  at 1 1.4 -43.5  out of picture
+shot 4  17.75 to 18.50 s  man in ground: their man 12 (prone) / ground  -0.21 m  at 2.2 0.2 -57.6  out of picture
+shot 4  18.46 to 18.46 s  man in the air: their man 6 (run) / ground  0.16 m  at -16.7 0.1 -57  out of picture
+shot 4  18.46 to 18.50 s  debris in vehicle: 1 of 140 / a tank  -0.1 m  at 1 1.4 -43.5  out of picture
+shot 12  19.50 to 19.92 s  man in vehicle: their man 6 (walk) / far tank 25  -0.15 m  at -32.1 0 -70.8  IN PICTURE
+shot 12  19.50 to 22.33 s  man in vehicle: their man 8 (walk) / far tank 25  -0.45 m  at -29.1 0.1 -75.9  IN PICTURE
+shot 12  19.50 to 22.17 s  man in vehicle: their man 45 (walk) / far tank 32  -0.41 m  at 27.3 0 -72.6  IN PICTURE
+shot 12  19.50 to 19.71 s  man in vehicle: their man 50 (walk) / far tank 33  -0.25 m  at 35.1 0.4 -64.6  IN PICTURE
+shot 12  19.50 to 22.33 s  vehicle in ground: far tank 9 / ground  -0.5 m  at -10.3 -0.3 -51.4  IN PICTURE
+shot 12  19.50 to 22.33 s  vehicle in vehicle: far tank 11 / far tank 30  -0.84 m  at 8.4 -0.6 -190.8  IN PICTURE
+shot 12  19.50 to 22.33 s  vehicle in ground: far tank 14 / ground  -1.37 m  at 32.3 -1.1 -48.3  IN PICTURE
+shot 12  19.50 to 22.33 s  vehicle in ground: far tank 33 / ground  -0.64 m  at 34.7 -0.4 -67.7  IN PICTURE
+shot 12  19.50 to 22.33 s  vehicle in ground: far tank 35 / ground  -0.6 m  at 50.1 -0.7 -74  IN PICTURE
+shot 12  19.50 to 22.33 s  vehicle in the air: far tank 54 / ground  0.18 m  at 53.1 -0.3 -100.6  IN PICTURE
+shot 12  19.67 to 20.46 s  man in ground: their man 23 (walk) / ground  -0.6 m  at -6 -0.2 -44  IN PICTURE
+shot 12  19.75 to 19.83 s  man in ground: their man 27 (walk) / ground  -0.23 m  at 0.1 -0.1 -46.1  IN PICTURE
+shot 12  19.79 to 22.33 s  man in vehicle: their man 13 (walk) / tank 3  -1.01 m  at -20.4 0.9 -44.7  IN PICTURE
+shot 12  20.08 to 20.92 s  debris in vehicle: 350 of 700 / a tank  -0.1 m  at -14.7 1.5 -26.4  out of picture
+shot 12  20.13 to 20.17 s  man in ground: their man 24 (walk) / ground  -0.21 m  at -4.2 0.3 -43.9  IN PICTURE
+shot 12  20.83 to 20.83 s  man in ground: their man 23 (walk) / ground  -0.2 m  at -6 0.2 -43.8  out of picture
+shot 12  20.96 to 22.33 s  man in vehicle: their man 19 (walk) / far tank 9  -0.13 m  at -11.9 0.5 -52  out of picture
+shot 12  20.96 to 21.17 s  man in ground: their man 28 (walk) / ground  -0.19 m  at 1.9 -0.3 -67.6  IN PICTURE
+shot 12  20.96 to 21.58 s  debris in vehicle: 2 of 1050 / a tank  -0.1 m  at -2.2 2.3 -44.5  out of picture
+shot 12  21.21 to 21.21 s  lens: lens / the tank's turret  -0.11 m  at 1.8 2.7 -50  out of picture
+shot 12  21.29 to 22.33 s  man in vehicle: their man 40 (walk) / tank 4  -0.6 m  at 19.1 0.8 -60.5  IN PICTURE
+shot 12  21.54 to 22.33 s  man in vehicle: their man 18 (walk) / far tank 27  -0.66 m  at -14 0.8 -70.1  out of picture
+shot 12  21.54 to 22.04 s  man in thing: their man 43 (walk) / tree  -0.16 m  at 24.9 1 -44  out of picture
+shot 12  21.63 to 22.33 s  debris in vehicle: 359 of 1400 / a tank  -0.1 m  at 6.4 1 -61  out of picture
+shot 12  21.67 to 21.71 s  man in ground: their man 29 (walk) / ground  -0.21 m  at 3.4 -0.1 -57.1  out of picture
+shot 12  21.71 to 22.33 s  man in vehicle: their man 11 (walk) / far tank 26  -0.54 m  at -24.2 0.5 -72.8  out of picture
+shot 12  21.75 to 21.79 s  lens: lens / tank 2  -0.25 m  at 8.4 0.9 -65.6  out of picture
+shot 12  22.13 to 22.13 s  lens: lens / their man 34 (walk)  -0.01 m  at 11.2 1.5 -75.4  out of picture
+shot 15  22.38 to 22.67 s  man in the air: their man 11 (prone) / ground  0.52 m  at 1.4 0.4 -48.8  out of picture
+shot 15  22.38 to 22.63 s  man in the air: their man 13 (prone) / ground  0.42 m  at 6.6 0.5 -47.8  IN PICTURE
+shot 15  22.38 to 22.67 s  man in the air: their man 14 (prone) / ground  0.57 m  at 9.4 0.4 -53.9  IN PICTURE
+shot 15  22.38 to 22.46 s  man in vehicle: their man 15 (prone) / the tank  -0.15 m  at 12.4 0.1 -54.4  IN PICTURE
+shot 15  22.38 to 22.58 s  man in the air: their man 15 (prone) / ground  0.18 m  at 11.7 0 -54.3  IN PICTURE
+shot 15  22.38 to 22.83 s  man in vehicle: their man 16 (prone) / the tank  -0.38 m  at 14.9 0.4 -53  IN PICTURE
+shot 15  22.38 to 22.67 s  man in the air: their man 16 (prone) / ground  0.36 m  at 14.1 0.2 -53.3  IN PICTURE
+shot 15  22.38 to 22.67 s  man in the air: their man 17 (prone) / ground  0.6 m  at 17.5 0.5 -49.4  IN PICTURE
+shot 15  22.38 to 22.38 s  man in vehicle: their man 18 (prone) / tank 2  -0.05 m  at 20.2 0.4 -57.4  IN PICTURE
+shot 15  22.38 to 24.29 s  vehicle in the air: tank 2 / ground  0.41 m  at 19.4 0.1 -53.5  IN PICTURE
+shot 15  22.38 to 24.29 s  vehicle in the air: tank 3 / ground  0.44 m  at 5 0.1 -66  IN PICTURE
+shot 15  22.38 to 24.29 s  vehicle in vehicle: tank 3 / far tank 29  -0.84 m  at 3.2 1 -67.5  out of picture
+shot 15  22.38 to 24.29 s  vehicle in vehicle: tank 4 / far tank 33  -0.14 m  at 34.8 0.5 -70.8  IN PICTURE
+shot 15  22.38 to 24.29 s  vehicle in the air: tank 5 / ground  0.6 m  at 20 0.1 -75.2  IN PICTURE
+shot 15  22.38 to 24.29 s  vehicle in the air: tank 6 / ground  0.25 m  at 43 0.1 -80  IN PICTURE
+shot 15  22.38 to 24.29 s  vehicle in ground: far tank 13 / ground  -0.57 m  at 23.3 -1.2 -122.6  IN PICTURE
+shot 15  22.38 to 24.29 s  vehicle in ground: far tank 22 / ground  -0.45 m  at -55.4 0 -74.8  out of picture
+shot 15  22.38 to 24.29 s  vehicle in ground: far tank 33 / ground  -0.64 m  at 34.9 -0.4 -73.7  IN PICTURE
+shot 15  22.42 to 22.67 s  man in the air: their man 10 (prone) / ground  0.49 m  at -1.6 0.4 -54.6  out of picture
+shot 15  22.46 to 22.58 s  man in the air: their man 18 (prone) / ground  0.21 m  at 19.6 0 -57.4  IN PICTURE
+shot 15  22.54 to 22.63 s  man in the air: their man 12 (prone) / ground  0.18 m  at 3.9 -0.1 -57.4  out of picture
+shot 15  22.67 to 24.29 s  man in man: their man 9 (cower) / their man 10 (prone)  -0.17 m  at -3.7 0.4 -54.7  out of picture
+shot 15  22.75 to 24.29 s  man in ground: their man 10 (prone) / ground  -0.65 m  at -3.1 -0.4 -54.8  out of picture
+shot 15  23.08 to 23.08 s  man in ground: their man 17 (prone) / ground  -0.16 m  at 18.1 -0.3 -47.9  IN PICTURE
+shot 15  23.08 to 24.29 s  vehicle in vehicle: tank 5 / far tank 31  -0.07 m  at 18.7 0.8 -72.2  IN PICTURE
+shot 15  23.08 to 24.29 s  vehicle in vehicle: tank 6 / far tank 34  -0.13 m  at 42.4 0.9 -74.3  IN PICTURE
+shot 15  23.13 to 23.33 s  debris in vehicle: 1 of 350 / a tank  -0.1 m  at 5 0.8 -40  out of picture
+shot 15  23.17 to 23.25 s  debris in vehicle: 1 of 70 / a tank  -0.1 m  at 5 0.8 -40  out of picture
+shot 15  23.38 to 24.29 s  debris in vehicle: 1 of 700 / a tank  -0.1 m  at 5 0.8 -40  out of picture
+shot 15  23.42 to 24.29 s  man in vehicle: their man 16 (prone) / tank 2  -0.12 m  at 17.7 0.2 -53.2  IN PICTURE
+shot 15  23.50 to 24.29 s  man in ground: their man 12 (prone) / ground  -0.21 m  at 2.2 0.2 -57.6  out of picture
+shot 15  23.50 to 23.63 s  debris in vehicle: 1 of 140 / a tank  -0.1 m  at 5 0.8 -40  out of picture
+shot 15  23.92 to 23.92 s  debris in vehicle: 1 of 140 / a tank  -0.1 m  at 5 0.8 -40  out of picture
+shot 15  24.21 to 24.21 s  man in the air: their man 6 (run) / ground  0.16 m  at -16.7 0.1 -57  out of picture
+shot 15  24.21 to 24.29 s  debris in vehicle: 2 of 140 / a tank  -0.1 m  at 5 0.8 -40  out of picture
+shot 13  25.29 to 25.71 s  man in vehicle: their man 6 (walk) / far tank 25  -0.15 m  at -32.1 0 -70.8  out of picture
+shot 13  25.29 to 27.17 s  man in vehicle: their man 8 (walk) / far tank 25  -0.45 m  at -29.1 0.1 -75.9  out of picture
+shot 13  25.29 to 27.17 s  man in vehicle: their man 13 (walk) / far tank 8  -0.44 m  at -20.2 0.4 -46  out of picture
+shot 13  25.29 to 27.17 s  man in vehicle: their man 34 (walk) / tank 4  -0.86 m  at 10.8 0.8 -79.1  IN PICTURE
+shot 13  25.29 to 27.17 s  man in vehicle: their man 37 (walk) / tank 3  -0.25 m  at 15.4 1.2 -60.9  IN PICTURE
+shot 13  25.29 to 27.17 s  man in vehicle: their man 45 (walk) / far tank 32  -0.41 m  at 27.3 0 -72.6  IN PICTURE
+shot 13  25.29 to 25.50 s  man in vehicle: their man 50 (walk) / far tank 33  -0.25 m  at 35.1 0.4 -64.6  out of picture
+shot 13  25.29 to 27.17 s  vehicle in vehicle: far tank 9 / far tank 27  0 m  at -12.1 -1 -192.5  IN PICTURE
+shot 13  25.29 to 27.17 s  vehicle in vehicle: far tank 9 / far tank 28  -0.28 m  at -8.5 -1.2 -192.1  IN PICTURE
+shot 13  25.29 to 27.17 s  vehicle in ground: far tank 14 / ground  -1.37 m  at 32.3 -1.1 -48.3  out of picture
+shot 13  25.29 to 27.17 s  vehicle in ground: far tank 33 / ground  -0.64 m  at 34.7 -0.4 -67.7  IN PICTURE
+shot 13  25.29 to 27.17 s  vehicle in ground: far tank 35 / ground  -0.6 m  at 50.1 -0.7 -74  IN PICTURE
+shot 13  25.29 to 27.17 s  vehicle in the air: far tank 54 / ground  0.18 m  at 53.1 -0.3 -100.6  IN PICTURE
+shot 13  25.46 to 26.25 s  man in ground: their man 23 (walk) / ground  -0.6 m  at -6 -0.2 -44  out of picture
+shot 13  25.46 to 27.17 s  man in vehicle: their man 28 (walk) / tank 6  -0.78 m  at 1.8 0.9 -67.5  IN PICTURE
+shot 13  25.46 to 25.96 s  debris in vehicle: 226 of 350 / a tank  -0.1 m  at -14.4 28.2 -41.3  out of picture
+shot 13  25.54 to 25.63 s  man in ground: their man 27 (walk) / ground  -0.23 m  at 0.1 -0.1 -46.1  out of picture
+shot 13  25.92 to 25.96 s  man in ground: their man 24 (walk) / ground  -0.21 m  at -4.2 0.3 -43.9  out of picture
+shot 13  26.00 to 26.46 s  debris in vehicle: 8 of 700 / a tank  -0.1 m  at -7.7 29.9 -53.1  out of picture
+shot 13  26.50 to 27.17 s  debris in vehicle: 17 of 1050 / a tank  -0.1 m  at -1.3 21.7 -62.3  out of picture
+shot 13  26.63 to 26.63 s  man in ground: their man 23 (walk) / ground  -0.2 m  at -6 0.2 -43.8  out of picture
+shot 13  26.75 to 26.96 s  man in ground: their man 28 (walk) / ground  -0.19 m  at 1.9 -0.3 -67.6  IN PICTURE
+shot 13  27.13 to 27.17 s  lens: lens / tank 6  -0.11 m  at 1.4 3 -65.8  out of picture
+shot 16  27.21 to 27.67 s  man in vehicle: their man 6 (run) / far tank 25  -0.42 m  at -29 0 -76.4  IN PICTURE
+shot 16  27.21 to 27.46 s  man in vehicle: their man 11 (run) / far tank 8  -0.38 m  at -20.2 0.5 -48.3  IN PICTURE
+shot 16  27.21 to 27.38 s  man in vehicle: their man 18 (run) / tank 2  -0.1 m  at -10.5 1.3 -33.9  IN PICTURE
+shot 16  27.21 to 27.67 s  man in vehicle: their man 20 (run) / tank 2  -0.71 m  at -8.1 0.9 -33.4  IN PICTURE
+shot 16  27.21 to 27.33 s  man in ground: their man 22 (run) / ground  -0.18 m  at -3.7 -0.1 -45.1  IN PICTURE
+shot 16  27.21 to 28.08 s  man in vehicle: their man 43 (run) / far tank 32  -0.64 m  at 27.5 0.3 -74.6  IN PICTURE
+shot 16  27.21 to 28.42 s  vehicle in vehicle: tank 6 / far tank 7  -0.4 m  at -26.4 1.1 -45.7  IN PICTURE
+shot 16  27.21 to 28.63 s  vehicle in the air: far tank 10 / ground  0.32 m  at -2.6 0.5 -54.1  IN PICTURE
+shot 16  27.21 to 28.58 s  vehicle in ground: far tank 14 / ground  -1.14 m  at 32.3 -0.8 -50.3  out of picture
+shot 16  27.21 to 29.13 s  vehicle in ground: far tank 22 / ground  -1.9 m  at -57.4 -1.9 -77.7  IN PICTURE
+shot 16  27.21 to 28.83 s  vehicle in ground: far tank 33 / ground  -0.76 m  at 34.7 -0.5 -70.5  IN PICTURE
+shot 16  27.21 to 28.50 s  vehicle in ground: far tank 34 / ground  -0.67 m  at 41.9 -0.5 -74  IN PICTURE
+shot 16  27.29 to 27.29 s  man in vehicle: their man 17 (run) / far tank 9  -0.04 m  at -12 -0.1 -56.3  IN PICTURE
+shot 16  27.50 to 27.50 s  man in ground: their man 26 (run) / ground  -0.18 m  at 1.7 -0.1 -71.4  IN PICTURE
+shot 16  27.54 to 27.54 s  man in the air: their man 39 (run) / ground  0.21 m  at 22.1 0.6 -37  out of picture
+shot 16  27.54 to 27.54 s  man in the air: their man 46 (run) / ground  0.16 m  at 31.4 0.5 -44.7  out of picture
+shot 16  27.63 to 27.71 s  man in vehicle: their man 46 (run) / far tank 14  -0.1 m  at 31.6 1.1 -45.8  out of picture
+shot 16  27.63 to 28.00 s  vehicle in the air: far tank 45 / ground  0.17 m  at -21.3 -0.4 -97.8  IN PICTURE
+shot 16  27.67 to 28.79 s  man in vehicle: their man 48 (run) / far tank 33  -0.5 m  at 35.2 0.5 -69.4  IN PICTURE
+shot 16  27.67 to 27.71 s  vehicle in ground: far tank 16 / ground  -0.49 m  at 49 0.1 -48.1  out of picture
+shot 16  27.67 to 28.17 s  debris in vehicle: 2 of 350 / a tank  -0.1 m  at -8.7 2.9 2.2  out of picture
+shot 16  27.75 to 27.75 s  vehicle in ground: far tank 35 / ground  -0.45 m  at 50.1 -0.5 -76  out of picture
+shot 16  27.79 to 28.04 s  man in vehicle: their man 37 (run) / far tank 31  -0.17 m  at 18.4 0.1 -72.2  IN PICTURE
+shot 16  27.79 to 28.63 s  man in vehicle: their man 45 (run) / far tank 14  -0.21 m  at 30.3 0.3 -49.5  out of picture
+shot 16  27.79 to 28.08 s  vehicle in thing: the tank / tree  -0.05 m  at -12.1 0.9 -27  IN PICTURE
+shot 16  27.83 to 28.17 s  debris in vehicle: 1 of 70 / a tank  -0.1 m  at -8.7 2.8 2.2  out of picture
+shot 16  27.92 to 28.04 s  vehicle in vehicle: far tank 44 / far tank 45  -0.13 m  at -24.8 0.4 -97.4  IN PICTURE
+shot 16  27.96 to 28.29 s  man in vehicle: their man 3 (run) / far tank 25  -0.53 m  at -33.2 0.4 -75.6  IN PICTURE
+shot 16  27.96 to 28.00 s  her drone: her drone / tree  -0.16 m  at -11.8 4.7 -26.8  IN PICTURE
+shot 16  27.96 to 28.46 s  vehicle in ground: far tank 35 / ground  -0.48 m  at 50.1 -0.5 -76  out of picture
+shot 16  28.00 to 28.00 s  man in the air: their man 22 (run) / ground  0.16 m  at -4.1 0.5 -47.6  IN PICTURE
+shot 16  28.00 to 28.42 s  vehicle in vehicle: far tank 21 / far tank 22  -0.07 m  at -61.4 0.4 -74.4  IN PICTURE
+shot 16  28.04 to 28.83 s  man in vehicle: their man 4 (run) / far tank 25  -0.64 m  at -32.1 0.4 -74.5  IN PICTURE
+shot 16  28.04 to 28.13 s  vehicle in vehicle: far tank 9 / far tank 10  -0.14 m  at -4.8 1.7 -53.9  IN PICTURE
+shot 16  28.08 to 28.08 s  man in the air: their man 48 (run) / ground  0.17 m  at 35.3 0.4 -67.1  IN PICTURE
+shot 16  28.13 to 28.25 s  vehicle in vehicle: far tank 1 / far tank 2  0 m  at -73.2 2 -49.4  out of picture
+shot 16  28.13 to 28.38 s  vehicle in ground: far tank 31 / ground  -0.87 m  at 16.7 -1.1 -77.7  IN PICTURE
+shot 16  28.21 to 28.58 s  vehicle in thing: tank 6 / tree  -0.04 m  at -21.8 0.9 -40  IN PICTURE
+shot 16  28.21 to 28.42 s  debris in vehicle: 1 of 140 / a tank  -0.1 m  at -8.7 2.8 2.2  out of picture
+shot 16  28.21 to 29.96 s  debris in vehicle: 3 of 700 / a tank  -0.1 m  at -8.7 2.8 2.2  out of picture
+shot 16  28.25 to 28.63 s  man in vehicle: their man 26 (run) / far tank 29  -0.43 m  at 1.6 0.4 -74.1  IN PICTURE
+shot 16  28.29 to 28.46 s  man in vehicle: their man 20 (run) / tank 4  -0.13 m  at -7.7 1.3 -37.4  IN PICTURE
+shot 16  28.29 to 28.33 s  man in the air: their man 39 (run) / ground  0.18 m  at 22 0.4 -40.1  out of picture
+shot 16  28.29 to 28.33 s  vehicle in vehicle: the tank's turret / tank 3  0 m  at -17.5 1.9 -31.8  IN PICTURE
+shot 16  28.33 to 28.33 s  man in ground: their man 13 (run) / ground  -0.32 m  at -17.2 -0.3 -56.9  IN PICTURE
+shot 16  28.33 to 29.04 s  vehicle in ground: far tank 21 / ground  -1.4 m  at -63.1 -1.1 -80.9  IN PICTURE
+shot 16  28.38 to 28.38 s  vehicle in the air: far tank 45 / ground  0.17 m  at -21.3 -0.4 -98.1  IN PICTURE
+shot 16  28.42 to 29.17 s  man in vehicle: their man 9 (run) / far tank 26  -0.69 m  at -24 0.5 -81.8  IN PICTURE
+shot 16  28.42 to 29.04 s  man in vehicle: their man 43 (run) / far tank 32  -0.22 m  at 27.5 -0.1 -78.5  IN PICTURE
+shot 16  28.42 to 28.79 s  man in vehicle: their man 46 (run) / far tank 14  -0.4 m  at 31.8 0.7 -49.1  out of picture
+shot 16  28.42 to 28.67 s  vehicle in vehicle: tank 2 / tank 4  -0.14 m  at -6.7 1.9 -35.8  IN PICTURE
+shot 16  28.46 to 29.29 s  man in vehicle: their man 11 (run) / far tank 8  -0.43 m  at -20.6 0.7 -52.7  IN PICTURE
+shot 16  28.46 to 28.79 s  man in vehicle: their man 18 (run) / tank 5  -0.52 m  at -10.4 0.8 -38.8  IN PICTURE
+shot 16  28.50 to 28.50 s  man in ground: their man 39 (run) / ground  -0.18 m  at 22 0 -40.1  out of picture
+shot 16  28.54 to 28.92 s  vehicle in ground: far tank 6 / ground  -1.72 m  at -34.4 -1.5 -56.3  IN PICTURE
+shot 16  28.58 to 29.42 s  man in vehicle: their man 6 (run) / far tank 25  -0.42 m  at -28.8 0.2 -80.7  IN PICTURE
+shot 16  28.58 to 28.58 s  vehicle in thing: tank 3 / tree  -0.03 m  at -22 1.8 -39.8  IN PICTURE
+shot 16  28.71 to 29.25 s  debris in vehicle: 1 of 140 / a tank  -0.1 m  at -8.8 2.8 2.2  out of picture
+shot 16  28.79 to 29.50 s  man in vehicle: their man 30 (run) / far tank 11  -0.5 m  at 8.6 0.4 -65.3  IN PICTURE
+shot 16  28.88 to 28.96 s  man in vehicle: their man 45 (run) / far tank 14  -0.03 m  at 30.6 1.2 -51.5  out of picture
+shot 16  28.88 to 28.92 s  man in the air: their man 47 (run) / ground  0.24 m  at 33.2 0.5 -44.2  out of picture
+shot 16  28.88 to 29.67 s  vehicle in thing: tank 3 / tree  -0.04 m  at -22.1 0.7 -39.9  IN PICTURE
+shot 16  28.88 to 29.08 s  vehicle in ground: far tank 10 / ground  -0.53 m  at -2.6 -0.3 -58  IN PICTURE
+shot 16  28.88 to 29.00 s  vehicle in ground: far tank 14 / ground  -0.54 m  at 32.3 -0.2 -53.8  IN PICTURE
+shot 16  28.92 to 28.96 s  vehicle in vehicle: tank 6 / far tank 7  0 m  at -25.9 0.6 -45.7  IN PICTURE
+shot 16  28.92 to 29.00 s  vehicle in ground: far tank 24 / ground  -0.7 m  at -38.5 -0.9 -82.9  IN PICTURE
+shot 16  28.92 to 29.25 s  vehicle in ground: far tank 35 / ground  -0.63 m  at 50.1 -0.7 -79.4  IN PICTURE
+shot 16  28.96 to 29.13 s  vehicle in ground: far tank 34 / ground  -0.82 m  at 41.9 -0.8 -77.8  IN PICTURE
+shot 16  28.96 to 29.00 s  vehicle in ground: far tank 43 / ground  -0.51 m  at -36.6 -0.9 -106.7  IN PICTURE
+shot 16  29.00 to 29.13 s  vehicle in ground: far tank 3 / ground  -0.46 m  at -58.3 -0.2 -51.9  IN PICTURE
+shot 16  29.04 to 30.08 s  man in ground: our man 0 (stand) / ground  -4.04 m  at -6.6 -3.3 -4.4  out of picture
+shot 16  29.04 to 29.71 s  man in vehicle: their man 13 (run) / far tank 8  -0.32 m  at -17.3 0.7 -58.9  IN PICTURE
+shot 16  29.04 to 30.08 s  man in vehicle: their man 18 (run) / tank 2  -0.24 m  at -10.2 0.9 -42.6  IN PICTURE
+shot 16  29.04 to 29.04 s  man in the air: their man 25 (run) / ground  0.2 m  at 0.4 0.5 -52.1  IN PICTURE
+shot 16  29.04 to 29.04 s  vehicle in the air: far tank 6 / ground  0.39 m  at -34.4 0.7 -59.9  IN PICTURE
+shot 16  29.13 to 29.67 s  man in vehicle: their man 17 (run) / far tank 9  -0.13 m  at -12 0.8 -63.6  IN PICTURE
+shot 16  29.13 to 30.08 s  man in vehicle: their man 20 (run) / tank 2  -0.72 m  at -8.1 1 -41.1  IN PICTURE
+shot 16  29.13 to 29.29 s  vehicle in ground: far tank 28 / ground  -0.86 m  at -7 -1 -83  IN PICTURE
+shot 16  29.17 to 29.17 s  man in ground: their man 25 (run) / ground  -0.17 m  at 0.2 -0.4 -52.5  IN PICTURE
+shot 16  29.21 to 29.21 s  man in the air: their man 37 (run) / ground  0.19 m  at 19.1 -0.1 -75.7  IN PICTURE
+shot 16  29.21 to 29.21 s  vehicle in the air: far tank 22 / ground  0.44 m  at -57.4 0.5 -83.1  IN PICTURE
+shot 16  29.21 to 29.46 s  vehicle in ground: far tank 30 / ground  -1.05 m  at 8.3 -1.4 -80.7  IN PICTURE
+shot 16  29.21 to 29.92 s  vehicle in ground: far tank 43 / ground  -1.8 m  at -36.6 -2.3 -111.6  IN PICTURE
+shot 16  29.25 to 29.25 s  vehicle in ground: far tank 6 / ground  -0.58 m  at -34.4 -0.3 -62.6  IN PICTURE
+shot 16  29.25 to 29.33 s  vehicle in ground: far tank 21 / ground  -0.58 m  at -63.1 -0.8 -87.3  IN PICTURE
+shot 16  29.29 to 29.29 s  man in the air: their man 15 (run) / ground  0.17 m  at -14.3 0.1 -53.5  IN PICTURE
+shot 16  29.29 to 30.00 s  man in vehicle: their man 35 (run) / far tank 12  -0.47 m  at 15.4 0.4 -70.9  IN PICTURE
+shot 16  29.29 to 30.00 s  vehicle in thing: tank 4 / tree  -0.05 m  at -3.6 2.8 -45.9  IN PICTURE
+shot 16  29.29 to 29.96 s  vehicle in ground: far tank 7 / ground  -0.67 m  at -27 -0.3 -60  IN PICTURE
+shot 16  29.29 to 29.46 s  vehicle in ground: far tank 15 / ground  -0.58 m  at 38.8 -0.3 -60.7  out of picture
+shot 16  29.33 to 29.50 s  vehicle in ground: far tank 22 / ground  -0.78 m  at -57.4 -0.6 -85.6  IN PICTURE
+shot 16  29.38 to 30.08 s  man in ground: our man 1 (stand) / ground  -4.14 m  at -9.7 -3.4 -5.2  IN PICTURE
+shot 16  29.38 to 29.38 s  man in ground: their man 15 (run) / ground  -0.19 m  at -14.3 -0.3 -53.5  IN PICTURE
+shot 16  29.38 to 29.38 s  man in the air: their man 21 (run) / ground  0.18 m  at -5.8 0.3 -52.1  IN PICTURE
+shot 16  29.38 to 29.50 s  vehicle in ground: far tank 34 / ground  -0.61 m  at 41.9 -0.7 -83.6  IN PICTURE
+shot 16  29.46 to 29.54 s  debris in vehicle: 1 of 140 / a tank  -0.1 m  at -8.9 2.7 2.2  out of picture
+shot 16  29.50 to 30.08 s  man in vehicle: their man 16 (run) / far tank 27  -1.01 m  at -14.1 0.9 -82.7  IN PICTURE
+shot 16  29.63 to 29.67 s  vehicle in ground: tank 4 / ground  -0.55 m  at -4 -0.3 -45.9  IN PICTURE
+shot 16  29.63 to 29.79 s  vehicle in ground: far tank 16 / ground  -0.57 m  at 49 -0.6 -72.3  out of picture
+shot 16  29.67 to 29.67 s  man in ground: their man 46 (run) / ground  -0.19 m  at 31.8 0.2 -51.9  out of picture
+shot 16  29.67 to 30.08 s  vehicle in ground: far tank 15 / ground  -1.79 m  at 38.8 -1.6 -67.3  IN PICTURE
+shot 16  29.71 to 30.08 s  man in vehicle: their man 40 (run) / far tank 13  -0.83 m  at 23.6 0.7 -73.6  IN PICTURE
+shot 16  29.75 to 30.08 s  man in ground: our man 2 (stand) / ground  -3.98 m  at -13.2 -3.2 -4.4  out of picture
+shot 16  29.75 to 29.88 s  vehicle in ground: far tank 50 / ground  -0.48 m  at 22.3 -1.1 -117  IN PICTURE
+shot 16  29.75 to 29.75 s  debris in vehicle: 1 of 140 / a tank  -0.1 m  at -8.9 2.6 2.2  out of picture
+shot 16  29.79 to 29.92 s  man in ground: their man 22 (run) / ground  -0.37 m  at -3.9 -0.2 -52.8  IN PICTURE
+shot 16  29.83 to 29.83 s  man in ground: their man 36 (run) / ground  -0.29 m  at 17.7 -0.6 -75  IN PICTURE
+shot 16  29.83 to 29.92 s  vehicle in ground: far tank 46 / ground  -0.57 m  at -11.5 -1.4 -125.8  IN PICTURE
+shot 16  29.88 to 30.08 s  vehicle in ground: tank 2 / ground  -1.41 m  at -8.5 -1.2 -45.6  IN PICTURE
+shot 16  29.92 to 30.04 s  vehicle in ground: far tank 12 / ground  -0.74 m  at 14.5 -1 -74.6  IN PICTURE
+shot 16  30.00 to 30.00 s  man in ground: their man 15 (run) / ground  -0.19 m  at -14.2 -0.3 -56.1  IN PICTURE
+shot 16  30.00 to 30.00 s  man in ground: their man 24 (run) / ground  -0.17 m  at -1 -0.1 -46.8  IN PICTURE
+shot 16  30.00 to 30.00 s  man in the air: their man 37 (run) / ground  0.17 m  at 19.2 -0.3 -78.4  IN PICTURE
+shot 16  30.00 to 30.08 s  vehicle in ground: far tank 4 / ground  -0.97 m  at -51.4 -0.5 -75.3  IN PICTURE
+shot 16  30.04 to 30.04 s  man in ground: their man 16 (run) / ground  -0.19 m  at -14 -0.5 -82.6  IN PICTURE
+shot 16  30.08 to 30.08 s  man in vehicle: their man 22 (run) / tank 4  -0.06 m  at -3.6 0.5 -53.7  IN PICTURE
+shot 14  30.13 to 30.17 s  vehicle in ground: far tank 9 / ground  -0.51 m  at -9.6 -0.3 -52.1  IN PICTURE
+shot 14  30.13 to 30.17 s  vehicle in the air: far tank 14 / ground  0.3 m  at 30.4 0.3 -48.7  out of picture
+shot 14  30.13 to 30.58 s  vehicle in ground: far tank 33 / ground  -0.71 m  at 35.7 -0.4 -73.5  out of picture
+shot 14  30.13 to 30.88 s  vehicle in ground: far tank 35 / ground  -0.61 m  at 49.9 -0.6 -73.8  out of picture
+shot 14  30.13 to 30.13 s  vehicle in ground: far tank 40 / ground  -0.51 m  at -60.5 -1.1 -101.7  IN PICTURE
+shot 14  30.25 to 32.96 s  man in ground: our man 1 (stand) / ground  -4.08 m  at -14.6 -3.4 -4.5  out of picture
+shot 14  30.29 to 31.13 s  vehicle in ground: far tank 17 / ground  -0.74 m  at 55 -0.1 -48.1  out of picture
+shot 14  30.38 to 30.38 s  vehicle in ground: far tank 4 / ground  -0.45 m  at -51.8 -0.2 -50.7  IN PICTURE
+shot 14  30.42 to 32.96 s  man in ground: our man 2 (stand) / ground  -3.95 m  at -17.5 -3.3 -4.5  out of picture
+shot 14  30.42 to 30.42 s  vehicle in ground: far tank 42 / ground  -0.47 m  at -44.5 -0.9 -98.1  IN PICTURE
+shot 14  30.46 to 31.58 s  vehicle in ground: far tank 6 / ground  -1.7 m  at -34.9 -1.4 -56.1  IN PICTURE
+shot 14  30.50 to 31.92 s  vehicle in ground: far tank 34 / ground  -1.71 m  at 43.7 -1.7 -78.1  out of picture
+shot 14  30.50 to 30.71 s  vehicle in ground: far tank 36 / ground  -0.54 m  at 60.3 -0.9 -69.4  out of picture
+shot 14  30.54 to 32.96 s  man in ground: our man 0 (stand) / ground  -3.92 m  at -11.9 -3.1 -4.8  IN PICTURE
+shot 14  30.54 to 31.67 s  vehicle in ground: far tank 7 / ground  -0.53 m  at -26.7 -0.2 -54.2  IN PICTURE
+shot 14  30.67 to 30.71 s  vehicle in ground: far tank 4 / ground  -0.46 m  at -51.8 -0.2 -52  IN PICTURE
+shot 14  30.71 to 31.33 s  vehicle in ground: far tank 22 / ground  -0.7 m  at -55.8 -0.6 -73.3  IN PICTURE
+shot 14  30.71 to 30.92 s  vehicle in ground: far tank 42 / ground  -0.54 m  at -44.5 -1 -100  IN PICTURE
+shot 14  31.04 to 31.46 s  vehicle in ground: far tank 14 / ground  -0.54 m  at 30.4 -0.2 -53.1  out of picture
+shot 14  31.08 to 31.17 s  vehicle in the air: far tank 54 / ground  0.2 m  at 52.7 -0.3 -100.1  out of picture
+shot 14  31.17 to 32.04 s  vehicle in ground: far tank 10 / ground  -1.16 m  at -0.4 -0.8 -54  IN PICTURE
+shot 14  31.50 to 32.58 s  vehicle in ground: far tank 35 / ground  -0.62 m  at 49.9 -0.8 -79.9  out of picture
+shot 14  31.75 to 32.96 s  vehicle in ground: far tank 22 / ground  -2.58 m  at -55.8 -2.3 -79.1  IN PICTURE
+shot 14  31.79 to 31.79 s  vehicle in the air: far tank 54 / ground  0.17 m  at 52.7 -0.4 -102.7  out of picture
+shot 14  31.83 to 32.04 s  vehicle in the air: far tank 6 / ground  0.37 m  at -34.9 0.7 -60.3  IN PICTURE
+shot 14  31.92 to 32.71 s  vehicle in ground: far tank 7 / ground  -0.67 m  at -26.7 -0.3 -60.2  IN PICTURE
+shot 14  32.08 to 32.96 s  vehicle in ground: far tank 21 / ground  -0.93 m  at -63.9 -0.7 -77.8  IN PICTURE
+shot 14  32.38 to 32.71 s  vehicle in ground: far tank 34 / ground  -0.6 m  at 43.7 -0.7 -83.3  out of picture
+shot 14  32.42 to 32.88 s  vehicle in ground: far tank 31 / ground  -0.78 m  at 18.6 -1.1 -77.9  IN PICTURE
+shot 14  32.42 to 32.67 s  vehicle in ground: far tank 43 / ground  -0.5 m  at -36.4 -0.9 -106.5  IN PICTURE
+shot 14  32.50 to 32.63 s  vehicle in ground: far tank 6 / ground  -0.54 m  at -34.9 -0.4 -62.9  IN PICTURE
+shot 14  32.92 to 32.96 s  vehicle in ground: far tank 10 / ground  -0.47 m  at -0.4 -0.3 -59.8  IN PICTURE
+shot 7  33.00 to 39.21 s  vehicle in vehicle: far tank 8 / far tank 45  -0.84 m  at -19.3 -0.3 -190.6  IN PICTURE
+shot 7  33.00 to 39.21 s  vehicle in vehicle: far tank 9 / far tank 28  -0.28 m  at -7.8 -1.2 -192.1  IN PICTURE
+shot 7  33.00 to 39.21 s  vehicle in vehicle: far tank 9 / far tank 46  -0.84 m  at -11.4 -0.3 -190.6  IN PICTURE
+shot 7  33.00 to 39.21 s  vehicle in vehicle: far tank 10 / far tank 29  -0.59 m  at 1.4 -0.7 -190.5  IN PICTURE
+shot 7  33.00 to 39.21 s  vehicle in vehicle: far tank 10 / far tank 47  -0.63 m  at -2.2 -0.3 -190.6  IN PICTURE
+shot 7  33.00 to 39.21 s  vehicle in the air: far tank 14 / ground  0.3 m  at 30.4 0.3 -48.7  out of picture
+shot 7  33.00 to 39.21 s  vehicle in vehicle: far tank 27 / far tank 46  -0.84 m  at -11.8 -0.2 -190.4  IN PICTURE
+shot 7  33.00 to 39.21 s  vehicle in vehicle: far tank 28 / far tank 47  0 m  at -4.5 -0.9 -192.4  IN PICTURE
+shot 7  33.00 to 39.21 s  vehicle in vehicle: far tank 29 / far tank 48  -0.84 m  at 3.7 -0.4 -189.9  IN PICTURE
+shot 7  33.00 to 39.21 s  vehicle in ground: far tank 33 / ground  -0.68 m  at 35.7 -0.4 -72.6  out of picture
+shot 7  33.00 to 39.21 s  vehicle in ground: far tank 35 / ground  -0.56 m  at 49.9 -0.6 -72.2  out of picture
+shot 7  33.00 to 39.21 s  vehicle in ground: far tank 40 / ground  -0.51 m  at -60.5 -1.1 -101.7  IN PICTURE
+shot 7  37.38 to 37.79 s  vehicle in ground: the tank / ground  -0.62 m  at -15.5 -1 -83.5  out of picture
+shot 6  39.25 to 39.50 s  man in ground: our man 2 (stand) / ground  -4.24 m  at -14.1 -3.5 -4.4  out of picture
+shot 6  39.25 to 40.17 s  man in ground: our man 3 (stand) / ground  -4.08 m  at -20.5 -3.5 -4.5  out of picture
+shot 6  40.67 to 40.67 s  the hunter: the hunter / wire or mast  -0.01 m  at -16.9 4.2 -1.4  IN PICTURE
+shot 6  40.71 to 41.17 s  man in ground: our man 2 (stand) / ground  -4.24 m  at -14.1 -3.5 -4.4  out of picture
+shot 8  41.67 to 41.83 s  lens: lens / post or plank  -0.08 m  at -17.8 0.2 -2.8  out of picture
+shot 23  43.58 to 44.25 s  lens: lens / post or plank  -0.07 m  at -15.6 -0.7 -2.8  out of picture
+shot 9  44.29 to 46.50 s  man in thing: our man 1 (prone) / sandbag  -0.05 m  at -9.7 0.6 -3.6  IN PICTURE
+shot 9  44.33 to 46.50 s  lens: lens / ground  -0.06 m  at -8.2 1.3 -18.8  out of picture
+1277 pictures checked, 408 faults, 260 of them in the picture

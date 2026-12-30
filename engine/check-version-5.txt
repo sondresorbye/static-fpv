@@ -1,0 +1,13 @@
+shot 17  1.83 to 1.96 s  lens: lens / trench wall  -0.1 m  at -15 0.2 -1.6  out of picture
+shot 27  3.17 to 4.17 s  lens: lens / trench wall  -0.08 m  at -16.5 -0.5 -1.5  out of picture
+shot 1  4.83 to 4.83 s  vehicle in thing: the tank / wire or mast  -0.03 m  at 0.5 0.6 -6.2  IN PICTURE
+shot 1  5.08 to 6.79 s  vehicle in thing: the tank / sandbag  -0.05 m  at 2.6 0.7 -4.9  IN PICTURE
+shot 1  7.04 to 7.46 s  vehicle in thing: the tank / trench wall  -0.05 m  at 2.3 0.1 -1.3  IN PICTURE
+shot 1  7.21 to 7.25 s  vehicle in thing: the tank / sandbag  -0.03 m  at 4.1 0.5 -3.9  IN PICTURE
+shot 1  7.33 to 7.63 s  vehicle in thing: the tank / post or plank  -0.03 m  at 3.5 0.3 -1.7  IN PICTURE
+shot 4  17.08 to 17.08 s  debris in vehicle: 1 of 350 / a tank  -0.1 m  at 1 1.4 -43.5  out of picture
+shot 13  27.13 to 27.17 s  lens: lens / tank 6  -0.04 m  at 1.4 3 -65.8  out of picture
+shot 6  40.67 to 40.67 s  the hunter: the hunter / wire or mast  -0.01 m  at -16.9 4.2 -1.4  IN PICTURE
+shot 8  41.67 to 41.83 s  lens: lens / post or plank  -0.08 m  at -17.8 0.2 -2.8  out of picture
+shot 23  43.58 to 44.25 s  lens: lens / post or plank  -0.07 m  at -15.6 -0.7 -2.8  out of picture
+1277 pictures checked, 12 faults, 6 of them in the picture
