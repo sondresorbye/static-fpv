@@ -1,5 +1,6 @@
 // The Last Bus. A town falls this evening, and one bus with wounded is left in it. It drives by itself, and you clear the road ahead of it.
 // The plan is docs/town.md, the streets are townmap.js, the driver is follow.js, the houses are town.js.
+import { RedLight } from './redlight.js';
 import { clamp, Geo } from '../util.js';
 import { rr } from './stage.js';
 import { town, townLight } from './town.js';
@@ -309,7 +310,7 @@ export const LASTBUS = {
   id: 'lastbus',
   name: 'The Last Bus',
   line: 'It drives by itself. You clear the road.',
-  brief: 'Day thirteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself, and it stops for nothing but a gun. Fly ahead of it and take out what is in its way.',
+  brief: 'Day seventeen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself, and it stops for nothing but a gun. Fly ahead of it and take out what is in its way.',
   base: { x: CX + NODES.depot[0], z: CZ + NODES.depot[1], yaw: 0 },
   range: 110,
   hit: 0.85,
@@ -321,6 +322,7 @@ export const LASTBUS = {
   map: { STREETS, CX, CZ, track }, // for the pilots in test/buspilot.js
   start: () => ({}),
   build(S, id) {
+    S.red = new RedLight(S);
     const st = S.stage,
       W = S.G.world;
     S.sky.start(DAY, EVENING);
@@ -434,7 +436,7 @@ export const LASTBUS = {
         f.pace = level(S, 4, 4.6, 5.2);
         const L = f.goal,
           go = r.s;
-        S.place('Ostrey', 'Day 13, 18:40');
+        S.place('Ostrey', 'Day seventeen, 18:40.');
         S.snd.music('tense');
         goal(S, 'Clear the road ahead of the bus', ['Wounded on board', () => aboard(S)]);
         S.mark(...threats(S), bus(S));

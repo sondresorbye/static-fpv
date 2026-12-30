@@ -166,6 +166,20 @@ function* away(S) {
   S.say('lb.dark', { gap: 1.4 });
   S.say('lb.last', { gap: 1.2 });
   yield [() => S.said() || !S.view, 16];
+  // one light is left. It comes up from between the dark houses, passes us, and goes on towards the farm
+  if (S.view) {
+    const a = [CX - 30, hy + 4, CZ + 40],
+      b = [hx + 7, hy + 9.5, hz + 14];
+    S.red.fly((t) => {
+      const k = t < 3 ? 0 : ((t - 3) / 6.5) ** 1.6;
+      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Math.min(0, t - 3) * 3, a[2] + (b[2] - a[2]) * k];
+    });
+    yield [() => !S.view, 6.6];
+    S.say('lb.coming', { gap: 0.4 });
+    yield [() => !S.view, 5.4];
+    S.red.hide();
+    yield [S.said, 3];
+  }
   yield 1.4;
   townLight.uLit.value = 1; // the town is kept between missions
   S.over = true;

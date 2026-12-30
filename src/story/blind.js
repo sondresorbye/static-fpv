@@ -1,5 +1,7 @@
-// 5. Blind Them. Early afternoon, day thirteen. The enemy's eyes in the air find Odell and Bram, unless you take them first.
+// 5. Blind Them. Early afternoon, day fourteen. The enemy's eyes in the air find Odell and Bram, unless you take them first.
 // How the aircraft fly is in airmodel.js, what they are in aircraft.js, and what they want and how hard they are to get in hunts.js. What people say is in lines.js (bt.). Their own picture in the corner is the clock, see feed.js.
+import { Geo } from '../util.js';
+import { RedLight } from './redlight.js';
 import { clamp } from '../util.js';
 import { roadX } from '../world.js';
 import { Eye, Wing, Escort, Big, NUM, FARM, num } from './hunts.js';
@@ -14,11 +16,16 @@ const DAY = { top: [0.045, 0.13, 0.36], hor: [0.42, 0.5, 0.57], air: [0.33, 0.41
   // what comes in at the end: the storm that The Bridge is flown in
   TURNING = { sun: [0.62, 0.66, 0.72], i: 1.1, sky: [0.56, 0.62, 0.7], h: 1.05, fog: [0.13, 0.15, 0.175], d: 0.0021, mist: 0.88, exp: 1.12, wind: 13, turb: 1.1 };
 // ---- the place ----
+const MAST = [FARM[0] + 3.4, FARM[1] - 3.6];
 function farm(S) {
   const s = S.stage,
     v = S.U.vehicle('pickup', FARM[0] + 6.5, FARM[1] + 1.5, 2.6);
   v.own = 1;
   v.off = true;
+  // Bram's mast, where your picture lands
+  const y = S.stage.h(...MAST);
+  s.mesh(new Geo().at(MAST[0], y, MAST[1]).cyl(0, 3.4, 0, 0.045, 6.8, '#3b3d3a', 7).box(0, 6.3, 0, 0.9, 0.05, 0.05, '#2a2c29').box(0, 5.7, 0.08, 0.4, 0.4, 0.07, '#cfcab8').box(0, 0.12, 0, 0.8, 0.24, 0.8, '#5a4a36'));
+  S.red = new RedLight(S);
   const man = (x, z, pose, yaw) => {
     const m = s.man(x, z, { own: 1, yaw });
     m.rest = pose;
@@ -66,7 +73,7 @@ export const BLIND = {
   id: 'blind',
   name: 'Blind Them',
   line: 'They see everything we do. Take their eyes.',
-  brief: 'Early afternoon, day thirteen. Since this morning their guns have hit everything that moves on the road, with the first shell. Something up there is telling them where. Odell and Bram are at the farm with the last of the drones, and they are next on the list.',
+  brief: 'Early afternoon, day fourteen. Since this morning their guns have hit everything that moves on the road, with the first shell. Something up there is telling them where. Odell and Bram are at the farm with the last of the drones, and they are next on the list.',
   base: { x: 214, z: 1064, yaw: 0 },
   range: 110,
   up: 60,
@@ -127,7 +134,7 @@ export const BLIND = {
         S.G.left = num(S, NUM.drones);
         S.snd.music('low');
         if (!S.tries) S.quiet = S.t + 8; // after the title, which stands in the same corner
-        if (!S.tries) S.place('Blind Them', 'Early afternoon, day thirteen. Above the farm.');
+        if (!S.tries) S.place('Blind Them', 'Early afternoon, day fourteen. Above the farm.');
         lost(S, H);
         if (S.tilt) {
           S.say('bt.farm');
@@ -276,13 +283,30 @@ function* quiet(S) {
   S.snd.music('dawn');
   yield [() => G.q.dead, 0.1];
   S.sky.to(TURNING, 15);
-  S.shot({ len: 40, min: 9, fov: 0.6, from: (t) => [FARM[0] + 7 + t * 0.06, y + 2.3 + t * 0.05, FARM[1] + 10 + t * 0.2], to: (t) => [FARM[0] - 6 - t * 0.1, y + 4 + Math.min(3, t * 0.16), FARM[1] - 40] });
+  S.shot({ len: 58, min: 9, fov: 0.6, from: (t) => [FARM[0] + 7 + t * 0.06, y + 2.3 + t * 0.05, FARM[1] + 10 + t * 0.2], to: (t) => [FARM[0] - 6 - t * 0.1, y + 4 + Math.min(3, t * 0.16), FARM[1] - 40] });
   S.go(gust(S), true);
   yield 2.6;
   S.say('bt.end.1', { gap: 1.6 });
   S.say('bt.end.2', { gap: 0.7 });
   S.say('bt.end.3', { gap: 2.2 });
   yield S.said;
+  // and then a motor. It comes in from the north, flies one circle round the mast, and leaves the same way
+  if (S.view) {
+    yield 1.2;
+    const h = G.world.height(...MAST) + 7.6;
+    S.red.fly((t) => {
+      const k = Math.min(1, t / 5),
+        e = k * (2 - k),
+        a = Math.PI + (Math.max(0, t - 3.4) * Math.PI * 2) / 6;
+      return [MAST[0] + Math.sin(a) * 4.6 + (1 - e) * 24, h + (1 - e) * 12, MAST[1] + Math.cos(a) * 4.6 - (1 - e) * 62];
+    });
+    yield [() => !S.view, 9.6];
+    S.red.go([0.25, 0.22, -1]);
+    yield 2;
+    S.say('bt.mast', { gap: 0.8 });
+    S.say('bt.where', { gap: 1.6 });
+    yield S.said;
+  }
   S.say('bt.end.4', { gap: 0.9 });
   S.say('bt.end.5', { gap: 1 });
   S.say('bt.end.6', { gap: 1.4 });

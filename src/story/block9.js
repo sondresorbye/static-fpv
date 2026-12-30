@@ -1,6 +1,7 @@
 // 4. Block 9. Morning, low sun, six minutes inside a house. The script is in docs/campaign.md. What people say is in lines.js (bl.).
 // The house itself is in block9house.js. All places here are in its frame: x along the house, z out towards the yard, and the floor
 // from 0, so 3 is the fourth floor. The names in the code (blokk, eik, lo ...) are older than the English text.
+import { RedLight } from './redlight.js';
 import { clamp, Geo } from '../util.js';
 import { SQUAD, CREW, word } from './crew.js';
 import { LINES } from '../lines.js';
@@ -592,6 +593,7 @@ export const BLOCK9 = {
   grain: 0.5,
   start: () => ({ lost: {}, hurt: {}, own: 0, tank: 0 }),
   build(S, id) {
+    S.red = new RedLight(S);
     const G = S.G,
       m = S.m;
     m.lost ||= {};
@@ -1260,7 +1262,6 @@ export const BLOCK9 = {
         S.say('bl.should', { gap: 1.5 });
         S.say('bl.yes', { gap: 1.1 });
         S.say('bl.column', { gap: 0.6 });
-        S.say('bl.lateby', { gap: 0.9 });
         S.say('bl.eat', { gap: 1 });
         yield S.said;
         yield 1.2;
@@ -1389,13 +1390,13 @@ function* collapse(S, v) {
   for (const [x, z, y] of [[-3, 3.6, 0], [1.6, 3, 0], [6.6, 3.4, 340], [9.6, 2.6, 300]]) foe(S, x, 0, z, y, { lag: 0.8 });
   S.held9 = 1;
   // everybody stands still and looks out
-  for (const a of S.foes) a.stop().pose('kneel', 0.9).pose('idle', 5.2);
+  for (const a of S.foes) a.stop().pose('kneel', 0.9).pose('idle', 9.8);
   for (const q of S.sq.men) {
     q.a.stop();
     q.a.pose('prone', rr(1, 1.7)).then((a) => (a.m.yaw = turn(S.h, 0)));
     q.a.pose('kneel', rr(0.6, 1.2)).pose(q.i % 3 ? 'idle' : 'kneel', 2.6);
   }
-  S.G.threats.quiet = S.G.threats.t + 5;
+  S.G.threats.quiet = S.G.threats.t + 9.6; // as long as they talk
   for (let i = 0; i < 26; i++) {
     // first along the top, where it lets go. Then the ground takes it
     for (let k = 0; k < (i < 8 ? 1 : 4); k++) i < 8 ? puff(S.stage, S.h, rr(-9, 14), rr(9, 13), rr(7.4, 8.4), 0.45) : puff(S.stage, S.h, rr(-10, 15), rr(-0.5, 2.5), rr(8, 14), 1.25);
@@ -1406,7 +1407,15 @@ function* collapse(S, v) {
   S.hush = false;
   S.say('bl.wall', { gap: 1.2 });
   S.say('bl.see', { gap: 0.9 });
+  over(S);
+  S.say('bl.red', { gap: 0.7 });
+  S.say('bl.notus', { gap: 0.5 });
   yield S.said;
+}
+
+// The red light hangs over the far side of the yard and shows the tank where they are. It is only seen: the tank would come anyway
+function over(S) {
+  if (!S.red.on && !S.red.met && !S.m.tank) S.red.show(S.h.w(-20, 13, 44));
 }
 
 // ---- the crossing ----
@@ -1445,6 +1454,7 @@ function* crossing(S) {
     h = S.h,
     G = S.G;
   part(S, 'cross');
+  over(S);
   S.snd.music('rise');
   const T = { v: S.tank, D: S.tank.driver },
     v = T.v;
@@ -1529,6 +1539,7 @@ function* crossing(S) {
       S.m.tank = 1;
       S.note('tank');
       S.say('bl.burns', { now: 1 });
+      S.red.go([0.3, 0.5, 1]); // nobody left to show the way
       S.mark(spot(S, LAMP[0], 3.6, LAMP[2], 'Cellar', { side: 1, own: 1 }));
       S.goal('Cover them the last stretch');
       load = 1e9;
