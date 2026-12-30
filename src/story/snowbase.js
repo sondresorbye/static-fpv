@@ -36,7 +36,7 @@ export const OPEN = {
     o('panel', 3, 1.5, -27, 0.05, 2, 2.4, 'Missing panel'),
     o('pipes', -8, 1.6, -61, 0.3, 2.4, 2.2, 'Under the pipes'),
     o('alley', -11, 1.7, -94, 0, 2.3, 3, 'Between the houses'),
-    o('diesel', -4, 1.35, -131, -0.2, 1.6, 2.2, 'Generator house'),
+    o('diesel', -9, 1.35, -131, -0.05, 1.6, 2.2, 'Generator house'),
   ],
   hangar: [
     o('plane', -7, 1.25, -190, 0.12, 2.3, 1.9, 'Under the aircraft'),
@@ -58,13 +58,16 @@ export const OPEN = {
 };
 export const by = (part, id) => OPEN[part].find((q) => q.id === id);
 export const RADAR = [-6, 0, 112],
-  GEN = [-1.6, 0, -140],
+  GEN = [-8.2, 0, -140],
   FUEL = [-1, 0, -324],
   STORE = [3.4, 0, -466],
   TOWERS = [[-30, 24], [27, -44]], // the watchtowers, with a searchlight and a gun each
   HANGAR = { x: 0, z0: -262, z1: -334, w: 50, h: 13 },
   SHOP = { x: 0, z0: -372, z1: -472, w: 24, h: 7.5 },
-  DIESEL = { x: -3, z0: -131, z1: -146, w: 13, h: 5 };
+  DIESEL = { x: -9, z0: -131, z1: -146, w: 13, h: 5 };
+export const BELTS = [-391.5, -414, -437.5]; // where drones ride across the works, over his head
+// the propellers of the aircraft: [x, z, yaw, how much higher it stands]
+export const PLANES = [[-7, -190, 0.12 + Math.PI / 2, 0.75], [-13, -280, 0.35 + Math.PI, 0], [14, -281, -0.35 + Math.PI, 0], [1, -306, -0.18 + Math.PI / 2, 0.65]];
 // ---- the ground ----
 // Outside it blows into long drifts. Inside the fence it is ploughed flat.
 export function ground(x, z) {
@@ -125,6 +128,39 @@ class Site {
   }
   on(q) {
     return this.at(q.x, q.z, q.yaw);
+  }
+  // Snow that has blown together: a soft mound, w wide, h high and d deep. y is what it lies on. hard: it stops a drone
+  heap(x, y, z, w, h, d, hard, yaw = 0) {
+    const g = this.g,
+      m = g.m.clone(),
+      t = new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z).scale(new T.Vector3(w / 2, h, d / 2)),
+      P = [1, 0, 0.94, 0.24, 0.8, 0.52, 0.58, 0.77, 0.3, 0.94, 0.02, 1],
+      N = 11,
+      k = [];
+    for (let i = 0; i < N; i++) k.push(0.86 + 0.2 * noise(x * 3 + i * 2.1, z * 3 + y));
+    g.set(m.clone().multiply(t));
+    const at = (i, j) => {
+      const a = ((i % N) / N) * 6.2832,
+        r = P[j * 2] * k[i % N];
+      return [Math.cos(a) * r, P[j * 2 + 1] - (j ? 0 : 0.12), Math.sin(a) * r];
+    };
+    const n0 = g.n.length;
+    for (let i = 0; i < N; i++) for (let j = 0; j < 5; j++) g.quad(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), '#cfdae6');
+    // round, not cut out of paper: every corner takes the direction out from the middle
+    const c = new T.Vector3(x, y - h * 0.3, z).applyMatrix4(m),
+      q = new T.Vector3();
+    for (let i = n0; i < g.n.length; i += 3) q.set((g.p[i] - c.x) / w, (g.p[i + 1] - c.y) / h / 1.6, (g.p[i + 2] - c.z) / d).normalize().toArray(g.n, i);
+    g.set(m);
+    if (hard) this.hard(x, y, z, w * 0.72, h * 0.72, d * 0.72);
+    return this;
+  }
+  // drifts along the foot of a wall from x = a to b, on the side z
+  drifts(a, b, z, R, k = 1) {
+    for (let x = a + 1; x < b - 0.5; x += 1.7 + 2 * R()) {
+      const w = Math.min((2.6 + 3 * R()) * k, 2 * Math.min(x - a, b - x) + 0.6);
+      this.heap(x, 0, z, w, (0.35 + 0.6 * R()) * k, (1.5 + 1.2 * R()) * k);
+    }
+    return this;
   }
   // a lamp: its light on the snow, its halo in the drift, and a cone when it points down. grp: which of them go out together
   lamp(x, y, z, grp, col, r = 15, size = 0.8, cone = 0) {
@@ -220,7 +256,7 @@ function storm() {
       s.b(x, -0.3, 0, 0.2, 4.6, 0.2, WOOD);
       for (let k = 0; k < 6; k++) if (R() < 0.94) s.b(x + e * 1.3, 0.25 + k * 0.7, 0, 2.6, 0.52, 0.06, k % 2 ? '#6d5b48' : '#5f4f40', 0);
       s.hard(x + e * 1.3, 0, 0, 2.5, 4.4, 0.2);
-      s.b(x + e * 1.2, 0, 1.4, 3, 0.8 + 0.5 * R(), 2.6, SNOW, [0.7, 0.2]);
+      s.heap(x + e * 1.2, 0, 1.6, 3.6, 0.9 + 0.5 * R(), 3.2);
     }
   s.b(0, 3.6, 0, q.w + 0.4, 0.16, 0.12, WOOD).b(0.5, 0.05, -2.2, 0.5, 0.12, 2.4, WOOD, 0).lamp(-1.35, 3.9, 0.2, 'storm', AMBER, 11, 0.7).lamp(1.35, 3.9, 0.2, 'storm', AMBER, 11, 0.7);
   // 4. a road on a bank, and a square pipe under it
@@ -258,7 +294,8 @@ function storm() {
       top = q.y - s.Y + q.h / 2;
     s.b(Q + 1.9, 0, 0, 3.8, 0.95, 1, DARK).b(Q + 1.9, 0, 2.2, 3.8, 0.95, 1, DARK).b(Q + 2, 1, 1, 3.6, 1.7, 3, YEL).b(Q + 0.75, 1.5, 0.2, 1.4, 1.7, 1.3, '#20262c').b(Q + 3, 2.7, 1, 1.4, 0.5, 2.2, DARK, 0);
     s.b(-0.1, top, 0, q.w + 2, 0.5, 0.55, YEL).b(-Q - 0.42, 1.1, 0, 0.5, top - 0.6, 0.5, YEL).b(-Q - 0.55, 0, 0, 1.1, 1.2, 1.3, STEEL, [0.8, 0.8]);
-    for (let i = 0; i < 6; i++) s.b(-Q - 2.4 - i * 2.2, 0, 0.2, 2.1, 2.2 + R(), 2.2, '#b8c4d2', [0.6, 0.5]), s.b(Q + 5.4 + i * 2.2, 0, 0.6, 2.1, 2 + R(), 2.4, '#b8c4d2', [0.6, 0.5]);
+    for (let i = 0; i < 6; i++) s.heap(-Q - 2.9 - i * 2.4, 0, 0.2, 3.6, 2 + R(), 3.4, 1), s.heap(Q + 6 + i * 2.4, 0, 0.6, 3.6, 1.8 + R(), 3.4, 1);
+    s.heap(Q + 2, 2.65, 1, 3, 0.3, 2.6).heap(-0.2, top + 0.5, 0, q.w + 1.6, 0.18, 0.55).heap(Q + 1.6, 0, 3.4, 4.6, 0.8, 2.4);
     s.lamp(Q + 0.7, 3.5, 0.9, 'storm', AMBER, 13, 0.9).lamp(-Q - 0.2, top + 0.7, 0.4, 'storm', REDL, 6, 0.4);
   }
   // two trucks that gave up, nose to tail across the way, with a tarp blown over the slot between them
@@ -271,7 +308,8 @@ function storm() {
       s.b(e * (Q + 3.5), 0.75, 0, 7, 0.4, 2.4, DARK).b(e * (Q + 2.6), 1.15, 0, 5.2, 2.2, 2.5, e < 0 ? GREEN : '#4d5a68').b(e * (Q + 6.4), 1.1, 0, 1.9, 1.7, 2.3, e < 0 ? GREEN : '#4d5a68').b(e * (Q + 6.6), 2, 0, 1.5, 0.6, 2.36, '#10161b', 0);
       for (const x of [1, 2.3, 6.1]) s.b(e * (Q + x), 0, 0, 1, 1, 2.3, '#15181b');
       s.b(e * (Q + 0.05), 0.9, 0, 0.1, top - 0.9, 2.5, YEL, 0);
-      for (let i = 0; i < 5; i++) s.b(e * (Q + 8.6 + i * 2.2), 0, 0.3, 2.1, 1.8 + R(), 2.4, '#b8c4d2', [0.6, 0.5]);
+      for (let i = 0; i < 5; i++) s.heap(e * (Q + 9 + i * 2.4), 0, 0.3, 3.7, 1.8 + R(), 3.4, 1);
+      s.heap(e * (Q + 2.7), 3.3, 0, 5.4, 0.5, 2.6).heap(e * (Q + 6.4), 2.75, 0, 1.9, 0.25, 2.2).heap(e * (Q + 4), 0, 1.5, 5.4, 1, 1.9).heap(e * (Q + 4.4), 0, -1.6, 4.4, 0.8, 1.7);
       s.lamp(e * (Q + 0.35), top + 0.75, 1.1, 'storm', e < 0 ? REDL : AMBER, 10, 0.8);
     }
     s.b(0, top, 0, q.w + 1, 0.12, 2.5, '#59646e');
@@ -280,7 +318,7 @@ function storm() {
   q = by('storm', 'blast');
   s.on(q).wall(q, 26, 26, 4.4, 1.3, CON, YEL);
   for (let i = -8; i <= 8; i++) if (Math.abs(i) > 0) s.b(i * 3, 0, 0, 0.12, 4.45, 1.36, CON2, 0);
-  s.b(0, 3.6, 0, 3.4, 0.35, 0.8, CON2);
+  s.b(0, 3.6, 0, 3.4, 0.35, 0.8, CON2).drifts(-24, -2.2, 1.1, R, 1.4).drifts(2.2, 24, 1.1, R, 1.4).drifts(-24, -2.4, -1.1, R, 1.1).drifts(2.4, 24, -1.1, R, 1.1);
   s.lamp(-1.4, 4.7, 0.7, 'storm', REDL, 10, 0.8).lamp(1.4, 4.7, 0.7, 'storm', REDL, 10, 0.8);
   // where the gravel was cleared: huts, mast and cables beside it
   s.at(6, 118, 0.2).b(0, 0, 0, 7, 2.7, 2.6, GREEN).b(0, 0, 5, 6, 2.6, 2.5, CON2).lamp(-3, 3, 0, 'storm', WARM, 13, 0.6);
@@ -386,8 +424,9 @@ function fence() {
   s.lamp(0, 3.8, -3, 'base', WARM, 13, 0.6).lamp(0, 3.5, 0.8, 'base', AMBER, 13, 0.8, 1);
   // what stands around: more houses, tanks, heaps of ploughed snow, bare lamp posts
   const house = (x, z, w, d, h, yaw, col) => {
-    s.at(x, z, yaw).b(0, 0, 0, w, h, d, col).b(0, h, 0, w + 0.6, 0.35, d + 0.6, DARK);
-    for (let f = 0; f < Math.floor(h / 3); f++) for (let i = 0; i < Math.floor(w / 2.6); i++) for (const e of [-1, 1]) s.b(-w / 2 + 1.5 + i * 2.6, 1.1 + f * 3, e * (d / 2 + 0.02), 1.2, 1.3, 0.05, R() < 0.24 ? '#ffc98a' : '#1b232b', 0);
+    s.at(x, z, yaw).b(0, 0, 0, w, h, d, col).b(0, h, 0, w + 0.6, 0.35, d + 0.6, DARK).drifts(-w / 2, w / 2, d / 2 + 0.3, R, 1.3).drifts(-w / 2, w / 2, -d / 2 - 0.3, R, 1.3);
+    for (let i = 0; i < 3; i++) s.heap((i - 1) * w * 0.3, h + 0.3, (R() - 0.5) * 2, w * 0.72, 0.22 + 0.16 * R(), d * 1.05);
+    for (let f = 0; f < Math.floor(h / 3); f++) for (let i = 0; i < Math.floor(w / 2.6); i++) for (const e of [-1, 1]) s.b(-w / 2 + 1.5 + i * 2.6, 1.1 + f * 3, e * (d / 2 + 0.02), 1.2, 1.3, 0.05, R() < 0.42 ? '#ffc98a' : '#1b232b', 0);
   };
   house(-40, -60, 30, 12, 9.4, 0.05, CON);
   house(38, -84, 26, 13, 12.4, -0.04, '#75685a');
@@ -395,7 +434,11 @@ function fence() {
   house(30, -128, 22, 12, 6.2, 0.02, CON2);
   house(34, 10, 14, 9, 3.6, 0.2, CON2);
   for (const [x, z] of [[20, -60], [26, -60]]) s.at(x, z).cyl(0, 3, 0, 2.6, 6, '#8d959d', 16).cyl(0, 6.3, 0, 2.6, 0.7, SNOW, 16, 'y', 0.3).hard(0, 0, 0, 4.6, 6, 4.6);
-  for (const [x, z, h] of [[-22, 26, 1.6], [16, 22, 1.4], [-19, -14, 1.9], [17, -12, 1.5], [12, -46, 1.7], [-27, -44, 1.5], [9, -76, 1.8], [14, -108, 1.4], [-29, -128, 1.9], [15, -160, 2], [-20, -166, 1.7]]) s.at(x, z, R() * 3).b(0, 0, 0, 6 + 3 * R(), h, 4, '#d7e0ea', [0.5, 0.35]);
+  for (const [x, z, h] of [[-22, 26, 1.6], [16, 22, 1.4], [-19, -14, 1.9], [17, -12, 1.5], [12, -46, 1.7], [-27, -44, 1.5], [9, -76, 1.8], [14, -108, 1.4], [-29, -128, 1.9], [15, -160, 2], [-20, -166, 1.7]]) s.at(x, z, R() * 3).heap(0, 0, 0, 9 + 3 * R(), h * 1.1, 6, 1).heap(3, 0, 2, 5, h * 0.7, 4);
+  // street lamps and lamps on the corners. They have a halo, but they do not light the snow in flight: only the openings do that
+  const n0 = K.lamps.length;
+  for (const [x, z] of [[-20, 14], [22, 24], [-24, -14], [24, -16], [16, -44], [-20, -44], [20, -66], [-26, -78], [14, -100], [-28, -100], [18, -118], [-28, -134], [12, -150], [-24, -152], [44, -40], [-46, -24], [-46, -84], [46, -110], [-46, -132], [42, -146]]) s.at(x, z).b(0, 0, 0, 0.16, 6, 0.16, STEEL, 0).b(0, 6, 0, 0.9, 0.16, 0.4, DARK, 0).lamp(0, 5.8, 0, 'base', WARM, 17, 0.62);
+  for (const l of K.lamps.slice(n0)) l.dim = 1;
   // the watchtowers
   for (const [x, z] of TOWERS) {
     s.at(x, z, Math.atan2(x, z + 10));
@@ -435,7 +478,7 @@ function apron() {
   // 2. the snowplow, and the blast fence it is parked against
   q = by('hangar', 'plow');
   s.on(q);
-  s.b(q.w / 2 + 1.3, 0.5, 1, 2.6, 1.3, 7, '#b5661c').b(q.w / 2 + 1.3, 1.8, -1.2, 2.5, 1.5, 2.2, '#b5661c').b(q.w / 2 + 1.3, 2.1, -2.35, 2.1, 0.8, 0.06, '#10161b', 0).b(q.w / 2 + 1.3, 0.1, -3.6, 3.3, 1.5, 0.4, YEL).b(q.w / 2 + 1.3, 1.8, 2.4, 2.4, 1.3, 3.6, '#cbd6e2', [0.6, 0.8]);
+  s.b(q.w / 2 + 1.3, 0.5, 1, 2.6, 1.3, 7, '#b5661c').b(q.w / 2 + 1.3, 1.8, -1.2, 2.5, 1.5, 2.2, '#b5661c').b(q.w / 2 + 1.3, 2.1, -2.35, 2.1, 0.8, 0.06, '#10161b', 0).b(q.w / 2 + 1.3, 0.1, -3.6, 3.3, 1.5, 0.4, YEL).heap(q.w / 2 + 1.3, 1.8, 2.4, 2.7, 1.3, 4);
   for (const z of [-1.4, 1, 3]) s.b(q.w / 2 + 1.3, 0, z, 2.7, 1, 1, '#15181b', 0);
   for (let i = 0; i < 6; i++) s.b(-q.w / 2 - 1.6 - i * 3.3, 0, 0, 3.2, 3.2, 0.5, i % 2 ? STEEL : '#5e6a75').b(q.w / 2 + 4.4 + i * 3.3, 0, 0, 3.2, 3.2, 0.5, i % 2 ? STEEL : '#5e6a75');
   s.b(0, 3.25, 0, q.w + 1, 0.2, 0.4, YEL).lamp(q.w / 2 + 1.3, 3.6, -0.8, 'apron', AMBER, 14, 0.9).lamp(-q.w / 2 - 0.4, 3.6, 0, 'apron', REDL, 7, 0.5);
@@ -472,7 +515,7 @@ function apron() {
   for (let i = 0; i < 9; i++) for (const e of [-1, 1]) s.b(e * 23, 0, -268 - i * 7, 1.6, 1.2 + 1.4 * R(), 4, [GREEN, STEEL, CON2, RED][(R() * 4) | 0]);
   // on the apron: lamp posts that are out, and heaps
   for (const [x, z] of [[-24, -205], [24, -205], [-26, -245], [26, -245]]) s.at(x, z).b(0, 0, 0, 0.2, 9, 0.2, STEEL).b(0, 9, 0, 1.4, 0.3, 0.5, DARK, 0);
-  for (const [x, z] of [[-32, -225], [33, -218], [-34, -255], [30, -256]]) s.at(x, z, R() * 3).b(0, 0, 0, 9, 2.2, 5, '#d3dde8', [0.5, 0.4]);
+  for (const [x, z] of [[-32, -225], [33, -218], [-34, -255], [30, -256]]) s.at(x, z, R() * 3).heap(0, 0, 0, 12, 2.3, 7, 1).heap(-4, 0, 3, 6, 1.4, 5);
   // the control tower and other hangars, only shapes in the drift
   s.at(-52, -232).b(0, 0, 0, 7, 15, 7, CON2).b(0, 15, 0, 9, 3, 9, DARK, [1.1, 1.1]).lamp(0, 19, 0, 'far', REDL, 12, 1);
   s.at(62, -290).b(0, 0, 0, 44, 12, 60, CON2);
@@ -529,6 +572,7 @@ function works() {
     s.at(x, z, 0, 0).b(0, 0.85, 0, 5, 0.08, 1.2, WOOD).b(0, 0, 0, 4.6, 0.84, 0.9, STEEL);
     for (let i = 0; i < 5; i++) K.shelf.push([x - 2 + i, 1, z, R() * 6]);
   }
+  for (const z of BELTS) s.at(0, z, 0, 0).b(0, 4.15, 0, 23.6, 0.1, 0.14, YEL, 0).b(0, 4.3, 0, 23.6, 0.06, 0.5, DARK, 0);
   // the battery store at the end, behind netting
   s.at(STORE[0], STORE[2], 0, 0);
   for (const x of [-3.2, 3.2]) for (let k = 0; k < 5; k++) s.b(x, 0.1 + k * 0.62, 0, 2, 0.5, 2.6, k % 2 ? '#a8761d' : '#8f6418');
@@ -600,6 +644,18 @@ function tracks() {
   feet([-5, 40], [3, 8]);
   feet([5, -345], [6, -371]);
   const t = new T.CanvasTexture(c);
+  // blue: the light under the street lamps, painted once instead of twenty more lights
+  t.light = (l) => {
+    const q = g.createRadialGradient(l.x, l.z, 0, l.x, l.z, l.r);
+    q.addColorStop(0, '#00f');
+    q.addColorStop(0.35, 'rgba(0,0,255,.55)');
+    q.addColorStop(1, 'rgba(0,0,255,0)');
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'lighter';
+    g.fillStyle = q;
+    g.fillRect(l.x - l.r, l.z - l.r, 2 * l.r, 2 * l.r);
+    g.globalCompositeOperation = 'source-over';
+  };
   t.flipY = false;
   t.anisotropy = 4;
   return t;
@@ -613,19 +669,21 @@ export const LU = {
   uBp: { value: [new T.Vector4(0, -99, 0, 0), new T.Vector4(0, -99, 0, 0)] }, // where the beams start, and how strong they are
   uBd: { value: [new T.Vector3(0, -1, 0), new T.Vector3(0, -1, 0)] },
   uPw: { value: 1 }, // the light behind the windows
+  uDk: { value: 0 }, // and how far out from the generator it is dark
   uSn: { value: new T.Vector4(0, 0, 0, 0) }, // how far the drift has blown in x and z, the time, and how hard it blows
 };
 const ROOFS = [HANGAR, SHOP, DIESEL].map((h) => `(abs(vW.x-(${h.x.toFixed(1)}))<${(h.w / 2 - 0.05).toFixed(2)}&&vW.z<${(h.z0 - 0.1).toFixed(2)}&&vW.z>${h.z1.toFixed(2)}&&vW.y<${(h.h + 0.2).toFixed(1)})`).join('||');
 export const LIGHTGL = `uniform vec4 uLp[10]; uniform vec3 uLc[10]; uniform vec4 uBp[2]; uniform vec3 uBd[2];
 vec3 pools(vec3 p,vec3 n){ vec3 s=vec3(0.); for(int i=0;i<10;i++){ vec3 d=uLp[i].xyz-p; float r=length(d), k=max(0.,1.-r/uLp[i].w); s+=uLc[i]*k*k*(.25+.75*max(0.,dot(n,d)/max(r,.01)))/(1.+r*r*.012); }
  for(int i=0;i<2;i++){ vec3 d=p-uBp[i].xyz; float r=length(d), c=dot(d,uBd[i])/max(r,.01); s+=vec3(1.,.93,.78)*uBp[i].w*smoothstep(.9925,.9965,c)*(.35+.65*max(0.,-dot(n,d)/max(r,.01)))/(1.+r*.012); } return s; }`;
+const POWERED = `uPw*step(uDk,distance(vW.xz,vec2(${GEN[0].toFixed(1)},${GEN[2].toFixed(1)})))`; // 1 where there is still power
 function material(map, land) {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, LU, { uN: { value: sharedNoise() }, uTr: { value: map } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz; vWN=mat3(modelMatrix)*normal;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN,uTr; uniform vec4 uSn; uniform float uPw; ${LIGHTGL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN,uTr; uniform vec4 uSn; uniform float uPw,uDk; ${LIGHTGL}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -633,7 +691,7 @@ function material(map, land) {
  diffuseColor.rgb*=.6+.5*g1+.4*g2;
  ${
    land
-     ? `vec2 tuv=(vW.xz-vec2(${MAP.x}.,${MAP.z}.))/vec2(${MAP.w}.,${MAP.h}.); vec2 tr=all(lessThan(abs(tuv-.5),vec2(.499)))?texture2D(uTr,tuv).rg:vec2(0.);
+     ? `vec2 tuv=(vW.xz-vec2(${MAP.x}.,${MAP.z}.))/vec2(${MAP.w}.,${MAP.h}.); vec3 tr=all(lessThan(abs(tuv-.5),vec2(.499)))?texture2D(uTr,tuv).rgb:vec3(0.); float town=tr.b*tr.b*2.6;
  float a=texture2D(uN,vW.xz*vec2(.045,.014)).r, b=texture2D(uN,vW.xz*vec2(.34,.09)+a*.3).g; white=1.;
  vec3 snow=vec3(.76,.83,.93)*(.8+.22*a+.14*b); float bare=smoothstep(.3,.75,tr.g+(g1-.5)*.7)*.75;
  snow=mix(snow,vec3(.16,.18,.21)*(.6+.8*g2),bare); snow*=1.-.5*tr.r*(1.-bare*.6); if(in_) snow=vec3(.17,.18,.19)*(.7+.5*g1+.3*g2);
@@ -644,7 +702,7 @@ function material(map, land) {
  diffuseColor.rgb=snow;`
      : `if(!in_){ white=max(smoothstep(.5,.8,wn.y+(g1-.5)*.5),smoothstep(.75,.0,vW.y-g1*.9)*.75*step(-.5,wn.y)); white=max(white,smoothstep(.62,.7,g1*.6+g2*.4)*.35*step(.0,wn.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.83,.93)*(.82+.25*g2),white); }`
  }
- totalEmissiveRadiance+=diffuseColor.rgb*pools(vW,wn);${land ? '' : 'if(vColor.r>.97&&vColor.g>.5&&vColor.b>.12&&vColor.b<.5){ totalEmissiveRadiance+=vColor.rgb*uPw*.55; diffuseColor.rgb=vColor.rgb*.12; }'}`,
+ totalEmissiveRadiance+=diffuseColor.rgb*pools(vW,wn);${land ? `totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.58,.24)*town*${POWERED};` : `if(vColor.r>.97&&vColor.g>.5&&vColor.b>.12&&vColor.b<.5){ totalEmissiveRadiance+=vColor.rgb*${POWERED}*.95; diffuseColor.rgb=vColor.rgb*.12; }`}`,
       );
     // totalEmissiveRadiance is made before the colour is known in some versions, after in others: here it always exists first
     if (!/totalEmissiveRadiance = emissive;[\s\S]*#include <map_fragment>/.test(s.fragmentShader)) console.error('snow: the order in the shader has changed');
@@ -797,13 +855,37 @@ function drones() {
         transparent: true,
         depthWrite: false,
         uniforms: { t: { value: t }, l: { value: 1 } },
-        vertexShader: 'attribute vec4 a; attribute float b; varying vec2 u; varying float n,f; void main(){ u=vec2(position.x*.5+.5,position.y); n=b; float c=cos(a.w),s=sin(a.w); vec3 p=vec3(position.x*.1,.03+position.y*.09,.125); p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+a.xyz; vec4 q=viewMatrix*vec4(p,1.); f=1.-smoothstep(14.,26.,-q.z); gl_Position=f>0.?projectionMatrix*q:vec4(2.,2.,2.,1.); }',
+        vertexShader: 'attribute vec4 a; attribute float b; varying vec2 u; varying float n,f; void main(){ u=vec2(position.x*.5+.5,position.y); n=b; float c=cos(a.w),s=sin(a.w); vec3 p=vec3(position.x*.17,.02+position.y*.15,.155); p=vec3(p.x*c+p.z*s,p.y,-p.x*s+p.z*c)+a.xyz; vec4 q=viewMatrix*vec4(p,1.); f=1.-smoothstep(20.,34.,-q.z); gl_Position=f>0.?projectionMatrix*q:vec4(2.,2.,2.,1.); }',
         fragmentShader: 'uniform sampler2D t; uniform float l; varying vec2 u; varying float n,f; void main(){ float i=floor(u.x*3.), d=mod(floor(n/pow(10.,2.-i)+.001),10.); float k=texture2D(t,vec2((d+fract(u.x*3.)*.8+.1)/10.,u.y)).a; gl_FragColor=vec4(vec3(.62,.65,.66)*l,k*f*.9); }',
       }),
     );
   k.frustumCulled = false;
   k.renderOrder = 3;
-  return { m, k };
+  // the lamp on the back of each. They wake row by row: uW.x is how far in the light has come, y the time, z how strong
+  const e = new T.BufferGeometry(),
+    ep = [],
+    er = [];
+  K.shelf.forEach(([X, Y, Z], i) => (ep.push(X, Y + 0.17, Z + 0.17), er.push((i * 0.618) % 1)));
+  e.setAttribute('position', new T.Float32BufferAttribute(ep, 3));
+  e.setAttribute('r', new T.Float32BufferAttribute(er, 1));
+  e.keep = true;
+  K.wake = { value: new T.Vector3(1e4, 0, 1) };
+  const l = new T.Points(
+    e,
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      uniforms: { uW: K.wake, H: { value: 540 } },
+      vertexShader: 'attribute float r; uniform vec3 uW; uniform float H; varying float k; void main(){ vec4 q=viewMatrix*vec4(position,1.); float d=position.z-uW.x-r*5.; k=step(0.,d)*(d<2.?.35+.65*step(.5,fract(d*2.5)):1.)*(.75+.25*sin(uW.y*(5.+4.*r)+r*40.))*uW.z; gl_Position=k>0.?projectionMatrix*q:vec4(2.,2.,2.,1.); gl_PointSize=clamp(H*.16/max(.3,-q.z),2.5,46.); k*=clamp(9./-q.z,.35,1.); }',
+      fragmentShader: 'varying float k; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4((vec3(3.2,.16,.06)*exp(-r*r*7.)+vec3(3.,1.6,1.2)*smoothstep(.3,.1,r))*k*step(r,1.),1.); }',
+    }),
+  );
+  l.frustumCulled = false;
+  l.renderOrder = 6;
+  const belt = new T.InstancedMesh(m.geometry, m.material, 22);
+  belt.frustumCulled = false;
+  return { m, k, l, belt };
 }
 function build(W) {
   K = { solids: new W.solids.constructor(), none: new W.solids.constructor(), lamps: [], g: new T.Group() };
@@ -826,9 +908,12 @@ function build(W) {
     sm = signs(sg);
   add(sg, sm);
   K.sign = sm;
+  for (const l of K.lamps) if (l.dim) K.map.light(l);
+  K.map.needsUpdate = true;
   const D = drones();
-  K.g.add(D.m, D.k);
-  K.rows = [D.m, D.k];
+  K.g.add(D.m, D.k, D.l, D.belt);
+  K.rows = [D.m, D.k, D.l, D.belt];
+  K.belt = D.belt;
   K.cu = { uN: { value: sharedNoise() }, uSn: LU.uSn, g: { value: 1 }, D: { value: 0 } };
   K.cone = add(cones(), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: K.cu, vertexShader: CONE.vs, fragmentShader: CONE.fs }));
   K.cone.frustumCulled = false;

@@ -10,10 +10,11 @@ const N = 2600,
   ROOMS = [HANGAR, SHOP, DIESEL];
 export const indoors = (p, e = 0) => ROOMS.some((h) => Math.abs(p[0] - h.x) < h.w / 2 + e && p[2] < h.z0 + e && p[2] > h.z1 - e && p[1] < h.h);
 export const COLD = {
-  sag: 0.005, // of the battery per second, on top of what the motors take
-  grow: 0.075, // of the glass per second when he hangs still. Nothing over `free` m/s
-  melt: 0.16, // per second at full speed
-  free: 9.5, // m/s
+  sag: 0.0045, // of the battery per second, on top of what the motors take
+  ice: 0.011, // and as much more when the glass is all ice: slow and cold go together
+  grow: 0.3, // how fast the ice comes to where the speed and the wind want it
+  melt: 0.55, // and how fast it goes
+  gust: 0.2, // a gust brings this much
   heat: 0.7, // per second right beside something warm
 };
 let kept = null;
@@ -127,7 +128,8 @@ export class Snow {
     W.turb = 0.25 + 0.6 * this.g;
     S.snd.ambience({ wind: ins ? 0.3 : 0.55 + 0.9 * this.lean * (o.peak / 9), muffle: ins ? 0.35 : 0.25 });
     // a gust hides more: the fog thickens with it and thins again
-    W.scene.fog.density *= 1 + 0.32 * this.lean * o.run;
+    // and opens again after it, so he sees far for a moment and then nearly nothing
+    W.scene.fog.density *= 1 + (o.shut ?? 0.32) * this.lean * o.run - (o.open ?? 0) * (1 - this.lean);
     const w = lerp(3.4, 12, this.lean) * (0.35 + o.peak / 12),
       u = P.u,
       s = LU.uSn.value;
@@ -154,10 +156,11 @@ export class Snow {
       q = G.q;
     if (fly) {
       // through what the flight model already has for a battery: capacity that is used
-      q.used += q.f.capacity * COLD.sag * dt;
-      const v = q.speed;
-      let d = v < COLD.free ? COLD.grow * (1 - v / COLD.free) * (ins ? 0.35 : 1) : -COLD.melt * clamp((v - COLD.free) / 7, 0, 1);
-      if (this.lean > 0.5 && !ins) d += 0.045 * this.o.run;
+      q.used += q.f.capacity * (COLD.sag + COLD.ice * this.ice) * dt;
+      // o.free: the speed that keeps all of the glass clear
+      const free = this.o.free || 14,
+        to = clamp(((free - q.speed) / free) * 1.55, 0, 1) * (ins ? 0.6 : 1) + (ins ? 0 : COLD.gust * this.lean * this.o.run);
+      let d = (to - this.ice) * (to > this.ice ? COLD.grow : COLD.melt);
       for (const [x, y, z, r] of this.warm) {
         const e = Math.hypot(q.p[0] - x, q.p[1] - y, q.p[2] - z);
         if (e < r) d -= COLD.heat * (1 - (0.6 * e) / r);

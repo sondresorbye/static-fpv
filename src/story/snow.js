@@ -8,9 +8,10 @@
 import * as T from 'three';
 import { clamp, Geo, sharedNoise } from '../util.js';
 import { rr, R } from './stage.js';
-import { winter, ground, OPEN, RADAR, GEN, FUEL, STORE, TOWERS, HANGAR, LU, K } from './snowbase.js';
+import { winter, ground, OPEN, RADAR, GEN, FUEL, STORE, TOWERS, HANGAR, PLANES, BELTS, LU, K } from './snowbase.js';
+import { THEM as LAND } from '../names.js';
+import { play } from '../hitsound.js';
 import { Snow, indoors } from './snowfall.js';
-export const LAND = 'Voskarya'; // whose country it is, see docs/story.md. The only place it is written
 const BASE = { top: [0.05, 0.08, 0.16], hor: [0.2, 0.26, 0.36], air: [0.2, 0.26, 0.36], sun: [0.7, 0.8, 1], sky: [0.6, 0.75, 1], i: 0.4, h: 1.2, fog: 0.02, cov: 0.95, cl: [0.1, 0.9], az: 2.417, el: 0.311, wind: 3, turb: 0.3, exp: 1, sat: 1 },
   SKY = {
     storm: { sun: [0.7, 0.82, 1], i: 0.5, sky: [0.66, 0.8, 1], h: 1.3, fog: [0.31, 0.375, 0.46], d: 0.05, mist: 0.98, exp: 1, murk: 120, wind: 3, turb: 0.3 },
@@ -22,13 +23,15 @@ const BASE = { top: [0.05, 0.08, 0.16], hor: [0.2, 0.26, 0.36], air: [0.2, 0.26,
 export const TUNE = {
   storm: 88, // seconds until the others are over the ridge
   high: 5.2, // metres over the snow where the radar sees
+  crew: 2.4, // seconds behind the blast wall before the men at the radar hit him
   up: [0.35, 1.25], // seconds above it: until they shoot in front of him, and until they hit
   fence: 62, // seconds until the others are at the fence
   lit: 1, // seconds in a searchlight before the tower fires to hit
   sweep: 3.1, // seconds for the light from side to side
-  doors: 10.7, // seconds until the hangar is shut, from 13 m
-  fire: [[6.2, 11.4], [10.9, 16.4]], // the fire doors: when each begins to come down, and when it is shut
+  doors: 10.4, // seconds until the hangar is shut, from 13 m
+  fire: [[6.1, 11.2], [10.7, 16.1]], // the fire doors: when each begins to come down, and when it is shut
 };
+const SHOPZ = -366; // the front of the works
 const HASTE = [0.8, 1, 1.12]; // how fast it goes, on Low, Normal and High
 const pace = (S) => HASTE[S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0];
 const FAILS = {
@@ -82,6 +85,11 @@ function made() {
       vertexShader: 'attribute vec3 d; varying vec3 n,e,w; varying float k; void main(){ k=d.z; vec4 q=modelMatrix*vec4(position,1.); w=q.xyz; n=mat3(modelMatrix)*vec3(d.xy,0.); e=cameraPosition-w; gl_Position=projectionMatrix*viewMatrix*q; }',
       fragmentShader: 'uniform sampler2D uN; uniform vec4 uSn; uniform float g; varying vec3 n,e,w; varying float k; void main(){ float r=length(e), f=abs(dot(normalize(n),e/r)), m=texture2D(uN,vec2(w.x-w.z-uSn.x*1.4,w.y*1.4+uSn.z*2.)*.07).r; gl_FragColor=vec4(vec3(1.,.93,.78)*g*pow(1.-k,1.2)*f*f*(.3+1.2*m)*smoothstep(.6,5.,r),1.); }',
     }),
+    blade: new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.55, side: T.DoubleSide }),
+    prop: geo((g) => {
+      for (let i = 0; i < 4; i++) g.at(0, 0, 0, 0, 0, i * 1.571).box(0, 0.85, 0, 0.2, 1.6, 0.05, '#20262c').box(0, 1.6, 0, 0.21, 0.16, 0.06, '#d8a21c');
+      g.at(0, 0, 0).cyl(0, 0, 0.05, 0.22, 0.4, '#a5231c', 9, 'z', 0.06);
+    }),
     van: geo((g) => {
       g.box(0, 1.1, 0, 2.6, 0.4, 7, '#2b3138').box(0, 2.2, -0.9, 2.5, 1.9, 4.8, '#4a5b50').box(0, 1.9, 2.7, 2.4, 1.6, 1.7, '#4a5b50').box(0, 2.3, 3.56, 2, 0.7, 0.05, '#10161b').cyl(0, 3.7, -0.9, 0.22, 1.3, '#39424a', 8);
       for (const z of [-2.4, -0.9, 2.5]) for (const x of [-1.2, 1.2]) g.cyl(x, 0.55, z, 0.55, 0.4, '#15181b', 10, 'x');
@@ -121,18 +129,20 @@ const steam = (S, x, y, z, k = 1, v = 1) => S.fx.emit(x, y, z, rr(-0.3, 0.3), rr
 // The ten nearest light the snow, all of them have a halo. A lamp fades in before it is one of the ten, so nothing jumps
 const order = [];
 function lamps(S, dt) {
-  const c = S.G.cam.position,
+  const far = S.view && S.eye, // a picture from high up: the lamps that light are those he looks at
+    c = S.G.cam.position,
+    m = far || c,
     D = S.G.scene.fog.density;
   order.length = 0;
   for (const l of K.lamps) {
     l.k += ((l.on ? 1 : 0) - l.k) * Math.min(1, dt * 9);
     if (l.k < 0.01) continue;
-    const e = Math.hypot(l.x - c.x, l.y - c.y, l.z - c.z);
+    const e = Math.hypot(l.x - m.x, l.y - m.y, l.z - m.z);
     if (e > 190) continue;
-    if (e < 110) order.push([e, l, l.k]);
+    if (e < 110 && !l.dim) order.push([e, l, l.k]);
     const f = l.cone ? 1.1 : 1,
       b = l.k * (l.blink ? (S.t * 1.1 + l.blink) % 1 < 0.5 ? 1 : 0.15 : 1);
-    S.sky.glow.add(l.x, l.y, l.z, l.size * f, [l.col[0] * 1.7 * b, l.col[1] * 1.7 * b, l.col[2] * 1.7 * b], 0.32);
+    S.sky.glow.add(l.x, l.y, l.z, l.size * f * (far ? 1.7 : 1), [l.col[0] * 1.7 * b, l.col[1] * 1.7 * b, l.col[2] * 1.7 * b], 0.32);
   }
   for (const f of S.fires) {
     f.t += dt;
@@ -187,7 +197,10 @@ function radar(S) {
     c = S.stage.solid(x, y + 0.2, z, 2.6, 5.4, 7, 0.35);
   const guns = [nest(S, x + 9, y, z + 6, 0), nest(S, x - 11, y, z + 5, 0)];
   let up = 0,
-    beep = 0;
+    beep = 0,
+    on = 0,
+    awake = false;
+  const men = [[8, 9], [10, 4], [-9, 8], [3, -9]].map(([a, b]) => S.stage.man(x + a, z + b, { yaw: R() * 6 }));
   S.radar = { x, y: y + 3.4, z, alive: true };
   S.tickers.push((dt) => {
     if (!S.radar.alive) return;
@@ -202,10 +215,18 @@ function radar(S) {
       beep = up > TUNE.up[0] ? 0.09 : 0.18;
       S.G.snd.beep(1450, 0.04, 0.09, 1);
     }
-    if (up > TUNE.up[0]) {
-      S.G.threats.barrage(guns.map((a) => a.gun), up > TUNE.up[1], dt);
-      S.aside('sn.over', 6);
-    } else shut(guns);
+    // the crew hears him behind the wall. In the slot he is on them, and they fire: beside him first, and then where he is
+    if (q[2] < 196 && !awake) {
+      awake = true;
+      S.snd.tone(x, 5, z, 420, 640, 1.4, 0.8, 'square', 0, 26);
+      S.snd.shout && S.snd.shout(x + 8, 1.6, z + 9);
+      men.forEach((a, i) => a.go(x + [15, 19, -16, 12][i], z + [2, -6, 0, -14][i], 5.4));
+    }
+    const slot = q[2] < 149 && q[2] > z - 4;
+    on = slot ? on + dt * pace(S) : 0;
+    if (up > TUNE.up[0]) S.aside('sn.over', 6);
+    if (up > TUNE.up[0] || slot) S.G.threats.barrage(guns.map((a) => a.gun), up > TUNE.up[1] || on > TUNE.crew, dt);
+    else shut(guns);
   });
   S.stage.prop({
     name: 'Radar',
@@ -217,6 +238,8 @@ function radar(S) {
       S.radar.alive = false;
       S.stage.drop(c);
       v.material = d.material = S.stage.burnt;
+      S.G.ops.tv.follow = () => [x, y + 2.2, z, 9];
+      S.sky.to({ ...SKY.fence, d: 0.012 }, 0.3); // the storm opens for a moment, and he sees what he did
       S.stage.fireball(x, y + 2, z, 1.5);
       flame(S, [x, y + 1, z], 1.6);
       for (const a of guns) a.m.alive = false;
@@ -229,6 +252,121 @@ function radar(S) {
       });
       S.snd.creak(x, y + 3, z, 1);
     },
+  });
+}
+// Out of the white, straight at him: a truck on the track beside his line. It brakes when it sees him, and slides
+function oncoming(S) {
+  const from = 266,
+    to = 302,
+    x = (z) => 1 - ((312 - z) / 58) * 14 + 3.3,
+    v = S.U.vehicle('truck', x(from), from, 0.23);
+  let sent = 0,
+    d = null;
+  S.tickers.push((dt) => {
+    const q = S.G.q.p;
+    if (!v.alive) return;
+    if (sent !== S.G.sent) {
+      sent = S.G.sent;
+      d = S.stage.drive(v, [[x(from), from], [x(284), 284], [x(to), to]], { sp: 0, want: 0, acc: 9, dec: 8, bounce: 0.6 });
+    }
+    if (d && !d.want && flying(S) && q[2] < 352 && q[2] > 300) {
+      d.want = 13;
+      d.sp = 7;
+      S.snd.tone(v.x, 2, v.z, 233, 231, 1.5, 1, 'sawtooth', 0, 34);
+      S.snd.tone(v.x, 2, v.z, 294, 291, 1.5, 0.8, 'sawtooth', 0, 34);
+    }
+    const c = Math.cos(v.yaw),
+      s = Math.sin(v.yaw);
+    for (const e of [-0.8, 0.8]) S.sky.glow.add(v.x + s * 3.3 + c * e, ground(v.x, v.z) + 1.1, v.z + c * 3.3 - s * e, 1.5, [5, 4.6, 3.8], 0.22);
+    if (d && d.sp > 1) for (const e of [-1, 1]) S.fx.emit(v.x + c * e - s * 3, ground(v.x, v.z) + 0.2, v.z - s * e - c * 3, e * 1.5, rr(0.5, 1.6), 0, 0.5, rr(1.4, 2.4), rr(0.8, 1.4), [0.5, 0.56, 0.64], [0.4, 0.46, 0.54], 0.4, { drag: 1.5, wind: 0.6 });
+  });
+}
+// The aircraft have started their engines: they want to get them out
+function engines(S) {
+  const g = new T.InstancedMesh(made().prop, made().blade, 8),
+    M4 = new T.Matrix4(),
+    N = new T.Matrix4();
+  g.frustumCulled = false;
+  S.stage.g.add(g);
+  let a = 0,
+    t = 0;
+  S.tickers.push((dt) => {
+    const p = S.G.q.p;
+    a += dt * 31;
+    if (p[2] > -330) PLANES.forEach(([x, z, yaw, up], i) => {
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw);
+      for (const e of [-1, 1]) {
+        const X = e * 4.6,
+          Z = 4.42;
+        M4.makeRotationY(yaw).setPosition(x + X * c + Z * s, 2.9 + up + 0.5, z - X * s + Z * c);
+        g.setMatrixAt(i * 2 + (e > 0), M4.multiply(N.makeRotationZ(a * e * (1 + i * 0.07))));
+      }
+    });
+    g.instanceMatrix.needsUpdate = true;
+    if ((t -= dt) < 0) {
+      t = 0.3;
+      for (const [x, z] of PLANES) if (Math.hypot(p[0] - x, p[2] - z) < 60) S.snd.tone(x, 3, z, 92, 90, 0.42, 0.7, 'sawtooth', 27, 13);
+      const [x, z] = PLANES[(R() * 4) | 0];
+      steam(S, x + rr(-3, 3), 3.4, z + rr(-3, 3), 1.3, 1.4);
+    }
+  });
+}
+// A pickup gets out while it can: through the doors, headlights on, and round to the side before the fence
+function leaves(S) {
+  const v = S.U.vehicle('pickup', 3.6, -284, 0),
+    d = S.stage.drive(v, [[3.6, -284], [2.6, -268], [3, -256], [8, -245], [14.5, -240]], { sp: 0, want: 0, acc: 5, dec: 5 });
+  let t = 0;
+  S.tickers.push((dt) => {
+    t += dt;
+    if (t > 0.6 && !d.want) d.want = 9.5;
+    if (!v.alive) return;
+    const c = Math.cos(v.yaw),
+      s = Math.sin(v.yaw);
+    for (const e of [-0.6, 0.6]) S.sky.glow.add(v.x + s * 2.3 + c * e, 0.9, v.z + c * 2.3 - s * e, 1.2, [4.4, 4, 3.4], 0.3);
+  });
+}
+// The works is awake: the lamp of every drone comes on row by row in front of him, drones ride across under the roof, and somebody welds
+function awake(S) {
+  const M4 = new T.Matrix4(),
+    N = K.belt.count;
+  let front = 0,
+    n = 0,
+    spark = 0,
+    hum = 0;
+  K.wake.value.set(SHOPZ, 0, 1);
+  S.wakeTo = 0;
+  S.tickers.push((dt) => {
+    const p = S.G.q.p,
+      w = K.wake.value;
+    w.y = S.t;
+    // it keeps ahead of him by the length of two racks
+    front = Math.min(front, p[2] - 27);
+    if (p[2] < -366) w.x += clamp(front - w.x, -44 * dt, 0);
+    const r = OPEN.shop.filter((q) => q.id[0] === 'r' && q.z > w.x + 2).length;
+    if (r > n) {
+      n = r;
+      const z = OPEN.shop.filter((q) => q.id[0] === 'r')[r - 1].z;
+      for (let i = 0; i < 7; i++) S.snd.tone(rr(-9, 9), rr(0.5, 4), z, 1500 + 130 * i, 1500 + 130 * i, 0.07, 0.35, 'square', 0, 11, i * 0.045);
+    }
+    if ((hum -= dt) < 0) {
+      hum = 0.35;
+      if (n) S.snd.tone(p[0], 3, p[2] - 9, 118 + n * 14, 121 + n * 14, 0.5, 0.16 + 0.05 * n, 'sawtooth', 9, 12);
+    }
+    for (let i = 0; i < N; i++) {
+      const b = i % BELTS.length,
+        e = b % 2 ? -1 : 1,
+        x = ((i / N) * 23 * BELTS.length + S.t * 1.7) % 23;
+      M4.makeRotationY(1.57 * e + 0.05 * Math.sin(S.t * 3 + i)).setPosition(e * (x - 11.5), 3.75, BELTS[b]);
+      K.belt.setMatrixAt(i, M4);
+    }
+    K.belt.instanceMatrix.needsUpdate = true;
+    if ((spark -= dt) < 0) {
+      spark = R() < 0.75 ? 0.05 : rr(0.3, 0.9);
+      const [x, y, z] = p[2] > -402 ? [-7.5, 1.05, -391] : [6.6, 1.05, -426];
+      for (let i = 0; i < 4; i++) S.fx.emit(x, y, z, rr(-2.4, 2.4), rr(0.8, 3.4), rr(-2, 2), 0.02, 0.012, rr(0.3, 0.7), [9, 6.5, 3], [5, 1.4, 0.2], 1, { add: 1, g: 9, drag: 0.4, wind: 0 });
+      S.stage.flash(x, y + 0.1, z, 0.28);
+    }
   });
 }
 // Two searchlights. They sweep across the way, stay on what they find, and the gun beside the lamp fires where the light is
@@ -245,7 +383,12 @@ function towers(S) {
     S.stage.g.add(b);
     return { a, b, x, y, z, i, t: i * 0.7, at: [...SWEEP[i][0]], lit: 0, on: 1, seen: -9 };
   });
+  let sent = S.G.sent;
   S.tickers.push((dt) => {
+    if (sent !== S.G.sent) {
+      sent = S.G.sent; // every drone meets the lights in the same place, so what he learned holds
+      for (const w of S.tower) Object.assign(w, { t: w.i * 0.7, at: [...SWEEP[w.i][0]], lit: 0, seen: -9 });
+    }
     const q = S.G.q.p,
       T_ = S.G.threats,
       fly = flying(S) && S.G.ops.launch.guard <= 0;
@@ -326,13 +469,17 @@ function generator(S) {
 }
 // The base goes dark, one row of lamps after the other, from the generator and out
 function* dark(S) {
-  const l = K.lamps.filter((q) => q.grp === 'base').sort((a, b) => Math.hypot(a.x - GEN[0], a.z - GEN[2]) - Math.hypot(b.x - GEN[0], b.z - GEN[2]));
-  for (const q of l) {
-    q.on = 0;
-    S.snd.clank(q.x, q.y, q.z, 0.5);
-    yield 0.09;
-    LU.uPw.value = Math.max(0.03, LU.uPw.value - 0.2);
+  const away = (q) => Math.hypot(q.x - GEN[0], q.z - GEN[2]),
+    l = K.lamps.filter((q) => q.grp === 'base').sort((a, b) => away(a) - away(b));
+  // in steps, as if one fuse after the other goes
+  for (let r = 34; r <= 238; r += 34) {
+    LU.uDk.value = r;
+    const q = l.filter((q) => q.on && away(q) < r);
+    for (const e of q) e.on = 0;
+    if (q[0]) S.snd.clank(q[0].x, q[0].y, q[0].z, 0.9);
+    yield 0.36;
   }
+  LU.uPw.value = 0.03;
   for (const w of S.tower || []) {
     w.on = 0;
     S.snd.clank(w.x, w.y, w.z, 0.8);
@@ -423,7 +570,12 @@ function crowd(S, list) {
 }
 function row(S, part) {
   S.G.gaps.clear(); // the ones from the part before
-  S.gaps(OPEN[part].map((q) => ({ ...q })), { deny: false, line: '' });
+  S.gaps(OPEN[part].map((q, i) => ({ ...q, name: i < 2 ? q.name : '' })), {
+    deny: false,
+    line: '',
+    single: true,
+    pass: (g) => play(S.G.snd, 'gap', g.id === OPEN[part][OPEN[part].length - 1].id),
+  });
 }
 const again = (S, why) => {
   if (S.again || S.failed || S.over) return;
@@ -453,6 +605,7 @@ export const SNOW = {
   build(S, id) {
     const G = S.G;
     S.W = G.world;
+    S.U = G.units;
     S.fx = G.fx;
     G.base = this.base;
     S.sky.start(BASE, SKY[id]);
@@ -469,21 +622,25 @@ export const SNOW = {
     S.high = S.lit = 0;
     S.tower = S.radar = S.gen = S.fuel = S.store = S.doors = S.fd = null;
     for (const p of LU.uBp.value) p.w = 0;
-    S.snow = new Snow(S, { storm: { base: 3, peak: 9 }, fence: { base: 2, peak: 5, fall: 0.8, run: 0.8 }, hangar: { base: 1.5, peak: 4, fall: 0.7, run: 0.7 }, works: { base: 1, peak: 2.5, fall: 0.6, run: 0.5 } }[id]);
+    S.snow = new Snow(S, { storm: { base: 3, peak: 9, shut: 0.75, open: 0.38, free: 15.5, gap: [2.4, 4] }, fence: { base: 2, peak: 5, fall: 0.8, run: 0.8, free: 12.5 }, hangar: { base: 1.5, peak: 4, fall: 0.7, run: 0.7, free: 13 }, works: { base: 1, peak: 2.5, fall: 0.6, run: 0.5, free: 8.5 } }[id]);
     S.snow.warm.push([-8, 2.7, -61, 4], [GEN[0], 1.5, GEN[2], 5]);
     const n = ['storm', 'fence', 'hangar', 'works'].indexOf(id);
     if (n === 0) {
       radar(S);
+      oncoming(S);
       power('base', 0); // nobody has seen it yet
     }
     if (n > 0) flame(S, [RADAR[0], 1, RADAR[2]], 1.6);
     if (n <= 1) towers(S), generator(S);
     if (n === 0) for (const w of S.tower) w.on = 0;
     LU.uPw.value = n > 1 ? 0.03 : 1;
+    LU.uDk.value = 0;
     if (n > 1) power('base', 0), flame(S, [GEN[0], 1, GEN[2]], 1.7);
-    if (n <= 2) hangar(S);
+    if (n <= 2) hangar(S), engines(S);
     if (n > 2) burnt(S);
     fires(S);
+    awake(S);
+    S.eye = null;
     for (const o of K.rows) o.visible = n > 1; // the shelves are far behind walls until then
     lamps(S, 1);
   },
@@ -492,6 +649,7 @@ export const SNOW = {
     S.snow.update(dt);
     lamps(S, dt);
     if (S.failed || S.over) return;
+    if (S.snow.ice > 0.5 && !S.iced && flying(S)) (S.iced = 1), S.hint('Ice on the glass. Speed clears it.', 3);
     for (const f of S.tickers) f(dt);
     // breath, and the leak in the pipes
     if ((S.br = (S.br || 0) - dt) < 0) {
@@ -564,7 +722,7 @@ export const SNOW = {
         S.wait = false;
         S.launch = START.fence;
         S.sky.to(SKY.fence, 0.6);
-        Object.assign(S.snow.o, { base: 2, peak: 5, fall: 0.8, run: 0.8 });
+        Object.assign(S.snow.o, { base: 2, peak: 5, fall: 0.8, run: 0.8, shut: 0.32, open: 0, free: 12.5, gap: [3.6, 6.4] });
         power('base', 1);
         for (const w of S.tower) w.on = 1;
         row(S, 'fence');
@@ -583,13 +741,17 @@ export const SNOW = {
         S.snd.music('hush');
         S.G.gaps.clear();
         yield () => !S.G.ops.tv.busy;
-        S.shot({ from: (t) => [32 - t * 1.4, 27 + t * 0.6, -168 + t], to: [-6, 0, -66], len: 3.6, min: 0.8, fov: 0.75 });
-        yield 0.35;
+        // from far away and high: the whole base with every lamp burning, then dark in waves, and only then the alarm
+        S.eye = { x: -4, y: 6, z: -30 };
+        S.sky.to({ ...SKY.hangar, d: 0.0042 }, 0.2);
+        S.shot({ from: (t) => [52 - t * 1.2, 50 + t * 0.5, -196 + t * 1.5], to: [-6, 0, -52], len: 8.2, min: 0.8, fov: 0.62 });
+        yield 1.9;
         S.go(dark(S), true);
-        S.sky.to(SKY.hangar, 1.6);
-        yield 0.9;
+        yield 3.6;
+        for (let i = 0; i < 3; i++) S.snd.tone(20, 8, -110, 380, 610, 1.1, 0.9, 'square', 0, 90, i * 1.2);
         S.say('sn.dark', { now: 1 });
         yield () => !S.view;
+        S.eye = null;
         return 'hangar';
       },
     },
@@ -604,7 +766,7 @@ export const SNOW = {
         S.G.left = Math.max(1, S.G.left);
         S.launch = START.hangar;
         S.sky.to(SKY.hangar, 0.4);
-        Object.assign(S.snow.o, { base: 1.5, peak: 4, fall: 0.7, run: 0.7 });
+        Object.assign(S.snow.o, { base: 1.5, peak: 4, fall: 0.7, run: 0.7, free: 13 });
         S.tower && S.tower.forEach((w) => (w.on = 0));
         row(S, 'hangar');
         S.what = 'The hangar';
@@ -615,6 +777,7 @@ export const SNOW = {
         S.goal('In before the doors shut. Hit the fuel truck');
         S.mark({ x: FUEL[0], y: 2.4, z: FUEL[2], label: 'Fuel truck', kind: 'goal' });
         S.say('sn.doors', { now: 1 });
+        leaves(S);
         crowd(S, [[-7, -258, -9, -276], [8, -258, 10, -276], [4, -272, 18, -300], [-6, -298, -20, -310]]);
         let t = 0,
           in_ = false,
@@ -666,7 +829,7 @@ export const SNOW = {
         S.G.left = Math.max(1, S.G.left);
         S.launch = START.works;
         S.sky.to(SKY.works, 0.4);
-        Object.assign(S.snow.o, { base: 1, peak: 2.5, fall: 0.6, run: 0.5 });
+        Object.assign(S.snow.o, { base: 1, peak: 2.5, fall: 0.6, run: 0.5, free: 8.5 });
         for (const o of K.rows) o.visible = true;
         row(S, 'shop');
         S.what = 'The fire doors';
@@ -716,7 +879,7 @@ export const SNOW = {
           S.snd.cannon(0, 3, z, 1.3);
           yield 0.2;
         }
-        K.rows.forEach((o) => (o.visible = false));
+        K.rows.forEach((o) => (o.visible = false)); // and all their lamps with them
         S.say('sn.done');
         yield 3.6;
         // one red light, far out in the dark, where nobody of ours is

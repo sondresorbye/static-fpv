@@ -89,7 +89,7 @@ function fly(want, look, o = {}) {
 // ---- the way ----
 // From where he is to the next opening, so that he comes through it in its own direction with the speed he wants
 const SPEED = { storm: 16.5, fence: 13.2, hangar: 13.4, works: 8.6 },
-  END = { storm: [-6, 2.6, 112], fence: [-1.6, 1.3, -140], hangar: [-1, 1.9, -324], works: [3.4, 1.4, -466] };
+  END = { storm: [-6, 2.6, 112], fence: [-8.2, 1.3, -140], hangar: [-1, 1.9, -324], works: [3.4, 1.4, -466] };
 let B = null;
 const plan = () => ({ n: G.sent, i: 0, wait: 0, off: null });
 function decide(S) {
