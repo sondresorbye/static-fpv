@@ -56,7 +56,7 @@ export const FRONTLINE = {
     if (S.jar) S.jar.free();
     if (S.black) S.black.remove();
   },
-  // The night drive, when it is made, is a part of its own and goes first in this list. Nothing in the others asks what came before it.
+  // The Night Drive is played just before this one, as its own mission. Nothing here asks what came before, so it also stands alone.
   beats: [
     ATTACK,
     DIG,
