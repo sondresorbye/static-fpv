@@ -1,3 +1,4 @@
+import { identify } from './controllers.js';
 // Radio input. Two independent routes: the Gamepad API, and WebHID which reads the USB reports straight from the radio.
 const store = {
   get(k) {
@@ -24,10 +25,11 @@ const HOLD = { yes: 0.3, no: 0.6 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const isRadio = (id) => /1209|4f54|edgetx|opentx|radiomaster|pocket|boxer|tx16|jumper|frsky|taranis|betafpv|flysky|joystick/i.test(id || '');
 const A = (i, inv = false, min = -1, mid = 0, max = 1) => ({ i, inv, min, mid, max });
+// feel: the throttle of a gamepad springs back to the middle, so the middle is where the drone hovers. See read().
 // EdgeTX sends channel 1 to 8 as X Y Z Rx Ry Rz Slider Dial, and the usual channel order is roll, pitch, throttle, yaw.
 export const presetFor = (id, std) =>
-  std
-    ? { name: 'Gamepad', r: A(2), p: A(3, true), t: A(1, true), y: A(0), arm: null, load: null, reset: { k: 'b', i: 9, on: 1, off: 0 }, drop: { k: 'b', i: 0, on: 1, off: 0, mom: true }, pause: { k: 'b', i: 8, on: 1, off: 0, mom: true }, pad: true }
+  std && identify(id, std).kind === 'pad'
+    ? { name: 'Gamepad', r: A(2), p: A(3, true), t: A(1, true), y: A(0), arm: null, load: null, reset: { k: 'b', i: 9, on: 1, off: 0 }, drop: { k: 'b', i: 0, on: 1, off: 0, mom: true }, pause: { k: 'b', i: 8, on: 1, off: 0, mom: true }, pad: true, feel: 1 }
     : { name: isRadio(id) ? 'EdgeTX' : 'Standard', r: A(0), p: A(1), t: A(2), y: A(3), arm: null, load: null, reset: null };
 
 // ---- HID report parsing ----
@@ -98,6 +100,8 @@ export class Input {
     this.keys = {};
     this.k = { t: 0, r: 0, p: 0, y: 0 };
     this.hid = null;
+    this.hw = ''; // vendor:product, when it is read straight from the USB
+    this.hover = 0.27; // the throttle that carries this drone, set before each read in flight. Only for a throttle that springs back
     this.rate = 0;
     this._cnt = 0;
     this._t0 = performance.now();
@@ -151,6 +155,11 @@ export class Input {
         .catch(() => {});
     }
   }
+  // what it is: name, kind (radio, pad, other), and if its axes are known
+  get who() {
+    if (!this._who || this._who.id !== this.id || this._who.hw !== this.hw) this._who = { id: this.id, hw: this.hw, ...identify(this.id, this.std, this.hw) };
+    return this._who;
+  }
   get hasRadio() {
     return this.kind !== 'keys';
   }
@@ -167,6 +176,7 @@ export class Input {
     this.lost = false;
     // the second name is what older versions called it
     this.cal = store.get('cal.' + id) || store.get('cal.' + id.replace('(direct USB)', '(USB direkte)').replace('USB radio', 'USB-radio')) || presetFor(id, std);
+    if (this.cal.pad && !this.cal.feel) this.cal.feel = 1; // saved before gamepads got a throttle of their own
     this.onfound && this.onfound(id);
   }
   save() {
@@ -192,6 +202,7 @@ export class Input {
       hidParse(f, e.data, this.axes, this.buttons);
       this._cnt++;
     });
+    this.hw = [d.vendorId, d.productId].map((n) => (n || 0).toString(16).padStart(4, '0')).join(':');
     this._use('hid', (d.productName || 'USB radio') + ' (direct USB)', false);
   }
   // a new question: the stick has to start from the middle again
@@ -205,7 +216,7 @@ export class Input {
     if (!this.hasRadio || this.forceKeys || !this.cal) return;
     const A = this.ans,
       c = this.read(0),
-      is = c.t < 0.05 && Math.abs(c.r) > 0.8 && Math.abs(c.p) < 0.6 ? (c.r > 0 ? 'yes' : 'no') : '';
+      is = (c.spring ? c.tFull < 0.1 : c.t < 0.05) && Math.abs(c.r) > 0.8 && Math.abs(c.p) < 0.6 ? (c.r > 0 ? 'yes' : 'no') : '';
     if (Math.abs(c.r) < 0.35) A.mid = true;
     A.t = is && is === A.was ? A.t + dt : 0;
     A.was = is;
@@ -254,7 +265,10 @@ export class Input {
       return;
     }
     let g = pads.find((p) => p.index === this.idx && p.id === this.id) || pads.find((p) => isRadio(p.id)) || pads[0];
-    if (this.kind !== 'pad' || g.id !== this.id) {
+    // the one that was flown with is gone and there is another: that is a loss first, or he would fly on with a thing that lies on the table
+    if (this.kind === 'pad' && g.id !== this.id) return this._drop();
+    if (this.kind !== 'pad') {
+      this.hw = '';
       this.idx = g.index;
       this._use('pad', g.id, g.mapping === 'standard');
     }
@@ -289,6 +303,7 @@ export class Input {
     if (this.kind !== 'keys' && c && !this.forceKeys) {
       const d = c.pad ? 0.08 : 0.004,
         lin = this.lin(c.t);
+      if (c.pad && c.feel) return this.thumbs(c, lin);
       return {
         r: db(this.ax(c.r), d),
         p: db(this.ax(c.p), d),
@@ -317,6 +332,28 @@ export class Input {
     if (!(k.v >= 0)) k.v = 0.5;
     return { r: k.r, p: k.p, y: k.y, t: k.t, tFull: k.v, arm: null, load: null, reset: null, drop: null, reward: null, keys: true };
   }
+  // Thumb sticks: short, and never quite still. A wider dead middle, slow round the middle and the whole way out at the end. The throttle in the
+  // middle is hovering, all the way down is off and all the way up is full. main.js turns the rates down a little too (c.spring).
+  thumbs(c, lin) {
+    const D = 0.1,
+      cut = (v) => (Math.abs(v) < D ? 0 : (v - Math.sign(v) * D) / (1 - D)),
+      soft = (v) => ((v = cut(v)), v * (0.4 + 0.6 * v * v)),
+      x = cut(lin * 2 - 1),
+      h = this.hover;
+    return {
+      r: soft(this.ax(c.r)),
+      p: soft(this.ax(c.p)),
+      y: soft(this.ax(c.y)),
+      t: x < 0 ? h * (1 + x) : h + (1 - h) * x * (0.45 + 0.55 * x * x),
+      tFull: lin,
+      spring: true,
+      arm: this.sw(c.arm),
+      load: this.sw(c.load),
+      reset: this.sw(c.reset),
+      drop: this.sw(c.drop),
+      reward: this.sw(c.reward),
+    };
+  }
   hitKey(c) {
     const v = this.edge[c];
     this.edge[c] = 0;
@@ -339,6 +376,11 @@ export class Wizard {
     this.hold = 0;
     this.wait = false;
     this.done = false;
+    const w = inp.who;
+    // a gamepad's throttle rests in the middle. For one nobody knows, the second step finds out
+    this.spring = w.kind === 'pad' || !!(from && inp.cal && inp.cal.pad);
+    this.ask = w.kind === 'other';
+    this.std = w.kind === 'pad' && inp.std; // its buttons are known, only the sticks are measured
     if (from)
       for (const [k, c] of Object.entries(inp.cal || {}))
         if (c && c.i !== undefined && Wizard.KEYS[from - 6] !== k) this.used.add(c.k === 'b' ? 'b' + c.i : c.i);
@@ -359,7 +401,16 @@ export class Wizard {
     ['Press or flip for pause', 'Optional. Works while the drone is flying too. Without it, any free button pauses in the air.'],
   ];
   get text() {
+    if (this.step === 1 && this.spring) return ['Let go of both sticks', 'Keep your thumbs off them for a moment.'];
     return Wizard.STEPS[this.step] || ['Done', ''];
+  }
+  get steps() {
+    return this.std ? 6 : Wizard.STEPS.length;
+  }
+  // where the sticks go in this step, for the picture: [yaw, throttle, roll, pitch], or 'round'
+  get way() {
+    const t = this.spring ? 0 : -1;
+    return ['round', [0, t, 0, 0], [0, 1, 0, 0], [1, t, 0, 0], [0, t, 0, 1], [0, t, 1, 0]][this.step] || null;
   }
   get optional() {
     return this.step >= 6;
@@ -369,7 +420,7 @@ export class Wizard {
     this.t = 0;
     this.hold = 0;
     this.snap = null;
-    if (this.from || this.step >= Wizard.STEPS.length) this.finish();
+    if (this.from || this.step >= this.steps) this.finish();
   }
   update(dt) {
     if (this.done) return;
@@ -383,7 +434,10 @@ export class Wizard {
       });
       this.moved = a.filter((_, i) => this.hi[i] - this.lo[i] > 1.1).length;
       this.progress = Math.min(1, this.moved / 4) * Math.min(1, this.t / 4);
-      if (this.moved >= 4 && this.t > 4) this.next();
+      if (this.moved >= 4 && this.t > 4) return this.next();
+      // some send only a part of the range. They are let through when they have had their time
+      const part = a.filter((_, i) => this.hi[i] - this.lo[i] > 0.4).length;
+      if (part >= 4 && this.t > 10) this.next();
       return;
     }
     if (this.step === 1) {
@@ -404,8 +458,9 @@ export class Wizard {
       let bi = -1,
         bd = 0.55;
       a.forEach((v, i) => {
-        const d = Math.abs(v - this.base[i]) * (name === 't' ? 0.5 : 1);
-        if (!this.used.has(i) && d > bd && this.hi[i] - this.lo[i] > 0.9) {
+        const w = this.hi[i] - this.lo[i],
+          d = Math.abs(v - this.base[i]) * (name === 't' && !this.spring && !this.ask ? 0.5 : 1) * (w > 0.4 && w < 1.1 ? 2 / w : 1);
+        if (!this.used.has(i) && d > bd && w > 0.4) {
           bd = d;
           bi = i;
         }
@@ -419,6 +474,8 @@ export class Wizard {
       if (this.hold > 0.4) {
         const up = a[bi] > this.base[bi];
         this.res[name] = { i: bi, inv: !up, min: this.lo[bi], max: this.hi[bi], mid: name === 't' ? (this.lo[bi] + this.hi[bi]) / 2 : this.base[bi] };
+        // nobody knows this one: did the throttle rest in the middle of its way?
+        if (name === 't' && this.ask) this.spring = Math.abs(this.base[bi] - (this.lo[bi] + this.hi[bi]) / 2) < 0.15 * (this.hi[bi] - this.lo[bi]);
         this.used.add(bi);
         this.next();
       }
@@ -459,16 +516,19 @@ export class Wizard {
       Object.assign(this.in.cal, r);
       return this.in.save();
     }
+    const own = this.std ? presetFor(this.in.id, true) : {};
     this.in.cal = {
       name: 'Kalibrert',
+      ...own,
       ...r,
       arm: r.arm || null,
       load: r.load || null,
-      reset: r.reset || null,
-      drop: r.drop || null,
+      reset: r.reset || own.reset || null,
+      drop: r.drop || own.drop || null,
       reward: r.reward || null,
-      pause: r.pause || null,
-      pad: false,
+      pause: r.pause || own.pause || null,
+      pad: this.spring,
+      ...(this.spring ? { feel: 1 } : {}),
       done: true,
     };
     this.in.save();
