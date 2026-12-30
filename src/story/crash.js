@@ -33,7 +33,9 @@ export class Crash {
       side = (s) => T1.cast(this.o[0], this.o[1], this.o[2], -this.d[2] * s, 0.05, this.d[0] * s, 4);
     this.side = side(1) >= side(-1) ? 1 : -1;
     this.room = Math.min(2.7, Math.max(1.1, side(this.side) - 0.4));
+    J.m.clear();
     J.m.geometry = whole();
+    if (M) M.scale.setScalar(2.1); // Nightjar is drawn that much larger too
     J.alive = false;
     J.down = false;
   }
@@ -60,6 +62,7 @@ export class Crash {
         this.me.position.set(...p);
         this.me.rotation.set(-0.8, this.yaw, 0.1, 'YXZ');
         this.me.spin && this.me.spin(this.now * 90, 1);
+        this.keep();
       }
     } else {
       if (!this.met) this.meet();
@@ -84,6 +87,7 @@ export class Crash {
         m.rotation.y += 5 * dt;
       }
       for (const b of this.bits) {
+        if (b.me) b.o.position.copy(this.mp), b.o.quaternion.copy(this.mq);
         const o = b.o.position;
         if (b.v) {
           b.v[1] -= 9.81 * dt;
@@ -97,6 +101,7 @@ export class Crash {
           if (o.y < y) (o.y = y), (b.v = b.me ? null : [b.v[0] * 0.3, -b.v[1] * 0.25, b.v[2] * 0.3]), !b.me && Math.abs(b.v[1]) < 0.4 && (b.v = null);
         }
       }
+      if (this.me) this.keep();
       J.light(clamp(0.35 + 0.3 * Math.sin(t * 40), 0, 1), 0.3, 1);
       if (this.lie && this.now - this.lie > 0.9) {
         this.clear();
@@ -110,6 +115,10 @@ export class Crash {
     this.look0 = this.look0 || J.p.slice();
     const at = t < 0 ? [0, 1, 2].map((i) => (J.p[i] + this.p[i]) / 2) : J.p;
     for (let i = 0; i < 3; i++) this.look0[i] += (at[i] - this.look0[i]) * Math.min(1, dt0 * (t < 0 ? 30 : 12));
+  }
+  keep() {
+    this.mp = this.me.position.clone();
+    this.mq = this.me.quaternion.clone();
   }
   meet() {
     const G = this.G,
@@ -140,7 +149,7 @@ export class Crash {
     }
   }
   clear() {
-    if (this.me) this.me.visible = false;
+    if (this.me) (this.me.visible = false), this.me.scale.setScalar(1);
     for (const b of this.bits) if (!b.me) b.o.removeFromParent();
     this.bits.length = 0;
   }
@@ -157,6 +166,8 @@ export class Crash {
       k = this.t > 0 ? Math.exp(-this.t * 7) * 0.07 : 0;
     c.position.set(x + (Math.random() - 0.5) * k, Math.max(y, o[1] - 0.25 - Math.max(0, this.t) * 0.8) + (Math.random() - 0.5) * k, z);
     c.lookAt(l[0], l[1], l[2]);
+    // main.js puts his drone where he flew it, and hides it
+    if (this.me) (this.me.visible = true), this.mp && (this.me.position.copy(this.mp), this.me.quaternion.copy(this.mq));
     return true;
   }
   look() {}

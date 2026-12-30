@@ -3,10 +3,11 @@
 //   2 waits  it lies where you usually turn. When its motor screams, go another way, and it flies into something.
 //   3 hunt   it is hurt and runs, through the same openings. Fly through after it and ram it.
 // Every pass is won by hurting it, and gives a checkpoint. A mistake costs a drone.
+import * as T from 'three';
 import { clamp } from '../util.js';
 import { Nightjar, expects, learn, num } from './nightjar.js';
 import { C, Through } from './farm.js';
-import { Crash } from './crash.js';
+import { Crash, whole } from './crash.js';
 const hyp = Math.hypot;
 export const NUM = {
   drones: [5, 4, 3], // for each pass
@@ -32,6 +33,16 @@ class Jar extends Nightjar {
   constructor(S, o) {
     super(S, o);
     this.m.scale.setScalar(2.3);
+    // seen from this close: blades that turn too fast to see, and the sky through them
+    this.m.geometry = whole();
+    const g = new T.CircleGeometry(0.116, 24).rotateX(-Math.PI / 2),
+      M = new T.MeshBasicMaterial({ color: 0x1a1a1b, transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide });
+    for (const x of [-0.21, 0.21])
+      for (const z of [-0.21, 0.21]) {
+        const e = new T.Mesh(g, M);
+        e.position.set(x, 0.052, z);
+        this.m.add(e);
+      }
     this.hits = 0;
     this.lit = true;
     this.smoke = 0;
@@ -71,7 +82,7 @@ class Jar extends Nightjar {
     // its lamp on the walls: when it is behind him, that is what he sees of it
     const l = this.G.fx.lights[0],
       p = this.p;
-    if (l) l.position.set(p[0] + this.v[0] * 0.05, p[1] + 0.2, p[2] + this.v[2] * 0.05), l.color.set(0xff2410), (l.distance = 22), (l.intensity = (this.dim ? (Math.random() < 0.5 ? 0.1 : 1) : 1) * (this.lit ? 14 : 0));
+    if (l) l.position.set(p[0] + this.v[0] * 0.05, p[1] + 0.2, p[2] + this.v[2] * 0.05), l.color.set(0xff2410), (l.distance = 22), (l.intensity = (this.dim ? (Math.random() < 0.5 ? 0.1 : 1) : 1) * (this.lit ? (this.s === 'tail' ? 14 : this.d < 9 ? 0 : 2) : 0));
     if (this.hits && (this.smoke -= dt) < 0) {
       this.smoke = 0.09 / this.hits;
       this.G.fx.emit(p[0], p[1] + 0.1, p[2], this.v[0] * 0.2, 0.5, this.v[2] * 0.2, 0.2, 0.5, 1.1, [0.1, 0.095, 0.09], [0.16, 0.155, 0.15], 0.5, { drag: 1 });
@@ -276,6 +287,20 @@ class Run extends Jar {
   take() {
     this.kill('ram');
   }
+  // The picture goes straight over to the collision, with no snow in between, so his drone is not lost the usual way
+  kill(how) {
+    const G = this.G;
+    if (!this.alive) return;
+    this.alive = false;
+    this.how = how;
+    this.S.note('nightjar down, ' + how);
+    this.S.wait = this.S.mute = true;
+    G.threats.snd.hunter(0, 1, 0);
+    G.q.dead = true;
+    G.q.armed = false;
+    G.lost = { why: 'fail', t: 0, p: G.q.p.slice(), dir: [0, 0, 0], boom: false };
+  }
+  fall() {} // crash.js shows how it falls
   get lap() {
     return (this.u - this.u0) / this.R.len;
   }
@@ -456,7 +481,7 @@ export const HUNT = {
     G.obj = [['Ram it', () => (G.q.dead ? '' : Math.round(J.d || 0) + ' m')]];
     if (!S.tries) S.say('fr2.du.hurt');
     while (J.alive) {
-      yield 0.05;
+      yield 0;
       if (J.far > 4 || J.lap > NUM.laps) {
         const p = J.p.slice();
         return void S.fail('away', { at: p, cam: { on: [p[0] - 6, S.stage.h(p[0], p[2]) + 2, p[2] + 6], offset: [0, 1, 0], look: () => J.p, shake: 0.01, fov: 0.8 }, hit: 1 });

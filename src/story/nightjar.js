@@ -129,7 +129,7 @@ export class Nightjar {
     const q0 = this.q0 || q.p.slice();
     if (this.sent !== G.sent && !q.dead) {
       // a new drone: it is back where it waits, before that one is over the field
-      if (this.sent !== undefined) this.lurk();
+      if (this.sent !== undefined || this.s === 'gone') this.lurk();
       this.sent = G.sent;
       for (let i = 0; i < 3; i++) q0[i] = q.p[i];
     }

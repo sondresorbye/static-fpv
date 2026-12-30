@@ -65,10 +65,10 @@ export class Mud {
     t.colorSpace = T.SRGBColorSpace;
     t.anisotropy = 4;
     const m = new T.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }),
-      e = new T.Mesh(new T.PlaneGeometry(0.17, 0.085), m);
+      e = new T.Mesh(new T.PlaneGeometry(0.13, 0.075), m);
     // on the battery, which lies on top. The model is one and a half times as large as it is measured
     e.rotation.set(-Math.PI / 2, 0, -Math.PI / 2, 'XYZ');
-    e.position.set(0, 0.1065, 0.03);
+    e.position.set(0, 0.1125, 0.075);
     e.receiveShadow = true;
     this.J.m.add(e);
     // what you only see from this close: the strap round the battery, the wires, the antenna, the mud on it
