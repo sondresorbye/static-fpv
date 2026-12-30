@@ -1,6 +1,7 @@
 // Scripted pilots for The Front Line: acro, with stick values through the simulated radio. They see late and aim a little wrong.
 //   PI.how: what he does when Nightjar comes. 'other': the way it does not expect, 'same': the way it does, 'on': nothing, 'rand': one of them
 //   PI.late: s before he sees what it does. PI.miss: m he aims wrong
+//   PI.weave: 1, he flies from side to side towards the armor in the attack
 (() => {
   const cl = (v, a, b) => Math.max(a, Math.min(b, v)),
     dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
@@ -157,6 +158,15 @@
       air([(d[0] / l) * sp + vv[0], (d[1] / l) * sp, (d[2] / l) * sp + vv[2]], look || to, most);
       return l;
     };
+    // on the way in: from side to side, because they fire at where he would have been
+    const far = Math.hypot(p[0] - v.x, p[2] - v.z);
+    if (PI.weave && ph === 0 && far > 24) {
+      const to = w(top ? 0 : side * 11, 4, top ? 5 : -4),
+        l = Math.hypot(to[0] - p[0], to[2] - p[2]) || 1,
+        f = [(to[0] - p[0]) / l, (to[2] - p[2]) / l],
+        z = Math.sin(((simClock.now / 1000) * 6.2832) / 1.9 + G.sent) > 0 ? 11 : -11;
+      return air([f[0] * 17 - f[1] * z, (g + 3.6 - p[1]) * 1.6, f[1] * 17 + f[0] * z], to);
+    }
     if (top) {
       if (ph === 0) go(w(0, 9, 5), 13), Math.hypot(p[0] - v.x, p[2] - v.z) < 9.5 && p[1] - v.y > 6 && (ph = 1);
       if (ph === 1) go(w(0, 1.6, 1.4), 10, w(0, 0, 40));

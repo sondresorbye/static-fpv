@@ -63,7 +63,8 @@ for (const [id, sec] of l) {
     if (!did && t > +sec * 0.4 && how === 0 && (film() || t < gone)) {
       // a button in the opening ends the opening, and the pause comes after it
       if (t > gone) (gone = t + 1), (radio.press = 3);
-    } else if (!did && t > +sec * 0.4) (did = 1), how === 0 ? (radio.press = 3) : G.pause();
+    } else if (!did && t > +sec * 0.4 && how === 0 && (G.lost || G.q.dead)); // the button pauses only while a drone flies
+    else if (!did && t > +sec * 0.4) (did = 1), how === 0 ? (radio.press = 3) : G.pause();
     else if (did && did < 20) did++;
     else if (did === 20) (did = 21), how === 0 ? (radio.press = 3) : how === 1 ? document.querySelector('#p-resume').click() : (radio.roll = -1);
     else if (did === 21 && t > +sec * 0.6 && G.story && G.state === 'fly') (did = 22), G.pause(), document.querySelector('#p-skip').onclick();
