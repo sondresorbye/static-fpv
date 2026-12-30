@@ -1665,7 +1665,7 @@ export function vehicleMat() {
    reflectedLight.directDiffuse*=gDust; reflectedLight.indirectDiffuse*=gDust;
    totalEmissiveRadiance+=(1.-gDust)*(mix(inn*(.4+length(sky)*.5),rf,.02+.9*fr)+sun*pow(sp,1800.)*4.); }
   totalEmissiveRadiance+=vec3(1.3,.26,.03)*gEmb;
-  if(gLam>.5){ float ry=(vec4(reflect(-ve,normal),0.)*viewMatrix).y; totalEmissiveRadiance+=diffuseColor.rgb*sky*.12+sky*(.004+.045*smoothstep(-.05,.3,ry)+.25*fr)+sun*pow(sp,500.)*.8; } }`,
+  if(gLam>.5){ float ry=(vec4(reflect(-ve,normal),0.)*viewMatrix).y; totalEmissiveRadiance+=diffuseColor.rgb*sky*.12+sky*(.004+.045*smoothstep(-.05,.3,ry)+.07*fr)+sun*pow(sp,500.)*.8; } }`,
       );
     clouds(s);
   };
