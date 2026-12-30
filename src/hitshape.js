@@ -5,12 +5,13 @@ import * as T from 'three';
 // has marked with `plain`, and of every kind that is not in the list (trains, bus, motorcycle, nests, mortars, dumps).
 //
 //   slab(hx, [[z, y, zone]...], x)   an outline seen from the side, hx metres to each side of x. The outline bulges everywhere. The zone
-//                                    belongs to the edge from this corner to the next. The two flat sides are always 'side'
+//                                    belongs to the edge from this corner to the next. The two flat sides are 'side', and with
+//                                    engine: 1 they are 'rear' behind the last hatch, where the engine is
 //   bowl([[r, y, zone]...])          turned round the middle
 //   rod(from, to, r)                 a barrel or a mast
 // zone: front, side, top, rear. deck: top in front and over the engine rear, as it always was. barrel: it goes off there, and only the splash counts.
 // Everything in metres in the vehicle's own space, and what is under t in the turret's.
-const slab = (hx, L, x = 0) => ({ k: 0, hx, L, x }),
+const slab = (hx, L, x = 0, engine = 0) => ({ k: 0, hx, L, x, engine }),
   bowl = (L) => ({ k: 1, L }),
   rod = (a, b, r, zone = 'side') => ({ k: 2, a, b, r, zone }),
   all = (z, L) => L.map((p) => [p[0], p[1], z]);
@@ -27,7 +28,7 @@ const rise = (r) => [0, 0.183 + r * 0.408, -0.082 + r * 0.913]; // along the bar
 export const SHAPES = {
   tank: {
     h: [
-      slab(1.72, [[2.3, 0.08, 'front'], [3.2, 0.6, 'front'], [3.32, 0.86, 'front'], [1.78, 1.52, 'deck'], [-3.02, 1.52, 'rear'], [-3.22, 1.3, 'rear'], [-3.22, 0.7, 'rear'], [-2.4, 0.08, 'side']]),
+      slab(1.72, [[2.3, 0.08, 'front'], [3.2, 0.6, 'front'], [3.32, 0.86, 'front'], [1.78, 1.52, 'deck'], [-3.02, 1.52, 'rear'], [-3.22, 1.3, 'rear'], [-3.22, 0.7, 'rear'], [-2.4, 0.08, 'side']], 0, 1),
       slab(1.18, all('rear', [[-3.1, 1.13], [-3.1, 1.67], [-3.69, 1.67], [-3.69, 1.13]])), // the drums
     ],
     t: [
@@ -39,7 +40,7 @@ export const SHAPES = {
   },
   ifv: {
     h: [
-      slab(1.46, [[2.1, 0.06, 'front'], [3.0, 0.5, 'front'], [3.2, 0.9, 'front'], [3.2, 1.13, 'front'], [1.62, 1.62, 'deck'], [-2.9, 1.62, 'rear'], [-3.19, 1.12, 'rear'], [-3.1, 0.5, 'rear'], [-2.3, 0.06, 'side']]),
+      slab(1.46, [[2.1, 0.06, 'front'], [3.0, 0.5, 'front'], [3.2, 0.9, 'front'], [3.2, 1.13, 'front'], [1.62, 1.62, 'deck'], [-2.9, 1.62, 'rear'], [-3.19, 1.12, 'rear'], [-3.1, 0.5, 'rear'], [-2.3, 0.06, 'side']], 0, 1),
       slab(1.31, [[-1.0, 1.55, 'side'], [-1.05, 1.8, 'deck'], [-2.68, 1.8, 'rear'], [-2.72, 1.55, 'side']]), // rolls and cans on the roof
     ],
     t: [
@@ -68,12 +69,14 @@ export const SHAPES = {
     ],
     t: [rod([0, 0, 0], [0, 7.6, 0], 0.15, 'top'), slab(1.5, all('top', [[0.1, 4.2], [0.1, 5.75], [-0.1, 5.75], [-0.1, 4.2]])), slab(1.9, all('top', [[0.1, 5.6], [0.1, 7.15], [-0.1, 7.15], [-0.1, 5.6]]))],
   },
+  // full of small things that stick out, so its shapes reach a hand's breadth or two (pad) outside what is seen: whoever flies that close has hit it
   gun: {
+    pad: 0.3,
     h: [
       slab(1.2, [[0.6, 0.05, 'front'], [0.6, 0.7, 'front'], [0.12, 1.87, 'top'], [-0.05, 1.87, 'rear'], [-0.75, 1.15, 'rear'], [-0.75, 0.05, 'side']]),
-      slab(0.95, all('side', [[-0.6, 0], [-0.6, 0.6], [-3.2, 0.56], [-3.3, 0]])), // the legs
+      slab(1.15, all('side', [[-0.6, 0], [-0.6, 0.6], [-3.2, 0.56], [-3.3, 0]])), // the legs, and the spades at their ends
     ],
-    t: [rod(rise(0.9), rise(4.33), 0.14, 'barrel')],
+    t: [rod(rise(0.9), rise(4.33), 0.14, 'barrel'), rod([0, -0.28, -0.42], [0, 0.6, 1.66], 0.14)], // and the cradle under it, which is the gun itself
   },
 };
 // what a story has put on one of them: u.mount
@@ -142,11 +145,12 @@ for (const o of [...Object.values(SHAPES), ...Object.values(MOUNTS).map((h) => (
       let A = 0;
       s.L.forEach((p, i) => ((A += p[0] * s.L[(i + 1) % s.L.length][1]), (A -= p[1] * s.L[(i + 1) % s.L.length][0])));
       s.L.w = A > 0 ? -1 : 1;
-      s.L.flat = s.L.every((q) => q[2] === s.L[0][2]) ? s.L[0][2] : 'side'; // the zone of the two flat sides
+      s.L.flat = s.L.every((q) => q[2] === s.L[0][2]) ? s.L[0][2] : s.engine ? 'flank' : 'side'; // the zone of the two flat sides
     }
 const F = { d: 1e9, x: 0, y: 0, z: 0, zone: '', at: 0 }; // the nearest surface found, in the space it was looked for
-function near(L, p, r) {
+function near(L, p, r, pad = 0) {
   F.d = 1e9;
+  r += pad;
   if (p.y < L.reach[1] - r || p.y > L.reach[2] + r || Math.hypot(p.x, p.z) > L.reach[0] + r) return;
   for (const s of L) {
     let d, nx, ny, nz, zone;
@@ -158,7 +162,7 @@ function near(L, p, r) {
       const o = D[0];
       if (o > r) continue;
       const sx = x < 0 ? -1 : 1;
-      if (o > 0 && ox > 0) (d = Math.hypot(o, ox)), (nx = (sx * ox) / d), (ny = (D[2] * o) / d), (nz = (D[1] * o) / d), (zone = ox > o ? 'side' : D[3]);
+      if (o > 0 && ox > 0) (d = Math.hypot(o, ox)), (nx = (sx * ox) / d), (ny = (D[2] * o) / d), (nz = (D[1] * o) / d), (zone = ox > o ? s.L.flat : D[3]);
       else if (o > ox) (d = o), (nx = 0), (ny = D[2]), (nz = D[1]), (zone = D[3]);
       else (d = ox), (nx = sx), (ny = nz = 0), (zone = s.L.flat);
     } else if (s.k === 1) {
@@ -185,6 +189,7 @@ function near(L, p, r) {
     }
     if (d < r && d < F.d) (F.d = d), (F.x = nx), (F.y = ny), (F.z = nz), (F.zone = zone);
   }
+  F.d -= pad;
 }
 const P = new T.Vector3(),
   P2 = new T.Vector3(),
@@ -199,7 +204,7 @@ export function shapeHit(u, S, p, v, r) {
   const o = u.o;
   Q.copy(o.quaternion).invert();
   P.set(p[0], p[1], p[2]).sub(o.position).applyQuaternion(Q);
-  near(S.h, P, r);
+  near(S.h, P, r, S.pad);
   let d = F.d,
     zone = F.zone;
   N.set(F.x, F.y, F.z);
@@ -210,11 +215,12 @@ export function shapeHit(u, S, p, v, r) {
   const t = u.tur;
   if (S.t && t && t.parent === o) {
     P2.copy(P).sub(t.position).applyQuaternion(Q2.copy(t.quaternion).invert());
-    near(S.t, P2, r);
+    near(S.t, P2, r, S.pad);
     if (F.d < d) (d = F.d), (zone = F.zone), N.set(F.x, F.y, F.z).applyQuaternion(t.quaternion);
   }
   if (d > r) return 0;
-  G.zone = zone === 'deck' ? (P.z < -u.box.hz * 0.55 ? 'rear' : 'top') : zone;
+  const back = P.z < -u.box.hz * 0.55;
+  G.zone = zone === 'deck' ? (back ? 'rear' : 'top') : zone === 'flank' ? (back ? 'rear' : 'side') : zone;
   N.applyQuaternion(o.quaternion);
   const pen = r - d;
   p[0] += N.x * pen;

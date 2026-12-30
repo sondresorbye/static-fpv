@@ -52,6 +52,8 @@ for (const [n, a, b, z, k] of [
   ['from behind', [0.3, 1.0, -12], [0.3, 1.0, 0], 'rear', 1.55],
   ['down on the engine', [0.3, 9, -2.5], [0.3, 0, -2.5], 'rear', 1.55],
   ['down on the turret', [-0.4, 9, 0.2], [-0.4, 0, 0.2], 'top', 1.4],
+  ['the side of the engine room', [9, 0.9, -2.6], [0, 0.9, -2.6], 'rear', 1.55],
+  ['the side of the drums', [9, 1.4, -3.45], [0, 1.4, -3.45], 'rear', 1.55],
   ['the side of the hull', [9, 0.9, 0.5], [0, 0.9, 0.5], 'side', 1],
   ['the side of the turret', [9, 1.8, 0], [0, 1.8, 0], 'side', 1],
   ['the bow', [0.6, 1.1, 12], [0.6, 1.1, 0], 'front', 0.75],
@@ -79,7 +81,7 @@ ok('over the bonnet of a lorry is a pass', !fly([6, 2.2, 3.5], [-6, 2.2, 3.5]) &
 put('uaz', { set: { mount: 'hatch' } });
 ok('the man in the hatch of a jeep and his gun stop it', !!fly([6, 2.4, -0.7], [-6, 2.4, -0.7]) && !!fly([6, 2.4, 0.9], [-6, 2.4, 0.9]) && !fly([6, 2.2, 1.4], [-6, 2.2, 1.4]));
 put('gun');
-ok('over the legs of a field gun is a pass', !fly([6, 1.2, -2.2], [-6, 1.2, -2.2]) && !!fly([6, 0.4, -2.2], [-6, 0.4, -2.2]));
+ok('over the legs of a field gun is a pass', !fly([6, 1.3, -2.2], [-6, 1.3, -2.2]) && !!fly([6, 0.4, -2.2], [-6, 0.4, -2.2]));
 // ---- one box, as it always was ----
 for (const [n, o] of [['ours', { own: 1 }], ['a wreck', { alive: false }], ['what a story keeps whole', { plain: 1 }]]) {
   put('tank', { set: o });
