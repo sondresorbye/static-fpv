@@ -2,7 +2,7 @@
 //   mast   ride a trough in from ahead, where her radar cannot see, and take the radar
 //   lanes  from astern between the containers, two of which are loose, and into the back of the deck gun
 //   down   through the hatch while it closes, the hold, a door that slides, and the engine
-//   fast   a boat takes the best of it off and runs for the harbour
+//   fast   a boat takes the best of it off and runs for the harbor
 //   home   the last drone, with no charge, onto our own boat in the swell
 // The way is in shipplan.js, the ship in freighter.js and shipin.js, the water in sea.js.
 import { clamp } from '../util.js';
@@ -20,7 +20,7 @@ export const TUNE = {
   hatch: 42, // seconds until it is shut
   boat: 11.5, // m/s
   start: 40, // where the fast boat starts, z
-  wall: 640, // and the harbour
+  wall: 640, // and the harbor
   land: 3.4, // m/s against the deck that the drone stands
 };
 const level = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
@@ -28,7 +28,7 @@ const level = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
 const FAILS = {
   drones: { text: 'You ran out of drones.', hint: 'Watch one roll, and go with the next.' },
   hatch: { text: 'The hatch is shut.', hint: 'Straight down. Every second makes it narrower.' },
-  wall: { text: 'The boat got into the harbour.', hint: 'It slows down when it leaves the water. Hit it as it lands.' },
+  wall: { text: 'The boat got into the harbor.', hint: 'It slows down when it leaves the water. Hit it as it lands.' },
   home: { text: 'The sea took the last drone.', hint: 'Match his speed first, then come down as he comes up.' },
 };
 const flying = (S) => !S.G.q.dead && !S.G.lost && !S.G.ops.launch.hold;
@@ -110,7 +110,7 @@ export const SHIP = {
   id: 'ship',
   name: 'Dead Water',
   line: 'The openings move when she rolls. Learn the beat.',
-  brief: 'Dusk, day thirteen, and the storm is not done. They have no bridge now, so what they lost today is coming by sea: one freighter, two kilometres from the harbour. Bram has taken a small boat out to get you close enough. Everything loose on that ship moves when she rolls, and she always rolls at the same pace.',
+  brief: 'Dusk, day thirteen, and the storm is not done. They have no bridge now, so what they lost today is coming by sea: one freighter, two kilometres from the harbor. Bram has taken a small boat out to get you close enough. Everything loose on that ship moves when she rolls, and she always rolls at the same pace.',
   base: { x: -70, z: -640, yaw: 0 },
   range: 60,
   hit: 0.8,
@@ -394,7 +394,7 @@ export const SHIP = {
           },
         });
         S.goal('Stop the boat');
-        S.what = 'The harbour';
+        S.what = 'The harbor';
         S.mark(() => ({ x: B.x, y: B.y + 3.4, z: B.z, label: 'Fast boat', kind: 'goal' }));
         S.say('dw.fast');
         S.stage.moves.push((dt) => {

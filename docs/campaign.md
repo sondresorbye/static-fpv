@@ -412,7 +412,7 @@ Day thirteen, dusk. About two and a half minutes of flying. The openings move wi
 | **The radar** (3 drones) | Hide | Come in ahead of her in a trough. The deck gun fires only when it can really see the drone over the waves | The mast falls | No drones left |
 | **The lanes** (3) | Time | From astern, a tunnel between containers, then a loose stack and a crate in a sling that swing from side to side | The deck gun is gone | The same |
 | **The hatch** (2) | Fall | Down through a hatch that is closing, past crates and nets, a sliding door, pipes, a ladder and a catwalk | The engine stops | The hatch is shut, 42 seconds |
-| **The fast boat** (3) | Chase | It runs for the harbour and leaves the water on every crest. The gunner aft fires only while it lies steady | The boat is hit | It is inside the wall |
+| **The fast boat** (3) | Chase | It runs for the harbor and leaves the water on every crest. The gunner aft fires only while it lies steady | The boat is hit | It is inside the wall |
 | **The way home** (1) | Land | Bram's boat in the swell, less than 3.4 m/s against the deck | It lies on the deck | It is lost |
 
 **The ship and the walls.** story/hull.js turns the drone into the ship's own frame, tests it against still boxes, and turns the answer back, with the speed of the wall at that point. test/ship/walls.mjs compares it with the drawn ship. The ship stands still in the world and the sea runs past her.

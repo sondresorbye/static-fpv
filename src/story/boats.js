@@ -1,4 +1,4 @@
-// The small boats of Dead Water, the lifeboats and the harbour wall. They ride the real waves of sea.js.
+// The small boats of Dead Water, the lifeboats and the harbor wall. They ride the real waves of sea.js.
 import * as T from 'three';
 import { Geo, clamp } from '../util.js';
 import { Hull } from './hull.js';
@@ -102,7 +102,7 @@ export const life = () =>
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) g.box(s * 1.08, 1.45, -1.8 + i * 1.1, 0.1, 0.3, 0.5, '#16191a');
     return g;
   });
-// the wall of the harbour, with the way in between a red and a green light
+// the wall of the harbor, with the way in between a red and a green light
 export function mole(S, mat, z) {
   const m = new T.Mesh(
     kept('mole', () => {

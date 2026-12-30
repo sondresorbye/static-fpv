@@ -567,7 +567,7 @@ add('odell', 'Dead Water. A freighter in a storm at dusk. She watches it from th
   ['dw.hatch', "Down through it, before it shuts. The engine is all the way aft.", 'fast'],
   ['dw.door', "That door slides with her. Same beat as everything else.", 'low, quick'],
   ['dw.stop', "She's stopped. They're going to the lifeboats. Let them.", 'quiet, relief'],
-  ['dw.fast', "Fast boat on her side! They're running for the harbour with the best of it!", 'sudden, sharp'],
+  ['dw.fast', "Fast boat on her side! They're running for the harbor with the best of it!", 'sudden, sharp'],
   ['dw.half', "Halfway to the wall.", 'tense'],
   ['dw.sunk', "That's all of it. None of it gets ashore.", 'breathes out'],
   ['dw.end', "Wind's going down, Magpie.", 'very quiet, almost to herself'],
