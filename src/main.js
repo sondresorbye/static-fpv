@@ -59,6 +59,7 @@ const DEF = {
   radioVol: 80,
   radioSide: 0, // -0.8 left, 0 both, 0.8 right
   music: 55,
+  fx: 100, // effects volume: shots, blasts, motors, everything but the radio and the music
   launch: {}, // start point per mission, near or base
   season: 'summer',
   perf: 0, // the Performance readout, see perf.js
@@ -110,6 +111,8 @@ class Game {
     this.career = new Career(this);
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
+    this.snd.fx = set.fx / 100;
+    this.snd.G = this;
     this.state = 'menu';
     this.q = new Quad('five');
     this.R = rng((Math.random() * 1e9) | 0);
@@ -137,10 +140,10 @@ class Game {
     this.osd = new Osd();
     this.post.u.osd.value = this.osd.t;
     this.dusk();
-    this.fx.listeners.push((x, y, z, k) => {
+    this.fx.listeners.push((x, y, z, k, o) => {
       const c = this.cam.position,
         d = Math.hypot(x - c.x, y - c.y, z - c.z);
-      this.snd.boom(d, k);
+      this.snd.blast(x, y, z, k, o);
       if (this.state === 'fly' && this.q && !this.q.dead && d < 45) {
         const f = (1 - d / 45) ** 2 * k,
           p = this.q.p,
@@ -721,8 +724,7 @@ class Game {
     this.threats.before(dt);
     this.units.update(dt, { active: !q.dead && q.armed && !this.ops.launch.hold, p: q.p, v: q.v });
     this.gaps.update(dt);
-    const cp = this.cam.position;
-    for (const s of this.units.shots.splice(0)) this.snd.shot(Math.hypot(s[0] - cp.x, s[1] - cp.y, s[2] - cp.z));
+    for (const s of this.units.shots.splice(0)) this.snd.shot(s);
     this.bomb.update(dt);
     if (this.m.tick && this.state === 'fly') this.m.tick(this, dt);
     this.uav.update(dt);
@@ -1424,6 +1426,7 @@ const ui = {
         if (k === 'perf') G.perf = perf(G, set.perf);
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
+        if (k === 'fx') G.snd.setFx(set.fx / 100);
         if (k === 'vol' || k === 'music') G.camp.snd.level();
         if (/^(vol|radio)/.test(k)) G.ops.radio.voice.level();
         if (k === 'quality' || k === 'season') $('#s-reload').hidden = false;
@@ -1591,6 +1594,7 @@ window.boot = () => {
   G.idle();
   G.world.update(0, G.cam.position); // the sun, for the first picture
   G.perf = perf(G, set.perf);
+  if (!TEST) G.snd.c.idle(); // makes the waves of the fight, a little at a time
   if (!TEST) requestAnimationFrame((t) => G.loop(t));
   window.ready = 1;
 };

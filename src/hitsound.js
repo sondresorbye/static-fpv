@@ -187,7 +187,7 @@ function dryBus(snd) {
     c.threshold.value = -6;
     c.ratio.value = 12;
     c.attack.value = 0.001;
-    (snd.dry = X.createGain()).connect(c).connect(X.destination);
+    (snd.dry = X.createGain()).connect(c).connect(snd.out || X.destination);
   }
   snd.dry.gain.value = snd.vol * 0.9;
 }

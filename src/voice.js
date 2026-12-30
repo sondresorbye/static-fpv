@@ -282,7 +282,7 @@ export class Voice {
     limit.ratio.value = 14;
     limit.attack.value = 0.001;
     R.end.gain.value = 0.8; // the limiter lifts the level afterwards, over the top of what the computer can play
-    R.out.connect(R.pan).connect(limit).connect(R.end).connect(X.destination);
+    R.out.connect(R.pan).connect(limit).connect(R.end).connect(this.G.snd.out || X.destination);
     return R;
   }
   // The field radio, made anew for each message and thrown away after it.

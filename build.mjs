@@ -2,9 +2,11 @@ import { build, transform } from 'esbuild';
 import fs from 'fs';
 import { logo, favicon } from './src/brand.js';
 import { TITLE, SLUG } from './src/title.js';
-import { LINES } from './src/lines.js';
+import { LINES as RADIO } from './src/lines.js';
+import { SHOUTS } from './src/sound/shouts.js';
 import { seconds } from './voice/length.mjs';
 import { version } from './version.mjs';
+const LINES = { ...RADIO, ...SHOUTS }; // everything that can be recorded
 const v = version();
 const r = await build({
   entryPoints: ['src/main.js'],

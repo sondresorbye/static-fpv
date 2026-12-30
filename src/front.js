@@ -825,7 +825,7 @@ export class Front {
       g.t = this.rr(6.5, 9.5);
       this.flash(x + Math.sin(A) * 3, y, z + Math.cos(A) * 3, 1.6);
       this.fx.tracer(x, y, z, m.x, m.y + 1, m.z);
-      this.U.shots.push([x, y, z]);
+      this.U.shots.push([x, y, z, 'tank']);
       this.shell(m.x + this.rr(-4.5, 4.5), m.z + this.rr(-3, 5), 0.85, 0.75);
       return;
     }
@@ -840,7 +840,7 @@ export class Front {
     if (g.b % 4 === 0) this.flash(x, y, z, 0.35);
     if (this.noise > 0.5) {
       this.noise -= 0.5;
-      this.U.shots.push([x, y, z]);
+      this.U.shots.push([x, y, z, mg ? 'mg' : 'cannon']);
     }
     if (g.b % n === 0) {
       const k = Math.exp((g.side ? 1 : -1) * this.adv[s.l]) * (!g.side && this.shaken[s.l] > this.t ? 0.3 : 1);

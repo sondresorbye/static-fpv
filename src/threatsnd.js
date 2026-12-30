@@ -7,7 +7,7 @@ export class ThreatSound {
   out(pan) {
     const p = this.s.x.createStereoPanner();
     p.pan.value = Math.max(-1, Math.min(1, pan));
-    p.connect(this.s.m);
+    p.connect(this.s.c.near);
     return p;
   }
   // filtered noise that slides from f0 to f1
@@ -30,24 +30,24 @@ export class ThreatSound {
     s.start(t, Math.random() * 2);
     s.stop(t + dur + 0.03);
   }
-  // a round that passes: a dry crack, then a short tail that drops. d: how far away it passed.
-  crack(pan, d) {
-    const k = 1 / (1 + d * 0.45);
-    this.noise(pan, 1.3 * k, 8200, 3400, 0.04, 'highpass', 0.7, 0, 0.002);
-    this.noise(pan, 0.5 * k, 2600, 700, 0.14, 'bandpass', 2.2, 0.01);
+  // a round b that passes d metres away, see sound/combat.js
+  crack(pan, d, b) {
+    this.s.c.passed(pan, d, b);
   }
-  // a heavy machine gun that fires at him: body and thump, close
+  // and one that ends in the ground, a wall or a tree
+  landed(x, y, z, what) {
+    this.s.c.landed(x, y, z, what);
+  }
+  // a heavy machine gun that fires at him from a gap
   gun(pan, d) {
-    const k = 1 / (1 + d / 90);
-    this.noise(pan, 1.5 * k, 1500, 140, 0.13, 'lowpass', 0.9, 0, 0.002);
-    this.noise(pan, 0.55 * k, 3600, 1300, 0.05, 'bandpass', 0.8, 0, 0.002);
+    this.s.c.gun(pan, d);
   }
   whoosh(pan, vol = 0.9) {
     this.noise(pan, vol, 2600, 260, 0.55, 'bandpass', 1.1, 0, 0.09);
   }
+  // his own frame is hit
   thud(pan) {
-    this.noise(pan, 1.5, 2400, 160, 0.16, 'lowpass', 1);
-    this.noise(pan, 0.7, 5200, 3000, 0.05, 'bandpass', 3);
+    this.s.c.struck(pan);
   }
   // somebody has seen you: two fingers in the mouth, one rising note and one falling
   whistle(pan, d) {

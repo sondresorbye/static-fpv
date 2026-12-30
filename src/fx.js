@@ -234,7 +234,7 @@ export class FX {
     l.t = 1;
     l.k = 900 * k;
     if (!up) this.scorch(x, z, 5 * k);
-    for (const f of this.listeners) f(x, y, z, k);
+    for (const f of this.listeners) f(x, y, z, k, o);
   }
   scorch(x, z, s) {
     const i = this.si++ % 60,
