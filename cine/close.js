@@ -10,7 +10,7 @@ export function close(nr, C) {
   const arms = nr === 20 || nr === 23 || day ? 'low' : 'hold', bd = body(M, { arms, crack: day }), hd = head(M, { gog: nr === 23 ? 'off' : 'on' }); hd.visible = !day; if (nr === 24) bd.visible = hd.visible = false;
   const lost = nr === 24 ? goggles(M, { crack: true }) : null; if (lost) { her.add(lost); lost.position.set(0.02, 0.03, 0.5); lost.rotation.set(-0.42, 0.28, 0.16); }
   her.add(bd, hd); hd.position.set(...NECK); hd.rotation.order = 'YXZ';
-  const spot = (c, i, p, to, a = 0.5) => { const l = new T.SpotLight(c, i, 0, a, 0.7, 2); l.position.set(...p); l.target.position.set(...to); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = 0.1; l.shadow.bias = -0.0006; l.shadow.normalBias = 0.004; her.add(l, l.target); return l; };
+  const spot = (c, i, p, to, a = 0.5) => { const l = new T.SpotLight(c, i, 0, a, 0.7, 2); l.position.set(...p); l.target.position.set(...to); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = 0.1; l.shadow.bias = -0.0006; l.shadow.normalBias = 0.004; her.add(l, l.target); spots.push([l, l.position.clone()]); return l; }, spots = [];
   const F = [0, 1.2, 0.08], L = {
     20: () => [spot(0xffb27a, 2.4, [0.7, 1.25, 0.9], [0, 0.62, 0.42], 0.5), spot(0xa9c4ff, 22, [-0.6, 2.0, -0.5], [0, 0.62, 0.42]), spot(0x8fb2ff, 0.9, [-0.5, 1.0, 1.2], [0, 0.62, 0.42], 0.6)],
     27: () => [spot(0xa9c4ff, 60, [-0.7, 1.95, 1.0], F, 0.5), spot(0xc7d8ff, 26, [-0.75, 1.6, -0.75], F, 0.5), spot(0xffb27a, 1.5, [0.6, 0.95, 0.95], F)],
@@ -24,6 +24,13 @@ export function close(nr, C) {
   if (day) for (let i = 0; i < 9; i++) { const b = new T.Mesh(new T.BoxGeometry(0.2, 0.04, 3), M.wood); b.position.set(-0.9 + i * 0.212, 0.12, 0.9); b.castShadow = b.receiveShadow = true; her.add(b); }
   const hunt = nr === 23 ? dr.clone(true) : null; if (hunt) { hunt.visible = true; hunt.scale.setScalar(1.75); hunt.rotation.order = 'YXZ'; her.add(hunt); const b = new T.Mesh(new T.SphereGeometry(0.035, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(26, 1, 0.5) })); b.position.set(0, -0.012, -0.11); hunt.add(b); }
   // rain that has run down and hangs in drops on the edge of the hood is left to the material
+  // rain close to the lens, and her breath
+  const RN = 420, rain = new T.InstancedMesh(new T.CylinderGeometry(0.00045, 0.00045, 1, 5), new T.MeshBasicMaterial({ color: new T.Color(0.30, 0.36, 0.46), transparent: true, opacity: 0.42, blending: T.AdditiveBlending, depthWrite: false }), RN), rq = new T.Matrix4(), rr = new T.Quaternion().setFromEuler(new T.Euler(0.05, 0, 0.09)), rp = V3(0, 0, 0), rs = V3(1, 1, 1); rain.frustumCulled = false; if (!day) her.add(rain);
+  const puff = []; if (nr === 27 || nr === 26 || nr === 22) { const c = document.createElement('canvas'), k = c.getContext('2d'); c.width = c.height = 128; const im = k.createImageData(128, 128); for (let i = 0; i < 16384; i++) { const x = (i % 128) / 64 - 1, y = ((i / 128) | 0) / 64 - 1, d = Math.max(0, 1 - Math.hypot(x, y)), v = noise(x * 2.3 + 5, y * 2.3 + 9) * 0.65 + noise(x * 5 + 1, y * 5) * 0.35; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = 255; im.data[i * 4 + 3] = 255 * Math.min(1, d * d * 2.2 * Math.max(0, v * 1.9 - 0.35)); } k.putImageData(im, 0, 0); const tx = new T.CanvasTexture(c);
+    for (let i = 0; i < 26; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: tx, color: new T.Color(0.34, 0.42, 0.56), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, rotation: i * 2.4 })); her.add(s); puff.push(s); } }
+  const wet = (t) => {
+    for (let i = 0; i < RN; i++) { const a = noise(i * 3.71, 1.3), b = noise(i * 5.13, 7.7), c = noise(i * 7.9, 3.1), v = 6.5 + 2 * a, len = 0.05 + 0.05 * b, y = 2.6 - ((c * 40 + v * (t + 5)) % 2.6), f = i / RN; rp.set((((i * 0.618) % 1) - 0.5) * 2.4 + (y - 1) * -0.09, y, -1.3 + ((i * 0.7548) % 1) * 3); rq.compose(rp, rr, rs.set(0.6 + f, len, 0.6 + f)); rain.setMatrixAt(i, rq); } rain.instanceMatrix.needsUpdate = true;
+    puff.forEach((s, i) => { const T0 = 2.4, u = ((t + 1.35 - i * 0.034) % T0 + T0) % T0, e = 1 - Math.exp(-u * 2.2); s.position.set(0.02 * Math.sin(i * 2.1) * (1 + 3 * e), 1.135 + 0.02 * Math.cos(i * 1.7) * (1 + 2 * e) + 0.05 * u, 0.125 + 0.30 * e * (0.7 + 0.3 * noise(i * 2.2, 4))); s.scale.setScalar(0.035 + 0.24 * e); s.material.opacity = u < 1.7 ? (nr === 27 ? 0.62 : 0.15) * Math.min(1, u * 9) * Math.exp(-u * 3.1) : 0; s.material.rotation = i * 2.4 + u * 0.5; }); };
   const hp = V3(0, 0, 0), at = V3(0, 0, 0), sm = (a, b, t) => smooth(a, b, t), n = (t, f, o) => (noise(t * f + o, o * 3.1) - 0.5) * 2;
   const look = (p, a, fov, t, sh = 0.0025) => { cam.fov = fov; her.localToWorld(hp.set(p[0] + n(t, 0.9, 4) * sh, p[1] + n(t, 1.1, 5) * sh, p[2])); her.localToWorld(at.set(a[0] + n(t, 1.2, 1) * sh, a[1] + n(t, 1, 2) * sh, a[2])); cam.position.copy(hp); cam.up.set(0, 1, 0); cam.lookAt(at); cam.updateMatrixWorld(true); return hp.distanceTo(at); };
   const run = {
@@ -41,7 +48,8 @@ export function close(nr, C) {
     U.uT.value = t + 11 * nr; for (const b of blob) b.w = 0; U.uSc.value.setRGB(0, 0, 0); boom.intensity = 0; lampT.intensity = 0; VU.uHi.value = 0; VU.uGc.value.setRGB(0, 0, 0);
     const I = day ? 0.9 : 0.16, l = U.uFl.value.set(-0.5, 0.5, -0.7).normalize(); U.uFp.value.set(X - 60, 60, -90); flare.position.copy(l).multiplyScalar(60).add(V3(X, 0, Z)); flare.target.position.set(X, 0, Z); flare.target.updateMatrixWorld(); flare.intensity = 5 * I; U.uFc.value.setRGB(1, 0.97, 0.9).multiplyScalar(5 * I); Object.assign(flare.shadow.camera, { left: -4, right: 4, top: 3, bottom: -3 }); flare.shadow.camera.updateProjectionMatrix();
     if (nr === 27) blob[0].w = 0; fill.intensity = day ? 2.2 : 0.25; back.intensity = 0.05; lantern.intensity = 0; scene.environmentIntensity = day ? 0.9 : 0.12; U.uHor.value = 0.02; C.lampOn(0);
-    her.updateMatrixWorld(true);
+    for (const [l, p] of spots) { const k = 0.035 * p.distanceTo(l.target.position); l.position.set(p.x + j1 * k, p.y + j2 * k, p.z + j1 * j2 * k); } // a lamp has a size: soft shadows
+    her.updateMatrixWorld(true); wet(t);
     return run(t);
   }, { over: (el) => el.toDataURL('image/png') });
 }

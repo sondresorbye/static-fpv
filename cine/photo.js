@@ -28,10 +28,10 @@ export const hp = (n, u, v, size) => {
 };
 // which pictures, how many metres each covers, and what is made of them. ca/cb/cc: colour and height, na/nb/nc: slope, rough, shade
 const CLOTH = (c, rough, mud, fine, bump) => `
- vec4 a=tri(q*1.3,w), b=tri(q*5.,w), d=tri(q*19.,w); vec2 v=(w.y>.5?vL.xz:w.x>.5?vL.zy:vL.xy)*${fine}; vec2 fw=fwidth(v); float fade=1.-smoothstep(.8,2.6,max(fw.x,fw.y)), wv=.5+.5*fade*sin(v.x+v.y)*sin(v.x-v.y);
- float up=clamp(vNw.y,0.,1.), soak=smoothstep(.40,.66,a.r*.55+b.r*.25+up*.35), dirt=${mud}*smoothstep(.50,.68,a.g*.4+b.r*.35+(ca.a-.5)*.5+.22+.25*smoothstep(.55,.1,vP.y+1.6));
- col=${c}*(.70+.5*b.r)*(.78+.4*wv); col*=mix(1.,.50,soak); col=mix(col,ca.rgb*vec3(.33,.29,.25)*mix(.5,1.,na.a),dirt);
- off=oa*dirt*.8; float bead=smoothstep(.24,.09,tri(q*27.,w).a)*up; spc=mix(.30,.42,soak)*mix(1.,.5,dirt); rough=mix(${rough}+.08,.46,soak)+.18*(d.b-.5); rough=mix(rough,.15,bead); hgt=(wv*.00022+d.b*.00035+b.g*.0009)*${bump}+bead*.0004+dirt*ca.a*.002;`;
+ vec4 a=tri(q*1.3,w), b=tri(q*5.,w), d=tri(q*19.,w); vec2 v=(w.y>.5?vL.xz:w.x>.5?vL.zy:vL.xy)*${fine}; vec2 fw=fwidth(v); float fade=1.-smoothstep(.35,1.1,max(fw.x,fw.y)), wv=.5+.5*fade*sin(v.x+v.y)*sin(v.x-v.y);
+ float up=clamp(vNw.y,0.,1.), soak=smoothstep(.52,.78,a.r*.55+b.r*.25+up*.30), dirt=${mud}*smoothstep(.50,.68,a.g*.4+b.r*.35+(ca.a-.5)*.5+.22+.25*smoothstep(.55,.1,vP.y+1.6));
+ col=${c}*(.70+.5*b.r)*(.50+.52*wv)*(.85+.3*d.r); col*=mix(1.,.50,soak); col=mix(col,ca.rgb*vec3(.33,.29,.25)*mix(.5,1.,na.a),dirt);
+ off=oa*dirt*.8; float bead=smoothstep(.24,.09,tri(q*27.,w).a)*up; spc=mix(.09,.36,soak*soak)*mix(1.,.4,dirt)+bead*.3; rough=mix(.92,.50,soak*soak)+.18*(d.b-.5); rough=mix(rough,.2,bead); hgt=(wv*.00034+d.b*.00035+b.g*.0009)*${bump}+bead*.0004+dirt*ca.a*.002;`;
 const KIND = {
   mud: { t: [['brown_mud_rocks_01', 1.7], ['brown_mud_02', 0.9], ['excavated_soil_wall', 1.6]], world: 1, body: `
  float big=tri(q*.23,w).r, k=smoothstep(.40,.60,tri(q*.71,w).r+(ca.a-cb.a)*.35), wall=max(smoothstep(.62,.38,abs(vNw.y))*smoothstep(.42,.05,vP.y),smoothstep(-.12,-.25,vP.y)*smoothstep(.95,.8,vNw.y));

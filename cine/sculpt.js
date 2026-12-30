@@ -19,7 +19,7 @@ export const folds = (x, y, z) => { const a = n3(x * 0.6 + 9, y * 0.6, z * 0.6) 
 export function sculpt(f, box, h) {
   const n = [0, 1, 2].map((i) => Math.ceil((box[i + 3] - box[i]) / h) + 1), [nx, ny, nz] = n, D = new Float32Array(nx * ny * nz), B = 5, id = (i, j, k) => i + nx * (j + ny * k), P = (i, a) => box[a] + i * h;
   for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
-    const c = f(P(i + B / 2, 0), P(j + B / 2, 1), P(k + B / 2, 2)), far = abs(c) > h * B * 1.35;
+    const c = f(P(i + B / 2, 0), P(j + B / 2, 1), P(k + B / 2, 2)), far = abs(c) > h * B * 2.3;
     for (let q = k; q < min(nz, k + B); q++) for (let p = j; p < min(ny, j + B); p++) for (let o = i; o < min(nx, i + B); o++) D[id(o, p, q)] = far ? c : f(P(o, 0), P(p, 1), P(q, 2));
   }
   const V = [], I = [], M = new Int32Array(nx * ny * nz).fill(-1);
