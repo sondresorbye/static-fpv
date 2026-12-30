@@ -3,6 +3,7 @@ import { store } from './input.js';
 import { Geo, matte, clamp } from './util.js';
 import { cuts } from './world.js';
 import { TYPES } from './units.js';
+import { model, flatbed } from './armor.js';
 import { MISSIONS } from './missions.js';
 import { C } from './brand.js';
 // The grenade drone: four small grenades, let go one by one, and home again for more. Everything about it that is not
@@ -25,38 +26,12 @@ const V = (a) => new T.Vector3(a[0], a[1], a[2]),
   UP = new T.Vector3(0, 1, 0);
 
 // ---- an open truck and a mortar ----
-const wheels = (g, xs, zs, r, w) => {
-  for (const x of xs) for (const z of zs) g.cyl(x, r, z, r, w, '#1d1b19', 12, 'x').cyl(x * 1.02, r, z, r * 0.5, w, '#4b4a40', 8, 'x');
-};
 TYPES.flatbed = {
   hp: 16,
   name: 'Flatbed truck',
   size: [2.6, 2.3, 7.6],
   pts: 120,
-  make(h) {
-    const c = '#5b6242',
-      w = '#6b5b3c';
-    wheels(h, [-1.05, 1.05], [2.4, -1.2, -2.5], 0.56, 0.4);
-    h.box(0, 0.95, 0, 1.1, 0.3, 7.2, '#2a2a26')
-      .box(0, 1.7, 2.45, 2.3, 1.35, 1.6, c, 0.92, 0.86)
-      .box(0, 1.25, 3.5, 2.1, 0.75, 0.7, c)
-      .box(0, 1.98, 3.24, 1.95, 0.55, 0.1, '#15191b', 0.95)
-      .box(0, 1.18, -1.35, 2.5, 0.12, 4.7, w)
-      .box(1.22, 1.5, -1.35, 0.07, 0.55, 4.7, c)
-      .box(-1.22, 1.5, -1.35, 0.07, 0.55, 4.7, c)
-      .box(0, 1.5, -3.68, 2.5, 0.55, 0.07, c)
-      .box(0, 1.6, 1.02, 2.5, 0.8, 0.07, c);
-    for (const [x, z, y] of [
-      [-0.6, -0.1, 0],
-      [0.55, -0.2, 0],
-      [-0.55, -1.5, 0],
-      [0.6, -1.6, 0],
-      [0.1, -2.9, 0],
-      [-0.5, -0.8, 1],
-    ])
-      h.box(x, 1.5 + y * 0.5, z, 1, 0.48, 0.9, (x + z) % 1 > -0.4 ? '#6e6140' : '#5f5b3b');
-    for (const s of [-0.8, 0.8]) h.box(s, 1.2, 3.88, 0.25, 0.2, 0.05, '#d9d5b8');
-  },
+  make: model(flatbed),
 };
 TYPES.mortar = {
   hp: 9,
