@@ -35,6 +35,7 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     p('english static', ['english.py', 'static'], 1, 1),
     p('english live', ['english.py', 'live'], 2, 65),
     n('physics', ['physics.mjs'], 2),
+    n('what the nine carry', ['ninethings.mjs'], 2),
     n('career numbers', ['career.mjs', 'quick'], 5),
     n('missions', ['sim/smoke.mjs'], 40),
     ...Object.keys(SAVES).map((s) => n('save: ' + s, ['sim/smoke.mjs', 'saves', s], 6)),

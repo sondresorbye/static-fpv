@@ -2106,6 +2106,7 @@ export class Soldiers {
       q[i * 4 + 1] = A.seed;
       q[i * 4 + 2] = m.own ? 1 : 0;
       q[i * 4 + 3] = A.opt;
+      if (m.hold) m.hold(M, this.data, row); // what he carries, see ninethings.js
       row++;
     }
     if (row) {
