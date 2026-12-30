@@ -293,7 +293,7 @@ if __name__=='__main__':
             for i in range(7):
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id+(G.fibre.on?' wire':' radio')"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
                 if g.evaluate("G.state")!='fly' or seen[-1].startswith('silence'):break
-            ok('hele The Long Wire kan hoppes gjennom',seen[:5]==['blind radio','wire wire','inside wire','nightjar wire','big wire'],seen);g.evaluate("till(null,90)");g.wait_for_timeout(300);ok('ferdig, ledningen',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.wire==1"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
+            ok('hele The Long Wire kan hoppes gjennom',seen[:6]==['blind radio','wire wire','inside wire','nightjar wire','smoke wire','big wire'],seen);g.evaluate("till(null,90)");g.wait_for_timeout(300);ok('ferdig, ledningen',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.wire==1"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
             g.click('#d-menu');g.wait_for_timeout(100);ok('kartet er som før etter The Long Wire',g.evaluate(W)==w0 and not g.evaluate("G.fibre.on||G.link.wire"),(w0,g.evaluate(W)))
             # High Rise: skipped through to the end, with the tower that falls, and the map as it was
             g.evaluate("window.mode0=G.set.mode;G.set.mode='acro';G.start('tower');0");seen=[] # the pilot flies with the sticks of ACRO
@@ -328,7 +328,7 @@ if __name__=='__main__':
             g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Last Bus',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
             # every checkpoint in the later missions: the page is closed there, and Continue goes to that very part
-            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('wire',('wire','inside','nightjar','big')),('bro',('banks','marks','ring')),('train',('cut','light','engine')),('lastbus',('bell','market','hunter','gate'))):
+            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('wire',('wire','inside','nightjar','smoke','big')),('bro',('banks','marks','ring')),('train',('cut','light','engine')),('lastbus',('bell','market','hunter','gate'))):
                 g.evaluate(f"G.start('{m}');0")
                 for bt in l:
                     g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=fly.wire=fly.train=fly.lastbus=()=>{};for(let i=0;i<30;i++)go1()}",bt)

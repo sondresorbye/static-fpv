@@ -1,16 +1,18 @@
 // The Long Wire. Day thirteen, two o'clock. A jammer has taken every radio and every drone. Bram has one that is steered through a glass fiber.
 // 1 blind: an ordinary drone, and a truck that has to be hit on the line and the speed one has left. 2 wire: the first flight on the fiber, to the generator that
-// holds the gate. 3 inside: one line through ten openings and up to the small jammer, while two men follow the old fiber to the reel. 4 nightjar: a rival who cuts fibers. 5 big: the jammer in the trees. Then it is quiet.
+// holds the gate. 3 inside: one line through ten openings and up to the small jammer, while two men follow the old fiber to the reel. 4 nightjar: a rival who cuts fibers. 5 smoke: nothing to see but an
+// old thread of glass, and that shows the way. 6 big: the jammer in the trees. Then it is quiet.
 // The fiber is in fibre.js, the place in wiresite.js, the numbers and the clips in wireplan.js, the rival in wirerival.js, what is said in lines.js (lw.).
 // While the big jammer is on the air only Bram is heard: he sits beside the pilot. Everybody else is on the radio.
 import { site, PATH, LAMPS } from './wiresite.js';
-import { jammer, generator, Leaf, mast, flight, Hum } from './wirekit.js';
-import { NUM, CLIPS, at, FIRST, FAR, EDGE, YARD, GLADE, GEN, TRACK, BARN, FENCE, HOUSE, WAY, BIG, rack } from './wireplan.js';
+import { jammer, wreck as torn, smoker, generator, Leaf, mast, flight, Hum } from './wirekit.js';
+import { NUM, CLIPS, at, FIRST, SECOND, FAR, EDGE, YARD, GLADE, GEN, TRACK, BARN, FENCE, HOUSE, WAY, BIG, rack, FIELD, FIELDGATE, SMOKER, THREAD } from './wireplan.js';
 import { Nightjar } from './wirerival.js';
 import { FIBRE } from '../fibre.js';
+import { lerp, smooth } from '../util.js';
 const DAY = { top: [0.045, 0.13, 0.35], hor: [0.43, 0.5, 0.56], air: [0.34, 0.41, 0.48], sun: [1, 0.92, 0.78], sky: [0.76, 0.86, 1], i: 5.2, h: 1.35, fog: 0.0006, cov: 0, cum: 0.5, wisp: 0.7, cl: [0.75, 0.42], az: 2.2, el: 0.66, wind: 2, turb: 0.35, exp: 1.3, sat: 1.05 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
-const ORDER = ['blind', 'wire', 'inside', 'nightjar', 'big', 'silence'],
+const ORDER = ['blind', 'wire', 'inside', 'nightjar', 'smoke', 'big', 'silence'],
   after = (id, than) => ORDER.indexOf(id) > ORDER.indexOf(than);
 const up = (S, x, z, h) => [x, S.G.world.height(x, z) + h, z];
 // where the reel stands: on the ground a step behind the drone
@@ -80,12 +82,64 @@ function trackers(S) {
   T.update = (dt) => {
     if (T.dead || S.done || S.failed) return;
     if (T.men.every((m) => !m.m.alive)) return void ((T.dead = true), S.note('trail cut'));
+    // it runs from when the drone does, and from three seconds in all the same
+    const q = S.G.q.p;
+    if (!T.on && (T.idle = (T.idle || 0) + dt) < 3 && Math.hypot(q[0] - YARD.x, q[2] - YARD.z) < 0.5) return;
+    T.on = true;
     const was = T.t;
     T.t -= dt;
     if (was > 10 && T.t <= 10) S.say('lw.near', { now: 1 });
     if (T.t <= 0) S.fail('found', { at: up(S, YARD.x, YARD.z + 1.6, 0.6), cam: { on: up(S, YARD.x + 0.9, YARD.z - 8, 2.3), offset: [0, 0, 0], look: () => up(S, YARD.x - 2, YARD.z + 1.2, 0.9), fov: 0.4 }, bang: null, hit: 1.8 });
   };
   return T;
+}
+// The man upstairs. He sits at the table with his back to the way. He hears a drone in the house, and whoever is still on the way when he has got up meets him in the
+// next doorway with the rifle up. Whoever does not stop is past him before that
+function sentry(S) {
+  const f = rack().y - 0.9,
+    m = S.stage.man(HOUSE.x + 3.6, HOUSE.z - 8.6, { yaw: 1.5 }),
+    M = m.m,
+    X = HOUSE.x + 0.6,
+    Z = HOUSE.z - 7.6;
+  let t = 0;
+  M.floor = M.y = f;
+  m.idle = (dt, drone) => {
+    M.y = f;
+    const q = S.G.q,
+      inside = drone.active && q.p[2] < WAY[3].z && q.p[2] > HOUSE.z - HOUSE.d / 2;
+    t = inside ? t + dt : Math.max(0, t - dt * 0.5);
+    const T = at(S, NUM.inside.hear);
+    if (t < T - 1.6) return void (M.pose = M.s = 'idle');
+    if (Math.hypot(M.x - X, M.z - Z) > 0.6) return void m.walk(X, Z, 2.2, dt, 'walk');
+    if (t > T && m.air(dt, drone, 30)) return;
+    M.yaw = Math.atan2(WAY[7].x - M.x, WAY[7].z - M.z);
+    M.pose = M.s = inside ? 'aim' : 'idle';
+  };
+  return m;
+}
+// Smoke between the trees behind the house. k: how much of it there is. It begins a few metres in, so one can stand outside and look at it
+const AIR = [0.36, 0.375, 0.38];
+function smoke(S, dt) {
+  const n = S.sky.now,
+    G = S.G,
+    k = (S.smoke = Math.max(0, S.smoke - (S.lift ? dt / 5 : 0)));
+  if (!n || (!k && !S.smoky)) return;
+  S.smoky = k > 0;
+  const film = S.film || S.view,
+    e = film ? 0.32 : G.obsOn ? 0.25 : smooth(-989, -1001, G.q.p[2]),
+    a = k * e;
+  n.d = lerp(DAY.fog, NUM.smoke.sight, a * a);
+  n.fog = DAY.air.map((c, i) => lerp(c, AIR[i], Math.min(1, a * 1.6)));
+  n.mist = Math.min(1, a * 1.3);
+  n.i = lerp(DAY.i, 1.1, a);
+  n.h = lerp(DAY.h, 1.05, a);
+  // the edge of it, and what comes out of the machine
+  if ((S.puff = (S.puff || 0) - dt) > 0 || k < 0.3) return;
+  S.puff = 0.16;
+  const w = 26 * Math.random() - 13,
+    P = (x, z, v, s) => G.fx.emit(x, G.world.height(x, z) + 1 + Math.random() * 2, z, (Math.random() - 0.5) * 0.6, v, 0.3, s, s * 2.4, 7, [0.5, 0.51, 0.52], [0.42, 0.43, 0.44], 0.5 * k, { drag: 0.3, wind: 0.25, fade: 0.3 });
+  if (e < 0.5 || film) for (let i = film ? 3 : 1; i--; ) P(-265 + w * (1 - i * 0.5), -1004 - Math.random() * (film ? 30 : 6), 0.25, film ? 6 : 4.4);
+  P(SMOKER.x, SMOKER.z + 1.2, 1.6, 0.9);
 }
 // The big one switches on: from here on nothing that needs a radio works
 function reign(S, on) {
@@ -127,6 +181,7 @@ export const WIRE = {
     const by = S.G.link.felled && S.G.link.goneBy;
     if (by === 'fibre') return { text: 'The fiber broke, and it was the last one.', hint: 'Fewer corners. Never all the way round anything.' };
     if (by === 'cut') return { text: 'He cut the last fiber.', hint: 'Turn round when he dives, and meet him before he is there.' };
+    if (S.beat.id === 'smoke') return { text: 'You lost the glass in the smoke.', hint: 'Keep it close, just under you. It goes through every frame in there.' };
     if (S.beat.id === 'blind') return { text: 'The jammer took the last drone.', hint: 'Line up while you can still see, and come fast enough to be carried in.' };
     return {};
   },
@@ -163,6 +218,10 @@ export const WIRE = {
     const a = (S.first = U.vehicle('jammer', FIRST.x, FIRST.z, FIRST.yaw, { reach: NUM.blind.reach }));
     a.known = true;
     if (after(id, 'blind')) burnt(S, a);
+    // and the other one, behind the frame. It wakes up when the first is gone
+    const c = (S.second = U.vehicle('jammer', SECOND.x, SECOND.z, SECOND.yaw, { reach: 1 }));
+    c.name = 'second';
+    if (after(id, 'blind')) burnt(S, c);
     // the big one, in the trees behind the house. It is silent until the first is gone
     const b = (S.big = U.vehicle('jammer', BIG.x, BIG.z, 0.15, { reach: 1 }));
     S.mast = mast(st, [BIG.x - 3.4, W.height(BIG.x - 3.4, BIG.z - 1), BIG.z - 1, 0.2]);
@@ -177,8 +236,16 @@ export const WIRE = {
     if (!after(id, 'inside')) {
       const r = rack();
       S.rack = jammer(st, [r.x, r.y - 0.9, r.z, 0.1]);
+      S.torn = torn(st, [r.x, r.y - 0.9, r.z, 0.1]);
       S.rackOn = st.prop({ ...r, r: 3.4, need: 0.3, name: 'Jammer', hit: () => rackDown(S) });
     }
+    S.smoker = smoker(st, [SMOKER.x, W.height(SMOKER.x, SMOKER.z), SMOKER.z, SMOKER.yaw]);
+    S.smoke = S.lift = 0;
+    S.haze = (dt) => smoke(S, dt);
+    S.bare = false;
+    S.dark = after(id, 'inside') ? 1 : 0; // the lamps in the house hang on the same cable as the jammer
+    if (after(id, 'smoke')) S.smoker.material = st.burnt;
+    else S.smokerOn = st.prop({ x: SMOKER.x, y: W.height(SMOKER.x, SMOKER.z) + 1, z: SMOKER.z, r: 3.2, need: 0.3, name: 'Smoke machine', hit: () => smokerDown(S) });
     // everything of ours that flies at the end. Made here, so that it is ready when it is needed
     S.fleet = [0, 1, 2, 3, 4].map((i) => {
       const x = -300 + i * 15,
@@ -193,7 +260,10 @@ export const WIRE = {
     S.hum.update(S.failed || S.over);
     S.gate.update(dt);
     // the lamps in the house
-    if (S.G.q.p[2] < -915 && S.G.q.p[2] > -990) for (const [x, y, z] of LAMPS) S.sky.glow.add(HOUSE.x + x, rack().y - HOUSE.fh - 0.9 + y - 0.05, HOUSE.z + z, 0.24, [2.2, 1.6, 0.8], 0.25);
+    if (S.dark && S.dark < 1) S.dark = Math.min(1, S.dark + dt / 1.6);
+    const lamp = S.dark ? (1 - S.dark) * (Math.random() > 0.45 ? 1 : 0.1) : 1;
+    if (lamp > 0.02 && S.G.q.p[2] < -915 && S.G.q.p[2] > -990) for (const [x, y, z] of LAMPS) S.sky.glow.add(HOUSE.x + x, rack().y - HOUSE.fh - 0.9 + y - 0.05, HOUSE.z + z, 0.24, [2.2 * lamp, 1.6 * lamp, 0.8 * lamp], 0.25);
+    smoke(S, dt);
     if (S.rival) S.rival.update(dt);
     if (S.each && !S.failed) S.each(dt);
   },
@@ -222,16 +292,32 @@ export const WIRE = {
         S.snd.music('tense');
         if (!S.tries) S.place('The Long Wire', "Day thirteen, two o'clock. South of the wood.");
         S.goal('Hit the jammer at the edge of the wood');
+        const F2 = S.second,
+          frame = { x: FIELD[0][0], y: G.world.height(...FIELD[0]) + FIELDGATE.h / 2, z: FIELD[0][1], label: 'Frame', kind: 'gap' };
+        S.frame = frame; // for the test pilots
         // the mark is a part of the picture: when that goes, only the line he has is left
-        S.mark(() => F.alive && G.link.v > 0.42 && { u: F, label: 'Jammer', up: 3.4, kind: 'goal' });
+        S.mark(
+          () => F.alive && G.link.v > 0.42 && { u: F, label: 'Jammer', up: 3.4, kind: 'goal' },
+          () => !F.alive && F2.alive && G.link.v > 0.42 && G.q.p[2] > frame.z && frame,
+          () => !F.alive && F2.alive && G.link.v > 0.42 && { u: F2, label: 'Jammer', up: 3.4, kind: 'goal', mute: G.q.p[2] > frame.z }, // first the frame, and what stands behind it has no name until he is through
+        );
         if (!S.tries) S.say('lw.fall'), S.say('lw.where', { old: 12 });
         let n = 0;
-        S.onLost = () => F.alive && S.say(['lw.miss.1', 'lw.miss.2'][n++ % 2], { old: 4 });
+        S.onLost = (L) => F2.alive && !(L && L.hit) && S.say(['lw.miss.1', 'lw.miss.2'][n++ % 2], { old: 4 });
         let told = 0;
         S.each = () => {
-          if (told < 2 && !G.q.dead && F.alive && G.link.jam > 88 && S.heard !== G.sent) (S.heard = G.sent), told++, S.say('lw.hold', { now: 1 });
+          if (told < 3 && !G.q.dead && F2.alive && G.link.jam > 88 && S.heard !== G.sent) (S.heard = G.sent), told++, S.say('lw.hold', { now: 1 });
         };
         yield () => !F.alive;
+        // the other one wakes up. The drone that hit the first is spent, so this is a new one, from the same place
+        S.note('first jammer');
+        S.goal('Hit the second jammer, behind the frame');
+        F2.reach = NUM.blind.second;
+        F2.known = true;
+        yield 1.2;
+        S.say('lw.two', { now: 1 });
+        S.say('lw.frame', { old: 14 });
+        yield () => !F2.alive;
         S.each = null;
         S.onLost = null;
         S.wait = true;
@@ -245,6 +331,7 @@ export const WIRE = {
         reign(S, true);
         S.G.snd.burst && S.G.snd.burst(0, 0.5, 2600, 0.5, 1.2, 'bandpass');
         yield 1.4;
+        crew(S, 'wire'); // now, so that they are in the clip too
         return 'wire';
       },
     },
@@ -265,11 +352,13 @@ export const WIRE = {
         lose(S);
         if (!S.tries) {
           S.say('lw.dead');
+          S.say('lw.rule', { old: 9 });
           S.say('lw.glass', { old: 14 });
-          S.say('lw.rule', { old: 20 });
         }
         S.go(teach(S));
         yield () => !G.q.dead && !G.lost && G.fibre.on && G.q.p[2] < PATH[1][1] + 6;
+        if (!S.tries) S.say('lw.turn', { now: 1 });
+        yield () => !G.q.dead && !G.lost && G.q.p[2] < PATH[2][1] - 4;
         if (!S.tries) S.say('lw.patrol', { old: 4 });
         yield () => G.q.p[2] < -880 && !G.q.dead;
         if (!S.tries) S.say('lw.gen', { old: 5 });
@@ -282,6 +371,7 @@ export const WIRE = {
         yield 1.2;
         S.say('lw.open', { now: 1 });
         yield 1.6;
+        crew(S, 'inside');
         return 'inside';
       },
     },
@@ -303,13 +393,21 @@ export const WIRE = {
           sent = -1;
         const T = (S.trail = trackers(S));
         G.obj.push(['They reach Bram in', () => (T.dead ? 'nobody left' : Math.ceil(Math.max(0, T.t)) + ' s')]);
-        S.mark(() => S.rackOn.live && next < WAY.length && { ...WAY[next], kind: 'gap' }, () => S.rackOn.live && { ...p, label: 'Jammer', kind: 'goal' });
+        // Outdoors both are marked, and the jammer has its name. In the house there is one mark at a time and no text: the next opening, and the jammer first when its room is in sight
+        const z = () => (G.q.dead ? 1e9 : G.q.p[2]),
+          home = () => z() < WAY[3].z + 5,
+          roof = () => home() || (z() < WAY[0].z + 2 && z() > WAY[1].z - 1); // the barn is indoors too
+        S.mark(() => S.rackOn.live && next < WAY.length && { ...WAY[next], kind: 'gap', mute: 1 }, () => S.rackOn.live && (!roof() || next >= WAY.length - 1) && { ...p, label: 'Jammer', kind: 'goal', mute: home() });
         lose(S);
         if (!S.tries) S.say('lw.in', { old: 6 });
         S.say('lw.track', { old: 9 });
+        S.guard = sentry(S);
+        let warned = 0;
         S.each = (dt) => {
+          S.bare = roof();
+          if (!warned && next > 3) (warned = 1), S.say('lw.up', { now: 1 });
           if (sent !== G.sent) (sent = G.sent), (next = 0);
-          while (next < WAY.length && !G.q.dead && G.q.p[2] < WAY[next].z - 0.2) next++;
+          while (next < WAY.length && !G.q.dead && G.q.p[2] < WAY[next].z + 1.8) next++; // a quarter of a second before it: then the eyes are on the one after it
           T.update(dt);
         };
         S.go(teach(S));
@@ -320,6 +418,7 @@ export const WIRE = {
         S.done = true;
         S.wait = true; // the next one starts where the next part does
         S.each = null;
+        S.bare = false;
         S.marks = [];
         S.goal('');
         yield 1.4;
@@ -365,6 +464,47 @@ export const WIRE = {
         yield 1.6;
         S.say('lw.out', { now: 1 });
         yield 2.4;
+        return 'smoke';
+      },
+    },
+    {
+      id: 'smoke',
+      name: 'the smoke',
+      cp: true,
+      drones: 2,
+      *run(S) {
+        const G = S.G,
+          M = S.smokerOn;
+        if (S.rival) S.rival.stop();
+        S.rival = null;
+        S.done = S.wait = false;
+        S.smoke = 1;
+        for (let i = 0; i < 30; i++) (S.puff = 0), smoke(S, 0.01); // it has been burning for a while
+        G.left = at(S, NUM.smoke.drones);
+        wired(S, GLADE);
+        S.thread = THREAD.map(([x, z, h]) => up(S, x, z, h));
+        G.fibre.thread(S.thread);
+        S.snd.music('tense');
+        S.goal('Follow the old glass');
+        // nothing is marked in there but the machine itself, when it is so near that one would see it
+        S.mark(() => M.live && Math.hypot(G.q.p[0] - M.x, G.q.p[2] - M.z) < 13 && { x: M.x, y: M.y, z: M.z, label: 'Smoke machine', kind: 'goal' });
+        lose(S);
+        if (!S.tries) S.say('lw.smoke', { old: 5 });
+        S.say('lw.thread', { old: 12 });
+        S.go(teach(S));
+        yield () => !M.live;
+        // seen from where the thread ends: there it is open all the way in
+        if (G.lost && G.lost.at) G.lost.at.set(SMOKER.x + 3.4, M.y + 0.9, SMOKER.z + 7);
+        S.note('smoke machine');
+        S.done = S.wait = true;
+        S.lift = 1;
+        crew(S, 'big'); // they stood in it the whole time
+        S.marks = [];
+        S.goal('');
+        yield 1.6;
+        S.say('lw.lift', { now: 1 });
+        yield 3.4;
+        G.fibre.thread(null);
         return 'big';
       },
     },
@@ -412,6 +552,8 @@ function* teach(S) {
 }
 function crew(S, id) {
   const wood = BARN.z + 14;
+  // whoever belongs to the part before goes home. It is called when a part begins, and by build() when it is set up again
+  for (const m of S.men || []) if (m.alive) m.m.gone = true;
   S.men = [];
   if (id === 'wire') S.men.push(guard(S, [-287, wood], [-251, wood + 1], { lag: 6 }), guard(S, [-288.5, wood + 1.2], [-252.5, wood + 2.2], { lag: 6.4 }));
   if (id === 'big') S.men.push(guard(S, [BIG.x - 9, BIG.z + 9], [BIG.x + 11, BIG.z + 8]), guard(S, [BIG.x + 6, BIG.z - 5], [BIG.x + 5, BIG.z + 5], { wait: 4 }));
@@ -435,10 +577,40 @@ function genDown(S) {
 }
 function rackDown(S) {
   const p = rack();
-  S.rack.material = S.stage.burnt;
-  S.rack.rotation.x = -0.22; // it leans on the wall
+  S.rack.visible = false;
+  S.torn.visible = true;
+  S.dark = 0.01; // the lamps flicker and die with it
   S.stage.drop(...S.rack.cols);
-  S.G.fx.blast(p.x, p.y, p.z, 0.6, { metal: 1 });
+  S.G.fx.blast(p.x, p.y, p.z, 0.6, { metal: 1, light: 0.07 });
+  S.stage.burn(p.x + 0.35, p.z, 0.28, p.y - 0.35, 60, 7);
+  // sparks from what still has power in it, and smoke that finds the ceiling and runs along it
+  const F = S.G.fx,
+    r = (a, b) => a + Math.random() * (b - a);
+  let t = 0,
+    next = 0,
+    s = 0;
+  S.stage.moves.push((dt) => {
+    t += dt;
+    if ((next -= dt) < 0 && t < 9) {
+      next = r(0.12, 0.6) * (1 + t * 0.15);
+      const x = p.x + r(-0.8, 0.7),
+        y = p.y + r(-0.4, 0.5);
+      S.stage.flash(x, y, p.z + 0.4, 0.5);
+      for (let i = 0; i < 9; i++) F.emit(x, y, p.z + 0.4, r(-2.6, 2.6), r(0.5, 3.4), r(0.3, 3), 0.035, 0.02, r(0.4, 0.9), [9, 6.5, 3], [4, 1.4, 0.3], 1, { add: 1, g: 9, drag: 0.6, wind: 0, fade: 0 });
+    }
+    if ((s -= dt) < 0) {
+      s = 0.1;
+      F.emit(p.x + r(-0.3, 0.6), p.y + 1.45, p.z + r(0, 0.5), r(-0.9, 0.9), 0.04, r(0.5, 1.6), 0.5, 1.5, 5, [0.1, 0.095, 0.09], [0.2, 0.195, 0.19], 0.5, { drag: 0.35, g: 0, wind: 0, fade: 0.15 });
+    }
+    return t > 25;
+  });
+}
+function smokerDown(S) {
+  const y = S.G.world.height(SMOKER.x, SMOKER.z);
+  S.smoker.material = S.stage.burnt;
+  S.stage.fireball(SMOKER.x, y + 0.8, SMOKER.z, 0.7);
+  S.G.fx.blast(SMOKER.x, y + 0.8, SMOKER.z, 0.8, { metal: 1 });
+  S.stage.burn(SMOKER.x, SMOKER.z, 0.7, y + 0.9, 60, 7);
 }
 // The mast falls, the hum stops in the middle of itself, and for a while there is nothing. Then one voice, then all of them, and then everything that can fly
 function* silence(S) {

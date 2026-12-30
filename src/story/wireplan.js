@@ -1,12 +1,13 @@
 // The Long Wire: every number one tunes by, the places and the observer's clips. The rival's name is only said in the line lw.nightjar. How the fiber works and what it stands is
 // in the table FIBRE in fibre.js, and only there. The buildings are in wiresite.js.
-import { BARN, FENCE, HOUSE, WAY, BIG, rack } from './wiresite.js';
+import { BARN, FENCE, HOUSE, WAY, BIG, rack, FIELD, FIELDGATE, SMOKED, SMOKER, THREAD } from './wiresite.js';
 // by level of danger: calm, normal, hard
 export const NUM = {
-  blind: { reach: 330, drones: [6, 3, 2] }, // metres to the edge of the first jammer's bubble in the open
+  blind: { reach: 330, second: 260, drones: [8, 4, 3] }, // metres to the edge of the bubble of the first jammer, and of the second, in the open
   wire: { drones: [5, 3, 3] },
-  inside: { drones: [5, 3, 3], clock: [46, 26, 21] }, // seconds before the two who follow the old fiber are at the reel, all drones together
-  nightjar: { drones: [6, 3, 3], downs: [1, 2, 2] }, // how many of his drones have to go
+  inside: { drones: [5, 3, 3], clock: [30, 15, 13.2], hear: [7, 4.5, 4] }, // seconds before the two who follow the old fiber are at the reel, all drones together. hear: seconds from the front door until the man upstairs is at his door with the rifle up
+  nightjar: { drones: [6, 2, 2], downs: [1, 2, 2] }, // how many of his drones have to go
+  smoke: { drones: [4, 2, 2], sight: 0.17 }, // how thick it is: one sees about 3 / sight metres
   big: { drones: [4, 2, 2] },
   // soldiers. reach: metres at which they see a drone in front of them. near: behind their back. cone: how wide in front is, a cosine. point: seconds they
   // point at it before they fire. angry: seconds they go on after they have lost it. pace: how fast they walk
@@ -27,6 +28,7 @@ export const NUM = {
 export const level = (S) => Math.max(0, Math.min(2, S.G.set.danger ?? 1));
 export const at = (S, l) => (Array.isArray(l) ? l[level(S)] : l);
 export const FIRST = { x: -286, z: -806, yaw: 0.3 }, // the truck in the field
+  SECOND = { x: -231.8, z: -815, yaw: -0.2 }, // and the other one, behind the frame
   FAR = { x: -262, z: -452, yaw: -0.02, v: 15, h: 9 }, // where the drones without a wire come from
   EDGE = { x: -269, z: -806, yaw: 0 }, // Bram with the reel: at the edge of the wood,
   YARD = { x: -266.4, z: -884.5, yaw: 0 }, // in front of the barn: the next flight goes through it,
@@ -80,6 +82,18 @@ export const CLIPS = {
     ],
     spots: [own(S, GLADE)],
   }),
+  smoke: (S) => ({
+    len: 4.4,
+    title: 'Smoke',
+    look: 'day',
+    // the mission stands still while it lasts, and the smoke does not
+    see: () => ({ set() { S.smoke = 1; }, step: (dt) => S.haze(dt), end() {} }),
+    keys: [
+      [0, up(S, -240, -994, 24), up(S, -266, -1012, 1), 0.62],
+      [4.4, up(S, -243, -1000, 22), up(S, -272, -1020, 1), 0.56],
+    ],
+    spots: [{ at: up(S, THREAD[0][0], THREAD[0][1], 1.4), r: 1.5, t: 0.7, col: 'goal', text: 'The old glass begins here', to: [40, 40] }],
+  }),
   big: (S) => ({
     len: 4.6,
     title: 'The trees behind the house',
@@ -91,4 +105,4 @@ export const CLIPS = {
     spots: [{ at: up(S, BIG.x, BIG.z, 3), r: 4.5, t: 0.9, col: 'goal', ink: 'foe', text: 'The big one', to: [46, -40] }],
   }),
 };
-export { BARN, FENCE, HOUSE, WAY, BIG, rack };
+export { BARN, FENCE, HOUSE, WAY, BIG, rack, FIELD, FIELDGATE, SMOKED, SMOKER, THREAD };

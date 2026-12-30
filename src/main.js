@@ -979,7 +979,7 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !this.fibre.tight && !(this.m.story && this.loadLive)) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !this.fibre.on && !(this.m.story && this.loadLive)) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);
@@ -1003,6 +1003,7 @@ class Game {
         thr: this.thr || 0,
         warn: ((this.warnN = W.length), W), // the markers keep clear of them
         hz: horizon(this.cam, diag),
+        bare: this.story && this.story.bare, // indoors: a room shows by itself what is level
         cam: this.camT && this.camT.s,
         note: tv.note,
         extra: L ? null : (o) => this.threats.osd(o),

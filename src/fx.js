@@ -232,7 +232,7 @@ export class FX {
     const l = this.lights[this.li++ % 2];
     l.position.set(x, y + 2, z);
     l.t = 1;
-    l.k = 900 * k;
+    l.k = 900 * k * (o.light ?? 1); // light: less of it in a small room
     if (!up) this.scorch(x, z, 5 * k);
     for (const f of this.listeners) f(x, y, z, k);
   }

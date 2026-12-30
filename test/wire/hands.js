@@ -10,7 +10,9 @@ const ROUTES = {
   // through the wood: over the ground, between the stacks of timber
   wood: (v) => [[-269, 1.8, -812, 16], [-269, 1.7, -834, 15], [-268.2, 1.4, -845, 14], [-270.4, 1.4, -858, 13], [-267.2, 1.4, -871, 12]].map(([x, y, z, s]) => [x, gy(x, z) + y, z, s * v]),
   // from in front of the barn to the jammer: the middle of every opening
-  house: (v) => {
+  // the clock asks for about 30 km/h on average: faster in the open, and what the stairs allow
+  house: (v0) => {
+    const v = v0 * +(globalThis.PACE || 1.22);
     const W = G.camp.stage.way,
       r = G.camp.stage.rack,
       [win, back, gap, door, hall, stairs, a, b, c, d] = W,

@@ -9,7 +9,7 @@ const A = process.argv.slice(2),
   say = A.includes('v'),
   N = +(opt.n || 4),
   seed = +(opt.seed || 1),
-  ORDER = ['blind', 'wire', 'inside', 'nightjar', 'big'];
+  ORDER = ['blind', 'wire', 'inside', 'nightjar', 'smoke', 'big'];
 const sum = (rows) => {
   const won = rows.filter((r) => r.won).length,
     P = {};
@@ -46,9 +46,10 @@ const D = new URL('..', import.meta.url).pathname,
 (0, eval)(
   `{const skill='${skill}',seed=${seed};` +
     T.slice(T.indexOf('export const SKILL'), T.indexOf('// ---- the four parts')).replace('export ', '').replace("skill === 'angle'", '/angle/.test(skill)').replace('SKILL[skill]', "SKILL[skill.replace('angle-','')]") +
-    fs.readFileSync(D + 'wire/hands.js', 'utf8') + fs.readFileSync(D + 'wire/whole.js', 'utf8') + ';globalThis.pilotAll=pilotAll;globalThis.forget=()=>{for(const k in been)delete been[k]};globalThis.pilotSeq=()=>mode+(legs.length?on(at0).i:0)}',
+    fs.readFileSync(D + 'wire/hands.js', 'utf8') + fs.readFileSync(D + 'wire/whole.js', 'utf8') + ';globalThis.pilotAll=pilotAll;globalThis.forget=()=>{for(const k in been)delete been[k];mode="";legs.length=0;globalThis.mySent=-1};globalThis.pilotSeq=()=>mode+(legs.length?on(at0).i:0)}',
 );
 G.set.danger = +(opt.danger ?? 1);
+if (opt.pace) globalThis.PACE = +opt.pace; // how fast he goes through the house
 // while the big jammer is on, only Bram can be heard
 const radio = G.ops.radio,
   heard = radio.say.bind(radio),

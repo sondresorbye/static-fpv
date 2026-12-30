@@ -125,7 +125,7 @@ export class Nav {
         if (kind === 'place' && big && box && t.label && Math.hypot(x - (box[0] + box[1]) / 2, y - (box[2] + box[3]) / 2) < 120 * u) this.led = true;
       }
       this.hit.push(x - s, x + s, y - s, y + s);
-      if (big || (t.label && !off)) tags.push([t, x, y, s, p.d]);
+      if (!t.mute && (big || (t.label && !off))) tags.push([t, x, y, s, p.d]);
     }
     // the names last, when it is known where all the marks are
     let n = 0;

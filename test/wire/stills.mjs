@@ -18,7 +18,7 @@ await Promise.all(
     g.on('pageerror', (e) => console.log(part, 'ERR', e.message));
     await g.goto('file://' + dist + '/' + file + '#test');
     await g.waitForFunction('window.ready');
-    await g.evaluate(`G.snd.start=()=>{};{const skill='${skill}',seed=${seed};` + T.slice(T.indexOf('export const SKILL'), T.indexOf('// ---- the four parts')).replace('export ', '') + fs.readFileSync(ROOT + 'test/wire/hands.js', 'utf8') + fs.readFileSync(ROOT + 'test/wire/whole.js', 'utf8') + ';window.pilotAll=pilotAll}0');
+    await g.evaluate(`G.snd.start=()=>{};{const skill='${skill}',seed=${seed};` + T.slice(T.indexOf('export const SKILL'), T.indexOf('// ---- the four parts')).replace('export ', '') + fs.readFileSync(ROOT + 'test/wire/hands.js', 'utf8') + fs.readFileSync(ROOT + 'test/wire/whole.js', 'utf8') + ';window.pilotAll=pilotAll}window.PACE=' + +(process.env.PACE || 1.22) + ';0');
     await g.evaluate((part) => {
       G.camp.from = { id: 'wire', beat: part, m: {} };
       if (part === 'blind') G.camp.from = null;

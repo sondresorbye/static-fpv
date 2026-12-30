@@ -11,8 +11,15 @@ export const BARN = { x: -270, z: -902, w: 14, d: 9, h: 4.4 },
 // three stacks of timber in the wood with room for a drone between them: x, z. And how wide and high that is
 export const GATES = [[-268.2, -845], [-270.4, -858], [-267.2, -871]],
   GATE = { w: 2.3, h: 2.4 };
+// a wider one in the field, in front of the second truck: whoever goes straight through it is lined up. And three in the wood behind the house, where the smoke is
+export const FIELD = [[-235.7, -770]],
+  FIELDGATE = { w: 3.4, h: 3.4 },
+  SMOKED = [[-267.5, -1011], [-275.5, -1024], [-285.5, -1036]],
+  SMOKER = { x: -291, z: -1047, yaw: 0.5 };
+// the way the old thread goes: x, z, metres over the ground
+export const THREAD = [[-262, -991, 1.5], [-262.3, -1001, 1.5], ...SMOKED.map(([x, z]) => [x, z, 1.35]), [-289.6, -1043.4, 1.5]];
 // In the frame of the house. DOORS: the openings of the one line through it, x, z, width, height. The first two are on the ground, the others upstairs
-const DOORS = [{ x: -4.6, z: 20, w: 2, h: 2.4 }, { x: -4.1, z: 14, w: 2.2, h: 2.4 }, { x: -3.7, z: 0.5, w: 2, h: 2.35 }, { x: -0.6, z: -5, w: 1.75, h: 2.35 }, { x: -2.9, z: -10.5, w: 1.75, h: 2.35 }, { x: 0.5, z: -15.2, w: 1.7, h: 2.35 }],
+const DOORS = [{ x: -4.6, z: 20, w: 2, h: 2.4 }, { x: -4.1, z: 14, w: 2.2, h: 2.4 }, { x: -3.7, z: 0.5, w: 2, h: 2.35 }, { x: -1.3, z: -5, w: 1.75, h: 2.35 }, { x: -2.9, z: -10.5, w: 1.5, h: 2.35 }, { x: -0.6, z: -15.2, w: 1.45, h: 2.35 }],
   STAIRS = { x: -4.1, w: 3.2, z0: 9.8, z1: 3.6 },
   SHUT = -2.3; // the wall between the hall and what is shut
 export const LAMPS = [[-4.1, 2.6, 16.6], [-3.8, HOUSE.fh + 2.6, 2.2], [-0.5, HOUSE.fh + 2.6, -7.8], [1.2, HOUSE.fh + 2.6, -17.2]];
@@ -266,16 +273,20 @@ class House extends Kept {
 }
 // Timber on its way out of the wood: two stacks and a frame over them that held the tarpaulin. The way goes between
 class Racks extends Kept {
+  get list() {
+    return [GATES, GATE];
+  }
   make() {
-    for (const [x, z, a = 0] of GATES) {
-      const lx = x - GATES[0][0],
-        lz = z - GATES[0][1],
+    const [L, GATE] = this.list;
+    for (const [x, z] of L) {
+      const lx = x - L[0][0],
+        lz = z - L[0][1],
         g = this.gy(lx, lz),
         h = GATE.h;
       for (const s of [-1, 1]) {
         const e = GATE.w / 2;
         for (let r = 0; r < 4; r++)
-for (let i = 0; i < 4 - (r >> 1); i++) this.cyl(lx + s * (e + 1.38 + this.rr(-0.1, 0.1)), g + 0.18 + r * 0.3, lz + (i - 1.5 + (r % 2) * 0.5) * 0.4, 0.17 + this.rr(-0.02, 0.02), 2.5 + this.rr(-0.2, 0.2), this.pick(['#6b5a47', '#5b4c3c', '#74634e']), { seg: 8, axis: 'x' });
+          for (let i = 0; i < 4 - (r >> 1); i++) this.cyl(lx + s * (e + 1.38 + this.rr(-0.1, 0.1)), g + 0.18 + r * 0.3, lz + (i - 1.5 + (r % 2) * 0.5) * 0.4, 0.17 + this.rr(-0.02, 0.02), 2.5 + this.rr(-0.2, 0.2), this.pick(['#6b5a47', '#5b4c3c', '#74634e']), { seg: 8, axis: 'x' });
         this.solid(lx + s * (e + 1.35), g - 0.5, lz, 2.5, 1.9, 1.7);
         this.box(lx + s * (e + 0.05), g + h / 2, lz, 0.16, h + 0.2, 0.16, '#c2b48e', { shell: 1, kind: K.plank });
         this.solid(lx + s * (e + 0.05), g - 0.5, lz, 0.16, h + 0.6, 0.16);
@@ -284,7 +295,17 @@ for (let i = 0; i < 4 - (r >> 1); i++) this.cyl(lx + s * (e + 1.38 + this.rr(-0.
     }
   }
 }
-let barn, fence, house, racks;
+class Field extends Racks {
+  get list() {
+    return [FIELD, FIELDGATE];
+  }
+}
+class Smoked extends Racks {
+  get list() {
+    return [SMOKED, { w: 2, h: 2.2 }];
+  }
+}
+let barn, fence, house, racks, field, smoked;
 export function site(st) {
   const W = st.W;
   if (!house) {
@@ -292,15 +313,17 @@ export function site(st) {
     fence = new Palisade(W, { x: FENCE.x, z: FENCE.z, w: 1, d: 1, seed: 57, name: 'palisade', base: W.height(FENCE.x, FENCE.z) });
     house = new House(W, { x: HOUSE.x, z: HOUSE.z, w: HOUSE.w, d: HOUSE.d, fh: HOUSE.fh, seed: 1906, name: 'house', base: base(W, HOUSE, HOUSE.d / 2) });
     racks = new Racks(W, { x: GATES[0][0], z: GATES[0][1], w: 1, d: 1, seed: 77, name: 'racks', base: W.height(...GATES[0]) });
+    field = new Field(W, { x: FIELD[0][0], z: FIELD[0][1], w: 1, d: 1, seed: 78, name: 'field', base: W.height(...FIELD[0]) });
+    smoked = new Smoked(W, { x: SMOKED[0][0], z: SMOKED[0][1], w: 1, d: 1, seed: 79, name: 'smoked', base: W.height(...SMOKED[0]) });
     openings();
   }
   fell(st, (t, r) => {
     const n = (o, w, d, m) => Math.abs(t.x - o.x) < w / 2 + m && Math.abs(t.z - o.z) < d / 2 + m;
-    return Math.hypot(t.x - BIG.x, t.z - BIG.z) < 7 || Math.hypot(t.x - BACK[0][0], t.z - BACK[0][1]) < 5 || n(BARN, BARN.w, BARN.d, 2.4) || n(HOUSE, HOUSE.w, HOUSE.d, 3) || n(FENCE, FENCE.half * 2, 1, 1.2) || lane(t) < (t.z > -884 ? 1.9 : 1.8) + r || GATES.some(([x, z]) => Math.abs(t.x - x) < 4.2 && Math.abs(t.z - z) < 1.6);
+    return Math.hypot(t.x - BIG.x, t.z - BIG.z) < 7 || Math.hypot(t.x - BACK[0][0], t.z - BACK[0][1]) < 5 || n(BARN, BARN.w, BARN.d, 2.4) || n(HOUSE, HOUSE.w, HOUSE.d, 3) || n(FENCE, FENCE.half * 2, 1, 1.2) || lane(t) < (t.z > -884 ? 1.9 : 1.8) + r || along(t, THREAD) < 1.5 + r || Math.hypot(t.x - SMOKER.x, t.z - SMOKER.z) < 4 || [...GATES, ...SMOKED].some(([x, z]) => Math.abs(t.x - x) < 4.2 && Math.abs(t.z - z) < 1.6);
   });
   W.clearing(BARN.x, BARN.z, 9.5);
   for (const z of [-14, 0, 14]) W.clearing(HOUSE.x, HOUSE.z + z, 11);
-  for (const h of [barn, fence, house, racks]) raise(st, h);
+  for (const h of [barn, fence, house, racks, field, smoked]) raise(st, h);
   st.way = WAY; // for the test pilots
   st.rack = rack();
   return { barn, fence, house };

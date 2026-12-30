@@ -423,7 +423,7 @@ export class Osd {
     g.translate(W / 2, H / 2);
     g.rotate(-o.hz.roll);
     const hy = o.hz.off * Math.hypot(W, H) * 0.5;
-    for (let i = -4; i <= 4; i++) {
+    for (let i = -4; i <= 4 && !o.bare; i++) {
       g.beginPath();
       g.arc(i * 21, hy, 2.9, 0, 7);
       this.shape();

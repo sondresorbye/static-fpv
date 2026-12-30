@@ -21,6 +21,42 @@ export function jammer(st, at) {
   return m;
 }
 
+// What is left of it: one half stands open and leans, the other has come apart over the floor, and the aerials are down. Pale where the metal is torn
+export function wreck(st, at) {
+  const g = new Geo(),
+    A = '#5b6456',
+    IN = '#8f928b',
+    T = '#c4c6bd',
+    B = '#2a2a28';
+  g.at(0, 0, 0).box(0, 0.06, 0, 1.5, 0.12, 0.8, '#4a4a44');
+  // left: the frame, with three of its five drawers blown out
+  g.at(-0.5, 0, -0.05, 0.12, -0.14, 0.13);
+  for (const [x, z] of [[-0.3, -0.28], [0.3, -0.28], [-0.3, 0.28], [0.3, 0.28]]) g.box(x, 0.8, z, 0.06, 1.45, 0.06, A);
+  g.box(0, 0.8, -0.3, 0.6, 1.4, 0.03, B).box(0, 1.5, 0, 0.62, 0.05, 0.56, A).box(0, 0.28, 0, 0.56, 0.22, 0.5, IN).box(0.04, 1.08, 0.08, 0.54, 0.2, 0.5, IN).box(0.04, 1.08, 0.34, 0.5, 0.18, 0.02, B);
+  g.at(-0.98, 0.75, 0.42, 1.15, 0, 0.16).box(0, 0, 0, 0.62, 1.4, 0.03, A).box(0.2, 0.3, 0.02, 0.3, 0.5, 0.02, T);
+  // right: torn open from inside, its plates bent out like petals
+  for (const [x, y, z, a, p, r, w, h] of [[0.1, 0.55, 0.3, 0.5, 0.75, 0.1, 0.5, 0.9], [0.66, 0.6, 0.1, 1.3, -0.5, 0.3, 0.55, 1], [0.35, 0.65, -0.36, 0, -0.35, -0.1, 0.62, 1.2], [0.42, 0.24, 0.62, 0.2, 1.35, 0.2, 0.5, 0.5]])
+    g.at(x, y, z, a, p, r).box(0, 0, 0, w, h, 0.03, A).box(0, h / 2 - 0.05, 0.005, w * 0.9, 0.09, 0.035, T).box(w * 0.2, 0, 0.02, w * 0.3, h * 0.5, 0.01, B);
+  g.at(0.34, 0.3, 0, 0.3, 0.1, -0.1).box(0, 0, 0, 0.5, 0.3, 0.44, B).box(0, 0.17, 0, 0.44, 0.03, 0.4, IN);
+  // drawers and fans on the floor, and the aerials over all of it
+  for (const [x, z, a, r] of [[-0.9, 1.1, 0.7, 0.06], [0.7, 1.35, -0.5, -0.05], [1.5, 0.5, 1.2, 0.3], [-1.6, 0.4, 0.2, -0.2]]) g.at(x, 0.12, z, a, 0, r).box(0, 0, 0, 0.55, 0.2, 0.46, IN).box(0, 0, 0.24, 0.5, 0.17, 0.02, B).box(0.1, 0.11, 0, 0.3, 0.03, 0.3, T);
+  g.at(-0.2, 0.62, 0.75, 0.9, 0, 1.25).box(0, 0, 0, 0.07, 1.9, 0.07, '#b9bcb4').box(0, 0.8, 0, 0.16, 0.5, 0.16, '#d7d8ce');
+  g.at(0.9, 0.5, 0.2, -0.4, 0.5, -0.9).box(0, 0, 0, 0.07, 1.7, 0.07, '#b9bcb4').box(0, 0.7, 0, 0.16, 0.5, 0.16, '#d7d8ce');
+  const m = st.mesh(g, at);
+  m.visible = false;
+  return m;
+}
+// A machine on a small trailer that makes smoke: a tank, a burner and a wide mouth, which points up at a slant
+export function smoker(st, at) {
+  const g = new Geo();
+  g.box(0, 0.45, 0, 1.2, 0.12, 2.3, '#2c2d29').cyl(0, 0.95, -0.45, 0.42, 1.2, '#626a50', 14, 'z').box(0, 0.8, 0.65, 0.8, 0.6, 0.7, '#4b523e');
+  for (const s of [-1, 1]) g.cyl(s * 0.68, 0.34, -0.1, 0.34, 0.18, '#1c1c1a', 14, 'x');
+  g.at(0, 1.35, 0.85, 0, 0.7, 0).cyl(0, 0.2, 0, 0.24, 0.9, '#3a3631', 12).cyl(0, 0.68, 0, 0.32, 0.12, '#c96a2c', 12);
+  const m = st.mesh(g, at);
+  m.cols = [st.solid(at[0], at[1], at[2], 1.3, 1.7, 2.4, at[3] || 0)];
+  return m;
+}
+
 // A generator on two wheels, with its cables. at: place on the ground and heading
 export function generator(st, at) {
   const g = new Geo();

@@ -258,7 +258,7 @@ void main(){ vec4 c=viewMatrix*vec4(position,1.); vec3 d=mat3(viewMatrix)*dir, e
  vX=at.x; c.xyz+=e*at.x*clamp(.002,.8*one,1.5*one)*(1.+1.1*at.z*k.y); gl_Position=projectionMatrix*c; }`,
   FRAG = `varying float vS,vH,vD,vG,vX; uniform vec4 k; uniform vec3 lit; float h1(float x){ return fract(sin(x*12.9898)*43758.5453); }
 void main(){ float c=floor(vS*3.),t=fract(vS*3.); float g=h1(c),q=smoothstep(.72,1.,.5+.5*sin(k.x*(1.5+3.*g)+g*40.))*smoothstep(.5,.0,abs(t-.5))*step(.45,g);
- vec3 a=lit*(.55+1.9*vG+2.6*q)*(1.1-.6*vX*vX); float al=(.4+.5*vG+.6*q)*(1.-.75*smoothstep(25.,110.,vD))*smoothstep(.08,.5,vD);
+ vec3 a=lit*(.55+1.9*vG+2.6*q)*(1.1-.6*vX*vX); a*=1.+.9*k.w; float al=(.4+.5*vG+.6*q+.35*k.w)*(1.-mix(.75,1.,k.w)*smoothstep(mix(25.,9.,k.w),mix(110.,24.,k.w),vD))*smoothstep(.08,.5,vD);
  float p=.75+.25*sin(k.x*(9.+20.*k.y)+vS*3.); vec3 hot=mix(vec3(1.7,1.55,1.2),vec3(2.1,1.3,.7),k.y)*(.9+.7*k.y)*p; // light that leaks out of glass: white, and warmer the tighter it is
  float hh=vH*smoothstep(.15,.6,k.y);
  gl_FragColor=vec4(mix(a,hot,hh),clamp(al+hh,0.,1.)*k.z); }`;
@@ -291,14 +291,16 @@ export class Fibre {
     this.mesh.visible = false;
     this.mesh.renderOrder = 4;
     G.scene.add(this.mesh);
-    // the one before lies where it was flown
-    this.last = new T.Mesh(new T.BufferGeometry(), this.mesh.material.clone());
-    Object.assign(this.last.material.uniforms, { px: this.u.px, sun: this.u.sun, lit: this.u.lit, k: { value: new T.Vector4(0, 0, 0.8, 0) } });
-    this.last.frustumCulled = this.last.visible = false;
-    this.last.renderOrder = 4;
-    for (const k of ['position', 'dir', 'at']) this.last.geometry.setAttribute(k, new T.BufferAttribute(new Float32Array(N * 6), 3));
-    this.last.geometry.setIndex(g.index);
-    G.scene.add(this.last);
+    // the one before lies where it was flown (last), and a thread from an earlier day that shows the way through smoke (old)
+    for (const [name, near] of [['last', 0], ['old', 1]]) {
+      const m = (this[name] = new T.Mesh(new T.BufferGeometry(), this.mesh.material.clone()));
+      Object.assign(m.material.uniforms, { px: this.u.px, sun: this.u.sun, lit: this.u.lit, k: { value: new T.Vector4(0, 0, near ? 1 : 0.8, near) } });
+      m.frustumCulled = m.visible = false;
+      m.renderOrder = 4;
+      for (const k of ['position', 'dir', 'at']) m.geometry.setAttribute(k, new T.BufferAttribute(new Float32Array(N * 6), 3));
+      m.geometry.setIndex(g.index);
+      G.scene.add(m);
+    }
     g.setDrawRange(0, 6);
     G.snd.onfibre = () => this.hush();
   }
@@ -322,6 +324,35 @@ export class Fibre {
     this.mesh.visible = true;
     this.dirty = true;
   }
+  // A fiber that somebody flew before, through these points. It is only looked at: it strains nothing. Without points it is gone
+  thread(pts) {
+    this.old.visible = !!pts;
+    if (!pts) return;
+    const A = this.old.geometry.attributes,
+      n = Math.min(A.position.count / 2, (pts.length - 1) * 8 + 1),
+      at = (t) => {
+        // a soft curve through all of them
+        const i = Math.min(pts.length - 2, t | 0),
+          f = t - i,
+          g = (j) => pts[Math.max(0, Math.min(pts.length - 1, j))];
+        return [0, 1, 2].map((c) => {
+          const [a, b, d, e] = [g(i - 1)[c], g(i)[c], g(i + 1)[c], g(i + 2)[c]];
+          return b + 0.5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a)));
+        });
+      };
+    let o = at(0),
+      run = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / 8,
+        p = at(t),
+        d = unit(sub(at(Math.min(pts.length - 1, t + 0.05)), at(Math.max(0, t - 0.05))));
+      run += len(sub(p, o));
+      o = p;
+      for (const e of [0, 1]) A.position.setXYZ(i * 2 + e, ...p), A.dir.setXYZ(i * 2 + e, ...d), A.at.setXYZ(i * 2 + e, e * 2 - 1, run, 0);
+    }
+    for (const k of ['position', 'dir', 'at']) A[k].needsUpdate = true;
+    this.old.geometry.setDrawRange(0, (n - 1) * 6);
+  }
   leave() {
     for (const k of ['position', 'dir', 'at']) {
       const a = this.last.geometry.attributes[k];
@@ -332,7 +363,7 @@ export class Fibre {
     this.last.visible = true;
   }
   off() {
-    this.last.visible = false;
+    this.last.visible = this.old.visible = false;
     this.gone = -1; // a fiber that broke in the last flight is not broken in the next
     if (!this.on) return;
     this.on = false;
@@ -447,6 +478,7 @@ export class Fibre {
       D = this.dir.array,
       A = this.at.array;
     u.k.value.set(CALM ? 1 : G.t % 1000, clamp(this.strain, 0, 1.1), 1, 0);
+    this.old.material.uniforms.k.value.x = u.k.value.x;
     u.px.value.set(G.post.rt.width, G.post.rt.height);
     u.sun.value.copy(W.sunDir);
     const L = (W.w && W.w.sky) || [0.8, 0.9, 1];

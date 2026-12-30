@@ -22,11 +22,15 @@ function plan(id) {
   }
   if (id === 'inside') route(ROUTES.house(v));
   if (id === 'nightjar') route([[...h(-262, -996, 2.4), 6 * v], [...h(-262, -1004, 2.6), 4 * v], [...h(-262, -1007, 2.6), 0.5]]);
+  // he sees the thread and nothing else, and he is not fast
+  if (id === 'smoke') route([...G.story.thread.map((p, i) => [p[0], p[1] + 0.25, p[2], (i < 2 ? 7 : 7.5) * v]), [G.story.smokerOn.x, G.story.smokerOn.y, G.story.smokerOn.z, 8 * v]]);
   if (id === 'big') route([...[[-262, -999], [-266.5, -1013], [-260.5, -1028], [-263, -1043]].map(([x, z]) => [...h(x, z, 1.8), 11 * v]), [...h(-263, -1057, 1.6), 10 * v]]);
 }
 function blindly() {
   see();
-  const F = G.story.first,
+  const two = !G.story.first.alive,
+    f = G.story.frame,
+    F = two ? (me.p[2] > f.z + 6 ? { ...f, y: f.y - 2.6 } : G.story.second) : G.story.first,
     // level with it long before he is there: a line that goes down ends in the field
     up = F.y + 2.6 + B.off[1] - me.p[1],
     d = [F.x + B.off[0] - me.p[0], up, F.z - me.p[2]],

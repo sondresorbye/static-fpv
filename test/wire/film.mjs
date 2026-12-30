@@ -37,7 +37,7 @@ await Promise.all(
     await g.evaluate(
       ([part, from]) => {
         // a part of the mission, or a way through the fiber test
-        if (/^(blind|wire|inside|nightjar|big|silence)$/.test(part)) {
+        if (/^(blind|wire|inside|nightjar|smoke|big|silence)$/.test(part)) {
           G.camp.from = { id: 'wire', beat: part, m: {} };
           G.start('wire');
           window.step = () => (G.input.poll(), pilotAll(), G.fly(1 / 60));
