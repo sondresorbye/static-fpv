@@ -10,7 +10,7 @@ import { bags, boxes } from './sets.js';
 import { num } from './nightjar.js';
 export const tz = (x) => 430 + 26 * Math.sin(x * 0.006); // our trench
 export const NUM = {
-  drones: [10, 8, 7],
+  drones: [12, 10, 9],
   many: [2, 3, 3], // of them, and one more for each that got over the bridge, two at most
   speed: [2.9, 3.2, 3.7], // m/s
   gap: [17, 14.5, 12], // s between them
@@ -234,13 +234,14 @@ export const ATTACK = {
         }
       return false;
     });
+    // the first carrier comes with the first tank, a little behind it, and does not wait for it
     let sent = 0,
       next = 0.5,
       last = 0;
     while (sent < n || L.some((v) => v.alive)) {
       yield 0.1;
       next -= 0.1;
-      if (sent < n && (next < 0 || (sent > 1 && !L.some((v) => v.alive)))) (next = num(S, NUM.gap)), send(sent++);
+      if (sent < n && (next < 0 || (sent > 1 && !L.some((v) => v.alive)))) (next = sent ? num(S, NUM.gap) : 2), send(sent++);
       const near = L.filter((v) => v.alive).sort((p, q) => q.z - p.z)[0];
       if (!last && sent === n && L.filter((v) => v.alive).length === 1) (last = 1), S.say('fr2.at.last', { old: 4 }), S.snd.music('tense');
       if (near && near.z > tz(near.x) - 8) {
