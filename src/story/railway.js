@@ -399,7 +399,7 @@ export class Line {
       for (const [e, d] of [[a, -1], [b, 1]]) if (this.built(e + d * 1)) this.abutment(wall, e, d);
     }
     for (let i = 0; i < banks.length; i += 4) this.st.mesh(mergeGeometries(banks.slice(i, i + 4)), null, { mat });
-    this.st.mesh(wall);
+    this.wall = wall; // drawn with the posts and signals, see poles()
   }
   abutment(g, s, d) {
     const q = this.at(s + d * 0.5),
@@ -552,10 +552,10 @@ export class Line {
       hw = 5.1,
       th = 1.7, // half a pier
       rise = 6.2,
-      crown = -1.75;
+      crown = -1.75,
+      g = new Geo(); // all twelve in one: nothing on it ever breaks, and each mesh costs up to three draw calls
     for (let i = 0; i < n; i++) {
-      const g = new Geo(),
-        q = this.at(VIA[0] + L * (i + 0.5));
+      const q = this.at(VIA[0] + L * (i + 0.5));
       const half = L / 2,
         span = half - th,
         N = 14,
@@ -604,8 +604,9 @@ export class Line {
         g.box(0, h - rise - 1.2, 0, hw * 2 + 0.9, 0.45, th * 2 + 0.7, '#8a8375');
         this.st.solid(e.x, gy, e.z, hw * 2.14, h, th * 2.14, e.yaw);
       }
-      this.st.mesh(g, null, { mat: wall });
     }
+    g.at(0, 0, 0);
+    this.st.mesh(g, null, { mat: wall });
   }
   // steel lattice over the main road: two trusses with the tracks between them
   lattice() {
@@ -614,48 +615,44 @@ export class Line {
       L = (b - a) / n,
       H = 7.6,
       w = 6;
-    for (const half of [0, 1]) {
-      const g = new Geo();
-      for (let i = half * 5; i < half * 5 + 5; i++) {
-        const q = this.at(a + L * (i + 0.5)),
-          z0 = -L / 2,
-          z1 = L / 2;
-        for (const s of [-1, 1]) {
-          const r = s * w;
-          this.bar(g, q, [r, -0.5, z0], [r, -0.5, z1], 0.42, STEEL, true, 0.9);
-          if (i > 0 && i < n - 1) this.bar(g, q, [r, H, z0], [r, H, z1], 0.4, STEEL, true, 0.5);
-          // posts, and the ends that lean
-          if (i === 0) this.bar(g, q, [r, -0.2, z0], [r, H, z1], 0.4, STEEL);
-          else if (i === n - 1) this.bar(g, q, [r, H, z0], [r, -0.2, z1], 0.4, STEEL);
-          else {
-            this.bar(g, q, [r, 0, z0], [r, H, z0], 0.3, STEEL2);
-            i % 2 ? this.bar(g, q, [r, H, z0], [r, 0, z1], 0.26, RUST) : this.bar(g, q, [r, 0, z0], [r, H, z1], 0.26, RUST);
-            this.bar(g, q, [r, H / 2, z0], [r, H / 2, z1], 0.14, STEEL2);
-          }
-          if (i === n - 1) continue;
-          // gusset plates with their rows of rivets
-          g.at(q.x, q.y, q.z, q.yaw);
-          for (const y of [0.1, H - 0.1]) if (i || y > 1) {
-            g.box(r + s * 0.22, y, i ? z0 : z1, 0.05, 1.1, 1.3, STEEL);
-            for (let k = 0; k < 6; k++) g.box(r + s * 0.26, y - 0.4 + (k % 3) * 0.4, (i ? z0 : z1) + (k < 3 ? -0.45 : 0.45), 0.05, 0.07, 0.07, STEEL2);
-          }
+    const g = new Geo();
+    for (let i = 0; i < n; i++) {
+      const q = this.at(a + L * (i + 0.5)),
+        z0 = -L / 2,
+        z1 = L / 2;
+      for (const s of [-1, 1]) {
+        const r = s * w;
+        this.bar(g, q, [r, -0.5, z0], [r, -0.5, z1], 0.42, STEEL, true, 0.9);
+        if (i > 0 && i < n - 1) this.bar(g, q, [r, H, z0], [r, H, z1], 0.4, STEEL, true, 0.5);
+        // posts, and the ends that lean
+        if (i === 0) this.bar(g, q, [r, -0.2, z0], [r, H, z1], 0.4, STEEL);
+        else if (i === n - 1) this.bar(g, q, [r, H, z0], [r, -0.2, z1], 0.4, STEEL);
+        else {
+          this.bar(g, q, [r, 0, z0], [r, H, z0], 0.3, STEEL2);
+          i % 2 ? this.bar(g, q, [r, H, z0], [r, 0, z1], 0.26, RUST) : this.bar(g, q, [r, 0, z0], [r, H, z1], 0.26, RUST);
+          this.bar(g, q, [r, H / 2, z0], [r, H / 2, z1], 0.14, STEEL2);
         }
-        // over the roofs
-        if (i > 0) {
-          this.bar(g, q, [-w, H, z0], [w, H, z0], 0.3, STEEL2, true, 0.55);
-          if (i < n - 1) this.bar(g, q, [-w, H, z0], [w, H, z1], 0.16, RUST, false), this.bar(g, q, [w, H, z0], [-w, H, z1], 0.16, RUST, false);
-          for (const s of [-1, 1]) this.bar(g, q, [s * w, H - 1.5, z0], [s * (w - 1.5), H, z0], 0.18, STEEL2);
+        if (i === n - 1) continue;
+        // gusset plates with their rows of rivets
+        g.at(q.x, q.y, q.z, q.yaw);
+        for (const y of [0.1, H - 0.1]) if (i || y > 1) {
+          g.box(r + s * 0.22, y, i ? z0 : z1, 0.05, 1.1, 1.3, STEEL);
+          for (let k = 0; k < 6; k++) g.box(r + s * 0.26, y - 0.4 + (k % 3) * 0.4, (i ? z0 : z1) + (k < 3 ? -0.45 : 0.45), 0.05, 0.07, 0.07, STEEL2);
         }
-        // under the rails
-        for (const z of [z0, 0]) this.bar(g, q, [-w, -0.75, z], [w, -0.75, z], 0.26, STEEL2, false, 0.6);
-        for (const r of [-2.9, -1.3, 1.3, 2.9]) this.bar(g, q, [r, -0.6, z0], [r, -0.6, z1], 0.2, STEEL2, false, 0.5);
-        const f = this.at(a + L * (i + 0.5));
-        this.st.solid(f.x, f.y - 1, f.z, w * 2, 0.78, L, f.yaw);
       }
-      this.st.mesh(g);
+      // over the roofs
+      if (i > 0) {
+        this.bar(g, q, [-w, H, z0], [w, H, z0], 0.3, STEEL2, true, 0.55);
+        if (i < n - 1) this.bar(g, q, [-w, H, z0], [w, H, z1], 0.16, RUST, false), this.bar(g, q, [w, H, z0], [-w, H, z1], 0.16, RUST, false);
+        for (const s of [-1, 1]) this.bar(g, q, [s * w, H - 1.5, z0], [s * (w - 1.5), H, z0], 0.18, STEEL2);
+      }
+      // under the rails
+      for (const z of [z0, 0]) this.bar(g, q, [-w, -0.75, z], [w, -0.75, z], 0.26, STEEL2, false, 0.6);
+      for (const r of [-2.9, -1.3, 1.3, 2.9]) this.bar(g, q, [r, -0.6, z0], [r, -0.6, z1], 0.2, STEEL2, false, 0.5);
+      const f = this.at(a + L * (i + 0.5));
+      this.st.solid(f.x, f.y - 1, f.z, w * 2, 0.78, L, f.yaw);
     }
     // one pier on each side of the road, and the sign for how high a lorry may be
-    const g = new Geo();
     for (const s of [a + 22, b - 20]) {
       const e = this.at(s),
         gy = this.h0(e.x, e.z) - 1,
@@ -762,9 +759,9 @@ export class Line {
     const [a, b] = TRE,
       n = 10,
       L = (b - a) / n;
+    let g = new Geo();
     for (let i = 0; i < n; i++) {
-      const g = new Geo(),
-        m = 3;
+      const m = 3;
       for (let k = 0; k < m; k++) {
         const q = this.at(a + L * i + (L / m) * (k + 0.5)),
           l = L / m,
@@ -819,7 +816,7 @@ export class Line {
             this.bar(g, q, [s * out(y), y, -3], [s * out(u), u, 3], 0.13, RUST);
           }
       }
-      this.st.mesh(g);
+      if (i % 5 === 4) this.st.mesh(g), (g = new Geo()); // two meshes, not ten
     }
   }
   // The siding: a track that leaves the main line to the right and ends in the wood, on a bed of its own
@@ -942,7 +939,7 @@ export class Line {
     const w = new T.BufferGeometry();
     w.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     this.st.g.add(new T.LineSegments(w, new T.LineBasicMaterial({ color: 0x14150f, transparent: true, opacity: 0.6 })));
-    g = new Geo();
+    g = this.wall;
     for (let s = 100; s < end; s += 100) {
       if (this.built(s, 1) || (s > GAL[0] && s < GAL[1]) || s > BEND[0]) continue;
       const q = this.at(s, 5);
