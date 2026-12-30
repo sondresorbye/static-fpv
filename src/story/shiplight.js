@@ -48,7 +48,7 @@ const HEAD = 'uniform vec3 lAt[4],lOwn[4],lUp[4]; uniform vec4 lCol[4];';
 // Below deck no sun and no sky comes in. Most of the light is baked into the colours (shipin.js). The lamps that swing are worked out here, with
 // what the frames in the walls and the beams in the ceiling keep from it, and the wires of their own cage
 export function dim(sw) {
-  const m = matte({ local: true }),
+  const m = matte({ local: true, steel: 1 }),
     b = m.onBeforeCompile;
   m.onBeforeCompile = (s) => {
     b(s);
@@ -76,8 +76,8 @@ export function dim(sw) {
   return m;
 }
 // Steel and wood that the sea has just gone over: darker, and the sky lies in it
-export function wet(sky) {
-  const m = matte({ local: true }),
+export function wet(sky, steel) {
+  const m = matte({ local: true, steel }),
     b = m.onBeforeCompile;
   m.onBeforeCompile = (s) => {
     b(s);
@@ -85,12 +85,12 @@ export function wet(sky) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 wSky;').replace(
       '#include <opaque_fragment>',
       `{ vec3 e=normalize(vViewPosition); float nv=max(0.,dot(normal,e)), up=smoothstep(.55,.9,vWN.y);
- float pool=smoothstep(.38,.62,texture2D(uN,vW.xz*.09+.2).r), run=smoothstep(.45,.75,texture2D(uN,vec2((vW.x+vW.z)*.9,vW.y*.06)).g);
+ float pool=smoothstep(.38,.62,texture2D(uN,vW.xz*.09+.2).r), run=${steel ? 'smoothstep(.35,.65,texture2D(uN,vec2((vW.x+vW.z)*.07,vW.y*.05)).r)' : 'smoothstep(.45,.75,texture2D(uN,vec2((vW.x+vW.z)*.9,vW.y*.06)).g)'};
  float w=mix(.35+.65*run,.3+.7*pool,up); outgoingLight*=1.-.3*w; outgoingLight+=wSky*w*(.03+.97*pow(max(0.,1.-nv),5.))*mix(.55,.95,up); }
 #include <opaque_fragment>`,
     );
   };
-  m.customProgramCacheKey = () => 'matte-wet';
+  m.customProgramCacheKey = () => 'matte-wet' + (steel ? 'steel' : '');
   return m;
 }
 // The water on the floor: it runs to the low side after the ship has gone over. Lamps lie in it

@@ -177,15 +177,15 @@ export const SHIP = {
     S.fastB.wall(0, -0.3, 0.2, 2.8, 1.5, 9.6);
     S.fastB.wall(0, 1, 0.8, 1.9, 1.7, 2.8);
     S.fastB.wall(0, 1, -2, 2.4, 1.2, 2.4);
-    S.own = new Boat(S, S.sea, ours(), F.mat, -66, -600, {});
+    S.own = new Boat(S, S.sea, ours(), F.wood, -66, -600, {});
     S.own.wall(PAD.x, 0, PAD.z, PAD.w + 0.4, PAD.y, PAD.d + 0.3);
     S.own.wall(0, 0.9, 2.3, 1.9, 1.9, 1.75);
     for (const s of [-1, 1]) S.own.wall(s * 1.62, 0.9, -0.2, 0.16, 0.48, 7.6), S.own.wall(s * ARCH.x, 0.9, ARCH.z, 0.1, 2.1, 0.1);
     S.own.wall(0, 2.94, ARCH.z, 2.7, 0.12, 0.12);
     S.own.wall(0, 3.06, ARCH.z, 0.6, 0.26, 0.6);
     S.own.o.add(new T.Mesh(oursLit(), F.glass));
-    S.bram = new T.Mesh(bram(), F.mat);
-    S.arm = new T.Mesh(arm(), F.mat);
+    S.bram = new T.Mesh(bram(), F.wood);
+    S.arm = new T.Mesh(arm(), F.wood);
     S.bram.castShadow = S.arm.castShadow = true;
     S.bram.position.set(...BRAM);
     S.arm.position.set(-0.2, 1.36, -0.02);
@@ -195,7 +195,7 @@ export const SHIP = {
     S.landed = false;
     S.lifes = [[26, -34], [31, -52]].map(([x, z]) => new Boat(S, S.sea, life(), F.mat, x, z, {}));
     for (const l of S.lifes) l.o.visible = n > 2;
-    S.wall = mole(S, F.mat, TUNE.wall);
+    S.wall = mole(S, F.wood, TUNE.wall);
     const W = S.G.world,
       was = W.collide;
     W.collide = (p, v, r) => Math.max(was(p, v, r), S.own.hit(p, v, r), S.fastB.o.visible ? S.fastB.hit(p, v, r) : 0);

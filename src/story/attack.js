@@ -58,7 +58,8 @@ export function line(S, fire = true) {
 }
 
 // ---- scrap ----
-const RUST = ['#7a4a30', '#5c574d', '#83603f', '#4d4a43', '#8d5a38'];
+// one paint, and one plate in five from somewhere else: brown and grey by turns looks like boards
+const RUST = ['#585b50', '#54574b', '#5e5d51', '#4f5249', '#69503f'];
 // Open behind: a roof, walls and a plate in front. Open on top: high walls all the way round, and nothing over it.
 const plates = {}; // the same scrap for all of a kind
 function hung(size, top) {
@@ -85,7 +86,7 @@ function hung(size, top) {
   return b;
 }
 function scrap(S, v, top) {
-  S.stage.mesh((plates[v.type] ??= hung(v.d.size, top)), [0, 0, 0], { to: v.o });
+  S.stage.mesh((plates[v.type] ??= hung(v.d.size, top)), [0, 0, 0], { to: v.o, mat: S.stage.steel });
   const hurt = v.damage,
     [w, h, l] = v.d.size,
     hx = w / 2 + 0.28,
@@ -141,7 +142,7 @@ export const ATTACK = {
     // those that drive on later are drawn once now, unseen (warm.js), or the first of each kind is a jolt in the middle of a dive
     for (const t of ['tank', 'ifv']) {
       const q = geom(t);
-      for (const g of [q.h, q.t, (plates[t] ??= hung(TYPES[t].size, t === 'ifv'))]) if (g) (g.keep = true), (S.stage.mesh(g, [0, 0, 0]).visible = false);
+      for (const g of [q.h, q.t, (plates[t] ??= hung(TYPES[t].size, t === 'ifv'))]) if (g) (g.keep = true), (S.stage.mesh(g, [0, 0, 0], { mat: g === plates[t] ? S.stage.steel : undefined }).visible = false);
     }
     S.foes = [];
     S.ours = line(S);

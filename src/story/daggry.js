@@ -596,8 +596,8 @@ export const DAGGRY = {
 export function cage(S, v) {
   const g = new Geo().at(0, 0, 0),
     w = new Geo().at(0, 0, 0),
-    c = ['#6b4a35', '#55524a', '#7a5a40'],
-    rust = ['#9a5a34', '#7d5238', '#a8693c', '#6e6a60'];
+    c = ['#56564c', '#50534a', '#64503e'],
+    rust = ['#66645a', '#7b5238', '#5e6056', '#6b675c'];
   for (let i = 0; i < 9; i++) g.box(-1.6 + i * 0.4, 3.75 + (i % 2) * 0.04, 0.3, 0.3, 0.05, 4.6, c[i % 3]);
   for (let i = 0; i < 5; i++) g.box(0, 3.68, -1.9 + i * 1.1, 3.5, 0.08, 0.1, '#3a3a34');
   for (const x of [-1.6, 1.6]) for (const z of [-1.8, 2.4]) g.box(x, 2.6, z, 0.1, 2.3, 0.1, '#3a3a34');
@@ -608,8 +608,8 @@ export function cage(S, v) {
     w.at(Math.sin(a) * 2.55, 0.95 + (i % 3) * 0.07, Math.cos(a) * 2.55, a).box(0, 0, 0, 0.86, 1.55, 0.09, rust[i % 4]);
     w.at(Math.sin(a) * 2, 0.5, Math.cos(a) * 2, a).box(0, 0, 0, 0.08, 0.08, 1.1, '#3a3a34');
   }
-  S.stage.mesh(g, [0, 0, 0], { to: v.o });
-  S.stage.mesh(w, [0, 0, 0], { to: v.tur });
+  S.stage.mesh(g, [0, 0, 0], { to: v.o, mat: S.stage.steel });
+  S.stage.mesh(w, [0, 0, 0], { to: v.tur, mat: S.stage.steel });
   // Low, and from a side where the wall is not, and it is over. Everything else goes off in the scrap
   const hurt = v.damage;
   v.damage = (n, p) => {

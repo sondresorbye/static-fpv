@@ -24,7 +24,7 @@ export function gate(S) {
   const p = S.town.at.gate,
     v = S.U.vehicle('ifv', p[0], p[2], Math.PI);
   v.d = { ...v.d, range: 1 }; // blind until it is its turn
-  v.o.add(S.stage.mesh(cage(), [0, 0, 0, 0]));
+  v.o.add(S.stage.mesh(cage(), [0, 0, 0, 0], { mat: S.stage.steel }));
   const hurt = v.damage;
   v.damage = function (n, at) {
     // its back is towards the road out, +z

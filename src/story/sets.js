@@ -207,7 +207,7 @@ export function fuelTank(st, x, z, yaw, o = {}) {
     .cyl(0, r + 0.5, -L / 2 - 0.22, r * 0.62, 0.45, col, 18, 'z', r);
   for (const e of [-0.3, 0, 0.3]) b.cyl(0, r + 0.5, L * e, r + 0.025, 0.1, '#8d8a7e', 18, 'z');
   b.cyl(0, 2 * r + 0.62, L * 0.18, 0.32, 0.3, '#7c796e', 12).box(0, r + 0.5, L * 0.5 + 0.4, 0.5, 0.36, 0.1, '#a8452f').cyl(0, 0.75, L / 2 + 0.55, 0.09, 0.5, '#5a5c58', 8);
-  const body = st.mesh(b, [x, y, z, yaw]);
+  const body = st.mesh(b, [x, y, z, yaw], { mat: st.steel });
   const cs = [st.solid(x, y, z, r * 2, 2 * r + 0.5, L + 0.8, yaw)];
   const t = { x, y: y + r + 0.5, z, r: 6.4, yaw, live: true };
   t.burst = (k = 2.6) => {
@@ -239,7 +239,7 @@ export function fuelTank(st, x, z, yaw, o = {}) {
         w.quad(A, C, D, G, '#4a3a30');
         w.quad(G, D, C, A, '#1d1916');
       }
-    st.mesh(w, [x, y, z, yaw + rr(-0.1, 0.1)], { mat: st.loc });
+    st.mesh(w, [x, y, z, yaw + rr(-0.1, 0.1)], { mat: st.steel });
     st.solid(x, y, z, r * 1.8, r * 0.9, L, yaw);
     st.fx.blast(x, y + 1.6, z, k, { metal: 1, kind: 'fuel' });
     st.fireball(x, y + 1.5, z, k);
