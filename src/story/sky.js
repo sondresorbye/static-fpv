@@ -134,7 +134,7 @@ class Glow {
         blending: T.AdditiveBlending,
         uniforms: this.u,
         vertexShader:
-          'attribute vec4 pa,pb; uniform float D; varying vec2 u; varying vec3 c; void main(){ u=position.xy; vec4 p=viewMatrix*vec4(pa.xyz,1.); float d=-p.z, f=D*d; p.xy+=u*pa.w*(1.+min(f,4.)*.9); p.z+=min(1.2,d*.2); c=pb.rgb*exp(-f*pb.a)*smoothstep(.2,.8+pa.w*1.5,d); gl_Position=projectionMatrix*p; }',
+          'attribute vec4 pa,pb; uniform float D; varying vec2 u; varying vec3 c; void main(){ u=position.xy; vec4 p=viewMatrix*vec4(pa.xyz,1.); float d=-p.z, f=D*d; p.xyz*=1.-min(1.2/max(d,.01),.2); p.xy+=u*pa.w*(1.+min(f,4.)*.9); c=pb.rgb*exp(-f*pb.a)*smoothstep(.2,.8+pa.w*1.5,d); gl_Position=projectionMatrix*p; }',
         fragmentShader:
           'varying vec2 u; varying vec3 c; void main(){ float r=dot(u,u); if(r>1.) discard; float k=1.-r; gl_FragColor=vec4(c*(k*k*k*.55+smoothstep(.06,.0,r)*1.3+pow(k,12.)*.7),1.); }',
       }),

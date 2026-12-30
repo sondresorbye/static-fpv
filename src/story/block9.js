@@ -1413,9 +1413,9 @@ function* collapse(S, v) {
   yield S.said;
 }
 
-// The red light hangs over the far side of the yard and shows the tank where they are. It is only seen: the tank would come anyway
+// The red light hangs past the corner of the house, outside where he flies, and shows the tank where they are. It is only seen: the tank would come anyway
 function over(S) {
-  if (!S.red.on && !S.red.met && !S.m.tank) S.red.show(S.h.w(-20, 13, 44));
+  if (!S.red.on && !S.red.met && !S.m.tank) S.red.show(S.h.w(-44, 15, 16));
 }
 
 // ---- the crossing ----

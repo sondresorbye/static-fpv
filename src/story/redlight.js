@@ -19,6 +19,9 @@ export class RedLight {
     this.o.scale.copy(h.scale);
     this.o.castShadow = true;
     this.o.visible = false;
+    // the glass of the lamp. The glow alone turns pink against a pale sky
+    this.lamp = new T.Mesh(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ color: new T.Color(1.6, 0.03, 0.015) }));
+    this.o.add(this.lamp);
     S.stage.g.add(this.o);
     this.mode = '';
     this.met = false; // he has flown at it, and it left
@@ -119,7 +122,10 @@ export class RedLight {
     D.set(p[0], p[1], p[2]);
     const d = D.distanceTo(c),
       k = 0.86 + 0.14 * Math.sin(S.t * 6.1);
-    S.sky.glow.add(p[0] - sy * 0.3, p[1] + 0.12, p[2] - cy * 0.3, clamp(d * 0.011, 0.22, 2.2), [7 * k, 0.55 * k, 0.28 * k], 0.25);
+    this.lamp.position.set(0, 0.12, -0.3).divide(o.scale);
+    this.lamp.scale.setScalar(clamp(d * 0.0024, 0.05, 0.55) / o.scale.x);
+    D.set(0, 0.12, -0.3).applyQuaternion(o.quaternion).add(o.position);
+    S.sky.glow.add(D.x, D.y, D.z, clamp(d * 0.0075, 0.16, 1.7), [2.6 * k, 0.07 * k, 0.03 * k], 0.25);
     this.sound(this.sit ? 0 : clamp(0.8 - d / 130, 0, 0.8), 0.72 + sp / 60);
   }
 }
