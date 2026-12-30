@@ -410,7 +410,7 @@ export const LINE = {
     G.left = num(S, Q.drones);
     G.ops.support.stock.arty = 0;
     S.marks = [];
-    S.goal('');
+    S.goal(first ? 'Hang still and listen' : '');
     S.cease = true;
     S.hush = true;
     let awake = !first;

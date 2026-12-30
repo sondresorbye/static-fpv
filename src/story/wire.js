@@ -631,9 +631,9 @@ function* silence(S) {
   reign(S, false);
   S.hush = true;
   yield 1.4;
-  S.shot({ len: 7, min: 3, fov: 0.62, from: (t) => [-262.4, y(-262, -1014) + 2.1 + t * 0.1, -1013 + t * 0.25], to: () => [BIG.x - 1.4, y(BIG.x, BIG.z) + 3.2, BIG.z] });
-  S.say('lw.listen', { gap: 1.8 });
-  S.say('lw.any', { gap: 0.5 });
+  S.shot({ len: 6, min: 2, fov: 0.62, from: (t) => [-262.4, y(-262, -1014) + 2.1 + t * 0.1, -1013 + t * 0.25], to: () => [BIG.x - 1.4, y(BIG.x, BIG.z) + 3.2, BIG.z] });
+  S.say('lw.listen', { gap: 1.2 });
+  S.say('lw.any', { gap: 0.3 });
   S.say('lw.back', { gap: 0.4 });
   yield S.said;
   S.view = null;
@@ -643,7 +643,7 @@ function* silence(S) {
     Z = -752,
     g = y(X, Z);
   for (const f of S.fleet) f.visible = true;
-  S.shot({ len: 15, min: 6, fov: 0.6, from: (t) => [X + 4 + t * 0.3, g + 1.7 + t * 0.12, Z + 6], to: (t) => [X - 1, g + 4 + Math.min(22, Math.max(0, t - 3.2) * 4.2), Z - 34 - Math.max(0, t - 5) * 3] });
+  S.shot({ len: 11, min: 3, fov: 0.6, from: (t) => [X + 4 + t * 0.3, g + 1.7 + t * 0.12, Z + 6], to: (t) => [X - 1, g + 4 + Math.min(22, Math.max(0, t - 3.2) * 4.2), Z - 34 - Math.max(0, t - 5) * 3] });
   S.say('lw.all', { gap: 0.6 });
   yield 3.1;
   S.fleet.forEach((f, i) => {
@@ -660,10 +660,10 @@ function* silence(S) {
     });
   });
   rotors(S);
-  yield 5.4;
+  yield 3.6;
   S.say('lw.end', { gap: 1 });
   yield [() => S.said() || !S.view, 12];
-  yield [() => !S.view, 3.4];
+  yield [() => !S.view, 1.6];
   S.over = true;
   yield 99;
 }
