@@ -89,7 +89,7 @@ const GLSL = {
   normal: ' { vec3 up=viewMatrix[1].xyz; float st=1.-smoothstep(.6,.93,dot(normal,up)); normal=normalize(mix(normal,up*.8+normalize(vViewPosition)*.3,st*.6)); vec2 cs=(gCr.rg-.502)*(1.-gPud); normal=normalize(normal+(viewMatrix*vec4(-cs.x*2.6,0.,-cs.y*2.6,0.)).xyz); }\n',
   // fire and flares in the wet: a road of light towards each of them, long because the ground is not a mirror
   light: `
- { vec3 n5=normalize((vec4(normal,0.)*viewMatrix).xyz+vec3(0.,.9,0.)), r5=reflect(-V4,n5), r6=reflect(-V4,vec3(0.,1.,0.)); r5.y=abs(r5.y);
+ if(gDamp+gPud>.05){ vec3 n5=normalize((vec4(normal,0.)*viewMatrix).xyz+vec3(0.,.9,0.)), r5=reflect(-V4,n5), r6=reflect(-V4,vec3(0.,1.,0.)); r5.y=abs(r5.y);
   for(int i=0;i<${FIRES + 1};i++){ vec3 lv=uLp[i].xyz-vW; float l2=dot(lv,lv), rg=uLp[i].w; if(rg<=0.||l2>rg*rg) continue; lv*=inversesqrt(max(1e-4,l2)); float at=1.-l2/(rg*rg); at*=at;
    vec2 la=lv.xz/max(1e-3,length(lv.xz)), ra=r5.xz/max(1e-3,length(r5.xz)), rb=r6.xz/max(1e-3,length(r6.xz));
    float a1=max(0.,dot(la,ra)), a2=max(0.,dot(la,rb)); outgoingLight+=uLc[i]*at*(gDamp*.3*pow(a1,18.)*exp(-abs(r5.y-lv.y)*2.6)+gPud*(.9*pow(a2,260.)*exp(-abs(r6.y-lv.y)*2.4)+.1*pow(a2,24.)*exp(-abs(r6.y-lv.y)*3.))); } }`,
@@ -141,20 +141,20 @@ void main(){ q=position.xy; float k=p0.w; sd=p1.z; vec3 o=p0.xyz, e=o-cameraPosi
  if(k<.5){ o.x+=mod(t*wind*(.6+.8*sd)+sd*60.,60.)-30.; v.z=smoothstep(0.,8.,30.-abs(o.x-p0.x)); w=o+r*q.x*p1.x+vec3(0.,q.y*p1.y,0.); }
  else if(k<1.5) { float l=q.y*q.y*(.25+.45*sd); w=o+r*q.x*p1.x*(.5+1.5*q.y)+vec3(l*p1.y,q.y*p1.y,l*p1.y*.35); }
  else if(k<2.5){ v.z=war; float a=.42*sin(t*.09+sd*6.3)+.1*sin(t*.23+sd*17.), b=.3+.13*sin(t*.071+sd*11.); vec3 n=normalize(vec3(sin(a),b,cos(a))); vec3 s=normalize(cross(n,e)+1e-4); w=o+n*q.y*p1.y+s*q.x*p1.x*(.03+q.y); }
- else if(k<3.5){ float T=t*.21+sd*31., f=fract(T), c=floor(T); f=(f-.2)*5.; float a=fract(sin(c*12.9+sd*78.2)*4375.5); vec3 n=normalize(vec3(a-.5,.09+.3*fract(a*7.3),.55*fract(a*3.1)-.1)); w=o+n*f*330.; v.z=step(0.,f)*step(f,1.)*smoothstep(0.,.1,f)*smoothstep(1.,.6,f)*war; vec3 s=normalize(cross(n,w-cameraPosition)); w+=n*(q.y-.5)*p1.y+s*q.x*max(p1.x,length(w-cameraPosition)*.0011); }
- else { float T=t/38.+sd, f=fract(T); w=vec3(o.x+f*20.,o.y-f*46.,o.z); v.z=smoothstep(0.,.05,f)*smoothstep(1.,.82,f)*war; vec3 y=vec3(0.,1.,0.); w+=(r*q.x+y*(q.y*2.-1.))*p1.x; }
+ else if(k<3.5){ float T=t*.21+sd*31., f=fract(T), c=floor(T); f=(f-.2)*5.; float a=fract(sin(c*12.9+sd*78.2)*4375.5); vec3 n=normalize(vec3(a-.5,.09+.3*fract(a*7.3),.55*fract(a*3.1)-.1)); w=o+n*f*330.; v.z=step(0.,f)*step(f,1.)*smoothstep(0.,.1,f)*(1.-smoothstep(.6,1.,f))*war; vec3 s=normalize(cross(n,w-cameraPosition)); w+=n*(q.y-.5)*p1.y+s*q.x*max(p1.x,length(w-cameraPosition)*.0011); }
+ else { float T=t/38.+sd, f=fract(T); w=vec3(o.x+f*20.,o.y-f*46.,o.z); v.z=smoothstep(0.,.05,f)*(1.-smoothstep(.82,1.,f))*war; vec3 y=vec3(0.,1.,0.); w+=(r*q.x+y*(q.y*2.-1.))*p1.x; }
  d=distance(w,cameraPosition); gl_Position=v.z<=0.&&k>1.5?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.); }`,
         fragmentShader: `uniform sampler2D N; uniform vec3 fogC; uniform float t,D,mist; uniform vec4 uLp[${FIRES + 1}]; uniform vec3 uLc[${FIRES + 1}]; varying vec2 q; varying vec4 v; varying vec3 w; varying float d,sd;
 void main(){ float k=v.x, ed=max(0.,1.-q.x*q.x), a=0.; vec3 c=vec3(0.); float fg=exp(-D*d);
  if(k<.5){ vec2 u=vec2(q.x*v.w*0.+w.x*.011+w.z*.011+sd*7.,w.y*.05); float n=texture2D(N,u+vec2(t*.004,t*.003)).r*.6+texture2D(N,u*vec2(2.7,1.9)-vec2(t*.006,0.)).r*.4;
-  a=ed*ed*smoothstep(0.,.3,q.y)*smoothstep(1.,.25,q.y)*smoothstep(.32,.7,n)*v.y*v.z*mist*smoothstep(16.,60.,d)*.62; c=fogC*1.35;
+  a=ed*ed*smoothstep(0.,.3,q.y)*(1.-smoothstep(.25,1.,q.y))*smoothstep(.32,.7,n)*v.y*v.z*mist*smoothstep(16.,60.,d)*.62; c=fogC*1.35;
   for(int i=0;i<${FIRES + 1};i++) if(uLp[i].w>0.){ float l=distance(uLp[i].xyz,w), s=max(0.,1.-l/(uLp[i].w*.9)); c+=uLc[i]*s*s*.045; } }
  else if(k<1.5){ float y2=q.y*(1.+1.2*(1.-q.y)), s1=texture2D(N,vec2(sd*5.,y2*.55-t*.006)).r-.5, s2=texture2D(N,vec2(sd*3.+.3,y2*1.7-t*.013)).r-.5; float x=q.x*1.45+s1*1.5*smoothstep(0.,.3,q.y)+s2*.7*smoothstep(0.,.12,q.y);
   vec2 u=vec2(x*.16*(.5+q.y)+sd*3.,y2*.8-t*.011); float n=texture2D(N,u).r*.5+texture2D(N,u*2.3+vec2(0.,-t*.009)).r*.32+texture2D(N,u*5.1).g*.18; float e2=max(0.,1.-x*x);
-  a=smoothstep(.42,.62,n+e2*.42-.2-.16*q.y)*smoothstep(0.,.35,e2)*smoothstep(0.,.2,ed)*smoothstep(1.,.35,q.y)*smoothstep(0.,.03,q.y)*.92*smoothstep(8.,30.,d); c=mix(vec3(.007,.007,.008),fogC*.62,smoothstep(.0,.8,q.y)*.75+.25*(n-.4)); c+=vec3(.55,.17,.035)*exp(-q.y*26.)*n; c=mix(fogC,c,mix(fg,1.,.35)); a*=mix(1.,fg,.35); }
- else if(k<2.5){ float n=texture2D(N,vec2(q.x*.1+sd,q.y*1.4-t*.01)).r; c=vec3(.62,.72,.86)*pow(ed,3.)*smoothstep(1.,.0,q.y)*(.35+.9*n)*smoothstep(0.,.02,q.y)*.1/(.35+q.y*2.); c+=vec3(.9,1.,1.1)*exp(-q.y*150.)*ed*.8; c*=smoothstep(20.,120.,d)*v.z; }
+  a=smoothstep(.42,.62,n+e2*.42-.2-.16*q.y)*smoothstep(0.,.35,e2)*smoothstep(0.,.2,ed)*(1.-smoothstep(.35,1.,q.y))*smoothstep(0.,.03,q.y)*.92*smoothstep(8.,30.,d); c=mix(vec3(.007,.007,.008),fogC*.62,smoothstep(.0,.8,q.y)*.75+.25*(n-.4)); c+=vec3(.55,.17,.035)*exp(-q.y*26.)*n; c=mix(fogC,c,mix(fg,1.,.35)); a*=mix(1.,fg,.35); }
+ else if(k<2.5){ float n=texture2D(N,vec2(q.x*.1+sd,q.y*1.4-t*.01)).r; c=vec3(.62,.72,.86)*pow(ed,3.)*(1.-smoothstep(.0,1.,q.y))*(.35+.9*n)*smoothstep(0.,.02,q.y)*.1/(.35+q.y*2.); c+=vec3(.9,1.,1.1)*exp(-q.y*150.)*ed*.8; c*=smoothstep(20.,120.,d)*v.z; }
  else if(k<3.5) c=vec3(4.6,2.1,.75)*ed*max(0.,1.-abs(q.y*2.-1.))*v.z*.8;
- else { float r=length(vec2(q.x,q.y*2.-1.)); float s=max(0.,1.-r); c=vec3(.86,.94,1.)*(s*s*s*.2+smoothstep(.055,.02,r)*4.)*v.z; }
+ else { float r=length(vec2(q.x,q.y*2.-1.)); float s=max(0.,1.-r); c=vec3(.86,.94,1.)*(s*s*s*.2+(1.-smoothstep(.02,.055,r))*4.)*v.z; }
  if(a<.003&&dot(c,c)<1e-6) discard; gl_FragColor=vec4(k<1.5?c*a:c,a); }`,
       }),
     ));
@@ -181,7 +181,8 @@ function relics(S) {
   const W = S.G.world,
     st = S.stage,
     R = rng(1917),
-    g = new Geo();
+    g = new Geo(),
+    at = []; // [x, z, half width, half length, heading], for test/frontroom.mjs
   const free = (x, z, r) => {
     const l = W.solids.get(x, z) || [];
     return !l.some((c) => Math.abs(x - c.x) < c.hx + c.hz + r && Math.abs(z - c.z) < c.hx + c.hz + r) && !(W.trunks.get(x, z) || []).some((c) => Math.hypot(c.x - x, c.z - z) < 3) && !(W.feat.get(x, z) || []).some((f) => !f.r);
@@ -204,6 +205,7 @@ function relics(S) {
     for (let k = 0; k < 4; k++) g.box(Math.cos(k * 1.9) * r * 0.45, H * 0.96 + 0.25 + (k ? 0.12 * k : 0.55), Math.sin(k * 1.9) * r * 0.45, r * 0.42, k ? 0.5 + 0.2 * k : 1.3, r * 0.34, k % 2 ? '#5a4a38' : col, 0.2, 0.2);
     if (R() < 0.6) g.box(r * 2.2, H * (0.5 + 0.3 * R()), 0, r * 4.4, r * 0.5, r * 0.5, col, 1, 1);
     st.solid(x, y, z, r * 2.2, H, r * 2.2);
+    at.push([x, z, r * 1.3, r * 1.3, 0]);
   }
   g.at(0, 0, 0);
   const all = [g.build()],
@@ -236,12 +238,13 @@ function relics(S) {
       o.applyMatrix4(M);
       all.push(o);
     }
+    at.push([x, z, d.size[0] / 2, d.size[2] / 2, yaw]);
     st.solid(x, y - 0.3, z, d.size[0], d.size[1] + 0.2, d.size[2], yaw);
     if (fire) st.burn(x, z, fire, y + d.size[1] * 0.75, 1e9, 6);
   }
-  const m = st.mesh(mergeGeometries(all));
+  st.mesh(mergeGeometries(all));
   all.forEach((o) => o.dispose());
-  return m;
+  return at;
 }
 const near = (x, z, a, b) => {
   const dx = b[0] - a[0],
@@ -257,7 +260,7 @@ export class WetFront {
       W = G.world;
     this.S = S;
     this.o = { key: '-front', w, box: [-320, 60, 640, 460], glow: [0.06, 0.07, 0.085], far: [0.2, 0.21, 0.24], tone: [0.3, 0.3, 0.3, 0.8], pale: 5, lit: [3, 0.25], water: 0.6, paths: WAYS, glsl: GLSL, u: { uCr: { value: null }, ...lamps } };
-    relics(S);
+    this.relics = relics(S);
     if (!W.terrainGroup || !G.r) return; // nothing is drawn (the tests in Node)
     crater ||= holes(W);
     this.o.u.uCr.value = crater;
