@@ -1932,6 +1932,8 @@ export function moto(h, t) {
 // where the driver's head is in each type that has windows
 export const MAN = { truck: LORRY.man, flatbed: [0.52, 1.82, 2.05], jammer: [0.52, 2.02, 3.75], uaz: [0.38, 1.36, 0.02], pickup: [0.4, 1.36, 0.12], lorry: [0.52, 1.82, 2.05], bus: [0.62, 1.75, 4.2] };
 const FOE = { tank: 1, ifv: 1, truck: 1, uaz: 1, gun: 1, jammer: 1, flatbed: 1, lorry: 1, 'truck+': 1 };
+// where the headlamps are, from the middle: out, up, and just in front of the glass. The same numbers as in the shapes above
+export const LAMPS = { uaz: [0.71, 1.03, 1.97], truck: [0.97, 1.09, 3.78], ifv: [1.12, 1.07, 3.27] };
 export const OPEN = { pickup: (h) => pickup(h, null, true), truck: guntruck };
 // for the list of types: takes this builder, and also a plain Geo, which then only gets the coloured triangles
 export const model = (f) => (h, t) => {
