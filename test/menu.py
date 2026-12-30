@@ -174,12 +174,16 @@ def still(p):
         g.evaluate("for(let i=0;i<4;i++)G.frameStep(.033)");a=g.screenshot();g.evaluate("flat(28);for(let i=0;i<2;i++)G.frameStep(.033);ui.logo.slip&&0");c=g.screenshot();ok('reduced motion: a still picture',Image.open(io.BytesIO(a)).tobytes()==Image.open(io.BytesIO(c)).tobytes());b.close()
 def loop(p):
         # the real loop does not draw more than about thirty pictures a second behind the menus
-        b,g=page(p,480,300,test=False);n=g.evaluate("(async()=>{G.post.render=()=>{};let n=0;const d=G.draw.bind(G);G.draw=t=>{n++;d(t)};await new Promise(r=>setTimeout(r,3000));return n/3})()");ok('at most about thirty pictures a second',4<n<36,round(n,1));b.close()
+        b,g=page(p,480,300,test=False);n=g.evaluate("(async()=>{G.post.render=()=>{};let n=0;const d=G.draw.bind(G);G.draw=t=>{n++;d(t)};await new Promise(r=>setTimeout(r,3000));return n/3})()");ok('at most about thirty pictures a second',4<n<36,round(n,1));
+        # and the logo draws in the same ones, so that Chrome is not asked for more than those
+        n=g.evaluate("(async()=>{const A=ui.logo.air,d=G.draw.bind(G),p0=A.pics;let p=A.pics,own=0;G.draw=t=>{p=A.pics;d(t)};const go=()=>{if(A.pics!==p)own++;p=A.pics;requestAnimationFrame(go)};await new Promise(r=>setTimeout(r,200));own=0;go();await new Promise(r=>setTimeout(r,3000));return [A.pics-p0,own]})()");ok('the logo draws in the same pictures, and in none of its own',n[0]>5 and n[1]==0,n);b.close()
 def air(p):
         # the logo on the title is a video link: never still there, and nothing of it runs anywhere else
         b,g=page(p,1280,720)
-        g.evaluate("window.D={};const f=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(...a){const e=this.canvas.parentNode;if(e&&e.closest&&e.closest('h1'))D.n=(D.n||0)+1;return f.apply(this,a)};window.count=async()=>{await new Promise(r=>setTimeout(r,250));const a=D.n||0,q=ui.logo.air.pics;await new Promise(r=>setTimeout(r,1500));return [(D.n||0)-a,ui.logo.air.pics-q]}")
+        g.evaluate("window.D={};for(const k of ['drawImage','putImageData']){const f=CanvasRenderingContext2D.prototype[k];CanvasRenderingContext2D.prototype[k]=function(...a){const e=this.canvas.parentNode;if(e&&e.closest&&e.closest('h1'))D.n=(D.n||0)+1;return f.apply(this,a)}};window.count=async()=>{await new Promise(r=>setTimeout(r,250));const a=D.n||0,q=ui.logo.air.pics;await new Promise(r=>setTimeout(r,1500));return [(D.n||0)-a,ui.logo.air.pics-q]}")
         n=g.evaluate("count()");ok('on the title it is never still, and about 25 pictures a second at most',n[0]>0 and 5<n[1]<=45,n)
+        # every canvas on the page costs by its size in each picture, also an empty one: here there are only the picture behind and the two of the logo
+        n=g.evaluate("[...document.querySelectorAll('canvas')].filter(c=>c.offsetParent!==null||getComputedStyle(c).position==='fixed'&&getComputedStyle(c).display!=='none').filter(c=>c.width*c.height>1).map(c=>c.id)");ok('no empty canvas lies over the title',sorted(n)==['','','gl'],n)
         for name,js in (('the mission list',"ui.turn('missions')"),('a mission card',"ui.brief('tur')"),('settings',"ui.show('settings')"),('the service record',"ui.show('service')"),('a mission',"G.start('free','five')"),('the pause',"G.pause()")):
             g.evaluate("ui.show('menu');ui.turn('title')");g.evaluate(js+';0');n=g.evaluate("count()");ok(f'nothing of it runs: {name}',n==[0,0],n)
         g.evaluate("G.toMenu();Object.defineProperty(document,'hidden',{get:()=>!!window.HID,configurable:true});window.HID=1;document.dispatchEvent(new Event('visibilitychange'))");n=g.evaluate("count()");ok('nothing of it runs: the tab is hidden',n==[0,0],n)

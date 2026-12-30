@@ -116,8 +116,9 @@ export function signalCurve(v, { lost = false, title = 'Signal' } = {}) {
 
 // The logo that loses its hold: at rest for nine seconds, then sync slips for one. Between the slips nothing runs at all, only a
 // timer. It waits while the page or the logo is out of sight, and stands still for people who have asked for less motion.
-// o.slip(b): called with 0 to 1 while it slips and with 0 at the end, for a reading beside it. Returns {slip, stop, draw, live}.
-// live(true) makes it the picture of a video link instead, never quite still, until live(false): see onAir() below
+// o.slip(b): called with 0 to 1 while it slips and with 0 at the end, for a reading beside it. Returns {slip, stop, draw, live, beat}.
+// live(true) makes it the picture of a video link instead, never quite still, until live(false): see onAir() below. Who draws
+// pictures of his own beside it calls beat(t) in each of them, and the logo draws in the same ones instead of asking for more
 export function liveLogo(canvas, { every = 10000, len = 1000, color = C.snow, slip = null, tear = null, title = 'Static' } = {}) {
   const X = -15,
     Y = -15,
@@ -138,13 +139,20 @@ export function liveLogo(canvas, { every = 10000, len = 1000, color = C.snow, sl
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', title);
   canvas.style.aspectRatio = W + '/' + H;
+  // Chrome pays for every canvas on the page by its size, in each picture, also when it is empty and nothing is drawn on it. So the still
+  // word has no pixels while the one on the air covers for it. How large it is on the page is in its style
+  const full = (v = true) => {
+    canvas.width = v ? off.width : 1;
+    canvas.height = v ? off.height : 1;
+  };
   const size = () => {
     const w = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1));
     if (!w || w === wide) return;
     wide = w;
     k = w / W;
-    canvas.width = off.width = w;
-    canvas.height = off.height = Math.round(H * k);
+    off.width = w;
+    off.height = Math.round(H * k);
+    if (!(air && air.on)) full();
     const o = off.getContext('2d');
     o.scale(k, k);
     o.translate(-X, -Y);
@@ -178,7 +186,7 @@ export function liveLogo(canvas, { every = 10000, len = 1000, color = C.snow, sl
       clearTimeout(timer);
       if (dead || !seen || document.hidden || calm.matches) return;
       if (!on) timer = setTimeout(go, every - len);
-      else if (k) (air ||= onAir(canvas, off, { X, Y, H, slip, tear })).run();
+      else if (k) (air ||= onAir(canvas, off, { X, Y, H, slip, tear, full })).run();
     },
     rest = () => {
       cancelAnimationFrame(raf);
@@ -228,6 +236,9 @@ export function liveLogo(canvas, { every = 10000, len = 1000, color = C.snow, sl
       on = !!v;
       rest();
     },
+    beat(t) {
+      on && air && air.beat(t);
+    },
     stop() {
       dead = true;
       rest();
@@ -259,17 +270,13 @@ export const AIR = {
   ghost: 0.1, // the echo of the word, from a wall somewhere
 };
 // Noise ready made: 512 points wide and 384 lines high, and it goes round sideways. Worked out once, one tile for each picture, so that
-// nothing is felt. snow: an empty channel, the same sum as the static in post.js. Without: only what is lighter and darker than the picture
+// nothing is felt. snow: an empty channel, the same sum as the static in post.js, 0 to 255 for how light. Without: only what is lighter
+// and darker than the picture, -255 for quite black to 255 for quite white. Numbers and not a canvas, see grain() in onAir()
 let TILES = null;
 const TW = 512,
   TH = 384;
 function tile(R, snow) {
-  const c = document.createElement('canvas'),
-    g = c.getContext('2d');
-  c.width = TW;
-  c.height = TH;
-  const im = g.createImageData(TW, TH),
-    d = im.data,
+  const d = new Int16Array(TW * TH),
     // grains of three lengths, and spikes with a tail behind them
     cells = snow ? [132, 41] : [300, 132, 41],
     part = snow ? [0.66, 0.34] : [0.56, 0.3, 0.14],
@@ -299,28 +306,23 @@ function tile(R, snow) {
       for (let x = 0; x < l; x++) spike[(x0 + x) % TW] = Math.max(spike[(x0 + x) % TW], s * (1 - x / l));
     }
     for (let x = 0; x < TW; x++) {
-      const o = (y * TW + x) * 4;
-      let w, a;
-      if (snow) {
-        w = 13 + 235 * Math.min(1, Math.max(0, 0.43 + line[x] * 1.15 * 0.85 + spike[x] * 0.42));
-        a = 255;
-      } else {
-        const n = line[x] * 1.7;
-        w = n + spike[x] > 0 ? 255 : 0;
-        a = 255 * Math.min(1, Math.abs(n) ** 1.25 * (w ? 0.7 : 0.9) + spike[x] * 0.6);
+      const o = y * TW + x;
+      if (snow) d[o] = 13 + 235 * Math.min(1, Math.max(0, 0.43 + line[x] * 1.15 * 0.85 + spike[x] * 0.42));
+      else {
+        const n = line[x] * 1.7,
+          w = n + spike[x] > 0;
+        d[o] = 255 * Math.min(1, Math.abs(n) ** 1.25 * (w ? 0.7 : 0.9) + spike[x] * 0.6) * (w ? 1 : -1);
       }
-      d[o] = d[o + 1] = d[o + 2] = w;
-      d[o + 3] = a;
     }
   }
-  g.putImageData(im, 0, 0);
-  return c;
+  return d;
 }
 
 // The word as a video link brings it: two canvases over the still one. The first has the word in full sharpness, cut in lines that never
 // lie quite right. The second, a small one with one point for each video line, has the noise: over the letters, at their edges and around
-// them, and it fades out before it ends. Nothing is made while it runs, everything is copied from pictures that are there already
-function onAir(canvas, off, { X, Y, H, slip, tear }) {
+// them, and it fades out before it ends. Nothing is made while it runs. The word is copied from a picture that is there already, and the
+// noise is worked out point by point in one go: as four pictures laid over each other it took longer than the word
+function onAir(canvas, off, { X, Y, H, slip, tear, full }) {
   const make = (px) => {
       const c = document.createElement('canvas');
       c.setAttribute('aria-hidden', 'true');
@@ -333,16 +335,15 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
     g = word.getContext('2d'),
     a = snow.getContext('2d'),
     soft = document.createElement('canvas'), // the word as wide as the link can carry it: a little soft sideways, never up and down
-    wide = document.createElement('canvas'), // how much noise there is where: it fades out all round
-    mask = document.createElement('canvas'), // and with most of it in the letters themselves
-    drift = document.createElement('canvas'), // slow bands of more and less
+    drift = new Float32Array(256), // slow bands of more and less, one number for each line, and round again
     A = AIR,
-    me = { on: false, tears: 0, losses: 0, pics: 0, at: 0, run, halt, fault, paint };
+    me = { on: false, tears: 0, losses: 0, pics: 0, at: 0, run, beat, halt, fault, paint };
   // random numbers of its own: those of the game belong to the flight
   let seed = 1 + ((performance.timeOrigin + performance.now()) % 2147483000 | 0);
   const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
     span = (p) => p[0] + (p[1] - p[0]) * R();
-  let raf = 0,
+  let raf = 0, // not 0: it runs
+    led = false, // by beat(), and not by pictures of its own
     due = 0,
     k = 0, // pixels for one unit of the letters
     dot = 1, // pixels for one point
@@ -350,6 +351,11 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
     PX = 0,
     top = 0, // where in the noise the word begins, in lines
     N = 0,
+    wide = null, // how much noise there is where, 0 to 255 for each point: it fades out all round
+    mask = null, // and with most of it in the letters themselves
+    edge = null, // from where to where on each line there is any
+    im = null, // the noise of one picture
+    pts = null, // the same, one number for each point
     was = '',
     kind = '', // what is wrong now: tear or loss
     t0 = 0,
@@ -365,16 +371,9 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
     slipN = 0,
     slipX = 0,
     slipT = 0;
-  drift.width = 1;
-  drift.height = 512;
-  {
-    const c = drift.getContext('2d'),
-      im = c.createImageData(1, 512);
-    for (let y = 0; y < 512; y++) {
-      const p = (y / 256) * 2 * Math.PI;
-      im.data[y * 4 + 3] = 255 * (0.76 + 0.12 * Math.sin(p * 3) + 0.08 * Math.sin(p * 7 + 1) + 0.04 * Math.sin(p * 19 + 2));
-    }
-    c.putImageData(im, 0, 0);
+  for (let y = 0; y < 256; y++) {
+    const p = (y / 256) * 2 * Math.PI;
+    drift[y] = 0.76 + 0.12 * Math.sin(p * 3) + 0.08 * Math.sin(p * 7 + 1) + 0.04 * Math.sin(p * 19 + 2);
   }
   function size() {
     const now = off.width + ' ' + innerWidth + ' ' + innerHeight;
@@ -395,8 +394,8 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
     word.width = w + PX * 2;
     word.height = soft.height = h;
     soft.width = w;
-    snow.width = mask.width = wide.width = css + side * 2;
-    snow.height = mask.height = wide.height = N;
+    snow.width = css + side * 2;
+    snow.height = N;
     word.style.left = snow.style.left = canvas.offsetLeft - side + 'px';
     word.style.width = snow.style.width = css + side * 2 + 'px';
     word.style.top = canvas.offsetTop + 'px';
@@ -411,39 +410,91 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
     s.globalCompositeOperation = 'destination-over'; // and its echo under it
     s.globalAlpha = A.ghost;
     s.drawImage(off, Math.round(dot * 15), 0);
-    const m = mask.getContext('2d'),
-      q = wide.getContext('2d'),
-      im = q.createImageData(mask.width, N),
+    const sw = snow.width,
+      c = document.createElement('canvas'),
+      m = c.getContext('2d'),
       ph = [R() * 7, R() * 7, R() * 7],
       ex = side + css * 0.26,
       ey = up + (h / L) * 0.5;
-    for (let y = 0; y < N; y++)
-      for (let x = 0; x < mask.width; x++) {
+    c.width = sw;
+    c.height = N;
+    m.drawImage(off, side, up, css, h / L);
+    const at = m.getImageData(0, 0, sw, N).data;
+    im = a.createImageData(sw, N);
+    pts = new Uint32Array(im.data.buffer);
+    wide = new Uint8Array(sw * N);
+    mask = new Uint8Array(sw * N);
+    edge = new Uint16Array(N * 2);
+    for (let y = 0; y < N; y++) {
+      let from = sw,
+        to = 0;
+      for (let x = 0; x < sw; x++) {
         // how far in from the edge, with an edge that is nowhere straight
         const wave = 0.13 * Math.sin(x * 0.011 + ph[0]) + 0.09 * Math.sin(x * 0.029 + y * 0.05 + ph[1]) + 0.07 * Math.sin(y * 0.19 + ph[2]),
-          qx = Math.max(0, 1 - Math.min(x, mask.width - 1 - x) / ex),
+          qx = Math.max(0, 1 - Math.min(x, sw - 1 - x) / ex),
           qy = Math.max(0, 1 - Math.min(y, N - 1 - y) / ey),
           e = Math.max(0, 1 - Math.sqrt(qx * qx + qy * qy)),
-          f = Math.min(1, e * (1 + wave) * (0.9 + 0.1 * e));
-        im.data[(y * mask.width + x) * 4 + 3] = 255 * f * f * (3 - 2 * f);
+          f = Math.min(1, e * (1 + wave) * (0.9 + 0.1 * e)),
+          v = 255 * f * f * (3 - 2 * f),
+          i = y * sw + x,
+          l = at[i * 4 + 3] / 255;
+        wide[i] = v;
+        mask[i] = 255 * l + v * A.around * (1 - l);
+        if (mask[i]) {
+          from = Math.min(from, x);
+          to = x + 1;
+        }
       }
-    q.putImageData(im, 0, 0);
-    m.globalAlpha = A.around;
-    m.drawImage(wide, 0, 0);
-    m.globalAlpha = 1;
-    m.drawImage(off, side, up, css, h / L);
+      edge[y * 2] = from;
+      edge[y * 2 + 1] = to;
+    }
   }
   // one line of the word or some of them, from pixel y to z, moved dx pixels
   const strip = (y, z, dx) => {
     if (z > y) g.drawImage(soft, 0, y, soft.width, z - y, PX + dx, y, soft.width, z - y);
   };
-  // from line y to line z of the noise, taken from anywhere in a tile
-  const lay = (c, y, z, v) => {
-    if (!c || v <= 0 || z <= y) return;
-    a.globalAlpha = Math.min(1, v);
-    const sy = Math.floor(R() * (TH - (z - y)));
-    for (let x = -Math.floor(R() * TW); x < snow.width; x += TW) a.drawImage(c, 0, sy, TW, z - y, x, y, TW, z - y);
-    a.globalAlpha = 1;
+  // the noise from line y to line z. T: which tile, v: how strong, M: how much there is where, t: when, for the slow bands (-1: none)
+  const grain = (T, y, z, v, M, t) => {
+    const w = snow.width,
+      p = pts,
+      e = edge,
+      sy = Math.floor(R() * (TH - (z - y))) - y,
+      sx = Math.floor(R() * TW),
+      roll = t < 0 ? 0 : 256 - Math.floor((t * 0.018) % 256);
+    for (; y < z; y++) {
+      const row = (y + sy) * TW,
+        to = y * w + e[y * 2 + 1],
+        q = Math.round(Math.min(1, v) * (t < 0 ? 1 : drift[(y + roll) % 256]) * 16448); // 2^22 / 255
+      // whole numbers and no choice to make for a point: black or white is in the sign. Math.imul is twice as fast as * here
+      for (let i = y * w + e[y * 2], x = e[y * 2] + sx; i < to; i++, x++) {
+        const n = T[row + (x & (TW - 1))],
+          s = n >> 31;
+        p[i] = ((Math.imul(Math.imul((n ^ s) - s, M[i]), q) >>> 22) << 24) | (~s & 0xffffff);
+      }
+    }
+  };
+  // an empty channel over it. The grain that is there already shows through
+  const empty = (T, y, z, v, M, t) => {
+    const w = snow.width,
+      p = pts,
+      e = edge,
+      sy = Math.floor(R() * (TH - (z - y))) - y,
+      sx = Math.floor(R() * TW),
+      roll = t < 0 ? 0 : 256 - Math.floor((t * 0.018) % 256);
+    v = Math.min(1, v);
+    for (; y < z; y++) {
+      const row = (y + sy) * TW,
+        d = t < 0 ? 1 : drift[(y + roll) % 256],
+        to = y * w + e[y * 2 + 1];
+      for (let i = y * w + e[y * 2], x = e[y * 2] + sx; i < to; i++, x++) {
+        const all = M[i] * d;
+        if (all < 1) continue;
+        const under = Math.min(1, (p[i] >>> 24) / all) * (1 - v), // how much of the grain is left
+          o = v + under,
+          l = (T[row + (x & (TW - 1))] * v + (p[i] & 255) * under) / o;
+        p[i] = ((o * all) << 24) | ((l | 0) * 0x10101);
+      }
+    }
   };
   // one picture. b: how torn, 0 to 1. gone: the word itself is lost, 0 to 1, and then b is 1
   function paint(t, b, gone) {
@@ -504,17 +555,17 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
     // the noise
     if (!TILES) TILES = [];
     if (TILES.length < 5) TILES.push(tile(R, TILES.length > 2));
-    const w = snow.width,
-      grain = TILES[Math.min(TILES.length - 1, Math.floor(R() * 3))],
+    const M = b > 0.15 ? wide : mask, // when the letters have moved, the noise must not show where they were
+      when = gone ? -1 : t,
+      some = TILES[Math.min(TILES.length - 1, Math.floor(R() * 3))],
       full = TILES[Math.min(TILES.length - 1, 3 + Math.floor(R() * 2))];
-    a.clearRect(0, 0, w, N);
-    lay(grain, 0, N, A.grain * (0.92 + 0.16 * R()) + b * 0.2);
+    grain(some, 0, N, A.grain * (0.92 + 0.16 * R()) + b * 0.2, M, when);
     if (TILES.length > 3) {
       if (gone)
         // the empty channel comes and goes in bands, and what is left of the word is seen between them
         for (let y = 0; y < N; ) {
           const z = Math.min(N, y + 2 + Math.floor(R() * 12));
-          lay(full, y, z, gone * (0.4 + 0.55 * R()));
+          empty(full, y, z, gone * (0.4 + 0.55 * R()), M, when);
           y = z;
         }
       else if (b) {
@@ -522,15 +573,12 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
         const from = top + za / L,
           high = (zb - za) / L;
         for (let i = 0; i < 5; i++) {
-          const y = Math.round(from + high * R() * R() - 1);
-          lay(full, y, Math.min(N, y + 1 + Math.floor(R() * 4)), b * (0.25 + 0.45 * R()));
+          const y = Math.max(0, Math.round(from + high * R() * R() - 1));
+          empty(full, y, Math.min(N, y + 1 + Math.floor(R() * 4)), b * (0.25 + 0.45 * R()), M, when);
         }
       }
     }
-    a.globalCompositeOperation = 'destination-in';
-    if (!gone) a.drawImage(drift, 0, Math.floor(256 - ((t * 0.018) % 256)), 1, N, 0, 0, w, N);
-    a.drawImage(b > 0.15 ? wide : mask, 0, 0); // when the letters have moved, the noise must not show where they were
-    a.globalCompositeOperation = 'source-over';
+    a.putImageData(im, 0, 0);
   }
   // what: tear, big or loss. Without a word it is a big one that is told at once
   function fault(what) {
@@ -551,8 +599,18 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
     me.at = t;
     if (told && tear) tear(what === 'loss' ? 1 : v * 0.7, len / 1000);
   }
+  // the page draws a picture now, and the logo comes with it: two that draw in turn have the whole page put together twice as often
+  function beat(t) {
+    if (!raf) return;
+    if (!led) cancelAnimationFrame(raf);
+    led = true;
+    show(t);
+  }
   function step(t) {
     raf = requestAnimationFrame(step);
+    show(t);
+  }
+  function show(t) {
     if (t < due) return;
     due = Math.max(due + A.pic, t + A.pic / 2);
     size();
@@ -589,9 +647,10 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
   function run() {
     if (raf) return;
     const t = performance.now();
-    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    full(false);
     word.style.display = snow.style.display = 'block';
     me.on = true;
+    led = false;
     kind = '';
     due = slipAt = 0;
     next = t + 1200 + 1500 * R();
@@ -605,6 +664,7 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
     told = false;
     if (keep || !me.on) return;
     me.on = false;
+    full();
     word.style.display = snow.style.display = 'none';
   }
   return me;

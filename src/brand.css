@@ -34,6 +34,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--tube); color: var(--snow); font: 15px/1.5 var(--body); }
 #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 body.flying { cursor: none; }
+body:not(.flying) #nav { display: none; } /* the marks of the flight. Empty behind every page, and an empty sheet as large as the window is not free */
 h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
 h1 { line-height: 0; position: relative; }
 /* the font size of h2 is the height of its capitals */
