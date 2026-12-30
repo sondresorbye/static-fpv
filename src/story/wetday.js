@@ -61,8 +61,21 @@ const hazy = (u) => (s) => {
 };
 // plain: for the lowest quality, the water without waves and without the far bank in it
 // more: shader code of one place. head: names, top: before the water is found, pool: after it, light: when the light is added up
+// bald: a place where nothing grows, only churned earth. All that look.js works out about plants, rows and open soil is taken out, not skipped:
+// an `if` in the shader saved next to nothing, this a tenth of the picture seen from above
+const bald = (s) => {
+  const f = s.fragmentShader,
+    a = f.indexOf(' // plants: density, hue'),
+    b = f.indexOf(' // churned earth around'),
+    c = f.indexOf(' // main road, worked out'),
+    earth = f.slice(b, c),
+    k = earth.indexOf(' vec3 M=mix(');
+  if (a < 0 || b < a || c < b || k < 0) throw Error('wetday.js: the ground in look.js has changed');
+  s.fragmentShader = f.slice(0, a) + ' float lf=mix(t2.g,t3.g,.55*fine+.2), cl=mix(t2.r,t3.r,.35+.4*fine), mm=1.;' + earth.slice(k) + f.slice(c);
+};
 const soaked = (u, plain, BOX, more = {}) => (s) => {
   Object.assign(s.uniforms, u);
+  if (more.bald) bald(s);
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>\nuniform sampler2D uTk; uniform float uWt; uniform vec3 uFs,uFg; float gPud=0.,gDamp=0.,gRd=99.; ${SKY}${more.head || ''}`)
     .replace(

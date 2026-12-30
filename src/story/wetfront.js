@@ -81,6 +81,7 @@ const lamps = {
 };
 const GLSL = {
   head: `uniform sampler2D uCr; uniform vec4 uLp[${FIRES + 1}]; uniform vec3 uLc[${FIRES + 1}]; vec4 gCr=vec4(.5,.5,0.,0.);`,
+  bald: true,
   // nothing grows here any more: mud, but for the road
   top: ` { vec2 cp=(P-vec2(${F(PLACE[0])},${F(PLACE[1])}))/vec2(${F(PLACE[2])},${F(PLACE[3])}); if(cp.x>0.&&cp.x<1.&&cp.y>0.&&cp.y<1.) gCr=texture2D(uCr,cp);
   float rx=P.x-(46.*sin(P.y*.0031)+14.*sin(P.y*.011+1.)), rd=1.-smoothstep(2.9,4.2,abs(rx)+(t2.b-.5)*1.6);
