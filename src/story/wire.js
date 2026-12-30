@@ -468,7 +468,7 @@ export const WIRE = {
           yield () => !G.q.dead && !G.lost;
           R.send();
           if (i) S.say('lw.second', { now: 1 });
-          else if (!S.tries) S.say('lw.red', { old: 4 }), S.say('lw.yours', { old: 9 });
+          else if (!S.tries) S.say('lw.yours', { old: 5 });
           S.snd.music('rise');
           yield () => R.down > i;
         }

@@ -1,7 +1,8 @@
 // 5. Blind Them. Early afternoon, day thirteen. The enemy's eyes in the air find Odell and Bram, unless you take them first.
 // How the aircraft fly is in airmodel.js, what they are in aircraft.js, and what they want and how hard they are to get in hunts.js. What people say is in lines.js (bt.). Their own picture in the corner is the clock, see feed.js.
-import { Geo } from '../util.js';
+import { Geo, smooth } from '../util.js';
 import { RedLight } from './redlight.js';
+import { lamp, cable } from './magpie.js';
 import { clamp } from '../util.js';
 import { roadX } from '../world.js';
 import { Eye, Wing, Escort, Big, NUM, FARM, num } from './hunts.js';
@@ -16,7 +17,8 @@ const DAY = { top: [0.045, 0.13, 0.36], hor: [0.42, 0.5, 0.57], air: [0.33, 0.41
   // what comes in at the end: the storm that The Bridge is flown in
   TURNING = { sun: [0.62, 0.66, 0.72], i: 1.1, sky: [0.56, 0.62, 0.7], h: 1.05, fog: [0.13, 0.15, 0.175], d: 0.0021, mist: 0.88, exp: 1.12, wind: 13, turb: 1.1 };
 // ---- the place ----
-const MAST = [FARM[0] + 3.4, FARM[1] - 3.6];
+const MAST = [FARM[0] + 3.4, FARM[1] - 3.6],
+  SEAT = (S) => [FARM[0] + 6.1, S.stage.h(FARM[0] + 6.1, FARM[1] + 0.6) + 1.15, FARM[1] + 0.6];
 function farm(S) {
   const s = S.stage,
     v = S.U.vehicle('pickup', FARM[0] + 6.5, FARM[1] + 1.5, 2.6);
@@ -25,6 +27,9 @@ function farm(S) {
   // Bram's mast, where your picture lands
   const y = S.stage.h(...MAST);
   s.mesh(new Geo().at(MAST[0], y, MAST[1]).cyl(0, 3.4, 0, 0.045, 6.8, '#3b3d3a', 7).box(0, 6.3, 0, 0.9, 0.05, 0.05, '#2a2c29').box(0, 5.7, 0.08, 0.4, 0.4, 0.07, '#cfcab8').box(0, 0.12, 0, 0.8, 0.24, 0.8, '#5a4a36'));
+  // the same as hers: a green lamp on top, and a cable down to where you sit, behind the pickup
+  lamp(S, [MAST[0], y + 6.88, MAST[1]]);
+  s.mesh(cable(new Geo(), [MAST[0], y + 6.7, MAST[1]], SEAT(S), 1.1, (x, z) => s.h(x, z)));
   S.red = new RedLight(S);
   const man = (x, z, pose, yaw) => {
     const m = s.man(x, z, { own: 1, yaw });
@@ -73,7 +78,7 @@ export const BLIND = {
   id: 'blind',
   name: 'Blind Them',
   line: 'They see everything we do. Take their eyes.',
-  brief: 'Early afternoon, day thirteen. Since this morning their guns have hit everything that moves on the road, with the first shell. Something up there is telling them where. Odell and Bram are at the farm with the last of the drones, and they are next on the list.',
+  brief: 'Early afternoon, day thirteen. Since this morning their guns have hit everything that moves on the road, with the first shell. Something up there is telling them where. You are at the farm with Odell and Bram and the last of the drones, and they are next on the list.',
   base: { x: 214, z: 1064, yaw: 0 },
   range: 110,
   up: 60,
@@ -293,14 +298,19 @@ function* quiet(S) {
   // and then a motor. It comes in from the north, flies one circle round the mast, and leaves the same way
   if (S.view) {
     yield 1.2;
-    const h = G.world.height(...MAST) + 7.6;
+    const h = G.world.height(...MAST) + 7.6,
+      q = SEAT(S);
+    // then what it did with her: it stops at the lamp, sinks along the cable, stands still, and has seen enough
     S.red.fly((t) => {
-      const k = Math.min(1, t / 5),
+      const k = Math.min(1, t / 4.4),
         e = k * (2 - k),
-        a = Math.PI + (Math.max(0, t - 3.4) * Math.PI * 2) / 6;
-      return [MAST[0] + Math.sin(a) * 4.6 + (1 - e) * 24, h + (1 - e) * 12, MAST[1] + Math.cos(a) * 4.6 - (1 - e) * 62];
+        a = Math.PI + (Math.max(0, t - 3) * Math.PI * 2) / 4.6,
+        d = smooth(6.6, 8, t),
+        s = 0.42 * smooth(8.6, 10.2, t),
+        r = 4.6 - 3.5 * d;
+      return [MAST[0] + Math.sin(a * (1 - d) + 3 * Math.PI * d) * r + (1 - e) * 24 + (q[0] - MAST[0]) * s, h - 0.5 * d + (1 - e) * 12 - (h - q[1]) * s, MAST[1] + Math.cos(a * (1 - d) + 3 * Math.PI * d) * r - (1 - e) * 62 + (q[2] - MAST[1]) * s];
     });
-    yield [() => !S.view, 9.6];
+    yield [() => !S.view, 11.4];
     S.red.go([0.25, 0.22, -1]);
     yield 2;
     S.say('bt.mast', { gap: 0.8 });

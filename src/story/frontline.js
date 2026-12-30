@@ -1,5 +1,6 @@
 // 10. The Front Line. The night to day eighteen, and dawn. Four parts: the last attack, the trench, the duel, the end.
 // What people say is in lines.js (fr2.).
+import { herPlace } from './magpie.js';
 import { SQUAD, word } from './crew.js';
 import { Habit } from './nightjar.js';
 import { ATTACK } from './attack.js';
@@ -35,9 +36,9 @@ export const FRONTLINE = {
     ({
       attack: { hint: 'Look at the label. Each of them is open in one place only.' },
       dig: { hint: 'Drop into the trench just before the cover, and go in low.' },
-      duel: { text: 'It followed your picture home.', hint: 'Fly through something tight, and turn hard the moment you are out.' },
-      waits: { text: 'It followed your picture home.', hint: 'It aims where you usually turn. Turn the other way.' },
-      hunt: { text: 'It followed your picture home.', hint: 'Follow the way it flies through the openings.' },
+      duel: { text: 'It followed your cable to you.', hint: 'Fly through something tight, and turn hard the moment you are out.' },
+      waits: { text: 'It followed your cable to you.', hint: 'It aims where you usually turn. Turn the other way.' },
+      hunt: { text: 'It followed your cable to you.', hint: 'Follow the way it flies through the openings.' },
     })[S.beat.id] || {},
   start: () => ({}),
   look: (S, V) => (S.beat.id === 'dig' && S.low ? S.low(V) : null),
@@ -48,6 +49,7 @@ export const FRONTLINE = {
     S.sky.start(...(this.sky[id] || this.sky.duel));
     farm(S);
     S.habit = new Habit(S);
+    herPlace(S);
   },
   tick(S, dt) {
     if (S.jar) S.jar.update(dt);

@@ -1,6 +1,7 @@
 // 3. Under the Canopy. Midday in the woods, four to five minutes. The script is in docs/campaign.md. What people say is in lines.js
 // (uc.). The ways and the brook are part of the map, see woodway.js. The id is older than the English text, saved games use it.
 import { RedLight } from './redlight.js';
+import { struck } from './magpie.js';
 import * as T from 'three';
 import { WOOD } from './clipplan.js';
 import { clamp, lerp, rng, Geo } from '../util.js';
@@ -688,6 +689,8 @@ function chart() {
   g.rotate(-0.12);
   g.fillText('05:30', 0, 0);
   g.restore();
+  // they know the name: the one they killed, and that somebody else has it now
+  struck(g, -92, 24);
   g.font = '700 34px serif';
   g.fillStyle = '#3a352b';
   g.fillText('TARN', 236, 232);
@@ -955,17 +958,15 @@ function* another(S) {
     f = [k.x - a.x, k.z - a.z];
   yield [() => S.G.q.dead && !S.G.ops.tv.busy, 4];
   S.red.show([k.x, y, k.z]);
-  S.shot({ len: 9, min: 3, fov: 0.5, from: (t) => { const e = Math.min(1, t / 9); return [a.x + (b.x - a.x) * e, S.G.world.height(a.x, a.z) + 1.5, a.z + (b.z - a.z) * e]; }, to: () => [k.x, y + 0.1, k.z] });
+  S.shot({ len: 12.5, min: 3, fov: 0.5, from: (t) => { const e = Math.min(1, t / 12); return [a.x + (b.x - a.x) * e, S.G.world.height(a.x, a.z) + 1.5, a.z + (b.z - a.z) * e]; }, to: () => [k.x, y + 0.1, k.z] });
   S.snd.music('hush');
-  S.say('cn.another', { gap: 0.4 });
-  S.say('cn.doing', { gap: 0.3 });
-  S.say('cn.looking', { gap: 0.5 });
-  yield [() => S.said() || !S.view, 7.4];
+  S.say('cn.another', { gap: 0.4, now: 1 }); // while one can see it, whatever else was waiting to be said
+  S.say('cn.killer', { gap: 0.6 });
+  yield [() => S.said() || !S.view, 11];
   S.red.go([f[0], 9, f[1]]);
   if (S.view) yield [() => !S.view, 1.6];
   S.view = null;
   // the rest is said while the next drone is on its way: nobody holds sticks that do nothing longer than this
-  S.say('cn.killer', { gap: 0.4 });
   S.say('cn.name', { gap: 0.4 });
 }
 function launchers(S) {
