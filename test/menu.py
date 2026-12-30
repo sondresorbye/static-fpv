@@ -1,7 +1,8 @@
 # The pages around the game: python3 menu.py [version pages rows keys still loop air field] [all] [pics]
 # One size of window, the tightest one, or with all: every size. pics: pictures of the pages in /tmp/menu. Exit code 1 if something is wrong.
 # Fits without scrolling, everything can be reached, arrows, Enter and Esc, contrast of the text against the real picture, what the
-# logo does and does not do, and the picture behind (src/field.js): when something happens there, that it is gone in a mission, that no text
+# logo does and does not do, and the picture behind (src/field.js): when something happens there, that it is gone in a mission, what is made ready for a mission meanwhile
+# (src/quiet.js), that no text
 # lies on the goggles, and that it stands still for people who want less motion.
 import simlib;simlib.parts(pictures='version pages rows keys still loop air field')
 from lib import *
@@ -235,6 +236,26 @@ def field(p):
         r=g.evaluate("""()=>{let n=0,k=0;const w=F.draw.bind(F),t=F.tick.bind(F);F.draw=(...a)=>{n++;w(...a)};F.tick=d=>{k++;t(d)};const T=[F.A.texture,F.B.texture,F.name,F.grit].map(t=>G.r.properties.has(t));const at=F.t;G.start('free','five');for(let i=0;i<6;i++)G.frameStep(.033);
           const o={n,k,had:T,gone:[F.scene,F.still,F.A,F.B,F.u,F.name].every(x=>!x),clock:F.t===at,shown:G.state};G.toMenu();G.draw(.03);G.draw(.03);o.back=!!F.scene&&n===2;return o}""")
         ok('in a mission nothing of it is drawn or kept, and it is there again afterwards',r['n']==0 and r['k']==0 and r['gone'] and r['clock'] and r['shown']=='fly' and r['back'],r);b.close()
+        # what a mission needs is made ready while the title stands (src/quiet.js): in bites, only when nobody touches anything, only what a mission
+        # uses, and after that no shader is built any more
+        b,g=page(p,1280,720)
+        r=g.evaluate("""()=>{const R=G.r,q=G.quiet,keys=()=>new Set(R.info.programs.map(x=>x.cacheKey)),flags=()=>{G.scene.onBeforeRender(R,G.scene,G.cam);const l=[];G.scene.traverse(o=>l.push([o.visible,o.frustumCulled,o.layers.mask,o.count,o.parent&&o.parent.id].join()));return l.join('|')},o={};
+          ui.show('menu');ui.turn('title');G.draw(.03);while(!G.world.veg.bared)G.world.veg.prep(R);
+          const A=keys(),F=flags(),step=()=>{const t=performance.now();q.step(ui);return performance.now()-t};step();o.early=!!q.job;
+          q.at=-1e9;step();o.begun=!!q.job;dispatchEvent(new KeyboardEvent('keydown',{key:'x'}));const n=JSON.stringify([...keys()].length),w=q.job;let k=0;for(let i=0;i<20;i++){const f=w.next;w.next=(...a)=>(k++,f.apply(w,a));step();w.next=f}o.pressed=k;
+          ui.turn('missions');q.at=-1e9;for(let i=0;i<5;i++)step();o.elsewhere=performance.now()-q.at<1000;ui.turn('title');q.was=document.activeElement;
+          let worst=0,i=0;for(;i<4000&&!q.done;i++){q.at=-1e9;worst=Math.max(worst,step())}o.done=q.done;o.pictures=i;o.worst=Math.round(worst);o.same=flags()===F;
+          const B=keys();o.made=B.size-A.size;for(let j=0;j<6;j++)G.frameStep(.033);o.later=keys().size-B.size;
+          G.start('tur');for(let j=0;j<2;j++)G.frameStep(.033);const C=keys();o.wasted=[...B].filter(x=>!A.has(x)&&!C.has(x)).length;return o}""")
+        ok('nothing is made ready before the title has stood, nor when a key is pressed, nor on another page',not r['early'] and r['begun'] and r['pressed']==0 and r['elsewhere'],r)
+        ok('then what a mission needs is there, in bites, and everything on the map is as it was',r['done'] and r['made']>=25 and r['wasted']==0 and r['same'] and r['pictures']>20,r)
+        ok('no bite stops the menu for long, and no shader is built after it',r['worst']<200 and r['later']==0,r);b.close()
+        # a mission in the middle of it: it stops, and the long shadows on the ground are the ones they would have been
+        b,g=page(p,1280,720)
+        r=g.evaluate("""()=>{const q=G.quiet,W=G.world,sum=()=>{let h=0;const L=W.lush;for(let i=3;i<L.length;i+=4)h=(h*31+L[i])|0;return h},all=()=>{W.shadeKey='';W.shadeMem.length=0;W.dirty=true;W.bake(G.r);return sum()},o={},go=()=>{q.was=document.activeElement;q.at=-1e9;q.step(ui)};
+          ui.show('menu');ui.turn('title');o.once=all();W.shadeKey='';W.shadeMem.length=0;W.lush.fill(0);W.dirty=true;for(let i=0;i<4000&&!q.half;i++)go();o.half=q.half;while(q.half)go();o.bites=sum();
+          W.shadeKey='';W.shadeMem.length=0;W.dirty=true;q.job=null;while(!q.half)go();G.start('free','five');o.stopped=q.done&&!q.job;G.frameStep(.033);o.whole=!W.dirty&&!!W.shadeKey;return o}""")
+        ok('a mission stops it, and what was half done is done whole',r['half'] and r['once']==r['bites'] and r['once']!=0 and r['stopped'] and r['whole'],r);b.close()
 if __name__=='__main__':
     with sync_playwright() as p:
         for a in sys.argv[1:]:

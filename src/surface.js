@@ -4,7 +4,7 @@ import { clamp, lerp, rng } from './util.js';
 
 // 512 x 512. r = height: grain, lumps and pits, 0.5 in the middle. g = cracks and scratches, 0 where there are none.
 // b = streaks along v, evenly spread 0..1. a = patches from large to small, evenly spread 0..1, so that a threshold is a share of the area.
-function surfaceTexture() {
+function* surfaceTexture() {
   const N = 512,
     M = N - 1,
     R = rng(907),
@@ -38,11 +38,12 @@ function surfaceTexture() {
         }
       }
     };
-  for (const [n, a] of [[16, 0.2], [32, 0.2], [64, 0.24], [128, 0.24], [256, 0.22]]) oct(A, n, n, a);
-  for (const [n, m, a] of [[16, 2, 0.24], [32, 3, 0.3], [64, 4, 0.34], [128, 5, 0.3], [256, 9, 0.2], [32, 32, 0.12]]) oct(C, n, m, a);
-  for (const [n, a] of [[4, 0.42], [8, 0.5], [16, 0.42], [32, 0.3], [64, 0.2], [128, 0.14], [256, 0.09]]) oct(D, n, n, a);
+  for (const [n, a] of [[16, 0.2], [32, 0.2], [64, 0.24], [128, 0.24], [256, 0.22]]) oct(A, n, n, a), yield;
+  for (const [n, m, a] of [[16, 2, 0.24], [32, 3, 0.3], [64, 4, 0.34], [128, 5, 0.3], [256, 9, 0.2], [32, 32, 0.12]]) oct(C, n, m, a), yield;
+  for (const [n, a] of [[4, 0.42], [8, 0.5], [16, 0.42], [32, 0.3], [64, 0.2], [128, 0.14], [256, 0.09]]) oct(D, n, n, a), yield;
   // pits with a soft bottom, and a few grains that stand up
   for (let i = 0; i < 2600; i++) {
+    if (i % 500 === 0) yield;
     const r = 0.9 + Math.pow(R(), 6) * 5,
       x = R() * N,
       y = R() * N,
@@ -100,7 +101,9 @@ function surfaceTexture() {
     },
     d = new Uint8Array(N * N * 4);
   even(C);
+  yield;
   even(D);
+  yield;
   let m = 0;
   for (const v of A) m += v / A.length;
   for (let i = 0; i < N * N; i++) {
@@ -119,7 +122,14 @@ function surfaceTexture() {
   return t;
 }
 let ST;
-export const surface = () => ST || (ST = surfaceTexture());
+// in small steps, for quiet.js, or all at once
+export function* surfacing() {
+  if (!ST) ST = yield* surfaceTexture();
+}
+export const surface = () => {
+  for (const _ of surfacing());
+  return ST;
+};
 
 // For the head of a fragment shader. gH: height of the surface in metres, set where the colour is worked out.
 // line(): a line of half width w at the distance d, p metres to a pixel. Thinner than a pixel it fades instead of breaking up.

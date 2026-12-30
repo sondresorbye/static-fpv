@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { Field } from './field.js';
+import { Quiet } from './quiet.js';
 import { Quad, FRAMES, HOVER, DEFAULT_RATES, rateCurve, throttleCurve, DEG } from './quad.js';
 import { Input, Wizard, presetFor, store, isRadio, YES } from './input.js';
 import { warm } from './warm.js';
@@ -147,6 +148,7 @@ class Game {
     this.osd = new Osd();
     this.post.u.osd.value = this.osd.t;
     this.field = new Field(set.quality === 'low'); // the picture behind the menus. The map is not drawn there
+    this.quiet = new Quiet(this); // what a mission needs is made ready while the title page stands
     this.field.onflash = (...a) => this.tune.flash(...a);
     this.world.weather(set.weather);
     this.fx.listeners.push((x, y, z, k, o) => {
@@ -263,6 +265,7 @@ class Game {
     this.snd.start();
     this.mid = id;
     this.leave();
+    this.quiet.stop();
     this.field.close();
     const m = (this.m = MISSIONS[id]);
     this.units.clear();
@@ -507,6 +510,7 @@ class Game {
     if (this.state === 'menu') {
       // Last Light is next: its trees are made ready meanwhile
       if (dt && this.camp.bare(ui)) this.world.veg.prep(this.r);
+      this.quiet.step(ui);
     }
     // A slow picture must not make time slow, that feels like the moon: long frames are flown in several steps.
     for (let i = 0, n = Math.ceil(dt / 0.034); i < n; i++) if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt / n);
