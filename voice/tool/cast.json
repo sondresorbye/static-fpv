@@ -201,7 +201,20 @@
     "hr.empty": { "tag": "quietly", "solo": true },
     "tn.counting": { "tag": "very quiet, low", "solo": true },
     "bl.red": { "tag": "softly, stunned" },
-    "bt.mast": { "tag": "slowly, quietly" }
+    "bt.mast": { "tag": "slowly, quietly" },
+    "dw.in": { "tag": "cold, tired" },
+    "dw.low": { "tag": "matter of fact" },
+    "dw.blind": { "tag": "satisfied" },
+    "dw.lanes": { "tag": "calm" },
+    "dw.gun": { "tag": "satisfied" },
+    "dw.door": { "tag": "quickly, quietly" },
+    "dw.half": { "tag": "tense" },
+    "dw.sunk": { "tag": "relieved" },
+    "dw.end": { "tag": "very quiet, low" },
+    "dw.boat": { "tag": "shouting over wind, amused" },
+    "dw.deck": { "tag": "shouting over wind, amused" },
+    "dw.home": { "tag": "laughing" },
+    "db.name.sabine": { "say": "Sabeen.", "solo": true }
   },
   "say": {}
 }

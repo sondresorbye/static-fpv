@@ -652,6 +652,26 @@ add('marlow', 'The Last Bus. He has driven this line for thirty years. The bus i
   ['lb.last', "Thirty years on this line. That was the last bus.", 'slow, to himself'],
 ]);
 // ==== BLOOD RUN ====
+add('odell', 'Dead Water. A freighter in a storm at dusk. She watches it from the shore, with the wind in the microphone.', [
+  ['dw.in', "That's her. They lost the bridge, so now it comes by sea.", 'cold, tired, the storm has gone on all day'],
+  ['dw.low', "Drop into a trough and ride it in. Over the crests, her radar has you.", 'practical'],
+  ['dw.seen', "They see you! Down, get down between them!", 'sharp, sudden'],
+  ['dw.blind', "Radar's gone. That gun only sees ahead of it now.", 'short, satisfied'],
+  ['dw.lanes', "So come from behind, between the containers. Two of them are loose. They go when she rolls.", 'exact, no hurry'],
+  ['dw.gun', "Gun's gone. And they're closing the hatch.", 'satisfied, then not'],
+  ['dw.hatch', "Down through it, before it shuts. The engine is all the way aft.", 'fast'],
+  ['dw.door', "That door slides with her. Same beat as everything else.", 'low, quick'],
+  ['dw.stop', "She's stopped. They're going to the lifeboats. Let them.", 'quiet, relief'],
+  ['dw.fast', "Fast boat on her side! They're running for the harbor with the best of it!", 'sudden, sharp'],
+  ['dw.half', "Halfway to the wall.", 'tense'],
+  ['dw.sunk', "That's all of it. None of it gets ashore.", 'breathes out'],
+  ['dw.end', "Wind's going down, Magpie.", 'very quiet, almost to herself'],
+]);
+add('bram', 'Dead Water. Bram is alone in a small open boat in high waves, and shouts over the wind.', [
+  ['dw.boat', "Last drone we have. Bring it home. I'm the light that keeps going under.", 'dry, out of breath, holding on with one hand'],
+  ['dw.deck', "Come down when I come up!", 'shouts over the wind'],
+  ['dw.home', "Got it. I've got it. Wet, but it's ours.", 'laughs, surprised that it worked'],
+]);
 add('odell', 'Blood Run. The drone carries blood through a ruined hospital.', [
   ['bd.in', "Two bags, four degrees. Ward, chimney, long wing.", 'quick, quiet, she has counted the seconds'],
   ['bd.line', "They've strung a wire. Fly over it and it takes the bag.", 'practical, no time to repeat it'],
