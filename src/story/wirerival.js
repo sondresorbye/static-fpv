@@ -6,6 +6,8 @@ import { NUM, at } from './wireplan.js';
 import { clamp } from '../util.js';
 const len = (a) => Math.hypot(...a),
   sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const LEAD = 3, // metres you have to fly with him behind you before it is your work that he hits a tree. He is quick to hit one
+  MOVE = 3; // m/s. Slower than that you did not fly into him, he flew into you
 export class Nightjar {
   constructor(S) {
     this.S = S;
@@ -13,10 +15,11 @@ export class Nightjar {
     this.t = 0;
     this.down = 0;
     this.a = Math.random() * 6;
-    this.cuts = 0;
+    this.cuts = this.led = 0;
+    this.won = false;
     this.n = 0;
     this.sent = -1;
-    this.prop = S.stage.prop({ x: 0, y: -99, z: 0, r: 4.4, need: 0.3, name: 'Enemy drone', hit: () => this.A.h && this.A.bust() });
+    this.prop = S.stage.prop({ x: 0, y: -99, z: 0, r: 4.4, need: 0.3, name: 'Enemy drone', hit: () => this.A.h && ((this.won = true), this.A.bust()) });
   }
   get A() {
     return this.S.G.threats.air;
@@ -52,6 +55,7 @@ export class Nightjar {
   over() {
     this.mode = '';
     this.down++;
+    this.won = false;
     this.prop.live = false;
     this.S.note('nightjar down');
   }
@@ -70,7 +74,12 @@ export class Nightjar {
         this.t = at(S, NUM.hunt.first);
         return this.up('wait');
       }
-      return this.over();
+      // Somebody has to have done it: hit him or flown into him (the hunter of the game sees to that), or led him some way before he flew into something. Else he is only gone for a moment
+      if (this.won || (len(sub(q.p, this.p)) < 3 && len(q.v) > MOVE) || (this.mode === 'you' && this.led > LEAD)) return this.over();
+      this.t = at(S, NUM.hunt.gap);
+      this.p[1] = G.world.height(this.p[0], this.p[2]) + NUM.hunt.high;
+      this.v = [0, 0, 0];
+      return this.up('wait');
     }
     this.sent = G.sent;
     const h = A.h;
@@ -86,6 +95,7 @@ export class Nightjar {
     this.whine(clamp(1.1 - d / 90, 0, 1), 1 + len(h.v) / 40 + (this.dive ? 0.25 : 0), G.threats.pan(...h.p));
     if (this.mode === 'you') {
       this.you += dt;
+      if (!q.dead) this.led += len(q.v) * dt;
       if (h.s !== 'home' && this.you < at(S, NUM.hunt.keep)) return;
       this.t = 2.5;
       return this.up('wait');
@@ -93,6 +103,7 @@ export class Nightjar {
     if (q.dead || G.fibre.gone >= 0 || G.flown < 1) return;
     if (d < 1.5) {
       const p = h.p.slice();
+      this.won = len(q.v) > MOVE;
       A.bust();
       G.fx.blast(...p, 0.7);
       if (!q.dead) G.lose('crash');
@@ -100,7 +111,7 @@ export class Nightjar {
     }
     // in front of his camera, and close
     if (this.dive && d < at(S, NUM.hunt.take) && (r[0] * h.v[0] + r[1] * h.v[1] + r[2] * h.v[2]) / (d * (len(h.v) || 1)) > 0.5) {
-      this.you = 0;
+      this.you = this.led = 0;
       this.up('you');
       S.note('it took you');
       this.took && this.took();
@@ -141,7 +152,14 @@ export class Nightjar {
     }
     this.go(h, to, sp, dt);
     if (this.mode !== 'dive') return;
-    if (W.collide(h.p, [0, 0, 0], 0.2) || (W.tree(h.p, 0.2) || {}).trunk) return this.A.bust();
+    // a tree or a wall in his way: he pulls up and tries again. He never does your work for you, unless he is after you
+    if (W.collide(h.p, [0, 0, 0], 0.25) || (W.tree(h.p, 0.25) || {}).trunk) {
+      h.p = this.p.slice();
+      h.v = [-h.v[0] * 0.3, 7, -h.v[2] * 0.3];
+      this.mode = 'wait';
+      this.t = at(S, H.gap) * 0.4;
+      return;
+    }
     if (len(sub(c, h.p)) < 0.9) {
       this.cuts++;
       this.mode = 'wait';

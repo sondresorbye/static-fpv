@@ -110,6 +110,7 @@ if (want('stories')) {
       run(1.5);
       if (G.reel.film) yes(), run(1.5);
       // between two drones, or in a clip: pause and on again
+      run(6, () => !G.q.dead); // one that has just gone down by itself is replaced first, or the new one comes while the stick is held
       for (let i = 0; i < 60 && !G.q.dead; i++) G.lose('crash'), run(0.1);
       run(0.1);
       no();

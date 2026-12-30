@@ -149,7 +149,9 @@ for (const id of list) {
 const QUIET = ['daggry opprop', 'bro house'];
 // The deed here is to save somebody: Joss runs for the trench, and whoever flies close to those who shoot at him draws their fire. That does
 // no harm to them, takes a pilot who is shot at all the way, and is the point of the part. So only doing nothing and hanging still must lose it
-const DRAWN = ['daggry lytteposten'];
+// And the rival of The Long Wire: whoever flies close in front of him gets him behind and leads him into the trees, which is one of the two ways to do it.
+// This pilot flies through trees himself, so for him it is free. A drone that is parked or hangs does not lead him anywhere, and that does not count
+const DRAWN = ['daggry lytteposten', 'wire nightjar'];
 for (const [i, [id, D, b]] of jobs.entries()) {
   if (i % heaps !== heap || QUIET.includes(id + ' ' + b.id)) continue;
   const at = D.beats.indexOf(b),
