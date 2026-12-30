@@ -105,11 +105,19 @@ CARDS = {
     'bro': ("""begin('bro'); G.camp.from = { id: 'bro', beat: 'fall', m: { n: 10, over: 1, col: [['tank', 192, 0, 0, 'z'], ['truck', 171, 0, 0, 'z'], ['lorry', 149, 0, 0, 'z'], ['truck', 127, 0, 0, 'z'], ['ifv', 106, 0, 0, 'z'], ['lorry', 84, 0, 0, 'z']], br: [0, 0, 100], order: [0, 1] } }; G.start('bro'); park(-500, 20, 130);
         run(12, [-500, 20, 130], (S) => S.B.down > 1.62); G.story.storm.strike(1, [-900, 60], 900); run(.12, [-500, 20, 130]);""",
         "[-519,-17.8,150,'abs'],[-560,-9.5,133,'abs'],{fov:88,roll:-5,expo:.95}"),
-    # the last night: a tank in scrap plates comes over the field under a flare
-    'front': ("""part('front', 'attack'); park(0, 40, 500); run(6, [0, 2, 230]);
-        const v = (window.V = G.units.vehicles.find((v) => v.type === 'tank' && v.alive));
-        G.story.sky.flare(v.x - 22, v.z + 24, { up: 30, life: 17, k: .9 }); run(3.4, [v.x, 2, v.z + 9]);""",
-        "[V.x-7.5,1.5,V.z+5],[V.x+1,1.9,V.z-1],{fov:108,roll:-6,expo:1.35}"),
+    # the last night: two of ours in the trench, and what comes over the field at them with its lamps on
+    'front': ("""part('front', 'attack'); park(-200, 40, 600); run(12, [-30, 2, 428]); G.story.sky.flare(-52, 392, { up: 34, life: 17, k: .4 }); run(2.6, [-30, 2, 428]);
+        const S = G.story, two = S.ours.find((a) => a.m.id === 'rim').m;
+        Object.assign(two, { x: -23.4, z: 426.6, y: G.world.height(-23.4, 426.6) + .85, pose: 'aim', s: 'aim' });
+        // the armour is brought close: they are never in one picture before it is too late
+        S.armor.filter((v) => v.alive).slice(0, 2).forEach((v, i) => {
+          [v.x, v.z, v.yaw] = [[-18.5, 408, -.42], [-3, 401, -.5]][i]; v.y = G.world.height(v.x, v.z); v.place();
+          const a = Math.sin(v.yaw), c = Math.cos(v.yaw), l = v.d.size[2] / 2;
+          for (const e of [-.9, .9]) for (const [r, h] of [[.13, [5, 3.8, 2.2]], [1.1, [.28, .2, .11]]]) S.sky.glow.add(v.x + a * (l + .35) + c * e, v.y + 1.35, v.z + c * (l + .35) - a * e, r, h, .3);
+        });
+        G.fx.blast(-34, G.world.height(-34, 396), 396, 1.6); G.fx.update(.12, G.cam.position); G.fx.update(.12, G.cam.position);
+        S.sky.glow.end();""",
+        "[-28.6,1.5,429],[-20.6,1.75,413],{fov:98,roll:5,expo:1.35}"),
     # the freighter goes down into a wave, from just over the water
     'ship': ("""part('ship', 'lanes'); park(0, 40, 300); run(14, [0, 12, 0, 'abs']);
         window.on = (x, y, z) => [...G.story.ship.world(x, y, z), 'abs']; G.story.sea.look();""",
@@ -127,7 +135,7 @@ CARDS = {
     # the truck without lights in the burnt wood, and the red lamp of the one that rides on it
     'nightdrive': ("""part('nightdrive', 'passengers'); park(74, 40, 500);
         window.by = (x, y, z) => { const v = G.story.pick, s = Math.sin(v.yaw), c = Math.cos(v.yaw); return [v.x + x * c + z * s, (v.y ?? G.world.height(v.x, v.z)) + y, v.z - x * s + z * c, 'abs']; };
-        run(6.4, by(0, 3, -8));""",
+        run(6.4, by(0, 3, -8), () => { const p = by(-3.4, 1.5, 3); G.cam.position.set(p[0], p[1], p[2]); }); // the lamp is as big as it looks from there""",
         "by(-3.4,1.5,3),by(.4,1.4,-.6),{fov:108,roll:6,expo:1.6}"),
     # in through the doors of the hangar, frost on the glass
     'snow': ("""part('snow', 'hangar'); park(0, 40, 400); run(5, [0, 2, -262]);""",

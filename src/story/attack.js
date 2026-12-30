@@ -68,18 +68,30 @@ function hung(size, top) {
     hx = w / 2 + 0.28,
     hz = l / 2 + 0.25,
     y = top ? h + 0.75 : h + 0.95;
+  // welded on in a hurry: each plate a little crooked, no two as high, one gone on each side. The same every time (n)
+  const n = (i) => ((i * 0.618 + 0.13) % 1) - 0.5,
+    LEAN = [0, 0.03, -0.045, 0.02, 0.11, -0.025, 0.05, -0.02];
   for (const s of [-1, 1])
     for (let i = 0; i < 8; i++) {
-      const z = -hz + 0.45 + (i * (hz * 2 - 0.9)) / 7;
+      const z = -hz + 0.45 + (i * (hz * 2 - 0.9)) / 7,
+        k = i + (s > 0 ? 9 : 0),
+        q = s > 0 ? i : 7 - i,
+        a = y - 0.45 + n(k) * 0.5,
+        gone = i === (s > 0 ? 5 : 4);
       if (!top && i < 2) continue;
-      g.box(s * hx, y / 2 + 0.25, z, 0.07, y - 0.4 - (i % 3) * 0.12, (hz * 2) / 8 - 0.05, RUST[(i + (s > 0 ? 2 : 0)) % 5]);
+      // what is left of the lost one is a stump low down
+      g.at(s * (hx + n(k + 3) * 0.05), gone ? 0.75 : 0.42 + a / 2, z, 0, LEAN[q], s * n(k + 5) * 0.07);
+      g.box(0, 0, 0, 0.07, gone ? 0.7 : a, (hz * 2) / 8 - 0.03 + n(k + 1) * 0.08, RUST[(i + (s > 0 ? 2 : 0)) % 5]);
     }
   for (let i = 0; i < 6; i++) {
     const x = -hx + 0.3 + (i * (hx * 2 - 0.6)) / 5;
-    g.box(x, y / 2 + 0.2, hz + 0.05, (hx * 2) / 6 - 0.04, y - 0.7 - (i % 2) * 0.15, 0.07, RUST[(i + 1) % 5]);
-    if (top) g.box(x, y / 2 + 0.2, -hz - 0.05, (hx * 2) / 6 - 0.04, y - 0.7 - (i % 2) * 0.15, 0.07, RUST[(i + 3) % 5]);
-    else g.box(x, y + 0.12, 0.7, (hx * 2) / 6 - 0.04, 0.06, hz * 2 - 1.5, RUST[(i + 2) % 5]);
+    const f = y - 0.75 + n(i + 20) * 0.4,
+      b = y - 0.75 + n(i + 30) * 0.4;
+    g.at(x, 0.5 + f / 2, hz + 0.05, 0, 0, n(i + 22) * 0.1).box(0, 0, 0, (hx * 2) / 6 - 0.04, f, 0.07, RUST[(i + 1) % 5]);
+    if (top) g.at(x, 0.5 + b / 2, -hz - 0.05, 0, 0, n(i + 32) * 0.1).box(0, 0, 0, (hx * 2) / 6 - 0.04, b, 0.07, RUST[(i + 3) % 5]);
+    else g.at(x, y + 0.12 + n(i + 40) * 0.09, 0.7 + n(i + 42) * 0.5, n(i + 41) * 0.05, 0, n(i + 43) * 0.09).box(0, 0, 0, (hx * 2) / 6 - 0.04, 0.06, hz * 2 - 1.5, RUST[(i + 2) % 5]);
   }
+  g.at(0, 0, 0);
   for (const s of [-1, 1]) for (const e of top ? [-1, 1] : [-0.55, 1]) g.box(s * hx, y / 2 + 0.3, e * hz, 0.12, y, 0.12, '#2f2e2a');
   const b = g.build();
   b.keep = true;

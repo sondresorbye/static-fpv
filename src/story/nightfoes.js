@@ -10,8 +10,8 @@ const len = (a) => Math.hypot(...a);
 export const red = (S, x, y, z, k = 1) => {
   S.sky.glow.add(x, y, z, 0.07, [7 * k, 0.4 * k, 0.15 * k], 0.14);
   const q = S.G.cam.position,
-    n = clamp(Math.hypot(x - q.x, y - q.y, z - q.z) / 14, 0.12, 1); // close up it is a small lamp, far away it has to be found
-  S.sky.glow.add(x, y, z, 0.25 + 0.55 * n, [0.75 * k * n, 0.03 * k * n, 0.01 * k * n], 0.14);
+    n = clamp((Math.hypot(x - q.x, y - q.y, z - q.z) - 3) / 13, 0.06, 1); // close up it is a small lamp, far away it has to be found
+  S.sky.glow.add(x, y, z, 0.14 + 0.66 * n, [0.75 * k * n, 0.03 * k * n, 0.01 * k * n], 0.14);
 };
 export const model = (S, k = 1) => {
   const m = S.G.threats.fx.hunter.clone();
