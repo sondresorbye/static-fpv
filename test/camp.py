@@ -332,7 +332,7 @@ if __name__=='__main__':
             g.evaluate("for(let i=0;i<60*60&&G.state==='fly';i++){const k=G.story.marks[0];if(k&&k.u){k.u.alive=false}go1()}0");g.wait_for_timeout(300);ok('ferdig, Blood Run',g.evaluate("G.state=='end'&&!!G.camp.mem.d.done.blood"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.done.blood||0)"))
             g.click('#d-menu');g.wait_for_timeout(100);g.evaluate("G.set.mode=mode0;0");ok('menyen etter Blood Run',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
             # Whiteout comes after The Front Line: closed until that is won
-            ok('Whiteout er låst',g.evaluate("G.camp.mem.d.open||!G.camp.open(11)"));g.evaluate("G.start('snow');0");seen=[]
+            ok('Whiteout er låst',g.evaluate("G.camp.mem.d.open||document.querySelector('#camp [data-id=snow]').disabled"));g.evaluate("G.start('snow');0");seen=[]
             for i in range(6):
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
                 if g.evaluate("G.state")!='fly' or seen[-1]=='works':break

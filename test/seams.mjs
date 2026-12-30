@@ -214,6 +214,14 @@ for (const hunt of [false, true]) {
   ok('  and lost within 6 s', G.q.dead && gone < 6, [gone, G.q.dead]);
   G.toMenu();
 }
+// ---- the fiber test under Practice is only for developer mode
+for (const dev of [0, 1]) {
+  G.set.dev = dev;
+  ui.show('menu');
+  ui.turn('missions');
+  ok('the fiber test is ' + (dev ? 'there in' : 'not seen without') + ' developer mode', /fiber test/i.test($('#c-free').textContent) === !!dev && /Ruin Run/i.test($('#c-free').textContent));
+}
+G.set.dev = 0;
 // ---- Sabine cannot be lost: killed by our own load the part fails and starts again with her in it, and the enemy never picks her
 for (const [id, beat, m] of [
   ['daggry', 'royken', { line: 1, lost: {}, krater: 0 }],

@@ -806,7 +806,8 @@ export class Campaign {
     $('#c-now').onclick = () => (cp ? this.front.resume(this.G) : this.play(n.id, !!at));
     this.title(n, at, begun, cp);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
-    for (const id of ['free', 'course', 'wiretest']) $('#c-free').append(card(id));
+    // the fiber test is a tool, only for developer mode
+    for (const id of ['free', 'course', ...(this.G.set.dev ? ['wiretest'] : [])]) $('#c-free').append(card(id));
     const l = $('#camp ol');
     l.onscroll = () => this.more();
     // Tab, and whoever else chooses a row. Not a press with the mouse: the row must stay under the pointer
