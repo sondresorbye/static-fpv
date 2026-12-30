@@ -879,7 +879,7 @@ export function cabin(k, c, o = {}) {
   // grille, lamps, bumper with hooks, lines on the bonnet
   k.with({ kind: RUBBER, bevel: 0 }, () => k.box(0, 1.3, 3.7, 1.15, 0.46, 0.03, '#0e0e0c'));
   if (!k.far) for (let i = 0; i < 9; i++) k.with({ bevel: 0 }, () => k.box((i - 4) * 0.135, 1.3, 3.72, 0.045, 0.48, 0.04, c));
-  for (const s of [-1, 1]) lamp(k, s * 1.03, 1.14, 3.7, 0.11, true);
+  for (const s of [-1, 1]) lamp(k, s * 0.97, 1.09, 3.7, 0.11, true);
   k.with({ kind: PAINT }, () => k.box(0, 0.86, 3.72, 2.42, 0.24, 0.14, '#3d4032'));
   if (o.plate) k.text(o.plate, [-0.2, 0.86, 3.791], [1, 0, 0], [0, 1, 0], 0.13, '#3d4032');
   k.with({ kind: METAL }, () => {
@@ -1099,7 +1099,7 @@ export function ifv(h, t) {
         h.box(0, 0.19, 0, 0.09, 0.08, 0.2, d).at(0, 0, 0);
       }
       h.text('346', [s * (hw(1.36) + 0.001), 1.36, 1.35], [0, 0, -s], [-s * 0.36, 1, 0], 0.27, c);
-      lamp(h, s * 1.08, 1.32, 2.72, 0.095, true);
+      lamp(h, s * 1.12, 1.07, 3.19, 0.095, true);
       h.with({ kind: METAL }, () => h.box(s * 0.7, 0.74, 3.08, 0.08, 0.15, 0.2, '#4a473e'));
       // rails with kit on the roof edge
       h.with({ thin: 1, kind: METAL }, () => h.far || h.tube([[s * 1.2, 1.6, -0.95], [s * 1.2, 1.75, -0.95], [s * 1.2, 1.75, -2.7], [s * 1.2, 1.6, -2.7]], 0.014, '#45473a', 4));
@@ -1248,8 +1248,8 @@ export function jeep(h) {
       h.box(s * 0.73, 0.86, 1.72, 0.36, 0.1, 0.3, c);
       guard(h, s * 0.8, 0.44, -1.2, 0.5, 0.2, -1.2, 1.2, c, 7);
       h.with({ kind: METAL }, () => h.box(s * 0.82, 0.48, 0.05, 0.2, 0.04, 1.2, '#3d3e31'));
-      lamp(h, s * 0.46, 0.92, 1.92, 0.1, true);
-      lamp(h, s * 0.72, 0.96, 1.86, 0.045);
+      lamp(h, s * 0.71, 1.03, 1.9, 0.1, true); // out on the mudguards, where the stories light them
+      lamp(h, s * 0.46, 0.92, 1.92, 0.05);
       lamp(h, s * 0.68, 0.8, -1.92, 0.05, false, true);
       // two doors to a side
       const X = (y) => s * (yw(y) + 0.004);
