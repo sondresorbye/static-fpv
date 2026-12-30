@@ -6,8 +6,9 @@ import fs from 'fs';
 import http from 'http';
 const { chromium } = createRequire('/')('playwright');
 const [, , mode, ...a] = process.argv, D = new URL('.', import.meta.url).pathname, O = D + 'out/';
-const js = (await build({ entryPoints: [D + 'shot.js'], bundle: true, write: false, format: 'iife', target: 'chrome110' })).outputFiles[0].text;
-const srv = http.createServer((q, s) => (s.setHeader('content-type', q.url.startsWith('/a.js') ? 'text/javascript' : 'text/html; charset=utf-8'), s.end(q.url.startsWith('/a.js') ? js : '<!doctype html><body style="margin:0"><script src=/a.js></script>'))).listen(0);
+const js = (await build({ entryPoints: [D + 'start.js'], bundle: true, write: false, format: 'iife', target: 'chrome110' })).outputFiles[0].text;
+const AS = process.env.ASSETS || D + 'assets'; // the branch media/assets, unpacked
+const srv = http.createServer((q, s) => /^\/assets\/[\w./]+$/.test(q.url) && !q.url.includes('..') ? fs.createReadStream(AS + q.url.slice(7)).on('error', () => ((s.statusCode = 404), s.end())).pipe(s) : (s.setHeader('content-type', q.url.startsWith('/a.js') ? 'text/javascript' : 'text/html; charset=utf-8'), s.end(q.url.startsWith('/a.js') ? js : '<!doctype html><body style="margin:0"><script src=/a.js></script>'))).listen(0);
 const DIR = process.env.DIR || 'film';
 const still = mode === 'still', w = +(a[still ? 1 : 0] || 1920), n = +(a[still ? 2 : 1] || 32);
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage();

@@ -11,7 +11,8 @@ import { buildTank, CONTACT, TRACK } from './tank.js';
 import { H, TX, groundMesh, trench } from './ground.js';
 import { film } from './film.js';
 import { close } from './close.js';
-import { noiseTex, noise3, surf } from './glsl.js';
+import { noiseTex, noise3 } from './glsl.js';
+import { surf } from './photo.js';
 
 const Q = new URLSearchParams(location.search), num = (k, d) => +(Q.get(k) ?? d);
 const W = num('w', 1920), HH = Math.round((W * 804) / 1920 / 2) * 2, FPS = 24, LEN = 7.5, SLAM = 4, OFF = 1.94, POP = 3.06; // shot 1 has its own clock: it is OFF behind the film. At POP the flare opens and the music falls in
@@ -55,7 +56,7 @@ const head = new T.SpotLight(0xffd9a0, 0, 60, 0.32, 0.7, 1.6);
 scene.add(flare, flare.target, boom, boom.target, fill, head, head.target);
 // a lamp down in the trench, and a little light back from our side, so that what is black is not empty
 const lantern = new T.PointLight(0xffa862, 5, 0, 2); lantern.position.set(-2.6, -0.45, -2.5);
-const back = new T.DirectionalLight(0x8fa6c8, 0.2); back.position.set(-3, 2.2, 6);
+const back = new T.DirectionalLight(0x8fa6c8, 0.2); back.position.set(-6, 1.8, 4.2);
 scene.add(lantern, back, back.target);
 
 // --- things
@@ -68,7 +69,7 @@ scene.add(groundMesh(M.mud, num('fine', 1), NR === 1 ? 0 : -16));
 const { clod } = trench(scene, M);
 const tank = buildTank(M, rng(3));
 scene.add(tank.g);
-const more = [[-15, -44, 2.6, 0.12], [13.5, -52, 3, -0.1], [-3, -78, 3, 0.02], [30, -84, 3, -0.15], [-34, -72, 3, 0.2]].map(([x, z, v, yaw]) => { const g = tank.g.clone(); g.rotation.y = yaw; scene.add(g); return { g, x, z, v, yaw }; });
+const more = [[-15, -44, 2.6, 0.12], [13.5, -52, 3, -0.1], [-3, -78, 3, 0.02], [30, -84, 3, -0.15], [-34, -72, 3, 0.2]].map(([x, z, v, yaw]) => { const g = tank.far(); g.rotation.y = yaw; scene.add(g); return { g, x, z, v, yaw }; });
 
 // how the tank moves: a stiff body on springs, over the ground that is really there
 const PATH = (() => {
@@ -106,8 +107,8 @@ const line = (pts) => (t) => { let i = 0; while (i < pts.length - 2 && t > pts[i
 const RUN = [
   line([[0, 4.6, -5.0], [4, -9.0, -4.7], [7, -19, -5]]),
   line([[0, 7.2, -4.9], [4.4, -7.0, -4.45], [7, -16, -5]]),
-  line([[0, -3.0, -17], [3.6, -3.9, -4.6], [7, -13, -4]]),
-  line([[0, -6.0, -20], [4.3, -5.4, -4.9], [7, -15, -4]]),
+  line([[0, -4.6, -17], [3.6, -5.7, -4.6], [7, -13, -4]]),
+  line([[0, -7.4, -20], [4.3, -7.6, -4.9], [7, -15, -4]]),
   line([[0, 2.2, -24], [4.1, -0.1, -7.4], [4.95, -1.2, -4.75], [7.5, -12, -4.4]]),
 ];
 RUN.forEach((f, i) => man({ f, sp: 4 }));
@@ -238,7 +239,7 @@ function world(t, dt, j1, j2) {
   flare.color.setRGB(1, 0.965, 0.88); flare.intensity = 5.2 * I;
   U.uFc.value.copy(flare.color).multiplyScalar(5.2 * I);
   U.uHor.value = 0.05 * Math.pow(Math.max(0, noise(t * 5.3, 8) - 0.45) * 1.8, 2) + (t > -1.2 ? 0.1 * Math.exp(-(t + 1.2) * 7) : 0) + (t > 0.7 ? 0.1 * Math.exp(-(t - 0.7) * 8) : 0) + (t > 2.2 ? 0.12 * Math.exp(-(t - 2.2) * 9) : 0) + (t > 3.35 ? 0.1 * Math.exp(-(t - 3.35) * 9) : 0);
-  back.intensity = 0.05 + 0.34 * I; lantern.intensity = 5 * (0.9 + 0.25 * (noise(t * 6, 5) - 0.5)); fill.intensity = 0.4 + 0.5 * I; scene.environmentIntensity = 0.04 + 0.16 * I;
+  back.intensity = 0.06 + 1.7 * I; lantern.intensity = 5 * (0.9 + 0.25 * (noise(t * 6, 5) - 0.5)); fill.intensity = 0.4 + 0.5 * I; scene.environmentIntensity = 0.04 + 0.16 * I;
   // the shell
   const b = boomI(t), u = t - SHELL.t;
   U.uSp.value.copy(SHELL.p); U.uSc.value.setRGB(1, 0.5, 0.19).multiplyScalar(420 * b);
@@ -288,9 +289,9 @@ let lampK = 1;
 function live(t) { if (clock < 0 || t < clock) { clock = dir ? -0.8 : -2.7; } while (clock < t - 1e-6) { const d = Math.min(1 / 60, t - clock); clock += d; world(clock, d, 0, 0); soldiers.draw(cam); } }
 const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = (i / b) | 0; } return x; };
 window.shot = (frame, N, fps = FPS) => {
-  const t0 = frame / fps - (dir ? 0 : OFF), sh = 0.5 / fps;
+  const t0 = frame / fps - (dir ? 0 : OFF), sh = 0.24 / fps;
   live(t0);
-  U.uLen.value = sh; U.uTr.value = t0 + sh / 2; // every streak is drawn whole, in all the part-pictures U.uPx.value = (2 * Math.tan((38 * Math.PI) / 360)) / HH;
+  U.uLen.value = Math.max(sh, 0.4 / fps); U.uTr.value = t0 + sh / 2; // every streak is drawn whole, in all the part-pictures U.uPx.value = (2 * Math.tan((38 * Math.PI) / 360)) / HH;
   r.setRenderTarget(acc); r.setClearColor(0, 0); r.clear();
   for (let i = 0; i < N; i++) {
     const t = t0 + (sh * (i + halton(i + 1, 2))) / N, a = halton(i + 1, 3), b = halton(i + 1, 5), c = halton(i + 1, 7), e = halton(i + 1, 11), F = world(t, Math.max(0, t - clock), a * 2 - 1, b * 2 - 1);

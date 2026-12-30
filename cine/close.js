@@ -17,7 +17,7 @@ export function close(nr, C) {
     22: () => [spot(0xffb27a, 13, [-0.35, 2.0, -1.3], [0, 1, 0], 0.7), spot(0xa9c4ff, 60, [-0.8, 2.5, 1.3], F), spot(0xffb27a, 10, [1.0, 1.5, 1.4], F), spot(0x8fb2ff, 1.0, [0, 1.1, 0.5], RC, 0.9)],
     23: () => [spot(0xff2214, 46, [0.1, 2.5, 0.55], F, 0.45), spot(0xa9c4ff, 7, [-1.0, 1.9, -1.0], F), spot(0xffb27a, 1.2, [1.0, 1.3, 0.6], F)],
     24: () => [spot(0x8fb2ff, 1.3, [-0.35, 0.75, 0.9], [0, 0, 0.5], 0.6), spot(0xffb27a, 2.6, [0.6, 0.55, 0.15], [0, 0, 0.5], 0.7)],
-    25: () => [spot(0xffe2b4, 260, [1.3, 3.2, 1.6], [0, 0.6, 0.4], 0.5), spot(0xbfd4ff, 60, [-1.2, 2.6, 0.2], [0, 0.6, 0.4], 0.7)],
+    25: () => [spot(0xffe2b4, 170, [1.3, 3.2, 1.6], [0, 0.6, 0.4], 0.5), spot(0xbfd4ff, 60, [-1.2, 2.6, 0.2], [0, 0.6, 0.4], 0.7)],
     26: () => [spot(0xffb27a, 2.6, [0.72, 1.42, 0.62], F), spot(0xa9c4ff, 40, [-0.75, 2.2, -1.2], F), spot(0x7fa8ff, 0.7, [-0.2, 0.9, 0.7], F, 0.9), spot(0xff9a4a, 0, [-0.5, 2.4, 0.9], F, 0.6)],
   }[nr]?.() || [];
   if (day) for (let i = 0; i < 9; i++) { const b = new T.Mesh(new T.BoxGeometry(0.2, 0.04, 3), M.wood); b.position.set(-0.9 + i * 0.212, 0.12, 0.9); b.castShadow = b.receiveShadow = true; her.add(b); }
@@ -30,7 +30,7 @@ export function close(nr, C) {
     22(t) { hd.rotation.set(0.06 + 0.03 * n(t, 2, 1), 0.12 * n(t, 1.6, 2), 0.05 * n(t, 1.4, 3)); bd.sticks(0.7 * n(t, 3, 1), 0.8 * n(t, 3.3, 2), 0.9 * n(t, 4, 3), 0.8 * n(t, 3.6, 4)); return look([0.4, 1.62, -0.92 + 0.05 * t], [0.0, 0.93, 0.2], 42, t); },
     23(t) { hd.rotation.set(0.1 - 0.62 * sm(0.1, 0.7, t), 0.08, 0.02); return look([0.5, 1.1, 0.72], [0, 1.2, 0.07], 25, t); },
     24(t) { const v = 1 - sm(0.9, 1.7, t) * (0.6 + 0.4 * (noise(t * 31, 2) > 0.5 ? 1 : 0.2)); L[0].intensity = 1.6 * Math.max(0, v); L[1].intensity = 1.5 * (1 - 0.75 * sm(0.8, 2.2, t)); return look([0.16, 0.2, 1.0 - 0.02 * t], [0.02, 0.035, 0.5], 27, t, 0.001); },
-    25(t) { const b = Math.abs(n(t, 3.4, 6)) * 0.02 + 0.006 * n(t, 11, 2); bd.position.y = b; return look([0.03, 1.17 + b * 1.4, 0.12], [0, 0.63 + b, 0.45], 46, t, 0.012); },
+    25(t) { const b = Math.abs(n(t, 3.4, 6)) * 0.02 + 0.006 * n(t, 11, 2); bd.position.y = b; return look([0.03, 1.17 + b * 1.4, 0.12], [0, 0.635 + b, 0.43], 31, t, 0.012); },
     26(t) { hd.setGog(0); L[3].intensity = 60 * Math.exp(-Math.max(0, t) * 5); hd.rotation.set(0.04, 0.16 * sm(0.15, 0.5, t) - 0.05, 0.03); return look([0.22, 1.13, 0.74], [0.0, 1.18, 0.08], 27, t); },
   }[nr];
   return Object.assign((t, dt, j1, j2) => {
