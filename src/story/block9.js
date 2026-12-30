@@ -555,8 +555,8 @@ function tank(S, i = 0) {
     up.call(v, dt, drone);
     if (!v.alive) return;
     const near = drone.active && Math.hypot(drone.p[0] - v.x, drone.p[1] - v.y - 2, drone.p[2] - v.z) < v.d.range * S.U.hear;
-    v.eyes = near && v.los !== false ? 'you' : 'us';
-    if (v.eyes === 'you' || S.ph !== 'cross') return;
+    v.sees = near && v.los !== false ? 'you' : 'us';
+    if (v.sees === 'you' || S.ph !== 'cross') return;
     v.tur.rotation.y = r;
     const c = S.center();
     if (!c) return;
@@ -1496,7 +1496,7 @@ function* crossing(S) {
     told = 0;
   const hp = COVER.map((c) => c.hp);
   S.contact = () => {
-    const n = v.alive ? (v.eyes === 'you' || v.off > 0.5 ? 0 : run > 0 ? 5 : 1.1) : 0;
+    const n = v.alive ? (v.sees === 'you' || v.off > 0.5 ? 0 : run > 0 ? 5 : 1.1) : 0;
     return n + (v.alive ? 0 : f.filter((a) => a.alive).length * 0.8);
   };
   const go = () => {
@@ -1539,7 +1539,7 @@ function* crossing(S) {
     if (sq.men.some((q) => q.a.q.length)) continue;
     if (!sit && COVER[S.k].n && S.said()) S.say(COVER[S.k].n, { old: 2 });
     sit += 0.1;
-    const you = v.alive && v.eyes === 'you' && !G.q.dead;
+    const you = v.alive && v.sees === 'you' && !G.q.dead;
     if (you && told !== 1 && sit > 0.5) (told = 1), S.say('bl.atyou', { now: 1 });
     else if (!you && v.alive && told !== 2 && v.off < 0.25 && sit > 1) (told = 2), S.aside('bl.atus', 8);
     // the gun
