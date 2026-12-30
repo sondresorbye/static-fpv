@@ -23,7 +23,7 @@ export const CREW = {
 export const TONE = {}; // by speaker
 for (const k in CREW) (CREW[k].name = SPEAKERS[CREW[k].by].name), (TONE[CREW[k].by] = CREW[k]);
 export const SQUAD = ['eik', 'lo', 'siv', 'myr', 'berg', 'rim', 'tinde', 'ask', 'vik'];
-const FRESH = () => ({ v: 1, done: {}, lost: {}, facts: {}, at: null, open: false, kept: {}, struck: {} });
+const FRESH = () => ({ v: 1, done: {}, lost: {}, facts: {}, at: null, open: false, kept: {}, struck: {}, news: 0 });
 // What the campaign remembers between missions. lost: {name: mission}. facts: small numbers and words from the missions.
 // done: {mission: {n, t, ...}}. at: the last checkpoint of a mission that is not finished. kept: missions that stay open although one that
 // came later stands before them in the list. struck: {name: mission}, the lines that are drawn in the photograph, see photo.js.
@@ -34,10 +34,17 @@ export class Memory {
     this.d = f;
     if (d && typeof d === 'object' && d.v === 1) for (const k in f) if (d[k] !== undefined && (d[k] === null ? k === 'at' : typeof d[k] === typeof f[k] || k === 'at')) f[k] = d[k];
     for (const k of ['done', 'lost', 'facts', 'kept', 'struck']) if (!f[k] || Array.isArray(f[k])) f[k] = {};
+    // Sabine cannot be lost before The Front Line: The Last Bus and Blood Run need her. Older saves may have her among the dead
+    delete f.lost.siv;
+    delete f.struck.siv;
+    if (f.at && f.at.m && f.at.m.lost) delete f.at.m.lost.siv;
     // High Rise came in 0.9.0, between Block 9 and Blind Them. Whoever had Blind Them open keeps it
     if (d && !d.kept && f.done.blokk) f.kept.blind = 1;
     // the photograph came later: whoever was dead already has a line
     if (d && !d.struck) Object.assign(f.struck, f.lost);
+    // and The Long Wire came between Blind Them and The Bridge. news: which of these a save has been through
+    if (d && !(d.news >= 1) && f.done.blind) f.kept.bro = 1;
+    f.news = 1;
   }
   save() {
     store.set('camp', this.d);

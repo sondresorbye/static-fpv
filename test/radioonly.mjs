@@ -110,11 +110,10 @@ if (want('stories')) {
       run(1.5);
       if (G.reel.film) yes(), run(1.5);
       // between two drones, or in a clip: pause and on again
-      for (let i = 0; i < 60 && !G.q.dead; i++) G.lose('crash'), run(0.05); // at once: in Blood Run the next one is there in under a second
+      for (let i = 0; i < 60 && !G.q.dead; i++) G.lose('crash'), run(0.1);
+      run(0.1);
       no();
-      // Blood Run has the next one there after half a second, and the pause takes 0.6: there is nothing to pause between two drones
-      if (S.def.verdict) ok(id + ': the next drone is there before anybody could pause', G.state === 'fly' && !G.lost && !G.q.dead);
-      else if (ok(id + ': no pauses when no drone flies', G.state === 'pause' && ui.cur === 'pause', [G.state, !!G.lost, !!S.failed])) {
+      if (ok(id + ': no pauses when no drone flies', G.state === 'pause' && ui.cur === 'pause', [G.state, !!G.lost, !!S.failed])) {
         run(0.3);
         yes();
         ok(id + ': yes goes on', G.state === 'fly', G.state);
@@ -123,13 +122,18 @@ if (want('stories')) {
       S.failed = null;
       G.end(true, '');
       run(4, () => ui.cur === 'debrief');
-      const at = G.mid;
+      const at = G.mid,
+        last = document.querySelector('#c-next').hidden; // after the last mission there is no next one: the same again
       run(0.3);
       yes();
-      // the photograph of the nine comes between, and yes puts it away
-      if (ui.cur === 'nine') run(12, () => (yes(), ui.cur !== 'nine'));
-      // after the last one there is no next: it flies again
-      ok(id + ': yes on the report takes the next one', id === 'front' ? G.state === 'fly' : (G.state === 'fly' || ui.cur === 'brief') && (G.state === 'fly' ? G.mid : ui.mid) !== at, [G.state, ui.cur, G.mid]);
+      // the photograph of the nine comes in between. After the last mission there is no next one: yes is the same again
+      if (last) ok(id + ': yes on the last report flies it again', id === 'snow' && G.state === 'fly' && G.mid === at, [G.state, ui.cur, G.mid]);
+      else {
+        ok(id + ': yes on the report shows the nine', ui.cur === 'nine', ui.cur);
+        run(0.3);
+        yes();
+        ok(id + ': and yes takes the next one', (G.state === 'fly' || ui.cur === 'brief') && (G.state === 'fly' ? G.mid : ui.mid) !== at, [G.state, ui.cur, G.mid]);
+      }
       ok(id + ': no key, no mouse', !hands.n, hands.n);
     } catch (e) {
       errors.push(e.stack);

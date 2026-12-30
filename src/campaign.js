@@ -20,16 +20,18 @@ import { DAGGRY } from './story/daggry.js';
 import { BLOCK9 } from './story/block9.js';
 import { CANOPY } from './story/canopy.js';
 import { BLIND } from './story/blind.js';
+import { WIRE } from './story/wire.js';
 import { Failed, tail, chime } from './story/fail.js';
 import { Cue } from './story/xray.js';
 import { Clip, hunted } from './story/clip.js';
 import { BRIDGE } from './story/bridge.js';
 import { TRAIN } from './story/train.js';
 import { LASTBUS } from './story/lastbus.js';
+import { SNOW } from './story/snow.js';
 import { TOWER } from './story/tower.js';
 import { FRONTLINE } from './story/frontline.js';
-import { Photo } from './photo.js';
 import { BLOOD } from './story/blood.js';
+import { Photo } from './photo.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -253,7 +255,7 @@ export class Story {
       if (!e) continue;
       if (e.u) {
         if (!e.u.alive || e.u.gone) continue;
-        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind, edge: e.edge });
+        o.push({ x: e.x ?? e.u.x, y: e.y ?? e.u.y + (e.up ?? 2.4), z: e.z ?? e.u.z, pt: e.x !== undefined, label: e.label || '', main: !o.length && !e.side, own: e.own, u: e.u, kind: e.kind, mute: e.mute, edge: e.edge });
       } else o.push({ main: !o.length && !e.side, label: '', ...e });
     }
     return o;
@@ -383,7 +385,7 @@ export class Story {
   show(o) {
     if (o.corner && (hunted(this.G) || this.G.ops.cut.on || this.G.ops.launch.hold)) return void (this.later = { o, t: this.later && this.later.o === o ? this.later.t : this.t }); // when nothing is after him
     this.later = null;
-    const f = new Clip(this, o);
+    const f = o.film ? o.film(this) : new Clip(this, o);
     if (o.say) this.say(o.say, { old: 6 });
     if (o.corner) {
       if (this.side) this.side.end();
@@ -396,7 +398,7 @@ export class Story {
   // the one that belongs to this part, as soon as there is a drone to fly afterwards
   offer() {
     const G = this.G;
-    if (!this.due || this.film || this.failed || this.again || this.over || this.view || G.lost || G.q.dead || G.ops.tv.busy) return;
+    if (!this.due || this.film || this.failed || this.again || this.over || (this.view && !this.view.eyes) || G.lost || G.q.dead || G.ops.tv.busy) return; // eyes: the start of Last Light, which the opening goes before
     const c = this.def.clips[this.due],
       o = typeof c === 'function' ? c(this) : c;
     if (o === false) return; // not yet
@@ -407,13 +409,15 @@ export class Story {
   play(dt) {
     const G = this.G;
     this.film.update(dt);
+    const F = this.film; // it may be over now
     this.speak(dt);
     G.ops.radio.update(dt);
     G.ops.tv.update(dt);
     this.sky.update(dt);
-    this.snd.update(dt, []);
+    this.snd.update(dt, (F && F.engines) || []);
     this.sky.glow.end();
     G.camera(dt);
+    if (F && F.motors) return G.snd.drone(F.motors, F.hiss, true); // the opening, see story/intro.js
     G.snd.drone(G.q, G.link, !G.obsOn && !G.q.dead); // his own again in the last moment before he flies
   }
   // the opening to use, lit up for a moment. h: the frame it is given in. Shown again when the part is, and when the way is another one
@@ -541,6 +545,7 @@ export const story = (def) => ({
   hit: def.hit,
   up: def.up, // the camera is tilted at least this much, see tilt() in main.js
   plan: def.plan, // who waits with a missile, see PLAN in threats.js
+  bare: def.bare, // it lies on its own land, see story/snowbase.js
   glide: 3,
   live: def.live, // metres from where the drone starts until the load is live, when it is not the usual
   grain: def.grain,
@@ -606,7 +611,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD), front: story(FRONTLINE) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD), front: story(FRONTLINE), snow: story(SNOW) };
 
 // all of them, in order. id: the mission. soon: not made yet. added: came into the row after people had saves, see open()
 export const LIST = [
@@ -616,11 +621,13 @@ export const LIST = [
   { id: 'blokk', name: 'Block 9', line: 'The squad is stuck on the fourth floor.', sky: 'Low sun', cap: 'Day 13, morning', intro: 'Morning, day thirteen. The squad slept in Block 9, and Block 9 was the one with the ring around it. The warning came too late to get out. At half past five the others came in through every door at once. Now they have the building, and Tully has one room on the fourth floor.' },
   { id: 'tower', name: 'High Rise', line: 'Twenty-four floors up, and they are shooting the legs off the house.', sky: 'High sun', cap: 'Day 13, late morning', intro: 'Late morning, day thirteen. The relief cannot hear them, so Tully has carried the radio up the tallest house in Tarn. It works from there. Now the others are in the house below, and on the floors around.' },
   { id: 'blind', name: 'Blind Them', line: 'They see everything we do. Take their eyes.', sky: 'High sun', cap: 'Day 13, early afternoon', intro: 'Early afternoon, day thirteen. Since this morning their guns have hit everything on the road with the first shell. Something up there is telling them where, and it is looking for the farm.' },
-  { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 13, afternoon', intro: 'Day thirteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
-  { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 13, evening', intro: 'Dusk, day thirteen. The river stopped their vehicles, so the shells for the morning come by rail. The train has left, and nothing else we have can keep up with it.' },
-  { id: 'lastbus', name: 'The Last Bus', line: 'It drives the street you lead it into.', sky: 'Low sun', cap: 'Day 13, evening', intro: 'Day thirteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. The driver cannot see around the corners. You can.' },
-  { id: 'blood', name: 'Blood Run', line: 'Four degrees when it leaves. At ten it is no use to anybody.', sky: 'Low sun', cap: 'Day 14, evening', added: 1, intro: 'Evening, day fourteen. The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her. A drone does.' },
+  { id: 'wire', name: 'The Long Wire', line: 'Every drone fell out of the sky. This one is on a wire.', sky: 'High sun', cap: 'Day 13, two o\'clock', intro: 'Day thirteen, two o\'clock. We took their eyes. An hour later every drone we have fell out of the sky at once, and the radio went with them. Bram has carried a wooden crate to the edge of the wood, and he will not say what is in it.' },
+  { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 14, afternoon', intro: 'Day fourteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
+  { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 15, dusk', intro: 'Dusk, day fifteen. The river stopped their vehicles, so the shells for the attack come by rail. The train has left, and nothing else we have can keep up with it.' },
+  { id: 'lastbus', name: 'The Last Bus', line: 'It drives by itself. You clear the road.', sky: 'Low sun', cap: 'Day 16, evening', intro: 'Day sixteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself. You take out what is in its way.' },
+  { id: 'blood', name: 'Blood Run', line: 'Four degrees when it leaves. At ten it is no use to anybody.', sky: 'Low sun', cap: 'Day 17, evening', added: 1, intro: 'Evening, day seventeen. The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her. A drone does.' },
   { id: 'front', name: 'The Front Line', line: 'The last night, and nine people in a trench dug for thirty.', sky: 'Night, then dawn', cap: 'The night to day 18', intro: 'The night to day eighteen. The relief is a few hours away, and the others know it. Everything they have left is coming tonight.' },
+  { id: 'snow', name: 'Whiteout', line: 'You see nothing. Neither do they.', sky: 'Snow storm', cap: 'Three months later, winter', intro: 'Three months later. Winter. The drones that came at night were built in one place, and the squad has found it. A storm lies over the base today, and nobody flies in this.' },
 ];
 const clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');
 
@@ -655,8 +662,13 @@ export class Campaign {
     $('#b-cp').onclick = () => {
       this.play(this.at.id, true);
     };
+    $('#b-start').insertAdjacentHTML('afterend', '<button id="b-film" hidden>Watch the opening</button>');
+    $('#b-film').onclick = () => {
+      this.watch = true; // see EVENING in story/clipplan.js
+      this.play('tur');
+    };
     const st = $('[data-set=vol]').closest('label');
-    st.insertAdjacentHTML('afterend', '<label class="f">Music<input type="range" min="0" max="100" data-set="music" data-unit="%"><output></output></label>');
+    st.insertAdjacentHTML('afterend', '<label class="f">Music<input type="range" min="0" max="100" data-set="music" data-unit="%"><output></output></label><label class="f">Effects volume<input type="range" min="0" max="100" data-set="fx" data-unit="%"><output></output></label>');
     G.bus.on('end', (e) => this.end(e.win));
     // for the test: things that count as something happening
     for (const k of ['nearmiss', 'kill', 'spawn', 'hurt', 'dodged']) G.bus.on(k, () => G.story && G.story.note(k));
@@ -714,6 +726,7 @@ export class Campaign {
     const S = this.G.story;
     if (!S) return;
     // on to the next beat with a checkpoint, set up from nothing, with what a decent run would have given
+    this.G.medals.skipped();
     const n = S.def.beats.slice(S.i + 1).find((b) => b.cp);
     if (!n) return S.jump();
     if (S.def.skip) S.def.skip(S, n.id);
@@ -736,7 +749,7 @@ export class Campaign {
   open(i) {
     const m = LIST[i];
     if (this.mem.d.open || !i || this.mem.d.done[m.id] || this.mem.d.kept[m.id]) return true;
-    const done = (l) => !!this.mem.d.done[l.id],
+    const done = (l) => this.did(l.id),
       made = LIST.slice(0, i).filter((l) => !l.soon),
       p = made.pop(); // the one before that is made
     if (!p || done(p)) return true;
@@ -744,11 +757,16 @@ export class Campaign {
     if (m.added && LIST.slice(i + 1).some((l) => l.id !== 'front' && done(l))) return true;
     return !!p.added && made.length > 0 && done(made[made.length - 1]);
   }
+  // the old battle of The Front Line kept its own record: whoever has won that one, in an old save, has Whiteout open too
+  did(id) {
+    const f = this.G.career && this.G.career.r.per.front;
+    return !!this.mem.d.done[id] || (id === 'front' && !!f && f.w > 0);
+  }
   // the first one that is made, open and not finished. When all that exist are done: the last.
   get next() {
     const a = this.at;
     if (a) return LIST.find((m) => m.id === a.id);
-    return LIST.find((m, i) => !m.soon && !this.mem.d.done[m.id] && this.open(i)) || LIST[LIST.length - 1];
+    return LIST.find((m, i) => !m.soon && !this.mem.d.done[m.id] && this.open(i)) || LIST.filter((m) => !m.soon).pop();
   }
   play(id, from) {
     this.from = from ? this.at : null;
@@ -778,37 +796,92 @@ export class Campaign {
       n = this.next,
       at = this.at,
       begun = Object.keys(D.done).length || at;
-    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? 'Done ' + clock(D.done[m.id].t) : m === n ? (at ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
+    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? this.G.medals.short(m.id, 1) : m === n ? (at ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
     box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
-<ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${state(m, i)}</em></button></li>`).join('')}</ol>
+<p class="more up" aria-hidden="true"></p><ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${state(m, i)}</em></button></li>`).join('')}</ol><p class="more down" aria-hidden="true"></p>
 <div class="foot"><h3>Practice</h3><span><button id="c-nine">The nine</button>${old ? '<button id="c-open">Unlock all</button>' : ''}</span></div><div class="cols" id="c-free"></div></div>`;
     $('#c-now').onclick = () => this.play(n.id, !!at);
     this.title(n, at, begun);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
-    for (const id of ['free', 'course']) $('#c-free').append(card(id));
-    $('#camp ol').onscroll = () => this.more();
-    if (window.ResizeObserver) new ResizeObserver(() => this.look()).observe($('#camp ol')); // also when Unlock all has made the page again
+    for (const id of ['free', 'course', 'wiretest']) $('#c-free').append(card(id));
+    const l = $('#camp ol');
+    l.onscroll = () => this.more();
+    // Tab, and whoever else chooses a row. Not a press with the mouse: the row must stay under the pointer
+    l.addEventListener('focusin', (e) => l.matches(':active') || this.see(e.target.closest('li')));
+    if (window.ResizeObserver && !this.size) (this.size = new ResizeObserver(() => this.look())).observe($('#menu'));
     $('#c-nine').onclick = () => this.photo.show();
     if (old)
       $('#c-open').onclick = () => {
         D.open = true;
         this.mem.save();
         this.menu(box, card);
+        this.look();
       };
   }
-  // the page with the missions is on the screen: the next one in the middle of the list, when the list is longer than its place
+  // The page with the missions is on the screen, or has got another size. When the list is longer than its place it is made a whole number of
+  // rows high, with a line above and below for how many are hidden there, and the chosen one, or else the next, is put in the middle
   look() {
-    const l = $('#camp ol'),
-      e = l && l.querySelector('.next');
-    if (!e) return;
-    l.scrollTop = e.offsetTop - (l.clientHeight - e.offsetHeight) / 2;
+    const l = $('#camp ol');
+    if (!l || !l.offsetParent) return;
+    const c = $('#camp'),
+      e = l.contains(document.activeElement) ? document.activeElement.parentElement : l.querySelector('.next');
+    c.classList.remove('long');
+    l.style.minHeight = l.style.maxHeight = '';
+    if (l.scrollHeight > l.clientHeight + 1) {
+      c.classList.add('long');
+      const h = this.row(l);
+      l.style.minHeight = l.style.maxHeight = Math.max(1, Math.floor((l.clientHeight + 0.5) / h)) * h + 'px';
+      l.scrollTop = Math.round([...l.children].indexOf(e) - (l.clientHeight / h - 1) / 2) * h;
+    }
+    this.more();
+  }
+  row(l) {
+    return l.firstElementChild.getBoundingClientRect().height;
+  }
+  // the row that is chosen is always whole, with one more on each side of it when there is room
+  see(li) {
+    const l = li.parentElement,
+      h = this.row(l),
+      i = [...l.children].indexOf(li),
+      n = Math.round(l.clientHeight / h),
+      side = n > 2 ? 1 : 0,
+      at = Math.round(l.scrollTop / h);
+    l.scrollTop = Math.min(Math.max(at, i + side + 1 - n), i - side) * h;
     this.more();
   }
   more() {
+    const l = $('#camp ol'),
+      h = this.row(l),
+      up = Math.ceil(l.scrollTop / h - 0.1),
+      down = Math.ceil((l.scrollHeight - l.clientHeight - l.scrollTop) / h - 0.1);
+    for (const [q, n] of [['.up', up], ['.down', down]]) $('#camp .more' + q).textContent = n > 0 ? n + ' more' : '';
+  }
+  // Which of all there is to press on the page (all) an arrow may go to from a, d is -1 up, 1 down, 0 to a side. Up and down in the list: every
+  // row before anything outside it. Else only a row that is seen, or from below the last one, for the end of the list can be all locked
+  near(all, a, d) {
     const l = $('#camp ol');
-    l.classList.toggle('up', l.scrollTop > 2);
-    l.classList.toggle('down', l.scrollTop < l.scrollHeight - l.clientHeight - 2);
+    if (!l || !l.offsetParent) return all;
+    const rows = all.filter((q) => l.contains(q)),
+      i = rows.indexOf(a);
+    if (i >= 0 && d) return rows[i + d] ? [rows[i + d]] : all.filter((q) => !l.contains(q));
+    const b = l.getBoundingClientRect(),
+      seen = rows.filter((q) => {
+        const r = q.getBoundingClientRect();
+        return r.top > b.top - 2 && r.bottom < b.bottom + 2;
+      });
+    if (d < 0 && !seen.length && a.closest('#camp .foot')) return rows.slice(-1);
+    return all.filter((q) => !l.contains(q) || seen.includes(q));
+  }
+  // the arrow has gone from a to q. Out of the list at an end: the list goes to that end, so that locked ones are seen too
+  went(a, q, d) {
+    const l = $('#camp ol');
+    if (!l || !l.offsetParent) return;
+    if (l.contains(q)) this.see(q.parentElement);
+    else if (d && l.contains(a)) {
+      l.scrollTop = d > 0 ? l.scrollHeight : 0;
+      this.more();
+    }
   }
   // The first page: one line about where the story is, and the way on. A mission that is not begun starts from its card.
   title(n, at, begun) {
@@ -838,7 +911,7 @@ export class Campaign {
   facts(id) {
     const m = LIST.find((l) => l.id === id),
       d = this.mem.d.done[id];
-    return STORIES[id] ? { sky: m.sky, cap: m.cap, drones: STORIES[id].first, best: d ? clock(d.t) : '' } : null;
+    return STORIES[id] ? { sky: m.sky, cap: m.cap, drones: STORIES[id].first, best: this.G.medals.short(id) || (d ? clock(d.t) : '') } : null;
   }
   // the page before a mission
   brief(id) {
@@ -849,6 +922,7 @@ export class Campaign {
     c.classList.toggle('go', !c.hidden); // the one light button
     $('#b-start').classList.toggle('go', c.hidden);
     $('#b-start').textContent = c.hidden ? 'Start' : 'Start over';
+    $('#b-film').hidden = id !== 'tur' || !this.mem.d.facts.intro || !c.hidden; // the first time it comes by itself, and it never costs him a checkpoint
   }
   paused() {
     const S = this.G.story;
@@ -861,17 +935,16 @@ export class Campaign {
       e = $('#debrief'),
       b = $('#c-next');
     e.classList.toggle('story', !!S);
-    b.hidden = !S;
-    $('#d-again').classList.toggle('go', !S);
-    $('#d-again').classList.toggle('big', !S);
+    const i = S ? LIST.findIndex((m) => m.id === S.id) : 0,
+      n = S && LIST.slice(i + 1).find((m) => !m.soon),
+      on = !!S && !!(n || (S.failed && this.at)); // after the last mission there is only that one again
+    b.hidden = !on;
+    $('#d-again').classList.toggle('go', !on);
+    $('#d-again').classList.toggle('big', !on);
     if (!S) return;
-    const i = LIST.findIndex((m) => m.id === S.id),
-      n = LIST.slice(i + 1).find((m) => !m.soon),
-      r = S.def.report ? S.def.report(S) : null;
-    // after the last one there is no next: he can fly it again, or go to the menu
+    const r = S.def.report ? S.def.report(S) : null;
     this.after = n ? n.id : S.id;
-    b.hidden = !n;
-    if (n) b.innerHTML = `Next: ${n.name} <kbd>Enter</kbd>`;
+    b.innerHTML = n ? `Next: ${n.name} <kbd>Enter</kbd>` : '';
     this.back = !!(S.failed && this.at);
     if (this.back) {
       this.after = S.id;
@@ -886,7 +959,7 @@ export class Campaign {
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, BLOOD, BRIDGE, TRAIN, LASTBUS, FRONTLINE],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BLOOD, BRIDGE, TRAIN, LASTBUS, FRONTLINE, SNOW],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

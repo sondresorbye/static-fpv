@@ -46,23 +46,38 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **4. Block 9** (day 13). The squad sleeps in the block with the ring around it, and the warning comes too late. At 05:30 they are cut off on the fourth floor. Room by room ahead of them, floor by floor down. Hollis has to say that the relief is late. Then a tank shoots the whole front of the building open, and you look straight in at them, and they look straight out at you. They have to cross the courtyard, and you are the only thing they have between them and the tank.
 
-**5. High Rise** (day 13, late morning). The relief cannot hear the squad, so Tully has carried the radio up the tallest house in Tarn. The enemy wants the mast gone: snipers on the floors around, then tanks that shoot the legs off the house, then charges in the cellar. You fly from the window on the twenty-fourth floor: up through a hole in the ceiling, straight down along the wall, up through one roof and down through the next, and out of the tower while it falls. They get the house, and nobody who was in it.
+**5. High Rise** (day 13, late morning). The relief cannot hear the squad, so Tully has carried the radio up the tallest house in Tarn. The enemy wants the mast gone: snipers on the floors around, then a tank that shoots the legs off the house, then charges in the cellar. You fly from the twenty-fourth floor: up through a hole in the ceiling, straight down the lift shaft, up through one roof and down through the next, and out of the tower while it falls. They get the house, and nobody who was in it.
 
 **6. Blind Them** (day 13, early afternoon). The enemy sees everything we do, and their artillery hits every time. Odell and Bram stand in the yard of the farm with a pickup, and something up there is looking for them. You take their eyes: a small quadcopter that hangs still, a scout plane, the same with a hunter drone beside it, and at last the big one that walks the shells in on the farm. Then it is quiet, for the first time that day. And then the wind turns.
 
-**7. The Bridge** (day 13, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
+**The Long Wire** (day 13, two o'clock, between Blind Them and The Bridge, no number of its own yet). With their eyes gone they switch on a jammer, and every drone we have falls out of the sky. The first one can still be reached blind. Then the radio is dead, and Bram takes out a reel of glass fiber he has been waiting years to use. Through a wood, a barn and a house in one line with the fiber behind you, against the two men who follow the last one home, and somebody with a red light who wants to cut it. When the big jammer dies, everybody can hear everybody again, and everything that can fly takes off.
 
-**8. The Train** (day 13, dusk). The river stopped their vehicles, so the shells come by rail, on their way to the guns that will fire at our trench in the morning. The train never stops. You fly low beside it and in through the one open wagon to see what it carries, and in the next wagon sit seven of our people. Then the two gun wagons, which have to be still where the line runs through the lattice bridge, the wood and the gallery. Then the coupling: one hit in the curve, not before and not after, and the wagon with our people rolls free. After dark a rail car hunts you with a searchlight, from shadow to shadow along the wagons. At last the engine, through the one door that is open, in the last curve before the station. Five or seven of them get home. The script and the numbers are in `docs/train.md`.
+**7. The Bridge** (day 14, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
 
-**9. The Last Bus** (day 13, evening). Ostrey falls tonight, and one bus is still in there with eleven wounded and Sabine. Marlow drives the streets the drone flies, so the choice of street decides who lives. Three ways in with launchers in the windows, the square under the belfry, the market under mortar fire, Gate Road with an enemy drone that hunts both, and one hit from behind on the carrier in the gate. Then the windows of the town go dark, one by one. The script, the map and the numbers are in docs/town.md.
+**8. The Train** (day 15, dusk). The river stopped their vehicles, so the shells come by rail, on their way to the guns that will fire at our trench the next day. The train never stops. You fly low beside it and in through the one open wagon to see what it carries, and in the next wagon sit seven of our people. Then the two gun wagons, which have to be still where the line runs through the lattice bridge, the wood and the gallery. Then the coupling: one hit in the curve, not before and not after, and the wagon with our people rolls free. After dark a rail car hunts you with a searchlight, from shadow to shadow along the wagons. At last the engine, through the one door that is open, in the last curve before the station. Five or seven of them get home. The script and the numbers are in `docs/train.md`.
 
-**10. Blood Run** (day 14, evening). The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Two bags of blood go in under a drone, through the wards and down through the floors. Then the gun on the way out, through a slit, and three stretchers across the yard. See the end of this page.
+**9. The Last Bus** (day 16, evening). Ostrey falls tonight, and one bus is still in there with eleven wounded and Sabine. Marlow drives by himself, and you clear the road ahead of him: gun trucks and a launcher on the way in, the marksman in the belfry, enemy drones that come for the bus on Gate Road, the last two at once, and one hit from behind on the carrier in the gate. Then the windows of the town go dark, one by one. The script, the map and the numbers are in docs/town.md.
+
+**10. Blood Run** (day 17, evening). The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Two bags of blood go in under a drone, through the wards and down through the floors. Then the gun on the way out, through a slit, and three stretchers across the yard. See the end of this page.
 
 **11. The Front Line** (the night to day 18, and dawn). It comes right after The Night Drive. The relief was due on day 12 and is six days late. The last attack, the trench, the duel with Nightjar in three passes, and the end: the last drone is put down in the trench, and those who are left of the nine stand dark against the dawn while Odell reads the names.
+
+**The red light.** The whole week somebody watches us: Nightjar, the best pilot on the other side. A dark drone with a red lamp that looks and never attacks. It stands in the last gap in the woods (3), hangs past the corner of Block 9 and shows the tank the way (4), sits on the crane (5), flies once round Bram's mast (6), stays in during the storm (7), counts the wagons (8), and at the end of The Last Bus it goes to the farm, where Bram is (9). Fly at it and it leaves. The code is `src/story/redlight.js`, the test is `test/red.py`. The dates on the cards follow the table in docs/story.md.
 
 What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, and that the messengers were stopped. The number of vehicles in mission 2 is worked out from mission 1.
 
 ---
+
+**11. Whiteout** (three months later, winter). After The Front Line, and closed until that is won (how often it is won stands in the career, so old saves count). Its own land: snow, a base with Cyrillic signs, deep inside Voskarya. The squad has found where the night drones are built.
+
+| Part | You | Ends when | Lost when |
+|---|---|---|---|
+| **The storm** (3 drones) | Low over the snow from lamp to lamp, through eight openings, about 48 km/h. Over 5.2 m the radar sees you: a warning first, then they hit. The snow comes in waves, a truck comes straight at you out of it, and behind the last wall the crew at the radar fires | the radar is destroyed | the others are over the ridge first (88 s) |
+| **The fence** (3 drones) | Six openings between fence, wall, pipes and houses while two searchlights sweep. In the light for more than a second and the tower hits. Speed gets you out of it | the generator is destroyed: the base goes dark in waves, seen from far and high, and then the alarm | the others are at the fence first (62 s) |
+| **The hangar** (1 drone, again at once) | Under an aircraft, past a plow, in between two doors that close in 10.4 s while the aircraft start their engines and a pickup gets out, under a wing, between the wheels | the fuel truck is destroyed | the doors are shut, or the drone is lost |
+| **The works** (1 drone, again at once) | Eight openings through shelves with numbered drones. Their red lamps wake row by row in front of you, and drones ride past overhead. Two fire doors come down | the batteries are destroyed | a fire door is shut, or the drone is lost |
+
+Then the hall burns, and one red light comes on in the dark. Cold: the slower you fly, the more ice on the glass, and a gust brings some too. Speed clears it, and so does anything warm. Ice also makes the battery drain faster.
 
 ## 1. Last Light
 
@@ -180,7 +195,7 @@ Scripted pilots (`hard.py daggry A B S`). Won with the drones of one attempt, by
 
 In part 1 the bar shows how much more Joss can stand. It falls while they shoot at him, and slower when he is behind something.
 
-Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
+Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too. Sabine is never the one who falls: The Last Bus and Blood Run need her. If your own load kills her, the part is lost, as with Tully in Block 9.
 
 ## 3. Under the Canopy
 
@@ -220,7 +235,7 @@ The reasons on the screen: "You let the first rider get home." "You let the seco
 
 What is passed on: `facts.canopy` (3) and `facts.canopyDrones` (how many drones it took). Joss listens in this mission if he got in at daybreak. If not, Odell has to do it, and what she says about where the engine ticks is less exact.
 
-Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and whoever is standing where the pressure is greatest. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
+Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and whoever is standing where the pressure is greatest. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too. Sabine is never the one who falls: The Last Bus and Blood Run need her. If your own load kills her, the part is lost, as with Tully in Block 9.
 
 ## 4. Block 9
 
@@ -258,7 +273,7 @@ Every part ends at a checkpoint, except the yard, where nothing can go wrong. Wh
 | **The crossing** | Get behind | Bus, wall, shed, cellar. They run when the tank looks at you. It comes round the shed after about half a minute | Hold its eyes, and they get across the yard alive. Go for its back, and it is over. There is no time for both for long | It gets round the shed, or shoots away what they lie behind |
 | *The cellar* | | Tully has them say their names. Hollis: I should have told you. Tully: yes. Odell: a column is forming up. It is heading for the Viaduct | | |
 
-How it is lost, everywhere but in the open house: `S.hold` falls for as long as somebody is on them. The first time it is empty, one of them is hit, and Sabine can save him if it calms down. The second time it is over: the picture from Tully's helmet, and then nothing. In the open house every man has his own luck (`toll()`): whoever is hit limps on, and it is a failure when more than a third of them have been. No single number decides that part, so it stands changes in the enemy's fire. The reasons are in `WHY`. How fast it goes is in `RATE`, one number for each part, and `test/b9_rate.py` measures what that does to a pilot who knows the house and one who does not.
+How it is lost, everywhere but in the open house: `S.hold` falls for as long as somebody is on them. The first time it is empty, one of them is hit, and Sabine can save him if it calms down. The second time it is over: the picture from Tully's helmet, and then nothing. In the open house every man has his own luck (`toll()`): whoever is hit limps on, and it is a failure when more than a third of them have been. No single number decides that part, so it stands changes in the enemy's fire. The reasons are in `WHY`. How fast it goes is in `RATE`, one number for each part, and `test/b9_rate.py` measures what that does to a pilot who knows the house and one who does not. Sabine is never the one who falls: The Last Bus and Blood Run need her. If your own load kills her, the part is lost, as with Tully in Block 9.
 
 Who lives: everybody who came out of the earlier missions is in the house. Kemp limps after the crater, and is the last one down. If Joss is gone, it is Tully who has to listen.
 
@@ -275,19 +290,27 @@ Id `tower`. Files: src/story/tower.js (the parts and all numbers, `TUNE`), tower
 | Part | What is asked for | Why it is flown like that | Lost when |
 | --- | --- | --- | --- |
 | The floors | Three problems. A man one floor up who shoots down through a hole. Two who see each other, at the end of the floor and in the crane outside. One in the unfinished house across the street who runs between two windows, sooner when he hears a drone | Up through the hole, out of the sight of the second man, and to the window he is on his way to | The squad's hold runs out, or the five drones |
-| The drop | Two tanks. The first out on the square, the second parked close under the wall | The skirts take everything but a hit from above, and the guns in the street cannot be raised to the sky by the wall. A shell every 3.9 s, two for each leg: nose down with the motors on is 95 to 105 km/h and saves a leg against a slow fall. Balconies, a cradle, curtains, cables and smoke hang in the way | The fourth leg goes, or the three drones |
+| The drop | A short run at a torn-open lift door, nose down over the edge, 70 m down the lift shaft, out through the torn front and into the back of the tank | It stands with its back to the tower and its gun turned over the engine. The back and the roof are thin, the front and the sides are not. A stuck lift, a hanging floor and a girder are in the shaft, with room to pass. The big lift over the door tears loose when he goes over the edge and comes down behind him, so nobody can sink down slowly. A shell every 3.9 s, two for each leg. The guns in the street see nobody until he is out | The fourth leg goes, or the three drones |
 | The market | Up through one roof, over on your back, down through the next, catch it, door, yellow corridor, blue room, firing post | The gates are shut, and two guns look over the roofs: 2.7 s in ACRO, 4.6 s in modes that cannot turn over. A chimney stands on the line of the loop, so there is something upside down in the picture at the top, and a red awning hangs into the second hole | The charges go after 28 s and a few seconds to listen |
 | The last drone | From the back of the twenty-fourth floor, round two corners and out, and down on the truck that is after the squad | The ceiling comes down behind the drone, never more than 7 m back, however fast it is. The floors above fall in front of the window it is on its way to, and tear the wall to the left open | The truck reaches the squad, or both drones |
 
 **Nothing in the fall runs on a clock.** It waits until the pilot has touched the throttle and starts from where the drone is. What falls can be hit, and where it lies it is solid (`DROPS` in towerhouse.js, `escape()` in towerfall.js).
 
-**How hard.** The pilot in test/tower/pilot.mjs, whole mission without one failure: somebody who sees it for the first time 5 of 42, somebody who knows it 30 of 42. How much he errs is a guess.
+**How hard.** The pilot in test/tower/pilot.mjs, whole mission without one failure: somebody who sees it for the first time 6 of 42, somebody who knows it 20 of 42. How much he errs is a guess.
 
 **Without ACRO.** ANGLE and assist cannot go upside down. The game says so once, in one sentence, and Enter switches. It can still be flown: straight up, level over, straight down.
 
 **Physics it is built on** (test/tower/acro.mjs, the real quad.js): a 90 m dive takes about 6 s and ends at 22 to 25 m/s, and pulling out needs 5 m at full throttle and 11 m at half. With the nose down and the motors on it reaches 28 m/s on the same way. Loops from 2 to 18 m high. The holes are 6.8 m wide and 13.5 m apart, the drone is 0.26 m wide.
 
-**Dropped:** a shaft to fall down. The camera cannot see down in it, and a drone that hangs in the air drifts more than a narrow shaft forgives.
+**The shaft** (test/tower/shaft.mjs). A drone that tips 90 to 135 degrees over an edge drifts forward all the way, 10 to 20 m in 80 m, and up to 28 m when it goes in fast. So the shaft is 9 m wide and opens forward the further down it goes (`front()` in towerhouse.js), and from the ninth floor down the front wall is gone. Whoever drifts far comes out higher over the tank, and nobody is stopped by a wall for falling the way a drone falls. It is black in there: the light is bars from the doors, the eye goes to the tear at the bottom, and the camera needs half a second out in the day (`eyes()` in towerfall.js). Numbers, brackets and rails come at the same distance all the way down, which is what gives the speed.
+
+**The lift** (`LIFT` and `plunge()` in towerfall.js). It hangs for 1.4 s after he is over the edge, 2 s in the modes that keep level, then it falls like a stone. It is never more than 17 m behind, so it is always heard, and it only gets closer by its own weight. Falling with the throttle shut keeps ahead of it in every mode. Sinking slowly never does. Whoever waits on the floor gets a call after 4.5 s and a man with a rifle behind him after 7.
+
+**What ends each part.** The last sniper, the tank, the firing post, the gun truck. Never a place he gets to.
+
+The clip cuts the house open with the near plane of the camera (`knife` in towerplan.js).
+
+**Dropped:** the dive down the outside of the wall. The camera looked at the horizon until one had tipped over, there was nothing round one to steer by, and it ended in a hit with no pull-out. The second tank went with it: it asked for the same thing again.
 
 ## 6. Blind Them
 
@@ -325,9 +348,79 @@ A small observer quadcopter over the front, now and then, on their side. While i
 - **What it costs to draw:** 10 calls and about 630 triangles (measured), and a little more where it throws a shadow. No camera in the corner there.
 - **To measure before it stays:** how often each side wins without it, with it, and with it taken every time. The Front Line's balance is made without it.
 
+## The Long Wire
+Id `wire`. Day thirteen, two o'clock, high sun. About six minutes. The only mission that is about flying exactly, and it is flown fast: 30 to 45 km/h in the wood, about 30 through the barn and the house, one line and no stops. The numbers are in `NUM` in src/story/wireplan.js, the fiber's own in `FIBRE` in src/fibre.js.
+
+What would I tell a friend? That I flew through a barn, a gate, a front door, up the stairs and through four rooms in one go with a thread behind me, while two men followed the last thread back to my mate.
+
+| Part | Verb | Task | The choice, and what it costs | Ends when |
+|---|---|---|---|---|
+| **Blind** | Line up | An ordinary drone at a jammer truck in a field. The picture goes, then the sticks go | Line and speed are all you have the last of the way. The mark on the truck goes with the picture. When the first one is gone a second wakes up behind a timber frame: straight through the frame and you are lined up, and that is the last thing you see | Both trucks are hit |
+| **The reel** (checkpoint) | Thread | Through the wood and the barn on the fiber. Two men walk past the barn | The narrow window is the straight way and the fast one, the wide gate of the barn is easier and slower. Three gates of timber on the way. Wait for the two, or go in front of them | The generator is hit, and the gate has no lock any more |
+| **The gate** (checkpoint) | Flow | Ten openings in one line: barn window, back door, gate, front door, hall, stairs, four doorways. The next one can be seen from the last | A patrol has found the old fiber and follows it to Bram. The clock is theirs, 30, 15 or 13 seconds from when the drone moves, and it runs on from drone to drone: 21 km/h is too slow. A man upstairs hears the drone, gets up and fires at whoever lingers. Fly the line, or spend a drone on the two men and nobody comes | The jammer upstairs is hit. An opening gives nothing |
+| **The red light** (checkpoint) | Turn round | A rival drone that comes down on the fiber, mostly when you look the other way | Meet him and hit him, or pass close in front of him: then he is after you, and he turns badly between trees | His drones are down: one, two, two |
+| **The smoke** (checkpoint) | Follow | They have lit smoke in the trees, and there is nothing to see but the old glass Bram lost a drone on this morning. It goes through three timber frames | Close to the glass and slow, or fast and you lose it. Nothing is marked until the machine is 13 m away | The smoke machine is hit, and it lifts |
+| **The trees** (checkpoint) | Straight | Between the trees to the big jammer | Every tree you go round costs | The big one is hit |
+| **The silence** | Listen | | | |
+
+Lost: by running out of drones, or when the two men reach Bram. The reason says what took the last one: the fiber broke, he cut it, or the jammer took it.
+
+The end: the mast falls, the hum stops, one voice, then all of them, and thirty drones rise from the field. What is passed on: `facts.wire`.
+
+Old saves: whoever had finished Blind Them before this came keeps The Bridge open (`news` in the save, src/story/crew.js).
+
+Balance, scripted pilots on Normal, the whole mission on one set of drones for each part and no second try: one who knows it 58 of 120, a first timer 1 of 60. From its own checkpoint a first timer gets through the gate 14 times in 60. The pilots know the line in the smoke, so that part is harder for people than for them. In ANGLE they fail in the house nearly every time, and they did before this too. Nobody has flown it by hand. The places to turn are `NUM.inside.clock` and `hear`, the drones of each part, and the widths in `DOORS` in wiresite.js.
+
+### The lines, none recorded
+| Id | Who | Text | How | Characters |
+|---|---|---|---|---|
+| lw.fall | Odell | They're falling, Magpie. Every drone we have. All at once. | low, she has never seen it before | 58 |
+| lw.where | Odell | The truck with the mast. Line up early. Close in, you won't see a thing. | level, this is how it is done | 72 |
+| lw.hold | Odell | Don't touch anything. | almost a whisper | 21 |
+| lw.miss.1 | Odell | It went past. Same again, straighter. | level | 37 |
+| lw.miss.2 | Odell | Faster. It has to carry you the last of the way. | level | 48 |
+| lw.two | Odell | That's one. There's another, to the right. It just woke up. | level, no time to be pleased | 59 |
+| lw.frame | Odell | There's a timber frame in front of it. Straight through that, and you're lined up. | precise, like aiming a rifle for somebody | 82 |
+| lw.hit | Odell | That's both. But I still hear... Magpie? Mag... | pleased, then puzzled, and cut off in the middle of the word | 47 |
+| lw.back | Odell | I hear you, Tully. I hear everybody. | lets go of a breath she has held for an hour | 36 |
+| lw.dead | Bram | Radio's dead from here to the river. So we do it my way. | dry. He has waited years for this | 56 |
+| lw.glass | Bram | Glass, thin as a hair. You can't jam a wire. | proud, tries to hide it | 44 |
+| lw.rule | Bram | It lies where you've flown. | a mechanic explaining a machine. The drone has not taken off yet | 27 |
+| lw.turn | Bram | Every corner strains it. One full turn and it snaps. | the same, a little quicker. The drone is in the air | 52 |
+| lw.gen | Bram | Generator behind the barn. It holds their gate shut. | practical | 52 |
+| lw.patrol | Bram | Two men by the barn. Let them walk past. | whispers | 40 |
+| lw.creak | Bram | Hear that? Too many corners. Go back the way you came. | quick, low | 54 |
+| lw.broke.1 | Bram | That was the glass. I've got another reel. | dry | 42 |
+| lw.broke.2 | Bram | Snapped. Fewer corners. | dry, short | 23 |
+| lw.open | Bram | No power, no lock. The gate's open. | satisfied | 35 |
+| lw.in | Bram | Barn, gate, front door, stairs. It's one line all the way up. Don't stop. | whispers, like a street address | 73 |
+| lw.up | Bram | There's a man upstairs. He can hear you. | whispers, quick | 40 |
+| lw.track | Bram | They've found the old glass. They're following it to me. | very quiet. He can see them | 56 |
+| lw.near | Bram | I can hear their boots. | whispers, and then he does not breathe | 23 |
+| lw.again | Bram | New reel, new spot. They'll find the glass again. Go. | quick, low | 53 |
+| lw.small | Bram | That's the small one. The big one's in the trees out back. | dry, a little out of breath | 58 |
+| lw.red | Bram | There's a red light up there. That's not ours. | low, slower | 46 |
+| lw.nightjar | Bram | I know that whine. Nightjar. He doesn't shoot. He cuts. | low, with a kind of respect | 55 |
+| lw.dive.1 | Bram | He's going for the fiber! | quick | 25 |
+| lw.dive.2 | Bram | He's coming down on it! | quick, louder | 23 |
+| lw.cut | Bram | He cut it. New reel. Keep him off the line. | angry, quiet | 43 |
+| lw.lead | Bram | He's after you now. Take him through the trees. | quick, almost pleased | 47 |
+| lw.second | Bram | He's got another one up. Of course he has. | dry | 42 |
+| lw.out | Bram | No whine. No light. He went home. | listens, then lets go | 33 |
+| lw.smoke | Bram | They've lit smoke in the trees. You won't see your own nose. | low, he had not counted on that | 60 |
+| lw.thread | Bram | I lost one in there this morning. The glass still lies where it flew. Follow it. | slow, he gets the idea while he says it | 80 |
+| lw.lift | Bram | It's lifting. Now you see them, and they see you. | relief, then not | 49 |
+| lw.big | Bram | Now the big one. Straight through the trees, and don't go round any. | back to work | 68 |
+| lw.listen | Bram | Listen. | whispers | 7 |
+| lw.end | Bram | Look at that. Not one wire between them. | warm, dry. Last line of the mission | 40 |
+| lw.any | Tully | ...anybody? This is Tully. Can anybody hear me? | hoarse, he has said it a hundred times | 47 |
+| lw.all | Hollis | All stations. The air is ours again. Everything that can fly, up. Now. | level, and then the last word harder | 70 |
+
+41 lines, 1923 characters.
+
 ## 7. The Bridge
 
-Day thirteen, storm. Five to seven minutes. Low cloud, hard wind across the valley, rain on the lens. The river has gone over its banks and stands brown between the piers.
+Day fourteen, storm. Five to seven minutes. Low cloud, hard wind across the valley, rain on the lens. The river has gone over its banks and stands brown between the piers.
 
 ### First draft, and what was wrong with it
 Hit the first vehicle, hit the last one, hit three crosses on the bridge, watch it fall.
@@ -381,7 +474,7 @@ What is used from before: how many vehicles were missing after Colver (the colum
 
 ## 10. Blood Run
 
-Day fourteen, evening. Low sun through broken windows. A minute and a half of flying. Precision at speed: one tight opening after another through a ruin, and no time.
+Day seventeen, evening. Low sun through broken windows. A minute and a half of flying. Precision at speed: one tight opening after another through a ruin, and no time.
 
 | Part | Verb | Task | What ends it | Failed when |
 |---|---|---|---|---|

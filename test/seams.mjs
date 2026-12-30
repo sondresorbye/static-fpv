@@ -43,7 +43,7 @@ const lose = (why) => {
 };
 let r;
 // ---- Continue ----
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro', 'train', 'lastbus', 'blood']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'wire', 'bro', 'train', 'lastbus', 'blood']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
 G.camp.mem.d.at = { id: 'front', beat: 'duel', m: {}, left: 3 };
 ui.show('menu');
 ok('Continue: The Front Line, on the title page', /^Continue: The Front Line/.test($('#c-go').textContent), $('#c-go').textContent);
@@ -74,7 +74,7 @@ for (const id of ['storm']) {
   ok(id + ' lost: no new drone, no talk about it, then the report', r[0] === 0 && !r[1] && G.state === 'end', [r, G.state]);
   G.toMenu();
 }
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus', 'blood', 'front']) {
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus', 'blood', 'front', 'snow']) {
   G.start(id);
   st(3);
   const S = G.story,
@@ -110,6 +110,7 @@ for (const [id, beat, n] of [['bro', 'ring', 1]]) {
     continue;
   }
   st(2, () => !G.q.dead && !G.ops.launch.hold);
+  st(20, () => G.ops.launch.guard <= 0); // through the clip. A drone that has just started cannot be shot down, and then the shot below would not count
   const own = typeof S.launch === 'function' ? S.launch() : S.launch,
     g = row.list[0],
     // to the side, height, metres after it: a drone 6 m behind the opening, to the left of it
@@ -119,6 +120,7 @@ for (const [id, beat, n] of [['bro', 'ring', 1]]) {
   G.q.p = p;
   const sent = G.sent;
   G.lose('shot');
+  if (!G.lost) ok(id + ': the drone is lost', false);
   st(9, () => (S.failed && S.failed.open) || (G.sent > sent && !G.q.dead));
   if (S.failed) {
     S.failed.go = true;
@@ -173,6 +175,37 @@ for (const hunt of [false, true]) {
     gone = first + st(8, hang);
   ok(n + ': shot at within 2 s', first < 2 && G.threats.stat.fired > s0, first);
   ok('  and lost within 6 s', G.q.dead && gone < 6, [gone, G.q.dead]);
+  G.toMenu();
+}
+// ---- Sabine cannot be lost: killed by our own load the part fails and starts again with her in it, and the enemy never picks her
+for (const [id, beat, m] of [
+  ['daggry', 'royken', { line: 1, lost: {}, krater: 0 }],
+  ['daggry', 'krateret', { line: 1, lost: {}, krater: 0 }],
+  ['blokk', 'fourth', { lost: {}, hurt: {}, own: 0, tank: 0 }],
+  ['blokk', 'cross', { lost: {}, hurt: {}, own: 0, tank: 0 }],
+]) {
+  G.camp.mem.d.at = null;
+  G.camp.from = { id, beat, m };
+  G.start(id);
+  const S = G.story,
+    q = () => S.sq && S.sq.q.siv;
+  st(40, () => G.flown > 1 && q() && q().a && !S.film);
+  q().a.m.alive = false;
+  st(12, () => S.failed && S.failed.open);
+  ok(id + ' ' + beat + ', our own load kills Sabine: the part is lost', !!S.failed && /Sabine/.test($('#fail p').textContent) && !S.m.lost.siv, [S.failing, $('#fail p') && $('#fail p').textContent, S.m.lost]);
+  G.toMenu();
+}
+for (const lost of [{}, { myr: 1, berg: 1, rim: 1, tinde: 1, ask: 1, lo: 1 }]) {
+  G.camp.from = { id: 'blokk', beat: 'fourth', m: { lost: { ...lost }, hurt: {}, own: 0, tank: 0 } };
+  G.start('blokk');
+  const S = G.story;
+  let hit = 0;
+  st(150, () => {
+    if (S.sq && S.hold !== undefined) S.hold = Math.min(S.hold, 0.02);
+    if (S.sq && S.sq.q.siv.state !== 'ok') hit++;
+    return S.failing || S.failed;
+  });
+  ok('Block 9, ' + (lost.myr ? 'three left' : 'all nine') + ': somebody falls or it is lost, never Sabine', !hit && S.backs > 0, [hit, S.backs, S.failing]);
   G.toMenu();
 }
 ok('no errors', !errors.length, errors.slice(0, 2));

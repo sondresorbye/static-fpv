@@ -48,12 +48,15 @@ export class Link {
     this.w = world;
     this.db = 0; // stronger or weaker radio, and how much jammers hurt, set by the build of the drone
     this.jamK = 1;
+    this.wire = false; // true: an optical fiber instead of the radio. 'cut': and it is gone
     this.trace = new Trace();
     this.reset();
   }
   reset() {
     this.v = 1;
     this.c = 1;
+    this.run = 0; // metres of fiber let out
+    if (this.wire) this.wire = true;
     this.t = 0;
     this.fs = 0;
     this.fade = 0;
@@ -72,6 +75,17 @@ export class Link {
     this.trace.clear();
   }
   update(dt, p, base, jammers) {
+    if (this.wire) {
+      // through the glass: nothing in the air can touch it. It is all there or all gone, see fibre.js
+      const on = this.wire !== 'cut';
+      this.v = this.c = on ? 1 : 0;
+      this.fs = on ? 0 : 2;
+      this.jam = this.press = this.hill = this.wood = this.fade = 0;
+      this.from = null;
+      this.rssi = on ? -9 : -99;
+      this.age += dt;
+      return this.trace.add(this.v, dt);
+    }
     this.t -= dt;
     this.fade += -this.fade * dt * 3 + (Math.random() - 0.5) * Math.sqrt(dt) * 7;
     if (this.t < 0) {

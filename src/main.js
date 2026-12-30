@@ -8,6 +8,7 @@ import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
 import { Units } from './units.js';
 import { Link } from './signal.js';
+import { Fibre } from './fibre.js';
 import { MenuMusic, Score } from './music.js';
 import { Sound } from './audio.js';
 import { Post, Osd } from './post.js';
@@ -21,6 +22,7 @@ import { Ops, combat, supply } from './ops.js';
 import { settle, report, bestKey } from './report.js';
 import { clamp, lerp, rng } from './util.js';
 import { Career } from './career.js';
+import { Medals } from './medals.js';
 import { Pages } from './service.js';
 import { droneModel, droneMaterial, paintMaterial, noseMesh, leanNose } from './drone3d.js';
 import { X0 } from './parts.js';
@@ -31,6 +33,7 @@ import { Campaign, tail } from './campaign.js';
 import { keepAwake } from './awake.js';
 import { Gaps } from './gaps.js';
 import * as jamT from './jam.js';
+import { developer } from './rec/dev.js';
 const $ = (s) => document.querySelector(s),
   $$ = (s) => [...document.querySelectorAll(s)],
   TEST = location.hash.includes('test');
@@ -59,9 +62,12 @@ const DEF = {
   radioVol: 80,
   radioSide: 0, // -0.8 left, 0 both, 0.8 right
   music: 55,
+  fx: 100, // effects volume: shots, blasts, motors, everything but the radio and the music
   launch: {}, // start point per mission, near or base
   season: 'summer',
   perf: 0, // the Performance readout, see perf.js
+  ghost: 0, // the best flight of the part as a faint outline, see medals.js
+  dev: 0, // developer mode: every mission is recorded, see rec/dev.js
   thrMid: 25, // percent, about where it hovers. No expo: a straight line, as on a real drone out of the box
   thrExpo: 0,
   rates: JSON.parse(JSON.stringify(DEFAULT_RATES)),
@@ -92,6 +98,7 @@ const horizon = (cam, diag) => {
     l = Math.hypot(e[1], e[5]) || 1;
   return { off: Math.asin(clamp(f, -1, 1)) / diag, roll: Math.atan2(e[1], e[5]), l };
 };
+const MONO = 1; // the picture behind the menus: 1 black and white, 2 nearly, with a little warm light left
 // Behind the menus: the farm from Last Light a little before sunset. Where the camera is and what it looks at, heights over the ground.
 const DUSK = { top: [0.05, 0.1, 0.25], hor: [0.8, 0.4, 0.18], air: [0.42, 0.26, 0.17], sun: [1, 0.56, 0.27], sky: [0.66, 0.76, 1], i: 5.6, h: .85, fog: 0.00095, cov: 0, cum: 0.3, wisp: 1, cl: [0.3, 0.24], az: 3.35, el: 0.1, wind: 1.6, turb: 0.2, exp: 0.85, sat: 1.12 },
   LOOK = [
@@ -107,8 +114,11 @@ class Game {
     this.input = new Input();
     this.bus = new Bus();
     this.career = new Career(this);
+    this.medals = new Medals(this);
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
+    this.snd.fx = set.fx / 100;
+    this.snd.G = this;
     this.state = 'menu';
     this.tune = new MenuMusic(this);
     this.q = new Quad('five');
@@ -134,13 +144,14 @@ class Game {
     this.link = new Link(this.world);
     this.jams = new jamT.Jams(this); // what is seen, heard and known of jammers, see jam.js
     this.post = new Post(r, q);
+    this.fibre = new Fibre(this); // the glass thread behind a drone that no jammer can touch, see fibre.js
     this.osd = new Osd();
     this.post.u.osd.value = this.osd.t;
     this.dusk();
-    this.fx.listeners.push((x, y, z, k) => {
+    this.fx.listeners.push((x, y, z, k, o) => {
       const c = this.cam.position,
         d = Math.hypot(x - c.x, y - c.y, z - c.z);
-      this.snd.boom(d, k);
+      this.snd.blast(x, y, z, k, o);
       if (this.state === 'fly' && this.q && !this.q.dead && d < 45) {
         const f = (1 - d / 45) ** 2 * k,
           p = this.q.p,
@@ -269,9 +280,9 @@ class Game {
     this.result = null;
     this.frame = frame === 'bomber' && (m.bomber || m.pick) ? frame : m.frame || frame || 'five';
     if (this.frame === 'bomber' && !m.pick && m.frame !== 'bomber') this.left = m.bombers || BOMBERS;
+    this.base = { ...m.base }; // its own copy: in Last Light it follows the pickup, and the mission must not remember where that ended
     m.setup(this);
     this.threats.start();
-    this.base = m.base;
     this.heard = 1;
     this.equip();
     this.bomb.start();
@@ -299,6 +310,7 @@ class Game {
   }
   // the last mission may have changed the weather or put things on the map
   leave() {
+    this.fibre.off();
     if (this.m && this.m.close) this.m.close(this);
     if (this.wx) this.world.weather(set.weather);
     this.wx = null;
@@ -362,9 +374,12 @@ class Game {
       return;
     }
     while (L.length > (this.ops.fast ? 2 : 3)) {
-      const i = L.slice(0, -1).findIndex((m) => !(m.rank > 1) && !(m.live > performance.now()));
+      const i = L.slice(0, -1).findIndex((m) => !(m.rank > 1) && !(m.live > this.ms()));
       L.splice(Math.max(0, i), 1);
     }
+  }
+  ms() {
+    return this.clock ? this.clock() : performance.now(); // a recorded flight has a clock of its own
   }
   showMsgs() {
     ui.msgs(this.msgs);
@@ -388,6 +403,7 @@ class Game {
     }
     let hit = false,
       r = {},
+      thing = null, // a named target of a story that is no vehicle, see stage.js. It counts as a hit
       hp = null;
     if (q.f.payload && this.loadLive && why !== 'link' && why !== 'reset') {
       this.lost.boom = true;
@@ -395,10 +411,11 @@ class Game {
       r = this.units.blast(p, dir, direct, q.f.payload, this.fit.x);
       this.bus.emit('boom', { p, frame: this.frame });
       hit = this.ops.tally(r, p, direct || r.who.some((m) => Math.hypot(m.x - p[0], m.y + 0.8 - p[1], m.z - p[2]) < 1.8) ? 'direct' : 'blast');
-      if (hit || r.hurt) this.hits++;
+      thing = this.ops.tv.prop;
+      if (hit || r.hurt || thing) this.hits++;
     } else this.snd.crash();
     this.ops.tv.judge(r, this.lost, direct, hp); // sends 'strike'
-    this.bus.emit('lost', { why, hit, hurt: !!r.hurt && !hit, zone: r.zone, own: r.own || 0 });
+    this.bus.emit('lost', { why, hit: hit || !!thing, hurt: !!r.hurt && !hit, zone: r.zone, own: r.own || 0 });
   }
   end(win, why) {
     if (this.result) return;
@@ -446,6 +463,8 @@ class Game {
 
   // ---- one frame ----
   frameStep(dt) {
+    // the picture in which a mission is started or the pause ends is over right there: the flight begins with the next one
+    const still = this.state !== 'fly';
     this.input.poll(dt);
     if (this.state !== 'fly') this.tune.look();
     const I = this.input;
@@ -455,6 +474,7 @@ class Game {
         air = !this.lost && !this.ops.launch.hold && !(this.reel && this.reel.film);
       if (this.state === 'pause') ui.cur === 'pause' && this.resume();
       else if ((!e || e.hidden) && (air || !I.free)) this.pause();
+      if (still && this.state === 'fly') return;
     }
     if (this.state === 'fly') {
       // roll left with the throttle down pauses as well, when no drone is flying
@@ -485,6 +505,7 @@ class Game {
     // A slow picture must not make time slow, that feels like the moon: long frames are flown in several steps.
     for (let i = 0, n = Math.ceil(dt / 0.034); i < n; i++) if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt / n);
     ui.tick(dt);
+    if (still && this.state === 'fly') return;
     if (this.state !== 'pause') {
       if (this.state === 'menu' && CALM) dt = 0; // a still picture
       const k = dt * (this.story || this.ops.stake).rate;
@@ -555,8 +576,9 @@ class Game {
       this.low = low;
     }
     const far = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z),
-      ok = far > (this.m.live ?? 25) && !(this.story && (this.story.safe || this.story.bare)); // safe: the last drone of all has nothing on it
-    this.loadLive = !!q.f.payload && ok && (c.load === null ? far > (this.m.live ?? 40) : c.load);
+      safe = this.m.live ?? this.m.safe ?? 25, // metres from the people who sent it. Shorter where the way is short
+      ok = far > safe && !(this.story && (this.story.safe || this.story.bare)); // safe: the last drone of all has nothing on it
+    this.loadLive = !!q.f.payload && ok && (c.load === null ? far > (this.m.live ?? Math.min(40, safe * 1.6)) : c.load);
     this.loadSw = c.load;
     this.dropSw = c.drop;
     if (this.link.failsafe) {
@@ -725,12 +747,12 @@ class Game {
         this.beepT = 0.7;
       }
     }
+    this.fibre.update(dt);
     this.vidHit = Math.max(0, this.vidHit - dt * 2.5);
     this.threats.before(dt);
     this.units.update(dt, { active: !q.dead && q.armed && !this.ops.launch.hold && !this.ops.launch.ride, p: q.p, v: q.v });
     this.gaps.update(dt);
-    const cp = this.cam.position;
-    for (const s of this.units.shots.splice(0)) this.snd.shot(Math.hypot(s[0] - cp.x, s[1] - cp.y, s[2] - cp.z));
+    for (const s of this.units.shots.splice(0)) this.snd.shot(s);
     this.bomb.update(dt);
     if (this.m.tick && this.state === 'fly') this.m.tick(this, dt);
     this.uav.update(dt);
@@ -739,6 +761,7 @@ class Game {
     if (this.m.pick && !this.m.race) this.gates();
     this.career.tick(dt);
     this.ops.launch.after();
+    this.medals.tick();
     this.camera(dt);
     this.bomb.camera();
     this.snd.drone(q, this.link, !q.dead && !this.obsOn);
@@ -888,9 +911,16 @@ class Game {
     leanNose(this.nose, this.tilt());
     this.threats.jolt(c, dt);
   }
+  // The height on the picture: over the place he took off from, and where that lies higher than he is, over what is right below him.
+  // It changes over half a metre late, so that it does not jump back and forth. Only for the eye, nothing in a mission reads it.
+  tall(p) {
+    const h = p[1] - this.world.height(this.base.x, this.base.z);
+    this.sunk = h < (this.sunk ? 0.5 : -0.5);
+    return Math.max(0, this.sunk ? p[1] - this.world.under(p[0], p[1], p[2]) : h);
+  }
   draw(dt) {
     this.jams.look(dt);
-    if (this.pages.on) return this.pages.draw(dt);
+    if (this.pages.on) return void (this.post.u.mono.value = 0) || this.pages.draw(dt); // the workshop in colour: it shows the paint
     const p = this.post,
       u = p.u,
       q = this.q,
@@ -910,6 +940,7 @@ class Game {
       u.air.value.set(0, 0, 0, 0);
       u.card.value = 0;
       u.mode.value = 0;
+      u.mono.value = MONO;
       u.an.value = 0.5;
       u.q.value = 1;
       u.osdA.value = 0;
@@ -919,6 +950,7 @@ class Game {
       return;
     }
     if (u.burst) u.burst.value = 1;
+    u.mono.value = 0;
     let mode = set.video,
       sig = this.link.v * (1 - 0.5 * this.threats.vid), // a damaged transmitter
       osdOn = 1,
@@ -931,6 +963,9 @@ class Game {
       curve = 0;
       osdOn = 0;
     }
+    // the opening is seen through other cameras, see story/intro.js
+    const own = this.story && this.story.film && this.story.film.pic;
+    if (own) (mode = own.mode), (diag = own.diag), (curve = own.curve), (osdOn = own.osd ? 1 : 0);
     // a hard punch opens the view by a hair. Nothing happens under 5 g, so precision flying is untouched.
     const pull = q.armed && !q.dead && !CALM ? clamp((q.acc - 5) / 6, 0, 1) : 0;
     this.pull = (this.pull || 0) + (pull - (this.pull || 0)) * Math.min(1, dt * 7);
@@ -961,7 +996,9 @@ class Game {
       osdOn = u.osdA.value = 1;
       this.osd.card(dt, card);
     } else if (L) osdOn = u.osdA.value = 0;
-    if (osdOn && !card) {
+    if (own) {
+      if (own.osd) this.cam.updateMatrixWorld(), own.osd(dt, horizon(this.cam, diag));
+    } else if (osdOn && !card) {
       const f = V(0, 0, -1).applyQuaternion(this.cam.quaternion),
         dx = this.base.x - q.p[0],
         dz = this.base.z - q.p[2],
@@ -982,12 +1019,13 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !(this.m.story && (this.loadLive || this.story.safe || this.story.bare || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !this.fibre.on && !(this.m.story && (this.loadLive || this.story.safe || this.story.bare || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);
         if (this.link.jam > 6) W.push(['JAMMING', 1]);
         else if (this.link.c < 0.45) W.push(['WEAK SIGNAL', 1]);
+        this.fibre.warn(W);
         this.threats.warn(W);
         if (this.story && this.story.warn) this.story.warn(W);
       }
@@ -999,19 +1037,23 @@ class Game {
         time: this.t,
         mode: { acro: 'ACRO', angle: 'ANGLE', assist: 'ASSIST' }[this.mode],
         clock: String((mm / 60) | 0).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0'),
-        alt: q.p[1] - this.world.height(this.base.x, this.base.z),
+        alt: this.tall(q.p),
         home: this.home,
         homeA: b - a,
         thr: this.thr || 0,
         warn: ((this.warnN = W.length), W), // the markers keep clear of them
         hz: horizon(this.cam, diag),
+        bare: this.story && this.story.bare, // indoors: a room shows by itself what is level
         cam: this.camT && this.camT.s,
         note: tv.note,
         extra: L ? null : (o) => this.threats.osd(o),
       });
     }
+    this.fibre.look(u, dt);
+    this.fibre.draw();
     const F = this.story ? this.story.failed : this.ops.stake.seq;
     if (F) diag = F.look(u);
+    this.medals.draw(this.scene);
     if (!F || !F.full) p.render(this.scene, this.cam, diag, curve);
     if (!this.story) this.ops.stake.over();
     else if (F) F.draw();
@@ -1032,6 +1074,12 @@ class Game {
     // Behind the menus thirty pictures a second is plenty, like the camera itself, and the machine stays cool. Not where the sticks move.
     const slow = this.state === 'menu' && /^(menu|brief|settings|keys)$/.test(ui.cur);
     if (slow && now - this.last < (CALM ? 480 : 30)) return;
+    // the photograph covers everything, so the world behind it is not drawn
+    if (ui.cur === 'nine') {
+      this.input.poll(clamp((now - this.last) / 1000, 0, 0.1));
+      this.last = now;
+      return ui.sticks();
+    }
     const raw = now - (this.last || now);
     this.last = now;
     const dt = clamp(raw / 1000, 0.0005, 0.1); // real time down to 10 pictures a second
@@ -1162,7 +1210,7 @@ const ui = {
       else this.back();
     } else if (I.yes && p) {
       const a = document.activeElement,
-        b = p.contains(a) && /^(BUTTON|SUMMARY)$/.test(a.tagName) ? a : this.cur === 'debrief' ? this.next() : p.querySelector('.go:not([hidden]):not(:disabled),.on:not([hidden])');
+        b = this.cur === 'nine' ? $('#n-on') : p.contains(a) && /^(BUTTON|SUMMARY)$/.test(a.tagName) ? a : this.cur === 'debrief' ? this.next() : p.querySelector('.go:not([hidden]):not(:disabled),.on:not([hidden])');
       if (b) b.click();
     }
   },
@@ -1183,7 +1231,7 @@ const ui = {
     if (!l.includes(a)) return (p.querySelector('.go:not([hidden]),.on') || l[0]).focus();
     const m = mid(a);
     let best = null;
-    for (const q of l) {
+    for (const q of G.camp.near(l, a, d[1])) {
       if (q === a) continue;
       const r = mid(q),
         gap = Math.max(0, r[0] - m[2], m[0] - r[2]), // sideways, nothing when one is over the other
@@ -1193,7 +1241,9 @@ const ui = {
       const c = d[1] ? on + gap * 2 + Math.abs(r[0] - m[0]) * 0.02 : on + Math.abs(dy) * 4;
       if (!best || c < best.c) best = { q, c };
     }
-    if (best) best.q.focus();
+    if (!best) return;
+    best.q.focus({ preventScroll: !!best.q.closest('#camp ol') });
+    G.camp.went(a, best.q, d[1]);
   },
   brief(id, from) {
     this.from.brief = from || (this.cur === 'brief' ? this.from.brief : 'menu');
@@ -1316,6 +1366,7 @@ const ui = {
     $('#hud').hidden = true;
     G.pages.report();
     G.camp.report();
+    G.medals.report();
     this.show('debrief');
     this.next().focus({ preventScroll: true });
     this.dsw = null;
@@ -1426,6 +1477,7 @@ const ui = {
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
         if (k === 'vol' || k === 'music') G.tune.look(true);
+        if (k === 'fx') G.snd.setFx(set.fx / 100);
         if (k === 'vol' || k === 'music') G.camp.snd.level();
         if (/^(vol|radio)/.test(k)) G.ops.radio.voice.level();
         if (k === 'quality' || k === 'season') $('#s-reload').hidden = false;
@@ -1591,6 +1643,8 @@ window.boot = () => {
   G.idle();
   G.world.update(0, G.cam.position); // the sun, for the first picture
   G.perf = perf(G, set.perf);
+  G.rec = developer(G, MISSIONS, set);
+  if (!TEST) G.snd.c.idle(); // makes the waves of the fight, a little at a time
   if (!TEST) requestAnimationFrame((t) => G.loop(t));
   window.ready = 1;
 };

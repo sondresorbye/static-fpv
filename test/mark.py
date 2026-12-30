@@ -39,12 +39,15 @@ if __name__=='__main__':
         r=g.evaluate("(()=>{const n=document.createElement('canvas');G.uav.wipe();const m=G.units.enemies()[0];hang([m.x,20,m.z+40],[m.x,0,m.z]);G.uav.shot(m);const a=G.uav.pings.length;G.uav.shot(m);G.uav.shot(m);return [a,G.uav.pings.length,G.uav.pings[0].m===m]})()");ok('who fires at the drone is marked at once, one time',r==[1,1,True],r)
         r=g.evaluate("(()=>{G.uav.wipe();G.lost={t:0,why:'x'};let n=0;for(let i=0;i<60*8;i++){G.uav.update(1/60);if(G.uav.r>=0)n++}G.lost=null;return n})()");ok('no pulse without a picture',r==0,r)
         # ---- in the real missions: what is red and what is not ----
-        g.evaluate("""window.audit=(G)=>{const out=[],K={};for(const t of G.m.targets(G)){const k=kind(t);K[k]=(K[k]||0)+1;const u=t.u,enemy=u?!u.own&&!t.own:G.units.enemies().some(m=>m.alive&&Math.hypot(m.x-t.x,m.z-t.z)<6);if((k==='goal'||k==='foe')&&!enemy)out.push(t.label+' is '+k+' but not an enemy');if(k==='own'&&u&&!u.own&&u.side!==1&&G.units.enemies().includes(u))out.push(t.label+' is ours but an enemy')}return [K,out]};
+        # a weapon of theirs is an enemy also while nobody is at it, as long as it is whole: the gun in Block 9 waits for the next man, and breaking it is
+        # the deed. It counts only when the thing that can be hit has the same name and stands right there
+        g.evaluate("""window.thing=(G,t)=>!!G.story&&G.story.stage.props.some(p=>p.live&&p.name&&p.name===t.label&&Math.hypot(p.x-t.x,p.z-t.z)<1.5);0""")
+        g.evaluate("""window.audit=(G)=>{const out=[],K={};for(const t of G.m.targets(G)){const k=kind(t);K[k]=(K[k]||0)+1;const u=t.u,enemy=u?!u.own&&!t.own:G.units.enemies().some(m=>m.alive&&Math.hypot(m.x-t.x,m.z-t.z)<6)||thing(G,t);if((k==='goal'||k==='foe')&&!enemy)out.push(t.label+' is '+k+' but not an enemy');if(k==='own'&&u&&!u.own&&u.side!==1&&G.units.enemies().includes(u))out.push(t.label+' is ours but an enemy')}return [K,out]};
           window.kind=(t)=>t.kind||(t.gap?'gap':t.own?'own':t.u?(t.main||t.label?'goal':'foe'):'place');0""")
         for m in ['free','course']:
             g.evaluate(f"G.start('{m}');o_quiet=true;hang([G.base.x,20,G.base.z-60],[G.base.x,0,G.base.z-160]);hold(3);0");k,o=g.evaluate("audit(G)");ok('kinds '+m,not o,[k,o])
         # ---- the stories: on where the table says, off everywhere else ----
-        WANT={'tur':['kvern'],'daggry':['lettingen','siste'],'kroner':['road','bridge'],'blokk':['fourth','stairs','gun','open','cross'],'tower':['floors','drop','fall'],'bro':['banks','marks','ring'],'train':['hunt','last'],'lastbus':[]}
+        WANT={'tur':['kvern'],'daggry':['lettingen','siste'],'kroner':['road','bridge'],'blokk':['fourth','stairs','gun','open','cross'],'tower':['floors','drop','fall'],'bro':['banks','marks','ring'],'train':['hunt','last'],'lastbus':[],'snow':[]}
         g.evaluate("fly.train=fly.lastbus=fly.tower=()=>{};0") # nobody flies here, every part is looked at from where the drone starts
         for m,w in WANT.items():
             g.evaluate(f"{skill(m,'good')};G.set.danger=.5;G.camp.mem.d.at=null;G.start('{m}');lastS=G.story;window.Q={{}};0")

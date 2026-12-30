@@ -2,20 +2,21 @@
    How it is meant to be used, screen by screen: docs/static.md. Section names below are the same as there. */
 
 /* ---- 1. tokens ---- */
+/* Black, grey and white: r = g = b. Colour is only for what means something: jam, own, foe */
 :root {
-  --tube: #16141d; /* the picture when it is off: background, and text on light */
-  --deck: #221f2c; /* sheets and boxes on the tube */
-  --panel: #3b3650; /* fields, buttons, rules */
-  --held: #5b5380; /* the option that is chosen */
-  --snow: #e6e3ec; /* text, and the one thing to press */
-  --soft: #d3cfdd; /* running text */
-  --dim: #b4aec6; /* labels */
-  --off: #928ba8; /* locked */
-  --sky: #b3a3e6; /* names on the radio, curves */
+  --tube: #141414; /* the picture when it is off: background, and text on light */
+  --deck: #1f1f1f; /* sheets and boxes on the tube */
+  --panel: #383838; /* fields, buttons, rules */
+  --held: #575757; /* the option that is chosen */
+  --snow: #e6e6e6; /* text, and the one thing to press */
+  --soft: #d2d2d2; /* running text */
+  --dim: #b4b4b4; /* labels */
+  --off: #919191; /* locked */
+  --sky: #c0c0c0; /* names on the radio, curves. Light grey, the name is older than the colour */
   --jam: #f08a98; /* lost signal and danger */
   --own: #a9f0b0; /* the same as C.own in brand.js. Sides, only on maps and in lists that belong to a map */
   --foe: #ff5a3c;
-  --veil: rgba(22, 20, 29, 0.85); /* behind text on the picture */
+  --veil: rgba(20, 20, 20, 0.85); /* behind text on the picture */
   /* the names the old rules use */
   --ink: var(--tube);
   --bone: var(--snow);
@@ -60,7 +61,7 @@ button:disabled, button[aria-disabled="true"] { background: none; color: var(--o
 .quiet { background: none; padding: 0.2rem 0; color: var(--dim); text-decoration: underline; text-underline-offset: 0.2em; }
 .quiet:hover { background: none; color: var(--snow); }
 kbd { font: 700 0.86em/1.5 var(--mono); background: var(--panel); color: var(--snow); padding: 0.05rem 0.42rem; white-space: nowrap; }
-.go kbd { background: rgba(22, 20, 29, 0.14); color: inherit; margin-left: 0.5rem; }
+.go kbd { background: rgba(20, 20, 20, 0.14); color: inherit; margin-left: 0.5rem; }
 
 /* rows you can press have no rules between them and turn light, like the menu of a camera */
 .row, .mn button { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; width: 100%; text-align: left; background: none; padding: 0.42rem 0.7rem; }
@@ -81,11 +82,11 @@ kbd { font: 700 0.86em/1.5 var(--mono); background: var(--panel); color: var(--s
 .f select { grid-column: 2/4; }
 .f output { font: 700 0.93rem var(--mono); text-align: right; }
 select, input[type="number"], textarea { font: inherit; color: var(--snow); background: var(--panel); border: 0; border-radius: 0; padding: 0.38rem 0.6rem; width: 100%; }
-select { appearance: none; padding-right: 2rem; text-overflow: ellipsis; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23e6e3ec' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 0.7rem center/0.7rem; }
+select { appearance: none; padding-right: 2rem; text-overflow: ellipsis; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23e6e6e6' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 0.7rem center/0.7rem; }
 option { background: var(--deck); }
-select:hover, input[type="number"]:hover { background-color: #49436a; }
+select:hover, input[type="number"]:hover { background-color: #484848; }
 input[type="number"] { font: 700 0.93rem var(--mono); }
-input[type="range"] { appearance: none; width: 100%; height: 1.4rem; margin: 0; background: linear-gradient(#857ca6, #857ca6) center/100% 4px no-repeat; cursor: pointer; }
+input[type="range"] { appearance: none; width: 100%; height: 1.4rem; margin: 0; background: linear-gradient(#858585, #858585) center/100% 4px no-repeat; cursor: pointer; }
 input[type="range"]::-webkit-slider-thumb { appearance: none; width: 0.7rem; height: 1.3rem; background: var(--snow); border-radius: 0; }
 input[type="range"]:hover::-webkit-slider-thumb { background: #fff; }
 input[type="range"]::-moz-range-thumb { width: 0.7rem; height: 1.3rem; background: var(--snow); border: 0; border-radius: 0; }
@@ -113,7 +114,7 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 .kick { color: var(--dim); }
 
 /* ---- 4. pages ---- */
-#ui { position: fixed; inset: 0; display: flex; background: linear-gradient(90deg, rgba(22, 20, 29, 0.95) 0, rgba(22, 20, 29, 0.9) 40rem, rgba(22, 20, 29, 0.12) 62rem, transparent); }
+#ui { position: fixed; inset: 0; display: flex; background: linear-gradient(90deg, rgba(20, 20, 20, 0.95) 0, rgba(20, 20, 20, 0.9) 40rem, rgba(20, 20, 20, 0.12) 62rem, transparent); }
 .panel { width: min(41rem, 100%); padding: clamp(1.2rem, 4vh, 3rem) clamp(1.2rem, 3vw, 3rem); overflow: auto; height: 100%; display: flex; flex-direction: column; gap: 1.1rem; scrollbar-color: var(--held) transparent; }
 #toast { position: fixed; left: 50%; bottom: 2rem; transform: translate(-50%, 2rem); opacity: 0; transition: 0.25s; background: var(--snow); color: var(--tube); padding: 0.6rem 1.1rem; pointer-events: none; max-width: 90vw; z-index: 8; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
@@ -129,7 +130,8 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #nine .grain { background-size: 12.8em; mix-blend-mode: overlay; opacity: 0.42; }
 #nine svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 #nine .pn path { stroke: #1b1b1c; opacity: 0.86; stroke-dasharray: 1 1; }
-#nine .pn .g { stroke: #fff; opacity: 0.26; }
+#nine .pn .g { stroke: #fff; opacity: 0.1; }
+#nine [data-l] { filter: url(#lead); }
 #nine .pn .t { stroke: #48484a; opacity: 0.6; }
 #nine [data-n] .pn { opacity: 0.8; }
 #nine [data-n].at .pn { opacity: 1; }
@@ -137,9 +139,9 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #nine .at .un { opacity: 0.75; }
 #nine [data-l] { display: none; }
 #nine [data-l].on { display: inline; }
-#nine [data-l].now path { animation: draw 0.62s cubic-bezier(0.5, 0, 0.3, 1) both; }
-#nine [data-l].now .b path { animation-duration: 0.3s; animation-delay: 0.8s; }
-@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+#nine [data-l] path { stroke: #19191a; }
+#nine [data-l].now path { animation: lead 0.02s both; }
+@keyframes lead { from { visibility: hidden; } to { visibility: visible; } }
 #nine .print button { position: absolute; background: none; padding: 0; outline: none; cursor: default; }
 #nine .say { min-height: 1.7em; font-size: 1.12rem; text-align: center; color: #c9c9c9; }
 #nine .say b { color: #fff; margin-right: 0.5em; }
@@ -147,10 +149,10 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #nine .bar button { background: #e6e6e6; color: #111; }
 
 /* 4a. title and missions */
-#ui[data-at="menu"] { background: linear-gradient(90deg, rgba(22, 20, 29, 0.95) 0, rgba(22, 20, 29, 0.93) 60rem, rgba(22, 20, 29, 0.1) 78rem, transparent); }
+#ui[data-at="menu"] { background: linear-gradient(90deg, rgba(20, 20, 20, 0.95) 0, rgba(20, 20, 20, 0.93) 60rem, rgba(20, 20, 20, 0.1) 78rem, transparent); }
 #menu { width: min(62rem, 100%); }
 #menu > h1 { width: min(27rem, 100%); }
-#ui:has(#menu[data-page="title"]:not([hidden])) { background: linear-gradient(180deg, rgba(22, 20, 29, 0.55), transparent 32%), linear-gradient(90deg, rgba(22, 20, 29, 0.88), rgba(22, 20, 29, 0.62) 42%, transparent 66%); }
+#ui:has(#menu[data-page="title"]:not([hidden])) { background: linear-gradient(180deg, rgba(20, 20, 20, 0.55), transparent 32%), linear-gradient(90deg, rgba(20, 20, 20, 0.88), rgba(20, 20, 20, 0.62) 42%, transparent 66%); }
 #menu[data-page="title"] { width: 100%; padding: 7vh 5vw; justify-content: space-between; }
 #menu[data-page="title"] > h1 { width: min(62vw, 60rem); margin-top: 6vh; }
 #menu[data-page="title"] > .list, #menu[data-page="missions"] > :is(.front, .read, #m-ver) { display: none; }
@@ -172,18 +174,22 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #camp .now span:not(.hl, .sr) { grid-column: 1; color: var(--soft); max-width: 38rem; }
 #camp .now .go { grid-column: 2; grid-row: 1/3; font-size: 1.2rem; padding: 0.9rem 2.2rem; }
 #camp ol { list-style: none; margin-inline: -0.7rem; padding: 0; }
-/* When they do not fit, the missions scroll by themselves and all the rest stays where it is. up and down: there is more that way */
+/* When they do not fit, the missions scroll by themselves and all the rest stays where it is: whole rows only, see look() in campaign.js.
+   .more: how many are hidden that way. Its line is there as long as the list is too long, so that the rows do not jump */
 #menu[data-page="missions"] :is(.list, #missions, #camp) { display: flex; flex-direction: column; min-height: 0; }
 #menu[data-page="missions"] :is(.list > *, #camp > *) { flex: none; }
 #menu[data-page="missions"] :is(#missions, #camp, #camp ol) { flex: 0 1 auto; }
 #menu > h1 { flex: none; }
 #camp ol { position: relative; min-height: 7rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--dim) transparent; }
-#camp ol.down { mask-image: linear-gradient(#000 calc(100% - 2.6rem), transparent); }
-#camp ol.up { mask-image: linear-gradient(transparent, #000 2.6rem); }
-#camp ol.up.down { mask-image: linear-gradient(transparent, #000 2.6rem, #000 calc(100% - 2.6rem), transparent); }
+#camp.long ol { scroll-snap-type: y mandatory; }
+#camp li { margin: 0; padding: 0.15rem 0; scroll-snap-align: start; } /* the air belongs to the row, so that look() can count in rows */
+#camp .more { display: none; height: 1.2rem; margin: -0.5rem 0; font: 700 0.88rem/1.2rem var(--mono); color: var(--snow); }
+#camp.long .more { display: block; }
+#camp .more:not(:empty):before { content: ""; display: inline-block; border: solid transparent; border-width: 0 0.4rem 0.5rem; border-bottom-color: currentColor; width: 0; margin-right: 1.05rem; }
+#camp .more.down:before { rotate: 180deg; }
 #camp li button { display: grid; grid-template-columns: 1.6rem 11.5rem 1fr auto; gap: 0.8rem; align-items: baseline; width: 100%; text-align: left; background: none; padding: 0.46rem 0.7rem; }
 #camp li i, #camp li em { font: 700 0.88rem var(--mono); color: var(--dim); }
-#camp li span { color: var(--dim); font-size: 0.88rem; }
+#camp li span { color: var(--dim); font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* rows of one height */
 #camp li.next i, #camp li.next em { color: var(--snow); }
 #camp li.lock *, #camp li.soon * { color: var(--off); }
 #camp li button:not(:disabled):is(:hover, :focus-visible) { background: var(--snow); outline-offset: -3px; }
@@ -286,15 +292,15 @@ ol li { margin: 0.3rem 0; }
 #fail .bar { margin-top: 1.6rem; justify-content: center; }
 
 /* the Performance readout, only there when it is on: perf.js */
-#perf { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 3; font: 700 12px/1.5 var(--mono); color: var(--snow); background: rgba(22, 20, 29, 0.6); padding: 0 0.6rem; white-space: pre; pointer-events: none; }
-#perfsum { position: fixed; right: 1rem; top: 1rem; z-index: 6; width: 21rem; padding: 0.6rem 0.9rem; background: rgba(22, 20, 29, 0.94); color: var(--snow); font-size: 13px; line-height: 1.4; }
+#perf { position: fixed; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 3; font: 700 12px/1.5 var(--mono); color: var(--snow); background: rgba(20, 20, 20, 0.6); padding: 0 0.6rem; white-space: pre; pointer-events: none; }
+#perfsum { position: fixed; right: 1rem; top: 1rem; z-index: 6; width: 21rem; padding: 0.6rem 0.9rem; background: rgba(20, 20, 20, 0.94); color: var(--snow); font-size: 13px; line-height: 1.4; }
 #perfsum[hidden] { display: none; }
 #perfsum p { margin: 0; }
 #perfsum small { display: block; margin: 0.3rem 0; font: 11px/1.4 var(--mono); }
 #perfsum button { margin-top: 0.3rem; padding: 0.3rem 0.8rem; }
 
 /* ---- 6. service record ---- */
-#ui[data-at="service"] { background: linear-gradient(90deg, rgba(22, 20, 29, 0.96) 0, rgba(22, 20, 29, 0.93) 72rem, rgba(22, 20, 29, 0.55) 88rem); }
+#ui[data-at="service"] { background: linear-gradient(90deg, rgba(20, 20, 20, 0.96) 0, rgba(20, 20, 20, 0.93) 72rem, rgba(20, 20, 20, 0.55) 88rem); }
 #service { width: min(80rem, 100%); gap: 0.8rem; }
 #service h3 { margin: 0 0 0.4rem; }
 .sv { display: grid; grid-template-columns: 1fr 1.32fr 1.1fr; gap: 1rem 2.2rem; align-items: start; font-size: 0.88rem; }
@@ -317,7 +323,7 @@ ol li { margin: 0.3rem 0; }
 #s-msg { max-width: none; }
 
 /* ---- 7. workshop ---- */
-#ui[data-at="shop"] { background: linear-gradient(90deg, rgba(22, 20, 29, 0.97) 0, rgba(22, 20, 29, 0.94) 37rem, rgba(22, 20, 29, 0) 45rem); pointer-events: none; }
+#ui[data-at="shop"] { background: linear-gradient(90deg, rgba(20, 20, 20, 0.97) 0, rgba(20, 20, 20, 0.94) 37rem, rgba(20, 20, 20, 0) 45rem); pointer-events: none; }
 #ui[data-at="shop"] .panel { pointer-events: auto; }
 #shop { width: 39rem; gap: 0.55rem; padding-top: 1.4rem; padding-bottom: 1rem; padding-right: 1rem; }
 .tabs { display: flex; gap: 1.2rem; border-bottom: 1px solid var(--line); margin-top: 0.4rem; }
@@ -328,7 +334,7 @@ ol li { margin: 0.3rem 0; }
 .sl > b { font-weight: 400; font-size: 0.9rem; align-self: center; color: var(--soft); }
 .op { display: flex; gap: 2px; flex-wrap: wrap; }
 .op button { padding: 0.24rem 0.6rem; font-size: 0.86rem; line-height: 1.4; }
-.op button.no { background: rgba(59, 54, 80, 0.35); color: #a19ab6; }
+.op button.no { background: rgba(56, 56, 56, 0.35); color: #a0a0a0; }
 .op button.no:hover { background: var(--panel); color: var(--snow); }
 .op button.no small { font: 700 0.76rem var(--mono); margin-left: 0.4rem; }
 .sl p { grid-column: 2; font-size: 0.82rem; line-height: 1.3; color: var(--dim); max-width: none; min-height: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -343,13 +349,13 @@ ol li { margin: 0.3rem 0; }
 #sh-n div { font-size: 0.76rem; color: var(--soft); line-height: 1.3; display: flex; flex-direction: column; justify-content: flex-end; }
 #sh-n b { display: block; font: 700 1.12rem/1.3 var(--mono); color: var(--snow); white-space: nowrap; }
 #sh-n b small { font: 700 0.76rem var(--mono); color: var(--dim); margin-left: 0.35rem; }
-#sh-n em { display: block; position: relative; height: 4px; background: #4a4466; margin-top: 0.25rem; }
+#sh-n em { display: block; position: relative; height: 4px; background: #484848; margin-top: 0.25rem; }
 #sh-n em i { display: block; height: 100%; background: var(--snow); }
 #sh-n em u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--sky); box-shadow: 0 0 0 1px var(--tube); }
 
 /* ---- 8. sizes ---- */
 @media (min-width: 1000px) {
-  #ui:is([data-at="brief"]:has(#brief.map), [data-at="debrief"]) { background: linear-gradient(90deg, rgba(22, 20, 29, 0.95) 0, rgba(22, 20, 29, 0.9) 58rem, rgba(22, 20, 29, 0.1) 80rem, transparent); }
+  #ui:is([data-at="brief"]:has(#brief.map), [data-at="debrief"]) { background: linear-gradient(90deg, rgba(20, 20, 20, 0.95) 0, rgba(20, 20, 20, 0.9) 58rem, rgba(20, 20, 20, 0.1) 80rem, transparent); }
   #brief.map { width: min(74rem, 100%); padding-right: 34rem; position: relative; }
   #brief.map #b-see { position: absolute; top: 1.6rem; right: 1.4rem; width: 30rem; }
   #brief.map #b-map { max-width: none; }
@@ -406,3 +412,20 @@ ol li { margin: 0.3rem 0; }
 #ui-pad { position: fixed; right: 1.2rem; bottom: 0.7rem; margin: 0; z-index: 3; padding: 0.3rem 0.6rem; background: var(--veil); color: var(--dim); font-size: 0.8rem; }
 #ui-pad b { color: var(--snow); font-weight: 400; }
 #ui.stick :focus { outline: 3px solid var(--snow); outline-offset: 3px; }
+#ui.stick #camp li :focus { outline-offset: -3px; } /* the list would cut it off */
+
+/* medals.js: in the report, in the list and on the card */
+.medal { width: 0.95em; height: 0.95em; margin-right: 0.45em; vertical-align: -0.1em; }
+#d-medal { list-style: none; margin: 0; padding: 0; font-size: 0.97rem; color: var(--soft); }
+#d-medal li { margin: 0.25rem 0; }
+#d-medal b { color: var(--snow); }
+
+/* developer mode: rec/dev.js */
+#recmark { position: fixed; right: 1rem; top: 0.7rem; font: 700 11px/1 var(--mono); letter-spacing: 0.08em; color: var(--snow); opacity: 0.75; }
+#recmark::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.35rem; border-radius: 50%; background: var(--snow); }
+#dev:empty { display: none; }
+#dev { display: flex; flex-direction: column; gap: 0.8rem; }
+#dev p { margin: 0; }
+#dev .scroll { max-height: 19rem; overflow: auto; }
+#dev td { padding: 0.2rem 0.6rem 0.2rem 0; white-space: nowrap; }
+#dev td button { padding: 0.25rem 0.6rem; margin-right: 0.3rem; }

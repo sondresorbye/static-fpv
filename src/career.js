@@ -3,6 +3,7 @@
 // know the same number the larger one counts, so nothing is counted twice.
 import { store } from './input.js';
 import { bestKey } from './report.js';
+import { cleanBest, cleanTally, LIMITS } from './medals.js';
 import { combat } from './ops.js';
 import { MISSIONS } from './missions.js';
 import { FRAMES } from './quad.js';
@@ -69,6 +70,8 @@ export function clean(d) {
   r.seen = Array.isArray(d.seen) ? d.seen.filter((x) => typeof x === 'string').slice(0, 80) : [];
   const l = obj(d.last);
   r.last = Array.isArray(l.rows) ? { name: String(l.name || '').slice(0, 40), rows: l.rows.filter((a) => Array.isArray(a) && a.length === 2).slice(0, 12).map((a) => [String(a[0]).slice(0, 60), num(a[1])]) } : null;
+  r.best = cleanBest(d.best);
+  r.tally = cleanTally(d.tally);
   return r;
 }
 const hash = (s) => {
@@ -347,6 +350,7 @@ export class Career {
   wipe() {
     store.set('service.old', this.r);
     this.r = clean({});
+    this.G.medals.wipe(Object.keys(LIMITS));
     this.save();
   }
 }

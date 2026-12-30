@@ -46,7 +46,8 @@ export class Radio {
   // In a mission with a story it is short, and it is dropped while somebody in the story is talking or about to.
   tell(k) {
     const S = this.G.story;
-    if ((S && (S.mute || S.talk > 0 || S.q.length)) || this.G.ops.stake.mute) return;
+    // S.jam: the radio is dead, so nobody can report anything (The Long Wire)
+    if ((S && (S.mute || S.jam || S.talk > 0 || S.q.length)) || this.G.ops.stake.mute) return;
     const id = this.pick(k);
     if (!(this.rank && this.voice.busy) && this.say(id, { wait: 0.05, rank: 1, stay: S ? 2.5 : 7 })) return;
     const p = SPEAKERS[LINES[id].by];
@@ -77,7 +78,7 @@ export class Radio {
       len = (!w.quiet && this.voice.length(w.ids)) || 0; // seconds, if it is recorded
     if (w.rank) this.calm = Math.max(w.hold || (w.rank > 1 ? 2.6 : 1.4), len);
     // the subtitle stays for as long as the voice lasts
-    G.msgs.push({ who: w.who, s: textOf(w.ids), t: Math.max(w.stay || (w.rank > 1 ? 6 : 4.5), len + 0.6), rank: w.rank || 0, live: len ? performance.now() + len * 1000 : 0 });
+    G.msgs.push({ who: w.who, s: textOf(w.ids), t: Math.max(w.stay || (w.rank > 1 ? 6 : 4.5), len + 0.6), rank: w.rank || 0, live: len ? this.G.ms() + len * 1000 : 0 });
     G.trim();
     G.showMsgs();
     if (w.quiet || (w.low && this.voice.busy) || !this.voice.say(w.ids, w.tone)) this.click(); // nobody speaks

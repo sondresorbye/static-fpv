@@ -1,10 +1,10 @@
 # What the game costs, mission by mission, flown by the scripted pilots in Chrome with a picture for every 1/60 s at the size of a MacBook Air.
 # There is no graphics card here, so nothing is painted (cost.js): draw calls, triangles, passes, uploads, compiled shaders, memory and the
 # milliseconds of the game's own code are measured. How long the card needs is not.
-# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk tower blind bro fall fattack fdig fduel fwaits fhunt fend course free train tcut tlight tend lastbus market gateroad gate] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med]
+# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk tower blind wire bro fall fattack fdig fduel fwaits fhunt fend course free wiretest train tcut tlight tend lastbus gateroad gate blood slit out snow sfence shangar sworks, and intro: the opening film] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med] [seed=1: another flight]
 import sys,os,json,time,subprocess
 A=[a for a in sys.argv[1:] if '=' not in a and a!='prof'];O=dict(a.split('=') for a in sys.argv[1:] if '=' in a);PROF='prof' in sys.argv
-ALL=['tur','daggry','kroner','blokk','tower','blind','bro','fall','fattack','fdig','fduel','fwaits','fhunt','fend','course','free','train','tcut','tlight','tend','lastbus','market','gateroad','gate','blood','slit','out'];BUS={'market':'market','gateroad':'hunter','gate':'gate'};OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
+ALL=['intro','tur','daggry','kroner','blokk','tower','blind','wire','bro','fall','fattack','fdig','fduel','fwaits','fhunt','fend','course','free','wiretest','train','tcut','tlight','tend','lastbus','gateroad','gate','blood','slit','out','snow','sfence','shangar','sworks'];SNOW={'snow':'storm','sfence':'fence','shangar':'hangar','sworks':'works'};BUS={'gateroad':'hunter','gate':'gate'};OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
 if len(A)!=1:
     # one process for each, three at a time
     T=A or ALL;run=[];T=T[:]
@@ -24,7 +24,7 @@ if PROF:
 MS=A[0].split('+');SEC=float(O.get('sec',240));lib.ARGS+=['--enable-precise-memory-info','--js-flags=--max-semi-space-size=16','--disable-background-timer-throttling']
 TRAIN={'train':'open','tcut':'cut','tlight':'light','tend':'engine'} # the parts of The Train, each from its checkpoint
 FRONT={'fattack':'attack','fdig':'dig','fduel':'duel','fwaits':'waits','fhunt':'hunt','fend':'end'} # and of The Front Line
-mid=lambda M:'blood' if M in('slit','out') else 'train' if M in TRAIN else 'lastbus' if M in BUS else 'front' if M in FRONT else 'bro' if M=='fall' else M
+mid=lambda M:'tur' if M=='intro' else 'blood' if M in('slit','out') else 'train' if M in TRAIN else 'lastbus' if M in BUS else 'snow' if M in SNOW else 'front' if M in FRONT else 'bro' if M=='fall' else M
 CAMP=mid(MS[0]) in('tur','daggry','kroner','blokk','tower','bro')
 init=camp.MOCK+open('cost.js').read()+f";localStorage.setItem('frontlinje.set',JSON.stringify({{look:4,quality:'{O.get('quality','med')}'}}));Object.defineProperty(window,'devicePixelRatio',{{value:2}});"
 def report(M,R,end,t0):
@@ -61,25 +61,36 @@ with chrome() as c:
             g.evaluate("()=>{"+src[src.index('  const cl = (v, a, b)'):src.index("  process.on('message'")]+"P.on=true;G.set.mode='angle';window.brain0=()=>{const S=G.story;if(S&&!G.q.dead)fly(S,'B');else P.axes=[0,0,-1,0,0,0,0,0];step();if(window.WRECK&&S.t>1.5){const T=S.train,p=T.world(T.engine,1.34,2.45,-3.1);WRECK=0;S.U.fx.blast(p[0],p[1],p[2],1,{})}}}")
         elif MID=='lastbus':
             g.evaluate(open('buspilot.js').read()+";G.set.mode='angle';G.snd.start=snd0;G.start('lastbus');window.BP=busPilot('B',5);G.toMenu();navigator.getGamepads=()=>[{id:'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)',index:0,connected:true,mapping:'',timestamp:performance.now(),axes:BP.P.axes.slice(),buttons:Array.from({length:24},()=>({pressed:false,value:0}))}];window.brain0=()=>{const S=G.story;if(S&&!S.wait&&!S.failed&&!S.film)BP.fly(S);step()};BP.fresh();0")
+        elif MID in('wiretest','wire'):
+            src=open('tower/pilot.mjs').read()
+            g.evaluate("()=>{const skill='clean',seed=1;"+src[src.index('export const SKILL'):src.index('// ---- the four parts')].replace('export ','')+""+open('wire/hands.js').read()+(open('wire/whole.js').read()+";G.set.danger=0;window.mind=pilotAll" if MID=='wire' else ";window.mind=sticks")+";G.set.mode='acro';window.brain0=()=>{mind();window.step()}}")
         elif MID=='blood': # the pilot of blood/pilot.mjs, on the sticks of ACRO
             src=open('blood/pilot.mjs').read();g.evaluate('{const skill="knows",seed=1,opt={},A=[];'+(open('../src/story/bloodplan.js').read()+src[src.index('export const SKILL'):src.index('export { step, st }')]).replace('\nexport ','\n')+";G.set.mode='acro';delete G.input.read;window.brain0=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold)decide(S);else{st.r=st.p=st.y=0;st.t=G.q.hover}P.axes=[st.r,st.p,st.t*2-1,st.y,0,0,0,0];window.step()}}0")
+        elif MID=='snow':
+            # the pilot from test/snow/pilot.mjs, who knows the way
+            src=open('snow/pilot.mjs').read();src=src[src.index('export const SKILL'):src.index('function step() {')].replace('export ','')
+            g.evaluate("{const skill='knows',seed=4;"+src+";window.brain0=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold)decide(S),hands(),Object.assign(G.input,{});else(st.r=st.p=st.y=0),(st.t=G.q.hover);step()}}0")
         elif CAMP: g.evaluate(camp.skill(MID,{'blokk':'B','bro':'B','kroner':'B'}.get(MID,'good'))+';window.brain0=go1;0')
         else: g.evaluate("G.set.mode=G.mid==='course'?G.set.mode:'angle';window.WV=1;window.SUP=1;window.TT=null;window.S={};WHO='B';window.one=window.one0||(window.one0=window.step);window.brain0=()=>{brain();wits();help();step()};0")
         ps=None
         if PROF:
             s=g.context.new_cdp_session(g);s.send('Profiler.enable');s.send('HeapProfiler.enable')
-        g.evaluate("simSeed(4711);COST.skip=true;window.step=()=>COST.frame();0")
+        g.evaluate(f"simSeed({4710+int(O.get('seed',1))});COST.skip=true;window.step=()=>COST.frame();0")
         # the bridge comes down: from its own checkpoint
-        if M=='fall': g.evaluate("G.camp.from={id:'bro',beat:'fall',m:{line:1,lost:{},hurt:{},own:0}};G.start('bro');window.lastS=G.story;0")
+        if M=='intro': g.evaluate("G.camp.watch=true;window.brain0=step;G.start('tur');window.lastS=G.story;0")
+        elif M=='fall': g.evaluate("G.camp.from={id:'bro',beat:'fall',m:{line:1,lost:{},hurt:{},own:0}};G.start('bro');window.lastS=G.story;0")
         elif M in TRAIN and M!='train': g.evaluate(f"G.camp.from={{id:'train',beat:'{TRAIN[M]}',m:{{}}}};G.start('train');window.lastS=G.story;window.WRECK={int(M=='tend')};if(WRECK)G.story.train.s=3705;0")
         elif M in('slit','out'): g.evaluate("(b)=>{G.camp.from={id:'blood',beat:b,m:{deg:5.6}};G.start('blood');G.set.mode='acro';window.lastS=G.story}",M)
+        elif M in SNOW: g.evaluate("(b)=>{G.camp.from={id:'snow',beat:b,m:{}};G.start('snow');G.set.mode='acro';window.lastS=G.story}",SNOW[M])
         elif M in BUS: g.evaluate("(b)=>{G.start('lastbus');const m={eve:0};G.story.def.skip({m},b);G.toMenu();G.camp.from={id:'lastbus',beat:b,m};G.start('lastbus');window.lastS=G.story}",BUS[M])
         elif M in FRONT: g.evaluate("(b)=>{G.camp.from={id:'front',beat:b,m:{}};G.start('front');window.lastS=G.story}",FRONT[M])
         else: g.evaluate(f"ui.brief('{MID}');COST.frame();document.querySelector('#b-start').click();window.lastS=G.story;0")
         if PROF: s.send('Profiler.setSamplingInterval',{'interval':200});s.send('Profiler.start');s.send('HeapProfiler.startSampling',{'samplingInterval':4096,'includeObjectsCollectedByMajorGC':True,'includeObjectsCollectedByMinorGC':True})
         if 'gc' in O: b.start_tracing(page=g,categories=['devtools.timeline','v8','disabled-by-default-v8.gc'])
+        # how each part of Last Light was flown, for budget.py: seconds with the drone in the air, how close it came to those it is after, tries, and if the part was done
+        if MID=='tur': g.evaluate("(()=>{const f=window.brain0,F=window.FLOWN={},B=G.story.def.beats.map(b=>b.id);let bad=null;window.brain0=()=>{f();const S=G.story;if(!S)return;const b=S.beat.id,q=G.q.p,o=F[b]||(F[b]={air:0,near:1e3,tries:1,done:false});for(const k in F)if(B.indexOf(k)<B.indexOf(b))F[k].done=true;if(S.failed&&S.failed!==bad)o.tries++;bad=S.failed;if(G.q.dead||G.ops.launch.hold||S.failed)return;o.air+=1/60;for(const t of b==='kvern'?[{x:100,z:742}]:(S.hunters||[]).filter(h=>h.v.alive).map(h=>h.v))o.near=Math.min(o.near,Math.hypot(t.x-q[0],t.z-q[2]))}})()")
         t0=time.time();n=0
-        while n<SEC*60 and time.time()-t0<float(O.get('max',420)):
+        while n<(66 if M=='intro' else SEC)*60 and time.time()-t0<float(O.get('max',420)):
             r=g.evaluate("(()=>{let i=0;for(;i<120&&G.state==='fly';i++)brain0();return [G.state,i]})()");n+=120
             if r[0]!='fly':break
         g.evaluate("for(let i=0;i<30;i++)COST.frame();0")
@@ -99,4 +110,5 @@ with chrome() as c:
             for k,v in sorted(d.items(),key=lambda a:-a[1])[:40]:print(f'  {v/N/1000:7.3f} ms  {k}')
         R=g.evaluate("COST.rows");json.dump(R,open(f'{OUTD}/{M}.json','w'));end=g.evaluate("[G.state,G.t.toFixed(0),G.sent,G.story?G.story.beat.id:'']")
         report(M,R,end,t0)
+        if MID=='tur': F=g.evaluate("FLOWN");json.dump(F,open(f'{OUTD}/{M}.flown.json','w'));print('   flown: '+'  '.join(f"{k} {f['air']:.0f} s in the air, {f['near']:.1f} m, tries {f['tries']}{'' if f['done'] else ', not done'}" for k,f in F.items() if f['near']<1e3 or k in('jordet','pair','bikes','farm','heavy','kvern')))
     b.close()

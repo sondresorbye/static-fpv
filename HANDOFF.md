@@ -1,6 +1,19 @@
 # Handoff, 28 December 2026
 The work moved here from a Claude chat. This is everything the next session needs.
 
+## Where it stands
+0.10.0 is live. `play/next12` is the next release, 0.11.0, made from it. In it so far: play/voice-blood (the car chase in Last Light in five parts, Blood Run, their voices), play/intro (the opening film, about a minute, before Last Light), play/recorder (flights recorded, flown again, filmed and measured), the list for 16 missions, fewer draw calls at the searchlight, play/photo (the photograph of the nine between the missions), the new vehicles with wear and wrecks (look/story, look/chase), play/sound (the sound of the fight, one ceiling for everything). `node test/quick.mjs` passes.
+Still to come, each when the one who publishes says so: perhaps play/wire. Quick after each, the full release run once at the end.
+Good to know when merging: wall patterns in ruins.js have numbers, board is 10 and tile is 11. The Train's `engine` and The Last Bus's `market` are no checkpoints. The choice of drone (`#h-pick`) is gone and stays gone.
+
+## Standing rules from the owner
+1. A deed ends every part: hit, break, drop or save something. Never passing or arriving. `node test/sim/pass.mjs` checks every checkpoint, and nothing is excepted now.
+2. Only the controller is needed during play. `node test/radioonly.mjs` checks it.
+3. No choice of drone in missions.
+4. Precision at speed: many tight openings and little time.
+5. The enemy is Voskarya and we are Tarnistan, both invented. No real nations or emblems.
+6. Menus are black, grey and white (docs/static.md). No purple.
+
 ## Branches
 - `main`: version 8 in English, playable. New physics, campaign missions 1 and 2, The Front Line, workshop, service record. Catalogue of 645 spoken lines (src/lines.js, voice/lines.csv), player for recorded voices (src/voice.js), campaign script (docs/campaign.md), cast (voice/README.md) and a test for leftover Norwegian (test/english.py). `npm install && node build.mjs`, then open the HTML file in dist/.
 - `static/*`: parts of the Static design on their way into `main`.

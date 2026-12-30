@@ -12,21 +12,21 @@ y, x = np.mgrid[0:H, 0:W].astype(np.float32)
 u, v = x / W - .5, (y / H - .5) * 2 / 3
 q = u * u + v * v
 # an old lens: soft in the corners, light that spills
-blur = np.stack([G(a, k * s) for k in (.5, 1.0, 2.6)])
-k = np.clip(q / .30 * 2, 0, 1.99)
+blur = np.stack([G(a, k * s) for k in (.55, 1.25, 3.2)])
+k = np.clip((q - .025) / .24 * 2, 0, 1.99)
 i = k.astype(int)
 f = k - i
 yy, xx = y.astype(int), x.astype(int)
 a = blur[i, yy, xx] * (1 - f) + blur[np.minimum(i + 1, 2), yy, xx] * f
 hi = np.clip(a - .55, 0, 1)
 a = a + .32 * G(hi, 9 * s) + .16 * G(hi, 50 * s)
-a = np.clip((a - .05) / .90, 0, 1.2)
-a = a ** .82
-a = a * a * (3 - 2 * np.clip(a, 0, 1)) * .55 + a * .45
+a = np.clip((a - .055) / .80, 0, 1.2)
+a = a ** .88
+a = a * a * (3 - 2 * np.clip(a, 0, 1)) * .85 + a * .15
 a = a * (1 - 1.05 * q)
 n = lambda c, seed: (lambda z: zoom(z, (H / z.shape[0], W / z.shape[1]), order=3)[:H, :W])(np.random.default_rng(seed).normal(0, 1, (max(3, int(H / c / s)), max(3, int(W / c / s)))).astype(np.float32))
 a += .013 * n(5, 1) + .008 * n(2.4, 2) + .025 * n(160, 3)  # uneven development
-p = .045 + np.clip(a, 0, 1) * .82  # faded: no black and no white
+p = .03 + np.clip(a, 0, 1) * .82  # faded: no black and no white
 # folded once each way, and carried in a pocket
 def crack(d, along, seed, w=1.0, deep=1):
     g = np.random.default_rng(seed)

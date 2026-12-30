@@ -8,7 +8,8 @@
 //   dir     direction for the actor. tag: audio tag for the voice service. ctx: what is going on
 // Lines that differ only in a last number (hit.1, hit.2) are a pool: pool('hit') is the list, and the radio never picks the
 // same one twice in a row. Several ids in a row (['hit.1', 'down.3']) are played one after another as one message.
-// This file has no imports but the names of the places, so that node can read it (voice/csv.mjs, build.mjs).
+// This file has no imports but the names of the places and of the two countries, so that node can read it (voice/csv.mjs, build.mjs).
+import { THEM, US } from './names.js';
 import { LANES, place } from './frontpos.js';
 
 // name: what the campaign calls them. role: what the other missions call them, where nobody has been introduced.
@@ -31,6 +32,7 @@ export const SPEAKERS = {
   east: { name: 'East', role: 'East' },
   driver: { name: 'Carrier', role: 'Carrier' },
   marlow: { name: 'Marlow', role: 'Bus driver' },
+  teague: { name: 'Teague', role: 'Pilot' }, // the Magpie before you
 };
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
   TEN = { 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 60: 'sixty', 70: 'seventy', 80: 'eighty', 90: 'ninety' };
@@ -53,6 +55,29 @@ const add = (by, ctx, rows) => {
 const many = (by, ctx, key, dir, texts, o) => add(by, ctx, texts.map((t, i) => [`${key}.${i + 1}`, t, dir, o]));
 export const pool = (k) => POOL[k] || [];
 export const textOf = (ids) => [].concat(ids).map((i) => LINES[i].text).join(' ');
+
+// ==== 0. THE OPENING ====
+// story/intro.js. The night the line broke, and the morning after somebody has to take over. New lines, not recorded.
+add('odell', 'The opening. A map on a table, a lamp. She tells the new pilot where we are, in as few words as she can.', [
+  ['in.river', 'One river. One bridge that will take a tank.', 'low, dry, close. She draws while she talks', { ctx: 'A pencil follows the river on the map and stops at the bridge.' }],
+  ['in.wants', `${THEM} wants it. We're ${US}. We're in the way.`, 'the same tone. The last sentence is as near to a joke as she gets', { ctx: 'Their column on the road.' }],
+  ['in.ostrey', 'Ten days ago nine thousand people lived here.', 'no weight on it. The number does that', { ctx: 'A street, first with lights in the windows, then empty.' }],
+  ['in.nine', 'Nine people, in a trench dug for thirty.', 'slower. She knows all nine', { ctx: 'She counts them on the map.' }],
+]);
+add('odell', 'The opening. Night, the attack. She sees it from above and talks to Teague, the pilot before you, a friend.', [
+  ['in.twenty', 'Magpie. I count twenty.', 'low and even. She has already counted twice', { ctx: 'The attack is on its way to the trench.' }],
+  ['in.magpie', 'Magpie.', 'quiet. She knows. It is hardly a question', { ctx: 'The picture is gone, and so is the one who flew it. Nobody answers.' }],
+]);
+add('teague', 'The opening. She flies her last three drones. Tired, quick, at home in this. Never a hero.', [
+  ['in.three', "I've got three.", 'dry, almost a joke. Three drones against twenty vehicles', { ctx: 'She answers Odell, who has counted twenty.' }],
+  ['in.behind', "They're through. Coming round behind.", 'short, busy with her hands', { ctx: 'The vehicles have driven over the trench.' }],
+  ['in.alone', 'Odell. Are we alone up here?', 'slower. She has heard a motor that is not hers', { ctx: 'Something red shines behind the wreck.' }],
+]);
+add('bram', 'The opening. In the pickup the evening after. He drives, and talks through the open window behind him.', [
+  ['in.hers', 'Those were hers.', 'gruff, eyes on the road. He means the goggles with the crack', { ctx: 'The new pilot turns them round in his hands.' }],
+  ['in.left', 'She always went left. So it waited there.', 'has thought about it all day. No drama', { ctx: 'What killed Teague.' }],
+  ['in.now', "You're Magpie now.", 'plain. Not a gift', { ctx: 'The name goes on to the next one.' }],
+]);
 
 // ==== 1. LAST LIGHT ====
 add('odell', 'Last Light. Evening. The pilot follows a pickup over the fields.', [
@@ -542,7 +567,6 @@ add('tully', 'Block 9. He and his squad are shut in on the fourth floor.', [
   ['bl.close', "They're almost through.", 'fast, tight', { ctx: 'The squad is about to lose the position.' }],
   ['bl.count', 'Everybody down? Say your names.', 'worn out. Dark, narrow room, the echo of a cellar'],
   ['bl.yes', 'Yes. You should.', 'quiet. Neither hard nor kind'],
-  ['bl.lateby', "We've got four hours, then. If it doesn't get here first.", 'level. He has grown a little older today'],
 ]);
 add('hollis', 'Block 9. She has known about the relief for days and has said nothing.', [
   ['bl.late', "They're two days behind.", 'level. She does not dress it up'],
@@ -618,7 +642,6 @@ add('hollis', 'The Bridge.', [
   ['br.itself', 'Odell. Can you take the bridge itself?', 'she already knows what she is asking for'],
   ['br.howmany', 'Odell. How many got away?', 'low'],
   ['br.relief', "The storm took the relief's road as well. Three more days.", 'tired, no drama. She says it at once this time'],
-  ['br.tomorrow', "Then that's what we meet tomorrow.", 'tired, no drama'],
 ]);
 add('bram', 'The Bridge. At the bench, with some big drones he has told nobody about.', [
   ['br.saving', "I've been saving something. They're big and they're slow, and they don't like wind. I need forty seconds.", 'casual, a little proud'],
@@ -642,6 +665,7 @@ add('odell', 'The Bridge. Too many got over, and it starts again from the checkp
 // ==== THE LAST BUS (story/lastbus.js) ====
 add('marlow', 'The Last Bus. He has driven this line for thirty years. The bus is full of wounded, and he can only see to the next corner.', [
   ['lb.go', "I'll drive the streets you fly. Get well ahead of me and look.", 'an old man, calm because he has decided to be'],
+  ['lb.drive', "I'll drive. You clear the road ahead of me.", 'an old man, calm because he has decided to be'],
   ['lb.fallen', "There's a house in the road. I have to back out.", 'dry, tired of this town'],
   ['lb.seen', "I see it on your picture. Not that way, then.", 'dry, tired of this town'],
   ['lb.held', "I'm stopping here. Tell me when they're gone.", 'level'],
@@ -709,6 +733,19 @@ add('odell', 'The Last Bus. She sees the town from the trench in the north.', [
   ['lb.hallclear', "You can take him through the hall.", 'short'],
   ['lb.fpv1', "Enemy drone. It's going for the bus. Get in front of it.", 'sharp'],
   ['lb.fpv2', "Another drone, over the roofs.", 'sharp'],
+  ['lb.t.back', "He's looking at the square. Go in from the back.", 'practical'],
+  ['lb.g.first', "Truck with a gun, coming down the road at him. Stop it.", 'sharp, first shot of the evening'],
+  ['lb.g.more', "Another gun truck, in front of him.", 'sharp'],
+  ['lb.g.square', "Gun truck, coming from the square.", 'sharp'],
+  ['lb.d.go', "They're sending drones at the bus. Hit them before they hit him.", 'sharp, every word counts'],
+  ['lb.d.front', "One in front of him. Straight down the street.", 'sharp'],
+  ['lb.d.back', "Behind the bus. It's coming down the street after him.", 'sharp, surprised'],
+  ['lb.d.hall', "It's coming through the market hall. Low, under the roof.", 'sharp, surprised'],
+  ['lb.d.pair', "Two at once. One in the street, one straight above him.", 'sharp, this is the worst of it'],
+  ['lb.d.again', "They have one more. Down the street.", 'grim'],
+  ['lb.d.hit', "That's how. There are more coming.", 'quick, pleased for a second'],
+  ['lb.d.miss', "Missed it. Turn round, you're faster.", 'quick, no blame'],
+  ['lb.d.clear', "The sky's empty. Go, go.", 'lets go of her breath'],
   ['lb.bait', "It wants you now. Take it around a corner.", 'quick, almost pleased'],
   ['lb.gate', "Carrier in the gate. The front is caged. Go in over it, turn, and hit its back.", 'exact, every word counts'],
   ['lb.one', "That's the last drone we have.", 'flat'],
@@ -744,11 +781,8 @@ add('sabine', 'High Rise. The stairs, on the way down.', [
   ['hr.count', "Everybody's walking. Keep it that way.", 'brisk, counting them'],
 ]);
 add('odell', 'High Rise. She sees the square and the tower from the observer drone.', [
-  ['hr.tank', 'Tank on the square, straight below you.', 'fast, clear'],
   ['hr.legs', "It isn't aiming at you. It's shooting the legs off the tower.", 'a surveyor who understands at once what that means'],
-  ['hr.second', "There's a second one. He's parking right in under your wall. Straight down.", 'fast, clear'],
-  ['hr.both', 'Both of them. The square is burning.', 'level, a breath out'],
-  ['hr.street', 'The guns on the street saw you from far off. Stay close to the wall and come straight down.', 'level'],
+  ['hr.fast', "The guns on the street had time to turn. Come out of there with speed.", 'level'],
   ['hr.pair', "Two left on this side. One at the end of your floor, one up in the crane. They watch each other's backs.", 'fast, she sees both of them from outside'],
   ['hr.move', "The last one is across the street, in the house that never got finished. He keeps changing windows.", 'level, she has just found him'],
   ['hr.wait', 'He runs when he hears you. Be at the other window.', 'level'],
@@ -763,8 +797,10 @@ add('odell', 'High Rise. She sees the square and the tower from the observer dro
   ['hr.empty', "The crane's empty.", 'quiet. Last line of the mission'],
 ]);
 add('bram', 'High Rise. He sits in the loading deck under the market with a box of drones.', [
-  ['hr.roof', "Skirts all round it. The roof is thin as a biscuit tin. Come from above.", 'dry, exact'],
-  ['hr.skirt', 'That was the skirt. From above, I said.', 'dry'],
+  ['hr.shaft', "Tank, back to the tower. The lifts are gone, take the shaft. It opens behind him.", 'dry, exact. Knows every shaft in town'],
+  ['hr.edge', "They're on the stairs behind you. Over the edge. Now.", 'whispers, quick'],
+  ['hr.caught', "That was the big lift. It comes down after you. Don't brake in there.", 'dry, a little pale'],
+  ['hr.back', 'That was the front of him. In the back, I said.', 'dry'],
   ['hr.loop', "One way out of here, and that's up. Through the hole, over on your back, down through the next one.", 'low, echo. He says it like a street address'],
   ['hr.in', "You're in. Door at the back, left along the corridor, and right.", 'whispers, quick'],
   ['hr.goes', "That way's shut! Left! Go left!", 'for once he raises his voice'],

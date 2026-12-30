@@ -1,4 +1,4 @@
-import { clamp } from './util.js';
+import { clamp, lerp, smooth } from './util.js';
 import { WOODS, S, HALF, roadX } from './world.js';
 import { FADE } from './uav.js';
 import { C, FONT } from './brand.js';
@@ -15,7 +15,7 @@ import * as T from 'three';
 const RED = C.foe,
   col = (kind) => (kind === 'place' ? C.goal : kind === 'gap' ? C.osd : kind === 'own' ? C.own : RED),
   MOST = 8, // so many enemies are marked in the picture at once, the nearest first. The map shows all of them
-  EDGE = 'rgba(10,9,14,.85)',
+  EDGE = 'rgba(10,10,10,.85)',
   HAZE = 'rgba(255,90,60,.17)', // RED, for a room
   COUNT = `700 12px ${FONT.body}`,
   LABEL = `700 13px ${FONT.body}`,
@@ -38,9 +38,11 @@ export class Nav {
     this.lab = []; // labels written in this picture
     this.held = {}; // the place each of them had
     this.dt = 0;
+    this.hid = 0; // how hard it is to see the nearest target itself, 0 to 1
     this.z = null;
     this.hit = []; // what the marks of this picture cover, four numbers each: x0, x1, y0, y1. Names stay out of it
     this.used = new Float32Array(MOST * 3); // the marks drawn in this picture: x, y, size
+    this.by = new Float32Array(MOST); // how near they are, 1 is close by
     this.many = new Uint8Array(MOST); // and how many men each of them stands for
     this.P = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, d: 0 }));
   }
@@ -72,6 +74,7 @@ export class Nav {
     g.clearRect(0, 0, W, H);
     this.z = null;
     this.lab.length = this.hit.length = 0;
+    this.want = 0;
     this.led = false; // an opening on the way to the mission: the place says its name and how far, and the opening does not (gaps.js)
     this.dt = dt;
     if (!targets) return;
@@ -115,18 +118,22 @@ export class Nav {
         this.sign(g, kind, x, y, s, 0);
       } else {
         const near = clamp(2.2 - Math.hypot(x - W / 2, y - H / 2) / (11 * u), 0, 1); // what he aims at: the mark stands round the sight, never in it
-        if (kind === 'goal' || kind === 'gap') s = Math.max(clamp((body && m.d ? m.d.size[2] * 0.42 : 1.1) * (F / p.d), s, 34 * u), near * 29 * u);
+        const n = kind === 'goal' ? smooth(16, 10, p.d) : 0; // so near that he can be seen himself: only thin corners round him, and they fade
+        if (kind === 'goal' || kind === 'gap') s = Math.max(clamp((body && m.d ? m.d.size[2] * 0.42 : 1.1) * (F / p.d) * (1 + 0.25 * n), s, (34 + 86 * n) * u), near * 29 * u);
+        if (n) this.want = Math.max(this.want, this.veiled(t.x, body ? m.y + 0.9 : t.y, t.z));
         const stem = kind === 'place' ? (13 + 14 * near) * u : 0;
         g.save();
         this.free(g, W, H, u);
-        this.sign(g, kind, x, y, s, stem);
+        g.globalAlpha = lerp(1, lerp(0.6, 0.95, this.hid), n);
+        this.sign(g, kind, x, y, s, stem, this.line * (1 - 0.4 * n), n);
         g.restore();
         if (stem) y -= stem + s;
         if (kind === 'place' && big && box && t.label && Math.hypot(x - (box[0] + box[1]) / 2, y - (box[2] + box[3]) / 2) < 120 * u) this.led = true;
       }
       this.hit.push(x - s, x + s, y - s, y + s);
-      if (big || (t.label && (!off || t.edge))) tags.push([t, x, y, s, p.d]);
+      if (!t.mute && (big || (t.label && (!off || t.edge)))) tags.push([t, x, y, s, p.d]);
     }
+    this.hid += (this.want - this.hid) * Math.min(1, dt * 5);
     // the names last, when it is known where all the marks are
     let n = 0;
     for (const [t, x, y, s, d] of tags) {
@@ -260,8 +267,16 @@ export class Nav {
     g.lineTo(x - s, y);
     g.closePath();
   }
+  // How hard it is to see what stands at x, y, z from here: under a roof it is dark, and dust and smoke may lie in the way. The marks of
+  // what is near fade to 60 % in clear light and hardly at all here.
+  veiled(x, y, z) {
+    const G = this.G,
+      c = G.cam.position;
+    return G.world.covered(x, y, z) || G.world.covered(c.x, c.y, c.z) ? 1 : clamp(G.fx.thick(c.x, c.y, c.z, x, y, z) * 1.4, 0, 1);
+  }
   // One mark with its middle at x, y. stem: a pin stands this far over the point.
-  sign(g, kind, x, y, s, stem = 0, w = this.line) {
+  // near: 1 when he is so close that the lines of an enemy who is the mission shorten to their corners, in both colours.
+  sign(g, kind, x, y, s, stem = 0, w = this.line, near = 0) {
     g.lineJoin = 'miter';
     g.lineCap = 'butt';
     if (kind === 'place') {
@@ -275,10 +290,15 @@ export class Nav {
       g.closePath();
       this.ink(g, C.goal, w);
     } else if (kind === 'goal') {
-      this.diamond(g, x, y, s * 0.8);
+      const arm = 0.5 - 0.38 * near;
+      if (near) this.corners(g, x, y, s * (0.8 + 0.2 * near), arm, 0);
+      else this.diamond(g, x, y, s * 0.8);
       this.ink(g, RED, w * 1.15);
-      g.beginPath();
-      g.rect(x - s, y - s, 2 * s, 2 * s);
+      if (near) this.corners(g, x, y, s, arm, 1);
+      else {
+        g.beginPath();
+        g.rect(x - s, y - s, 2 * s, 2 * s);
+      }
       this.ink(g, C.goal, w);
     } else if (kind === 'own') {
       g.beginPath();
@@ -341,7 +361,9 @@ export class Nav {
             y = p.y * H;
           if (p.d > 320 || x < 16 || x > W - 16 || y < 16 || y > H - 16) continue;
           const near = clamp(2.2 - Math.hypot(x - W / 2, y - H / 2) / (12 * u), 0, 1), // in the sight: the frame stands round it
-            s = Math.max(clamp(((e.weak ? 9 : e.v ? 3.2 : 1.7) * F) / p.d, 8.5 * u, 44 * u), near * 40 * u);
+            by = e.weak ? 0 : smooth(16, 10, p.d),
+            s = Math.max(clamp(((e.weak ? 9 : e.v ? 3.2 : 1.7) * F) / p.d, 8.5 * u, (44 + 66 * by) * u), near * 40 * u);
+          if (by) this.want = Math.max(this.want, this.veiled(e.x, e.y + 0.9, e.z));
           if (this.busy(x, y, W, H, s * 0.7)) continue;
           let j = 0;
           while (j < n && Math.hypot(U[j * 3] - x, U[j * 3 + 1] - y) > (U[j * 3 + 2] + s) * 0.62) j++;
@@ -353,18 +375,20 @@ export class Nav {
           U[n * 3 + 1] = y;
           U[n * 3 + 2] = s;
           N[n] = 1;
+          this.by[n] = by;
           e.at = n++;
           continue;
         }
         const x = U[k * 3],
           y = U[k * 3 + 1],
           t = Math.min(1, e.t / 0.2),
-          a = this.age(e.t);
-        g.globalAlpha = a * (0.35 + 0.65 * t);
+          a = this.age(e.t),
+          by = this.by[k];
+        g.globalAlpha = a * (0.35 + 0.65 * t) * lerp(1, lerp(0.6, 0.95, this.hid), by);
         g.lineJoin = 'miter';
         g.lineCap = 'butt';
-        this.corners(g, x, y, U[k * 3 + 2] * (N[k] > 1 ? 1.15 : 1) * (1 + 1.5 * (1 - t) ** 3), e.weak ? 0.14 : 0.2 + 0.2 * a, 0);
-        this.ink(g, RED, this.line * (e.t > 0.2 && e.t < 0.34 ? 1.7 : 1.1)); // one short beat when it has him
+        this.corners(g, x, y, U[k * 3 + 2] * (N[k] > 1 ? 1.15 : 1) * (1 + 1.5 * (1 - t) ** 3), e.weak ? 0.14 : (0.2 + 0.2 * a) * (1 - 0.6 * by), 0);
+        this.ink(g, RED, this.line * (e.t > 0.2 && e.t < 0.34 ? 1.7 : 1.1) * (1 - 0.4 * by)); // one short beat when it has him
         if (N[k] > 1) {
           // to the right of the frame, or to the left when something is there: the sight, text or another number
           const out = U[k * 3 + 2] * 1.15 + 8,
@@ -534,10 +558,11 @@ export class Nav {
     g.beginPath();
     g.arc(h, h, h - 2, 0, 7);
     g.clip();
-    g.fillStyle = 'rgba(22,20,29,.82)';
+    g.fillStyle = 'rgba(20,20,20,.82)';
     g.fillRect(0, 0, n, n);
-    g.fillStyle = 'rgba(133,124,166,.3)';
-    for (const w of WOODS) {
+    g.fillStyle = 'rgba(130,130,130,.3)';
+    const bare = G.m.bare; // a mission on its own land: nothing of this map is there
+    for (const w of bare ? [] : WOODS) {
       const p = P(w.x, w.z);
       g.beginPath();
       g.arc(p[0], p[1], w.r * k, 0, 7);
@@ -554,10 +579,12 @@ export class Nav {
       g.stroke();
     };
     const road = this.road || (this.road = Array.from({ length: 60 }, (_, i) => [roadX(-HALF + i * 40), -HALF + i * 40]));
-    line(road, 'rgba(180,174,198,.5)', 3);
+    if (!bare) line(road, 'rgba(180,180,180,.5)', 3);
     const live = G.m.lines && G.m.lines(G); // a front that moves
-    line(live ? live.enemy : G.world.enemyLine, RED, 5);
-    line(live ? live.own : G.world.ownLine, C.own, 5);
+    if (!bare) {
+      line(live ? live.enemy : G.world.enemyLine, RED, 5);
+      line(live ? live.own : G.world.ownLine, C.own, 5);
+    }
     if (G.m.nodes)
       for (const [x, z, own] of G.m.nodes(G)) {
         const s = P(x, z);
@@ -662,7 +689,7 @@ export function briefMap(c, W, b) {
   g.filter = 'brightness(1.5) saturate(.7)';
   g.drawImage(W.gcanvas, (x0 + HALF) * n, (z0 + HALF) * n, w * n, h * n, 0, 0, c.width, c.height);
   g.filter = 'none';
-  g.fillStyle = 'rgba(22,20,29,.12)';
+  g.fillStyle = 'rgba(20,20,20,.12)';
   g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = 'rgba(40,52,34,.55)';
   for (const q of WOODS) {

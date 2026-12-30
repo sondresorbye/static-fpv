@@ -69,6 +69,14 @@ export const SAVES = {
       return r;
     },
   },
+  // Sabine cannot be lost before The Front Line
+  'Sabine among the dead': {
+    store: k({ camp: { v: 1, done: { tur: { n: 1, t: 180 }, daggry: { n: 1, t: 300 } }, lost: { siv: 'daggry', berg: 'daggry' }, facts: {}, at: { id: 'blokk', beat: 'open', m: { lost: { siv: 1, rim: 1 }, hurt: {}, own: 0, tank: 0 } } } }),
+    check: () => {
+      const D = G.camp.mem.d;
+      return is({ sabine: G.camp.mem.alive('siv', 'tower') && !D.lost.siv, kemp: D.lost.berg === 'daggry', part: !D.at || (!D.at.m.lost.siv && D.at.m.lost.rim === 1) });
+    },
+  },
   // High Rise came in 0.9.0, between Block 9 and Blind Them. It is the next one, and nothing he had is locked again
   'Blind Them done, before High Rise': {
     store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'blind'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: { block9: 7 }, at: null, open: false } }),
@@ -80,7 +88,7 @@ export const SAVES = {
       const f = is({ flying: G.state === 'fly' && G.mid === 'tower' && G.story.beat.id === 'floors' });
       G.toMenu();
       Object.assign(G.camp.mem.d, { at: null, done: { ...G.camp.mem.d.done, tower: { n: 1, t: 200 } } });
-      return r !== true ? r : f !== true ? f : is({ then: G.camp.next.id === 'bro' });
+      return r !== true ? r : f !== true ? f : is({ then: G.camp.next.id === 'wire', bridge: !!G.camp.mem.d.kept.bro });
     },
   },
   'in the middle of Blind Them, before High Rise': {
@@ -95,9 +103,33 @@ export const SAVES = {
       return r !== true ? r : f;
     },
   },
+  // The Long Wire came between Blind Them and The Bridge. It is the next one, and whoever had The Bridge open keeps it. Somebody new does not get it for nothing
+  'Blind Them done, before The Long Wire': {
+    store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: {}, at: { id: 'bro', beat: 'banks', m: {} }, open: false, kept: {} } }),
+    check: () => {
+      const at = G.camp.next.id;
+      ui.turn('missions');
+      const b = (id) => document.querySelector(`#missions [data-id=${id}]`),
+        r = is({ at: at === 'bro', open: ['wire', 'bro'].every((id) => !b(id).disabled), locked: b('train').disabled });
+      G.camp.mem.d.at = null;
+      if (r !== true) return r;
+      const n = G.camp.next.id;
+      G.start('wire');
+      const f = G.state === 'fly' && G.story.beat.id === 'blind';
+      G.toMenu();
+      return is({ next: n === 'wire', flying: f });
+    },
+  },
+  'Blind Them done after The Long Wire came': {
+    store: k({ camp: { v: 1, news: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: {}, at: null, open: false, kept: {} } }),
+    check: () => {
+      ui.turn('missions');
+      return is({ next: G.camp.next.id === 'wire', locked: document.querySelector('#missions [data-id=bro]').disabled });
+    },
+  },
   // The Train and The Last Bus came in 0.8.0, between The Bridge and The Front Line
   'The Bridge done, before The Train': {
-    store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: { over: 9, bridge: 1 }, at: null, open: false } }),
+    store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'wire', 'bro'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: { over: 9, bridge: 1 }, at: null, open: false } }),
     check: () => {
       const go = document.querySelector('#c-go').textContent,
         next = G.camp.next.id;
@@ -108,6 +140,26 @@ export const SAVES = {
       G.toMenu();
       Object.assign(G.camp.mem.d, { at: null, done: { ...G.camp.mem.d.done, train: { n: 1, t: 200 } } });
       return r === true ? is({ then: G.camp.next.id === 'lastbus' }) : r;
+    },
+  },
+  // Whiteout came after The Front Line, and Blood Run before it. Who had won The Front Line before has all of them open at once, in order: The Long Wire, which is new too, then Blood Run, and then The Front Line,
+  // which is a new mission now. Who had not won it must do so before Whiteout
+  'all done and The Front Line won, before Whiteout': {
+    store: k({ service: { xp: 9000, missions: 30, wins: 12, per: { front: { n: 3, w: 1 } } }, camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro', 'train', 'lastbus'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: {}, at: null, open: false } }),
+    check: () => {
+      const open = () => (ui.show('menu'), ui.turn('missions'), !document.querySelector('#camp [data-id="snow"]').disabled),
+        first = G.camp.next.id,
+        o = open();
+      G.camp.mem.d.done.wire = { n: 1, t: 200 };
+      const second = G.camp.next.id;
+      G.camp.mem.d.done.blood = { n: 1, t: 200 };
+      const a = G.camp.next.id;
+      G.career.r.per.front.w = 0;
+      ui.show('menu');
+      ui.turn('missions');
+      const b = G.camp.next.id,
+        l = document.querySelector('#camp [data-id="snow"]').disabled;
+      return is({ 'The Long Wire first': first === 'wire', 'then Blood Run': second === 'blood', 'Whiteout open at once': o, 'the new Front Line next': a === 'front', 'The Front Line first': b === 'front', locked: l });
     },
   },
   // The Forest, The Ruins and The Convoy were deleted. What he earned there stays: the level, the parts and the paint

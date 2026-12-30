@@ -165,7 +165,7 @@
     if (f.link.length) f.link.names = now.filter((p) => !known.has(p.cacheKey)).map((p) => p.cacheKey.split(',')[0].slice(0, 12) + ' ' + p.cacheKey.split(',').at(-1).replace(/\s+/g, ' ').slice(-24));
     C.prog = new Set(now.map((p) => p.cacheKey));
     const s = G.story,
-      at = s ? s.beat.id : '';
+      at = s && s.film && s.film.scenes ? 'opening ' + (s.film.i + 1) : s ? s.beat.id : '';
     C.rows.push([at, ms, Math.max(0, d), f.calls, f.tri, f.shadow, f.shadowTri, f.passes, f.full, f.gl, f.link.length, f.newTex.length, f.newBuf, f.texB, f.bufB, C.t, f.calls ? f.newTex.slice(0, 4) : 0, +G.t.toFixed(2), d < 0, G.ops.cut.on && !G.obsOn ? 1 : 0, C.what() + (C.warmed ? ' warm' : '') + (f.link.names ? ' [' + f.link.names.join(' / ') + ']' : '')]);
     C.warmed = false;
   };

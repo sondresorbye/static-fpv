@@ -1210,17 +1210,17 @@ export class World {
           sat: 1,
         },
         gray: {
-          top: [0.3, 0.33, 0.37],
+          top: [0.245, 0.285, 0.34],
           hor: [0.5, 0.53, 0.55],
-          air: [0.42, 0.45, 0.47],
-          sun: [1, 0.96, 0.9],
-          sky: [0.86, 0.93, 1],
-          i: 0.75,
-          h: 2.5,
+          air: [0.39, 0.44, 0.485],
+          sun: [1, 0.94, 0.83],
+          sky: [0.8, 0.91, 1],
+          i: 1.75,
+          h: 2,
           fog: 0.00075,
           cov: 0.95,
           az: 0.9,
-          el: 0.75,
+          el: 0.6,
           wind: 3.5,
           turb: 0.5,
           exp: 1.7,
@@ -1247,15 +1247,15 @@ export class World {
         },
         fog: {
           top: [0.36, 0.38, 0.4],
-          hor: [0.42, 0.44, 0.45],
-          sun: [1, 0.98, 0.94],
-          sky: [0.92, 0.96, 1],
-          i: 0.35,
-          h: 2.3,
+          hor: [0.41, 0.44, 0.465],
+          sun: [1, 0.95, 0.86],
+          sky: [0.86, 0.94, 1],
+          i: 1.05,
+          h: 1.95,
           fog: 0.0042,
           cov: 1,
           az: 0.9,
-          el: 0.8,
+          el: 0.6,
           wind: 1,
           turb: 0.15,
           exp: 1.6,
@@ -1383,17 +1383,30 @@ export class World {
     }
     return { m, w };
   }
+  // The height of what lies right below a point: the ground, or the floor or roof over it.
+  under(x, y, z) {
+    let h = this.height(x, z);
+    for (const c of this.solids.get(x, z) || []) {
+      if (c.y1 > y || c.y1 <= h || c.hx < 0.25 || c.hz < 0.25) continue; // posts and rails are no floor
+      const dx = x - c.x,
+        dz = z - c.z;
+      if (Math.abs(dx * c.c - dz * c.s) < c.hx && Math.abs(dx * c.s + dz * c.c) < c.hz) h = c.y1;
+    }
+    return h;
+  }
+  // Is there a floor or roof over this point?
+  covered(x, y, z) {
+    for (const c of this.solids.get(x, z) || []) {
+      if (c.y0 < y || c.y0 > y + 12 || c.hx < 0.8 || c.hz < 0.8) continue;
+      const dx = x - c.x,
+        dz = z - c.z;
+      if (Math.abs(dx * c.c - dz * c.s) < c.hx && Math.abs(dx * c.s + dz * c.c) < c.hz) return true;
+    }
+    return false;
+  }
   // 1 in the open, close to 0 with a floor or roof overhead: the wind does not blow at full strength indoors.
   shelter(p) {
-    const a = this.solids.get(p[0], p[2]);
-    let s = 1;
-    if (a)
-      for (const c of a) {
-        if (c.y0 < p[1] || c.y0 > p[1] + 12 || c.hx < 0.8 || c.hz < 0.8) continue;
-        const dx = p[0] - c.x,
-          dz = p[2] - c.z;
-        if (Math.abs(dx * c.c - dz * c.s) < c.hx && Math.abs(dx * c.s + dz * c.c) < c.hz) s = 0.15;
-      }
+    const s = this.covered(p[0], p[1], p[2]) ? 0.15 : 1;
     this.sh = (this.sh ?? 1) + (s - (this.sh ?? 1)) * 0.08;
     return this.sh;
   }

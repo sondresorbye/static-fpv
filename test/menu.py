@@ -1,8 +1,8 @@
-# The pages around the game: python3 menu.py [version pages keys still loop] [all] [pics]
+# The pages around the game: python3 menu.py [version pages rows keys still loop] [all] [pics]
 # One size of window, the tightest one, or with all: every size. pics: pictures of the pages in /tmp/menu. Exit code 1 if something is wrong.
 # Fits without scrolling, everything can be reached, arrows, Enter and Esc, contrast of the text against the real picture, what the
 # logo does and does not do, and the picture behind: how heavy it is, and that it stands still for people who want less motion.
-import simlib;simlib.parts(pictures='version pages keys still loop')
+import simlib;simlib.parts(pictures='version pages rows keys still loop')
 from lib import *
 import io,json,subprocess
 from PIL import Image
@@ -41,9 +41,11 @@ def version(p):
         if PICS: g.screenshot(path=f'{OUT}version_{h}.png')
         t=g.evaluate("document.querySelector('#m-ver').innerText");ok('the version is the one of this source (if not: build again)',t==want!='',[t,want])
         f=g.evaluate(FIT);ok(f'title fits in {w}x{h}',f[0],f);o=g.evaluate(OVER);ok(f'the version is on the page, on top of nothing and never in the way, {w}x{h}',o==[[],True,-1,'none','none'],o);contrast(g,f'title {w}x{h}')
+        # black, grey and white: docs/static.md. The owner does not want purple, or any other tint
+        v=g.evaluate("['tube','deck','panel','held','snow','soft','dim','off','sky'].map(k=>[k,getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()])");odd=[x for x in v if len(x[1])!=7 or max(int(x[1][i:i+2],16) for i in(1,3,5))-min(int(x[1][i:i+2],16) for i in(1,3,5))>2];ok('no tint in the menus',not odd and g.evaluate("G.post.u.mono.value")==1,odd)
         g.evaluate("ui.turn('missions')");ok('and only on the title',not g.evaluate("document.querySelector('#m-ver').offsetWidth"))
     b.close()
-PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",**{'card_'+m:f"ui.brief('{m}')" for m in ('kroner','blokk','tower','blind','bro','train','lastbus','blood')},'card_front':"ui.brief('front')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"G.m=MISSIONS.free;ui.show('pause')",'settings':"ui.show('settings')"}
+PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",**{'card_'+m:f"ui.brief('{m}')" for m in ('kroner','blokk','tower','blind','wire','bro','train','lastbus','blood','snow')},'card_front':"ui.brief('front')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"G.m=MISSIONS.free;ui.show('pause')",'settings':"ui.show('settings')"}
 def pages(p):
         b,g=page(p,1280,745)
         for w,h in ((1280,745),(1440,780),(1440,900)) if ALL else ((1280,745),):
@@ -54,6 +56,57 @@ def pages(p):
                 if n!='settings': ok(f'{n} fits in {w}x{h}',f[0],f)
                 contrast(g,f'{n} {h}')
         b.close()
+# The list of missions, as long as it is and with 16 (rows put in here, not in the game): the chosen one is always whole, also when the page
+# opens, no row is ever half, and the lines above and below say how many are hidden there, and nothing when none are
+ROWS="""window.pad=0;{const old=G.camp.menu;G.camp.menu=function(...a){old.apply(this,a);const l=document.querySelector('#camp ol');for(;l.children.length<pad;){const e=l.children[l.children.length-2].cloneNode(true),b=e.firstChild;e.classList.remove('next');b.dataset.id='pad'+l.children.length;b.querySelector('b').textContent='Mission '+l.children.length;b.onclick=()=>ui.brief('tur');l.lastElementChild.before(e)}[...l.children].forEach((e,i)=>e.querySelector('i').textContent=i+1)}}
+window.P={axes:[0,0,-1,0,0,0,0,0],on:false};navigator.getGamepads=()=>P.on?[{id:'OpenTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)',index:0,connected:true,mapping:'',timestamp:performance.now(),axes:P.axes.slice(),buttons:Array(24).fill({pressed:false,value:0})}]:[];
+window.push=v=>{for(const x of [0,v,0]){P.axes[1]=x;for(let i=0;i<9;i++)G.input.poll();ui.sticks()}};
+window.openList=(n,done,open)=>{pad=n;const D=G.camp.mem.d,ids=ui.missions().map(m=>m[0]);D.open=open;D.at=null;D.done={};G.camp.menu(document.querySelector('#missions'),()=>document.createElement('i'));for(const b of [...document.querySelectorAll('#camp li button')].slice(0,done))D.done[b.dataset.id]={n:1,t:60};ui.page='missions';ui.show('menu')};
+window.see=()=>{const l=document.querySelector('#camp ol'),L=l.getBoundingClientRect(),a=document.activeElement,R=[...l.children].map(e=>e.getBoundingClientRect()),n=q=>{const e=document.querySelector('#camp .more'+q),r=e&&e.getBoundingClientRect();return e&&r.height&&e.textContent.trim()?(r.bottom<=innerHeight?parseInt(e.textContent):-1):0},
+ whole=r=>r.top>=L.top-1&&r.bottom<=L.bottom+1,out=r=>r.bottom<=L.top+1||r.top>=L.bottom-1,up=R.filter(r=>r.top<L.top-1).length,down=R.filter(r=>r.bottom>L.bottom+1).length,i=[...l.children].indexOf(a.closest('li')),nx=[...l.children].indexOf(l.querySelector('.next')),bad=[];
+ if(L.bottom>innerHeight||L.top<0)bad.push('the list is outside the page');if(i>=0&&!whole(R[i]))bad.push('chosen row '+(i+1)+' is not whole');if(R.some(r=>!whole(r)&&!out(r)))bad.push('a row is cut');if(n('.up')!==up)bad.push('above: '+up+' hidden, the sign says '+n('.up'));if(n('.down')!==down)bad.push('below: '+down+' hidden, the sign says '+n('.down'));return {at:i,next:nx>=0&&whole(R[nx]),bad,up,down,on:[...l.children].flatMap((e,k)=>e.firstChild.disabled?[]:[k]),id:a.id||a.textContent.slice(0,20)}};0"""
+def rows(p):
+    b,g=page(p,1280,745);g.evaluate(ROWS);see=lambda:g.evaluate("see()")
+    for w,h in ((1280,745),(1440,780),(1440,900)) if ALL else ((1280,745),):
+        size(g,w,h)
+        for n,done,free,name in ((16,8,True,'16 missions'),(16,0,False,'16, a new player'),(16,5,False,'16, the rest locked'),(16,99,True,'16, all done'),(0,3,True,'as many as there are'),(0,0,False,'as many as there are, a new player')):
+            for how in ('keys','sticks'):
+                g.evaluate("([n,d,o,s])=>{P.on=s;G.input.poll();openList(n,d,o)}",[n,done,free,how=='sticks']);settle(g);bad=[];s=see();on=s['on']
+                step=(lambda v:g.keyboard.press('ArrowDown' if v>0 else 'ArrowUp')) if how=='keys' else (lambda v:g.evaluate(f"push({-v*.9})"))
+                def look(where):
+                    s=see();bad.extend(where+': '+x for x in s['bad'] if len(bad)<4);return s
+                look('opened')
+                if not s['next'] or s['id']!='c-now': bad.append(f'opened: the next one is not seen {s}')
+                def walk(v,leave):
+                    seen=[]
+                    for i in range(40):
+                        step(v);s=look('up' if v<0 else 'down')
+                        if s['at']<0: break
+                        seen.append(s['at'])
+                    if s[leave]: bad.append(f'out of the list, and {s[leave]} still hidden')
+                    return seen
+                step(1);first=look('in')['at'];up=[first]+walk(-1,'up')
+                if first not in on or up!=on[:on.index(first)+1][::-1]: bad.append(f'up: {up}')
+                if see()['id']!='c-now': bad.append('up from the first is not the way on')
+                down=walk(1,'down')
+                if down!=on: bad.append(f'down: {down} of {on}')
+                up=walk(-1,'up')
+                if up!=on[::-1]: bad.append(f'up again: {up}')
+                ok(f'{name}, {how}, {w}x{h}',not bad,bad or f'{len(on)} to choose')
+        # the pictures, and the wheel
+        g.mouse.move(w-5,5)
+        g.evaluate("P.on=true;G.input.poll();openList(16,8,true)")
+        for at in ('middle','top','bottom'):
+            if at=='top': g.evaluate("for(let i=0;i<20;i++){push(.9);if(see().at===0)break}")
+            if at=='bottom': g.evaluate("for(let i=0;i<20;i++){push(-.9);if(see().at===15)break}")
+            if at=='middle': g.evaluate("push(-.9);push(-.9)")
+            if PICS: g.evaluate(BEHIND);settle(g);g.screenshot(path=f'{OUT}list_{at}_{h}.png')
+        if g.evaluate("(()=>{const l=document.querySelector('#camp ol');return l.scrollHeight>l.clientHeight+1})()"):
+            g.evaluate("P.on=false;G.input.poll();openList(16,0,true)");g.hover('#camp li:nth-child(3)');a=see();g.mouse.wheel(0,90);g.wait_for_timeout(900);c=see()
+            ok(f'the wheel, {w}x{h}',a['up']==0<c['up'] and not c['bad'],[a['up'],c])
+            q=f"#camp li:nth-child({16-c['down']}) button";g.click(q);ok(f'a click on the last one that is seen, {w}x{h}',g.evaluate("ui.cur")=='brief')
+        else: ok(f'all 16 have room in {w}x{h}',True)
+    b.close()
 def keys(p):
         b,g=page(p,1280,745);key=g.keyboard.press
         ok('starts on the title, with the way on in focus',g.evaluate(WHERE)=='menu title' and g.evaluate(AT)=='c-go',g.evaluate(AT))

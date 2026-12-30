@@ -1,9 +1,11 @@
 // 3. Under the Canopy. Midday in the woods, four to five minutes. The script is in docs/campaign.md. What people say is in lines.js
 // (uc.). The ways and the brook are part of the map, see woodway.js. The id is older than the English text, saved games use it.
+import { RedLight } from './redlight.js';
 import * as T from 'three';
 import { WOOD } from './clipplan.js';
 import { clamp, lerp, rng, Geo } from '../util.js';
 import { TYPES } from '../units.js';
+import { moto, model } from '../armor.js';
 import { WAYS, DASH, BROOK, near } from '../woodway.js';
 import { Driver, rr, R } from './stage.js';
 import { bags, boxes } from './sets.js';
@@ -31,42 +33,7 @@ TYPES.moto = {
   boom: 0.4,
   ty: 1.1, // the steering head: what is on the other side of it is drawn around this point, see steer()
   tz: 0.4,
-  make(h, t) {
-    const c = '#4f5638',
-      k = '#191817',
-      m = '#6c6b64',
-      s = '#2a2623';
-    const wheel = (h, y, z, front) => {
-      // tyre as a ring, spokes so that you see through it, a hub
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * 6.2832;
-        h.at(0, y + Math.cos(a) * 0.29, z + Math.sin(a) * 0.29, 0, a).box(0, 0, 0, front ? 0.085 : 0.12, 0.09, 0.15, k);
-      }
-      for (let i = 0; i < 4; i++) h.at(0, y, z, 0, i * 0.785).box(0, 0, 0, 0.012, 0.5, 0.012, m);
-      h.at(0, y, z).cyl(0, 0, 0, 0.06, 0.16, m, 8, 'x').cyl(front ? -0.075 : 0.075, 0, 0, 0.12, 0.008, '#8d8b83', 10, 'x');
-    };
-    wheel(h, 0.34, -0.68, false);
-    wheel(t, 0.34 - 1.1, 0.72 - 0.4, true);
-    // fork, front mudguard, bars, lamp, plate: turn with the front wheel
-    for (const x of [-0.09, 0.09]) t.at(x, 0.72 - 1.1, 0.555 - 0.4, 0, -0.42).box(0, 0, 0, 0.045, 0.92, 0.05, x < 0 ? '#8d8b83' : '#7d7b74');
-    t.at(0, 0.74 - 1.1, 0.7 - 0.4, 0, -0.12).box(0, 0, 0, 0.13, 0.03, 0.5, c);
-    t.at(0, 0, 0).box(0, 0, 0, 0.74, 0.03, 0.03, k).box(-0.33, 0, -0.03, 0.12, 0.045, 0.05, s).box(0.33, 0, -0.03, 0.12, 0.045, 0.05, s);
-    t.at(0, 0.98 - 1.1, 0.52 - 0.4, 0, -0.3).box(0, 0, 0, 0.2, 0.24, 0.07, c, 0.8).cyl(0, 0, 0.045, 0.07, 0.03, '#cfcab0', 10, 'z');
-    // frame, engine
-    h.at(0, 0, 0)
-      .box(0, 0.42, 0.04, 0.24, 0.3, 0.38, m)
-      .box(0, 0.62, 0.08, 0.17, 0.2, 0.2, '#57564f')
-      .box(0, 0.27, 0.05, 0.3, 0.05, 0.5, s);
-    h.at(0, 0.4, -0.38, 0, 0.12).box(-0.09, 0, 0, 0.04, 0.05, 0.62, '#4b4a44').box(0.09, 0, 0, 0.04, 0.05, 0.62, '#4b4a44'); // swing arm
-    h.at(0, 0.86, 0.2, 0, 0.18).box(0, 0, 0, 0.25, 0.22, 0.46, c, 0.72, 0.86); // tank
-    h.at(0, 0.88, -0.28, 0, -0.05).box(0, 0, 0, 0.22, 0.09, 0.66, s, 0.86, 0.96); // seat
-    h.at(0, 0.88, -0.72, 0, -0.22).box(0, 0, 0, 0.19, 0.035, 0.44, c); // rear mudguard
-    h.at(0, 0, 0).box(0, 0.86, -0.93, 0.13, 0.05, 0.03, '#7a2018');
-    h.at(-0.15, 0.58, -0.42, 0, 0.2).cyl(0, 0, 0, 0.05, 0.62, '#55524b', 8, 'z'); // exhaust
-    // what he carries: a flat case on a strap over the back wheel, and a rolled blanket
-    h.at(0.17, 0.72, -0.5).box(0, 0, 0, 0.1, 0.3, 0.38, '#6d5a3a').box(0.052, 0.06, 0, 0.01, 0.13, 0.34, '#594a30');
-    h.at(0, 0.98, -0.66).cyl(0, 0, 0, 0.085, 0.42, '#6b6a4b', 8, 'x');
-  },
+  make: model(moto),
 };
 // Glades with a machine gun and two rifles each. Together they see nearly everything over the crowns around the ways, and nothing that
 // is under them. Found by measuring, see test/canopy.py. HIGH: metres over the ground, the crowns end at 9 to 13.
@@ -534,7 +501,7 @@ function water(S) {
         fragmentShader: `varying vec3 w; varying float d; uniform float t; uniform vec3 sun;
           float n(vec2 p){ return sin(p.x*3.1+sin(p.y*2.3+t*1.7)*1.3+t*2.)*sin(p.y*3.7-t*2.6+sin(p.x*1.9)); }
           void main(){ vec3 v=normalize(cameraPosition-w); float e=.05; vec2 p=w.xz; float a=n(p),b=n(p*2.3+4.);
-          vec3 q=normalize(vec3((n(p+vec2(e,0.))-a)*.5+b*.05,1.,(n(p+vec2(0.,e))-a)*.5+b*.05)); float f=pow(1.-max(0.,dot(q,v)),3.);
+          vec3 q=normalize(vec3((n(p+vec2(e,0.))-a)*.5+b*.05,1.,(n(p+vec2(0.,e))-a)*.5+b*.05)); float f=pow(max(0.,1.-max(0.,dot(q,v))),3.);
           vec3 c=mix(vec3(.022,.027,.018),vec3(.2,.26,.25),f*.75); c+=vec3(6.,5.5,4.4)*pow(max(0.,dot(reflect(-sun,q),v)),180.);
           gl_FragColor=vec4(mix(c,vec3(.3,.36,.29),1.-exp(-d*.0042)),.82+.15*f); }`,
       }),
@@ -977,6 +944,29 @@ const CREW = (() => {
   const s = GAPS[2].s + 46;
   return { s, ...onPath(s) };
 })();
+// A second one stands in the last gap. It only looks at him, and then it goes: it could have taken him
+function* another(S) {
+  if (S.m.looked) return;
+  S.m.looked = 1;
+  const k = GAPS[2],
+    y = S.G.world.height(k.x, k.z) + k.h * 0.5,
+    a = onPath(k.s - 15),
+    b = onPath(k.s - 11),
+    f = [k.x - a.x, k.z - a.z];
+  yield [() => S.G.q.dead && !S.G.ops.tv.busy, 4];
+  S.red.show([k.x, y, k.z]);
+  S.shot({ len: 24, min: 3, fov: 0.5, from: (t) => { const e = Math.min(1, t / 14); return [a.x + (b.x - a.x) * e, S.G.world.height(a.x, a.z) + 1.5, a.z + (b.z - a.z) * e]; }, to: () => [k.x, y + 0.1, k.z] });
+  S.snd.music('hush');
+  S.say('cn.another', { gap: 1.2 });
+  S.say('cn.doing', { gap: 0.6 });
+  S.say('cn.looking', { gap: 1.6 });
+  yield [() => S.said() || !S.view, 14];
+  S.red.go([f[0], 9, f[1]]);
+  S.say('cn.motor', { gap: 1.4 });
+  S.say('cn.name', { gap: 0.7 });
+  yield [() => S.said() || !S.view, 14];
+  S.view = null;
+}
 function launchers(S) {
   const s = S.stage,
     { x, z, yaw } = CREW,
@@ -1218,6 +1208,7 @@ export const CANOPY = {
   tilt: 24,
   start: () => ({ stop: 0, wreck: null, told: 0 }),
   build(S) {
+    S.red = new RedLight(S);
     S.G.base = this.base;
     S.sky.start(NOON, F.wood);
     S.snd.ambience({ birds: 0.35, wind: 0.35, muffle: 0.25 });
@@ -1535,6 +1526,7 @@ export const CANOPY = {
         S.goal('');
         S.snd.music('low');
         yield 1.2;
+        yield* another(S);
         S.say('uc.shaken', { now: 1 });
         yield S.said;
         return 'bridge';

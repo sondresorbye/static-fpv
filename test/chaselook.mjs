@@ -17,6 +17,7 @@ await g.evaluate('G.snd.start=()=>{};G.post.rt.samples=0;G.post.rt.dispose();0')
 await g.evaluate(fs.readFileSync(ROOT + '/test/chasepilot.js', 'utf8'));
 await g.evaluate(([part, skill, seed]) => {
   chasePilot(skill, seed);
+  G.camp.mem.d.facts.intro = 1; // the opening has been seen
   G.camp.from = part === 'jordet' ? null : { id: 'tur', beat: part, m: { krok: 0, harm: 1, barn: 0, fled: 0, down: 0 } };
   G.start('tur');
   window.pic = () => (G.world.update(1 / 30, G.cam.position), G.fx.update(1 / 30, G.cam.position), G.draw(1 / 30), ui.tick(1 / 30));

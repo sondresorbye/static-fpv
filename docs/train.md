@@ -1,8 +1,8 @@
 # Mission: The Train ("Rolling Stock")
 
-Day 13, dusk, after The Bridge and before The Front Line. The column was stopped at the river, so the enemy sends the ammunition for the
+Day 15, dusk, after The Bridge and before The Front Line. The column was stopped at the river, so the enemy sends the ammunition for the
 attack by rail instead. An armoured engine and ten wagons, 170 m long, 60 to 80 km/h. If it reaches the station, the guns on the other
-side are fed for a week and the trench falls on day 14. You are the only thing that can keep up with it.
+side are fed for a week and the trench falls. You are the only thing that can keep up with it.
 
 **What is new:** the target is a place that moves. You fly along it, over it, under it and through it, and every wall you know from
 before is now doing 60 km/h. The clock is not a number on the screen, it is the line: every drone you lose costs 200 m of track.

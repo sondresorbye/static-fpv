@@ -16,8 +16,8 @@ CLOTH, VEST, SKIN, TAPE, DARK, BOOT, HELM, GLOVE, GAIT, LENS, SOLE, PACK, STRAP,
 HEA, GUN = 4, 23
 # how they are dressed. cloth, vest: brightness. pack: 1 a rucksack, 2 a flat one
 WEAR = {
-    'ask': dict(cloth=.13, vest=.09, novest=1, coat=.62, gloves=.05), 'myr': dict(cloth=.13, vest=.10, wide=1.13, bare=1), 'rim': dict(cloth=.21, vest=.12, bare=1), 'tinde': dict(cloth=.14, vest=.10, gloves=.05),
-    'lo': dict(cloth=.19, vest=.13, bare=1), 'eik': dict(cloth=.18, vest=.115), 'siv': dict(cloth=.165, vest=.1, novest=1, bare=1), 'vik': dict(cloth=.10, vest=.1, novest=1, bare=1), 'berg': dict(cloth=.085, vest=.1, novest=1, coat=.55, bare=1), 'teague': dict(cloth=.2, vest=.1),
+    'ask': dict(cloth=.13, vest=.09, novest=1, coat=.62, gloves=.05), 'myr': dict(cloth=.13, vest=.10, wide=1.13, bare=1, rolled=1), 'rim': dict(cloth=.21, vest=.12, bare=1), 'tinde': dict(cloth=.14, vest=.10, bare=1),
+    'lo': dict(cloth=.19, vest=.13, bare=1), 'eik': dict(cloth=.18, vest=.115, bare=1), 'siv': dict(cloth=.165, vest=.1, novest=1, bare=1), 'vik': dict(cloth=.10, vest=.1, novest=1, bare=1), 'berg': dict(cloth=.075, vest=.1, novest=1, coat=.55, bare=1, open=1), 'teague': dict(cloth=.2, vest=.1),
 }
 
 
@@ -47,7 +47,11 @@ def weld(V, F, X):
     return V[a], F, [x[a] for x in X]
 
 
-def part(name, V, tri, val, kind, amp, seed, times=2):
+ARM = (5, 6, 7, 9, 10, 11)
+LEG = (13, 14, 15, 18, 19, 20)
+
+
+def part(name, V, tri, val, kind, amp, seed, times=2, look=None):
     if not tri.any(): return
     F = I[tri]
     used, inv = np.unique(F, return_inverse=True)
@@ -59,10 +63,24 @@ def part(name, V, tri, val, kind, amp, seed, times=2):
         P = R.T
         # folds run across the limb, and are deepest where it bends
         h = noise((P[0] * 1, P[1] * 2.3 + .8 * P[0], P[2]), 13, seed) * .6 + (1 - np.abs(noise((P[0], P[1] * 2.0 - 1.1 * np.abs(P[0]), P[2]), 24, seed + 1)) * 2) * .55 + noise(P, 60, seed + 2) * .18
+        if kind == 'cloth' and amp > .01:
+            X, y = np.abs(P[0]), P[1]
+            arm = heads.sm(.150, .165, X) * (y > .84)
+            leg = (y < .93) * 1.
+            h = h - .95 * arm * heads.sm(1.46, 1.34, y) - .35 * leg
+            # sharp creases that fan out from the inside of elbow and knee, and over the belt
+            s = np.sign(P[0])
+            for yj, w, q, on in ((1.11, .10, 1.5, arm), (.50, .11, 1.1, leg), (.90, .07, .9, leg), (.20, .07, 1.0, leg), (1.09, .05, .6, 1 - arm)):
+                e = np.exp(-((y - yj) / w) ** 2) * on
+                t = (y - yj) * (1 + 7 * np.maximum(0, P[2] + .03)) * 1.0 + .25 * (X - .15) * q + .018 * noise(P, 16, seed + int(yj * 50))
+                r = 1 - np.abs(np.sin(t * 74 + 1.6 * noise(P, 9, seed + 8))) ** .7
+                h = h - e * r * 1.15 + e * .35
+            h = h - 1.1 * np.exp(-((y - 1.035) / .022) ** 2) * (1 - arm) + .5 * np.exp(-((y - 1.085) / .025) ** 2) * (1 - arm)
         v = v + N * (h * amp)[:, None]
     c = val * (.62 + .42 * np.clip(sh, .3, 1.2)) * (1 + .16 * noise(R.T, 9, seed) + .10 * noise(R.T, 45, seed + 3))
     mud = np.clip(.75 - R[:, 1] + .35 * noise(R.T, 11, seed + 5), 0, 1) if name != 'x' else 0
     c = c * (1 - .55 * mud) + .19 * .55 * mud
+    if look: v, c = look(R, v, c)
     obj(name, v, f, c, kind)
 
 
@@ -161,6 +179,12 @@ def sdf(f, lo, hi, h, val, kind, M=None, name='sdf'):
     return obj(name, put(M, v) if M is not None else v, t, c, kind)
 
 
+def shade(v, o, kind):
+    # what a helmet, a cap or a brow keeps from the light, more than the low sun would
+    top = {'helmet': .128, 'cap': .108, 'knit': .142}.get(o.get('hat'), .165)
+    return .30 + .70 * heads.sm(top + .012, top - .022, v[:, 1] / o['long']) if kind != 'hair' else 1
+
+
 # ---- the people ----
 hidden = []
 for k, id in enumerate(J['men']):
@@ -179,7 +203,30 @@ for k, id in enumerate(J['men']):
     is_ = lambda *m: np.isin(MAT[I], m).all(1)
     chest = np.isin(BONE, (1, 2))[I].all(1)
     before = set(bpy.data.objects)
-    part(id + 'cloth', V, body & is_(CLOTH, TAPE), w['cloth'], 'cloth', .0125, 20 + k * 7)
+    fore = t(np.isin(BONE, (6, 7, 10, 11)) & (REST[:, 1] < 1.115)) if w.get('rolled') else t(REST[:, 1] < -9)
+    look = None
+    if w.get('open'):  # a coat that hangs open over a pale shirt
+        mm = xf(id, 2)
+
+        def look(R, v, c):
+            gap = .030 + .055 * np.clip((R[:, 1] - 1.02) / .45, 0, 1) + .006 * noise(R.T, 9, 3)
+            on = (R[:, 2] > .02) & (np.abs(R[:, 0]) < .13) & (R[:, 1] > .99)
+            i = heads.sm(gap + .006, gap - .004, np.abs(R[:, 0])) * on
+            edge = np.exp(-((np.abs(R[:, 0]) - gap - .016) / .013) ** 2) * on
+            v = v + mm[:3, 2] * (-.018 * i + .011 * edge)[:, None]
+            return v, c * (1 - i) + i * .15 * (1 + .25 * noise(R.T * 1., 45, 5)) - .02 * np.exp(-((np.abs(R[:, 0]) - gap) / .004) ** 2) * on
+    part(id + 'cloth', V, body & is_(CLOTH, TAPE) & ~fore, w['cloth'], 'cloth', .0125, 20 + k * 7, look=look)
+    if fore.any():
+        A2 = V.copy()
+        for b in (6, 7, 10, 11):  # the arm itself is thinner than the sleeve was
+            i = (BONE == b) & (REST[:, 1] < 1.115)
+            x = .2 * np.sign(REST[i, 0]).mean()
+            A2[i] += (put(xf(id, b), np.stack([np.full(i.sum(), x), REST[i, 1], np.full(i.sum(), -.005)], 1)) - V[i]) * .2
+        part(id + 'fore', A2, body & is_(CLOTH, TAPE) & fore, .21 * heads.WHO[id]['skin'] / .4, 'skin', .0015, 5)
+        for b, sx in ((5, 1), (9, -1)):
+            a = np.linspace(0, 2 * np.pi, 40)
+            for q, r in ((0, .013), (.017, .015), (.034, .012)):
+                tube(put(xf(id, b), np.stack([sx * .2 + .046 * np.cos(a), 1.118 + q + .006 * np.sin(a * 2 + q * 90), -.008 + .048 * np.sin(a)], 1)), r + .002 * np.sin(a * 5 + q * 200), w['cloth'] * .95, 'cloth')
     if not w.get('novest'):
         part(id + 'vest', V, body & is_(VEST), w['vest'], 'coarse', .0045, 21 + k * 7)
         part(id + 'dark', V, body & is_(DARK), .035, 'dull', 0, 3, 0)
@@ -200,7 +247,7 @@ for k, id in enumerate(J['men']):
     # head
     o, L, K = heads.make(id, .0014 if W > 1200 else .002)
     M = xf(id, HEA) @ np.array([[1.05, 0, 0, 0], [0, 1.05, 0, 1.532], [0, 0, 1.05, 0], [0, 0, 0, 1.]])
-    for kind, v, f, c in L: obj(id + kind, put(M, v), f, c * (1 if kind == 'hair' else .66), kind)
+    for kind, v, f, c in L: obj(id + kind, put(M, v), f, c * (1 if kind == 'hair' else .66) * shade(v, o, kind), kind)
     H = heads.hat(id, o, K)
     if H is not None:
         v, f = mesh(H.astype(np.float32), K[1], K[2])
@@ -240,7 +287,7 @@ for k, id in enumerate(J['men']):
     if w.get('coat'):  # the skirt of a long coat
         m = xf(id, 0)
         n, y0, y1 = 96, 1.04, w['coat']
-        a, y = np.meshgrid(np.linspace(-np.pi + .10, np.pi - .04, n), np.linspace(y0, y1, 40), indexing='ij')
+        a, y = np.meshgrid(np.linspace(-np.pi + (.42 if w.get('open') else .10), np.pi - (.34 if w.get('open') else .04), n), np.linspace(y0, y1, 40), indexing='ij')
         s = (y0 - y) / (y0 - y1)
         fold = .018 * s * np.sin(a * 9 + 2 * np.sin(a * 2)) + .010 * noise((np.cos(a), y * .6, np.sin(a)), 5, k)
         a2 = a + np.pi
@@ -252,10 +299,16 @@ for k, id in enumerate(J['men']):
         f = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
         ca = w['cloth'] * (1 + .15 * noise(v.reshape(-1, 3).T, 12, k))
         obj(id + 'coat', put(m, v.reshape(-1, 3)), f, ca * (1 - .3 * np.clip(s.ravel() - .5, 0, 1)), 'cloth')
-        # belt
+        # belt, when it is buttoned
         a = np.linspace(0, 2 * np.pi, 60)
-        for dy in (-.012, 0, .012): tube(put(m, np.stack([.188 * np.sin(a), 0 * a + 1.03 + dy, .146 * np.cos(a)], 1)), .009, .05, 'leather')
-        for yy in (1.12, 1.22, 1.32): tube(put(xf(id, 2), [[.012, yy, .128], [.012, yy, .138]]), .009, .03, 'metal')
+        for dy in (-.012, 0, .012) if not w.get('open') else (): tube(put(m, np.stack([.188 * np.sin(a), 0 * a + 1.03 + dy, .146 * np.cos(a)], 1)), .009, .05, 'leather')
+        for yy in (1.12, 1.22, 1.32) if not w.get('open') else (): tube(put(xf(id, 2), [[.012, yy, .128], [.012, yy, .138]]), .009, .03, 'metal')
+
+# Linden's scarf: twice round, and one end down the front
+m = xf('ask', 3)
+a = np.linspace(0, 4 * np.pi, 120)
+tube(put(m, np.stack([(.078 + .008 * np.sin(a * .5)) * np.sin(a), 1.500 + .020 * a / 6.3 + .012 * np.sin(a + 1), (.080 + .006 * np.cos(a * 1.5)) * np.cos(a) - .012], 1)), .023 + .004 * np.sin(a * 7) + .002 * np.sin(a * 17), .17, 'coarse', 14)
+for dx, L in ((.03, .27), (.052, .20)): tube(put(m, curve([[dx - .01, 1.50, .085], [dx, 1.45, .125], [dx + .012, 1.40, .142], [dx + .016, 1.50 - L, .150]], 10)), .019 + .003 * np.sin(np.arange(30)), .16, 'coarse', 12)
 
 palm = lambda id, i: put(xf(id, 12 if i else 8), [[(-.2 if i else .2) * .86, .775, 0]])[0]
 
@@ -314,7 +367,7 @@ strap('rim', 2, [[-.13, 1.50, -.03], [-.10, 1.44, .10], [0, 1.30, .185], [.10, 1
 # a pack of cards in his hand
 h = palm('rim', 1)
 M = frame(h + [.0, -.01, .02], h + [.25, .6, .35], (0, 0, 1))
-for i in range(5): box(M @ np.array([[math.cos(i * .13 - .3), -math.sin(i * .13 - .3), 0, 0], [math.sin(i * .13 - .3), math.cos(i * .13 - .3), 0, 0], [0, 0, 1, 0], [0, 0, 0, 1.]]) if False else M @ np.array([[math.cos(i * .16 - .3), 0, math.sin(i * .16 - .3), 0], [0, 1, 0, .0012 * i], [-math.sin(i * .16 - .3), 0, math.cos(i * .16 - .3), 0], [0, 0, 0, 1.]]), (0, .02, .07), (.057, .0009, .088), .62, 'dull', .0003)
+for i in range(5): box(M @ np.array([[math.cos(i * .13 - .3), -math.sin(i * .13 - .3), 0, 0], [math.sin(i * .13 - .3), math.cos(i * .13 - .3), 0, 0], [0, 0, 1, 0], [0, 0, 0, 1.]]) if False else M @ np.array([[math.cos(i * .16 - .3), 0, math.sin(i * .16 - .3), 0], [0, 1, 0, .0012 * i], [-math.sin(i * .16 - .3), 0, math.cos(i * .16 - .3), 0], [0, 0, 0, 1.]]), (0, .02, .07), (.057, .0009, .088), .33, 'dull', .0003)
 # Tully: a rifle in its sling across the back
 m = xf('eik', 2)
 strap('eik', 2, [[.13, 1.50, -.03], [.10, 1.44, .10], [0, 1.28, .185], [-.12, 1.12, .175], [-.19, 1.04, .04]])
@@ -379,7 +432,7 @@ box(M, (0, .19, 0), (.34, .36, .15), .075, 'dull', .014)
 box(M, (0, .19, .078), (.31, .33, .012), .11, 'metal', .004)
 for i, (x, y, r) in enumerate([(-.10, .28, .026), (.02, .29, .018), (.10, .28, .022), (-.09, .16, .016), (-.03, .16, .016), (.03, .16, .016), (.10, .15, .03)]):
     tube(put(M, [[x, y, .08], [x, y, .10], [x, y, .104]]), [r, r, r * .8], .03, 'dull', 16)
-box(M, (-.03, .075, .086), (.2, .05, .006), .35, 'metal')
+box(M, (-.03, .075, .086), (.2, .05, .006), .2, 'metal')
 for x in (-.12, .12): tube(put(M, [[x, .37, 0], [x, .40, 0], [x * .8, .415, 0]]), .008, .05)
 tube(put(M, [[-.12, .415, 0], [0, .42, 0], [.12, .415, 0]]), .011, .05, 'leather')
 tube(put(M, curve([[.13, .37, -.04], [.14, .9, -.05], [.17, 1.5, -.09], [.23, 2.0, -.16]])), np.linspace(.0055, .0022, 72 + 0)[:len(curve([[0, 0, 0], [1, 1, 1], [2, 2, 2], [3, 3, 3]]))], .05, 'metal', 8)
@@ -561,7 +614,7 @@ for x, z, h, g, s in ((-9.5, -24, 5.5, .30, 3), (-4.4, -27, 3.6, .36, 21), (7.9,
 # ---- light and camera ----
 EL, AZ = 15.5, -11
 from scene import sun
-sun(EL, AZ, 4.6, .5, .7, .86)
+sun(EL, AZ, 5.0, .30, .7, .86)
 for o in hidden: o.visible_camera = False
 cam = bpy.data.cameras.new('c')
 cam.sensor_width = 36

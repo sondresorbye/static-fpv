@@ -1,5 +1,6 @@
-// 5. The Bridge. Storm, day thirteen, six minutes. The script is in docs/campaign.md. What people say is in lines.js (br.).
+// 7. The Bridge. Storm, day fourteen, six minutes. The script is in docs/campaign.md. What people say is in lines.js (br.).
 // The bridge itself is in span.js, the weather and the river in storm.js. Here: the column, what the player does, and when.
+import { THEM } from '../names.js';
 import * as T from 'three';
 import { CROSSING } from './clipplan.js';
 import { clamp, lerp, Geo } from '../util.js';
@@ -493,7 +494,7 @@ class Beams {
         blending: T.AdditiveBlending,
         uniforms: { D: { value: 0 } },
         vertexShader: 'attribute vec2 k; varying vec2 a; varying float f,e; uniform float D; void main(){ vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); a=k; f=exp(-D*-p.z*.5); e=smoothstep(.5,4.,-p.z); gl_Position=projectionMatrix*p; }',
-        fragmentShader: 'varying vec2 a; varying float f,e; void main(){ float b; if(a.y>.5){ float x=(a.y-1.5)*2.; b=.42*smoothstep(0.,.16,a.x)*pow(1.-a.x,1.6)*(1.-x*x); } else b=.085*a.x*a.x; gl_FragColor=vec4(vec3(1.,.86,.6)*b*f*e,1.); }',
+        fragmentShader: 'varying vec2 a; varying float f,e; void main(){ float b; if(a.y>.5){ float x=(a.y-1.5)*2.; b=.42*smoothstep(0.,.16,a.x)*pow(max(0.,1.-a.x),1.6)*max(0.,1.-x*x); } else b=.085*a.x*a.x; gl_FragColor=vec4(vec3(1.,.86,.6)*b*f*e,1.); }',
       }),
       16,
     );
@@ -802,7 +803,7 @@ export const BRIDGE = {
   name: 'The Bridge',
   clips: CROSSING((S) => ({ X, WATER, Z, top: S.B.top, n: open(S, 3, 6) })),
   line: 'Stop the first one and the last one.',
-  brief: 'Day thirteen, and a storm. Everything they have left is crossing the old viaduct in one go, and they have started. Stop the first one and the last one, and the rest are stuck. Watch the rain: when it leans over, there is a gust behind it.',
+  brief: 'Day fourteen, and a storm. Everything ' + THEM + ' has left here is crossing the old viaduct in one go, and they have started. Stop the first one and the last one, and the rest are stuck. Watch the rain: when it leans over, there is a gust behind it.',
   base: { x: X + 126, z: 122, yaw: Math.PI / 2 },
   range: 90,
   hit: 0.85,
@@ -898,7 +899,7 @@ export const BRIDGE = {
         S.cap = LIMIT;
         c.v = level(S, 4, 4.1, 3.7);
         S.snd.music('tense');
-        S.place('The Bridge', 'Day 13, 16:20');
+        S.place('The Bridge', 'Day fourteen, 16:20.');
         S.mark(() => c.front && !c.stopped && { u: c.front.v, label: 'First', up: 3.4 });
         goal(S, () => (c.on < n - 1 ? `Wait. ${c.on} of ${n} on the bridge` : 'Stop the first one'));
         S.say('br.there', { gap: 0.1 });
@@ -913,6 +914,9 @@ export const BRIDGE = {
           (function* () {
             yield 13;
             S.aside('br.under', 5);
+            yield [() => S.said() || c.on >= n - 2, 9];
+            yield [() => c.on >= n - 2, 1.5];
+            if (!S.tries && !c.stopped && c.on < n - 2) S.say('br.nolight', { old: 1 });
             yield () => c.on >= n - 1;
             if (!c.stopped) S.say('br.now', { old: 5 });
             while (!c.stopped) {
@@ -1290,7 +1294,7 @@ gap(S, open(S, 3, 6), 'br.gap', [[X - 34, 252], [X + 30, 246], [X - 34, 18]]);
         S.say('br.light', { gap: 1.8 });
         yield S.said;
         S.marks = [];
-        S.say('br.tomorrow', { gap: 0.6 });
+        S.say('br.relief', { gap: 0.6 });
         S.say('br.foot', { gap: 1.6 });
         yield S.said;
         S.over = true;

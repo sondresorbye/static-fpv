@@ -7,7 +7,7 @@
 // The market, in its own frame: z is the way the drone flies. A low loading deck under hall B leads into hall A. Hall A ends in a wall and
 //   has a hole in its roof over z = 0. Hall B stands behind it, on top of the deck, with a hole in its roof over z = BACK.
 import * as T from 'three';
-import { Bld, PAT as K } from '../ruins.js';
+import { Bld, PAT as K, shape, instead } from '../ruins.js';
 import { rng, noise, Geo, crowd } from '../util.js';
 export const FH = 3.8,
   N = 27,
@@ -25,7 +25,7 @@ const TS = 0.3,
   GLASS = ['#2b3b42', '#324650', '#263339', '#3a4d52'],
   JUNK = ['#8f8a7e', '#7f7a70', '#a29c8e', '#6b6359', '#b8b2a4'];
 // in the way of whoever falls close along the front: x, floor, metres out. And the cradle: x, floor, z
-export const LEDGE = [[-9.4, 21, 2.4], [0.4, 18, 2.6], [11.6, 12, 2.4], [6.8, 8, 2.8], [-4.6, 5, 2.6], [-8, 14, 2.2]],
+export const LEDGE = [[-9.4, 21, 2.4], [0.4, 18, 2.6], [11.6, 12, 2.4], [6.8, 8, 2.8], [-9.4, 5, 2.6], [-8, 14, 2.2]],
   CRADLE = [7.4, 15, 16.6];
 export const SITE = { x: -392, z: 585 };
 const PLACE = { w: (x, y, z) => [x, y, z], yaw: 0 };
@@ -46,6 +46,22 @@ const OPEN = {
   25: ['oogoos', 'sogoos', 'oosgoo', 'osogoo'],
   26: ['soogso', 'gosoog', 'ogosso', 'goosog'],
 };
+// The lift shaft: open from the squad's floor to the lobby. A drone that tips over the edge always drifts forward, 10 to 20 m on the way
+// down (test/tower/shaft.mjs). So the shaft opens that way: the front wall is gone from the floor below, and the floors in front of it are torn off
+// further and further out. From the ninth floor down the front wall is torn out too: whoever drifts far comes out over the square, whoever does not goes
+// down to the lobby.
+export const SHAFT = { w: 4.3, back: -4.3, door: 2.6, top: 9 },
+  front = (f) => (f > 22 ? CORE : f > 19 ? 9 : f > 16 ? 12 : HALF);
+// what is stuck in the shaft: middle of the small lift, the hanging floor and the girder. Built by plunge() in towerfall.js, since what comes
+// down behind the drone takes them with it
+export const STUCK = { lift: [-2.5, 17 * FH + 0.6, -1.5], slab: [2.7, 11 * FH, 5.4], beam: [0, 6 * FH + 1, 1.2] };
+// the doors into the shaft on floor f: side 2 is the back wall, 1 and 3 the sides
+export function doors(f, s) {
+  const y = f * FH;
+  if (s === 2) return f === TOP ? [[-SHAFT.door, SHAFT.door, y, y + 3.2]] : f && f < TOP ? [[-3.3, -0.6, y, y + 2.8], [0.6, 3.3, y, y + 2.8]].slice(f % 3 === 1 ? 1 : 0, f % 3 === 2 ? 1 : 2) : [];
+  if (s === 'l' || s === 'r') return f && f < 23 && (f % 2 === 0) === (s === 'l') && front(f) > 8 ? [[5.6, 7.8, y, y + 2.7]] : [];
+  return s % 2 && f && f < 23 && (f + s) % 4 === 1 ? [[-1.8, 1.8, y, y + 2.9]] : [];
+}
 export class Kept extends Bld {
   constructor(W, o) {
     super(W, PLACE, o);
@@ -102,11 +118,22 @@ class Tower extends Kept {
   }
   // darker in the middle than in the ruins of the town, and light along the edge
   ao(...a) {
+    const [x, y, z] = a,
+      f = Math.floor(y / FH + 0.02);
+    if (Math.abs(x) < 4.5 && z > -4.5 && z < front(f) + 0.1 && y > 0.3 && y < 23.4 * FH) {
+      // the shaft is black. A little comes out of the doors, and the rest from the tear at the bottom
+      const v = y / FH - f,
+        d = Math.max(...doors(f, 2).map((o) => (z < -3 ? 1 - Math.abs(x - (o[0] + o[1]) / 2) / 2.2 : 0)), doors(f, x > 0 ? 1 : 3).length ? 1 - Math.abs(z) / 2.4 : 0, doors(f, x > 0 ? 'l' : 'r').length ? 1 - Math.abs(z - 6.7) / 1.9 : 0, 0),
+        low = Math.max(0, 1 - y / 36) ** 1.5 * (0.35 + (0.65 * (z + 5)) / 19),
+        top = Math.max(0, 1 - (23.4 * FH - y) / 6) * 0.2;
+      return Math.min(1, 0.035 + 0.3 * d * Math.max(0, 1 - v * 1.3) + 0.75 * low + top);
+    }
     return Math.min(1, Math.max(0.3, (super.ao(...a) - 0.6) * 1.5 + 0.36));
   }
   kind(f, s, i) {
     if (!f) return i === 2 || i === 3 ? 'o' : 'g';
     const o = OPEN[f];
+    if (!s && i > 0 && i < 5 && f < 22 && f >= SHAFT.top) return 'b'; // dark in front of the shaft
     if (o) return o[s][i];
     const k = noise(f * 1.7 + s * 5.3, i * 2.9 + 11);
     return k > 0.63 ? 'o' : k > 0.56 ? 's' : 'g';
@@ -126,20 +153,32 @@ class Tower extends Kept {
       H = HALF - 0.3;
     // the slab: a ring round the core. The lobby is two floors high
     if (f !== 1)
-      for (const [a, b, c, d] of [[-H, H, CORE, H], [-H, H, -H, -CORE], [-H, -CORE, -CORE, CORE], [CORE, H, -CORE, CORE]])
+      for (const [a, b, c, d] of [...(f && f < 23 ? [[-H, -CORE, CORE, H], [CORE, H, CORE, H], ...(front(f) < H ? [[-CORE, CORE, front(f), H]] : [])] : [[-H, H, CORE, H]]), [-H, H, -H, -CORE], [-H, -CORE, -CORE, CORE], [CORE, H, -CORE, CORE]])
         this.slab(y, a, b, c, d, { a: live ? '#77756c' : '#7c786e', p: { rebar: live, us: [-CORE, CORE], step: live ? 3.2 : 4.7 } });
     if (!f) this.box(0, -1.6, 0, HALF * 2, 2.6, HALF * 2, '#6d6a62', { shell: 1, solid: 1, ao: 0.7 });
     // the core
     for (const s of [0, 1, 2, 3]) {
-      const zed = s % 2 === 0;
-      this.panel({ ax: zed ? 'z' : 'x', c: (s === 0 || s === 1 ? 1 : -1) * (CORE - 0.15), u0: -CORE, u1: CORE, v0: y, v1: y + FH - TS, t: 0.3, [s < 2 ? 'A' : 'B']: { col: live ? '#a5a394' : '#8f8b80', kind: K.paint, v0: y }, whole: 1, step: 4.7 });
+      const zed = s % 2 === 0,
+c0 = doors(f, s),
+        inner = f < 23,
+        col = live ? '#a5a394' : f > 11 && f < 15 ? '#4a453e' : f % 5 === 0 ? '#a8864c' : f % 5 === 2 ? '#7f8f86' : '#8f8b80';
+      if (!s && f < 23) continue; // torn away
+      this.panel({ ops: c0, O: '#5d584e', ax: zed ? 'z' : 'x', c: (s === 0 || s === 1 ? 1 : -1) * (CORE - 0.15), u0: -CORE, u1: CORE, v0: y, v1: y + FH - TS, t: 0.3, [s < 2 ? 'A' : 'B']: { col: live ? '#a5a394' : '#8f8b80', kind: K.paint, v0: y }, ...(inner && { [s < 2 ? 'B' : 'A']: { col, kind: K.paint, v0: y } }), whole: 1, step: inner ? 1.25 : 4.7 });
+    }
+    if (f && f < 23) {
+      // the walls of the shaft in front of the core, and across it as long as there is floor there
+      const F = Math.min(front(f), HALF - 0.6),
+        dark = f > 11 && f < 15 ? '#4a453e' : f % 5 === 0 ? '#a8864c' : f % 5 === 2 ? '#7f8f86' : '#8f8b80',
+        w = { t: 0.3, v0: y, v1: y + FH - TS, O: '#5d584e', whole: 1, step: 1.25, A: { col: dark, kind: K.paint, v0: y }, B: { col: dark, kind: K.paint, v0: y } };
+      for (const q of ['l', 'r']) this.panel({ ...w, ax: 'x', c: (q === 'l' ? 1 : -1) * (CORE - 0.15), u0: CORE, u1: F, ops: doors(f, q) });
+      if (front(f) < HALF) this.panel({ ...w, ax: 'z', c: F + 0.15, u0: -CORE, u1: CORE });
     }
     // columns, and what is between them
     for (let s = 0; s < 4; s++)
       for (let i = 0; i < 6; i++) {
         const u = (i - 2.5) * BAY,
           [px, pz] = this.at4(s, u - BAY / 2, HALF - 0.3),
-          gone = this.dmg(px, y + 1.8, pz) < 0;
+          gone = this.dmg(px, y + 1.8, pz) < 0 || (s === 0 && i === 3 && f < SHAFT.top);
         if ((s === 0 || s === 1 ? 1 : i || s === 3 ? 1 : 0) && !gone && !(s === 3 && !i) && !(s === 1 && !i)) this.box(px, y + (FH - TS) / 2, pz, 0.6, FH - TS, 0.6, C1, { shell: 1, solid: 1, kind: K.plaster, ao: 0.8 });
         else if (gone && live) for (let k = 0; k < 4; k++) this.beam([px + this.rr(-0.2, 0.2), y, pz + this.rr(-0.2, 0.2)], [px + this.rr(-0.4, 0.4), y + this.rr(0.4, 1.3), pz + this.rr(-0.4, 0.4)], 0.03, '#4a3529');
         this.bay(f, s, u, this.kind(f, s, i), live);
@@ -147,6 +186,53 @@ class Tower extends Kept {
     const [qx, qz] = [HALF - 0.3, HALF - 0.3];
     if (this.dmg(qx, y + 1.8, qz) > 0) this.box(qx, y + (FH - TS) / 2, qz, 0.6, FH - TS, 0.6, C1, { shell: 1, solid: 1, kind: K.plaster, ao: 0.8 });
     if (live) this.furnish(f);
+    if (f < 23) this.torn(f);
+  }
+  // the edges in the shaft, and what is stuck in it
+  torn(f) {
+    const y = f * FH,
+      z = front(f);
+    if (f && z < HALF - 0.3)
+      for (let i = 0; i < 9; i++) {
+        const u = this.rr(-4.2, 4.2),
+          c = this.rr(0.3, 0.9);
+        this.beam([u, y - 0.15, z + 0.1], [u + this.rr(-0.3, 0.3), y - this.rr(0.1, 1.1), z - this.rr(0.3, 0.9)], 0.035, '#5a3a29');
+        if (i % 3 === 0) this.box(this.rr(-4, 4), y + c * 0.25, z + this.rr(0.5, 1.6), c * 1.5, c * 0.5, c, this.pick(JUNK), { yaw: this.R() * 6, nb: 1 });
+      }
+    if (!f) return;
+    const G = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' },
+      Q = { a: [0, 2, 1, 0.24], g: [0, 1, 1, 0.24], d: [0, 0, 1, 0.24], f: [-0.5, 1.5, 0.24, 1.2], b: [0.5, 1.5, 0.24, 1.2], e: [-0.5, 0.5, 0.24, 1.2], c: [0.5, 0.5, 0.24, 1.2] };
+    for (const s of [-1, 1]) {
+      const X = s * (CORE - 0.3);
+      // rails with a bracket every half floor: the same distance all the way down
+      for (const q of [-3.1, 3.1]) {
+        this.box(X - s * 0.34, y + FH / 2, q, 0.16, FH, 0.2, '#8d8a80', { ao: 0.2, nb: 1 });
+        for (const k of [0.25, 0.75]) this.box(X - s * 0.18, y + FH * k, q, 0.4, 0.14, 0.5, '#8d8a80', { ao: 0.3 });
+      }
+      // the number of the floor, as high as a man, where there is no door
+      if (!doors(f, s > 0 ? 1 : 3).length)
+        [...String(f)].forEach((n, i, l) => {
+          const o = (i - (l.length - 1) / 2) * 1.6;
+          for (const k of G[n]) this.box(X - s * 0.02, y + 0.85 + Q[k][1] * 0.85, s * (o + Q[k][0]), 0.03, Q[k][3] * 0.85, Q[k][2], '#d9d2bd', { ao: 0.5 });
+        });
+      // what sticks in from the walls: broken beams, pipes and ducts
+      if ((f + (s > 0 ? 1 : 0)) % 2 === 0) {
+        const l = this.rr(0.55, 1),
+          z = this.rr(4.6, 5.2) - (f > 19 ? 0.4 : 0);
+        this.box(X - (s * l) / 2, y + 3.05, z, l, 0.34, 0.34, '#6e3d2c', { solid: 1, kind: K.metal, ao: 0.22, roll: s * this.rr(0, 0.2) });
+      }
+      if (f % 3 === (s > 0 ? 0 : 1)) this.beam([X, y + 1.2, -1.9], [X - s * this.rr(0.5, 0.95), y + this.rr(0, 0.6), -1.7], 0.09, '#7c786c', 0, { ao: 0.25 });
+      if (f % 4 === (s > 0 ? 0 : 2)) this.box(X - s * 0.08, y + 2.9, 1.95, 0.16, 0.24, 0.9, '#ffd9a0', { ao: 1, sh: 2.6 });
+    }
+    // cables in bundles down the back wall, and the counterweights that stopped where they were
+    for (const x of [-0.45, -0.3, -0.12, 0.1, 0.3]) this.beam([x, y, SHAFT.back + 0.22], [x + 0.03, y + FH, SHAFT.back + 0.22], 0.045, '#4a4742', 0, { ao: 0.16 });
+    if (f === 20 || f === 13 || f === 8) {
+      const x = f === 13 ? 2.6 : -2.6;
+      this.box(x, y + 1.6, SHAFT.back + 0.4, 1.9, 3.2, 0.6, '#5a5e5b', { solid: 1, kind: K.metal, ao: 0.25 });
+      for (let i = 0; i < 6; i++) this.box(x, y + 0.3 + i * 0.52, SHAFT.back + 0.71, 1.7, 0.06, 0.04, '#c08a2c', { ao: 0.4 });
+    }
+    // cables along the walls
+    if (f % 5 === 3) for (let i = 0; i < 4; i++) this.beam([this.rr(-3.9, 3.9), y + 3, -4], [this.rr(-3.9, 3.9), y - this.rr(5, 12), -3.8], 0.05, '#1b1917', 0, { ao: 0.2 });
   }
   bay(f, s, u, k, live) {
     const y = f * FH,
@@ -156,7 +242,7 @@ class Tower extends Kept {
       [ox, oz] = this.at4(s, u, HALF + 0.1),
       put = (px, py, pz, a, h, d, c, o) => this.box(px, py, pz, side ? d : a, h, side ? a : d, c, o),
       frame = '#4b4e4c';
-    if (this.dmg(x, y + 1.8, z) < 0) return;
+    if (this.dmg(x, y + 1.8, z) < 0 || (s === 0 && Math.abs(u) < 4 && f < SHAFT.top)) return;
     // the band in front of every slab, all the way up: this is what tells how fast you fall
     put(ox, y - 0.15, oz, BAY, 0.62, 0.22, f % 5 ? '#b3ad9f' : '#6d7d84', { shell: 1, solid: 1, ao: 1, kind: K.plaster });
     if (k === 'g') {
@@ -204,7 +290,7 @@ class Tower extends Kept {
       const a = x + this.rr(-0.4, 0.4),
         b = z + this.rr(-0.4, 0.4),
         w = this.rr(-0.35, 0.35);
-      if (!free(a, b) || lane(a, b) || R() < 0.15) continue;
+      if (!free(a, b) || lane(a, b) || R() < 0.15 || (f === TOP && Math.abs(a) < 4 && b < -8)) continue;
       this.box(a, y + 0.72, b, 1.7, 0.05, 0.85, this.pick(['#b7ae9c', '#a39a88', '#8c7a5e']), { yaw: w });
       this.solid(a, y, b, 1.6, 0.76, 0.8, w);
       for (const e of [-0.75, 0.75]) this.box(a + e * Math.cos(w), y + 0.36, b - e * Math.sin(w), 0.05, 0.7, 0.75, '#6f6d66', { yaw: w });
@@ -212,7 +298,7 @@ class Tower extends Kept {
       if (R() < 0.7) this.box(a - 0.3, y + 0.45, b + 0.85, 0.5, 0.9, 0.5, '#3c4144', { yaw: R() * 6, roll: R() < 0.4 ? 1.4 : 0 });
     }
     // low screens, cabinets along the core
-    for (const [x, z, w] of [[-5.1, 2, 1.57], [5.1, -2.4, 1.57], [-1.4, 5.1, 0], [2.6, -5.1, 0]]) if (free(x * 1.07, z * 1.07)) this.box(x, y + 0.7, z, 1.8, 1.4, 0.45, this.pick(['#6f7a78', '#8a867a', '#5f6a64']), { yaw: w, solid: 1, kind: K.metal });
+    for (const [x, z, w] of [[-5.1, 2, 1.57], [5.1, -2.4, 1.57], [-1.4, 5.1, 0], [2.6, -5.1, 0]]) if (free(x * 1.07, z * 1.07) && !(f === TOP && z < -5)) this.box(x, y + 0.7, z, 1.8, 1.4, 0.45, this.pick(['#6f7a78', '#8a867a', '#5f6a64']), { yaw: w, solid: 1, kind: K.metal });
     // paper and plaster on the floor
     for (let i = 0; i < 120; i++) {
       const x = this.rr(-13, 13),
@@ -258,6 +344,7 @@ class Tower extends Kept {
             u = (i - 2.5) * BAY,
             [x, z] = this.at4(s, u + this.rr(-1.3, 1.3), Z),
             side = s % 2;
+          if (!s && Math.abs(u) < 6 && f < SHAFT.top + 3) continue; // nothing hangs in front of the tear
           if (k !== 'g' && this.R() < (s ? 0.3 : 0.6)) {
             const h = this.rr(1.8, 4.4),
               w = this.rr(0.7, 1.6);
@@ -447,9 +534,12 @@ class Market extends Kept {
     for (let i = 0; i < 7; i++) this.box(x + (long ? 0 : ((i + 0.5) / 7 - 0.5) * w), y, z + (long ? ((i + 0.5) / 7 - 0.5) * d : 0), long ? 0.14 : 0.05, h, long ? 0.05 : 0.14, '#2b2a28', { ao: 0.6 });
   }
   car(x, z, c) {
-    this.box(x, 0.62, z, 1.6, 0.6, 4, c, { ao: 0.5, kind: K.metal });
-    this.box(x, 1.12, z - 0.2, 1.44, 0.5, 2, '#22282b', { ao: 0.5, tx: 0.86, tz: 0.7 });
-    for (const a of [-0.7, 0.7]) for (const b of [-1.25, 1.25]) this.cyl(x + a, 0.3, z + b, 0.3, 0.2, '#1a1917', { axis: 'x', det: 1, seg: 10 });
+    instead(this, () => {
+      this.box(x, 0.62, z, 1.6, 0.6, 4, c, { ao: 0.5, kind: K.metal });
+      this.box(x, 1.12, z - 0.2, 1.44, 0.5, 2, '#22282b', { ao: 0.5, tx: 0.86, tz: 0.7 });
+      for (const a of [-0.7, 0.7]) for (const b of [-1.25, 1.25]) this.cyl(x + a, 0.3, z + b, 0.3, 0.2, '#1a1917', { axis: 'x', det: 1, seg: 10 });
+    });
+    shape(this, this.dt, x < 0 ? 'left' : 'sedan', x, 0.05, z, z % 2 ? 0 : Math.PI, c, 0, 0.1, 0.3, 0.9);
     this.solid(x, 0, z, 1.6, 1.35, 4);
   }
   sign(x, y, z, w, h) {
@@ -793,6 +883,7 @@ class Fallen extends Kept {
     for (let i = 0; i < 6; i++) this.lean(-11.6 + i * 4.64, Y, -13.1, 4.6, 0);
     for (const [z, w] of [[-11.3, 4.5], [-6.6, 4.7], [-2, 4.4]]) this.lean(-13.2, Y, z, w, 1);
     this.heapOf(9.2, Y, -5.9, 9.2, H, 1.6, 6);
+    this.heapOf(0, Y, -5.2, 5.8, H, 1.1, 6); // the lift door
     this.box(-9.4, Y + H + 0.18, -8.6, 7, 0.3, 7, C2, { shell: 1, kind: K.ceil, roll: 0.02 });
     this.box(-9.6, Y - 0.02, -1.5, 6.4, 0.28, 6.7, '#77756c', { shell: 1, kind: K.floor, roll: 0.015 });
     this.cut(this.W.ruinMat, 'shut');

@@ -217,7 +217,7 @@ const END = (S) => {
     },
     look = along([[2.2, [0, 0, 0]], [6.2, at(26, 10, 2)], [15, at(18, 11, 3)], [30, at(16, 12, 3)]]);
   return {
-    len: 27,
+    len: 46,
     min: 9,
     fov: 0.52,
     from: along([[0, at(74, 40, 4.5)], [2.6, at(80, 45, 6)], [6.5, at(76, 62, 12)], [15, at(66, 82, 21)], [30, at(40, 98, 32)]]),
@@ -503,6 +503,20 @@ export const ENDING = [
       S.say('tn.end.2', { gap: 1.1 });
       S.say('tn.end.3', { gap: 1.4 });
       yield S.said;
+      // a red light goes slowly along the burning wagons, stops, and turns towards us
+      if (S.view) {
+        const W = S.G.world,
+          on = (a) => {
+            const [x, z] = T.crash.to(a, 13);
+            return [x, W.height(x, z) + 7, z];
+          };
+        yield 0.8;
+        S.red.fly((t) => on(-14 + 4.6 * Math.min(t, 9) - Math.max(0, 2 - t) ** 2 * 5));
+        yield [() => !S.view, 5];
+        S.say('tn.counting', { gap: 0.4 });
+        yield [() => !S.view, 7.4];
+        yield [S.said, 3];
+      }
       S.over = true;
       yield 99;
     },

@@ -48,7 +48,7 @@ export const HUE = {
   foe: C.foe,
   text: C.osd,
 };
-const EDGE = 'rgba(10,9,14,.85)',
+const EDGE = 'rgba(10,10,10,.85)',
   OTHER = /^(Escape|Key[CFILMPTV]|Digit|Numpad\d|Page|Shift|Control|Alt|Meta|Tab|CapsLock|F\d)/, // these do something else, as in strike.js
   LEAD = 0.9,
   LOW = 0.76, // of the height of the picture: no words further down
@@ -272,7 +272,7 @@ export class Clip {
       if (o.look === 'heat') G.units.soldiers.plan(1, '#ffffff', '#ffffff', 3);
       else if (this.glass && this.glass.gone) G.units.soldiers.plan(this.k, HUE.foe, HUE.own, 0.75);
     }
-    if (t > MIN && this.pressed()) (this.skipped = true), this.over();
+    if (t > MIN && this.pressed()) (this.skipped = true), this.G.bus.emit('skip', { id: this.S.beat && this.S.beat.id }), this.over();
     else if (t >= this.len) this.over();
   }
   // The picture is over. He gets his own back, and a moment to find the sticks

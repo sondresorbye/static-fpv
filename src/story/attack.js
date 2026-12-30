@@ -10,7 +10,7 @@ import { bags, boxes } from './sets.js';
 import { num } from './nightjar.js';
 export const tz = (x) => 430 + 26 * Math.sin(x * 0.006); // our trench
 export const NUM = {
-  drones: [12, 10, 9],
+  drones: [11, 9, 8],
   many: [2, 3, 3], // of them, and one more for each that got over the bridge, two at most
   speed: [2.9, 3.2, 3.7], // m/s
   gap: [17, 14.5, 12], // s between them

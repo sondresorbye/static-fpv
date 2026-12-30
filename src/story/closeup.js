@@ -5,6 +5,9 @@ import * as T from 'three';
 import { Geo } from '../util.js';
 const NEAR = 34,
   LIT = 0.5; // how bright the dusk is on it
+// made once and kept: a new jeep is no new shape for the graphics card
+let made = null;
+export const closeShapes = () => (made ||= [front(), gunner()].map((g) => Object.assign(g.build(), { keep: true })));
 export class JeepFront {
   constructor(S, v, man) {
     this.S = S;
@@ -18,10 +21,10 @@ export class JeepFront {
     };
     this.paint = m(LIT);
     this.cloth = m(LIT);
-    this.body = new T.Mesh(front().build(), this.paint);
+    this.body = new T.Mesh(closeShapes()[0], this.paint);
     this.gun = new T.Group();
     this.gun.position.set(0, 1.9, -0.45);
-    this.gun.add(new T.Mesh(gunner().build(), this.cloth));
+    this.gun.add(new T.Mesh(closeShapes()[1], this.cloth));
     this.g = new T.Group();
     this.g.add(this.body, this.gun);
     this.g.visible = false;

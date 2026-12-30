@@ -109,6 +109,10 @@ CARDS = {
         G.front.F.adv[1] = .6; G.front.F.screen(30, 196, 60); run(3, [43, 2, 258]); G.front.F.push(1); run(2.2, [43, 2, 258]);
         G.fx.blast(38, G.world.height(38, 222), 222, 1.8); run(.3, [43, 2, 258]);""",
         "[39.5,1.3,257],[34,3,218],{fov:108,roll:6,expo:.72}"),
+    # smoke between the trees, a timber frame, and the old thread of glass that leads through it
+    'wire': ("""begin('wire'); G.camp.from = { id: 'wire', beat: 'smoke', m: {} }; G.start('wire'); G.ops.launch.hold = ''; G.camp.hint(''); park(-268, 2, -1015);
+        run(5, [-268, 2, -1015]); G.fibre.mesh.visible = G.fibre.last.visible = false; G.fibre.u.px.value.set(1280, 400); G.world.scene.fog.density *= .62; jamT.jamU.jam.value.set(0, 0, 0, 0);""",
+        "[-272.9,1.7,-1019.4],[-276.2,1.35,-1025.2],{fov:104,roll:-8,expo:.95,grain:.4}"),
     # through one gate towards the next
     'free': ("""begin('free'); run(1, [260, 3, 760]);
         window.by = (i, d, s, h) => { const g = G.world.gates[i]; return [g.x - g.nx * d + g.nz * s, g.y + h, g.z - g.nz * d - g.nx * s, 'abs']; };""",
@@ -157,13 +161,13 @@ def save(im, path):
 # every card as 16:9, as it stands on a card 550 wide, and cut to 21:9
 def sheet():
     w, h, k = 550, 310, 236
-    s = Image.new('RGB', (w * 2 + 30, len(CARDS) * (h + 34) + 10), '#16141d')
+    s = Image.new('RGB', (w * 2 + 30, len(CARDS) * (h + 34) + 10), '#141414')
     d = ImageDraw.Draw(s)
     for i, id in enumerate(CARDS):
         im, y = Image.open(f'{OUT}{id}.jpg'), 10 + i * (h + 34)
         s.paste(im.resize((w, h), Image.LANCZOS), (10, y))
         s.paste(im.resize((w, h), Image.LANCZOS).crop((0, (h - k) // 2, w, (h + k) // 2)), (20 + w, y))
-        d.text((12, y + h + 6), id, fill='#e6e3ec')
+        d.text((12, y + h + 6), id, fill='#e6e6e6')
     s.save(TMP + 'sheet.png')
 
 

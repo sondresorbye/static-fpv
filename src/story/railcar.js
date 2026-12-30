@@ -86,7 +86,7 @@ export class RailCar {
         blending: T.AdditiveBlending,
         uniforms: { a: { value: 0 } },
         vertexShader: 'attribute float k; varying float d; varying vec3 n,e; void main(){ d=k; vec4 p=modelViewMatrix*vec4(position,1.); n=normalMatrix*vec3(position.xy/max(length(position.xy),.001),0.); e=-p.xyz; gl_Position=projectionMatrix*p; }',
-        fragmentShader: 'uniform float a; varying float d; varying vec3 n,e; void main(){ float f=abs(dot(normalize(n),normalize(e))); gl_FragColor=vec4(vec3(1.,.86,.6)*a*pow(1.-d,1.7)*smoothstep(0.,.75,f)*smoothstep(1.,14.,length(e)),1.); }',
+        fragmentShader: 'uniform float a; varying float d; varying vec3 n,e; void main(){ float f=abs(dot(normalize(n),normalize(e))); gl_FragColor=vec4(vec3(1.,.86,.6)*a*pow(max(0.,1.-d),1.7)*smoothstep(0.,.75,f)*smoothstep(1.,14.,length(e)),1.); }',
       }),
     );
     this.beam.frustumCulled = false;

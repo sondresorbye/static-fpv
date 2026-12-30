@@ -1,5 +1,7 @@
+import { husk } from './armor.js';
 import * as T from 'three';
-import { clamp, lerp, rng, noise, sharedNoise } from './util.js';
+import { clamp, lerp, rng, noise } from './util.js';
+import { surface, SURF_HEAD, SURF_NORMAL } from './surface.js';
 import { boxHit } from './world.js';
 // Bombed-out places you can fly into: a town, a factory, farms, a petrol station, a viaduct and water towers.
 // Everything is built from thin plates ("panels") with openings and blast damage cut out of them. The same cut gives
@@ -40,44 +42,95 @@ const CONC = '#8f8b81',
   STEEL = '#5a5c58',
   CHAR = '#26221f';
 // surface patterns in the shader
-const K = { plain: 0, plaster: 1, panel: 2, paint: 3, floor: 4, metal: 5, brick: 6, paper: 7, ceil: 8, plank: 9, tile: 10 };
+const K = { plain: 0, plaster: 1, panel: 2, paint: 3, floor: 4, metal: 5, brick: 6, paper: 7, ceil: 8, plank: 9, board: 10, tile: 11 };
 
-// ---- material: the usual matte look plus wall patterns, and baked daylight for the inside ----
+// ---- material: wall patterns with relief and dirt, and baked daylight for the inside ----
+// q = metres along and up the surface, pattern + grime / 2.5, daylight. Grime (0..0.4 on top of the number) is dirt that runs down from there.
+// S0 S1 S2: the shared structure (surface.js) at 12, 2.4 and 0.5 m to a tile. C is the colour, gH the height in metres.
 function ruinMat() {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
-    s.uniforms.uN = { value: sharedNoise() };
+    s.uniforms.uS = { value: surface() };
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 q; varying vec4 vQ; varying float vD;')
       .replace('#include <project_vertex>', '#include <project_vertex>\n vQ=q; vD=-mvPosition.z;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vQ; varying float vD; uniform sampler2D uN;')
+      .replace('#include <common>', '#include <common>\nvarying vec4 vQ; varying float vD;\n' + SURF_HEAD)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
- vec2 pq=vQ.xy; float k=floor(vQ.z+.5); vec3 C=diffuseColor.rgb;
- float n1=texture2D(uN,pq*.083+.37).r, n2=texture2D(uN,pq*.41).r, n3=texture2D(uN,pq*1.7).g, n4=texture2D(uN,vec2(pq.x*.33,pq.y*.04)).r;
- float w=n1*.55+n2*.45;
- if(k==1.||k==6.){ float m=k==6.?1.:smoothstep(.565,.6,w); vec2 b=vec2(pq.x/.34,pq.y/.13); b.x+=.5*mod(floor(b.y),2.); vec2 f=fract(b); float fd=clamp(1.3-fwidth(b.y)*2.2,0.,1.);
-  float jn=(1.-smoothstep(.0,.13,min(f.x*2.6,f.y))); vec3 bc=(k==6.?C:vec3(.2,.105,.072))*(.75+.5*fract(sin(dot(floor(b),vec2(12.98,78.2)))*437.5)); bc=mix(bc,vec3(.3,.27,.23),jn*fd*.75);
-  float rim=smoothstep(.525,.565,w)*(1.-m); C=mix(C*(1.-rim*.45),bc,m); }
- else if(k==2.){ vec2 f=abs(fract(pq/vec2(3.,3.))-.5); float e=max(f.x,f.y); C*=1.-.55*smoothstep(.482,.492,e); C=mix(C,vec3(.33,.31,.28),smoothstep(.6,.66,w)*.8); }
- else if(k==3.){ C=pq.y<1.35?C*vec3(.5,.66,.6):C*1.08; C*=1.-.5*(1.-smoothstep(.02,.05,abs(pq.y-1.35))); C=mix(C,vec3(.36,.34,.3),smoothstep(.52,.57,w)*.85); }
- else if(k==7.){ C*=.95+.07*step(.5,fract(pq.x*2.4)); C=mix(C,vec3(.4,.38,.34),smoothstep(.55,.58,w)); }
- else if(k==8.){ C=mix(C,C*vec3(.74,.7,.64),smoothstep(.5,.6,w)); }
- else if(k==4.){ C=mix(C,vec3(.29,.265,.23),smoothstep(.36,.6,w)*.85); C*=.72+.6*n3; }
- else if(k==9.){ float a=pq.x/.24; C*=.8+.35*fract(sin(floor(a)*91.7)*437.5); C*=1.-.6*(1.-smoothstep(.03,.09,fract(a)))*clamp(1.4-fwidth(a)*2.,0.,1.); }
- else if(k==10.){ vec2 b=pq/.2, f=abs(fract(b)-.5); float fd=clamp(1.3-fwidth(b.x+b.y)*1.6,0.,1.); C*=.93+.12*fract(sin(dot(floor(b),vec2(12.98,78.2)))*437.5); C=mix(C,C*.45,smoothstep(.44,.475,max(f.x,f.y))*fd); C=mix(C,vec3(.36,.33,.28),smoothstep(.57,.6,w)); }
- else if(k==5.){ C*=.8+.28*sin(pq.x*18.)*clamp(1.6-fwidth(pq.x)*9.,0.,1.); C=mix(C,vec3(.17,.085,.05),smoothstep(.45,.62,w*.6+n4*.4)); }
- C*=.66+.42*n1+.3*n3; if(k!=4.&&k!=8.&&k>.5) C*=1.-.24*smoothstep(.45,.75,n4);
- diffuseColor.rgb=C;`,
+ vec2 pq=vQ.xy; float k=floor(vQ.z+.5), gm=clamp((vQ.z-k)*2.5,0.,1.); vec3 C=diffuseColor.rgb;
+ vec2 pw=fwidth(pq); float px=max(pw.x,pw.y)+1e-5, nf=1.-smoothstep(9.,20.,vD);
+ vec4 S0=texture2D(uS,pq*.083+.37), S1=texture2D(uS,mat2(.92,.39,-.39,.92)*pq*.41+S0.ra*.06), S2=vec4(.5,0.,.5,.5);
+ if(nf>0.) S2=mix(S2,texture2D(uS,pq*1.93),nf);
+ float st=texture2D(uS,vec2(pq.x*.31,pq.y*.09)).b, w=S0.a*.55+S1.a*.33+S2.a*.12, ws=max(.012,fwidth(w)*.7);
+ // cracks only here and there, so that nobody sees them come back
+ float cr=S1.g*smoothstep(.45,.62,S0.a+S0.r*.2-.1), gr=(S1.r-.5)*.62+(S2.r-.5)*.62;
+ gH=(S1.r-.5)*.0065+(S2.r-.5)*.0028*nf;
+ if(k==1.||k==6.){ // plaster that has come off the bricks, or bricks only
+  float e=w-.7, m=k==6.?1.:smoothstep(-ws,ws,e); float row=floor(pq.y/.13); vec2 b=vec2(pq.x/.34+.5*mod(row,2.),pq.y/.13), f=abs(fract(b)-.5), id=vec2(floor(b.x),row);
+  float dn=(S2.r-.5)*.006*nf, h=hash(id), fd=clamp(1.6-pw.y*48.,0.,1.), fx=clamp(1.6-pw.x*36.,0.,1.), jn=max((1.-smoothstep(.005,.014+pw.x*.4,(.5-f.x)*.34+dn))*fx,(1.-smoothstep(.005,.014+pw.y*.4,(.5-f.y)*.13+dn))*fd);
+  vec3 bc=(k==6.?C:vec3(.2,.105,.072))*(.75+.5*mix(.5,h,clamp(1.6-px*24.,0.,1.)))*(1.+gr*.7); bc=mix(bc,bc*vec3(.45,.42,.42),smoothstep(.75,.95,S1.a*.7+h*.3)*.6); bc=mix(bc,vec3(.285,.225,.175)*(1.+gr),jn*.62);
+  // the edge of the plaster: broken, pale and thick, and it throws a little shade on the bricks
+  float lip=smoothstep(-.035,-.006,e)*(1.-m); C*=1.-.09*smoothstep(-.14,-.03,e); C=mix(C,C*vec3(1.16,1.12,1.05),lip*.5);
+  if(k==1.) bc*=1.-.5*(1.-smoothstep(0.,.03,e)); C=mix(C*(.952-.5*cr),bc,m);
+  gH=mix(gH-cr*.004+lip*.002,gH*.8-.02-jn*.007+h*.003*fd,m); }
+ else if(k==2.){ // cast panels of 3 m with a sealed gap round each, holes for the lifting bolts, and iron that shows where the concrete has burst
+  vec2 g=pq/3., f=(.5-abs(fract(g)-.5))*3.; float e=min(f.x,f.y)-(S1.r-.5)*.03, h=hash(floor(g)); float j=line(e,.024,px), m=smoothstep(-ws,ws,w-.83);
+  C*=.96+.08*h; C*=1.-.1*(1.-smoothstep(.0,.22,e))*(.4+1.2*st); C*=1.-.72*j;
+  float hb=length(f-vec2(.62,.5)); C*=1.-.6*line(hb,.028,px); C=mix(C,C*vec3(.8,.62,.48),(1.-smoothstep(.0,.06,abs(f.x-.62)))*(1.-smoothstep(.0,.7,.5-f.y))*step(f.y,.5)*st*.7*step(fract(g.y),.5));
+  float fl=pq.y/.5, fj=abs(fract(fl)-.5)*.5; C*=1.-.05*line(.25-fj,.008,px); C*=1.-.5*cr;
+  vec2 rb=abs(fract(pq/vec2(.31,.27)+S0.r*.2)-.5)*vec2(.31,.27); float ir=max(line(rb.x,.009,px),line(rb.y,.009,px)); vec3 q=vec3(.33,.31,.28)*(.92+gr*1.3); q=mix(q,vec3(.16,.075,.04),max(ir*.85,smoothstep(.05,.0,min(rb.x,rb.y))*.3));
+  C*=1.-.2*smoothstep(-.12,0.,w-.83)*(1.-m); C=mix(C,q*(1.-.4*(1.-smoothstep(0.,.03,w-.83))),m);
+  gH+=-j*.012-m*.016+ir*m*.01-cr*.004-.003*line(.25-fj,.012,px)-.01*line(hb,.028,px); }
+ else if(k==3.||k==7.){ float v=k==3.?.61:.66, e; vec3 u;
+  if(k==3.){ // oil paint to the height of a man. It flakes down to the skim coat, and where that is gone too, to the grey underneath
+   float y=pq.y-1.35+(S1.r-.5)*.012; C=mix(C*vec3(.53,.665,.605),C*1.09,clamp(y/px+.5,0.,1.)); C*=1.-.5*line(abs(y),.026,px); e=w-v; }
+  else { // paper in lengths of 53 cm, torn downwards
+   float a=pq.x/.53, s=abs(fract(a)-.5); C*=.955+.07*smoothstep(.47,.53,abs(fract(pq.x*2.4)-.5)*2.); C*=1.-.22*line((.5-s)*.53,.003,px)*nf; e=(S0.a*.3+S1.a*.26+S2.a*.14+st*.3)-v; }
+  float m=smoothstep(-ws,ws,e), dp=smoothstep(.1-ws,.1+ws,e), lip=smoothstep(-.03,-.004,e)*(1.-m);
+  u=mix(k==3.?vec3(.42,.38,.33):vec3(.43,.425,.45),k==3.?vec3(.315,.28,.24):vec3(.35,.34,.345),dp)*(1.+gr*(.2+.5*dp)); u*=1.-.5*cr; u*=1.-.42*(1.-smoothstep(0.,.03,e))-.3*dp*(1.-smoothstep(.1,.125,e));
+  C*=1.-.12*smoothstep(-.12,-.02,e); C=mix(C,mix(C*1.25,vec3(.44,.42,.38),.35),lip*.75); C=mix(C,u,m*.93); C*=1.-.3*cr*(1.-m);
+  gH=gH*(.35+.1*m+.3*dp*m)+lip*.0015-m*.0025-dp*m*.003-cr*.003; }
+ else if(k==8.){ // ceiling: rings where water has come through, flakes that hang
+  float r=S0.a*.75+S1.a*.25, e=w-.79, m=smoothstep(-ws,ws,e), q=fwidth(r)+.004; C=mix(C,C*vec3(.78,.735,.665),smoothstep(.6,.66,r)); C*=1.-vec3(.2,.27,.36)*(line(abs(r-.655),.007,q)+.6*line(abs(r-.74),.005,q)+.4*line(abs(r-.81),.004,q));
+  float lip=smoothstep(-.03,-.004,e)*(1.-m); C*=1.+.12*lip; C=mix(C,vec3(.36,.335,.29)*(1.+gr)*(1.-.4*(1.-smoothstep(0.,.03,e))),m); C*=1.-.5*cr; gH=gH*.6+lip*.0015-m*.0025-cr*.004; }
+ else if(k==4.){ // screed under dust and grit. Worn darker where people walk, the dust lies along the walls
+  float ds=smoothstep(.2,.62,w+(.62-clamp(vQ.w,0.,1.))*.25); vec3 q=vec3(.29,.265,.23); C*=1.-.55*cr; C=mix(C*(.94+gr*.5),q*(.95+.12*S2.a),ds*.86);
+  float g1=S2.r*.6+S1.r*.4, bt=smoothstep(.58,.72,g1), dk=smoothstep(.42,.3,g1); C*=1.-.26*dk; C=mix(C,mix(vec3(.36,.33,.29),vec3(.2,.1,.07),step(.8,S1.a)),bt*.5);
+  C*=1.085+gr*.55; C*=1.-.16*smoothstep(.55,.8,st)*(1.-ds); gH=gH*.85+bt*.001-cr*.005*(1.-ds); }
+ else if(k==11.){ // tiles of 20 cm with dark joints. Some have come off, and there the mortar shows
+  vec2 b=pq/.2, f=(.5-abs(fract(b)-.5))*.2; float fd=clamp(1.3-fwidth(b.x+b.y)*1.6,0.,1.), h=hash(floor(b)), jn=line(min(f.x,f.y),.007,px)*fd, m=smoothstep(-ws,ws,w-.72+.12*(h-.5)*fd);
+  C*=.93+.12*h; C=mix(C,C*.45,jn); C*=1.-.4*cr; C=mix(C,vec3(.36,.33,.28)*(1.+gr),m); gH=gH*(.2+.8*m)-jn*.002*(1.-m)-m*.006; }
+ else if(k==9.||k==10.){ // planks: rows of them with gaps, or one board. The grain runs along pq.y
+  float a=k==9.?pq.x/.24:.5, h=k==9.?fract(sin(floor(a)*91.7)*437.5):.2+.6*S0.a, o=k==9.?h:0., f=(.5-abs(fract(a)-.5))*.24, on=clamp(1.4-fwidth(a)*2.,0.,1.); vec2 gq=vec2(pq.x*1.7+o*7.,pq.y*.16+o*3.);
+  float g1=texture2D(uS,gq).b, kn=smoothstep(.6,.72,S1.r)*nf; C*=(k==9.?.8:.86)+.35*h; C*=.86+.28*g1; C=mix(C,vec3(dot(C,vec3(.4,.5,.1)))*vec3(1.02,1.,.97),.1*S0.a); C*=1.-.4*kn;
+  float gp=k==9.?line(f,.013,px)*on:0.; vec2 ne=vec2(f-.045,(abs(fract(pq.y/1.2+.5*h)-.5))*1.2); float nl=k==9.?line(length(ne),.007,px)*nf:0.; C*=1.-.75*gp; C=mix(C,vec3(.07,.045,.035),nl*.8); C*=1.-.35*smoothstep(.93,.99,g1)*nf;
+  gH=gH*.4+(g1-.5)*.0035-gp*.014+(h-.5)*.006*on+nl*.001; }
+ else if(k==11.){ // glazed tiles, 20 cm, with joints that have gone dark. Here and there one has come off with its mortar
+  vec2 g=pq/.2, f=(.5-abs(fract(g)-.5))*.2; float h=hash(floor(g)), on=clamp(1.3-(pw.x+pw.y)*8.,0.,1.), j=line(min(f.x,f.y),.006,px)*on, m=max(smoothstep(-ws,ws,w-.76),step(.965,h)*step(.5,w)*on);
+  C*=.93+.12*mix(.5,h,on); C*=1.-.4*cr*step(.5,h); C*=1.-.52*j; C=mix(C,vec3(.36,.33,.28)*(1.+gr),m); gH=gH*(.2+.8*m)-j*.003*(1.-m)-m*.007-cr*.002; }
+ else if(k==5.){ // corrugated sheets, 35 cm to a wave. They rust from the seams, the bolts and the top edge
+  float wv=sin(pq.x*18.), on=clamp(1.6-pw.x*9.,0.,1.), sx=(.5-abs(fract(pq.x/1.0472+.0833)-.5))*1.0472, sy=(.5-abs(fract(pq.y/1.9)-.5))*1.9; float sm=min(sx+.01,sy);
+  vec2 bo=vec2(abs(fract(pq.x*18./6.28319-.25)-.5),abs(fract(pq.y/.95+.05)-.5))*vec2(.349,.95); bo.x=abs(bo.x); float bl=line(length(bo),.013,px), bs=(1.-smoothstep(.0,.05,bo.x))*(1.-smoothstep(.0,.3,abs(bo.y-.02)));
+  C*=.8+.13*wv*on; float r=w*.5+st*.5, e=r-.595+.13*(1.-smoothstep(0.,.16,sm))+.1*bs, m=smoothstep(-.02,.14,e); C*=1.+(S2.b-.5)*.1;
+  vec3 ru=mix(vec3(.235,.1,.048),vec3(.115,.058,.038),S1.a)*(1.+gr*1.1); C=mix(C,ru,m); C*=1.-.3*smoothstep(-.05,.0,e)*(1.-smoothstep(.0,.05,e)); C*=1.-.55*max(line(sx,.005,px),line(sy,.006,px)); C=mix(C,vec3(.13,.1,.08),bl*.8);
+  gH=gH*(.25+.5*m)+wv*.0125*on+.004*step(fract(pq.x/1.0472+.0833),.5)*(1.-smoothstep(.0,.02,sx))+bl*.006; }
+ else { C*=1.-.35*cr; } // everything else: concrete, wood and iron in small pieces
+ C*=.935+.17*S0.a; if(k!=4.) C*=1.+gr*(k==9.||k==10.||k==5.?.35:.75);
+ // rain and dust have run down, dirt from the floor, and from everything grime starts at: sills, soot over windows, the ceiling
+ if(k!=4.&&k!=8.&&k>.5){ C*=1.-.24*smoothstep(.62,.95,st*.75+S0.a*.25); float dr=smoothstep(.0,.55,gm*1.25-(1.-st)*.7-(1.-S1.a)*.25); C*=1.-vec3(.42,.44,.46)*dr; }
+ if(k==1.||k==3.||k==7.||k==2.){ float y=max(pq.y,0.), t=(1.-smoothstep(.0,.1+.5*S1.a*st+.12*S0.a,y)); C=mix(C,vec3(.12,.1,.078)*(.8+.5*S2.a),t*.5); }
+ diffuseColor.rgb=max(C,0.);`,
       )
+      .replace('#include <normal_fragment_maps>', SURF_NORMAL)
       .replace(
         '#include <aomap_fragment>',
         `#include <aomap_fragment>
- float ao=clamp(vQ.w,0.,1.)*(vQ.z>7.5&&vQ.z<8.5?1.9:1.); reflectedLight.indirectDiffuse*=ao; reflectedLight.directDiffuse*=mix(1.,smoothstep(.72,1.,ao),smoothstep(46.,68.,vD));`,
+ float ao=clamp(vQ.w,0.,1.)*(k==8.?1.9:1.); reflectedLight.indirectDiffuse*=ao*clamp(1.+gR*1.1,.45,1.6); reflectedLight.directDiffuse*=mix(1.,smoothstep(.72,1.,ao),smoothstep(46.,68.,vD));`,
       );
   };
+  m.customProgramCacheKey = () => 'ruin';
   return m;
 }
 
@@ -231,13 +284,20 @@ class Frame {
       const F = FACES[o.nb && f === 1 ? 0 : f];
       const nx = m[0] * F[0] + m[1] * F[1] + m[2] * F[2],
         ny = m[3] * F[0] + m[4] * F[1] + m[5] * F[2],
-        nz = m[6] * F[0] + m[7] * F[1] + m[8] * F[2];
+        nz = m[6] * F[0] + m[7] * F[1] + m[8] * F[2],
+        // wood: the grain runs the long way, and what is narrow is one board
+        su = F[0] ? d : w,
+        sv = F[1] ? d : h,
+        turn = kd === K.plank && su > sv,
+        kf = kd === K.plank && Math.min(su, sv) < 0.5 ? K.board : kd;
       let k0 = 0;
       for (let i = 0; i < 4; i++) {
         const up = F[4 + i * 3] > 0,
           a = F[3 + i * 3] * W * (up ? tx : 1),
           b = F[4 + i * 3] * H,
-          e = F[5 + i * 3] * D * (up ? tz : 1) + (up && o.sz ? o.sz : 0);
+          e = F[5 + i * 3] * D * (up ? tz : 1) + (up && o.sz ? o.sz : 0),
+          u = (F[0] ? e : a) + off,
+          v = (F[1] ? e : b) + Y;
         const k = B.v(
           X + m[0] * a + m[1] * b + m[2] * e,
           Y + m[3] * a + m[4] * b + m[5] * e,
@@ -247,9 +307,9 @@ class Frame {
           nz,
           C,
           sh,
-          (F[0] ? e : a) + off,
-          (F[1] ? e : b) + Y,
-          kd,
+          turn ? v : u,
+          turn ? u : v,
+          kf,
           ny < -0.5 ? ao * 0.7 : ao,
         );
         if (!i) k0 = k;
@@ -508,6 +568,8 @@ class Frame {
           const mu = (U[i] + U[i + 1]) / 2,
             mv = (V[j] + V[j + 1]) / 2,
             C = rgb(fn ? F.col(mu, mv) : F.col),
+            // dirt runs down from the sill of a window, and inside from the ceiling (ruinMat)
+            dirt = ax === 'y' ? 0 : ops.some((o) => mu > o[0] && mu < o[1] && Math.abs(V[j + 1] - o[2]) < 0.03) ? (F.ext ? 1 : 0.6) : !F.ext && j === nv - 1 ? 0.7 : 0,
             id = [];
           for (const [a, b] of [
             [i, j],
@@ -529,7 +591,7 @@ class Frame {
               ao = this.ao(e[0], e[1], e[2], l[0], l[1], l[2]);
               sh = 1;
             }
-            id.push(B.v(pw[0], pw[1], pw[2], N[0], N[1], N[2], C, sh, u + this.seed * 7.3, v - vo, kd, ao));
+            id.push(B.v(pw[0], pw[1], pw[2], N[0], N[1], N[2], C, sh, u + this.seed * 7.3, v - vo, kd + 0.4 * Math.max(b > j ? dirt : 0, Math.min(1, (1 - sh) * 1.25)), ao));
           }
           s > 0 !== flip ? B.f(id[0], id[1], id[2], id[3]) : B.f(id[3], id[2], id[1], id[0]);
         }
@@ -1582,6 +1644,46 @@ function hall(W, S, o) {
 }
 
 // ---- street life ----
+// What stands in the street used to be boxes. The boxes are still asked for, so that every number the town draws afterwards, and the
+// list of things nobody may stand in, stay as they were. They are just not drawn: the shapes come from armor.js.
+const NOWHERE = { v: () => 0, t() {}, f() {} };
+export function instead(b, f) {
+  const { sh, dt } = b;
+  b.sh = b.dt = NOWHERE;
+  f();
+  b.sh = sh;
+  b.dt = dt;
+}
+// into: the walls, or the small things that are only drawn nearby. Burnt: rust in patches, soot from below the windows up
+export function shape(b, into, name, x, y, z, yaw, col, pitch = 0, soot = 0.5, rust = 0.75, dust = 0) {
+  const { p, n, c, e } = husk(name),
+    C = rgb(col),
+    t = b.yaw + yaw,
+    co = Math.cos(t),
+    si = Math.sin(t),
+    [X, Y, Z] = b.w(x, y, z),
+    cp = Math.cos(pitch),
+    sp = Math.sin(pitch),
+    q = [0, 0, 0];
+  for (let i = 0; i < p.length; i += 3) {
+    const v = (i / 3) * 4,
+      own = c[i] > 0.8 && c[i + 2] > 0.8,
+      py = p[i + 1] * cp - p[i + 2] * sp,
+      pz = p[i + 1] * sp + p[i + 2] * cp,
+      ny = n[i + 1] * cp - n[i + 2] * sp,
+      nz = n[i + 1] * sp + n[i + 2] * cp,
+      r = noise(p[i] * 2.1 + X * 3 + p[i + 1], p[i + 2] * 1.9 + Z * 3 + p[i + 1] * 2),
+      k = clamp((r - 0.35) * 2.4, 0, 1),
+      d = 1 - soot * clamp((p[i + 1] - 0.55) * 1.3, 0, 1) * (0.5 + 0.5 * r),
+      w = 1 + e[v] * 0.25;
+    for (let j = 0; j < 3; j++) q[j] = (own ? lerp(C[j], EATEN[j], k * rust) * d * w : c[i + j]) * 1.05;
+    if (dust) for (let j = 0; j < 3; j++) q[j] = lerp(q[j], DUST[j], dust * (0.3 + 0.7 * clamp(ny, 0, 1)) * (0.6 + 0.4 * r)); // most of it on what faces up
+    into.v(X + p[i] * co + pz * si, Y + py, Z - p[i] * si + pz * co, n[i] * co + nz * si, ny, -n[i] * si + nz * co, q, 1, p[i] + p[i + 2], p[i + 1] + p[i] * 0.3, 0, 0.35 + 0.65 * e[v + 1]);
+    if (i % 9 === 6) into.t(into.k - 3, into.k - 2, into.k - 1);
+  }
+}
+const EATEN = [0.115, 0.058, 0.034],
+  DUST = [0.27, 0.25, 0.21];
 function car(b, x, z, yaw, col = null) {
   const y = b.gy(x, z),
     c = col || b.pick(['#5a3a2a', '#3a332e', '#6b4a35', '#4a4440']),
@@ -1593,6 +1695,8 @@ function car(b, x, z, yaw, col = null) {
       const p = P(a, e);
       b.box(p[0], y + h, p[1], w, hh, d, cc, { ...o, ...q });
     };
+  const stand = [];
+  instead(b, () => {
   put(0, 0.52, 0, 1.7, 0.5, 4.1, c, { tx: 0.96, tz: 0.97 });
   put(0, 0.8, 1.35, 1.5, 0.12, 1.2, c, { pitch: b.rr(-0.25, 0) });
   put(0, 1.33, -0.25, 1.45, 0.07, 1.6, c, { roll: b.rr(-0.06, 0.06) });
@@ -1603,8 +1707,12 @@ function car(b, x, z, yaw, col = null) {
     for (const q of [-1.3, 1.3])
       if (b.R() < 0.8) {
         const p = P(s * 0.78, q);
+        stand.push(p);
         b.cyl(p[0], y + 0.28, p[1], 0.28, 0.2, '#1c1917', { axis: 'x', seg: 8, det: 1, ao: 0.8 });
       }
+  });
+  shape(b, b.dt, 'car', x, y - 0.06, z, yaw, c);
+  for (const p of stand) shape(b, b.dt, 'rim', p[0], y + 0.2, p[1], yaw, c);
   b.solid(x, y, z, 1.7, 0.85, 4.1, yaw);
   b.solid(x, y + 0.85, z, 1.4, 0.5, 1.7, yaw);
 }
@@ -2171,6 +2279,8 @@ function bus(b, x, z, yaw) {
     co = Math.cos(yaw),
     si = Math.sin(yaw),
     put = (a, h, e, w, hh, d, cc, q = {}) => b.box(x + a * co + e * si, y + h, z - a * si + e * co, w, hh, d, cc, { yaw, ao: 0.9, ...q });
+  const seats = [];
+  instead(b, () => {
   put(0, 0.45, 0, 2.5, 0.25, 10.4, '#2a2622', { solid: 1, shell: 1, ao: 0.5 });
   put(0, 2.75, 0, 2.5, 0.12, 10.4, c, { solid: 1, shell: 1, kind: K.metal });
   for (const s of [-1, 1]) {
@@ -2179,7 +2289,14 @@ function bus(b, x, z, yaw) {
     for (const e of [-3.2, 3.2]) put(s * 1.05, 0.35, e, 0.3, 0.75, 0.75, '#1b1816');
   }
   for (let i = 0; i < 4; i++)
-    for (const s of [-1, 1]) if (b.R() < 0.8) put(s * 0.85, 0.95, -3.4 + i * 1.7, 0.5, 0.75, 0.12, '#38322b', { ao: 0.5, pitch: -0.15 });
+    for (const s of [-1, 1])
+      if (b.R() < 0.8) {
+        put(s * 0.85, 0.95, -3.4 + i * 1.7, 0.5, 0.75, 0.12, '#38322b', { ao: 0.5, pitch: -0.15 });
+        seats.push([s * 0.85, -3.4 + i * 1.7]);
+      }
+  });
+  shape(b, b.sh, 'bus', x, y, z, yaw, '#6f6a55', 0, 0.75, 0.95);
+  for (const [a, e] of seats) shape(b, b.dt, 'seat', x + a * co + e * si, y + 0.95, z - a * si + e * co, yaw, c, -0.15);
 }
 function kultur(W, S) {
   const b = hall(W, S, {

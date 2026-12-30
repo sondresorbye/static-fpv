@@ -289,8 +289,8 @@ void main(){
  float s=.36+(n*.66+n2*.34-.5)*1.15*band*mix(1.,.5,calm)+sp*.5*band*(1.-calm)-.1*smoothstep(.5,1.,vn(u.x*2.+u.y*7.-time*.7,9.));
  // it settles: full strength when the picture goes, then darker so that the words can be read
  float rest=smoothstep(.05,.9,t)*(1.-bare), y=(u.y-.52)/.3; s*=1.-rest*(.42+.33*exp(-y*y));
- vec3 c=mix(vec3(.052,.048,.075),vec3(.97,.965,1.),clamp(s,0.,1.));
- c+=vec3(.05,-.02,.06)*(vn(u.x*9.+sd,floor(u.y*50.)+sd)-.5)*(1.-.6*rest);
+ vec3 c=mix(vec3(.052),vec3(.98),clamp(s,0.,1.));
+ c+=.03*(vn(u.x*9.+sd,floor(u.y*50.)+sd)-.5)*(1.-.6*rest);
  if(bare<.5){
   // the words grow a little, and the lines lose their hold in one zone, like in the logo
   float grow=1.+.05*(1.-exp(-t*.7)), l=floor(u.y*262.), fr=floor(time*24.);
@@ -301,7 +301,7 @@ void main(){
   float m=q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.?texture2D(txt,q).a:0.; float gap=torn>0.&&slip>.3?step(.3,fract(u.y*66.)):1.;
   float on=smoothstep(0.,.05,t);
   vec2 sh=q-vec2(.004,-.03); float d=sh.x>0.&&sh.x<1.&&sh.y>0.&&sh.y<1.?texture2D(txt,sh,3.).a:0.; c*=1.-.7*d*on;
-  c=mix(c,vec3(.93,.92,.96)*(.9+.16*n),m*gap*on);
+  c=mix(c,vec3(.93)*(.9+.16*n),m*gap*on);
  }
  vec2 p=u*2.-1.; c*=1.-.3*pow(length(p)*.72,3.); gl_FragColor=vec4(clamp(c,0.,1.),a); }`;
 let P = null;
@@ -368,7 +368,7 @@ function bus(snd) {
     c.threshold.value = -5;
     c.ratio.value = 14;
     c.attack.value = 0.002;
-    (snd.last = X.createGain()).connect(c).connect(X.destination);
+    (snd.last = X.createGain()).connect(c).connect(X.exit);
   }
   snd.last.gain.value = snd.vol * 0.8;
   return snd.last;

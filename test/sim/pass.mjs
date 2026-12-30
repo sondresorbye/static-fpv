@@ -4,10 +4,9 @@
 //   node sim/pass.mjs [missions, all without] [part=hunter] [heap=0/4] [how=hang,pass,idle] [all: also the known ones] [trace]
 // idle: does nothing. hang: hangs in the air where the mark is. pass: flies past the marks, to and fro, low and close.
 import { boot, errors, timers } from './sim.mjs';
-// Known exceptions, reported but not counted. Take a mission out of here when its new parts are in: a line for a part that is fine is a FAIL too.
-//   tower:   High Rise, being rebuilt on a branch of its own
-//   lastbus: The Last Bus, the same
-const KNOWN = ['tower', 'lastbus'];
+// Known exceptions, by mission id: reported but not counted. None now. A mission that is being rebuilt can stand here for a while. Take it
+// out when its new parts are in: a line for a part that is fine is a FAIL too.
+const KNOWN = [];
 const A = process.argv.slice(2),
   opt = Object.fromEntries(A.filter((a) => a.includes('=')).map((a) => a.split('='))),
   only = A.filter((a) => !a.includes('=') && !['all', 'trace'].includes(a)),
@@ -150,7 +149,9 @@ for (const id of list) {
 const QUIET = ['daggry opprop', 'bro house'];
 // The deed here is to save somebody: Joss runs for the trench, and whoever flies close to those who shoot at him draws their fire. That does
 // no harm to them, takes a pilot who is shot at all the way, and is the point of the part. So only doing nothing and hanging still must lose it
-const DRAWN = ['daggry lytteposten'];
+// And the rival of The Long Wire: whoever flies close in front of him gets him behind and leads him into the trees, which is one of the two ways to do it.
+// This pilot flies through trees himself, so for him it is free. A drone that is parked or hangs does not lead him anywhere, and that does not count
+const DRAWN = ['daggry lytteposten', 'wire nightjar'];
 for (const [i, [id, D, b]] of jobs.entries()) {
   if (i % heaps !== heap || QUIET.includes(id + ' ' + b.id)) continue;
   const at = D.beats.indexOf(b),

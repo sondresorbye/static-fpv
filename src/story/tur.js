@@ -1,11 +1,12 @@
 // 1. Last Light. Evening, four minutes. The first half, the way home in the pickup, is in pursuit.js and bed.js. The script is in docs/campaign.md. What people say is in lines.js (ll.).
 // The internal names (tur, jordet, tunet, KVELD) are older than the English text. Saved games use them.
+import { THEM } from '../names.js';
 import { EVENING } from './clipplan.js';
 import { roadX } from '../world.js';
 import { clamp, Geo } from '../util.js';
 import { word, Word } from './crew.js';
 import { rr, R } from './stage.js';
-import { PARTS } from './pursuit.js';
+import { PARTS, stock } from './pursuit.js';
 import { fuelTank, drums, shed, waterTower, bags, boxes, hose, hulk } from './sets.js';
 const KVELD = { top: [0.05, 0.1, 0.25], hor: [0.8, 0.4, 0.18], air: [0.42, 0.26, 0.17], sun: [1, 0.56, 0.27], sky: [0.66, 0.76, 1], i: 5.6, h: 0.72, fog: 0.00095, cov: 0, cum: 0.3, wisp: 1, cl: [0.3, 0.24], az: 3.72, el: 0.15, wind: 1.6, turb: 0.2, exp: 1.12, sat: 1.12 },
   LIGHT = { sun: KVELD.sun, i: KVELD.i, sky: KVELD.sky, h: KVELD.h, fog: KVELD.air, d: KVELD.fog, mist: 0, exp: KVELD.exp, murk: 1e9 },
@@ -206,7 +207,7 @@ function* fire(S) {
   gone(K.v.car);
   yield 0.42;
   s.fireball(71, y + 1, 742, 1.8);
-  G.fx.blast(71, y + 1, 744, 1.5, { metal: 1 });
+  G.fx.blast(71, y + 1, 744, 1.5, { metal: 1, kind: 'fuel' });
   s.burn(71, 744, 1.5);
   men(68, 742, 15);
   yield 0.28;
@@ -252,7 +253,7 @@ export const TUR = {
   brisk: true, // a line leaves the screen when it has been said: the next thing happens at once
   clips: EVENING,
   line: 'You are in the back of a pickup, and somebody is right behind you.',
-  brief: 'Evening, day eleven. Last night eighteen vehicles drove straight through our line, and nobody knows where they went. You are on the way home across the fields in the back of the mechanic\'s pickup, with the last drones, and you are not alone.',
+  brief: 'Evening, day eleven. Last night eighteen vehicles from ' + THEM + ' drove straight through our line, and nobody knows where they went. You are on the way home across the fields in the back of the mechanic\'s pickup, with the last drones, and you are not alone.',
   base: { x: 246, z: 1112, yaw: 0 }, // far enough from the yard that the load is live there
   range: 110,
   hit: 0.62,
@@ -284,6 +285,7 @@ export const TUR = {
     S.snd.ambience({ birds: 0.25, wind: 0.35, muffle: 0 });
     kvern(S);
     farm(S);
+    stock(S);
   },
   beats: [
     { id: 'jordet', name: 'the fields', cp: true, drones: 5, ...PARTS.jordet },

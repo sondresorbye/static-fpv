@@ -56,7 +56,7 @@ void main(){ vec3 q=mod(s.xyz*B+p-c,B)-B*.5+c; vec3 w=v-e*.55; float n=length(w)
  vec3 P=q+d*(position.y-.5)*(.34+n*.022)+r*position.x*(.0035+D*.00055);
  float roof=step(abs(q.x-(${X.toFixed(1)})),3.3)*step(q.y,-5.2)*step(${Z0.toFixed(1)},q.z)*step(q.z,${Z1.toFixed(1)});
  a=(.55+.45*s.w)*smoothstep(.8,3.,D)*(1.-smoothstep(11.,17.,D))*(1.-roof); u=vec2(position.x,position.y*2.-1.); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
-        fragmentShader: 'uniform float k; uniform vec3 l; varying float a; varying vec2 u; void main(){ gl_FragColor=vec4(l,a*k*.34*(1.-u.x*u.x)*(1.-u.y*u.y)); }',
+        fragmentShader: 'uniform float k; uniform vec3 l; varying float a; varying vec2 u; void main(){ gl_FragColor=vec4(l,a*k*.34*max(0.,1.-u.x*u.x)*max(0.,1.-u.y*u.y)); }',
       }),
     );
     m.frustumCulled = false;
@@ -81,7 +81,7 @@ float s(vec2 p){ return n(p*vec2(.16,.42)+vec2(-time*.42,0.))*1.6+n(p*vec2(.5,1.
 float ring(vec2 p){ vec2 i=floor(p),f=fract(p)-.5; float k=h(i),t=fract(time*1.7+k*9.); f-=(vec2(h(i+3.),h(i+7.))-.5)*.5; float d=length(f); return smoothstep(.05,.0,abs(d-t*.34))*(1.-t); }
 void main(){ vec2 p=w.xz; vec3 V=normalize(cameraPosition-w); float D=length(cameraPosition-w), e=.12+D*.004, a=s(p); vec3 N=normalize(vec3((a-s(p+vec2(e,0.)))*.34/e*.32,1.,(a-s(p+vec2(0.,e)))*.34/e*.32));
  float near=1.-smoothstep(8.,26.,D); if(near>0.) N.xz+=(ring(p*1.7)-ring(p*1.7+.09))*near*.5; N=normalize(N);
- float F=.03+.97*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N); float up=max(R.y,0.);
+ float F=.03+.97*pow(max(0.,1.-max(dot(N,V),0.)),5.); vec3 R=reflect(-V,N); float up=max(R.y,0.);
  float foam=smoothstep(.62,.86,n(p*vec2(.07,.5)+vec2(-time*.5,0.)))*smoothstep(.45,.75,n(p*vec2(.6,2.4)+vec2(-time*2.,0.)));
  foam+=smoothstep(6.4,3.4,length((p-vec2(${X.toFixed(1)},0.))*vec2(.55,0.)+vec2(0.,mod(p.y+8.+13.82,27.64)-13.82)*1.5))*.8*n(p*2.+vec2(-time*3.,0.));
  vec3 c=col*(sky*1.1+.02)*(.8+.35*a)+sky*(1.15-.55*up)*F+sc*pow(max(dot(R,sun),0.),70.)*1.2; c=mix(c,sky*.62,clamp(foam,0.,1.)*.55); gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`,

@@ -39,7 +39,7 @@ export class Sky {
   // A parachute flare: climbs, opens, sinks slowly. It is the sun while it burns, so the shadows walk.
   flare(x, z, o = {}) {
     const y = this.W.base(x, z);
-    this.flares.push({ x, y, z, y0: y, t: 0, up: o.up || 36, life: o.life || 16, k: o.k || 1 });
+    this.flares.push({ x, y, z, y0: y, t: 0, up: o.up || 36, life: o.life || 16, k: o.k || 1, core: o.core, dx: o.dx ?? 0.7, dz: o.dz || 0 }); // core: seen through clear air, a hard point and not a ball in the fog
   }
   get lit() {
     return this.flares.reduce((s, f) => s + (f.a || 0), 0);
@@ -59,7 +59,8 @@ export class Sky {
       if (f.t < r) f.y = f.y0 + f.up * (1 - (1 - u) * (1 - u));
       else {
         f.y -= dt * 1.5;
-        f.x += dt * 0.7;
+        f.x += dt * f.dx;
+        f.z += dt * f.dz;
       }
       const e = f.t - r;
       f.a = e < 0 ? 0 : clamp(e / 0.35, 0, 1) * clamp((f.life - e) / 2.2, 0, 1) * (0.93 + 0.07 * Math.sin(f.t * 31)) * f.k;
@@ -102,7 +103,14 @@ export class Sky {
       W.wind[2] = Math.sin(0.7) * n.wind;
       W.turb = n.turb ?? 0.3;
     }
-    for (const q of this.flares) if (q.a > 0.01) this.glow.add(q.x, q.y, q.z, 2.4, [9 * q.a, 7.4 * q.a, 5 * q.a], 1), this.glow.add(q.x, q.y, q.z, 24, [0.5 * q.a, 0.4 * q.a, 0.26 * q.a], 0.35);
+    for (const q of this.flares)
+      if (q.core && q.a > 0.01) {
+        this.glow.add(q.x, q.y, q.z, 0.42, [60, 54, 42], 0.1);
+        this.glow.add(q.x, q.y, q.z, 3.2, [0.8 * q.a, 0.66 * q.a, 0.42 * q.a], 0.3);
+        // burning drops fall from it
+        if (R() < 0.35) this.G.fx.emit(q.x, q.y - 0.3, q.z, R() - 0.5, -1.5, R() - 0.5, 0.09, 0.03, 0.9, [9, 7.5, 5], [5, 2, 0.6], 1, { add: 1, g: 5, fade: 0 });
+      }
+    for (const q of this.flares) if (!q.core && q.a > 0.01) this.glow.add(q.x, q.y, q.z, 2.4, [9 * q.a, 7.4 * q.a, 5 * q.a], 1), this.glow.add(q.x, q.y, q.z, 24, [0.5 * q.a, 0.4 * q.a, 0.26 * q.a], 0.35);
   }
   stop() {
     this.flares.length = 0;
@@ -113,7 +121,8 @@ export class Sky {
   }
 }
 // Lamps and fires seen through fog: a bright point with a halo that grows with the fog between you and it. One draw call.
-const MAX = 72;
+const MAX = 260,
+  R = Math.random;
 class Glow {
   constructor(scene) {
     const g = (this.g = new T.InstancedBufferGeometry());
@@ -134,7 +143,7 @@ class Glow {
         blending: T.AdditiveBlending,
         uniforms: this.u,
         vertexShader:
-          'attribute vec4 pa,pb; uniform float D; varying vec2 u; varying vec3 c; void main(){ u=position.xy; vec4 p=viewMatrix*vec4(pa.xyz,1.); float d=-p.z, f=D*d; p.xy+=u*pa.w*(1.+min(f,4.)*.9); p.z+=min(1.2,d*.2); c=pb.rgb*exp(-f*pb.a)*smoothstep(.2,.8+pa.w*1.5,d); gl_Position=projectionMatrix*p; }',
+          'attribute vec4 pa,pb; uniform float D; varying vec2 u; varying vec3 c; void main(){ u=position.xy; vec4 p=viewMatrix*vec4(pa.xyz,1.); float d=-p.z, f=D*d; p.xyz*=1.-min(1.2/max(d,.01),.2); p.xy+=u*pa.w*(1.+min(f,4.)*.9); c=pb.rgb*exp(-f*pb.a)*smoothstep(.2,.8+pa.w*1.5,d); gl_Position=projectionMatrix*p; }',
         fragmentShader:
           'varying vec2 u; varying vec3 c; void main(){ float r=dot(u,u); if(r>1.) discard; float k=1.-r; gl_FragColor=vec4(c*(k*k*k*.55+smoothstep(.06,.0,r)*1.3+pow(k,12.)*.7),1.); }',
       }),

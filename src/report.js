@@ -69,7 +69,7 @@ function quote(G) {
   if (G.ownLost) return 'own.2';
   return /out of drones/.test(why) ? 'any.empty' : null;
 }
-const BY = { hill: 'Lost behind terrain', wood: 'Lost behind trees', jam: 'Lost to jamming', far: 'Lost out of range' },
+const BY = { hill: 'Lost behind terrain', wood: 'Lost behind trees', jam: 'Lost to jamming', far: 'Lost out of range', fibre: 'Its fiber broke', cut: 'Its fiber was cut' },
   ENDS = { shot: 'Shot down', crash: 'Crashed', tree: 'Flew into a tree', batt: 'Out of battery', reset: 'Given up' };
 // what happened to the last drone, in one sentence
 function fate(e) {
@@ -96,7 +96,7 @@ function columns() {
     b = col(false),
     add = (t, id) => Object.assign(document.createElement(t), { id }),
     bar = D.querySelector('.bar');
-  D.style.cssText = 'width:min(92rem,100%);grid-template-columns:minmax(0,36rem) minmax(0,38rem);column-gap:2.6rem;background:linear-gradient(90deg,rgba(22,20,29,.9) 80rem,transparent 92rem)';
+  D.style.cssText = 'width:min(92rem,100%);grid-template-columns:minmax(0,36rem) minmax(0,38rem);column-gap:2.6rem;background:linear-gradient(90deg,rgba(20,20,20,.9) 80rem,transparent 92rem)';
   a.append(D.querySelector('.kick'), $('#d-name'), add('p', 'd-say'), $('#d-why'), add('div', 'd-sig'), $('#d-map'), $('#d-top'));
   b.append($('#d-rows'), bar);
   D.append(a, b);
@@ -108,7 +108,7 @@ export function report(G) {
     R = G.sheet,
     pay = !!G.q.f.payload,
     f = [
-      ['Time', clock(G.t)],
+      ['Time', clock(G.medals.time)],
       ['Drones used', G.sent],
     ];
   if (pay) {

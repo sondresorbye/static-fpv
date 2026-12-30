@@ -6,11 +6,12 @@
 //   loop     out through a hole in one roof, and straight behind it down through a hole in the next one. Two guns look over the roofs
 //   fall     the tower gives way with the last drone in it. The way out shuts behind it and in front of it, see towerfall.js
 // Nothing asks for a trick, and nothing is counted. The walls and the guns do it.
+import { RedLight } from './redlight.js';
 import { clamp, Geo } from '../util.js';
 import { SQUAD, CREW } from './crew.js';
 import { rr, R } from './stage.js';
 import { walk, sentry } from './block9.js';
-import { escape, light, rush, START } from './towerfall.js';
+import { escape, light, rush, START, plunge, eyes } from './towerfall.js';
 import { quarter, raise, FH, TOP, CRANE, BARE, POST, ROOF, DECK, BACK, HALF, N } from './towerhouse.js';
 import { CLIPS } from './towerplan.js';
 const DAY = { top: [0.07, 0.16, 0.36], hor: [0.6, 0.62, 0.6], air: [0.46, 0.48, 0.5], sun: [1, 0.92, 0.8], sky: [0.74, 0.86, 1], i: 5.6, h: 1.25, fog: 0.0012, cov: 0.25, cum: 0.6, wisp: 1, cl: [0.4, 0.34], az: 0.75, el: 0.86, wind: 2.2, turb: 0.25, exp: 1.18, sat: 0.98 },
@@ -19,22 +20,23 @@ const Y = TOP * FH,
   GREY = [0.5, 0.47, 0.42];
 const FAILS = {
   pinned: { text: 'The snipers got the squad.', hint: 'Do not hang still. Every one you take buys them time.' },
-  tower: { text: 'The tank brought the tower down.', hint: 'Out of the window, straight down, and hit the roof.' },
+  tower: { text: 'The tank brought the tower down.', hint: 'Down the lift shaft, out at the bottom, and into its back.' },
   mines: { text: 'They blew the tower with the squad in it.', hint: 'Up through the hole, over on your back, down through the next one.' },
   road: { text: 'The truck reached the squad.', hint: 'Lead it a little, and come down on it from above.' },
   own: { text: 'You killed one of ours.', hint: 'Ours have green bands.' },
+  lift: { text: 'The lift caught you.', hint: 'Tip over the edge, shut the throttle and let it fall. Whoever brakes is caught.' },
   empty: { text: 'You ran out of drones.', hint: 'Slower through the holes. There is time for that.' },
 };
 const level = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0),
   HASTE = [0.7, 1, 1.15]; // how fast it goes wrong, on Low, Normal and High
 // all the numbers one tunes by
 export const TUNE = {
-  pin: 0.034, // of the squad's hold per second and sniper
+  pin: 0.04, // of the squad's hold per second and sniper
   shell: 3.9, // seconds between the shells of the tank. Two for each leg
   wire: 28, // seconds until they blow the cellar
   over: [2.7, 4.6], // seconds over the roofs before both guns have him: in acro, and in the modes that cannot go over on their back
-  stay: [5, 2.4], // seconds the last sniper stays at a window, and when he hears a drone
-  truck: 5.6, // m/s
+  stay: [4, 2], // seconds the last sniper stays at a window, and when he hears a drone. Nearly twice as long in the slower modes
+  truck: 7, // m/s
 };
 
 // ---- places ----
@@ -138,7 +140,7 @@ function gunner(S, p, o = {}) {
 const muzzle = (a) => (a.gunAt ||= { who: a.m, x: a.m.x, y: a.m.y + 1.25, z: a.m.z, gap: 0 });
 
 // ---- the legs under the front, and the tower that comes down ----
-const LEG = [-10.2, -3.6, 3.6, 10.2];
+const LEG = [-10.2, -5.6, 5.6, 10.2];
 function legs(S, gone = 0) {
   S.legs = LEG.map((x, i) => {
     const g = new Geo().at(0, 0, 0);
@@ -237,9 +239,10 @@ function tank(S, way) {
   v.keep = 1;
   const D = S.stage.drive(v, pts, { sp: 0, want: 0, acc: 1.6, dec: 3, bounce: 0.4 }),
     dmg = v.damage;
-  // Skirts and bricks all round. What comes down on it from above goes through, everything else is wasted
+  // Skirts and bricks on the front and the sides. The grille over the engine, at the back, and the roof are thin
   v.damage = (n, p) => {
-    const top = p[1] > v.y + 1.75 && S.steep > 0.55;
+    const back = (p[0] - v.x) * Math.sin(v.yaw) + (p[2] - v.z) * Math.cos(v.yaw) < (S.way2[0] * Math.sin(v.yaw) + S.way2[1] * Math.cos(v.yaw) > 0.35 ? 1.6 : -1.2), // flown at from behind, the whole engine deck and the turret count
+      top = back || (p[1] > v.y + 1.75 && S.steep > 0.55);
     if (n > 18 && v.alive) S.tankHit = top ? 'top' : 'skirt';
     return dmg.call(v, top ? n * 3 : n * 0.06, p);
   };
@@ -311,6 +314,13 @@ function fail(S, id) {
       },
     });
   }
+  if (id === 'lift' && S.lift) {
+    // from the square: it comes down into the lobby
+    const w = S.h.w(-5, 2.6, 27),
+      l = S.h.w(0, 6, 8);
+    S.near30();
+    return S.fail(id, { at: w, cam: { on: { x: w[0], y: w[1], z: w[2], yaw: 0 }, offset: [0, 0, 0], look: { x: l[0], y: l[1], z: l[2] }, fov: 0.62 }, bang: null, live: (dt) => S.lift(dt) });
+  }
   if (id === 'road' && S.truck) {
     const v = S.truck,
       m = c || { x: v.x, y: v.y, z: v.z };
@@ -352,7 +362,7 @@ export const TOWER = {
   id: 'tower',
   name: 'High Rise',
   line: 'Twenty-four floors up, and they are shooting the legs off the house.',
-  brief: 'Late morning, day thirteen. The relief cannot hear them, so Tully has carried the radio up the tallest house in Tarn. It works from there. Now the others are in the house below them, there are snipers on the floors around, and something heavy is on its way to the square. You fly from the window on the twenty-fourth floor.',
+  brief: 'Late morning, day thirteen. The relief cannot hear them, so Tully has carried the radio up the tallest house in Tarn. It works from there. Now the others are in the house below them, there are snipers on the floors around, and something heavy is on its way to the square. You fly from the twenty-fourth floor, and the lifts are out.',
   base: { x: -470, z: 700, yaw: 0 },
   range: 60,
   hit: 0.8,
@@ -365,6 +375,7 @@ export const TOWER = {
   start: () => ({}),
   clips: CLIPS,
   build(S, id) {
+    S.red = new RedLight(S);
     const G = S.G,
       Q = quarter(G.world);
     G.base = this.base;
@@ -395,7 +406,8 @@ export const TOWER = {
     S.sunk = S.steep = S.over1 = 0;
     S.pin = S.clockOn = S.failing = S.tank = S.tankHit = S.truck = S.men = S.legs = S.blew = S.inB = null;
     S.down = 0;
-    S.pair = S.way = S.flr = S.open = null;
+    S.way2 = [0, 0];
+    S.pair = S.way = S.flr = S.open = S.lift = S.caught = S.wasIn = S.eye = S.eye0 = null;
     S.lamp = light(S);
     // smoke out of the front, which one falls through, and columns of it far out
     for (const [x, f] of [[-2.4, 19], [9.4, 14], [2.4, 7]]) {
@@ -414,12 +426,15 @@ export const TOWER = {
       S.trail.push([...q.p, S.t]);
       if (S.trail.length > 200) S.trail.shift();
       S.steep = -q.v[1] / Math.max(1, q.speed);
+      const f = Math.hypot(q.v[0], q.v[2]) || 1;
+      S.way2 = [q.v[0] / f, q.v[2] / f];
     } else if (q.dead) S.trail.length = 0;
     if (S.failed || S.over) return;
     if (S.pin) S.pin(dt);
     if (S.pair) for (const [i, a] of S.pair.entries()) a.ear = S.pair[1 - i].hears && S.pair[1 - i].alive ? 30 : 14;
     if (flying(S)) rush(S);
     S.lamp(dt);
+    if (S.lift) S.lift(dt), eyes(S, dt);
     if (S.way) S.way(dt);
     if (S.over2) S.over2(dt);
     for (const m of S.men || []) if (!m.m.alive && !m.told) (m.told = 1), m.m.by !== 'foe' && fail(S, 'own');
@@ -441,6 +456,7 @@ export const TOWER = {
         const h = S.h;
         S.ph = 'floors';
         squad(S);
+        perch(S);
         S.place('High Rise', 'Day thirteen, 10:50. Tarn.');
         S.snd.music('pulse');
         const lane = () => from(h, 7.2, Y + 1.75, 10.6, -20, 10.4);
@@ -490,7 +506,7 @@ export const TOWER = {
         S.go(
           (function* () {
             for (let at = z0; last.alive; ) {
-              for (let t = 0; t < TUNE.stay[last.hears && t > 0.6 ? 1 : 0] && last.alive; t += 0.1) yield 0.1;
+              for (let t = 0; t < TUNE.stay[last.hears && t > 0.6 ? 1 : 0] * (S.G.mode === 'acro' ? 1 : 1.8) && last.alive; t += 0.1) yield 0.1;
               if (!last.alive) return;
               const to = at === z0 ? z1 : z0;
               last.on1 = 0;
@@ -510,6 +526,7 @@ export const TOWER = {
         S.say('hr.quiet', { now: 1 });
         S.say('hr.heard');
         S.say('hr.window');
+        if (S.red.here) S.say('hr.crane', { gap: 0.6 });
         yield S.said;
         yield 0.4;
       },
@@ -523,29 +540,71 @@ export const TOWER = {
         const h = S.h,
           G = S.G;
         S.ph = 'drop';
+        perch(S);
         S.wait = false;
         S.hold = 1;
         S.near = '';
         if (!S.men) squad(S);
         legs(S);
         S.snd.music('rise');
-        S.launch = () => from(h, 7, Y + 1.75, -6.5, 7, 20);
-        const D = tank(S, [[15, 44], [6, 46.5], [-4, 46.5], [-14, 44]]),
+        // a short run at the torn door of the lift, and over the edge
+        S.launch = () => from(h, 0, Y + 1.7, -11.2, 0, 10);
+        // It has its back to the house and the gun turned round over the engine: it is on its way out while it shoots
+        const out = () => local(h, G.q.p)[2] > HALF, // nobody sees into the shaft from the street
+          D = tank(S, [[-5, 28], [0, 32], [0, 48]]),
           one = S.tank,
-          low = [gunner(S, ground(S, -21, 47), { reach: 95, steep: 1.1 }), gunner(S, ground(S, 27, 48), { reach: 95, steep: 1.1 })];
-        S.mark(() => (S.tank.alive ? { u: S.tank, label: 'Tank', up: 3, kind: 'goal' } : null));
-        S.goal('Dive on the tank. Hit the roof');
-        S.say('hr.tank', { now: 1 });
+          low = [gunner(S, ground(S, -21, 47), { reach: 95, steep: 3, when: out }), gunner(S, ground(S, 27, 48), { reach: 95, steep: 3, when: out })];
+        S.mark(() => {
+          const p = local(h, G.q.p);
+          if (p[1] > Y - 1 && Math.abs(p[0]) < HALF && p[2] < -4.4) return spot(h, 0, Y + 1.2, -4.4, 'Lift shaft');
+          return S.tank.alive ? { u: S.tank, label: 'Tank', up: 3, kind: 'goal' } : null;
+        });
+        S.goal('Down the shaft, into its back');
+        S.say('hr.shaft', { now: 1 });
         S.say('hr.legs');
-        S.say('hr.roof');
-        acro(S, 'The dive is easier in ACRO.');
+        // two floors burn on the way down, and bits of them fall along with you
+        for (const [x, y, z, k] of [[5.4, 13 * FH + 0.4, 0.6, 0.7], [-5.3, 12 * FH + 0.4, 3, 0.6]]) {
+          const w = h.w(x, y, z);
+          S.stage.burn(w[0], w[2], k, w[1], 1e9, 3);
+        }
+        S.go(
+          (function* () {
+            for (;;) {
+              const w = h.w(rr(-4, 4), rr(40, 88), rr(-3.6, 4));
+              if (!S.down) S.fx.emit(...w, rr(-0.4, 0.4), rr(-6, -2), rr(-0.4, 0.4), rr(0.03, 0.08), 0.03, rr(1, 2.4), [1.6, 0.75, 0.2], [0.9, 0.2, 0.04], 1, { g: 6, drag: 0.5, wind: 0 });
+              yield 0.05;
+            }
+          })(),
+        );
+        acro(S, 'The shaft is made for ACRO.');
         S.onLost = () => {
           const p = local(h, G.q.p);
-          if (S.tankHit === 'skirt') S.say('hr.skirt', { old: 4 });
-          else if (p[2] > 18 && low.some((a) => S.t - (a.saw ?? -9) < 1)) S.say('hr.street', { old: 4 });
+          if (S.caught === G.sent) {
+            if (G.left <= 0) return fail(S, 'lift');
+            S.say('hr.caught', { old: 4 });
+          } else if (S.tankHit === 'skirt') S.say('hr.back', { old: 4 });
+          else if (p[2] > 18 && low.some((a) => S.t - (a.saw ?? -9) < 1)) S.say('hr.fast', { old: 4 });
           S.tankHit = null;
         };
-        // the shells keep coming, from whichever tank is there: two for each leg
+        // nobody stands thinking up here, and nobody sinks down slowly
+        S.lift = plunge(S);
+        S.go(
+          (function* () {
+            for (let n = 0, t = 0, told = 0, man = null; ; ) {
+              yield 0.1;
+              const p = local(h, G.q.p);
+              if (n !== G.sent) (n = G.sent), (t = 0);
+              if (!flying(S) || G.ops.launch.air > 0 || Math.max(Math.abs(p[0]), Math.abs(p[2])) > HALF || p[1] < Y - 0.5) continue;
+              t += 0.1;
+              if (t > 4.5 && !told) (told = 1), S.say('hr.edge', { now: 1 });
+              if (t > 7 && !man) {
+                man = foe(S, h, 11.4, Y, -11.6, 270, { reach: 40 });
+                man.on1 = 1;
+              }
+            }
+          })(),
+        );
+        // the shells keep coming: two for each leg
         const fire = function* (v, D, first) {
           yield first;
           for (;;) {
@@ -568,28 +627,13 @@ export const TOWER = {
         S.go(fire(one, D, 5));
         yield () => !one.alive;
         S.stage.fireball(one.x, one.y + 1.5, one.z, 1.6);
-        S.say('hr.burns', { now: 1 });
-        // and the second one has learned from it: close in under the wall, where only he who falls along the wall gets at it
-        const D2 = tank(S, [[62, 21], [36, 23], [14, 24.5], [2, 24.5], [-8, 24]]),
-          v = S.tank;
-        D2.want = 7;
-        S.say('hr.second');
-        S.go(
-          (function* () {
-            yield () => D2.at > 46 || !v.alive;
-            D2.want = 0;
-            yield* fire(v, D2, 2.5);
-          })(),
-        );
-        yield () => !v.alive;
         S.wait = true; // the next drone starts in the market, not up here
         S.marks = [];
         S.goal('');
         S.onLost = null;
         S.m.legs = S.legs.filter((l) => l.hp <= 0).length;
         S.snd.music('low');
-        S.say('hr.both', { now: 1 });
-        S.stage.fireball(v.x, v.y + 1.5, v.z, 1.6);
+        S.say('hr.burns', { now: 1 });
         S.say('hr.wire');
         yield 2.5;
         yield S.said;
@@ -714,6 +758,7 @@ export const TOWER = {
           G = S.G,
           W = G.world;
         S.ph = 'fall';
+        perch(S);
         S.wait = false;
         S.hold = 1;
         S.near = '';
@@ -809,6 +854,17 @@ export const TOWER = {
         S.say('hr.carried', { gap: 1.2 });
         S.say('hr.know', { gap: 0.8 });
         yield S.said;
+        yield 1;
+        // the crane once more. Whoever has chased it away knows already
+        const sat = S.red.here;
+        S.red.hide();
+        if (sat) {
+          const e = h.w(...ARM),
+            f = h.w(ARM[0] - 22, ARM[1] + 3, ARM[2] + 26);
+          S.shot({ len: 7, min: 1, fov: 0.5, from: (t) => [f[0] + t * 0.3, f[1] + t * 0.1, f[2]], to: () => e });
+          S.say('hr.empty', { gap: 1.2 });
+          yield [S.said, 7];
+        }
         yield 1.4;
         S.view = null;
       },
@@ -824,6 +880,11 @@ export const TOWER = {
     S.m.legs ??= 1;
   },
 };
+// One of theirs sits on the arm of the crane the whole time, and looks at him
+const ARM = [CRANE.x - 9, CRANE.y + 5.4, CRANE.z];
+function perch(S) {
+  if (!S.red.met && !S.red.on) S.red.show(S.h.w(...ARM), { sit: true });
+}
 // a place on the ground in the frame of the tower, or up over it
 function ground(S, x, z, up = 0) {
   const w = S.h.w(x, 0, z);

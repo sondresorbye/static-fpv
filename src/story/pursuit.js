@@ -6,9 +6,9 @@
 import * as T from 'three';
 import { Rider } from './canopy.js';
 import { clamp, Geo } from '../util.js';
-import { Driver, rr, R } from './stage.js';
+import { Driver, rr, R, lamps, far } from './stage.js';
 import { Bed } from './bed.js';
-import { JeepFront } from './closeup.js';
+import { JeepFront, closeShapes } from './closeup.js';
 import { poles } from './sets.js';
 
 export const START = [[-850, 1060], [-780, 1056], [-700, 1050], [-630, 1045], [-560, 1042.6], [-500, 1040], [-430, 1040], [-360, 1046], [-300, 1058], [-240, 1074], [-170, 1088], [-104, 1096], [-48, 1101], [2, 1104], [66, 1081], [103, 1065.3], [140, 1049.6], [166, 1038.4], [184, 1029], [204, 1018]],
@@ -206,18 +206,6 @@ class Hunter extends Driver {
     this.S.snd.noise(v.x, v.y, v.z, 900, 420, 0.7, 0.6, 'bandpass', 2.5, 90);
   }
 }
-// It is evening, and they drive with their lights on: two points to find against the sun
-function lamps(S, u) {
-  const a = Math.sin(u.yaw),
-    b = Math.cos(u.yaw),
-    f = u.box.hz + 0.06,
-    w = u.box.hx * 0.74;
-  for (const e of [-w, w]) {
-    const l = [u.x + a * f + b * e, u.y + 1.04, u.z + b * f - a * e];
-    S.sky.glow.add(...l, 0.22, [5, 4.2, 3], 0.4);
-    S.sky.glow.add(...l, 0.8, [0.3, 0.24, 0.15], 0.3);
-  }
-}
 const ground = (S, x, z) => {
   let h = S.G.world.height(x, z);
   for (const b of S.banks || []) {
@@ -297,11 +285,47 @@ function ridge(S, a, b, l) {
 }
 export const RIDGE = [78, 150, 6.2]; // the first jeep drives behind it, and cannot be hit from the front there
 
+// What comes in the middle of the chase: made once, kept, and drawn once before take-off (stock), so that none of it is a new shape in flight
+const HOLES = [
+  // holes with bare metal round them, and glass that has gone white
+  [[0.6, 1.44, -2.55], [-0.35, 1.22, -2.55], [0.1, 1.38, -2.55], [0.45, 1.5, -0.7], [-0.4, 1.42, -0.71], [0.05, 1.32, -0.72]],
+  [[0.905, 1.1, -1.9], [-0.905, 0.95, -1.05], [0.905, 1.0, 1.0], [-0.62, 1.3, -0.73], [0.62, 1.5, -0.7], [-0.75, 1.3, -2.55]],
+  [[-0.905, 1.0, 1.0], [0.965, 0.8, 0.5], [0.3, 1.1, -2.55], [-0.905, 1.12, -2.1], [-0.15, 1.05, -2.55]],
+];
+const hole = (n) => () => {
+    const g = new Geo().at(0, 0, 0);
+    for (const [x, y, z] of HOLES[n]) {
+      const w = Math.abs(x) > 0.9 ? 0.02 : 0.08,
+        d = Math.abs(x) > 0.9 ? 0.08 : 0.02;
+      g.box(x, y, z, w, 0.07, d, '#8f8c80').box(x, y, z, w + 0.012 - (w > 0.05 ? 0.035 : 0), 0.045, d + 0.012 - (d > 0.05 ? 0.035 : 0), '#0d0d0c');
+    }
+    if (!n) g.box(0, 1.37, -0.725, 1.24, 0.33, 0.02, '#c9d2d0'); // the window behind his head
+    return g;
+  },
+  MAKE = {
+    tube: () => new Geo().at(0, 0, 0).cyl(0.24, 2.52, -0.35, 0.062, 1.25, '#4b5138', 10, 'z').cyl(0.24, 2.52, 0.36, 0.085, 0.3, '#5e6446', 10, 'z').cyl(0.24, 2.52, 0.58, 0.045, 0.2, '#3a3e2c', 8, 'z').cyl(0.24, 2.52, -1.02, 0.09, 0.14, '#33372a', 10, 'z').box(0.24, 2.4, -0.1, 0.04, 0.2, 0.06, '#26271f'),
+    gun: () => new Geo().at(0, 0, 0).cyl(0, 1.75, -0.2, 0.05, 1.05, '#2f3129', 8).box(0, 2.34, -0.2, 0.16, 0.18, 0.55, '#2b2d26').cyl(0, 2.38, 0.5, 0.028, 0.95, '#1d1e1a', 8, 'z').box(0, 2.42, -0.02, 0.95, 0.62, 0.03, '#4d523c').box(0.2, 2.24, -0.2, 0.2, 0.2, 0.3, '#4a4a33'),
+    bag: () => new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.16, 0.26, '#5c5138').box(0, 0.09, 0, 0.36, 0.03, 0.05, '#2c2a22').box(0, 0, 0.02, 0.06, 0.19, 0.28, '#2c2a22'),
+    hole0: hole(0),
+    hole1: hole(1),
+    hole2: hole(2),
+  },
+  kept = {},
+  shape = (k) => (kept[k] ||= Object.assign(MAKE[k]().build(), { keep: true }));
+// one of each, never seen: warm.js finds them. The vehicles themselves are said to S.U.ready() in ours(), and the near front of the old jeep is not drawn
+export function stock(S) {
+  const o = new T.Group();
+  for (const g of [...Object.keys(MAKE).map(shape), closeShapes()[1]]) o.add(new T.Mesh(g, S.stage.loc));
+  o.visible = false;
+  S.stage.g.add(o);
+}
+
 // ---- the pickup we sit in ----
 export function ours(S, at) {
   const s = S.stage,
-    p = (S.pick = S.U.vehicle('pickup', -850, 1060, 1.57));
+    p = (S.pick = S.U.vehicle('pickup', -850, 1060, 1.57, { open: 1 }));
   p.own = 1;
+  for (const t of ['moto', 'truck', 'ifv']) S.U.ready(t, t === 'truck'); // those who come later
   // a drone that goes off beside us takes some of it, and one that hits us takes all
   p.damage = (n) => {
     const own = () => S.fail('own', { at: p, cam: bedcam(S) });
@@ -347,8 +371,7 @@ export function ours(S, at) {
     else if (!S.failed) S.bed.me.m.hide = !!S.view;
     if (S.beat.id === 'bikes') S.pd.du -= dt * S.pd.sp * 0.65; // thin dust, or it hides them
     if (S.view || S.G.ops.launch.ride) S.pd.du = -4; // nothing between his eyes and those behind
-    S.G.base.x = p.x;
-    S.G.base.z = p.z;
+    S.G.base = { ...S.G.base, x: p.x, z: p.z }; // a new one: this may be the place in the mission itself, which must stay
     return false;
   });
   S.riding = true;
@@ -419,7 +442,10 @@ function jeep(S, o) {
   h.why = o.why || 'jeep';
   h.man = S.stage.man(v.x, v.z, {});
   h.man.ride(v, 0, 0.95, -0.7, 'idle');
-  if (!o.tube) h.front = new JeepFront(S, v, h.man);
+  if (!o.tube) {
+    h.front = new JeepFront(S, v, h.man);
+    h.front.g.remove(h.front.body); // the jeep itself holds up close now. The man behind the gun stays
+  }
   S.hunters.push(h);
   return h;
 }
@@ -459,7 +485,7 @@ function* gunner(S, h, o = {}) {
       a = on.yaw + v.yaw,
       f = c || [m.x + Math.sin(a) * 0.9, m.y + 1.5, m.z + Math.cos(a) * 0.9];
     s.shot(...f, p.x + rr(-w, w), y + rr(-w, w) * 0.6, p.z + rr(-w, w), 0);
-    s.flash(...f, c ? 0.24 : lens ? 0.55 : 0.32);
+    s.flash(...f, c && !h.men ? 0.24 : lens ? 0.55 : 0.32);
     if (R() < (lens ? 0.5 : S.view ? 0.5 : 0.14 + 0.3 * S.harm.k)) ping(S, S.view ? 3 : lens ? 9 : 4);
     yield ++n % (lens ? 9 : 5) ? (lens ? 0.075 : 0.1) : lens ? 0.16 : rr(0.35, 0.8);
   }
@@ -561,8 +587,7 @@ function* ready(S, id, who) {
     S.pd.sp = S.pace = 16;
     S.pick.y = undefined;
     S.pd.move(0);
-    S.G.base.x = S.pick.x;
-    S.G.base.z = S.pick.z;
+    S.G.base = { ...S.G.base, x: S.pick.x, z: S.pick.z };
     who();
   };
   if (!S.G.q.dead && S.G.ops.launch.ride) S.come();
@@ -786,9 +811,7 @@ function* ram(S, h) {
 }
 // a tube on the shoulder of the man in the hatch
 function tube(S, h) {
-  const g = new Geo().at(0, 0, 0);
-  g.cyl(0.24, 2.52, -0.35, 0.062, 1.25, '#4b5138', 10, 'z').cyl(0.24, 2.52, 0.36, 0.085, 0.3, '#5e6446', 10, 'z').cyl(0.24, 2.52, 0.58, 0.045, 0.2, '#3a3e2c', 8, 'z').cyl(0.24, 2.52, -1.02, 0.09, 0.14, '#33372a', 10, 'z').box(0.24, 2.4, -0.1, 0.04, 0.2, 0.06, '#26271f');
-  h.tube = S.stage.mesh(g, [0, 0, 0], { to: h.v.o });
+  h.tube = S.stage.mesh(shape('tube'), [0, 0, 0], { to: h.v.o });
   h.man.on.pose = 'idle';
 }
 function* launcher(S, h) {
@@ -833,7 +856,7 @@ function wall(S) {
   S.stage.solid(x, y, z, 0.55, 3, L, a);
 }
 function guntruck(S, dodge) {
-  const v = S.U.vehicle('truck', 0, 1000, 0),
+  const v = S.U.vehicle('truck', 0, 1000, 0, { open: 1 }),
     s = S.stage,
     h = new Hunter(S, v, {
       from: [S.pd.at - WALL[0] - 5, WALL[2] + 3.4],
@@ -850,9 +873,15 @@ function guntruck(S, dodge) {
   h.why = 'gun';
   h.man = s.man(v.x, v.z, {});
   h.man.ride(v, 0, 1.24, -1.0, 'kneel');
-  const g = new Geo().at(0, 0, 0);
-  g.cyl(0, 1.75, -0.2, 0.05, 1.05, '#2f3129', 8).box(0, 2.34, -0.2, 0.16, 0.18, 0.55, '#2b2d26').cyl(0, 2.38, 0.5, 0.028, 0.95, '#1d1e1a', 8, 'z').box(0, 2.42, -0.02, 0.95, 0.62, 0.03, '#4d523c').box(0.2, 2.24, -0.2, 0.2, 0.2, 0.3, '#4a4a33');
-  s.mesh(g, [0, 0, 0], { to: v.o });
+  s.mesh(shape('gun'), [0, 0, 0], { to: v.o });
+  // the flash belongs at the end of that barrel
+  h.front = {
+    g: { visible: true },
+    fire() {
+      V.set(0, 2.38, 1.02).applyQuaternion(v.o.quaternion).add(v.o.position);
+      return [V.x, V.y, V.z];
+    },
+  };
   h.men = [-0.62, 0.62].map((x, i) => s.man(v.x, v.z, {}).ride(v, x, 1.24, -2.1 - i * 0.7, 'sit', x > 0 ? -1.57 : 1.57));
   S.hunters.push(h);
   return h;
@@ -871,7 +900,7 @@ class Moto extends Hunter {
     this.m.dug = 0.4;
     this.m.seat = v.o.quaternion;
     this.m.shotgun = 0;
-    this.bag = S.stage.mesh(new Geo().at(0, 0, 0).box(0, 0, 0, 0.34, 0.16, 0.26, '#5c5138').box(0, 0.09, 0, 0.36, 0.03, 0.05, '#2c2a22').box(0, 0, 0.02, 0.06, 0.19, 0.28, '#2c2a22'), [0, -50, 0]);
+    this.bag = S.stage.mesh(shape('bag'), [0, -50, 0]);
     this.bag.visible = false;
     S.hunters.push(this);
   }
@@ -901,8 +930,10 @@ class Moto extends Hunter {
     const g = this.S.sky.glow,
       s = Math.sin(v.yaw),
       c = Math.cos(v.yaw);
-    g.add(v.x + s * 0.98, v.y + 1, v.z + c * 0.98, 0.42, [7, 6, 4.4], 0.5);
-    g.add(v.x + s * 1.05, v.y + 1, v.z + c * 1.05, 1.5, [0.9, 0.75, 0.5], 0.35);
+    const k = far(this.S, [v.x, v.y + 1, v.z]),
+      n = 0.2 + 0.8 * k;
+    g.add(v.x + s * 0.98, v.y + 1, v.z + c * 0.98, 0.42 * n, [7 * n, 6 * n, 4.4 * n], 0.5);
+    if (k > 0.05) g.add(v.x + s * 1.05, v.y + 1, v.z + c * 1.05, 1.5 * n, [0.9 * k * k, 0.75 * k * k, 0.5 * k * k], 0.35);
     g.add(v.x - s * 1.02, v.y + 0.78, v.z - c * 1.02, 0.24, [6, 0.5, 0.25], 0.5); // and a red one behind, for the one who comes after them
   }
   move(dt) {
@@ -1025,7 +1056,7 @@ function* cannon(S, h) {
     for (let i = 0; i < 3 && v.alive; i++) {
       const p = S.pick,
         a = Math.atan2(p.x - v.x, p.z - v.z),
-        f = [v.x + Math.sin(a) * 2.6, v.y + 2.3, v.z + Math.cos(a) * 2.6],
+        f = [v.x + Math.sin(a) * 2.6, v.y + 1.9, v.z + Math.cos(a) * 2.6],
         in1 = hit && i === 2,
         side = (i % 2 ? 1 : -1) * rr(2.4, 4),
         to = in1 ? [p.x, p.y + 1, p.z] : [p.x + Math.cos(p.yaw) * side + Math.sin(p.yaw) * rr(-3, 5), 0, p.z - Math.sin(p.yaw) * side + Math.cos(p.yaw) * rr(-3, 5)];
@@ -1091,12 +1122,6 @@ function harm(S, p) {
   const F = S.G.fx,
     s = S.stage,
     h = { k: 0, n: 0, sway: 0, calm: false },
-    marks = [
-      // holes with bare metal round them, and glass that has gone white
-      [[0.6, 1.44, -2.55], [-0.35, 1.22, -2.55], [0.1, 1.38, -2.55], [0.45, 1.66, -0.64], [-0.4, 1.7, -0.64], [0.05, 1.62, -0.64]],
-      [[0.94, 1.1, -1.9], [-0.94, 0.95, -1.2], [0.94, 1.0, 1.4], [-0.72, 1.62, -0.66], [0.7, 1.5, -0.66], [-0.75, 1.3, -2.55]],
-      [[-0.94, 1.0, 1.7], [0.94, 0.8, 0.5], [0.3, 1.1, -2.55], [-0.94, 1.15, -2.1], [-0.15, 1.05, -2.55]],
-    ],
     // what is tied on behind and on the side, and goes first
     loose = [
       new Geo().at(0, 0, 0).cyl(0, 0, 0, 0.36, 0.2, '#1f1f1d', 18, 'z').cyl(0, 0, 0, 0.19, 0.22, '#6b6a5c', 14, 'z'),
@@ -1105,14 +1130,7 @@ function harm(S, p) {
     ].map((g, i) => s.mesh(g, [[0.42, 1.28, -2.72], [0.99, 1.25, -1.0], [-0.45, 1.24, -2.76]][i], { to: p.o }));
   h.to = (n, quiet) => {
     while (h.n < n) {
-      const g = new Geo().at(0, 0, 0);
-      for (const [x, y, z] of marks[h.n]) {
-        const w = Math.abs(x) > 0.9 ? 0.02 : 0.08,
-          d = Math.abs(x) > 0.9 ? 0.08 : 0.02;
-        g.box(x, y, z, w, 0.07, d, '#8f8c80').box(x, y, z, w + 0.012 - (w > 0.05 ? 0.035 : 0), 0.045, d + 0.012 - (d > 0.05 ? 0.035 : 0), '#0d0d0c');
-      }
-      if (!h.n) g.box(0, 1.6, -0.69, 1.3, 0.4, 0.02, '#c9d2d0'); // the window behind his head
-      s.mesh(g, [0, 0, 0], { to: p.o });
+      s.mesh(shape('hole' + h.n), [0, 0, 0], { to: p.o });
       const m = loose[h.n];
       h.n++;
       if (quiet) {

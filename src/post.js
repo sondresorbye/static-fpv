@@ -28,12 +28,15 @@ export class Post {
       calm: { value: 0 },
       an: { value: 1 },
       sat: { value: 0.76 },
-      ae: { value: null }, // r = measured light, g = how much of the sun is in view
+      mono: { value: 0 }, // the picture behind the menus: 1 black and white, 2 nearly, with a little warm light left. 0 in flight
+      ae: { value: null }, // r = measured light, g = how much of the sun is in view, b = how much the light differs over the picture
       sun: { value: new T.Vector3() }, // place in the picture, z = strength
       mv: { value: new T.Vector2() }, // camera turn during the shutter time
       uN: { value: sharedNoise() },
+      fib: { value: new T.Vector4() }, // a picture through a glass fiber: strain, its pulse, broken, how far over. Mode 3, see fibre.js
       ...jamU, // how a jammer breaks up the picture, see jam.js
       rain: { value: { x: 0, y: 0 } }, // drops on the lens, 0 to 1. story/storm.js
+      ice: { value: { x: 0, y: 0.1 } }, // frost that grows in from the edge of the glass, 0 to 1, and how light it is. story/snowfall.js
     };
     this.s = new T.Scene();
     this.c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -42,19 +45,20 @@ export class Post {
       depthTest: false,
       depthWrite: false,
       vertexShader:
-        'varying vec2 u; varying vec2 vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vec4 a=texture2D(ae,vec2(.5)); vE=vec2(expo*clamp(exp((-1.75-a.r)*.5),.62,3.2),a.g); gl_Position=vec4(position.xy,0.,1.); }',
+        'varying vec2 u; varying vec4 vE; uniform sampler2D ae; uniform float expo; void main(){ u=uv; vec4 a=texture2D(ae,vec2(.5)); float x=expo*clamp(exp((-1.75-a.r)*.5),.62,3.2); vE=vec4(x,a.g,x*exp(a.r),.34*(1.-smoothstep(.45,1.1,a.b))); gl_Position=vec4(position.xy,0.,1.); }',
       fragmentShader: `
-precision highp float; varying vec2 u; varying vec2 vE; uniform sampler2D t,osd,uN; uniform float time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec2 rain; uniform vec4 air; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
+precision highp float; varying vec2 u; varying vec4 vE; uniform sampler2D t,osd,uN; uniform float mono,time,q,th,hit,osdA,dark,burst,an,sat,card,calm; uniform vec2 rain,ice; uniform vec4 air,fib; uniform int mode; uniform vec2 dim,res,mv; uniform vec3 sun;
 float h(vec2 p){ vec3 a=fract(vec3(p.xyx)*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }
 float vn(float x,float s){ float i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(h(vec2(i,s)),h(vec2(i+1.,s)),f); }
 vec2 lens(vec2 v){ vec2 p=v*2.-1.; if(th<.05) return v; p*=dim; float r=length(p); float s= r<1e-4 ? 1. : tan(min(r*th,1.5))/tan(th)/r; return p*s/dim*.5+.5; }
-vec3 veil; float smudge;
+vec3 veil; float smudge, glow=0.;
 ${JAMGL}
 // water on the glass: each drop bends the picture behind it, sits for a while and is blown away
 // Rain on the glass: n cells across, k how many of them hold a drop. Few and small in the middle. The air blows them outward, faster at speed, or they run down.
 vec2 drop(vec2 p,float n,float s,float k){ vec2 g=p*n, i=floor(g), f=fract(g)-.5; float a=h(i+s), t=fract(time*(.16+.3*a)*(1.+rain.y*2.)+a*7.3), r=(.1+.2*h(i+s+5.))*smoothstep(0.,.05,t)*(1.-.6*t); vec2 o=mix(vec2(0.,-1.),normalize(i+.5+vec2(1e-3)),min(1.,rain.y*1.6)); f-=(vec2(h(i+s+3.),h(i+s+9.))-.5)*.45+o*(.04+.2*rain.y)*t*t; f-=o*dot(f,o)*.35*rain.y; float d=length(f)/max(r,.001); return step(a,rain.x*k)*step(d,1.)*f*smoothstep(1.,.55,d)*(1.-smoothstep(.7,1.,t)); }
+// Flat light (vE.w, from the light meter: how little the readings differ) is spread around the middle (vE.z), upwards more than down.
 // small sensor: contrasty, highlights roll off and lose their colour, darks sink a little (more than this turns shade black)
-vec3 tone(vec3 c){ c=(c*smudge+veil)*vE.x; float l=dot(c,vec3(.25,.65,.1)); c=max(mix(vec3(l),c,sat*(1.-.35*smoothstep(.5,2.5,l))),0.); c=c*c/(c+.007)*1.02; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
+vec3 tone(vec3 c){ c=(c*smudge+veil)*vE.x; float l=dot(c,vec3(.25,.65,.1)), d=(l-vE.z)/(l+vE.z+1e-4); glow+=min(l*.12,1.)*smoothstep(1.5,5.,l); c=max(mix(vec3(l),c,sat*(1.-.35*smoothstep(.5,2.5,l))),0.)*(1.+vE.w*d*(d<0.?.6:1.))/(1.+.16*max(0.,l-.7)); c=c*c/(c+.005)*1.02; c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14); return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 vec3 smp(vec2 v){ return tone(max(texture2D(t,lens(v)).rgb,0.)); }
 const mat3 Y=mat3(.299,-.147,.615,.587,-.289,-.515,.114,.436,-.1), Z=mat3(1.,1.,1.,0.,-.395,2.032,1.14,-.581,0.);
 void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
@@ -66,37 +70,53 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   float fx=fract(x),fy=fract(y); bar=max(smoothstep(.04,.028,min(fx,1.-fx))*smoothstep(.2,.5,S),smoothstep(.055,.04,min(fy,1.-fy))*step(.001,abs(air.z))); v=vec2(fx,fy); }
  v=jamT(v,fr);
  if(rain.x>0.&&A<.5){ vec2 w=(u-.5)*dim; float far=smoothstep(.1,.5,length(w)); v-=(drop(w,17.,0.,.25*far)*.24+drop(w+.37,25.,40.,.1+.34*far)*.15+drop(w*vec2(1.,.93)+.7,41.,80.,.22+.26*far)*.08)/dim; }
+ float frost=0.; if(ice.x>0.&&mode<2&&A<.5){ vec2 w=u*2.-1.; float n1=texture2D(uN,u*vec2(2.3,1.4)+.7).r, n2=texture2D(uN,u*vec2(9.,5.2)).g, e=max(abs(w.x)*1.02,abs(w.y))*.7+length(w)*.36; frost=smoothstep(1.32-.72*ice.x,1.62-.62*ice.x,e+(n1-.5)*.5+(n2-.5)*.34)*(.72+.5*n2); v+=(vec2(n2,n1)-.5)*.035*frost; }
  // dirt and grease on the glass, and stray light from the sun
- float d1=texture2D(uN,u*vec2(.9,.55)+.13).r, d2=texture2D(uN,u*vec2(2.7,1.3)+.4).g; float dirt=smoothstep(.5,.78,d1*.65+d2*.35); smudge=1.-.1*dirt; veil=vec3(0.);
+ float d1=texture2D(uN,u*vec2(.9,.55)+.13).r, d2=texture2D(uN,u*vec2(2.7,1.3)+.4).g; float dirt=smoothstep(.5,.78,d1*.65+d2*.35); smudge=(1.-.1*dirt)*(1.-.72*min(1.,frost)); veil=vec3(.82,.93,1.08)*ice.y*frost*.8;
  if(sun.z>0.){ vec2 sp=(lens(u)-sun.xy)*dim*2.; float sr=length(sp); veil=vec3(1.,.95,.86)*sun.z*vE.y*(.006+.022/(1.+sr*sr*6.)+.35*exp(-sr*7.)+.06*exp(-abs(sp.x)*30.)*exp(-abs(sp.y)*2.2))*(1.+2.*dirt); }
  if(mode==0){
-  // cheap analog camera and transmitter: an = how worn the picture is even with a perfect signal
+  // A good small analog camera and its transmitter. an = how much noise the camera makes even with a perfect signal, w = how worn the link has
+  // made the picture: 0 with a good signal, 1 from half of it and down. Everything that hides the scene grows with w, not with an alone.
+  float w=max(smoothstep(.04,.5,b),smoothstep(0.,.35,jam.x)), aw=an*mix(.16,1.,w);
   // and the slip: a zone where the lines lose their hold and slide out, like the letters of the logo. Only on a link that really is weak: none over half of it
-  float weak=smoothstep(.45,.8,b)*burst, gl=weak*step(.8-.35*weak,h(vec2(floor(time*1.7),3.)))*step(.45,h(vec2(floor(time*22.),8.))); b=clamp(b+an*(.04+.1*gl),0.,1.);
+  float weak=smoothstep(.45,.8,b)*burst, gl=weak*step(.8-.35*weak,h(vec2(floor(time*1.7),3.)))*step(.45,h(vec2(floor(time*22.),8.))); b=clamp(b+aw*(.04+.1*gl),0.,1.);
   float ln=floor(v.y*262.), odd=mod(ln+fr,2.); float tear=step(1.-b*b*.46,h(vec2(ln*.13+fr,fr)))*(h(vec2(fr,ln))-.5);
-  float wob=(vn(v.y*9.+time*3.,fr*.1)-.5)*(b*b*.05+.0012*an)+(vn(v.y*120.,fr)-.5)*(.0008+.0013*an+b*b*.03)+(odd-.5)*.0005*an+tear*b*b*.35+0.; float z0=.25+.5*h(vec2(floor(time*1.7),5.)), zu=(z0-v.y)/.16; if(gl>0.&&zu>0.&&zu<1.) wob-=gl*(.075*pow(1.-zu,2.2)+(h(vec2(ln,fr))-.5)*.02);
+  float wob=(vn(v.y*9.+time*3.,fr*.1)-.5)*(b*b*.05+.0012*aw)+(vn(v.y*120.,fr)-.5)*(.0008*w+.0013*aw+b*b*.03)+(odd-.5)*.0005*an*w+tear*b*b*.35; float z0=.25+.5*h(vec2(floor(time*1.7),5.)), zu=(z0-v.y)/.16; if(gl>0.&&zu>0.&&zu<1.) wob-=gl*(.075*pow(1.-zu,2.2)+(h(vec2(ln,fr))-.5)*.02);
   float roll=q<.16?fract(time*.35)*smoothstep(.16,.05,q):0.; v=vec2(v.x+wob+hit*(h(vec2(ln,fr*3.))-.5)*.12,fract(v.y+roll));
-  v.y=mix(v.y,(floor(v.y*262.)+.5)/262.,min(1.,an*.7)); float px=mix(1./700.,1./400.,clamp(an*.55,0.,1.)), py=.0014*an; vec2 e=(u*2.-1.)*dim; float r2=dot(e,e); px*=1.+an*1.3*r2*r2; py*=1.+an*1.8*r2*r2; // cheap lens: soft towards the edge
+  v.y=mix(v.y,(floor(v.y*262.)+.5)/262.,min(1.,an*.7)*w); vec2 e=(u*2.-1.)*dim; float r2=dot(e,e); // cheap lens: soft towards the edge
+  float px=mix(.0009,mix(1./700.,1./400.,clamp(an*.55,0.,1.)),w)*(1.+mix(.9,1.3*an,w)*r2*r2), py=mix(.0008,.0014*an,w)*(1.+mix(.9,1.8*an,w)*r2*r2);
   vec3 a0=smp(v),a1=smp(v+vec2(-px,py)-mv),a2=smp(v+vec2(px,-py)+mv),a3=smp(v+vec2(px*3.,0.)+mv*.5),a4=smp(v-vec2(px*3.,0.)-mv*.5),a5=smp(v-vec2(px*7.,0.)),a6=smp(v+vec2(0.,.012)),a7=smp(v-vec2(0.,.012));
-  vec3 yv=vec3((Y*a0).x,(Y*a1).x,(Y*a2).x); float wide=((Y*a3).x+(Y*a4).x)*.5, yy=dot(yv,vec3(.58,.21,.21)); yy=mix(yy,wide,.05*an); yy+=clamp((yv.x-(yv.y+yv.z)*.5)*.3,-.035,.035); // the camera sharpens a little, thin and weak
-  vec2 ch=((Y*a1).yz+(Y*a3).yz+(Y*a4).yz*1.4+(Y*a5).yz*1.2)/4.6; ch*=mix(1.,.96,min(1.,an))*(1.-b*b*.9);
+  vec3 yv=vec3((Y*a0).x,(Y*a1).x,(Y*a2).x); float wide=((Y*a3).x+(Y*a4).x)*.5, yy=dot(yv,mix(vec3(.6,.2,.2),vec3(.58,.21,.21),w)); yy=mix(yy,wide,.05*aw); yy+=clamp((yv.x-(yv.y+yv.z)*.5)*.3,-.035,.035); // the camera sharpens a little, thin and weak
+  vec2 ch=((Y*a1).yz+(Y*a3).yz+(Y*a4).yz*1.4+(Y*a5).yz*1.2)/4.6; ch*=mix(1.,.96,min(1.,aw))*(1.-b*b*.9);
   float dk=1.-smoothstep(.0,.6,yy);
-  vec2 cg=vec2(u.x*46.,u.y*62.)+fr*vec2(7.3,3.1); ch+=(vec2(vn(cg.x,floor(cg.y)),vn(cg.x+40.,floor(cg.y)+9.))-.5)*((.024+.03*dk)*an+b*.1); ch+=(vec2(h(vec2(ln,fr)),h(vec2(ln+9.,fr)))-.5)*(b*.12+.008*an);
-  float hot=smoothstep(.75,1.,max(max(wide,(Y*a6).x),(Y*a7).x)); yy+=hot*.06*an; // highlights bleed
-  c=Z*vec3(yy,ch); c=mix(c,vec3(.05,.055,.062)+c*.94,.5*min(1.4,an)); // the transmitter lifts the black level
-  c*=1.+an*(.03*sin(u.y*5.+time*2.1)+.025*(h(vec2(fr,1.))-.5)); // hum bar and flicker
-  vec2 g=floor(vec2(u.x*(600.-120.*min(1.,an)),u.y*262.)); float n=h(g+fr*vec2(17.,31.)), n2=h(floor(g*vec2(.4,1.))+fr*vec2(5.,13.)), n3=vn(u.x*64.+fr*9.,ln+fr*3.); float grain=n*1.25+n2*.75+n3*.4-1.2;
-  c+=grain*an*(.07+.08*dk)+(h(vec2(ln,fr+5.))-.5)*.014*an;
-  float st=h(vec2(floor(u.x*70.+h(vec2(ln,fr))*70.),ln+fr*7.)); c=mix(c,vec3(n),clamp((.02*an+b*b*.95)*.62,0.,.9)); c+=smoothstep(1.-b*b*.12-.0011*an,1.,st)*(b*.8+.16*an);
-  c*=1.-(.03+.03*an)*(.5-.5*sin(u.y*262.*6.2832));
+  vec2 cg=vec2(u.x*46.,u.y*62.)+fr*vec2(7.3,3.1); ch+=(vec2(vn(cg.x,floor(cg.y)),vn(cg.x+40.,floor(cg.y)+9.))-.5)*((.024+.03*dk)*aw+b*.1*w); ch+=(vec2(h(vec2(ln,fr)),h(vec2(ln+9.,fr)))-.5)*(b*.12+.008*an)*w;
+  float hot=smoothstep(.75,1.,max(max(wide,(Y*a6).x),(Y*a7).x)); yy+=hot*.06*an*w; // highlights bleed
+  // with a good signal: soft and warm around what is much brighter than the picture, from how strong the light really is
+  c=Z*vec3(yy,ch); c+=(1.-w)*glow*vec3(.05,.042,.03)*(1.-yy*.6); c=mix(c,vec3(.05,.055,.062)+c*.94,mix(.25,.5*min(1.4,an),w)); // the transmitter lifts the black level
+  c*=1.+aw*(.03*sin(u.y*5.+time*2.1)+.025*(h(vec2(fr,1.))-.5)); // hum bar and flicker
+  // The grain. Good signal: as fine as the picture has room for, a little longer than high, in the darks and the middle and hardly in the sky.
+  float hh=1./max(1e-5,abs(dFdy(u.y))), cs=max(1.,floor(hh/600.)); vec2 gp=floor(gl_FragCoord.xy/cs), gs=mod(fr,61.)*vec2(17.,31.);
+  float fine=h(gp+gs)+h(gp+gs+vec2(1.,0.))-1.+(h(floor(gp*vec2(.3,.5))+gs)-.5)*.6, grain=fine*.5, n=0.; c+=fine*an*(1.-w)*(.012+.066*(1.-smoothstep(.12,.74,yy))*smoothstep(-.12,.16,yy));
+  if(w>0.){ vec2 g=floor(vec2(u.x*(600.-120.*min(1.,an)),u.y*262.)); n=h(g+fr*vec2(17.,31.)); float n2=h(floor(g*vec2(.4,1.))+fr*vec2(5.,13.)), n3=vn(u.x*64.+fr*9.,ln+fr*3.); grain=mix(grain,n*1.25+n2*.75+n3*.4-1.2,w);
+   c+=w*((n*1.25+n2*.75+n3*.4-1.2)*an*(.07+.08*dk)+(h(vec2(ln,fr+5.))-.5)*.014*an); c=mix(c,vec3(n),w*clamp((.02*an+b*b*.95)*.62,0.,.9)); }
+  float st=h(vec2(floor(u.x*70.+h(vec2(ln,fr))*70.),ln+fr*7.)); c+=smoothstep(1.-b*b*.12-.0011*aw,1.,st)*(b*.8+.16*an); // drop-outs
+  // The lines: 262 broad ones on a bad link. On a good one two fields, about 576, always a whole number of pixels so that they never beat against the screen
+  c*=1.-mix(.034*step(mod(gl_FragCoord.y,max(2.,floor(hh/576.+.5))),1.),(.03+.03*an)*(.5-.5*sin(u.y*262.*6.2832)),w);
   vec4 o=texture2D(osd,vec2(u.x+wob*.3,fract(u.y+roll))); c=jamS(c,u,fr); c=mix(c,o.rgb*(.94+grain*.14*an),o.a*osdA*(1.-card)); // the overlay goes through the same transmitter
  } else if(mode==1){
   float bs=40.; vec2 g=floor(u*vec2(bs*dim.x/dim.y,bs)); float k=h(g+floor(time*9.)*3.1), bad=step(k,smoothstep(.55,.02,q)*.95); vec2 w=v; if(bad>0.){ float m=mix(120.,26.,b); vec2 mm=vec2(m*dim.x/dim.y,m); w=(floor(v*mm)+.5)/mm+(h(g+7.)-.5)*.05*b; } vec2 e=1.3/res;
-  vec3 c0=smp(w), l=(smp(w+vec2(e.x,0.)+mv)+smp(w-vec2(e.x,0.)-mv)+smp(w+vec2(0.,e.y))+smp(w-vec2(0.,e.y)))*.25; float yl=(Y*l).x, y0=(Y*c0).x; float yy=mix(y0,yl,.45); // compression: fine low contrast detail is lost, colour is coarse
-  yy=mix(yy,yl,.5*(1.-smoothstep(.01,.06,abs(y0-yl)))); vec2 bk=floor(u*res/8.); yy+=(h(bk+floor(fr/6.))-.5)*.012; c=Z*vec3(yy,(Y*l).yz*.98);
-  c+=(h(gl_FragCoord.xy+fr)-.5)*mix(.05,.02,smoothstep(0.,.5,yl));
+  vec3 c0=smp(w), l=(smp(w+vec2(e.x,0.)+mv)+smp(w-vec2(e.x,0.)-mv)+smp(w+vec2(0.,e.y))+smp(w-vec2(0.,e.y)))*.25; float yl=(Y*l).x, y0=(Y*c0).x; float yy=mix(y0,yl,.25); // compression: fine low contrast detail is lost, colour is coarse
+  yy=mix(yy,yl,.4*(1.-smoothstep(.006,.035,abs(y0-yl)))); vec2 bk=floor(u*res/8.); yy+=(h(bk+floor(fr/6.))-.5)*.007; c=Z*vec3(yy,(Y*l).yz*.98);
+  c+=(h(gl_FragCoord.xy+fr)-.5)*mix(.03,.01,smoothstep(0.,.5,yl));
   c=mix(c,vec3(.03),smoothstep(.05,.0,q)*step(.4,h(g+floor(time*4.)))); vec4 o=texture2D(osd,u); c=jamS(c,u,fr); c=mix(c,o.rgb,o.a*osdA*(1.-card));
- } else { c=smp(v); c+=(h(gl_FragCoord.xy+fr)-.5)*.02; }
+ } else { c=smp(v); c+=(h(gl_FragCoord.xy+fr)-.5)*.02;
+  if(mode==3){
+   // clear as glass. Under strain the light leaks out: it gets darker from the edge inwards, in beats, and when it is about to go there are specks where the light is too weak
+   vec2 fp=(u*2.-1.)*dim; float fe=smoothstep(.15,1.05,length(fp)+.35*fib.y), fl=fib.x*fe*(.45+.4*fib.y)+fib.y*.16+fib.w*(.16+.2*fib.y);
+   c=mix(c,vec3(dot(c,vec3(.3,.6,.1)))*vec3(1.08,1.,.88),.5*fib.x*fe+.4*fib.w); c*=1.-min(.9,fl);
+   float sk=step(1.-.05*fib.x*fib.x-.12*fib.w,h(floor(u*vec2(190.*dim.x/dim.y,190.))+fr*vec2(3.,7.))); c=mix(c,vec3(.9,.86,.72)*h(vec2(fr,u.y*90.)),sk*(.25+.45*fib.w));
+   vec4 o=texture2D(osd,u); c=mix(c,o.rgb,o.a*osdA*(1.-card)); c*=1.-fib.z;
+  } }
 
  c*=1.-.88*bar;
  if(A>0.){
@@ -108,11 +128,16 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   float band=.8+.55*(vn(u.y*4.-time*1.3,air.w+4.)-.5)+.35*(vn(u.y*23.+f2*.6,3.)-.5);
   float s=.43+(n*.66+n2*.34-.5)*1.15*band*mix(1.,.5,calm)+sp*.5*band*(1.-calm)-.1*smoothstep(.5,1.,vn(u.x*2.+u.y*7.-time*.7,9.));
   s=mix(s,.72,torn*.35*S*step(.35,h(vec2(ln,sd))));
-  vec3 sn=mix(vec3(.052,.048,.075),vec3(.97,.965,1.),clamp(s,0.,1.)); // the black of an empty tube is not quite black
-  sn+=vec3(.05,-.02,.06)*(vn(u.x*9.+sd,floor(u.y*50.)+sd)-.5);
+  vec3 sn=vec3(mix(.052,.97,clamp(s,0.,1.))); // the black of an empty tube is not quite black
+  sn+=.01*(vn(u.x*9.+sd,floor(u.y*50.)+sd)-.5);
   c=mix(c,sn,clamp(A*1.5-.5*vn(u.y*8.+f2*.35,5.+air.w)-.12*(1.-A),0.,1.));
  }
  if(card>0.){ float ln=floor(u.y*262.); vec4 o=texture2D(osd,u+vec2((h(vec2(ln,fr))-.5)*.0018*A*(1.-calm)+torn*.005*A,0.)); c=mix(c,o.rgb*(1.-.1*A*h(vec2(ln,fr+2.))),o.a*osdA); }
+ if(mono>.5){
+  // like an old war photograph: hard, dark, and grains of silver in it
+  float l=dot(c,vec3(.36,.52,.12)), w=smoothstep(.12,.6,c.r-c.b); l=clamp((l-.045)*1.06,0.,1.); l=mix(l,l*l*(3.-2.*l),.55); l+=(h(floor(gl_FragCoord.xy*.62)+fr*vec2(13.,29.))-.5)*.075*(1.-.5*l);
+  c=vec3(l)*(mono>1.5?mix(vec3(1.),vec3(1.1,.99,.84),w):vec3(1.));
+ }
  vec2 p=(u*2.-1.)*dim; c*=1.-.32*pow(length(p),3.); c*=1.-dark; gl_FragColor=vec4(clamp(c,0.,1.),1.); }`,
     });
     this.s.add(new T.Mesh(new T.PlaneGeometry(2, 2), m));
@@ -129,9 +154,9 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
           depthWrite: false,
           vertexShader: 'void main(){ gl_Position=vec4(position.xy,0.,1.); }',
           fragmentShader: `uniform sampler2D t,old; uniform vec3 sun; uniform float k; float L(vec2 v){ return dot(max(texture2D(t,v).rgb,0.),vec3(.25,.65,.1)); }
-void main(){ float s=0.,w=0.; for(int j=0;j<5;j++) for(int i=0;i<7;i++){ vec2 v=vec2((float(i)+.5+.3*sin(float(j)*2.4))/7.,(float(j)+.5+.3*cos(float(i)*1.9))/5.); float a=1.-.6*length(v-.5); s+=a*log(clamp(L(v),.004,2.5)); w+=a; } s/=w;
+void main(){ float s=0.,s2=0.,w=0.; for(int j=0;j<5;j++) for(int i=0;i<7;i++){ vec2 v=vec2((float(i)+.5+.3*sin(float(j)*2.4))/7.,(float(j)+.5+.3*cos(float(i)*1.9))/5.); float a=1.-.6*length(v-.5); float l=log(clamp(L(v),.004,2.5)); s+=a*l; s2+=a*l*l; w+=a; } s/=w; s2=sqrt(max(0.,s2/w-s*s));
  float g=0.; if(sun.z>0.){ vec2 o=clamp(sun.xy,0.,1.); if(distance(o,sun.xy)<.001) for(int i=0;i<5;i++) g+=.2*step(3.,L(o+.006*vec2(cos(float(i)*2.5),sin(float(i)*2.5))*float(i)*.35)); else g=.55*exp(-distance(o,sun.xy)*2.2); }
- vec4 p=texture2D(old,vec2(.5)); gl_FragColor=vec4(mix(p.r,s,k),mix(p.g,g,min(1.,k*4.)),0.,1.); }`,
+ vec4 p=texture2D(old,vec2(.5)); gl_FragColor=vec4(mix(p.r,s,k),mix(p.g,g,min(1.,k*4.)),mix(p.b,s2,k),1.); }`,
         }),
       ),
     );
@@ -331,7 +356,7 @@ export class Osd {
       this.sign(V, x + 8, y - 10, 12);
     } else {
       if (lost) {
-        g.fillStyle = 'rgba(22,20,29,.82)';
+        g.fillStyle = 'rgba(20,20,20,.82)';
         g.fillRect(x - 22, y - 38, w + 44, V.sub ? 76 : 54);
       }
       this.text(V.title, x + gap, y, 'left', z);
@@ -378,8 +403,8 @@ export class Osd {
       Rr = W - 46,
       q = o.q,
       bl = ((o.time * 3) | 0) % 2;
-    this.text('LQ ' + String(Math.round(o.link.c * 100)).padStart(3), L, 46);
-    this.text(o.link.rssi + ' dBm', L, 68, 'left', 15);
+    this.text(o.link.wire ? 'FIBER' : 'LQ ' + String(Math.round(o.link.c * 100)).padStart(3), L, 46);
+    this.text(o.link.wire ? Math.round(o.link.run) + ' m' : o.link.rssi + ' dBm', L, 68, 'left', 15);
     this.text(o.mode, Rr, 46, 'right');
     this.text(o.clock, Rr, 68, 'right', 15);
     this.text(Math.round(q.speed * 3.6) + ' km/h', L, H / 2 + 6);
@@ -409,7 +434,7 @@ export class Osd {
     g.translate(W / 2, H / 2);
     g.rotate(-o.hz.roll);
     const hy = o.hz.off * Math.hypot(W, H) * 0.5;
-    for (let i = -4; i <= 4; i++) {
+    for (let i = -4; i <= 4 && !o.bare; i++) {
       g.beginPath();
       g.arc(i * 21, hy, 2.9, 0, 7);
       this.shape();

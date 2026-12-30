@@ -1,6 +1,7 @@
 // 4. Block 9. Morning, low sun, six minutes inside a house. The script is in docs/campaign.md. What people say is in lines.js (bl.).
 // The house itself is in block9house.js. All places here are in its frame: x along the house, z out towards the yard, and the floor
 // from 0, so 3 is the fourth floor. The names in the code (blokk, eik, lo ...) are older than the English text.
+import { RedLight } from './redlight.js';
 import { clamp, Geo } from '../util.js';
 import { SQUAD, CREW, word } from './crew.js';
 import { LINES } from '../lines.js';
@@ -205,6 +206,7 @@ class Squad {
           fail(S, 'man');
           return;
         }
+        if (q.id === 'siv') return fail(S, 'sabine');
         S.m.lost[q.id] = 1;
         S.m.own = (S.m.own || 0) + 1;
         S.note('own man ' + q.id);
@@ -229,7 +231,7 @@ function press(S, dt) {
   if (old > 0.3 && S.hold <= 0.3) S.say(S.ph === 'cross' ? 'bl.shot' : 'bl.close', { old: 3 });
   if (S.hold > 0) return;
   // somebody pays for it
-  const l = S.sq.men.filter((q) => !q.guest && q.id !== 'eik' && q.state !== 'hurt' && !(q.id === 'siv' && S.sq.fit.length > 4));
+  const l = S.sq.men.filter((q) => !q.guest && q.id !== 'eik' && q.state !== 'hurt' && q.id !== 'siv'); // never Sabine, see crew.js
   S.backs++;
   const left = Object.values(S.sq.q).filter((q) => q.state !== 'dead' && !q.guest).length;
   S.note('fall back');
@@ -269,7 +271,7 @@ function toll(S, n, order) {
       calm = 1.6; // the others get down
       q.luck = q.full = 1;
       S.note('hit on the rubble ' + q.id);
-      if (q.id === 'eik' || q.guest) S.say('bl.close', { old: 3 }); // it went past them. It still counts
+      if (q.id === 'eik' || q.guest || (q.id === 'siv' && q.state !== 'ok')) S.say('bl.close', { old: 3 }); // it went past them. It still counts
       else if (q.state !== 'ok') S.sq.lose(q.id);
       else {
         q.state = 'patched';
@@ -303,6 +305,7 @@ const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, behind: 0.032, gun: 0.
     cross: ['The tank reached the squad.', 'Hit it from behind before it is round the shed.'],
     many: ['You lost too many of the squad.', 'Be quicker from the start of every part.'],
     own: ['You killed Tully.', 'Ours have green bands.'],
+    sabine: ['You killed Sabine.', 'Ours have green bands.'],
     empty: ['You ran out of drones.', 'Wait until two of them stand close together.'],
   };
 // where that is seen from and what it looks at, in the house's own metres
@@ -318,7 +321,7 @@ function fail(S, id) {
   S.wait = true;
   S.q.length = 0;
   const men = S.sq.men,
-    who = id === 'empty' || id === 'own' ? null : (men.find((q) => q.id === 'eik') || men[0] || {}).a,
+    who = id === 'empty' || id === 'own' || id === 'sabine' ? null : (men.find((q) => q.id === 'eik') || men[0] || {}).a,
     c = who ? who.m : men[0] ? men[0].a.m : null,
     W = S.G.world,
     sees = (m) => (W.sees(c.x, c.y + 1.7, c.z, m.x, m.y + 1.3, m.z) ? 0 : 40),
@@ -592,6 +595,7 @@ export const BLOCK9 = {
   grain: 0.5,
   start: () => ({ lost: {}, hurt: {}, own: 0, tank: 0 }),
   build(S, id) {
+    S.red = new RedLight(S);
     const G = S.G,
       m = S.m;
     m.lost ||= {};
@@ -1260,7 +1264,6 @@ export const BLOCK9 = {
         S.say('bl.should', { gap: 1.5 });
         S.say('bl.yes', { gap: 1.1 });
         S.say('bl.column', { gap: 0.6 });
-        S.say('bl.lateby', { gap: 0.9 });
         S.say('bl.eat', { gap: 1 });
         yield S.said;
         yield 1.2;
@@ -1389,13 +1392,13 @@ function* collapse(S, v) {
   for (const [x, z, y] of [[-3, 3.6, 0], [1.6, 3, 0], [6.6, 3.4, 340], [9.6, 2.6, 300]]) foe(S, x, 0, z, y, { lag: 0.8 });
   S.held9 = 1;
   // everybody stands still and looks out
-  for (const a of S.foes) a.stop().pose('kneel', 0.9).pose('idle', 5.2);
+  for (const a of S.foes) a.stop().pose('kneel', 0.9).pose('idle', 9.8);
   for (const q of S.sq.men) {
     q.a.stop();
     q.a.pose('prone', rr(1, 1.7)).then((a) => (a.m.yaw = turn(S.h, 0)));
     q.a.pose('kneel', rr(0.6, 1.2)).pose(q.i % 3 ? 'idle' : 'kneel', 2.6);
   }
-  S.G.threats.quiet = S.G.threats.t + 5;
+  S.G.threats.quiet = S.G.threats.t + 9.6; // as long as they talk
   for (let i = 0; i < 26; i++) {
     // first along the top, where it lets go. Then the ground takes it
     for (let k = 0; k < (i < 8 ? 1 : 4); k++) i < 8 ? puff(S.stage, S.h, rr(-9, 14), rr(9, 13), rr(7.4, 8.4), 0.45) : puff(S.stage, S.h, rr(-10, 15), rr(-0.5, 2.5), rr(8, 14), 1.25);
@@ -1406,7 +1409,15 @@ function* collapse(S, v) {
   S.hush = false;
   S.say('bl.wall', { gap: 1.2 });
   S.say('bl.see', { gap: 0.9 });
+  over(S);
+  S.say('bl.red', { gap: 0.7 });
+  S.say('bl.notus', { gap: 0.5 });
   yield S.said;
+}
+
+// The red light hangs past the corner of the house, outside where he flies, and shows the tank where they are. It is only seen: the tank would come anyway
+function over(S) {
+  if (!S.red.on && !S.red.met && !S.m.tank) S.red.show(S.h.w(-44, 8.5, 14));
 }
 
 // ---- the crossing ----
@@ -1445,6 +1456,7 @@ function* crossing(S) {
     h = S.h,
     G = S.G;
   part(S, 'cross');
+  over(S);
   S.snd.music('rise');
   const T = { v: S.tank, D: S.tank.driver },
     v = T.v;
@@ -1529,6 +1541,7 @@ function* crossing(S) {
       S.m.tank = 1;
       S.note('tank');
       S.say('bl.burns', { now: 1 });
+      S.red.go([0.3, 0.5, 1]); // nobody left to show the way
       S.mark(spot(S, LAMP[0], 3.6, LAMP[2], 'Cellar', { side: 1, own: 1 }));
       S.goal('Cover them the last stretch');
       load = 1e9;
