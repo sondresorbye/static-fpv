@@ -2,6 +2,7 @@
 # Every part has a page of its own, three at a time. The last line says how many are wrong.
 import sys,os,base64,json,subprocess;HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
 from moments import *
+from scipy.signal import butter,sosfilt
 START="S.begin('%s',%g);G.units.men.length=0;const X=20,Z=300,Y=H(X,Z)+8;S.om=0;S.path([[0,X,Y,Z],[30,X,Y,Z]],[X,Y,Z-50]);"
 bad=0
 def say(ok,t):
@@ -15,7 +16,7 @@ def onset(x,t0,t1,lim): # the first moment louder than lim
     v=abs(x[int(t0*48000):int(t1*48000)]).max(1);k=np.argmax(v>lim);return t0+k/48000 if v[k]>lim else None
 def rounds(g): # the crack comes with the round, the gun comes with its distance
     x=fly(g,START%('free',6)+"G.snd.c.front.frame=()=>{};S.at.push([1,()=>S.burst([X+300,H(X+300,Z)+2,Z],{v:740,gap:.1,r:.034},1,[1.2,1.2])]);",4)
-    c=onset(x,1,1.7,.05);r=onset(x,1.72,3,.03);say(c and abs(c-1-300/740)<.05,'crack after %.2f s, the round needs %.2f'%(c-1,300/740));say(r and abs(r-1-300/343)<.05,'gun after %.2f s, sound needs %.2f'%(r-1,300/343))
+    c=onset(x,1,1.7,.05);y=butter(4,[60,170],'band',fs=48000,output='sos');y=sosfilt(y,x,axis=0);r=onset(y,1.6,3,.35*abs(y[int(1.6*48000):]).max());say(c and abs(c-1-300/740)<.05,'crack after %.2f s, the round needs %.2f'%(c-1,300/740));say(r and abs(r-1-300/343)<.05,'gun after %.2f s, sound needs %.2f'%(r-1,300/343))
 def burst(g): # a stream that walks in gets louder all the way
     x=fly(g,START%('free',6)+"G.snd.c.front.frame=()=>{};S.at.push([.5,()=>S.burst([X,H(X,Z-260)+2,Z-260],MG,36,[14,.8])]);",4)
     p=[abs(x[int((.9+i*.45)*48000):int((1.35+i*.45)*48000)]).max() for i in range(6)];say(p[0]<p[2]<p[5] and p[5]>3*p[0],'peaks while it walks in: '+' '.join('%.2f'%v for v in p))
@@ -46,16 +47,27 @@ def window(g): # in through the window and out again
     v=[z for z in a if m[1]-1<z[0]<mid];lo=[z[0] for z in v if z[1]<.2];hi=[z[0] for z in v if z[1]>.8];d=(min(t for t in hi if t>max(t for t in lo if t<min(hi)+.5)) if hi else 9)-max([t for t in lo if t<min(hi)+.5]);say(d<.5,'the room is there %.2f s after the window'%d)
 def cost(g): # what it costs, and that it takes nothing from the game
     fly(g,M['gunfire'][1],15);ms=np.sort(g.evaluate('S.ms'));say(ms.mean()<.4 and ms[int(len(ms)*.99)]<1.5,'a frame costs %.3f ms, 99%% under %.2f, worst %.1f'%(ms.mean(),ms[int(len(ms)*.99)],ms[-1]))
-PARTS=dict(echo=echo,rounds=rounds,burst=burst,blasts=blasts,radio=radio,quiet=quiet,window=window,cost=cost)
+def card(g): # what the sound card has to do: ten seconds with everything on, worked out at once. Street, field and walls are the most there is
+    g.evaluate('{'+W+M['street'][1].replace("'free',13","'free',24")+'};0');g.evaluate('S.run(4)')
+    t=g.evaluate("(async()=>{const a=simClock.real();await S.wav();return simClock.real()-a})()");n=g.evaluate("LEN")-4
+    say(t/n/10<12,'the sound itself takes %.1f %% of one core here (%.0f ms for %.0f s)'%(t/n/10,t,n))
+def live(g): # the game as he plays it, with a real sound card and its own loop: no error, and the wires stay as many as they were
+    with_err=[]
+    g.on('pageerror',lambda e:with_err.append(str(e)));g.on('console',lambda m:m.type=='error' and with_err.append(m.text))
+    g.goto(lib.URL);g.wait_for_function('window.ready');g.wait_for_timeout(4000);j=g.evaluate("G.snd.c.job");g.evaluate("G.start('front');G.snd.start();0")
+    r=g.evaluate('''(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),c=G.snd.c;await w(3000);const p=G.cam.position;for(let i=0;i<6;i++)G.fx.blast(p.x+15+i,p.y,p.z-10,1.2,i%2?{metal:1}:{});G.snd.setFx(.5);await w(1500);G.pause&&G.pause();await w(400);G.resume&&G.resume();await w(1500);G.snd.setFx(1);G.start('blokk');await w(3000);return{state:G.snd.x.state,on:G.snd.on,count:c.count,most:c.most,live:c.live.length,due:c.due.length,ear:c.ear.frequency.value,duck:c.duck.gain.value}})()''')
+    say(not with_err and r['on'] and r['state']=='running' and r['count']>10 and r['most']<=34,'live: %s, waves made in the menu: %s%s'%(json.dumps(r),j,' '.join(with_err)[:300]))
+PARTS=dict(card=card,live=live,echo=echo,rounds=rounds,burst=burst,blasts=blasts,radio=radio,quiet=quiet,window=window,cost=cost)
 if __name__=='__main__':
     want=[a for a in sys.argv[1:] if a in PARTS]
     if len(want)==1:
         with sync_playwright() as p:
-            b,g=page(p,320,200,init=AUDIO,clock=5);g.evaluate(open(HERE+'/kit.js').read());PARTS[want[0]](g);b.close()
+            b,g=page(p,320,200,test=False) if want==['live'] else page(p,320,200,init=AUDIO,clock=5);want==['live'] or g.evaluate(open(HERE+'/kit.js').read());PARTS[want[0]](g);b.close()
         sys.exit(bad>0)
+    n=[f for f in os.listdir(HERE+'/../../src/sound') if 'Math.random(' in open(HERE+'/../../src/sound/'+f).read()];say(not n,'nothing in src/sound draws from the random numbers of the game')
     L=want or list(PARTS);from concurrent.futures import ThreadPoolExecutor
     def one(k): return k,subprocess.run([sys.executable,__file__,k],capture_output=True,text=True,timeout=280)
-    n=0
+    n=bad
     with ThreadPoolExecutor(3) as ex:
         for k,r in ex.map(one,L):
             n+=r.returncode!=0;print('--',k);print(r.stdout.rstrip()+(('\n'+r.stderr[-900:]) if r.stderr else ''),flush=True)

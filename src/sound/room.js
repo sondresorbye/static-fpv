@@ -242,7 +242,7 @@ export class Room {
     w.stair = narrow;
     w.street = (1 - inside) * unit((wall / RAYS - 0.15) * 1.9);
     w.wood = (1 - inside) * unit((n - 8) / 40) * unit((24 - g) / 10);
-    w.field = (1 - inside * 0.9) * (1 - w.street * 0.85) * (1 - w.wood * 0.6);
+    w.field = (1 - inside * 0.9) * (1 - unit(w.street * 1.2)) * (1 - w.wood * 0.6);
   }
   frame(q, fpv, dt) {
     const G = this.c.G,
@@ -257,7 +257,7 @@ export class Room {
         v = this.w[k] * WET[k][0],
         o = fpv ? this.w[k] * WET[k][1] : 0;
       // an echo that nobody hears is taken out of the wires, then it costs nothing
-      if (v + o > 0.005) {
+      if (v + o > 0.04) {
         if (!E.on) (E.on = true), E.i.connect(E.cv);
         E.off = t;
       } else if (E.on && t - E.off > 3.5) (E.on = false), E.i.disconnect();
