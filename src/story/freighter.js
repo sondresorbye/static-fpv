@@ -105,6 +105,7 @@ export class Freighter extends Hull {
       delete W.collide;
       delete W.shelter;
       this.mat.dispose();
+      this.wood.dispose();
       this.dim.dispose();
       this.swing.dispose();
       this.water.geometry.dispose();
@@ -359,7 +360,6 @@ export class Freighter extends Hull {
       g.box(0, y + floor - 0.06, hz, w + 1.6, 0.14, d + 1.8, '#8d8f86');
       for (let k = 0; k < 7; k++) g.box((k - 3) * (w / 7.6), y + 1.6, hz + d / 2 + 0.02, 0.62, 0.72, 0.05, i === 4 ? DARK : R() < 0.3 ? '#151a1b' : DARK).box((k - 3) * (w / 7.6), y + 1.78, hz + d / 2 + 0.03, 0.56, 0.3, 0.05, '#2b373c');
       for (const s of [-1, 1]) for (let k = 0; k < 4; k++) g.box(s * (w / 2 + 0.02), y + 1.6, hz - 3.9 + k * 2.5, 0.05, 0.7, 0.62, DARK).box(s * (w / 2 + 0.03), y + 1.78, hz - 3.9 + k * 2.5, 0.05, 0.28, 0.56, '#2b373c');
-      for (let k = 0; k < 9; k++) g.box((k - 4) * (w / 8.4) + R() * 0.8, y + 1 + R(), hz + d / 2 + 0.015, 0.08 + R() * 0.12, 1 + R() * 1.3, 0.03, '#8a6a52');
       for (let k = 0; k <= 12; k++) g.box((k / 12 - 0.5) * (w + 1.5), y + floor + 0.5, hz + d / 2 + 0.85, 0.05, 1, 0.05, '#a9aba2');
       g.box(0, y + floor + 1, hz + d / 2 + 0.85, w + 1.5, 0.05, 0.05, '#a9aba2');
     }
@@ -374,7 +374,7 @@ export class Freighter extends Hull {
     box(0, DECK + 11.5, hz - 9.6, 4.2, 7, 4.4, '#2c3d46');
     // rust that has run from every sill and every edge, in thin wet tongues
     const Q = rng(91);
-    for (let i = 0; i < 170; i++) {
+    for (let i = 0; i < 54; i++) {
       const f = (Q() * 5) | 0,
         w = 15.5 - f * 0.7,
         d = 11.5 - f * 0.5,
@@ -403,7 +403,8 @@ export class Freighter extends Hull {
   }
   // everything that is a mesh of its own: what moves, and what can be destroyed
   fit() {
-    this.mat = wet(this.sea.u.sky);
+    this.mat = wet(this.sea.u.sky, 1);
+    this.wood = wet(this.sea.u.sky); // our own boat, and the mole
     this.swing = new Swing();
     this.dim = dim(this.swing);
     this.glass = new T.MeshBasicMaterial({ vertexColors: true });

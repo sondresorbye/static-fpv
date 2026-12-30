@@ -12,7 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 TMP = '/tmp/s-cards/'
 OUT = ROOT + '/assets/cards/'
 SIZE = (1000, 563)
-MAX = 41000  # bytes for each picture: nine of them are at most 660 kB as base64
+MAX = 41000  # bytes for each picture: seventeen of them are at most 940 kB as base64
 W, H = 1280, 720  # what the camera sees. the files are SIZE
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required']
@@ -30,6 +30,8 @@ const Y = (p) => (p[3] === 'abs' ? p[1] : G.world.height(p[0], p[2]) + p[1]);
 window.inside = (name, x, y, z) => [...G.world.ruins[name].w(x, y, z), 'abs'];
 // start a mission with the drone parked out of the way
 window.begin = (id, n = 7) => { seed(n); G.R = () => Math.random(); G.start(id); G.ops.launch.hold = ''; G.camp.hint(''); park(G.base.x, 60, G.base.z + 80); };
+// start in the middle: the part of a mission
+window.part = (id, beat) => { seed(7); G.R = () => Math.random(); G.camp.from = { id, beat, m: {} }; G.start(id); G.ops.launch.hold = ''; G.camp.hint(''); jamT.jamU.jam.value.set(0, 0, 0, 0); };
 window.park = (x, h, z) => { window.PARK = [x, G.world.height(x, z) + h, z]; };
 // let the mission run for some seconds with nobody flying. at: where the camera will be, for the light and the smoke. f: stops it
 window.run = (sec, at, f) => {
@@ -103,12 +105,33 @@ CARDS = {
     'bro': ("""begin('bro'); G.camp.from = { id: 'bro', beat: 'fall', m: { n: 10, over: 1, col: [['tank', 192, 0, 0, 'z'], ['truck', 171, 0, 0, 'z'], ['lorry', 149, 0, 0, 'z'], ['truck', 127, 0, 0, 'z'], ['ifv', 106, 0, 0, 'z'], ['lorry', 84, 0, 0, 'z']], br: [0, 0, 100], order: [0, 1] } }; G.start('bro'); park(-500, 20, 130);
         run(12, [-500, 20, 130], (S) => S.B.down > 1.62); G.story.storm.strike(1, [-900, 60], 900); run(.12, [-500, 20, 130]);""",
         "[-519,-17.8,150,'abs'],[-560,-9.5,133,'abs'],{fov:88,roll:-5,expo:.95}"),
-    # our squad goes forward behind smoke, wrecks and a shell in front of them
-    'front': ("""begin('front'); G.wx = 1; G.world.weather('wind'); run(40, [43, 2, 258]);
-        for (const [t, x, z] of [['tank', 21, 214], ['tank', -6, 200], ['ifv', 66, 190]]) { const v = G.units.vehicle(t, x, z, .9); v.damage(1e3, [v.x, v.y, v.z]); }
-        G.front.F.adv[1] = .6; G.front.F.screen(30, 196, 60); run(3, [43, 2, 258]); G.front.F.push(1); run(2.2, [43, 2, 258]);
-        G.fx.blast(38, G.world.height(38, 222), 222, 1.8); run(.3, [43, 2, 258]);""",
-        "[39.5,1.3,257],[34,3,218],{fov:108,roll:6,expo:.72}"),
+    # the last night: a tank in scrap plates comes over the field under a flare
+    'front': ("""part('front', 'attack'); park(0, 40, 500); run(6, [0, 2, 230]);
+        const v = (window.V = G.units.vehicles.find((v) => v.type === 'tank' && v.alive));
+        G.story.sky.flare(v.x - 22, v.z + 24, { up: 30, life: 17, k: .9 }); run(3.4, [v.x, 2, v.z + 9]);""",
+        "[V.x-7.5,1.5,V.z+5],[V.x+1,1.9,V.z-1],{fov:108,roll:-6,expo:1.35}"),
+    # the freighter goes down into a wave, from just over the water
+    'ship': ("""part('ship', 'lanes'); park(0, 40, 300); run(14, [0, 12, 0, 'abs']);
+        window.on = (x, y, z) => [...G.story.ship.world(x, y, z), 'abs']; G.story.sea.look();""",
+        "on(24,6,20),on(-2,12,-36),{fov:112,roll:7}"),
+    # straight towards the train in the last sun, rails and boards on the front wagon
+    'train': ("""part('train', 'hunt'); window.rail = (d, r, y) => { const q = G.story.line.at(G.story.train.s + d, r); return [q.x, q.y + y, q.z, 'abs']; };
+        park(400, 60, -400); run(9, rail(20, 6, 3));""",
+        "rail(3,-5,2.2),rail(-16,1,2.6),{fov:112,roll:8}"),
+    # the bus comes out of the depot with its lamps on
+    'lastbus': ("""part('lastbus', 'bell'); park(-300, 40, 600); window.by = (x, y, z) => [...G.story.bus.at(x, y, z), 'abs']; run(5, by(0, 2, 14));""",
+        "by(3.4,1.3,11),by(-.6,1.8,0),{fov:108,roll:-6}"),
+    # the ward: low sun over the floor, paper in the air, and the one who waits by the beds
+    'blood': ("""part('blood', 'in'); park(-1010, 40, 1200); window.ho = (x, y, z) => [...G.story.h.w(x, y, z), 'abs']; run(5, ho(50, 8.8, 26)); G.story.show(0, false);""",
+        "ho(41,9.1,26),ho(46,8.6,28),{fov:108,roll:6}"),
+    # the truck without lights in the burnt wood, and the red lamp of the one that rides on it
+    'nightdrive': ("""part('nightdrive', 'passengers'); park(74, 40, 500);
+        window.by = (x, y, z) => { const v = G.story.pick, s = Math.sin(v.yaw), c = Math.cos(v.yaw); return [v.x + x * c + z * s, (v.y ?? G.world.height(v.x, v.z)) + y, v.z - x * s + z * c, 'abs']; };
+        run(6.4, by(0, 3, -8));""",
+        "by(-3.4,1.5,3),by(.4,1.4,-.6),{fov:108,roll:6,expo:1.6}"),
+    # in through the doors of the hangar, frost on the glass
+    'snow': ("""part('snow', 'hangar'); park(0, 40, 400); run(5, [0, 2, -262]);""",
+        "[0,2,-262],[-3,1.8,-285],{fov:112,roll:-6}"),
     # smoke between the trees, a timber frame, and the old thread of glass that leads through it
     'wire': ("""begin('wire'); G.camp.from = { id: 'wire', beat: 'smoke', m: {} }; G.start('wire'); G.ops.launch.hold = ''; G.camp.hint(''); park(-268, 2, -1015);
         run(5, [-268, 2, -1015]); G.fibre.mesh.visible = G.fibre.last.visible = false; G.fibre.u.px.value.set(1280, 400); G.world.scene.fog.density *= .62; jamT.jamU.jam.value.set(0, 0, 0, 0);""",
