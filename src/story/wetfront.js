@@ -90,7 +90,7 @@ const GLSL = {
   normal: ' { vec3 up=viewMatrix[1].xyz; float st=1.-smoothstep(.6,.93,dot(normal,up)); normal=normalize(mix(normal,up*.8+normalize(vViewPosition)*.3,st*.8)); vec2 cs=(gCr.rg-.502)*(1.-gPud); normal=normalize(normal+(viewMatrix*vec4(-cs.x*2.6,0.,-cs.y*2.6,0.)).xyz); }\n',
   // fire and flares in the wet: a road of light towards each of them, long because the ground is not a mirror
   light: `
- if(gDamp+gPud>.05){ vec3 n5=normalize((vec4(normal,0.)*viewMatrix).xyz+vec3(0.,.9,0.)), r5=reflect(-V4,n5), r6=reflect(-V4,vec3(0.,1.,0.)); r5.y=abs(r5.y);
+ if(gPud>.05||(gDamp>.05&&wd<95.)){ vec3 n5=normalize((vec4(normal,0.)*viewMatrix).xyz+vec3(0.,.9,0.)), r5=reflect(-V4,n5), r6=reflect(-V4,vec3(0.,1.,0.)); r5.y=abs(r5.y);
   for(int i=0;i<${FIRES + 1};i++){ vec3 lv=uLp[i].xyz-vW; float l2=dot(lv,lv), rg=uLp[i].w; if(rg<=0.||l2>rg*rg) continue; lv*=inversesqrt(max(1e-4,l2)); float at=1.-l2/(rg*rg); at*=at*(1.-.6*smoothstep(60.,170.,wd));
    vec2 la=lv.xz/max(1e-3,length(lv.xz)), ra=r5.xz/max(1e-3,length(r5.xz)), rb=r6.xz/max(1e-3,length(r6.xz));
    float a1=max(0.,dot(la,ra)), a2=max(0.,dot(la,rb)); outgoingLight+=uLc[i]*at*(gDamp*.3*pow(a1,18.)*exp(-abs(r5.y-lv.y)*2.6)+gPud*(.9*pow(a2,260.)*exp(-abs(r6.y-lv.y)*2.4)+.1*pow(a2,24.)*exp(-abs(r6.y-lv.y)*3.))); } }`,
@@ -108,10 +108,10 @@ class Air {
       h = (x, z) => S.G.world.height(x, z),
       L = (this.L = []),
       put = (k, x, y, z, w, H, a) => L.push([x, y, z, k, w, H, R(), a]);
-    for (let i = 0; i < (few ? 9 : 22); i++) {
+    for (let i = 0; i < (few ? 8 : 16); i++) {
       const x = -210 + R() * 420,
         z = 120 + R() * 285;
-      put(MIST, x, h(x, z) - 0.6, z, 26 + R() * 26, 4.5 + R() * 4, 0.5 + 0.5 * R());
+      put(MIST, x, h(x, z) - 0.6, z, 30 + R() * 26, 4.5 + R() * 4, 0.5 + 0.5 * R());
     }
     for (const [x, z, w, H] of [[-80, 250, 6, 80], [124, 316, 5, 66], [34, 96, 8, 95], [-190, 30, 15, 140], [260, -10, 18, 160]].slice(few ? 2 : 0)) put(SMOKE, x, h(x, z) + 1, z, w, H, 1);
     for (const [x, z] of [[-150, 10], [70, -20], [230, 30]]) put(BEAM, x, h(x, z) + 3, z, 26, 330, 1);
@@ -185,8 +185,8 @@ function wrecks(W) {
     M = new T.Matrix4(),
     Q = new T.Quaternion(),
     n = new T.Vector3();
-  for (const [t, x, z, yaw] of WRECKS) {
-    const s = geom(t).near,
+  for (const [t, x, z, yaw, fire] of WRECKS) {
+    const s = geom(t)[fire > 0.75 && z > 200 ? 'near' : 'far'], // those he comes close to, and the rest in the simple shape
       d = TYPES[t],
       y = W.height(x, z);
     W.slope(x, z, n);
@@ -195,13 +195,16 @@ function wrecks(W) {
       if (!q) continue;
       const o = new T.BufferGeometry(),
         ix = q.index,
-        N = ix ? ix.count : q.attributes.position.count;
+        w = q.attributes.aW,
+        // the simple shape has the turret in it once more, marked, for the shader of the vehicles
+        L = Array.from({ length: ix ? ix.count : q.attributes.position.count }, (_, i) => (ix ? ix.getX(i) : i)).filter((i) => !w || w.getW(i) < 5.5),
+        N = L.length;
       // the vehicles are packed small. Here they are plain numbers, as everything else on the field
       for (const k of ['position', 'normal']) {
         const f = q.attributes[k],
           v = new Float32Array(N * 3);
         for (let i = 0; i < N; i++) {
-          const j = ix ? ix.getX(i) : i;
+          const j = L[i];
           v[i * 3] = f.getX(j);
           v[i * 3 + 1] = f.getY(j);
           v[i * 3 + 2] = f.getZ(j);
@@ -279,7 +282,7 @@ const near = (x, z, a, b) => {
 
 let crater = null,
   put = null;
-const place = (W, w) => ((put ||= { key: '-front', box: [-320, 60, 640, 460], glow: [0.06, 0.07, 0.085], far: [0.2, 0.21, 0.24], tone: [0.3, 0.3, 0.3, 0.8], pale: 5, lit: [3, 0.25], water: 0.6, paths: WAYS, glsl: W.q?.msaa === 0 ? { ...GLSL, light: GLSL.light.replace(`i<${FIRES + 1}`, 'i<2') } : GLSL, u: { uCr: { value: null }, ...lamps } }), { ...put, w });
+const place = (W, w) => ((put ||= { key: '-front', box: [-320, 60, 640, 460], glow: [0.06, 0.07, 0.085], far: [0.2, 0.21, 0.24], tone: [0.3, 0.3, 0.3, 0.8], pale: 5, lit: [4.4, 0.4], water: 0.6, paths: WAYS, glsl: W.q?.msaa === 0 ? { ...GLSL, light: GLSL.light.replace(`i<${FIRES + 1}`, 'i<2') } : GLSL, u: { uCr: { value: null }, ...lamps } }), { ...put, w });
 // While he is still in the menu, a step for each picture: true when it is all there
 export function ready(G) {
   const W = G.world;

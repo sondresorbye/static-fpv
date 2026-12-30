@@ -1,5 +1,5 @@
 // What a picture of The Front Line costs to paint, in turns with another build. The card here is the processor, so only the ratio means anything.
-//   OTHER=folder node test/frontpace.mjs [part,part]     Q=low|med|high
+//   OTHER=folder node test/frontpace.mjs [part,part]     Q=low|med|high, VIEW=3: only that one
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
@@ -39,6 +39,7 @@ for (const beat of want) {
       window.cam0 ||= G.camera;
     }, beat);
   for (const [i, eye] of EYES[beat].entries()) {
+    if (process.env.VIEW && +process.env.VIEW !== i + 1) continue;
     const T = [[], []];
     for (let n = 0; n < 5; n++)
       for (const k of n % 2 ? [1, 0] : [0, 1])
