@@ -514,8 +514,8 @@ class Game {
     }
     if (this.state === 'menu') {
       this.idle();
-      // Last Light is next: its trees are made ready meanwhile
-      if (dt && this.camp.bare(ui)) this.world.veg.prep(this.r);
+      // the trees of Last Light and the mud of The Front Line are made ready meanwhile
+      if (dt) this.camp.prep(ui);
     }
     // A slow picture must not make time slow, that feels like the moon: long frames are flown in several steps.
     for (let i = 0, n = Math.ceil(dt / 0.034); i < n; i++) if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt / n);

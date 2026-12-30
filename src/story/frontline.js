@@ -7,7 +7,7 @@ import { DIG } from './dig.js';
 import { DUEL, WAITS, HUNT } from './passes.js';
 import { farm } from './farm.js';
 import { END } from './end.js';
-import { WetFront } from './wetfront.js';
+import { WetFront, ready } from './wetfront.js';
 // It rains, as in the opening film: heavy cloud with a cold light under it, in the north where they are. What is baked into the sky (`slit`), and the
 // light that moves. flare: a white flare instead of a yellow one
 const SKYS = { top: [0.05, 0.055, 0.066], hor: [0.15, 0.158, 0.172], air: [0.115, 0.122, 0.135], sun: [0.86, 0.9, 1], sky: [0.74, 0.85, 1], i: 1.3, h: 0.6, fog: 0.0022, cov: 1, cum: 0, wisp: 0, slit: 1, cl: [0.12, 0.3], az: 4.55, el: 0.13, wind: 1.6, turb: 0.2, exp: 1, sat: 0.74 },
@@ -46,6 +46,7 @@ export const FRONTLINE = {
     })[S.beat.id] || {},
   start: () => ({}),
   look: (S, V) => (S.beat.id === 'dig' && S.low ? S.low(V) : null),
+  ready, // made in the menu, see campaign.js
   dawn: GREY,
   sky: { attack: [DARK, NIGHT], dig: [SKYS, GREY], duel: [DAWN, DAY] },
   build(S, id) {

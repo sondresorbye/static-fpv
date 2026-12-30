@@ -9,7 +9,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, rng, Geo, sharedNoise } from '../util.js';
 import { geom, TYPES } from '../units.js';
-import { WetDay } from './wetday.js';
+import { WetDay, readyWet } from './wetday.js';
 import { rain, BOX } from './rain.js';
 
 const PLACE = [-300, 90, 600, 420], // x, z, width, depth of the churned ground
@@ -79,14 +79,15 @@ const GLSL = {
   top: ` { vec2 cp=(P-vec2(${F(PLACE[0])},${F(PLACE[1])}))/vec2(${F(PLACE[2])},${F(PLACE[3])}); if(cp.x>0.&&cp.x<1.&&cp.y>0.&&cp.y<1.) gCr=texture2D(uCr,cp);
   float rx=P.x-(46.*sin(P.y*.0031)+14.*sin(P.y*.011+1.)), rd=1.-smoothstep(2.9,4.2,abs(rx)+(t2.b-.5)*1.6);
   vec3 M2=mix(vec3(.05,.041,.032),vec3(.2,.168,.132),smoothstep(.12,.95,cl*.72+t1.b*.34)); M2=mix(M2,vec3(.15,.135,.075)*(.5+.9*t3.g),.55*smoothstep(.62,.8,t1.g*.5+t0.b*.5)*smoothstep(.3,.6,t3.g)*(1.-gCr.a));
-  C=mix(M2,C*.8,rd); lush=0.; g=mix(cl*1.25,g,rd); C*=1.-.4*gCr.a*smoothstep(.2,.7,t2.r); }`,
+  // the walls of the trench keep their stones and clods
+  float wall=1.-smoothstep(.78,.95,Ng.y); C=mix(mix(M2,C*.8,rd),C*1.9,wall); lush=0.; g=mix(cl*1.25,g,max(rd,wall)); C*=1.-.4*gCr.a*smoothstep(.2,.7,t2.r); }`,
   // a hole holds water from about half way up, and has a ragged edge
   // it has a soft edge, and between the holes there is less of it than in a field where nothing has been
   pool: ` { float steep=1.-smoothstep(.78,.95,Ng.y), w0=max(smoothstep(.5,.62,t1.b*.6+t0.r*.4),smoothstep(.6,.85,gt.a)*(1.-steep)), q1=gCr.b+(t2.b-.5)*.1+(t3.r-.5)*.03, w1=smoothstep(.36,.43,q1);
   float rim=smoothstep(.02,.2,gCr.a)*(1.-smoothstep(.2,.34,gCr.b)); gDamp=max(gDamp,.7*gPud*(1.-w0)); gPud=max(gPud*w0,w1); g*=1.-w1; gDamp=max(gDamp*(1.-w1),.9*gCr.a*(1.-gPud))*(1.-steep*.7);
-  C*=1.-.22*steep; C*=1.+.7*rim*(1.-steep); g*=.62-.2*steep; }`,
+  C*=1.+.7*rim*(1.-steep); g*=mix(.62,1.6,steep); }`,
   // the walls of a trench are made of big pieces, and a low light would show every one of them
-  normal: ' { vec3 up=viewMatrix[1].xyz; float st=1.-smoothstep(.6,.93,dot(normal,up)); normal=normalize(mix(normal,up*.8+normalize(vViewPosition)*.3,st*.6)); vec2 cs=(gCr.rg-.502)*(1.-gPud); normal=normalize(normal+(viewMatrix*vec4(-cs.x*2.6,0.,-cs.y*2.6,0.)).xyz); }\n',
+  normal: ' { vec3 up=viewMatrix[1].xyz; float st=1.-smoothstep(.6,.93,dot(normal,up)); normal=normalize(mix(normal,up*.8+normalize(vViewPosition)*.3,st*.8)); vec2 cs=(gCr.rg-.502)*(1.-gPud); normal=normalize(normal+(viewMatrix*vec4(-cs.x*2.6,0.,-cs.y*2.6,0.)).xyz); }\n',
   // fire and flares in the wet: a road of light towards each of them, long because the ground is not a mirror
   light: `
  if(gDamp+gPud>.05){ vec3 n5=normalize((vec4(normal,0.)*viewMatrix).xyz+vec3(0.,.9,0.)), r5=reflect(-V4,n5), r6=reflect(-V4,vec3(0.,1.,0.)); r5.y=abs(r5.y);
@@ -151,7 +152,7 @@ void main(){ float k=v.x, ed=max(0.,1.-q.x*q.x), a=0.; vec3 c=vec3(0.); float fg
   for(int i=0;i<${FIRES + 1};i++) if(uLp[i].w>0.){ float l=distance(uLp[i].xyz,w), s=max(0.,1.-l/(uLp[i].w*.9)); c+=uLc[i]*s*s*.045; } }
  else if(k<1.5){ float y2=q.y*(1.+1.2*(1.-q.y)), s1=texture2D(N,vec2(sd*5.,y2*.55-t*.006)).r-.5, s2=texture2D(N,vec2(sd*3.+.3,y2*1.7-t*.013)).r-.5; float x=q.x*1.45+s1*1.5*smoothstep(0.,.3,q.y)+s2*.7*smoothstep(0.,.12,q.y);
   vec2 u=vec2(x*.16*(.5+q.y)+sd*3.,y2*.8-t*.011); float n=texture2D(N,u).r*.5+texture2D(N,u*2.3+vec2(0.,-t*.009)).r*.32+texture2D(N,u*5.1).g*.18; float e2=max(0.,1.-x*x);
-  a=smoothstep(.42,.62,n+e2*.42-.2-.16*q.y)*smoothstep(0.,.35,e2)*smoothstep(0.,.2,ed)*(1.-smoothstep(.35,1.,q.y))*smoothstep(0.,.03,q.y)*.92*smoothstep(8.,30.,d); c=mix(vec3(.007,.007,.008),fogC*.62,smoothstep(.0,.8,q.y)*.75+.25*(n-.4)); c+=vec3(.55,.17,.035)*exp(-q.y*26.)*n; c=mix(fogC,c,mix(fg,1.,.35)); a*=mix(1.,fg,.35); }
+  a=smoothstep(.42,.62,n+e2*.42-.2-.16*q.y)*smoothstep(0.,.35,e2)*smoothstep(0.,.2,ed)*(1.-smoothstep(.35,1.,q.y))*smoothstep(0.,.03,q.y)*.92*smoothstep(8.,30.,d); c=mix(vec3(.007,.007,.008),fogC*.62,smoothstep(.0,.8,q.y)*.75+.25*(n-.4)); c+=vec3(.55,.17,.035)*exp(-q.y*62.)*n; c=mix(fogC,c,mix(fg,1.,.35)); a*=mix(1.,fg,.35); }
  else if(k<2.5){ float n=texture2D(N,vec2(q.x*.1+sd,q.y*1.4-t*.01)).r; c=vec3(.62,.72,.86)*pow(ed,3.)*(1.-smoothstep(.0,1.,q.y))*(.35+.9*n)*smoothstep(0.,.02,q.y)*.1/(.35+q.y*2.); c+=vec3(.9,1.,1.1)*exp(-q.y*150.)*ed*.8; c*=smoothstep(20.,120.,d)*v.z; }
  else if(k<3.5) c=vec3(4.6,2.1,.75)*ed*max(0.,1.-abs(q.y*2.-1.))*v.z*.8;
  else { float r=length(vec2(q.x,q.y*2.-1.)); float s=max(0.,1.-r); c=vec3(.86,.94,1.)*(s*s*s*.2+(1.-smoothstep(.02,.055,r))*4.)*v.z; }
@@ -176,6 +177,55 @@ void main(){ float k=v.x, ed=max(0.,1.-q.x*q.x), a=0.; vec3 c=vec3(0.); float fg
 }
 
 // ---- what stands on the field ----
+// what has burnt out, all of it one shape. It is always the same, so it is made once, and in the menu if there is time
+let burnt = null;
+function wrecks(W) {
+  if (burnt) return burnt;
+  const all = [],
+    M = new T.Matrix4(),
+    Q = new T.Quaternion(),
+    n = new T.Vector3();
+  for (const [t, x, z, yaw] of WRECKS) {
+    const s = geom(t).near,
+      d = TYPES[t],
+      y = W.height(x, z);
+    W.slope(x, z, n);
+    Q.setFromUnitVectors(new T.Vector3(0, 1, 0), n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw));
+    for (const [q, dy, a] of [[s.h, 0, 0], [s.t, d.ty, 0.7]]) {
+      if (!q) continue;
+      const o = new T.BufferGeometry(),
+        ix = q.index,
+        N = ix ? ix.count : q.attributes.position.count;
+      // the vehicles are packed small. Here they are plain numbers, as everything else on the field
+      for (const k of ['position', 'normal']) {
+        const f = q.attributes[k],
+          v = new Float32Array(N * 3);
+        for (let i = 0; i < N; i++) {
+          const j = ix ? ix.getX(i) : i;
+          v[i * 3] = f.getX(j);
+          v[i * 3 + 1] = f.getY(j);
+          v[i * 3 + 2] = f.getZ(j);
+        }
+        o.setAttribute(k, new T.BufferAttribute(v, 3));
+      }
+      // burnt: black over the openings, rust and ash
+      const C = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) {
+        const k = 0.5 + 0.5 * Math.abs(Math.sin((i / 3) | 0) * 7.7 % 1);
+        C.set([0.055 * k, 0.04 * k, 0.031 * k], i * 3);
+      }
+      o.setAttribute('color', new T.BufferAttribute(C, 3));
+      M.makeRotationY(a).setPosition(0, dy, a ? d.tz || 0 : 0);
+      o.applyMatrix4(M);
+      M.compose(new T.Vector3(x, y - 0.12, z), Q, new T.Vector3(1, 1, 1));
+      o.applyMatrix4(M);
+      all.push(o);
+    }
+  }
+  burnt = mergeGeometries(all);
+  all.forEach((o) => o.dispose());
+  return burnt;
+}
 // trunks without a crown, and what burnt out before tonight. All of it in one mesh, and all of it is something to hit
 function relics(S) {
   const W = S.G.world,
@@ -208,42 +258,16 @@ function relics(S) {
     at.push([x, z, r * 1.3, r * 1.3, 0]);
   }
   g.at(0, 0, 0);
-  const all = [g.build()],
-    M = new T.Matrix4(),
-    Q = new T.Quaternion(),
-    n = new T.Vector3();
+  const t = g.build();
+  st.mesh(mergeGeometries([t, wrecks(W)]));
+  t.dispose();
   for (const [t, x, z, yaw, fire] of WRECKS) {
-    const s = geom(t),
-      d = TYPES[t],
+    const d = TYPES[t],
       y = W.height(x, z);
-    W.slope(x, z, n);
-    Q.setFromUnitVectors(new T.Vector3(0, 1, 0), n).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), yaw));
-    for (const [q, dy, a] of [[s.h, 0, 0], [s.t, d.ty, 0.7]]) {
-      if (!q) continue;
-      const o = new T.BufferGeometry(),
-        c = q.index ? q.toNonIndexed() : q,
-        N = c.attributes.position.count;
-      o.setAttribute('position', c.attributes.position.clone());
-      o.setAttribute('normal', c.attributes.normal.clone());
-      // burnt: black over the openings, rust and ash
-      const C = new Float32Array(N * 3);
-      for (let i = 0; i < N; i++) {
-        const k = 0.5 + 0.5 * Math.abs(Math.sin((i / 3) | 0) * 7.7 % 1);
-        C.set([0.055 * k, 0.04 * k, 0.031 * k], i * 3);
-      }
-      o.setAttribute('color', new T.BufferAttribute(C, 3));
-      M.makeRotationY(a).setPosition(0, dy, a ? d.tz || 0 : 0);
-      o.applyMatrix4(M);
-      M.compose(new T.Vector3(x, y - 0.12, z), Q, new T.Vector3(1, 1, 1));
-      o.applyMatrix4(M);
-      all.push(o);
-    }
     at.push([x, z, d.size[0] / 2, d.size[2] / 2, yaw]);
     st.solid(x, y - 0.3, z, d.size[0], d.size[1] + 0.2, d.size[2], yaw);
     if (fire) st.burn(x, z, fire, y + d.size[1] * 0.75, 1e9, 6);
   }
-  st.mesh(mergeGeometries(all));
-  all.forEach((o) => o.dispose());
   return at;
 }
 const near = (x, z, a, b) => {
@@ -253,18 +277,33 @@ const near = (x, z, a, b) => {
   return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
 };
 
-let crater = null;
+let crater = null,
+  put = null;
+const place = (W, w) => ((put ||= { key: '-front', box: [-320, 60, 640, 460], glow: [0.06, 0.07, 0.085], far: [0.2, 0.21, 0.24], tone: [0.3, 0.3, 0.3, 0.8], pale: 5, lit: [3, 0.25], water: 0.6, paths: WAYS, glsl: W.q?.msaa === 0 ? { ...GLSL, light: GLSL.light.replace(`i<${FIRES + 1}`, 'i<2') } : GLSL, u: { uCr: { value: null }, ...lamps } }), { ...put, w });
+// While he is still in the menu, a step for each picture: true when it is all there
+export function ready(G) {
+  const W = G.world;
+  if (!W.terrainGroup || !W.veg.farMesh) return true;
+  if (!W.veg.bared) return void W.veg.prep(G.r);
+  if (!crater) return void (crater = holes(W));
+  if (!burnt) return void wrecks(W);
+  if (!put) {
+    place(W).u.uCr.value = crater;
+    readyWet(G, put);
+  }
+  return true;
+}
 export class WetFront {
   constructor(S, w) {
     const G = S.G,
       W = G.world;
     this.S = S;
-    this.o = { key: '-front', w, box: [-320, 60, 640, 460], glow: [0.06, 0.07, 0.085], far: [0.2, 0.21, 0.24], tone: [0.3, 0.3, 0.3, 0.8], pale: 5, lit: [3, 0.25], water: 0.6, paths: WAYS, glsl: GLSL, u: { uCr: { value: null }, ...lamps } };
+    this.o = place(W, w);
     this.relics = relics(S);
     if (!W.terrainGroup || !G.r) return; // nothing is drawn (the tests in Node)
     crater ||= holes(W);
     this.o.u.uCr.value = crater;
-    this.few = W.q?.msaa === 0;
+    this.few = W.q?.msaa === 0; // the lowest quality: less of everything, and in the wet ground only the flare and the nearest fire
     this.day = new WetDay(S, [], this.o);
     const v = W.veg,
       mute = v.mute;

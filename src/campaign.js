@@ -767,9 +767,11 @@ export class Campaign {
     const f = this.G.career && this.G.career.r.per.front;
     return !!this.mem.d.done[id] || (id === 'front' && !!f && f.w > 0);
   }
-  // is one of the missions with bare trees the one he is about to start?
-  bare(ui) {
-    return ['tur', 'front'].includes(ui.cur === 'brief' ? ui.mid : ui.cur === 'menu' && this.next?.id);
+  // In the menu: makes ready what the mission he is about to start needs more than the others, a step for each picture
+  prep(ui) {
+    const id = ui.cur === 'brief' ? ui.mid : ui.cur === 'menu' && this.next?.id;
+    if (id === 'tur') this.G.world.veg.prep(this.G.r);
+    else if (PARTS[id]?.ready) PARTS[id].ready(this.G);
   }
   // the first one that is made, open and not finished. When all that exist are done: the last.
   get next() {

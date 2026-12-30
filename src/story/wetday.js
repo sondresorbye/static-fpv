@@ -303,6 +303,27 @@ void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; float x=abs(q.x),
 // made once, for as long as the page is open. The trees are the same ones for every wet mission, so the light they ask for is shared
 const kept = {},
   U = { uSunC: { value: new T.Color() }, uHz: { value: new T.Color() }, uFs: { value: new T.Vector3() }, uFg: { value: new T.Color() } };
+function made(W, o, path) {
+  if (kept[o.key]) return kept[o.key];
+  const u = { uSky: { value: W.skyB.rt.texture }, ...U, uTk: { value: ruts(o.paths || [path], o.box) }, uWt: W.uni.uTime, ...o.u };
+  return (kept[o.key] = { u, ground: W.groundMat(soaked(u, W.q?.msaa === 0, o.box, o.glsl), o.key), boards: o.bed && boards(u) });
+}
+// In the menu, before the mission is started: the shaders of the ground and of the bare trees, so that the start does not wait for them
+export function readyWet(G, o) {
+  const W = G.world,
+    r = G.r,
+    { u, ground } = made(W, o),
+    back = W.veg.strip(r, hazy(u)),
+    a = W.terrainGroup.children[0],
+    was = [],
+    old = r.getRenderTarget();
+  a.traverse((m) => m.isMesh && (was.push([m, m.material]), (m.material = ground)));
+  r.setRenderTarget(G.post.rt); // what they are drawn into is a part of the shader
+  for (const m of [a, W.veg.farMesh, ...W.veg.near.flat()]) if (m) r.compile(m, G.cam, G.scene);
+  r.setRenderTarget(old);
+  for (const [m, k] of was) m.material = k;
+  back();
+}
 export class WetDay {
   // path: the way the vehicles drive, [x, z]
   constructor(S, path, o = LAND) {
@@ -310,10 +331,7 @@ export class WetDay {
       W = G.world,
       off = [];
     if (!W.terrainGroup || !G.r) return; // nothing is drawn (the tests in Node)
-    if (!kept[o.key]) {
-      const u = { uSky: { value: W.skyB.rt.texture }, ...U, uTk: { value: ruts(o.paths || [path], o.box) }, uWt: W.uni.uTime, ...o.u };
-      kept[o.key] = { u, ground: W.groundMat(soaked(u, W.q?.msaa === 0, o.box, o.glsl), o.key), boards: o.bed && boards(u) };
-    }
+    made(W, o, path);
     const { u, ground } = kept[o.key],
       put = (o, k, v) => {
         const w = o[k];

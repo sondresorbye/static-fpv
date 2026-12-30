@@ -107,17 +107,19 @@ CARDS = {
         run(12, [-500, 20, 130], (S) => S.B.down > 1.62); G.story.storm.strike(1, [-900, 60], 900); run(.12, [-500, 20, 130]);""",
         "[-519,-17.8,150,'abs'],[-560,-9.5,133,'abs'],{fov:88,roll:-5,expo:.95}"),
     # the last night: two of ours in the trench, and what comes over the field at them with its lamps on
-    'front': ("""part('front', 'attack'); park(-200, 40, 600); run(12, [-30, 2, 428]); G.story.sky.flare(-52, 392, { up: 34, life: 17, k: .4 }); run(2.6, [-30, 2, 428]);
+    'front': ("""part('front', 'attack'); park(-200, 40, 600); run(12, [-30, 2, 428]); G.story.sky.flares.length = 0; G.story.sky.flare(-6, 340, { up: 40, life: 17, k: .4 }); run(2.6, [-30, 2, 428]);
         const S = G.story, two = S.ours.find((a) => a.m.id === 'rim').m;
-        Object.assign(two, { x: -23.4, z: 426.6, y: G.world.height(-23.4, 426.6) + .85, pose: 'aim', s: 'aim' });
         // the armour is brought close: they are never in one picture before it is too late
-        S.armor.filter((v) => v.alive).slice(0, 2).forEach((v, i) => {
-          [v.x, v.z, v.yaw] = [[-18.5, 408, -.42], [-3, 401, -.5]][i]; v.y = G.world.height(v.x, v.z); v.place();
+        const near = S.armor.filter((v) => v.alive).slice(0, 2), put = (v, i) => { [v.x, v.z, v.yaw] = [[-18.5, 408, -.42], [-3, 401, -.5]][i]; v.y = G.world.height(v.x, v.z); v.place(); };
+        // the one behind burns, and its fire lies in the mud
+        near.forEach(put); near[1].damage(1e3); const was = S.ours.map((a) => [a.m, { x: a.m.x, y: a.m.y, z: a.m.z, yaw: a.m.yaw }]); run(3, [-30, 2, 428]); near.forEach(put); was.forEach(([m, o]) => Object.assign(m, o));
+        Object.assign(two, { x: -23.4, z: 426.6, y: G.world.height(-23.4, 426.6) + .85, pose: 'aim', s: 'aim' });
+        near.slice(0, 1).forEach((v) => {
           const a = Math.sin(v.yaw), c = Math.cos(v.yaw), l = v.d.size[2] / 2;
           for (const e of [-.9, .9]) for (const [r, h] of [[.13, [5, 3.8, 2.2]], [1.1, [.28, .2, .11]]]) S.sky.glow.add(v.x + a * (l + .35) + c * e, v.y + 1.35, v.z + c * (l + .35) - a * e, r, h, .3);
         });
         G.fx.blast(-34, G.world.height(-34, 396), 396, 1.6); G.fx.update(.12, G.cam.position); G.fx.update(.12, G.cam.position);
-        S.sky.glow.end();""",
+        G.cam.position.set(-28.6, 4, 429); S.front.update(1 / 30); S.sky.glow.end();""",
         "[-28.6,1.5,429],[-20.6,1.75,413],{fov:98,roll:5,expo:1.35}"),
     # the freighter goes down into a wave, from just over the water
     'ship': ("""part('ship', 'lanes'); park(0, 40, 300); run(14, [0, 12, 0, 'abs']);
