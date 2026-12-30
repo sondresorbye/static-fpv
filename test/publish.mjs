@@ -66,7 +66,7 @@ try {
   };
   const build = (env = {}) => spawnSync('node', ['build.mjs'], { cwd: repo, encoding: 'utf8', env: { ...process.env, ...env } });
   let r = build();
-  ok('it builds without a film', !r.status && /self\.FILM=0</.test(fs.readFileSync(repo + '/dist/static.html', 'utf8')), r.stderr);
+  ok('it builds without a film', !r.status && /self\.OPENING=0</.test(fs.readFileSync(repo + '/dist/static.html', 'utf8')), r.stderr);
   r = all(null);
   ok('no film named: the page alone, as before', r.site === '.nojekyll,index.html', r);
   fs.writeFileSync(named, JSON.stringify(o));
@@ -97,7 +97,7 @@ try {
   // a page that names a film nobody can find is what openingfile.mjs calls missing. A named film that cannot be read does not stop the build either
   fs.writeFileSync(named, '{');
   r = build();
-  ok('it builds when the named film cannot be read, and says so', !r.status && /is not right/.test(r.stdout) && /self\.FILM=0</.test(fs.readFileSync(repo + '/dist/static.html', 'utf8')), r);
+  ok('it builds when the named film cannot be read, and says so', !r.status && /is not right/.test(r.stdout) && /self\.OPENING=0</.test(fs.readFileSync(repo + '/dist/static.html', 'utf8')), r);
   // a later film: only opening.json and the branch change
   const later = Buffer.alloc(4e5, 'the next film ');
   put('opening.mp4', later, 'media/opening');

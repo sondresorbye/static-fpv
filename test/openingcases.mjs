@@ -5,7 +5,7 @@ import { boot, errors, timers } from './sim/sim.mjs';
 const LEN = 61.2,
   only = process.argv.slice(2).join(' ');
 await boot({ code: process.env.SIMPACK || undefined, seed: 1, hash: '#test-film' });
-window.FILM = { file: 'opening.mp4', size: 36e6, sha256: 'a'.repeat(64), sec: LEN };
+window.OPENING = { file: 'opening.mp4', size: 36e6, sha256: 'a'.repeat(64), sec: LEN };
 let how = {},
   made = [];
 const make = document.createElement;
@@ -292,11 +292,11 @@ await test('nothing is fetched on a line that saves data', async () => {
   return [!made.length && near(r.old, 2) && START(r), [made.length, r]];
 });
 await test('no film named: as before', async () => {
-  const f = window.FILM;
-  window.FILM = 0;
+  const f = window.OPENING;
+  window.OPENING = 0;
   await start({}, SEEN, 3);
   const r = await see();
-  window.FILM = f;
+  window.OPENING = f;
   return [!made.length && AT_ONCE(r), r];
 });
 await test('started, seen and left with the sticks alone', async () => {

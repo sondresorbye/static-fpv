@@ -1,4 +1,4 @@
-// The opening as a finished film: one file beside the page. build.mjs writes its name and size into the page (window.FILM, from opening.json).
+// The opening as a finished film: one file beside the page. build.mjs writes its name and size into the page (window.OPENING, from opening.json).
 // No name, no file, a line that is too slow, or a browser that says no: then the opening made in the game is shown, see intro.js.
 // It comes by itself once (facts.film), and after that from "Watch the opening". It ends with the goggles on, so Last Light begins in the
 // picture of the drone.
@@ -17,7 +17,7 @@ const $ = (s) => document.querySelector(s),
   HINT = 6, // how long the way to skip it is shown
   LOUD = -12; // LUFS with Sound at 60, as it is from the start. There the opening made in the game is -11.6, Last Light after it -10.7 and the
 // music of the menu -21. film.mjs writes how loud a film is. A louder one is turned down, but a <video> cannot be turned up: at 60 it plays as it is
-const off = () => !window.FILM || (/test/.test(location.hash) && !/film/.test(location.hash)) || !!navigator.connection?.saveData;
+const off = () => !window.OPENING || (/test/.test(location.hash) && !/film/.test(location.hash)) || !!navigator.connection?.saveData;
 class Opening {
   v = null; // the <video>, while there is one
   state = ''; // '' nothing yet, loading, ready, broken, late (it did not come, and is not asked for again before he has been in the menu)
@@ -34,7 +34,7 @@ class Opening {
   }
   load() {
     const v = (this.v = document.createElement('video')),
-      f = window.FILM;
+      f = window.OPENING;
     this.state = 'loading';
     v.preload = 'auto';
     v.playsInline = v.disableRemotePlayback = true;
@@ -118,12 +118,12 @@ function movie(F, old) {
     still = 0;
   // Volume in the settings. Not through the game's mixer: from a page opened as a file the browser would give silence
   const level = () => {
-      v.volume = Math.min(1, 10 ** ((LOUD - (window.FILM.loud ?? LOUD)) / 20)) * Math.min(1, G.snd.vol / 0.6);
+      v.volume = Math.min(1, 10 ** ((LOUD - (window.OPENING.loud ?? LOUD)) / 20)) * Math.min(1, G.snd.vol / 0.6);
       v.muted = !G.snd.vol; // his own choice, and a silent film may always start
     },
     play = () => v.play()?.catch((e) => e.name !== 'AbortError' && (no = true)),
     me = {
-      len: window.FILM.sec || 62,
+      len: window.OPENING.sec || 62,
       handed: 1,
       covers: true, // nothing of the game is drawn behind it
       open() {

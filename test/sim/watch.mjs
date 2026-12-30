@@ -8,7 +8,7 @@ process.on('exit', () => {
 // bad: a list that gets them too. say: other lines from the console are printed as well
 export function watch(g, { bad = [], say = false } = {}) {
   // the finished opening film does not lie beside the page here, and has a test of its own, openingfile.mjs
-  g.addInitScript("Object.defineProperty(window,'FILM',{value:0});");
+  g.addInitScript("Object.defineProperty(window,'OPENING',{value:0});");
   g.on('pageerror', (e) => (n++, bad.push(e.message), console.log('ERR', (e.stack || e.message).slice(0, 600))));
   g.on('console', (m) => {
     const t = m.text();
