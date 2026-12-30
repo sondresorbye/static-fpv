@@ -260,6 +260,7 @@ class Game {
     this.leave();
     const m = (this.m = MISSIONS[id]);
     this.units.clear();
+    this.units.bigbox = m.bigbox;
     this.gaps.clear();
     this.fx.clear();
     this.scenery();

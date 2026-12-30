@@ -166,6 +166,35 @@ for (const [n, o] of [['ours', { own: 1 }], ['a wreck', { alive: false }], ['wha
   const h = fly([1.2, 2.2, 9], [1.2, 2.2, 0]);
   ok(`${n} is the big box`, h && h.zone === undefined && Math.abs(h.p[2] - 3.5) < 0.2, h && h.p);
 }
+// ---- one word in the def of a mission gives all its vehicles the box again, and then none has a frame ----
+{
+  U.bigbox = 1;
+  put('tank').fence();
+  const h = fly([1.2, 2.2, 9], [1.2, 2.2, 0]);
+  ok('bigbox: 1 gives the box, and no frame', h && h.zone === undefined && !U.vehicles[0].net, h);
+  U.bigbox = 0;
+}
+// ---- against one that drives, only the speed between them counts, and his own is given back ----
+for (const [n, plain] of [['shapes', 0], ['the box', 1]]) {
+  const u = put('truck', { set: { plain } }),
+    one = (vel, v, p = [0, 1.2, -9]) => {
+      u.vel = vel;
+      for (let z = p[2]; z < 0; z += 0.02) {
+        const q = [p[0], p[1], z],
+          w = v.slice(),
+          t = U.touch(q, w, 0.1);
+        if (t) return { h: t.h, v: w };
+      }
+    },
+    still = one(null, [0, 0, 4]),
+    rides = one([0, 0, 12], [0, 0, 16]),
+    same = one([0, 0, 12], [0, 0, 12.01]),
+    v = [3, 1, 14];
+  U.touch([0, 40, 0], v, 0.1);
+  ok(`${n}: 4 m/s into it is 4 m/s, also when both drive`, still && rides && Math.abs(still.h - rides.h) < 0.01 && Math.abs(still.v[2] + 12 - rides.v[2]) < 0.01, [still, rides]);
+  ok(`${n}: the same speed as it is no blow`, !same || same.h < 1, same);
+  ok(`${n}: a miss leaves his speed alone`, v[0] === 3 && v[1] === 1 && v[2] === 14, v);
+}
 // ---- nothing slips through ----
 {
   let n = 0,

@@ -218,6 +218,7 @@ export class Vehicle {
   }
   // A frame against drones over the turret (NET in hitshape.js). It is drawn with the turret, and only on those who have one
   fence() {
+    if (this.plain) return this; // no shapes, so nothing would catch the drone: then it must not be seen either
     this.net = [];
     for (const h of this.u.uH.value) h.set(0, 0, 0, 0);
     return this;
@@ -515,6 +516,7 @@ export class Units {
   }
   vehicle(type, x, z, yaw, o) {
     const v = new Vehicle(this, type, x, z, yaw, o);
+    if (this.bigbox) v.plain = 1; // `bigbox: 1` in the def of a mission: all its vehicles are struck as the old box, and none has a frame
     this.vehicles.push(v);
     return v;
   }
