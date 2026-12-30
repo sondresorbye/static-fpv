@@ -251,23 +251,21 @@ export class Photo {
   }
   key(e) {
     if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') this.turn(e.code === 'ArrowRight' ? 1 : -1);
-    else if (/^(Numpad)?Enter$|^Space$|^Escape$/.test(e.code)) !e.repeat && this.t > 0.25 && this.leave();
+    else if (/^(Numpad)?Enter$|^Space$/.test(e.code)) !e.repeat && this.t > 0.25 && this.leave();
+    else if (e.code === 'Escape') !e.repeat && window.ui.back(); // to the report, or to the list
     else return;
     e.preventDefault();
   }
-  // The radio: the roll stick goes from one to the next, any switch or button goes on
+  // Any switch or button on the radio goes on. The sticks work as on the other pages, see sticks() in main.js: yaw goes along the row,
+  // throttle down and roll right goes on, roll left goes back
   radio() {
     const I = this.G.input;
     if (!I.hasRadio || !I.axes.length) return void (this.pad = null);
     const c = I.cal || {},
       sticks = ['r', 'p', 'y', 't'].map((k) => c[k] && c[k].i),
-      now = [...I.axes.map((v, i) => (sticks.includes(i) ? 0 : Math.round(v))), ...I.buttons].join(),
-      r = c.r ? I.ax(c.r) : 0;
-    if (this.pad === null || this.t < 0.4) this.over = Math.abs(r) > 0.5;
-    else if (now !== this.pad) return this.leave();
+      now = [...I.axes.map((v, i) => (sticks.includes(i) ? 0 : Math.round(v))), ...I.buttons].join();
+    if (this.pad !== null && this.t > 0.4 && now !== this.pad) return this.leave();
     this.pad = now;
-    if (Math.abs(r) > 0.6 && !this.over) (this.over = true), this.turn(Math.sign(r));
-    if (Math.abs(r) < 0.3) this.over = false;
   }
   leave() {
     if (window.ui.cur !== 'nine') return;

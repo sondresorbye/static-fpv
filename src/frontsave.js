@@ -80,6 +80,7 @@ export function load(D, c) {
     if (v.tur) v.tur.material = v.hull.material;
   }
   Object.assign(D, JSON.parse(JSON.stringify(c.D)));
+  if (D.stock.bomber !== undefined) D.stock = { strike: D.stock.strike + D.stock.bomber, seven: D.stock.seven }; // saved when there was a grenade drone here
   D.act = c.act;
   D.part = c.part;
   D.done = c.act; // this checkpoint is not reached twice

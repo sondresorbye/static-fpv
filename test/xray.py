@@ -80,9 +80,9 @@ def rules(p):
     k=g.evaluate("(()=>{for(let i=0;i<5;i++)frame(1/60);G.ops.tv.reset();G.post.u.air.value.set(0,0,0,0);const p=still();const o=diff(p0,p),again=diff(p,still());G.draw(0);return [o,again,c0,calls(),G.r.info.memory.geometries,G.r.info.programs.length]})()")
     ok('the same picture afterwards',k[0][1]<=k[1][1]+.4,k[:2]);ok('and the same number of draw calls',abs(k[2][0]-k[3][0])<=2,(k[2],k[3]));print('     while it lasts:',r[9],'calls, triangles')
     # skipped, in every way there is
-    for n,j in (('Enter',"dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',bubbles:true}))"),('Space',"dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}))"),('a button on the radio',"P.buttons=P.buttons.map((b,i)=>i===2?{pressed:true,value:1}:b)"),('a flick on a stick',"P.axes=[.95,0,-1,0,0,0,0,0]")):
+    for n,j in (('Enter',"dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',bubbles:true}))"),('Space',"dispatchEvent(new KeyboardEvent('keydown',{code:'Space',bubbles:true}))"),('a button on the radio',"P.buttons=P.buttons.map((b,i)=>i===2?{pressed:true,value:1}:b)"),('throttle down, roll right',"P.axes=[.95,0,-1,0,0,0,0,0]")):
         r=g.evaluate("(j)=>{P.axes=[0,0,-1,0,0,0,0,0];go0();const s=G.story,B=P.buttons;const st=()=>{G.input.poll();G.fly(1/60)};for(let i=0;i<60;i++)st();const a=!!s.film;(0,eval)(j);let n=0;while(s.film&&!s.film.skipped&&n<200){st();n++}while(s.film)st();P.buttons=B;P.axes=[0,0,-1,0,0,0,0,0];const m=mats();for(let i=0;i<20;i++)st();return [a,n,G.q.armed,s.t>.1,s.log.length>0,m===m]}",j)
-        ok('skipped with '+n,r[0] and r[1]<=2 and r[2] and r[3],r)
+        ok('skipped with '+n,r[0] and r[1]<=(22 if 'roll' in n else 2) and r[2] and r[3],r)
     r=g.evaluate("(()=>{go0();const s=G.story;const st=()=>{G.input.poll();G.fly(1/60)};P.axes=[.95,0,-1,0,0,0,0,0];for(let i=0;i<60;i++)st();const a=!!s.film;P.axes=[0,0,-1,0,0,0,0,0];return a})()");ok('a stick that is held from before does not skip it',r)
     # not again
     r=g.evaluate("(()=>{const s=G.story;while(s.film)G.fly(1/30);for(let i=0;i<120;i++)G.fly(1/60);s.cue.t=99;s.retry();for(let i=0;i<70;i++)G.fly(1/60);return [!!s.film,s.tries,s.beat.id,s.cue&&s.cue.t<2]})()");ok('not shown when the part is flown again, but the window is',r==[False,1,'fourth',True],r)

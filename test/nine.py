@@ -53,10 +53,13 @@ with sync_playwright() as p:
     g.evaluate("delete G.camp.mem.d.lost.lo;G.camp.photo.show();0");ok('the line is gone when he lived',lines()=='berg' and g.evaluate("!G.camp.mem.d.struck.lo"));steps(1);g.keyboard.press('Escape')
     # a radio
     g.evaluate("I=G.input;I.kind='hid';I.cal={r:{i:0,min:-1,mid:0,max:1},p:{i:1,min:-1,mid:0,max:1},t:{i:2,min:-1,mid:0,max:1},y:{i:3,min:-1,mid:0,max:1}};I.axes=[0,0,-1,0,-1];I.buttons=[0,0];0")
-    g.evaluate(go);steps(.6);g.evaluate("I.axes[0]=1;0");steps(.2);a=g.evaluate("G.camp.photo.at");g.evaluate("I.axes[0]=0;0");steps(.2);g.evaluate("I.axes[0]=1;0");steps(.2)
+    g.evaluate(go);steps(.6);push=lambda i,v,s=.5:g.evaluate(f"I.axes[{i}]={v};for(let k=0;k<{int(s*20)};k++){{I.answer(.05);ui.sticks();G.camp.photo.step(.05)}}0")
+    push(3,0);push(3,1);a=g.evaluate("G.camp.photo.at");push(3,0);push(3,1)
     ok('the stick goes along the row',a=='ask' and g.evaluate("G.camp.photo.at")=='myr' and g.evaluate('went')==0,a)
     g.evaluate("I.axes[4]=1;0");steps(.1);ok('a switch goes on',g.evaluate('went')==1)
-    g.evaluate("I.axes[0]=0;0");g.evaluate(go);steps(.6);g.evaluate("I.buttons[1]=1;0");steps(.1);ok('a button goes on',g.evaluate('went')==1)
+    push(3,0);g.evaluate(go);push(0,0);push(3,1);push(3,0);push(0,1);ok('throttle down, roll right goes on, also from one of them',g.evaluate('went')==1)
+    push(0,0);g.evaluate(go);push(0,0);push(0,-1,1);ok('roll left goes back to the report',g.evaluate('went')==0 and g.evaluate(CUR)=='debrief',g.evaluate(CUR))
+    push(0,0);g.evaluate(go);steps(.6);g.evaluate("I.buttons[1]=1;0");steps(.1);ok('a button goes on',g.evaluate('went')==1)
     # damaged saves
     load(save(2,{'berg':'daggry'},'x'));g.evaluate("G.camp.photo.show()");ok('damaged save',g.evaluate(CUR)=='nine')
     # every size of window: everything inside it
