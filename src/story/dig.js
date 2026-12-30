@@ -199,6 +199,11 @@ export const DIG = {
           for (const c of S.covers)
             for (const p of c.lamp) {
               const k = 0.85 + 0.15 * Math.sin(S.t * 9 + p[0]);
+              // the observer's picture looks right into them: there they are only small lights
+              if (S.G.obsOn) {
+                S.sky.glow.add(...p, 0.12, [1.6 * k, 0.9 * k, 0.32 * k], 0.4);
+                continue;
+              }
               S.sky.glow.add(...p, 0.16, [4 * k, 2.3 * k, 0.8 * k], 0.5);
               S.sky.glow.add(...p, 1.5, [0.36 * k, 0.19 * k, 0.06 * k], 0.2);
             }

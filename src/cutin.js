@@ -75,9 +75,12 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
       const f = Math.min(0.5, skin / (Math.hypot(X - x, Y - y, Z - z) || 1));
       if (!W.sees(x, y, z, X + (x - X) * f, Y + (y - Y) * f, Z + (z - Z) * f)) continue;
       let ok = true;
-      for (let k = 1; k < 13 && ok; k++) {
-        const q = k / 14;
-        ok = !W.tree([x + (X - x) * q, y + (Y - y) * q, z + (Z - z) * q], 0.12);
+      // no trunk is thinner than the step, and the last bit is his own cover
+      const l = Math.hypot(X - x, Y - y, Z - z),
+        m = Math.ceil(l / 0.5);
+      for (let k = 0; k < m && ok && l - k * 0.5 > 1; k++) {
+        const q = k / m;
+        ok = !W.tree([x + (X - x) * q, y + (Y - y) * q, z + (Z - z) * q], k ? 0.2 : 0.9);
       }
       if (ok) n += a || h ? 1 : 2;
     }
@@ -92,9 +95,11 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
       a0 = Math.atan2(base.x - p[0], base.z - p[2]),
       sun = Math.atan2(w.sunDir.x, w.sunDir.z),
       far = w.murk < 100 ? [11, 15] : [25, 33], // closer in fog
-      y1 = p[1] + (inside || steep ? 0 : 0.8),
+      y1 = p[1] + (steep ? 0 : inside ? 0.45 : 0.8), // the picture aims a little low, see seen() in strike.js: in a room that is the floor
       // metres off, metres up, and how much room the camera itself needs
       TRY = [
+        // in a room: at the height of a man and along it, or else he only gets the floor.
+        ...(inside ? [[[8, 6.4, 5], [0.5, 1], 0.35], [[3.8, 3], [0.5, 1], 0.35]] : []),
         inside ? [[9, 15, 24], [0.3, 3, 9], 1.2] : [far, [8, 14], 1.2],
         inside ? [far, [2, 8, 14], 1.2] : [[9, 15, 20], [3, 6, 12], 1.2],
         [[3.4, 4.6, 6.5], [0.5, 1.4, 2.6, 4], 0.4],
@@ -114,7 +119,7 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
               x = p[0] + Math.sin(a) * r,
               z = p[2] + Math.cos(a) * r,
               y = Math.max(p[1] + h, w.height(x, z) + Math.min(2.5, r * 0.4));
-            let s = Math.cos(a - a0) * 1.2 + Math.cos(a - sun) * 1.1 - Math.abs(y - p[1] - 11) * 0.05;
+            let s = room < 0.4 && r > 2.8 ? r * 0.7 - h * 0.3 + Math.cos(a - a0) * 0.3 : Math.cos(a - a0) * 1.2 + Math.cos(a - sun) * 1.1 - Math.abs(y - p[1] - 11) * 0.05;
             if (s + 9 <= best || w.collide([x, y, z], [0, 0, 0], room)) continue;
             const see = this.open(x, y, z, p, y1, r < 7 ? 0.4 : 0.8, skin, steep);
             if (see < 0.6) {
