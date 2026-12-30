@@ -5,8 +5,18 @@ import { transform } from 'esbuild';
 import { bundle, names } from './bundle.mjs';
 const [f, plain, page, out] = process.argv.slice(2),
   t = f + '.' + process.pid;
-fs.writeFileSync(t, JSON.stringify(await bundle()));
-fs.renameSync(t, f);
+if (!f) {
+  console.error('FAIL no file name. node pack.mjs FILE');
+  process.exit(1);
+}
+const code = JSON.stringify(await bundle());
+try {
+  fs.writeFileSync(t, code);
+  fs.renameSync(t, f);
+} catch (e) {
+  fs.rmSync(t, { force: true }); // nothing half done is left behind
+  throw e;
+}
 if (page) {
   const html = fs.readFileSync(page, 'utf8'),
     a = html.indexOf('<script>') + 8,

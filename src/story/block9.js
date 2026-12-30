@@ -1481,6 +1481,10 @@ function* crossing(S) {
       d = [6, 6.6, 9.5, 10.4][i];
     sentry(S, a, { reach: 30, ear: 24 });
     a.lag = 0.7;
+    a.wary = 9;
+    a.nerve = 0.5;
+    a.stay = 1;
+    a.far = 30;
     const stand = a.idle;
     a.m.x = v.x - Math.sin(v.yaw) * d + Math.cos(v.yaw) * s;
     a.m.z = v.z - Math.cos(v.yaw) * d - Math.sin(v.yaw) * s;
