@@ -82,6 +82,14 @@ put('uaz', { set: { mount: 'hatch' } });
 ok('the man in the hatch of a jeep and his gun stop it', !!fly([6, 2.4, -0.7], [-6, 2.4, -0.7]) && !!fly([6, 2.4, 0.9], [-6, 2.4, 0.9]) && !fly([6, 2.2, 1.4], [-6, 2.2, 1.4]));
 put('gun');
 ok('over the legs of a field gun is a pass', !fly([6, 1.3, -2.2], [-6, 1.3, -2.2]) && !!fly([6, 0.4, -2.2], [-6, 0.4, -2.2]));
+// a careful pilot who has all but stopped: it goes off all the same, and does not land on the vehicle
+for (const [t, a] of [['ifv', [0.2, 3, -2.5]], ['tank', [0.3, 3, -2.7]], ['uaz', [0, 4, -0.3]]]) {
+  put(t);
+  const p = [...a];
+  let h = null;
+  for (let i = 0; i < 4000 && !h; i++) (p[1] -= 0.001), (h = U.touch(p, [0, -0.6, 0.1], RAD));
+  ok(`slowly down on it: it goes off, ${t}`, h && h.h > 1.2, h && h.h);
+}
 // the gun turned back over its own engine does not guard it
 {
   const u = put('tank', { turn: 3.14 }),

@@ -138,6 +138,7 @@ function reach(L) {
 for (const o of Object.values(SHAPES)) if (o.t) o.back = o.t.filter((s) => s.zone !== 'barrel'); // the turret when it looks behind it, see shapeHit()
 for (const o of [...Object.values(SHAPES), ...Object.values(MOUNTS).map((h) => ({ h }))]) for (const k of ['h', 't', 'back']) if (o[k]) o[k].reach = reach(o[k]);
 
+const SOFT = 0.35; // metres a second into the surface
 const D = [0, 0, 0, '']; // from the outline: distance, which way is out (two numbers), zone
 function outline(L, a, b) {
   let best = 1e9,
@@ -278,5 +279,7 @@ export function shapeHit(u, S, p, v, r) {
   v[2] -= e * vn * N.z;
   v[0] *= 0.97;
   v[2] *= 0.97;
-  return -vn;
+  // Close in, a careful pilot has all but stopped. He has touched it with a live charge, so it goes off (main.js: from 1.2). In the big box he was still
+  // moving when he came to its side, and without this he would land on the engine deck and sit there
+  return vn < -SOFT ? Math.max(1.25, -vn) : -vn;
 }
