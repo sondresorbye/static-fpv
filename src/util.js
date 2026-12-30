@@ -210,7 +210,7 @@ const STEEL = `#include <color_fragment>
  else { // where it runs: from one weld and down, in some places and not in others
   float dn=(1.-fract(ry))*1.38, c1=texture2D(uN,vec2(pq.x*.31+ph,row*.213)).g, c0=texture2D(uN,vec2(pq.x*.047,row*.31+.2)).r, gt=smoothstep(.5,.6,c0), ln=1.9*smoothstep(.5,.66,c1)*gt, ru=(1.-smoothstep(0.,ln+.01,dn))*smoothstep(.1,.5,ln);
   diffuseColor.rgb*=1.-.13*smoothstep(.42,.7,c0)*(1.-smoothstep(.1,1.2,dn)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.082,.042)*(.7+.6*g2),ru*.8); }
- diffuseColor.rgb*=1.-.3*jn; float ch=smoothstep(.66,.74,g2*.55+S1.a*.3+g1*.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.125,.062,.036)*(.7+.7*S1.r),ch*.75);`;
+ diffuseColor.rgb*=1.-.3*jn; float ch=smoothstep(.66,.74,g2*.55+S1.a*.3+g1*.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.125,.062,.036)*(.7+.7*S1.r),ch*.75); /*painted*/`;
 // Vertex coloured matte material with world space grime and a fine relief. steel: painted steel instead of wood, stone and cloth.
 export function matte(opts = {}) {
   const { local, steel } = opts;
