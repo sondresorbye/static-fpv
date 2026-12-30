@@ -167,7 +167,7 @@ export const WIRE = {
   name: 'The Long Wire',
   line: 'Every drone fell out of the sky. This one is on a wire.',
   brief:
-    "Day thirteen, two o'clock. They have switched on a jammer, and every drone we had in the air fell down at the same moment. The first one stands at the edge of the wood, and you can still reach it if you line up before the picture goes. What is behind it needs something else. Bram has a drone that is steered through a glass fiber. Nothing can jam it. The fiber lies the shortest way round everything you fly around, and every corner strains it: one full turn in all, and it breaks. Fly back round a corner and you get it back.",
+    "Day thirteen, two o'clock. They have switched on a jammer, and every drone we had in the air fell down. Line up on the first one before the picture goes. For what is behind it, Bram has a drone on a glass fiber. Nothing can jam it, but every corner you fly round strains it.",
   base: { x: FAR.x, z: FAR.z, yaw: 0 },
   range: 60,
   grain: 0.7,
@@ -283,7 +283,7 @@ export const WIRE = {
       id: 'blind',
       name: 'the edge of the wood',
       cp: true,
-      drones: 2,
+      drones: 3,
       *run(S) {
         const F = S.first,
           G = S.G;
