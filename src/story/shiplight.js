@@ -105,7 +105,7 @@ export function bilge(sw, map) {
         fragmentShader: `uniform float t; uniform sampler2D map; varying vec3 vP,vO; ${HEAD}
 void main(){ vec3 V=normalize(vP-cameraPosition); vec4 a=texture2D(map,vO.xz*.11+vec2(t*.05,t*.02)), b=texture2D(map,vO.zx*.27-vec2(t*.06,0.)); vec3 n=normalize(vec3((a.x-.5)*.5+(b.x-.5)*.35,1.,(a.y-.5)*.5+(b.y-.5)*.35)), R=reflect(V,n);
  vec3 c=vec3(.004,.005,.005); bool eng=vO.z<-22.05; float fo=smoothstep(.72,.95,a.w*.6+b.w*.4+.3*smoothstep(6.3,7.5,abs(vO.x)));
- for(int i=0;i<2;i++){ int k=i+(eng?2:0); vec3 L=lAt[k]-vP; float d=length(L); L/=d; float f=max(0.,1.-d/lCol[k].w); f*=f; c+=lCol[k].rgb*(f*(vec3(.022,.018,.012)+.16*fo)+pow(max(0.,dot(R,L)),70.)*.9/(1.+d*.12)); }
+ for(int i=0;i<2;i++){ int k=i+(eng?2:0); vec3 L=lAt[k]-vP; float d=length(L); L/=d; float f=max(0.,1.-d/lCol[k].w); f*=f; c+=lCol[k].rgb*(f*(vec3(.022,.018,.012)+.16*fo)+pow(max(0.,dot(R,L)),70.)*.42/(1.+d*.12)); }
  if(!eng){ vec3 L=vec3(-2.2,-.6,-20.9)-vO; float d=length(L); c+=vec3(1.6,.2,.12)*pow(max(0.,dot(R,L/d)),30.)*step(-22.,vO.z)*exp(-d*.12)+vec3(.5,.06,.04)*exp(-d*.7)*.2; }
  gl_FragColor=vec4(c,1.); }`,
       }),

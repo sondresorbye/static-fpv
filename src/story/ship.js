@@ -218,6 +218,13 @@ export const SHIP = {
     S.bram.rotation.set(-0.45 * S.own.o.rotation.x, 0, -0.45 * S.own.o.rotation.z);
     S.wave += ((S.landed ? 0 : 1) - S.wave) * Math.min(1, dt * 2.5);
     S.arm.rotation.set(0, 0, S.wave * (-0.25 + 0.3 * Math.sin(S.t * 5.2)) + (1 - S.wave) * 1.75);
+    // the camera would make the rooms below deck as bright as the day by itself
+    {
+      const l = F.local(G.cam.position),
+        below = Math.abs(l[0]) < 8 && l[1] < DECK && l[2] < 22 && l[2] > -52 ? 1 : 0;
+      S.deep = (S.deep || 0) + (below - (S.deep || 0)) * Math.min(1, dt * 3);
+      G.world.exposure *= 1 - 0.42 * S.deep;
+    }
     steam(S, dt);
     if (S.failed || S.over) return;
     if (S.n !== G.sent && !G.lost) {
