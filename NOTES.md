@@ -134,6 +134,7 @@ A jammer is a bubble round a vehicle (signal.js has the rules, jam.js the pictur
 
 ## The sound of the fight
 src/sound/. Everything is worked out from noise and arithmetic (make.js, about 0.4 s in all, a little at a time while the menu is on) and kept as buffers.
+- **taste.js: how strong everything is, one line each. After feedback, change it there.**
 - combat.js: every shot, round and blast is one voice with a place: `snd.shot([x, y, z, weapon])`, `snd.blast(x, y, z, k, o)` (fx.blast calls it, `kind: 'fuel'` or `metal: 1` in o changes the sound), and for rounds `passed` and `landed`. Sound travels at 343 m/s. At most VOICES (34) at once, the weakest gives way.
 - room.js: what the walls throw back of his own motors (left, right, over and under: `feel()`, REACH 4.5 m), and five echoes (room, stair, street, wood, field) turned up and down by a few rays. The tone from a wall is 343 / (2 x metres) Hz, so it tells how far it is.
 - The order at the end: effects -> ear (closes at a blast very near) -> Sound and Effects volume -> duck (down while the radio talks) -> limiter -> a soft ceiling just under full scale. Radio, music and confirmations do not go through the duck.

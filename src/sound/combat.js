@@ -13,6 +13,7 @@
 // Everything here only listens: it reads where things are, writes nothing in the game and has random numbers of its own (dice.js).
 import { LIST } from './make.js';
 import { rnd, rr, one } from './dice.js';
+import { TASTE } from './taste.js';
 import { Room } from './room.js';
 import { People } from './people.js';
 import { Front } from './front.js';
@@ -220,7 +221,7 @@ export class Combat {
   report(kind, P, k) {
     const G = GUN[kind],
       now = this.X.currentTime,
-      v = ((k * G.v) / (1 + P.d / G.ref)) * (P.hid ? 0.62 : 1);
+      v = ((k * TASTE.guns * G.v) / (1 + P.d / G.ref)) * (P.hid ? 0.62 : 1);
     if (v < 0.012) return;
     // a whole line that fires at once is a rattle, not a hundred guns
     if (now - this.gunT < 0.012 && v < this.gunV * 1.1) return;
@@ -232,7 +233,7 @@ export class Combat {
   // The wall of fire at a gap: threats.barrage() says side and distance only
   gun(pan, d) {
     if (!this.s.on) return;
-    const v = GUN.mg.v / (1 + d / 80);
+    const v = (TASTE.guns * GUN.mg.v) / (1 + d / 80);
     this.play('mg', { t: d / C, v, rate: rr(0.86, 1), pan, cut: 17000 / (1 + (d / 150) ** 1.35), wet: d > 70 });
   }
 
@@ -242,7 +243,7 @@ export class Combat {
   passed(pan, d, b) {
     if (!this.s.on) return;
     const now = this.X.currentTime,
-      v = 3 / (1 + (d / 1.6) ** 1.15);
+      v = (3 * TASTE.cracks) / (1 + (d / 1.6) ** 1.15);
     if (now - this.crackT < 0.028 && v < this.crackV * 1.25) return;
     this.crackT = now;
     this.crackV = v;
@@ -251,7 +252,7 @@ export class Combat {
       side = Math.max(-0.88, Math.min(0.88, pan * 2)); // a round just past his right ear is at the right
     // slower than sound there is no crack, only the hiss
     if (b.v > C) this.play('crack', { t: d / C, v: v * (kind === 'cannon' ? 1.25 : 1), rate: size * rr(0.94, 1.06), pan: side, cut: 19000 / (1 + (d / 6) ** 1.3), rank: 1.6 });
-    if (d < 2.6 || b.v <= C) this.play('whiz', { t: b.v > C ? 0.004 : 0, v: 0.62 * unit(1.15 - d / (b.v > C ? 3 : 9)), rate: size * rr(0.85, 1.15), pan: side, rank: 1.2 });
+    if (d < 2.6 || b.v <= C) this.play('whiz', { t: b.v > C ? 0.004 : 0, v: 0.62 * TASTE.cracks * unit(1.15 - d / (b.v > C ? 3 : 9)), rate: size * rr(0.85, 1.15), pan: side, rank: 1.2 });
   }
   // One that ends somewhere near
   landed(x, y, z, what) {
@@ -269,7 +270,7 @@ export class Combat {
   struck(pan) {
     if (!this.s.on) return;
     const t = this.X.currentTime;
-    this.play('struck', { v: 2.3, rate: rr(0.94, 1.06), pan: pan * 0.35, rank: 9 });
+    this.play('struck', { v: 2.3 * TASTE.hit, rate: rr(0.94, 1.06), pan: pan * 0.35, rank: 9 });
     this.dip(this.world, 0.35, 0.09, 0.12, t);
     this.dip(this.own, 0.25, 0.07, 0.09, t);
   }
@@ -301,14 +302,14 @@ export class Combat {
       rate = rr(0.95, 1.05) * Math.min(1.25, k ** -0.22) * pitch,
       metal = kind === 'metal' || kind === 'ammo',
       cut = (19000 * dull * (hid ? 0.14 : 1)) / (1 + (d / 75) ** 1.45),
-      v = ((kind === 'fuel' ? 2.4 : 2.8) * s * (hid ? 0.6 : 1)) / (1 + d / 24);
+      v = (TASTE.blasts * (kind === 'fuel' ? 2.4 : 2.8) * s * (hid ? 0.6 : 1)) / (1 + d / 24);
     this.play('bang.' + (kind === 'ammo' ? 'metal' : kind), { t, v, rate, pan: pan * 0.8, cut, wet: d > 110 || hid, rank: 4 });
     // what the land makes of it. It takes over with distance
-    this.play('roll', { t: t + 0.01, v: (0.75 * s * (0.1 + 0.9 * unit((d - 25) / 160))) / (1 + d / 330), rate: rate * rr(0.85, 1), pan: pan * 0.55, cut: 900 / (1 + d / 1400), wet: false, rank: 3 });
+    this.play('roll', { t: t + 0.01, v: (0.75 * TASTE.rumble * s * (0.1 + 0.9 * unit((d - 25) / 160))) / (1 + d / 330), rate: rate * rr(0.85, 1), pan: pan * 0.55, cut: 900 / (1 + d / 1400), wet: false, rank: 3 });
     if (kind === 'metal' && k > 0.9) this.play('bang.fuel', { t: t + 0.09, v: v * 0.42, rate: rate * 1.1, pan: pan * 0.7, cut, wet: d > 110, rank: 2 }); // and then its tank
     if (d < 95 && !air && kind !== 'fuel') {
       // it comes down on both sides of him
-      const w = (0.75 * s * unit(1.2 - d / 95)) / (1 + d / 26);
+      const w = (0.75 * TASTE.debris * s * unit(1.2 - d / 95)) / (1 + d / 26);
       for (const e of [-0.45, 0.45]) this.play(metal && e > 0 ? 'debris.metal' : 'debris', { t: t + 0.25 + rnd() * 0.3, v: w * rr(0.8, 1.1), rate: rr(0.8, 1.15), pan: pan * 0.6 + e, cut: cut * 0.9, rank: 0.8 });
     }
     if (kind === 'ammo') {
@@ -322,7 +323,7 @@ export class Combat {
       for (const at of [rr(0.5, 1), rr(1.4, 2.6)]) this.play('bang.small', { t: t + at, v: v * rr(0.3, 0.5), rate: rr(0.8, 1), pan, cut, wet: d > 60, rank: 1.5 });
     }
     const R = 17 * Math.sqrt(k);
-    if (d < R && !hid) this.shut(unit(1.15 - d / R), t);
+    if (d < R && !hid) TASTE.ears && this.shut(unit((1.15 - d / R) * TASTE.ears), t);
   }
   // Too near: the ears close, and come back over a second. The blow itself is heard first. The radio sits in the headset and is not touched
   shut(k, wait) {
@@ -332,15 +333,15 @@ export class Combat {
     this.shutK = k;
     this.shutT = t + 0.6;
     const f = this.ear.frequency,
-      hold = 0.18 + 0.4 * k,
-      to = 5200 * (0.1 / 1) ** k;
+      hold = (0.18 + 0.4 * k) * TASTE.earsTime,
+      to = 5200 * 0.1 ** k;
     f.cancelScheduledValues(now);
     f.setTargetAtTime(to, t + 0.07, 0.02);
-    f.setTargetAtTime(20000, t + 0.07 + hold, 0.55 + 0.5 * k);
+    f.setTargetAtTime(20000, t + 0.07 + hold, (0.55 + 0.5 * k) * TASTE.earsTime);
     this.dip(this.own, 1 - 0.75 * k, hold, 0.28, t);
     const r = this.ringG.gain;
     r.cancelScheduledValues(now);
-    r.setTargetAtTime(0.02 * k * k, t + 0.09, 0.03);
+    r.setTargetAtTime(0.02 * TASTE.ring * k * k, t + 0.09, 0.03);
     r.setTargetAtTime(0, t + 0.09 + hold, 0.4);
   }
   // A new drone, or a new mission: his ears are open
@@ -374,7 +375,7 @@ export class Combat {
       talk = !!(V && V.busy && G.set.voice !== 'off');
     if (talk !== this.talk) {
       this.talk = talk;
-      this.duck.gain.setTargetAtTime(talk ? 0.42 : 1, t, talk ? 0.035 : 0.3);
+      this.duck.gain.setTargetAtTime(talk ? TASTE.radioDuck : 1, t, talk ? 0.035 : 0.3);
       this.mid.gain.setTargetAtTime(talk ? -9 : 0, t, talk ? 0.035 : 0.3);
     }
     if (fpv && !this.fpv) this.open();

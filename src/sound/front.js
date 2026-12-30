@@ -1,6 +1,7 @@
 // The war that is not here: guns behind the horizon, a machine gun two valleys away, thunder when there is a storm. Quiet, uneven, and never
 // the same twice: nothing is looped, every thing that is heard is drawn when it is time for it, and how busy it is drifts over minutes.
 import { rnd, rr } from './dice.js';
+import { TASTE } from './taste.js';
 
 // How busy it is behind the horizon. fog: the treble does not get through. storm: thunder too. Without a line: 0.6
 const WHERE = {
@@ -36,9 +37,9 @@ export class Front {
     const W = WHERE[G.mid] || { busy: 0.6 };
     this.age += dt;
     // slow swells with two lengths that do not fit each other. It can be still for a minute
-    const busy = W.busy * Math.max(0.12, 0.65 + 0.5 * Math.sin(this.age / 37 + this.mood) + 0.35 * Math.sin(this.age / 91 + this.mood * 3)),
+    const busy = TASTE.frontOften * W.busy * Math.max(0.12, 0.65 + 0.5 * Math.sin(this.age / 37 + this.mood) + 0.35 * Math.sin(this.age / 91 + this.mood * 3)),
       S = G.story && G.story.snd,
-      hush = S && (S.want === 'hush' || G.story.mute) ? 0.3 : 1; // where the story wants it still
+      hush = (S && (S.want === 'hush' || G.story.mute) ? 0.3 : 1) * TASTE.front; // where the story wants it still
     this.t -= dt * busy;
     if (this.t < 0) {
       this.t = 3.5 - 9 * Math.log(1 - rnd() * 0.97);

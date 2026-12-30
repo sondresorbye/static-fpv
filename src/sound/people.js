@@ -2,6 +2,7 @@
 // The words are in shouts.js. Nothing here decides anything: the game says what a man has noticed, and this gives it a voice.
 import { SHOUTS } from './shouts.js';
 import { rr, one } from './dice.js';
+import { TASTE } from './taste.js';
 
 const REF = 16; // m, half as loud. A shout carries, but not far over four motors
 export class People {
@@ -73,7 +74,7 @@ export class People {
     }
     c.b[id] = [b];
     const P = c.from(x, y, z),
-      v = (1.5 / (1 + P.d / REF)) * (P.hid ? 0.5 : 1);
+      v = ((1.5 * TASTE.shouts) / (1 + P.d / REF)) * (P.hid ? 0.5 : 1);
     c.play(id, { t: P.t, v, rate: P.pitch * rr(0.96, 1.05), pan: P.pan, cut: (12000 * P.dull * (P.hid ? 0.25 : 1)) / (1 + (P.d / 60) ** 1.3), wet: P.hid || P.d > 30, rank: 1.5 });
   }
 }

@@ -7,13 +7,14 @@
 // What the place does with everything else: five kinds of echo, turned up and down by what stands around him. A few lines are drawn from him
 // to the nearest walls, two for every picture, so that a room is there within a tenth of a second of the window.
 import { ROOMS, room } from './make.js';
+import { TASTE } from './taste.js';
 const C = 343;
-export const REACH = 4.5,
+export const REACH = TASTE.wallsReach,
   RAYS = 8,
   FAR = 34; // m, walls further off than this do not make a street
 const unit = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // how loud the answer of a wall is, r metres away
-export const answer = (r) => 1.6 / (1 + (r / 0.6) ** 1.6);
+export const answer = (r) => (1.6 * TASTE.walls) / (1 + (r / 0.6) ** 1.6);
 // how loud each echo is, for the fight and for his own motors
 const WET = { room: [1.8, 1.1], stair: [2.2, 1.4], street: [4, 0.35], wood: [1.8, 0.1], field: [0.9, 0] };
 
@@ -254,8 +255,8 @@ export class Room {
     this.judge(p);
     for (const k in this.e) {
       const E = this.e[k],
-        v = this.w[k] * WET[k][0],
-        o = fpv ? this.w[k] * WET[k][1] : 0;
+        v = this.w[k] * WET[k][0] * TASTE.echo,
+        o = fpv ? this.w[k] * WET[k][1] * TASTE.indoors : 0;
       // an echo that nobody hears is taken out of the wires, then it costs nothing
       if (v + o > 0.04) {
         if (!E.on) (E.on = true), E.i.connect(E.cv);
@@ -268,7 +269,7 @@ export class Room {
       // straight out to the left and to the right of the map, not of him: a wall does not move when he turns his head
       const d = Math.min(this.d[a], this.d[(a + 1) % RAYS]);
       this.to(this.slap[i].d.delayTime, Math.min(0.29, (2 * d) / C), 0.12, 0.05);
-      this.to(this.slap[i].g.gain, d < FAR && d > 5 ? this.w.street * 0.7 : 0, 0.1);
+      this.to(this.slap[i].g.gain, d < FAR && d > 5 ? this.w.street * 0.7 * TASTE.echo : 0, 0.1);
     }
     if (!fpv) return void this.still();
     this.feel(q.p, cam.matrixWorld.elements);
