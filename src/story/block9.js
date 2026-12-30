@@ -540,14 +540,20 @@ function tank(S, i = 0) {
   if (S.ph !== 'cross') v.d.range = 1; // it has other things to look at until they run
   v.keep = 1;
   const D = S.stage.drive(v, P, { sp: 0, want: 0, acc: 1.2, dec: 3, bounce: 0.5 });
-  // steel all round the turret and thick in front. The engine is what gives
+  // a frame over the turret, and thick in front. The engine is what gives, and the deck over it lies open behind the frame
+  v.fence().tip = 'Hit the frame. Come in from behind.'; // the front does not count here, so do not send him there
+  const tear = v.tear;
+  v.tear = (at) => {
+    if (v.alive) S.tankHit = 'net';
+    return tear.call(v, at);
+  };
   const dmg = v.damage;
   v.damage = (n, p) => {
     const dx = p[0] - v.x,
       dz = p[2] - v.z,
       l = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw),
       rear = l < -2.1;
-    v.was = rear ? 'rear' : l > 2.4 || p[1] > v.y + 2.1 ? 'cage' : 'side';
+    v.was = rear ? 'rear' : l > 2.4 || p[1] > v.y + 2.1 ? 'armour' : 'side';
     if (n > 25 && v.alive) S.tankHit = v.was;
     return dmg.call(v, n * (rear ? 1.1 : v.was === 'side' ? 0.8 : 0.3), p);
   };
@@ -1497,7 +1503,7 @@ function* crossing(S) {
   S.goal('Get behind the tank before it is round the shed');
   S.mark({ u: v, label: 'Tank', up: 3.4 }, spot(S, LAMP[0], 3.6, LAMP[2], 'Cellar', { side: 1, own: 1 }));
   S.say('bl.lamp', { now: 1 });
-  S.say('lb.rear');
+  S.say('bl.cage');
   S.say('bl.eyes');
   yield* breather(S, 3);
   T.D.want = CREEP * pace(S);
@@ -1535,7 +1541,8 @@ function* crossing(S) {
     if (S.tankHit) {
       const z = S.tankHit;
       S.tankHit = null;
-      if (v.alive) S.say(z === 'side' ? 'bl.again' : 'br.armour', { old: 3 });
+      // struck in the right place and still alive: the picture says DAMAGED, and there is nothing to correct
+      if (v.alive && z !== 'rear') S.say(z === 'net' ? 'bl.cageheld' : z === 'side' ? 'bl.again' : 'br.armour', { old: 3 });
     }
     if (!v.alive && !S.m.tank) {
       S.m.tank = 1;
