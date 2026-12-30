@@ -1,138 +1,200 @@
 // Behind the menus: the field after the opening film. Night and rain, wet mud, a wreck far away that smoulders, and Magpie's goggles.
-//   new Field()          a small scene of its own. The map of the game is not in it, and nothing of it is in a mission
-//   field.pose('A')      where the camera stands, see POSE
-//   field.tick(dt)       the clock: rain, far flashes, the flare
-// Everything is grey, so light is one number here and not three. All of it is made from the same few lines of shader (LIGHT).
+//   const f = new Field(low)   nothing is made yet
+//   f.draw(post, dt)           makes it the first time, and draws it
+//   f.close()                  a mission begins: everything is given back, shapes, pictures and shaders
+//   f.onflash = (sec, side, k)  a flash behind the horizon. How long the sound takes, -1 to 1, how strong
+// The camera never moves. So everything that stands still is drawn ONCE, into two pictures (bake), and after that only the light, the
+// rain, the smoke and the water move over them: one sheet over the whole window, and the drops. The pictures are drawn again when the
+// window changes. Everything is grey, so light is one number and not three, and a picture has room for four of them:
+//   uA   r the light when nothing happens, g what the embers give, b what a far flash gives (all as square roots), a is there anything here
+//   uB   rg which way it throws light (for the flare, which moves), b how much of it, a is it water
+// It has dice and a clock of its own, so that a mission is the same whether one has sat in the menu or not.
 import * as T from 'three';
 import { noise, fbm, rng, clamp, smooth, lerp, sharedNoise } from './util.js';
 import { Kit, tank } from './armor.js';
 
-const ROOF = 0.6; // over this the tower had a cage. It is gone
-const V = (x, y, z) => new T.Vector3(x, y, z);
-// eye: the camera. up: where the horizon is, in halves of the picture over the middle. gog: place, turn. wreck: place, turn.
-// posts: x, z, height, lean to the side, lean away. fence: which posts have wire between them
+// eye: the height of the camera. up: how high the horizon is, in halves of the picture over the middle. glow: where the light under the
+// cloud is. gog: the goggles, x, z, turn, tip back, tip to the side, size. wreck, tower: x, z, turn. path: where the tank drove. pits: x, z,
+// size, depth. posts: x, z, height, lean to the side, lean away. fence: which posts have wire between them. boots: x, z, turn
 export const POSE = {
-  A: {
-    eye: 0.215, up: 0.2, gog: [0.185, -0.76, -0.42, -0.3, 0.09], wreck: [3.1, -27, 0.95], path: [[0.02, -0.5], [0.35, -3], [1.5, -11], [2.4, -24]], glow: 0.12, pits: [[0.0, -1.02, 0.17, 0.05], [0.09, -0.6, 0.1, 0.035], [0.72, -1.75, 0.42, 0.075], [-0.45, -2.9, 0.6, 0.08], [1.0, -4.4, 1.2, 0.16], [-1.6, -8.5, 1.8, 0.2], [2.6, -13, 2.4, 0.25]],
-    posts: [[2.62, -6.2, 1.32, 0.13, 0.05], [3.5, -9.6, 1.25, -0.09, 0], [4.3, -13.5, 1.45, 0.05, 0], [5.0, -18, 1.3, -0.16, 0], [5.6, -24, 1.5, 0.1, 0], [-3.2, -17, 1.1, 0.24, 0], [-5.5, -24, 1.5, -0.1, 0], [0.9, -36, 2.6, 0.07, 0], [9, -40, 4.6, -0.05, 0], [13.5, -46, 5.6, 0.09, 0], [-9, -52, 5, 0.06, 0]],
-    fence: [[0, 1], [1, 2], [2, 3], [3, 4]], coil: [[1.55, -8.6], [6.4, -9.8]], cross: [[-1.4, -15, 0.4]],
-  },
-  B: {
-    eye: 0.5, up: 0.3, gog: [0.235, -1.4, -0.4, -0.3, 0.1], wreck: [5.4, -25, 0.8], path: [[2.2, -3], [2.6, -8], [4, -15], [5, -23]], glow: 0.21, pits: [[1.45, -4.3, 1.75, 0.34], [-1.5, -9, 1.7, 0.3], [4.4, -12, 2, 0.35], [0.4, -15, 2.2, 0.3], [0.42, -1.72, 0.26, 0.07], [0.0, -1.3, 0.12, 0.03]],
-    posts: [[1.72, -3.4, 0.98, -0.12, 0.05], [2.75, -7.2, 1.45, 0.11, 0], [3.4, -10.6, 1.3, -0.06, 0], [4.0, -14.2, 1.5, 0.09, 0], [4.5, -18.5, 1.35, -0.12, 0], [0.1, -9.4, 1.0, 0.3, 0], [0.9, -13.5, 1.25, -0.12, 0], [1.9, -18, 1.3, 0.08, 0], [-6.5, -26, 2.2, 0.08, 0], [11.5, -44, 5.6, -0.05, 0], [16.5, -48, 6.4, 0.08, 0], [-3, -50, 5, 0.06, 0]],
-    fence: [[0, 1], [1, 2], [2, 3], [3, 4], [5, 6], [6, 7]], coil: [[5.2, -7.2]], cross: [[-0.9, -17, 0.4]],
-  },
+  eye: 0.37, up: 0.3, glow: 0.2, gog: [0.188, -1.1, -0.42, -0.34, 0.12, 0.786], wreck: [6.3, -33, 0.72], tower: [3.2, -30.5, -1.02],
+  path: [[-1.62, -0.6], [-1.42, -2.4], [-0.95, -5], [0.3, -10], [2.6, -19], [5.6, -30]],
+  pits: [[1.62, -4.1, 1.55, 0.26], [-3.4, -9, 1.7, 0.22], [4.6, -12, 2, 0.25], [2.4, -16, 2.6, 0.25], [0.5, -1.42, 0.24, 0.06], [0.1, -1.86, 0.34, 0.055], [0.95, -2.1, 0.3, 0.05], [0.02, -1.02, 0.11, 0.035]],
+  posts: [[1.55, -3.5, 0.86, -0.12, 0.05], [2.14, -6.1, 1.1, 0.07, 0], [3.1, -9.6, 1.2, -0.05, 0], [4.36, -14.2, 1.35, 0.07, 0], [6.2, -20.5, 1.35, -0.1, 0], [8.8, -29, 1.5, 0.05, 0], [-0.95, -9.4, 0.74, 0.22, 0], [-1.75, -13.8, 0.9, -0.1, 0], [-6.5, -26, 2.2, 0.08, 0], [12.7, -50, 4.6, -0.05, 0], [25.6, -55, 5.6, 0.08, 0], [-3, -50, 5, 0.06, 0]],
+  fence: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [6, 7]], coil: [[5.6, -9.4]], cross: [[-5, -22, 0.4]], boots: [[0.0, -1.36, 0.35], [0.33, -1.8, 0.2], [0.2, -2.28, 0.32], [0.52, -2.75, 0.25], [0.74, -1.5, 0.5]],
 };
+// what happens, and when. Seconds
+export const TIMES = { flash: [8, 25], flare: [40, 70], burn: 17, red: [40, 60], thump: [2.2, 5.5] };
+const V = (x, y, z) => new T.Vector3(x, y, z),
+  DIAG = 0.55, // half the picture from corner to corner, radians
+  ROOF = 0.6, // over this the tower had a cage. It is gone
+  FAR = 0.22; // how far to the side of the glow the flashes are, and
 // ---- the light ----
-// uFl: a far flash: how far to the side, how strong. uFa: the flare and how strong it is. uEm: the embers in the wreck
-const LIGHT = `uniform float uT; uniform vec2 uFl; uniform vec4 uFa,uEm; uniform float uGw; uniform sampler2D uN;
+// q when nothing happens, f in a flash. The low light under the cloud comes from one side, and the flashes from a little further right
+const LIGHT = `uniform sampler2D uN; uniform float uGw;
 float sq(float x){ return x*x; }
-// the low light under the cloud: the way the picture is lit when nothing happens
-float band(vec3 d){ float a=d.x/max(.05,-d.z), e=max(0.,d.y); if(d.z>-.05) return .012;
- float w=.22+.78*exp(-sq((a-uGw)*2.3)); return .009+(.17*exp(-e*15.)+.05*exp(-e*4.5))*w+uFl.y*(exp(-e*13.)*.8*exp(-sq((a-uFl.x)*5.))+exp(-e*4.)*.17*exp(-sq((a-uFl.x)*2.6))); }
-float haze(vec3 d){ return band(vec3(d.x,.02,d.z))-uFl.y*.62*exp(-sq((d.x/max(.05,-d.z)-uFl.x)*5.)); }
-float lit(vec3 p,vec3 n,float w){ vec3 a=uFa.xyz-p; float k=max(0.,dot(n,normalize(a))+w)/(1.+w); vec3 b=uEm.xyz-p; float l=dot(b,b);
- return .010*(.6+.4*n.y)+uFa.w*k*.16+uEm.w*max(0.,dot(n,b)/sqrt(l)+w)/(1.+l*.35)+uFl.y*.025*max(0.,.4-n.z); }
-float fogged(float c,vec3 p){ vec3 d=p-cameraPosition; float l=length(d); return mix(c,haze(d/l)*.62,1.-exp(-max(0.,l-2.)*.021)); }`;
+float hs(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5); }
+float side(vec3 d){ return d.x/max(.05,-d.z); }
+float bandQ(vec3 d){ if(d.z>-.05) return .012; float e=max(0.,d.y); return .009+(.17*exp(-e*15.)+.05*exp(-e*4.5))*(.22+.78*exp(-sq((side(d)-uGw)*2.3))); }
+float bandF(vec3 d,float at){ if(d.z>-.05) return .01; float e=max(0.,d.y), a=side(d)-at; return exp(-e*13.)*.8*exp(-sq(a*5.))+exp(-e*4.)*.17*exp(-sq(a*2.6)); }
+`;
+// for what is drawn once. put(): the light of one place, with the haze over it. uOut: which of the two pictures
+const BAKE = `uniform int uOut; uniform vec3 uEm; varying vec3 vW,vN,vL;
+const float FL=${'${FL}'};
+float hazeQ(vec3 d){ return bandQ(vec3(d.x,.02,d.z)); }
+float ember(vec3 p,vec3 n,float w){ vec3 b=uEm-p; float l=dot(b,b); return max(0.,dot(n,b)/sqrt(l)+w)/(1.+l*.35); }
+void put(float q,float e,float f,vec3 v,float k,float w){ vec3 d=vW-cameraPosition; float l=length(d), g=1.-exp(-max(0.,l-2.)*.018); d/=l; float r=hs(gl_FragCoord.xy)-.5;
+ q=mix(q,hazeQ(d)*.62,g); f=mix(f,bandF(vec3(d.x,.02,d.z),FL)*.24,g); e*=1.-g; k*=1.-g*.7;
+ if(uOut==0) gl_FragColor=vec4(sqrt(clamp(vec3(q,e,f),0.,1.))+r/255.,1.); else gl_FragColor=vec4(v.xy*.5+.5+r/255.,sqrt(clamp(k,0.,1.)),w); }
+`;
 const VERT = 'varying vec3 vW,vN,vL; void main(){ vL=position; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*w; }';
+const SHEET = 'varying vec2 q; void main(){ q=position.xy; gl_Position=vec4(position.xy,0.,1.); }';
+
 export class Field {
-  constructor(id = 'A') {
-    this.scene = new T.Scene();
+  constructor(low = false) {
+    this.low = low;
+    this.R = rng(911);
+    this.t = 0;
+    this.next = { flash: 5, flare: 21, red: 27 };
+    this.onflash = null;
+  }
+  // ---- made once ----
+  open() {
+    const P = (this.P = POSE),
+      v2 = (x = 0, y = 0) => new T.Vector2(x, y);
+    this.still = new T.Scene(); // what is drawn once
+    this.scene = new T.Scene(); // what is drawn each time
     this.cam = new T.PerspectiveCamera(30, 1.78, 0.05, 400);
-    this.u = { uT: { value: 0 }, uFl: { value: new T.Vector2(0.4, 0) }, uFa: { value: new T.Vector4(6, 30, -60, 0) }, uEm: { value: new T.Vector4() }, uGw: { value: 0.2 }, uN: { value: sharedNoise() }, uPo: { value: [] }, uGo: { value: new T.Matrix4() } };
-    this.pose(id);
-  }
-  mat(frag, more = {}, vert = VERT) {
-    return new T.ShaderMaterial({ uniforms: this.u, vertexShader: vert, fragmentShader: LIGHT + '\nvarying vec3 vW,vN,vL;\n' + frag, ...more });
-  }
-  add(g, m, order = 0) {
-    const o = new T.Mesh(g, m);
-    o.frustumCulled = false;
-    o.renderOrder = order;
-    this.scene.add(o);
-    return o;
-  }
-  pose(id) {
-    this.free();
-    const P = (this.P = POSE[id]),
-      c = this.cam;
-    c.position.set(0, P.eye, 0);
-    c.rotation.set(0, 0, 0);
-    this.u.uGw.value = P.glow;
-    this.R = rng(5);
-    this.sky();
+    this.cam.position.set(0, P.eye, 0);
+    this.dice = rng(5); // for the shapes
+    this.u = {
+      uN: { value: sharedNoise() }, uGw: { value: P.glow }, uOut: { value: 0 }, uEm: { value: V(0, 0, 0) }, uGo: { value: new T.Matrix4() }, uPo: { value: [] }, uBt: { value: [] }, uNm: { value: null },
+      uA: { value: null }, uB: { value: null }, uT: { value: 0 }, uFl: { value: v2(P.glow + FAR) }, uFa: { value: new T.Vector4(0, 9, -62, 0) }, uTr: { value: v2() }, uGlow: { value: 1 }, uRed: { value: new T.Vector3() }, uTan: { value: v2(1, 1) }, uTip: { value: v2(1, 0) },
+    };
     this.ground();
     this.wood();
     this.wreck();
     this.goggles();
+    this.sheet();
     this.rain();
-    this.flare();
-    this.still('quiet');
   }
-  free() {
-    for (const o of [...this.scene.children]) o.geometry.dispose(), o.material.dispose(), this.scene.remove(o);
-    if (this.name) this.name.dispose();
+  close() {
+    if (!this.scene) return;
+    for (const s of [this.still, this.scene]) for (const o of s.children) o.geometry.dispose(), o.material.dispose();
+    this.name.dispose();
+    this.drop();
+    this.scene = this.still = this.u = this.name = this.cam = null;
   }
-  // how high the ground is
-  h(x, z) {
+  drop() {
+    for (const k of ['A', 'B']) this[k] && this[k].dispose(), (this[k] = null);
+    this.w = 0;
+  }
+  // everything that stands still, into two pictures as large as the one it is shown in
+  bake(r, w, h) {
+    this.drop();
+    this.w = w;
+    this.h_ = h;
+    const o = { type: T.UnsignedByteType, minFilter: T.LinearFilter, magFilter: T.LinearFilter },
+      rt = new T.WebGLRenderTarget(w, h, { ...o, samples: 4 }), // smooth edges need a larger one while it is made
+      m = new T.ShaderMaterial({ uniforms: { t: { value: rt.texture } }, depthTest: false, depthWrite: false, vertexShader: SHEET, fragmentShader: 'varying vec2 q; uniform sampler2D t; void main(){ gl_FragColor=texture2D(t,q*.5+.5); }' }),
+      s = new T.Mesh(new T.PlaneGeometry(2, 2), m),
+      S = new T.Scene(),
+      c = new T.Color(),
+      a = r.getClearAlpha();
+    r.getClearColor(c);
+    s.frustumCulled = false;
+    S.add(s);
+    for (const [k, i] of [['A', 0], ['B', 1]]) {
+      const to = (this[k] = new T.WebGLRenderTarget(w, h, { ...o, depthBuffer: false }));
+      this.u.uOut.value = i;
+      r.setRenderTarget(rt);
+      r.setClearColor(0, 0);
+      r.clear();
+      r.render(this.still, this.cam);
+      r.setRenderTarget(to);
+      r.render(S, this.cam);
+      this.u['u' + k].value = to.texture;
+    }
+    r.setClearColor(c, a);
+    rt.dispose();
+    m.dispose();
+    s.geometry.dispose();
+    for (const o of this.still.children) o.geometry.dispose(); // the graphics card is done with the shapes. They are sent again if the window changes
+  }
+  mat(frag, more = {}, vert = VERT) {
+    return new T.ShaderMaterial({ uniforms: this.u, vertexShader: vert, fragmentShader: LIGHT + BAKE.replace('${FL}', (this.P.glow + FAR).toFixed(3)) + frag, ...more });
+  }
+  add(to, g, m, order = 0) {
+    const o = new T.Mesh(g, m);
+    o.frustumCulled = false;
+    o.renderOrder = order;
+    to.add(o);
+    return o;
+  }
+  // how high the ground is, and where in the tracks it is: metres to the side of the middle, metres along
+  h(x, z, out) {
     const P = this.P,
       d = Math.hypot(x, z),
       far = smooth(2, 40, d);
-    let h = 0.035 + 0.02 * far + (fbm(x * 0.21 + 3, z * 0.21 + 8, 3) - 0.44) * (0.03 + 0.8 * far) + (noise(x * 1.7 + 9, z * 1.7 + 4) - 0.5) * (0.02 + 0.1 * far);
-    // clods and boot holes: sharp down, round on top
-    const c1 = Math.abs(noise(x * 3.7 + 2, z * 3.7) - 0.5), c2 = Math.abs(noise(x * 9.3, z * 9.3 + 6) - 0.5), c3 = Math.abs(noise(x * 23, z * 23 + 1) - 0.5);
-    h += (0.22 - Math.exp(-c1 * 9) * 0.5) * (0.05 + 0.12 * far) + (0.2 - Math.exp(-c2 * 9) * 0.5) * 0.034 * (1 + far) + (c3 - 0.25) * 0.02;
-    // the tracks of the one that burns, all the way to it
-    let r = 99;
+    let h = 0.03 + 0.02 * far + (fbm(x * 0.21 + 3, z * 0.21 + 8, 3) - 0.44) * (0.03 + 0.55 * far) + (noise(x * 1.3 + 9, z * 1.3 + 4) - 0.5) * (0.016 + 0.07 * far);
+    // clods, thrown up here and there and not in rows
+    const many = smooth(0.42, 0.66, noise(x * 0.8 + 31, z * 0.8 + 5));
+    h += (clod(x * 5.2, z * 5.2) * 0.03 * many + clod(x * 12 + 7, z * 12) * 0.016 * (0.12 + many)) * (1 + far) + clod(x * 1.1 + 3, z * 1.1) * 0.16 * far * (0.3 + many);
+    let r = 99,
+      at = 0,
+      run = 0;
     for (let i = 1; i < P.path.length; i++) {
       const [ax, az] = P.path[i - 1],
         [bx, bz] = P.path[i],
-        t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2), 0, 1),
+        L = Math.hypot(bx - ax, bz - az),
+        t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / (L * L), 0, 1),
         s = (x - ax) * (bz - az) - (z - az) * (bx - ax) < 0 ? -1 : 1,
         q = s * Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t);
-      if (Math.abs(q) < Math.abs(r)) r = q;
+      if (Math.abs(q) < Math.abs(r)) (r = q), (at = run + t * L);
+      run += L;
     }
-    const near = smooth(2.6, 8, d),
-      a = Math.abs(Math.abs(r + 0.3 * (noise(z * 0.4, 3) - 0.5)) - 1.1),
-      bed = 1 - smooth(2, 4.5, Math.abs(r));
-    h = lerp(h, 0.03 + (h - 0.03) * 0.4, bed * near);
-    h += (0.06 * Math.exp(-(((a - 0.42) / 0.14) ** 2)) - 0.10 * (1 - smooth(0.1, 0.42, a)) * (0.7 + 0.6 * noise(x * 0.7, z * 0.7))) * near * (1 - smooth(3, 5, Math.abs(r)));
+    // two belts, pressed into the mud, with a low edge where it was pushed out
+    const a = Math.abs(Math.abs(r) - 1.05),
+      belt = 1 - smooth(0.17, 0.37, a);
+    h = lerp(h, 0.03 + (h - 0.03) * 0.25 - 0.045 * (0.75 + 0.5 * noise(x * 0.9, z * 0.9)), belt);
+    h += 0.05 * (1 + far) * Math.exp(-(((a - 0.38) / 0.1) ** 2)) * (0.15 + clod(x * 7 + 2, z * 7));
+    if (out) (out[0] = r), (out[1] = at);
     for (const [px, pz, R, D] of P.pits) {
-      const q = Math.hypot(x - px, z - pz) * (0.88 + 0.24 * noise(x * 2.2 / Math.sqrt(R) + px * 9, z * 2.2 / Math.sqrt(R))) / R;
-      if (q < 2) h += D * (q < 1 ? q * q * 1.25 - 1 : 0.25 * Math.exp(-(((q - 1) / 0.3) ** 2)));
+      const q = (Math.hypot(x - px, z - pz) * (0.84 + 0.32 * noise((x * 2.2) / Math.sqrt(R) + px * 9, (z * 2.2) / Math.sqrt(R)))) / R;
+      if (q < 2) h += D * (q < 1 ? q * q * 1.17 - 1 : 0.17 * Math.exp(-(((q - 1) / 0.4) ** 2)));
     }
-    // the far edge of the field
+    // the goggles have pressed it down, and it stands up round them
+    const [gx, gz, yaw, , , S] = P.gog,
+      c = Math.cos(yaw),
+      s = Math.sin(yaw),
+      u = Math.abs((x - gx) * c - (z - gz) * s) - 0.088 * S,
+      w = Math.abs((x - gx) * s + (z - gz) * c + 0.008 * S) - 0.03 * S,
+      q = Math.hypot(Math.max(u, 0), Math.max(w, 0)) + Math.min(Math.max(u, w), 0);
+    // and nothing stands before the name
+    h = lerp(0.028 + (h - 0.03) * 0.5, h, smooth(0.16, 0.6, Math.hypot(x - gx, (z - gz - 0.2) * 0.8)));
+    if (q < 0.16) h = lerp(0.03, h, smooth(0.01, 0.15, q)) + 0.017 * Math.exp(-(((q - 0.01) / 0.015) ** 2)) * (0.3 + 1.3 * noise(x * 34, z * 34));
     return h + smooth(45, 130, d) * (1.4 + 3.4 * noise(x * 0.018 + 2, 7) * smooth(60, 160, d));
   }
-  sky() {
-    // drawn behind everything, always as big as the picture
-    const m = this.mat(
-      `void main(){ vec3 d=normalize(vW-cameraPosition); float b=band(d), e=max(.0,d.y); vec2 q=d.xz/(e+.13);
- float n=texture2D(uN,q*.035+uT*.0004).r*.6+texture2D(uN,q*.11+vec2(uT*.0011,.3)).r*.4, c=smoothstep(.36,.66,n), v=b*(.5+.95*c)+.006*c;
- float n2=texture2D(uN,q*vec2(.012,.03)+vec2(.4,uT*.0003)).g; v=b*(.30+1.5*c)*(.45+1.1*smoothstep(.3,.7,n2))+.014*c*n2*(.4+.6*exp(-e*2.)); v+=.10*exp(-sq((e-.012)*26.))*smoothstep(.1,.9,b/.2);
- vec3 f=normalize(uFa.xyz-cameraPosition); float a=length(f-d), k=smoothstep(.34,.62,texture2D(uN,q*vec2(.05,.09)+.7).r); v+=uFa.w*(.30*exp(-a*15.)*(.45+1.1*k)+.085*exp(-a*4.5)*(.08+1.3*k*c));
- gl_FragColor=vec4(vec3(v),1.); }`,
-      { depthWrite: false },
-    );
-    const g = new T.SphereGeometry(300, 24, 16);
-    m.side = T.BackSide;
-    this.add(g, m, -2);
-  }
   ground() {
-    const N = 250,
-      M = 300,
-      p = new Float32Array((N + 1) * (M + 1) * 3),
-      w = new Float32Array((N + 1) * (M + 1)),
-      ix = new Uint32Array(N * M * 6);
+    const N = 260,
+      M = 460,
+      n = (N + 1) * (M + 1),
+      p = new Float32Array(n * 3),
+      w = new Float32Array(n),
+      tr = new Float32Array(n * 2),
+      ix = new Uint32Array(N * M * 6),
+      o2 = [0, 0];
     for (let j = 0, i = 0; j <= M; j++) {
-      const d = 0.16 * Math.pow(1400, j / M);
+      const d = 0.3 * Math.pow(800, j / M);
       for (let k = 0; k <= N; k++, i++) {
-        const x = d * lerp(-0.78, 0.78, k / N),
-          h = this.h(x, -d);
+        const x = d * lerp(-0.66, 0.66, k / N),
+          h = this.h(x, -d, o2);
         p[i * 3] = x;
-        p[i * 3 + 1] = Math.max(0, h);
+        p[i * 3 + 1] = h;
         p[i * 3 + 2] = -d;
         w[i] = h;
+        tr[i * 2] = o2[0];
+        tr[i * 2 + 1] = o2[1];
       }
     }
     for (let j = 0, o = 0; j < M; j++)
@@ -145,46 +207,66 @@ export class Field {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(p, 3));
     g.setAttribute('wet', new T.BufferAttribute(w, 1));
+    g.setAttribute('tr', new T.BufferAttribute(tr, 2));
     g.setIndex(new T.BufferAttribute(ix, 1));
     g.computeVertexNormals();
-    const n = this.P.posts.length;
-    this.u.uPo.value = this.P.posts.map(([x, z, h, l]) => new T.Vector4(x, z, h, l));
-    this.add(
-      g,
-      this.mat(
-        `varying float vH; uniform vec4 uPo[${n}]; uniform mat4 uGo;
-vec2 rel(vec2 p,float s){ float e=.006/s; float a=texture2D(uN,p*s).r; return vec2(a-texture2D(uN,p*s+vec2(e*s,0.)).r,a-texture2D(uN,p*s+vec2(0.,e*s)).r)/e; }
-// the rain on the water: a ring where a drop fell
-vec2 ring(vec2 p,float s){ vec2 q=p*s, i=floor(q), f=fract(q)-.5; float a=fract(sin(dot(i,vec2(12.99,78.23)))*43758.5), t=fract(uT*.9+a*7.); f-=(vec2(fract(a*31.),fract(a*57.))-.5)*.5; float l=length(f), r=t*.42; return f/max(l,.01)*sin((l-r)*60.)*exp(-sq((l-r)*22.))*(1.-t)*step(.45,fract(a*13.+floor(uT*.9+a*7.)*.37)); }
-void main(){ vec3 e=vW-cameraPosition; float l=length(e); e/=l; vec3 n=normalize(vN);
- float near=1.-smoothstep(1.5,7.,l), t0=texture2D(uN,vW.xz*.9).r, t1=texture2D(uN,vW.xz*5.3).g;
- float dep=-vH+(t0-.5)*.018+(t1-.5)*.010*near; float w=smoothstep(-.002,.003+.0006*l,dep), rim=smoothstep(-.022,.0,dep);
- vec2 r=rel(vW.xz,1.7)*.010+rel(vW.xz,7.)*.0052*near+rel(vW.xz,19.)*.0016*smoothstep(3.,.8,l)+rel(vW.xz,.33)*.030*(1.-near);
- vec3 m=normalize(n+vec3(r.x,0.,r.y)*1.5);
- vec2 rp=near*w>.01?(ring(vW.xz,9.)+ring(vW.xz+3.3,14.))*.035*near:vec2(0.);
- m=normalize(mix(m,vec3(rp.x+(t0-.5)*.012,1.,rp.y+(t1-.5)*.008),w));
- vec3 v=reflect(e,m); v.y=abs(v.y)+.004; v=normalize(v); float nv=clamp(-dot(m,e),0.,1.), fr=mix(.045,.03,w)+.95*pow(1.-nv,mix(5.6,4.2,w));
- // what lies in it: the low light, the posts, the wreck, the goggles
- float s=band(v); if(w>.02){ s*=.72+.7*texture2D(uN,v.xz/(v.y+.13)*.035+uT*.0004).r;
-  for(int i=0;i<${n};i++){ vec4 q=uPo[i]; vec2 o=q.xy-vW.xz, k=normalize(v.xz); float u=dot(o,k), y=u*v.y/length(v.xz), h=y/q.z; if(u>0.&&h<1.) s*=1.-.9*smoothstep(.085+.002*u,.045,abs(o.x*k.y-o.y*k.x-q.w*y)); }
-  { vec2 o=uEm.xz-vW.xz, k=normalize(v.xz); float u=dot(o,k), y=vW.y+u*v.y/length(v.xz), q=o.x*k.y-o.y*k.x; s*=1.-.75*smoothstep(2.9,2.6,abs(q+.9))*smoothstep(1.75,1.5,y+.25*step(1.2,abs(q+.6))); }
-  vec3 a=(uGo*vec4(vW,1.)).xyz, b=mat3(uGo)*v, iv=1./b, c=(-vec3(.092,.05,.036)-a)*iv, f=(vec3(.092,.05,.036)-a)*iv, lo=min(c,f), hi=max(c,f); float x=max(lo.x,max(lo.y,lo.z)); if(x<min(hi.x,min(hi.y,hi.z))&&x>0.){ vec3 at=a+b*x; s=.02+.09*step(.042,at.y)+.05*step(.083,abs(at.x)); } }
- float pat=smoothstep(.40,.62,t0*.55+texture2D(uN,vW.xz*.23+.4).r*.45); s*=mix((.07+.60*pat)*mix(.55,1.,smoothstep(.5,2.2,l)),.62,w); float gl=mix(.55,1.,rim), sh=mix(34.,420.,w);
- vec3 fa=normalize(uFa.xyz-vW), em=uEm.xyz-vW; float el=length(em); em/=el;
- float sp=uFa.w*(pow(max(0.,dot(v,fa)),sh)*(1.3+5.*w)+.022*pow(max(0.,dot(v,fa)),9.))+uEm.w*pow(max(0.,dot(v,em)),mix(22.,150.,w))*mix(2.2,1.6,w)/(1.+el*.05);
- float al=.10+.16*t0*t1*2.; al*=mix(1.,.6,rim);
- float c=mix(al*lit(vW,m,.12)*3.,.004,w)+fr*gl*s*1.25+(fr*.8+.03)*gl*sp;
- gl_FragColor=vec4(vec3(fogged(c,vW)),1.); }`,
+    const P = this.P,
+      np = P.posts.length,
+      nb = P.boots.length;
+    this.u.uPo.value = P.posts.map(([x, z, h, l]) => new T.Vector4(x, z, h, l));
+    this.u.uBt.value = P.boots.map(([x, z, a], i) => new T.Vector4(x, z, Math.cos(a), Math.sin(a)));
+    // the water: one level sheet, so that its edge is as fine as the ground is
+    const W = new T.PlaneGeometry(120, 80).rotateX(-Math.PI / 2).translate(0, 0, -40.3);
+    W.setAttribute('wet', new T.Float32BufferAttribute([-1, -1, -1, -1], 1));
+    W.setAttribute('tr', new T.Float32BufferAttribute([99, 0, 99, 0, 99, 0, 99, 0], 2));
+    const mud = this.mat(
+        `varying float vH; varying vec2 vT; uniform vec4 uPo[${np}],uBt[${nb}]; uniform mat4 uGo;
+// a boot was here: x how deep, y the pattern of the sole
+vec2 boot(vec2 p){ vec2 o=vec2(0.); for(int i=0;i<${nb};i++){ vec4 b=uBt[i]; vec2 d=(p-b.xy)*1.27, q=vec2(d.x*b.z-d.y*b.w,d.x*b.w+d.y*b.z); float t=length((q-vec2(0.,-.055))/vec2(.052,.095)), k=length((q-vec2(0.,.095))/vec2(.04,.052)), m=min(t,k);
+  float in1=1.-smoothstep(.62,1.05,m); o=max(o,vec2(in1,in1*smoothstep(.1,.9,abs(fract(q.y*34.+abs(q.x)*14.)-.5)*2.))); o.x-=.07*exp(-sq((m-1.16)*6.)); } float g=texture2D(uN,p*3.7).r; o*=smoothstep(.30,.56,g); return o; }
+// the belts of the tank: a bar for each link
+float link(vec2 t){ float a=abs(abs(t.x)-1.05); return (1.-smoothstep(.21,.25,a))*smoothstep(.15,.75,abs(fract(t.y*7.4+.12*sin(t.x*9.))-.5)*2.)*(.35+.65*smoothstep(.02,.045,a)); }
+float relief(vec2 p,float near,float flat1){ float s=(texture2D(uN,p*.9).r-.5)*.030+(texture2D(uN,p*2.3+.3).r-.5)*.010*(1.-.8*flat1); s+=(texture2D(uN,p*6.).r-.5)*.0022*near*(1.-flat1); return s; }
+void main(){ vec3 e=vW-cameraPosition; float l=length(e); e/=l; vec3 n=normalize(vN); vec2 p=vW.xz;
+ float near=1.-smoothstep(1.2,5.,l), mid=1.-smoothstep(4.,16.,l), t0=texture2D(uN,p*.9).r, t1=texture2D(uN,p*4.3).g, big=texture2D(uN,p*.21+.4).r;
+ // between what is rough it lies flat, wet and shining
+ float slick=smoothstep(.47,.60,big*.55+t0*.45)*smoothstep(.90,.985,n.y);
+ float s=.006+.002*l, r0=relief(p,near,slick); vec2 b0=boot(p);
+ vec2 g=vec2(relief(p+vec2(s,0.),near,slick)-r0,relief(p+vec2(0.,s),near,slick)-r0)/s*(.30+.22*near);
+ float ti=vT.y; vec2 dT=vec2(dFdx(link(vT)),0.); float lk=link(vT)*mid;
+ if(l<5.){ float q=.004; vec2 bx=boot(p+vec2(q,0.)), bz=boot(p+vec2(0.,q)); g-=(vec2(bx.x-b0.x,bz.x-b0.x)*.011-vec2(bx.y-b0.y,bz.y-b0.y)*.0016)/q; }
+ float bar=lk*(.5+.5*sin(ti*46.5)); 
+ float dep=-vH+(t0-.5)*.010+(t1-.5)*.006*near+.034*max(0.,b0.x)-.012*b0.y-.010*lk;
+ float w=smoothstep(-.001,.002+.0006*l,dep), rim=smoothstep(-.030,-.002,dep);
+ vec3 m=normalize(n+vec3(-g.x,0.,-g.y)*(1.-.75*slick)+vec3(0.,.9*slick,0.)); m=normalize(m+vec3(0.,0.,.35*(lk-.4)*step(.02,lk)*smoothstep(.35,.6,t0+.12)));
+ m=normalize(mix(m,vec3((t0-.5)*.012,1.,(t1-.5)*.008),w));
+ vec3 v=reflect(e,m); v.y=abs(v.y)+.004; v=normalize(v); float nv=clamp(-dot(m,e),0.,1.), fr=mix(.045,.03,w)+.95*pow(1.-nv,mix(5.2,4.2,w));
+ // mud is rough: it gathers the light from a wide part of the sky. Water shows it as it is
+ float soft=.010+(.060*exp(-max(0.,v.y)*4.2))*(.2+.8*exp(-sq((side(v)-uGw)*1.7)))*step(v.z,-.02), sQ=mix(mix(soft,bandQ(v),.22+.30*slick),bandQ(v),w), sF=mix(mix(.10*exp(-max(0.,v.y)*5.)*exp(-sq((side(v)-FL)*2.2)),bandF(v,FL),.16+.2*slick),bandF(v,FL),w), oc=1.;
+ // what lies in the water: the posts, the wreck, the goggles
+ if(w>.02){ sQ*=.72+.7*texture2D(uN,v.xz/(v.y+.13)*.035).r;
+  for(int i=0;i<${np};i++){ vec4 q=uPo[i]; vec2 o=q.xy-p, k=normalize(v.xz); float u=dot(o,k), y=u*v.y/length(v.xz), h=y/q.z; if(u>0.&&h<1.) oc*=1.-.9*smoothstep(.085+.002*u,.045,abs(o.x*k.y-o.y*k.x-q.w*y)); }
+  { vec2 o=uEm.xz-p, k=normalize(v.xz); float u=dot(o,k), y=vW.y+u*v.y/length(v.xz), q=o.x*k.y-o.y*k.x; oc*=1.-.75*smoothstep(2.9,2.6,abs(q))*smoothstep(1.5,1.3,y); }
+  vec3 a=(uGo*vec4(vW,1.)).xyz, b=mat3(uGo)*v, iv=1./b, c=(-vec3(.092,.05,.036)-a)*iv, f=(vec3(.092,.05,.036)-a)*iv, lo=min(c,f), hi=max(c,f); float x=max(lo.x,max(lo.y,lo.z)); if(x<min(hi.x,min(hi.y,hi.z))&&x>0.) oc*=.14; }
+ // under the goggles and close to them hardly any light comes down
+ vec3 ga=(uGo*vec4(vW,1.)).xyz; float gd=length(max(abs(ga)-vec3(.09,.048,.034),0.)), ao=mix(.30,1.,smoothstep(.0,.026,gd))*(1.-.45*max(0.,b0.x)*(1.-w))*(1.-.3*lk*(1.-w));
+ vec3 em=uEm-vW; float el=length(em); em/=el;
+ float wet=mix(mix(.34,.95,slick),1.,max(w,rim*.8)), k=fr*wet*oc*ao, al=(.075+.10*t0*t1*2.)*mix(1.,.55,max(rim,slick));
+ float calm1=mix(.62,1.,smoothstep(.7,2.6,l));
+ float q=mix(al*(.012+.022*max(0.,m.y)+.10*soft+.035*max(0.,m.z)*(1.-smoothstep(1.,2.6,l)))*3.*ao,.003,w)+k*sQ*mix(1.5*calm1,.72,w), f=mix(al*.05*max(0.,.5-m.z)*ao,0.,w)+k*sF*mix(1.35*calm1,.8,w);
+ float eb=(k+.02*ao)*pow(max(0.,dot(v,em)),mix(16.,150.,w))*mix(1.3,1.5,w)/(1.+el*.05)+al*ember(vW,m,.12)*2.*ao;
+ put(q,eb,f,w>.5?normalize(vec3(e.x,-e.y,e.z)):v,k,w); }`,
         {},
-        'attribute float wet; varying float vH; ' + VERT.replace('vL=position;', 'vL=position; vH=wet;'),
-      ),
-    );
+        'attribute float wet; attribute vec2 tr; varying float vH; varying vec2 vT; ' + VERT.replace('vL=position;', 'vL=position; vH=wet; vT=tr;'),
+      );
+    this.add(this.still, g, mud);
+    this.add(this.still, W, mud);
   }
   // posts, wire, and what else is left standing. One mesh
   wood() {
     const p = [],
       n = [],
-      R = this.R,
+      R = this.dice,
       P = this.P,
       eye = V(0, P.eye, 0);
     const tri = (a, b, c, na, nb, nc) => (p.push(...a, ...b, ...c), n.push(...na, ...nb, ...nc));
@@ -247,54 +329,50 @@ void main(){ vec3 e=vW-cameraPosition; float l=length(e); e/=l; vec3 n=normalize
     g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
     g.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
     this.add(
+      this.still,
       g,
-      this.mat(`void main(){ vec3 e=vW-cameraPosition; float l=length(e); e/=l; vec3 n=normalize(vN); float g=texture2D(uN,vec2((vW.x+vW.z)*3.,vW.y*.35)).g, k=texture2D(uN,vec2((vW.x-vW.z)*9.,vW.y*.8)).r;
- float ed=pow(1.-abs(dot(n,e)),3.); vec3 v=reflect(e,normalize(n+vec3(g-.5,0.,k-.5)*.9)); v.y=abs(v.y);
- float c=(.05+.14*g*k*2.)*lit(vW,n,.15)*2.4+ed*band(normalize(vec3(e.x+n.x*.45,.05,e.z)))*(.35+.7*k)+.10*uFa.w*pow(max(0.,dot(v,normalize(uFa.xyz-vW))),14.);
- gl_FragColor=vec4(vec3(fogged(c,vW)),1.); }`, { side: T.DoubleSide }),
+      this.mat(`void main(){ vec3 e=normalize(vW-cameraPosition), n=normalize(vN); float g=texture2D(uN,vec2((vW.x+vW.z)*3.,vW.y*.35)).g, k=texture2D(uN,vec2((vW.x-vW.z)*9.,vW.y*.8)).r;
+ float ed=pow(1.-abs(dot(n,e)),3.); vec3 v=reflect(e,normalize(n+vec3(g-.5,0.,k-.5)*.9)); v.y=abs(v.y); vec3 to=normalize(vec3(e.x+n.x*.45,.05,e.z)); float al=.05+.28*g*k;
+ put(al*.022*(.6+.4*n.y)+ed*bandQ(to)*(.35+.7*k),al*ember(vW,n,.15)*2.4,al*.03*max(0.,.4-n.z)+ed*bandF(to,FL)*(.2+.4*k),v,.06+.10*ed,0.); }`, { side: T.DoubleSide }),
     );
   }
-  // the tank that burned, with its smoke and what still glows in it
+  // the tank that burned. The tower was thrown off and lies beside it with the gun in the mud
   wreck() {
     const [x, z, yaw] = this.P.wreck,
+      [tx, tz, ty] = this.P.tower,
       a = new Kit(),
       b = new Kit();
     tank(a, b);
     const G = new T.BufferGeometry(),
-      A = new T.Matrix4().makeRotationFromEuler(new T.Euler(0.02, yaw, 0.075, 'YXZ')).setPosition(x, this.h(x, z) - 0.32, z),
-      B = A.clone().multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(0.13, 0.5, -0.1, 'YXZ')).setPosition(-0.12, 1.47, 0.1)),
+      put = (yaw, pitch, roll, x, y, z) => new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch, yaw, roll, 'YXZ')).setPosition(x, y, z),
+      A = put(yaw, 0.03, 0.1, x, this.h(x, z) - 0.42, z),
+      B = put(ty, -0.1, 0.2, tx, this.h(tx, tz) - 0.12, tz),
       p = [],
       n = [],
       q = V(0, 0, 0);
-    for (const [k, m] of [[a, A], [b, B]]) {
-      for (let i = 0; i < k.p.length; i += 3) {
-        if (k === b && Math.max(k.p[i - (i % 9) + 1], k.p[i - (i % 9) + 4], k.p[i - (i % 9) + 7]) > ROOF) continue;
-        p.push(...q.set(k.p[i], k.p[i + 1], k.p[i + 2]).applyMatrix4(m).toArray());
-        n.push(...q.set(k.n[i], k.n[i + 1], k.n[i + 2]).transformDirection(m).toArray());
+    for (const [k, m] of [[a, A], [b, B]])
+      for (let i = 0; i < k.p.length; i += 9) {
+        const y = (k.p[i + 1] + k.p[i + 4] + k.p[i + 7]) / 3,
+          s = (k.p[i] + k.p[i + 3] + k.p[i + 6]) / 3,
+          l = (k.p[i + 2] + k.p[i + 5] + k.p[i + 8]) / 3;
+        if (k === b && Math.max(k.p[i + 1], k.p[i + 4], k.p[i + 7]) > ROOF) continue;
+        // a hole where it blew up: plates over the engine and some of the side are gone
+        if (k === a && y > 0.9 && noise(s * 1.7 + 4, l * 1.3 + y) > (l < 0.4 ? 0.52 : 0.72)) continue;
+        for (let j = 0; j < 9; j += 3) {
+          q.set(k.p[i + j], k.p[i + j + 1], k.p[i + j + 2]);
+          if (k === a && y > 1.1) q.y -= 0.5 * Math.exp(-(q.x * q.x + (q.z + 0.6) ** 2) * 0.8); // the deck has sunk in
+          p.push(...q.applyMatrix4(m).toArray());
+          n.push(...q.set(k.n[i + j], k.n[i + j + 1], k.n[i + j + 2]).transformDirection(m).toArray());
+        }
       }
-    }
-    this.tris = p.length / 9;
     G.setAttribute('position', new T.Float32BufferAttribute(p, 3));
     G.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
-    this.add(G, this.mat(`void main(){ vec3 e=normalize(vW-cameraPosition), n=normalize(vN); float g=texture2D(uN,vW.xy*.7).r; float ed=pow(1.-abs(dot(n,e)),3.);
- float c=.10*g*lit(vW,n,.1)*2.+(.4*ed+.35*max(0.,n.y)*g)*haze(e)+.06*uFa.w*max(0.,n.y); gl_FragColor=vec4(vec3(fogged(c,vW)),1.); }`));
-    const at = V(-0.1, 1.55, -1.1).applyMatrix4(A);
-    this.em = at;
-    this.u.uEm.value.set(at.x, at.y + 0.15, at.z + 0.6, 1);
-    // smoke: one sheet that stands still, and the noise in it that rises. uS: its middle at the ground
-    const s = new T.PlaneGeometry(26, 26);
-    s.translate(at.x + 5.4, at.y + 12.2, at.z - 0.4);
-    this.smoke = this.add(s, this.mat(`void main(){ vec2 q=vec2(vW.x-uEm.x,vW.y-uEm.y+.1); float y=max(0.,q.y), bend=y*.10+y*y*.020, w=.24+y*.17+y*y*.006, x=(q.x-bend)/w;
- vec2 s=vec2((q.x-bend)*.055/(.45+y*.05),y*.034-uT*.012); float a=texture2D(uN,s+.13).r, b=texture2D(uN,s*2.7-vec2(0.,uT*.017)).g; x+=(a-.5)*2.4; float d=exp(-x*x*1.2)*smoothstep(-.05,.5,q.y)*smoothstep(21.,7.,y);
- d*=smoothstep(.22,.62,a*.6+b*.55-.08*x); vec3 e=normalize(vW-cameraPosition); float side=smoothstep(-.8,1.,x+(b-.5)*2.);
- float c=haze(e)*(.10+.30*side*b)+uEm.w*.9*exp(-y*1.15)*(.3+b)+uFa.w*.09*(.4+b)+uFl.y*.13*side; gl_FragColor=vec4(vec3(c),d*.93); }`, { transparent: true, depthWrite: false }), 2);
-    // what glows, and the light round it
-    const g = new T.PlaneGeometry(9, 6);
-    g.translate(at.x, at.y + 0.5, at.z + 2.3);
-    this.add(g, this.mat(`void main(){ vec2 q=vec2(vW.x-uEm.x,vW.y-uEm.y+.12); float f=texture2D(uN,vec2(q.x*.35,q.y*.3-uT*.13)).g, r=length(q*vec2(.8,1.25)); float c=uEm.w*(.75*exp(-sq(q.x*1.5)-sq((q.y-.1*f)*6.))*(.25+f)+.30*exp(-r*2.2)+.07*exp(-r*.9)); gl_FragColor=vec4(vec3(c*.8*smoothstep(3.,1.8,r)*(.12+.88*smoothstep(-.45,.08,q.y))),1.); }`, { transparent: true, depthWrite: false, blending: T.AdditiveBlending }), 3);
+    this.add(this.still, G, this.mat(`void main(){ vec3 e=normalize(vW-cameraPosition), n=normalize(vN); float g=texture2D(uN,vW.xy*.7).r, ed=pow(1.-abs(dot(n,e)),3.);
+ put(.0018*g+(.3*ed+.22*max(0.,n.y)*g)*hazeQ(e),.2*g*ember(vW,n,.1),(.2*ed+.1*max(0.,n.y))*bandF(vec3(e.x,.02,e.z),FL),reflect(e,n),.05,0.); }`, { side: T.DoubleSide }));
+    this.u.uEm.value.copy(V(-0.1, 1.2, -0.6).applyMatrix4(A));
   }
   goggles() {
-    const [x, z, yaw, pitch, roll] = this.P.gog,
+    const [x, z, yaw, pitch, roll, S] = this.P.gog,
       p = [],
       n = [],
       kd = [],
@@ -339,91 +417,173 @@ void main(){ vec3 e=vW-cameraPosition; float l=length(e); e/=l; vec3 n=normalize
       la = L.attributes.position;
     for (let i = 0; i < la.count; i++) la.setZ(i, 0.0346 - la.getX(i) ** 2 * 1.6), L.attributes.normal.setXYZ(i, la.getX(i) * 3.2, 0, 1);
     put(L, 2);
-    const y = this.h(x, z),
-      m = new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch, yaw, roll, 'YXZ')).setPosition(x, y + 0.036, z);
-    // the strap, out to the sides and down in the mud. Along the ground, so it is made in the world and brought back
-    const turn = new T.Matrix4().extractRotation(m),
+    const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch, yaw, roll, 'YXZ')).scale(V(S, S, S)).setPosition(x, 0.03 + 0.035 * S, z),
       inv = m.clone().invert(),
-      strap = (pts, w) => {
-        const c = new T.CatmullRomCurve3(pts),
-          N = 60,
-          P0 = [], N0 = [], I0 = [];
-        for (let i = 0; i <= N; i++) {
-          const o = c.getPoint(i / N), d = c.getTangent(i / N), up = V(0, 1, 0).applyMatrix4(turn).add(V(0, 0, 0.35)).normalize(), side = up.clone().addScaledVector(d, -up.dot(d)).normalize(), nn = d.clone().cross(side).normalize();
-          if (nn.z * (i > 9 && i < 51 ? 1 : -1) < 0) nn.negate();
-          for (const e of [-1, 0, 1]) { const q = o.clone().addScaledVector(side, e * w);  P0.push(...q.addScaledVector(nn, e ? 0 : 0.0018).applyMatrix4(inv).toArray()); N0.push(...nn.clone().addScaledVector(side, e * 0.5).normalize().transformDirection(inv).toArray()); }
-          if (i) for (const e of [0, 1]) { const a = (i - 1) * 3 + e, b = i * 3 + e; I0.push(a, a + 1, b + 1, a, b + 1, b); }
-        }
-        const g = new T.BufferGeometry();
-        g.setAttribute('position', new T.Float32BufferAttribute(P0, 3));
-        g.setAttribute('normal', new T.Float32BufferAttribute(N0, 3));
-        g.setIndex(I0);
-        put(g, 3);
-      };
-    const w = (a, b, c) => V(a, b, c).applyMatrix4(m),
-      _ = 0;
-    strap([w(0.099, 0, -0.03), w(0.122, 0.006, -0.085), w(0.112, 0.055, -0.135), w(0.05, 0.098, -0.165), w(-0.028, 0.096, -0.16), w(-0.098, 0.05, -0.13), w(-0.118, 0.004, -0.09), w(-0.099, 0, -0.03)], 0.014);
+      // the strap: a flat band that has fallen back and lies in the mud, some of it under. Made in the world and brought back
+      c = Math.cos(yaw), s = Math.sin(yaw),
+      at = (u, w, up) => { (u *= S), (w *= S), (up *= S); const X = x + u * c + w * s, Z = z - u * s + w * c; return V(X, Math.max(0, this.h(X, Z)) + up, Z); },
+      hinge = (s) => V(s * 0.1, 0, -0.028).applyMatrix4(m),
+      C = new T.CatmullRomCurve3([hinge(1), at(0.135, -0.06, 0.03), at(0.148, -0.11, 0.036), at(0.112, -0.17, 0.056), at(0.035, -0.2, 0.062), at(-0.055, -0.195, 0.046), at(-0.125, -0.17, 0.02), at(-0.15, -0.11, -0.016), at(-0.125, -0.06, 0.018), hinge(-1)]),
+      N = 72, P0 = [], N0 = [], I0 = [];
+    for (let i = 0; i <= N; i++) {
+      const o = C.getPoint(i / N), d = C.getTangent(i / N), out = V(d.z, 0, -d.x).normalize(), lean = 0.35 + 0.5 * noise(i * 0.09, 4), sd = V(0, 1, 0).addScaledVector(out, lean).normalize(), nn = d.clone().cross(sd).normalize();
+      if (nn.z < 0) nn.negate();
+      for (const e of [-1, 0, 1]) { P0.push(...o.clone().addScaledVector(sd, e * 0.0115 * S).addScaledVector(nn, e ? 0 : 0.0012 * S).applyMatrix4(inv).toArray()); N0.push(...nn.clone().addScaledVector(sd, e * 0.35).normalize().transformDirection(inv).toArray()); }
+      if (i) for (const e of [0, 1]) { const a = (i - 1) * 3 + e, b = i * 3 + e; I0.push(a, a + 1, b + 1, a, b + 1, b); }
+    }
+    { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P0, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N0, 3)); g.setIndex(I0); put(g, 3); }
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
     g.setAttribute('normal', new T.Float32BufferAttribute(n, 3));
     g.setAttribute('kind', new T.Float32BufferAttribute(kd, 1));
     g.setIndex(ix);
-    this.name = handwritten('MAGPIE');
-    this.u.uNm = { value: this.name };
-    const o = (this.gog = this.add(g, this.mat(`varying float vK; uniform sampler2D uNm;
-float h2(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.2)))*43758.5); }
-vec3 drop(vec2 p,float s,float many){ p*=s; vec2 i=floor(p), f=fract(p)-.5; float r=h2(i), k=.13+.25*h2(i+7.); vec2 c=(vec2(h2(i+3.),h2(i+5.))-.5)*(1.-2.*k), d=(f-c)/k; d.y*=.8; float l=dot(d,d); return r<many&&l<1.?vec3(d,1.-l):vec3(0.); }
-void main(){ vec3 e=normalize(vW-cameraPosition), n=normalize(vN); if(dot(n,e)>0.) n=-n; float a=texture2D(uN,vL.xy*9.+vL.z*5.).r, b=texture2D(uN,vL.xy*31.+vL.zx*17.).g, al=.16, gl=.5, nm=0.;
- vec2 q=vK<1.5?vec2(vL.x+vL.z,vL.y+vL.z*.5):vL.xy; vec3 d=drop(q,150.,.5), d2=drop(q+.03,270.,.45); if(d.z<=0.) d=d2*.8;
- float mud=smoothstep(.0,.030,-.018-vL.y+(a-.5)*.055+(b-.5)*.02);
- if(vK>2.5){ al=.17+.10*step(.5,fract(vL.x*160.+vL.z*160.)); gl=.35; mud=smoothstep(.45,.62,a)*.8; d*=0.; }
- else if(vK>1.5){ al=.018; gl=1.; vec2 u=vec2((vL.x+.006)/.128,(vL.y-.002)/.047); u=mat2(.999,.045,-.045,.999)*u+.5; if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.) nm=texture2D(uNm,u).r;
-  vec2 fr=abs(vL.xy)/vec2(.080,.037); float ed=max(fr.x,fr.y); if(ed>.965) al=.3;nm=max(nm,.42*texture2D(uNm,vec2(vL.x/.16+.5,vL.y/.074+.5)).g*(1.-mud*.7));}
+    this.u.uNm.value = this.name = handwritten('MAGPIE');
+    const o = this.add(this.still, g, this.mat(`varying float vK; uniform sampler2D uNm;
+// rain that stands on it: xy which way the drop leans, z how much of one is here
+vec3 drop(vec2 p,float s,float many){ p*=s; vec2 i=floor(p), f=fract(p)-.5; float r=hs(i), k=.13+.25*hs(i+7.); vec2 c=(vec2(hs(i+3.),hs(i+5.))-.5)*(1.-2.*k), d=(f-c)/k; d.y*=.8; float l=dot(d,d); return r<many&&l<1.?vec3(d,1.-l):vec3(0.); }
+// mud that was thrown at it
+float spat(vec2 p,float s,float many){ p*=s; vec2 i=floor(p), f=fract(p)-.5; float r=hs(i+11.), k=.10+.30*sq(hs(i+2.)); vec2 c=(vec2(hs(i+8.),hs(i+4.))-.5)*.5; float a=texture2D(uN,p*.21).g; return r<many?1.-smoothstep(k*.75,k,length(f-c)+(a-.5)*.25):0.; }
+void main(){ vec3 e=normalize(vW-cameraPosition), n=normalize(vN); if(dot(n,e)>0.) n=-n; float a=texture2D(uN,vL.xy*9.+vL.z*5.).r, b=texture2D(uN,vL.xy*31.+vL.zx*17.).g, al=.14, gl=.5, nm=0., glass=step(1.5,vK)*step(vK,2.5);
+ vec2 q=vK<1.5?vec2(vL.x+vL.z,vL.y+vL.z*.5):vL.xy; vec3 d=drop(q,120.,.55), d2=drop(q+.03,230.,.5); if(d.z<=0.) d=d2*.8;
+ float low1=-.020-vL.y, mud=smoothstep(-.004,.020,low1+(a-.5)*.045+(b-.5)*.016); mud=max(mud,max(spat(q+.013,46.,.20+.5*smoothstep(.03,-.03,vL.y)),spat(q+.2,105.,.16+.4*smoothstep(.03,-.03,vL.y))));
+ if(vK>2.5){ al=.10; gl=.45; mud=smoothstep(.42,.6,a)*.85; d*=0.; }
+ else if(glass>.5){ al=.014; gl=1.; vec2 u=vec2((vL.x+.006)/.128,(vL.y-.004)/.047); u=mat2(.999,.045,-.045,.999)*u+.5; if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.) nm=texture2D(uNm,u).r;
+  vec2 fr=abs(vL.xy)/vec2(.080,.037); if(max(fr.x,fr.y)>.965) al=.26; nm=max(nm,.42*texture2D(uNm,vec2(vL.x/.16+.5,vL.y/.074+.5)).g); nm*=1.-mud*.9; }
  else if(vK>.5){ al=.05; gl=.1; }
- vec3 m=normalize(n+vec3(a-.5,b-.5,0.)*(vK>1.5&&vK<2.5?.03:.16)+vec3(d.xy*.75,0.)*step(.001,d.z)); vec3 v=reflect(e,m); float up=v.y; v.y=abs(v.y);
- al=mix(al,.085,mud); gl=mix(gl,.4,mud); float f=.04+.96*pow(1.-clamp(-dot(m,e),0.,1.),4.6);
+ vec3 m=normalize(n+vec3(a-.5,b-.5,0.)*mix(.16,.03,glass)+vec3(d.xy*.85,0.)*step(.001,d.z)); vec3 v=reflect(e,m); float up=v.y; v.y=abs(v.y);
+ al=mix(al,.10,mud); gl=mix(gl,.55,mud); float f=.04+.96*pow(1.-clamp(-dot(m,e),0.,1.),4.6);
  // the open sky behind the camera, faint: it is what the name is read by
- float sk=band(v)*(up>0.?1.:.35)+.055*smoothstep(-.1,.9,up)*(v.z>0.?1.:.4);
- float c=al*(lit(vW,m,.3)*2.+.085*(.45+.55*m.y)+.06*max(0.,m.z)+uFl.y*.07)+gl*f*sk*(vK>1.5&&vK<2.5?.6:1.3)+gl*.07*sk+.55*pow(1.-clamp(-dot(n,e),0.,1.),2.6)*haze(vec3(e.x,.02,-1.))*smoothstep(.0,.7,n.y)*step(vK,1.5)*(1.-mud)+.5*step(2.5,vK)*max(0.,n.y+.25)*haze(vec3(e.x,.02,-1.))+gl*uFa.w*(.5*pow(max(0.,dot(v,normalize(uFa.xyz-vW))),40.)+.02*max(0.,m.y));
- c=mix(c,(.16+.07*b)*(.55+.5*max(0.,m.z)+uFa.w*.8+uFl.y*1.2),nm*.92);
- c*=1.-.55*smoothstep(.012,-.03,vW.y-${(y - 0.004).toFixed(4)})*(1.-mud*.4);
- gl_FragColor=vec4(vec3(c),1.); }`, { side: T.DoubleSide }, 'attribute float kind; varying float vK; ' + VERT.replace('vL=position;', 'vL=position; vK=kind;'))));
+ float hz=hazeQ(vec3(e.x,.02,-1.)), sk=bandQ(v)*(up>0.?1.:.35)+.055*smoothstep(-.1,.9,up)*(v.z>0.?1.:.4), top=smoothstep(0.,.7,n.y)*(1.-mud*.6);
+ float bead=step(.001,d.z)*(.028*smoothstep(.2,.9,d.y+.5*d.x)+.012*(1.-d.z))*(1.-mud);
+ float c=al*(.020*(.6+.4*m.y)+.10*(.45+.55*m.y)+.07*max(0.,m.z))+gl*f*sk*mix(1.3,.6,glass)+gl*.06*sk+bead+.55*pow(1.-clamp(-dot(n,e),0.,1.),2.6)*hz*top*step(vK,1.5)+.30*step(2.5,vK)*pow(max(0.,n.y+.2),2.)*hz;
+ c=mix(c,(.27+.07*b)*(.6+.5*max(0.,m.z)),nm*.96);
+ float ao=1.-.45*smoothstep(.05,.02,vW.y); c*=ao;
+ float fl=(al*.10+gl*f*.10+nm*.16+bead*.6+.10*top*step(vK,1.5)*pow(1.-clamp(-dot(n,e),0.,1.),2.))*ao;
+ put(c,al*ember(vW,m,.3)*2.,fl,v,(gl*f*.9+.05*nm+.03*max(0.,m.y))*ao,0.); }`, { side: T.DoubleSide }, 'attribute float kind; varying float vK; ' + VERT.replace('vL=position;', 'vL=position; vK=kind;')));
     o.matrixAutoUpdate = false;
     o.matrix.copy(m);
     this.u.uGo.value.copy(inv);
   }
+  // ---- each time ----
+  // One sheet over the whole window: the sky, the smoke and the light, and under it the two pictures
+  sheet() {
+    const w = 'float uGw_=0.;';
+    this.add(this.scene, new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 q; varying vec3 vD; uniform vec2 uTan,uTip; void main(){ q=position.xy*.5+.5; vec3 d=vec3(position.xy*uTan,-1.); vD=vec3(d.x,d.y*uTip.x+d.z*uTip.y,-d.y*uTip.y+d.z*uTip.x); gl_Position=vec4(position.xy,0.,1.); }',
+      fragmentShader: `${this.low ? '#define LOW' : ''}
+${LIGHT} varying vec2 q; varying vec3 vD; uniform sampler2D uA,uB; uniform vec3 uEm,uRed; uniform vec4 uFa; uniform vec2 uFl,uTr; uniform float uT,uGlow;
+vec2 ring(vec2 p,float s){ vec2 g=p*s, i=floor(g), f=fract(g)-.5; float a=hs(i), t=fract(uT*.9+a*7.); f-=(vec2(fract(a*31.),fract(a*57.))-.5)*.5; float l=length(f), r=t*.42; return f/max(l,.01)*sin((l-r)*60.)*exp(-sq((l-r)*22.))*(1.-t)*step(.4,fract(a*13.+floor(uT*.9+a*7.)*.37)); }
+void main(){ vec4 A=texture2D(uA,q); vec3 d=normalize(vD), eye=vec3(0.,cameraPosition.y,0.); float c=0., red=0.; vec3 f=normalize(uFa.xyz-eye);
+ if(A.a<.996){ // the sky
+  float e=max(0.,d.y), b=bandQ(d); vec2 p=d.xz/(e+.13);
+  float n=texture2D(uN,p*.035+uT*.0004).r*.6+texture2D(uN,p*.11+vec2(uT*.0011,.3)).r*.4, k=smoothstep(.36,.66,n), n2=texture2D(uN,p*vec2(.012,.03)+vec2(.4,uT*.0003)).g;
+  c=(b*(.30+1.5*k)+uFl.y*bandF(d,uFl.x)*(.45+1.1*k))*(.45+1.1*smoothstep(.3,.7,n2))+.014*k*n2*(.4+.6*exp(-e*2.))+.10*exp(-sq((e-.012)*26.))*smoothstep(.1,.9,b/.2);
+  // smoke from the wreck. It goes up slowly and leans with the wind
+  float z=(uEm.z-eye.z)/d.z, X=eye.x+d.x*z-uEm.x, Y=eye.y+d.y*z-uEm.y+.5; if(Y>0.&&abs(X-Y*.2)<3.+Y*.7){
+   float w=.30+Y*.17+Y*Y*.006, x=(X-Y*.10-Y*Y*.020)/w; vec2 s=vec2((X-Y*.10-Y*Y*.020)*.055/(.45+Y*.05),Y*.034-uT*.010); float g=texture2D(uN,s+.13).r, h=texture2D(uN,s*2.7-vec2(0.,uT*.014)).g; x+=(g-.5)*2.4;
+   float a=exp(-x*x*1.2)*smoothstep(0.,.9,Y)*smoothstep(26.,9.,Y)*smoothstep(.22,.62,g*.6+h*.55-.08*x), sd=smoothstep(-.8,1.,x+(h-.5)*2.);
+   c=mix(c,bandQ(vec3(d.x,.02,d.z))*(.10+.26*sd*h)+uGlow*.20*exp(-Y*.9)*(.3+h)+uFa.w*.05*(.4+h)+uFl.y*.10*sd,a*.9); }
+  // the flare: a point, the air round it, and the smoke it leaves behind
+  if(uFa.w>0.){ float a=length(f-d); c+=uFa.w*(.10*exp(-a*20.)*(.4+1.1*k)+.036*exp(-a*4.5)*(.1+1.3*k)+40.*exp(-sq(a*640.))+.8*exp(-a*150.));
+   vec2 o=vec2(side(d)-side(f),(d.y-f.y)/max(.05,-d.z)); if(o.y>0.&&o.y<.30){ float u=o.y/.30, wv=.007*sin(o.y*52.-uT*.5)*u+uTr.x*u*u*.9+(texture2D(uN,vec2(o.y*2.,uT*.012)).r-.5)*.05*u, x=(o.x-wv)/(.0012+.012*u); c+=uFa.w*uTr.y*.26*exp(-x*x)*pow(1.-u,2.2)*smoothstep(0.,.012,o.y)*(.25+1.2*smoothstep(.35,.65,texture2D(uN,vec2(o.x*9.,o.y*4.+uT*.01)).g)); } }
+  // somebody is out there. The only colour on the page, see mono in post.js
+  if(uRed.z>0.){ vec2 o=vec2(side(d)-uRed.x,d.y/max(.05,-d.z)-uRed.y); red=uRed.z*(exp(-dot(o,o)*4.5e5)+.10*exp(-dot(o,o)*4e4)); } }
+ if(A.a>.004){ // the ground and all that stands on it
+  vec3 L=A.rgb*A.rgb; float g=L.r+L.g*uGlow+L.b*uFl.y*exp(-sq((uFl.x-uGw-${FAR.toFixed(2)})*3.));
+  if(uFa.w>0.||d.y<-.02){ vec4 B=texture2D(uB,q); float k=B.b*B.b;
+   vec3 P=eye+d*min(60.,d.y<-.004?-eye.y/d.y:60.);
+   if(uFa.w>0.){ vec3 v; v.xy=B.rg*2.-1.; v.z=-sqrt(max(0.,1.-dot(v.xy,v.xy))); float a=max(0.,dot(v,normalize(uFa.xyz-P))); g+=uFa.w*(k*mix(1.5*pow(a,26.)+.07*pow(a,5.),1.1*pow(a,60.)+7.*pow(a,900.),B.a)+L.r*.35+L.b*.05); }
+#ifndef LOW
+   if(B.a>.5&&P.z>-6.){ vec2 r=(ring(P.xz,7.)+ring(P.xz+3.3,11.))*smoothstep(-6.,-2.,P.z); g*=1.+(r.y*1.1+r.x*.4)*B.a; }
+#endif
+  }
+  // the glow in the wreck, over its edge
+  float z=(uEm.z-eye.z)/d.z; vec2 o=vec2(d.x*z-uEm.x,eye.y+d.y*z-uEm.y); g+=uGlow*(.16*exp(-sq(o.x*.9)-sq((o.y-.05)*2.6))+.030*exp(-length(o)*.7))*smoothstep(-.7,.15,o.y);
+  c=mix(c,g,A.a); red*=1.-A.a; }
+ gl_FragColor=vec4(c+red,c,c,1.); }` }));
+  }
   rain() {
-    const N = 900,
+    const N = this.low ? 300 : 800,
       g = new T.InstancedBufferGeometry(),
-      R = this.R;
+      R = this.dice;
     g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3));
     g.setAttribute('at', new T.InstancedBufferAttribute(Float32Array.from({ length: N * 4 }, () => R()), 4));
     g.setIndex([0, 1, 2, 0, 2, 3]);
     g.instanceCount = N;
-    this.drops = this.add(g, new T.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      vertexShader: `attribute vec4 at; uniform float uT; varying float vA; varying vec2 vQ; varying vec3 vW; void main(){ float z=.7+15.*at.z*at.z, sp=7.+2.5*at.w, H=.7*z+1.2; vec3 p=vec3((at.x-.5)*1.3*z,cameraPosition.y-H*.5+mod(at.y*H*7.-uT*sp,H),-z); vec3 v=normalize(vec3(-.09,-1.,.03)); p.x+=v.x/v.y*p.y;
- float w=max(.0006,z*.00042); vA=.55*(.35+.65*at.w)*min(1.,.0010/w*1.4); vQ=position.xy; p-=v*position.y*sp*.022; p.x+=position.x*w; vW=p; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-      fragmentShader: LIGHT + 'varying float vA; varying vec2 vQ; varying vec3 vW; void main(){ vec3 e=normalize(vW-cameraPosition); float a=1.-abs(vQ.x); gl_FragColor=vec4(vec3((haze(e)*.55+.012+uFa.w*.09+uFl.y*.05)*vA*a*sin(vQ.y*3.14)),1.); }' }), 4);
+    this.add(this.scene, g, new T.ShaderMaterial({ uniforms: this.u, transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending,
+      vertexShader: LIGHT + `attribute vec4 at; uniform float uT; uniform vec2 uFl; uniform vec4 uFa; varying float vA; varying vec2 vQ; void main(){ float z=.7+15.*at.z*at.z, sp=7.+2.5*at.w, H=.7*z+1.2; vec3 p=vec3((at.x-.5)*1.3*z,cameraPosition.y-H*.5+mod(at.y*H*7.-uT*sp,H),-z), v=normalize(vec3(-.09,-1.,.03)); p.x+=v.x/v.y*p.y;
+ vec3 e=normalize(p-cameraPosition); float w=max(.0006,z*.00042); vA=.5*(.35+.65*at.w)*min(1.,.0014/w)*(bandQ(vec3(e.x,.02,e.z))*.55+.012+uFa.w*.06+uFl.y*.04); vQ=position.xy; p-=v*position.y*sp*.022; p.x+=position.x*w; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: 'varying float vA; varying vec2 vQ; void main(){ gl_FragColor=vec4(vec3(vA*(1.-abs(vQ.x))*sin(vQ.y*3.14)),1.); }' }), 1);
   }
-  flare() {
-    const g = new T.PlaneGeometry(2, 2);
-    this.star = this.add(g, new T.ShaderMaterial({ uniforms: this.u, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-      vertexShader: 'varying vec2 q; uniform vec4 uFa; void main(){ q=position.xy; vec4 p=viewMatrix*vec4(uFa.xyz,1.); p.xy+=q*5.*step(.001,uFa.w); gl_Position=projectionMatrix*p; }',
-      fragmentShader: 'varying vec2 q; uniform vec4 uFa; void main(){ float r=length(q); gl_FragColor=vec4(vec3(uFa.w*(14.*smoothstep(.085,.045,r)+1.5*exp(-r*9.)+.35*exp(-r*3.)*smoothstep(1.,.5,r))),1.); }' }), 3);
+  // ---- the clock ----
+  tick(dt) {
+    const u = this.u,
+      N = this.next,
+      R = this.R,
+      P = this.P,
+      t = (this.t += dt),
+      from = ([a, b]) => a + (b - a) * R();
+    u.uT.value = t % 3600;
+    u.uGlow.value = 0.72 + 0.34 * noise(t * 0.33, 2) + 0.10 * (noise(t * 1.7, 9) - 0.5); // it smoulders
+    // far guns: one to three soft pushes of light behind the horizon, never more than two in a second
+    if (t > N.flash) {
+      const k = 0.45 + 0.4 * R();
+      this.shots = [];
+      for (let i = 0, n = 1 + ((R() * 2.6) | 0), at = t; i < n; i++, at += 0.55 + R() * 0.7) this.shots.push([at, k * (i ? 0.45 + 0.5 * R() : 1)]);
+      this.at = (R() - 0.5) * 0.26;
+      N.flash = t + from(TIMES.flash);
+      if (this.onflash) for (const [at, s] of this.shots) this.onflash(at - t + from(TIMES.thump), clamp(0.35 + this.at * 2, -1, 1), s);
+    }
+    let k = 0;
+    for (const [at, s] of this.shots || []) if (t >= at) k += s * smooth(0, 0.11, t - at) * Math.exp(-Math.max(0, t - at - 0.11) * 3.4);
+    u.uFl.value.set(P.glow + FAR + (this.at || 0), k < 0.004 ? 0 : k);
+    // a flare that comes down under its parachute, swinging
+    if (t > N.flare) (this.lit = t), (N.flare = t + from(TIMES.flare)), (this.fx = P.glow + 0.02 + 0.14 * R());
+    const s = this.lit === undefined ? 99 : t - this.lit;
+    if (s < TIMES.burn) {
+      const sw = 0.55 * Math.sin(s * 1.5) * Math.exp(-s * 0.03);
+      u.uFa.value.set(this.fx * 62 + 0.16 * s + sw, P.eye + 13 - 0.6 * s - 0.1 * Math.cos(s * 3), -62, smooth(0, 1.6, s) * smooth(TIMES.burn, TIMES.burn - 4, s) * (0.62 + 0.10 * noise(s * 5, 3)));
+      u.uTr.value.set(-0.05, smooth(0.5, 3, s));
+    } else u.uFa.value.w = 0;
+    // a red light far out. It goes slowly to the left, stops, looks, and goes on
+    if (t > N.red) (this.out = t), (N.red = t + from(TIMES.red) + 12);
+    const o = this.out === undefined ? 99 : t - this.out;
+    if (o < 13) {
+      const go = o < 5 ? o : o < 7.6 ? 5 : o - 2.6;
+      u.uRed.value.set(P.glow + 0.235 - 0.017 * go, 0.034 + 0.0016 * Math.sin(o * 1.1) + 0.0008 * go, smooth(0, 1.2, o) * smooth(13, 11.5, o));
+    } else u.uRed.value.z = 0;
   }
-  // one moment, for a picture
-  still(k) {
-    const u = this.u;
-    u.uT.value = 31.7;
-    u.uEm.value.w = 0.9;
-    u.uFl.value.set(this.P.glow + 0.22, k === 'flash' ? 0.6 : 0);
-    u.uFa.value.w = 0;
-    if (k === 'flare') u.uFa.value.set(...this.P === POSE.A ? [18.4, 9.6, -62] : [19.5, 7.6, -62], 0.75);
+  draw(post, dt) {
+    if (!this.scene) this.open();
+    const { width: w, height: h } = post.rt,
+      c = this.cam,
+      d = post.u.dim.value,
+      ty = Math.tan(DIAG) * d.y,
+      a = -Math.atan(this.P.up * ty);
+    // the horizon stands at the same height in the picture whatever shape the window has
+    c.rotation.x = a;
+    c.aspect = post.aspect;
+    c.fov = 2 * Math.atan(ty) * 57.29578;
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld();
+    this.u.uTan.value.set(ty * c.aspect, ty);
+    this.u.uTip.value.set(Math.cos(a), -Math.sin(a));
+    if (w !== this.w || h !== this.h_) this.bake(post.r, w, h);
+    this.tick(dt);
+    post.render(this.scene, c, DIAG, 0);
   }
-  // the horizon stands at the same height in the picture whatever shape the window has
-  aim(diag, dim) {
-    this.cam.rotation.x = -Math.atan(this.P.up * Math.tan(diag) * dim.y);
-  }
+}
+// a round lump in some of the squares, never in line with each other
+function clod(x, z) {
+  const X = Math.floor(x),
+    Z = Math.floor(z);
+  let m = 0;
+  for (let i = X - 1; i <= X + 1; i++)
+    for (let j = Z - 1; j <= Z + 1; j++) {
+      const a = noise(i * 17.31 + 0.5, j * 9.77 + 0.5), b = noise(i * 5.13 + 40.5, j * 21.9 + 0.5), r = 0.25 + 0.75 * a, dx = x - i - 0.1 - 0.8 * b, dz = z - j - 0.1 - 0.8 * noise(i * 11.7 + 9.5, j * 3.3 + 70.5), q = 1 - (dx * dx + dz * dz) / (r * r);
+      if (q > 0) m = Math.max(m, r * Math.min(1, q * 2.6) * (0.62 + 0.38 * q + 0.5 * dx * (a - 0.5) + 0.5 * dz * (b - 0.5)));
+    }
+  return m;
 }
 // a name written by hand with a paint pen: strokes of small dots, worn afterwards
 function handwritten(word) {
@@ -440,7 +600,7 @@ function handwritten(word) {
   g.fillRect(0, 0, w, h);
   g.fillStyle = '#fff';
   [...word].forEach((ch, i) => {
-    const nar = ch === 'I' ? 0.16 : ch === 'M' ? 0.84 : 0.68, x0 = cw * pen + (R() - 0.5) * 6, y0 = h * 0.17 + (R() - 0.5) * h * 0.1, sx = cw * nar * (0.95 + R() * 0.15), sy = h * (0.6 + R() * 0.09), tl = (R() - 0.5) * 0.12, k = 15;
+    const nar = ch === 'I' ? 0.16 : ch === 'M' ? 0.84 : 0.68, x0 = cw * pen + (R() - 0.5) * 6, y0 = h * 0.17 + (R() - 0.5) * h * 0.1, sx = cw * nar * (0.95 + R() * 0.15), sy = h * (0.6 + R() * 0.09), tl = (R() - 0.5) * 0.12, k = 18;
     pen += adv[i];
     for (const s of L[ch]) for (let j = 1; j < s.length; j++) for (let q = 0; q < 40; q++) for (let d = 0; d < 4; d++) {
       const t = q / 40, x = lerp(s[j - 1][0], s[j][0], t), y = lerp(s[j - 1][1], s[j][1], t);

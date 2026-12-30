@@ -140,6 +140,8 @@ void main(){ vec2 v=u; vec3 c; float b=1.-q; float fr=floor(time*30.);
   // like an old war photograph: hard, dark, and grains of silver in it
   float l=dot(c,vec3(.36,.52,.12)), w=smoothstep(.12,.6,c.r-c.b); l=clamp((l-.045)*1.06,0.,1.); l=mix(l,l*l*(3.-2.*l),.55); l+=(h(floor(gl_FragCoord.xy*.62)+fr*vec2(13.,29.))-.5)*.075*(1.-.5*l);
   c=vec3(l)*(mono>1.5?mix(vec3(1.),vec3(1.1,.99,.84),w):vec3(1.));
+  // the one light in the field that has a colour. Everything else there is exactly grey, so it cannot be tinted by this (field.js)
+  vec3 k=texture2D(t,u).rgb; float r=min(1.,max(0.,k.r-k.g)*1.6); c=mix(c,vec3(.93,.10,.07),r);
  }
  vec2 p=(u*2.-1.)*dim; c*=1.-.32*pow(length(p),3.); c*=1.-dark; gl_FragColor=vec4(clamp(c,0.,1.),1.); }`,
     });
