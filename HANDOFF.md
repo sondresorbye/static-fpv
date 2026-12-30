@@ -20,14 +20,23 @@ The work moved here from a Claude chat. This is everything the next session need
 **How hard it is, with test pilots, 0.12.0 to 0.13.0:** Front attack 161 to 159 of 180, Block 9 293 to 303 of 480, Daybreak 253 to 239 of 450. The second part of Daybreak, `royken`, went from 52 to 42 of 90, which may be chance.
 The Train, pilot B, 0.12.0 to 0.13.0: all parts together 50 to 46 % of 360. The two parts that looked worse, last and cut, were flown 300 times more on each version: 42 to 41 % and 44 to 42 %. No change, 60 flights were too few.
 **Not checked in 0.13.0:** no person has flown it, no real controller and no real Mac has been tried.
-**For 0.13.1:**
-- fix/hits 34f7448, not merged yet: after a hit indoors the camera is in the room and the fallen lie on their own floor, no rain below deck, small lamps in the trench picture, every tree is seen.
-- The gun turret of the caged carrier in The Last Bus looks too yellow in low sun. Check it at normal exposure.
+**In 0.13.1 (`play/next15`):**
+- The rest of fix/hits (34f7448): after a hit indoors the camera is in the room, the fallen lie on their own floor, no rain below deck.
+- A turret in the shade is as dark as its hull (2f26252). Close up it took no shadow, in every mission, and looked yellow at the gate in The Last Bus.
+- fix/missions 7ee4d70, eight points from the critic's second look (critic/REPORT2.md on media/critic): goals that say what to do in Block 9 and The Bridge, The Train's first lines in order and no number that stands still, a main engine that is a wreck, a shorter map in Under the Canopy. Three recorded lines are not played there any more: uc.tarn, uc.which, uc.stopthem.
+- dd75e67: those he is told to hit have a mark. A mark of the kind `foe` only shows on the pulse, so a goal that says hit needs the kind `goal`. The Long Wire counts both jammers.
+- Medal limits from 64 whole flights each: Block 9 easier, gold in Under the Canopy harder, The Bridge unchanged.
+
+**Tests of 0.13.1:** the full release run on 6ff4c3c was 118 of 118. On 9969824, with dd75e67 on top: quick 43 of 43 and 58 of 58 of the release jobs it touches. The page is 15.6 MB, at most 212 draw calls and 1.68 M triangles.
+**Daybreak's second part** is not clearly harder: with a new pilot for each flight 54.5 % of 2880 in 0.12.0 and 52.4 % of 960 now. Careful: `hard.py` flies the same n pilots whatever SEED says, so more seeds do not give more independent flights.
+**Not checked in 0.13.1:** no person has flown it, no real controller, no real Mac.
+**Left for later:**
 - A sheet of paper lies behind the date in the Blood Run briefing.
 - The developer report says "Version Version".
 - The mouse pointer on the mission list lights a second row.
+- The wrecked main engine in Dead Water is coarse close up, and its flames are cut off in straight lines against the metal.
 - `clip()` in src/sound/people.js lists shouts only once. It matters when shouts are recorded.
-- test/ship/walls.mjs has a wrong test spot.
+- test/ship/walls.mjs has a wrong test spot. `hard.py` should use SEED for the pilots too.
 
 **For the owner to decide:** there is real Russian text on enemy vehicles (src/armor.js) and on signs in Whiteout (src/story/snowbase.js). docs/story.md wants Cyrillic, the rule says no real nations.
 **Good to know for 0.13.0:** a new mission needs a group in GROUPS in src/blocks.js, `test/blocks.mjs` checks it. A medal that is earned is saved and never drops when the limits change. The RadioMaster Pocket was compared with 0.12.0 by made-up signals, 120,000 samples, and reads the same. No real controller has been tried.
