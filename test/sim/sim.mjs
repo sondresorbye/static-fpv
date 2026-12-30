@@ -41,11 +41,11 @@ export async function evaluate(code, arg) {
   return v;
 }
 
-// TALLY=1: what the medals counted for every mission or part flown, on stderr. Works with every scripted pilot, see medals.py
+// TALLY=1: what the medals counted for every mission or part flown, on stderr: id, failed or ok, seconds, drones lost, then part:seconds:lost:done. Works with every scripted pilot, see medals.py
 export function tally() {
   const M = globalThis.G && G.medals;
   if (!process.env.TALLY || !M) return;
-  const say = (r) => r && r.t && process.stderr.write('TALLY ' + r.id + ' ' + Object.keys(r.spent).map((k) => `${k}:${r.spent[k].toFixed(1)}:${r.gone[k] || 0}:${r.parts[k] ? 'done' : 'not'}`).join(' ') + '\n'),
+  const say = (r) => r && r.t && process.stderr.write('TALLY ' + r.id + ' ' + (M.S && M.S.failed ? 'failed' : 'ok') + ' ' + r.t.toFixed(1) + ' ' + r.lost + ' ' + Object.keys(r.spent).map((k) => `${k}:${r.spent[k].toFixed(1)}:${r.gone[k] || 0}:${r.parts[k] ? 'done' : 'not'}`).join(' ') + '\n'),
     old = M.begin,
     won = M.won;
   G.career.r.tally = null;

@@ -3,26 +3,25 @@
 // The record is career.r.best, the run that goes on is career.r.tally: it is kept, so going on from a checkpoint another day is the same run.
 import * as T from 'three';
 import { store } from './input.js';
-// What it takes. t: seconds, lost: drones that hit nothing. Bronze is to win at all. Silver is what a scripted pilot who knows the mission usually
-// does, gold is a little better than the best of them. Made with test/medals.py. To be set again when there are real flights: test/analyse.mjs
+// What it takes. t: seconds, lost: drones that hit nothing. Bronze is to win at all. Silver is about every other flight that is won
+// by a scripted pilot who knows the mission, gold at most about one in five of all he flies, and never none. Made with test/medals.py. To be set again when there are real flights: test/analyse.mjs
 export const LIMITS = {
-  //                 silver                   gold            the pilot: usual time, best, drones lost usually and at least
-  tur: { silver: { t: 195, lost: 1 }, gold: { t: 175, lost: 0 } }, // 193 176, 1 1
-  daggry: { silver: { t: 430, lost: 12 }, gold: { t: 300, lost: 7 } }, // 427 310, 13 9
-  kroner: { silver: { t: 205, lost: 3 }, gold: { t: 180, lost: 1 } }, // 204 185, 3.5 1
-  blokk: { silver: { t: 285, lost: 6 }, gold: { t: 255, lost: 4 } }, // 286 261, 6 5
-  bro: { silver: { t: 560, lost: 8 }, gold: { t: 305, lost: 3 } }, // 562 314, 8 4
-  // these have pilots of their own that fly one part at a time: the times are the parts added up, with one part flown twice for silver
-  tower: { silver: { t: 200, lost: 2 }, gold: { t: 135, lost: 1 } }, // 138 136, 1 1
-  blind: { silver: { t: 280, lost: 2 }, gold: { t: 195, lost: 0 } }, // 230 197, 1 0
-  wire: { silver: { t: 200, lost: 2 }, gold: { t: 142, lost: 0 } }, // 145 143, 0 0 (test/wire/whole.mjs)
-  ship: { silver: { t: 200, lost: 7 }, gold: { t: 150, lost: 2 } }, // 194 148, 7 2 (test/ship/pilot.mjs whole knows)
-  train: { silver: { t: 240, lost: 5 }, gold: { t: 135, lost: 1 } }, // 137 136, 1 0
-  lastbus: { silver: { t: 210, lost: 5 }, gold: { t: 178, lost: 2 } }, // 193 179, 4.5 2
-  blood: { silver: { t: 105, lost: 3 }, gold: { t: 68, lost: 1 } }, // 69 69, 1 1 (test/blood/pilot.mjs)
-  nightdrive: { silver: { t: 175, lost: 7 }, gold: { t: 117, lost: 4 } }, // 119 113, 5 4 (test/night.mjs whole knows acro)
-  front: { silver: { t: 335, lost: 7 }, gold: { t: 245, lost: 2 } }, // 332 240, 7 2 (test/frontpilot.js, weave=1)
-  snow: { silver: { t: 170, lost: 2 }, gold: { t: 117, lost: 0 } }, // 119 119, 0 0 (test/snow/pilot.mjs)
+  //                 silver                   gold            how many flights of the pilot who knows the mission got silver or better, and gold
+  tur: { silver: { t: 240, lost: 1 }, gold: { t: 186, lost: 1 } }, // 10, 2 of 16
+  daggry: { silver: { t: 450, lost: 15 }, gold: { t: 345, lost: 11 } }, // 7, 2 of 16
+  kroner: { silver: { t: 230, lost: 2 }, gold: { t: 208, lost: 1 } }, // 10, 3 of 16
+  blokk: { silver: { t: 330, lost: 8 }, gold: { t: 295, lost: 6 } }, // 7, 2 of 16
+  bro: { silver: { t: 550, lost: 10 }, gold: { t: 310, lost: 5 } }, // 7, 2 of 16
+  tower: { silver: { t: 200, lost: 2 }, gold: { t: 137, lost: 1 } }, // 22, 5 of 40 (test/tower/pilot.mjs whole knows)
+  blind: { silver: { t: 290, lost: 2 }, gold: { t: 230, lost: 0 } }, // 8, 2 of 16 (test/blind.py whole B)
+  wire: { silver: { t: 200, lost: 2 }, gold: { t: 144, lost: 0 } }, // 12, 5 of 28 (test/wire/whole.mjs knows)
+  ship: { silver: { t: 200, lost: 7 }, gold: { t: 150, lost: 2 } }, // 8, 3 of 20 (test/ship/pilot.mjs whole knows)
+  train: { silver: { t: 300, lost: 6 }, gold: { t: 138, lost: 1 } }, // worked out from 20 flights of each part (test/train.mjs B)
+  lastbus: { silver: { t: 215, lost: 6 }, gold: { t: 178, lost: 2 } }, // 13, 2 of 46 (test/bus.mjs B whole)
+  blood: { silver: { t: 105, lost: 3 }, gold: { t: 69, lost: 1 } }, // 24, 3 of 40 (test/blood/pilot.mjs whole knows)
+  nightdrive: { silver: { t: 175, lost: 7 }, gold: { t: 117, lost: 4 } }, // 16, 1 of 20 (test/night.mjs whole knows acro)
+  front: { silver: { t: 400, lost: 10 }, gold: { t: 305, lost: 6 } }, // 12, 2 of 27 (test/frontpilot.js, weave=1, to the landing)
+  snow: { silver: { t: 170, lost: 2 }, gold: { t: 100.8, lost: 0 } }, // 32, 6 of 40 (test/snow/pilot.mjs whole knows)
 };
 const NAMES = ['', 'Bronze', 'Silver', 'Gold'],
   STEP = 0.1, // seconds between two places of the outline
