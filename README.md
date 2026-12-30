@@ -17,3 +17,5 @@ The same blasts moment by moment, without the video effect: `strip_before.jpg` a
 ## Soldiers
 `near.jpg`: left is 0.9.0, right is new. `distance.jpg`: 10, 20, 40 and 70 m in summer, gray and evening light, before over after.
 `faces.jpg`: after the last fixes, bare faces picked out in the bottom row.
+
+`SHOTS.md`: list of shots for a promo video.
