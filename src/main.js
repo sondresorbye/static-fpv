@@ -326,10 +326,10 @@ class Game {
   leave() {
     this.fibre.off();
     if (this.m && this.m.close) this.m.close(this);
-    this.own();
+    this.ownWeather();
   }
   // The player's own weather again. wx: a mission has put its own over the map, see Sky in story/sky.js. The sky itself is not drawn before a mission needs it
-  own() {
+  ownWeather() {
     if (this.wx) this.world.weather(set.weather);
     this.wx = null;
   }
@@ -464,7 +464,7 @@ class Game {
     this.state = 'menu';
     this.snd.quiet();
     if (this.m && this.m.close) this.m.close(this);
-    this.own();
+    this.ownWeather();
     this.units.clear();
     this.gaps.clear();
     this.bomb.clear();
