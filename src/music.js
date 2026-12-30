@@ -4,6 +4,7 @@ import { SOUNDS, play } from './hitsound.js';
 import { tunes, when, all } from './blocks.js';
 const HEAD = 0.5, // the loop has half a second of its own end before it, and of its own start after it, so that the codec makes no seam
   LOOP = 80,
+  HISS = 0.035, // static when the logo loses its signal
   R = Math.random;
 // How loud, from Volume and Music in the settings. 0 in either is silence, and nothing is decoded
 export const loud = (set, vol) => 2.7 * vol * ((set.music ?? 55) / 100) ** 1.2;
@@ -211,6 +212,24 @@ export class MenuMusic {
       o.start(t);
       o.stop(t + D + 0.05);
     }
+  }
+  // The logo loses its signal: a breath of static far down in the music. v: 0 to 1. Only while the music plays, so never before the first
+  // key, and it goes through the same gain: Volume and Music in the settings, and gone while somebody speaks
+  hiss(v, sec) {
+    const X = this.G.snd.x;
+    if (!this.on || !this.src || X.state !== 'running') return;
+    const s = X.createBufferSource(),
+      f = filter(X, 'bandpass', 2600, 0.5),
+      g = gain(X, 0, this.out),
+      t = X.currentTime + 0.01;
+    s.buffer = this.G.snd.nb;
+    s.connect(f).connect(g);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(HISS * v, t + 0.05);
+    g.gain.setValueAtTime(HISS * v, t + 0.05 + sec * 0.25);
+    g.gain.setTargetAtTime(0, t + 0.05 + sec * 0.25, sec * 0.2);
+    s.start(t, R() * (s.buffer.duration - sec * 1.5 - 0.2));
+    s.stop(t + sec * 1.5 + 0.1);
   }
   ui(name) {
     if (this.G.snd.on && this.G.snd.vol) play(this.G.snd, name);

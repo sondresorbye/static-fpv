@@ -60,6 +60,7 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     n('the cards and words after a hit', ['hitwords.mjs'], 8),
     n('the picture after a hit shows it', ['hitview.mjs', 'v', 'max=12'], 40),
     n('Last Light to its end, also slowly', ['lastlight.mjs', 'n=10'], 45),
+    n('the first drone of Last Light leaves the board', ['firstdrone.mjs'], 27),
     p('campaign, how hard', ['hard.py', 'tur', 'daggry', 'A', 'n=4'], half, 40),
     p('Block 9, how hard', ['b9_rate.py', 'A', 'n=4'], half, 15),
     p('ways through Block 9', ['b9_routes.py'], 1, 6),

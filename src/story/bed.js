@@ -105,7 +105,7 @@ export class Bed {
       v: 0,
       clear: this.p,
       ride: () => this.stand(() => this.p.yaw + off),
-      go: (t) => (begun ? (this.start ? this.start.spin : 1) : t / SPIN), // the one that counts now: after a film the start is made once more
+      go: (t) => (begun ? begun.spin : t / SPIN),
     };
   }
   // ---- his own eyes ----
@@ -145,7 +145,8 @@ export class Bed {
     const S = this.S,
       G = this.G,
       me = this.me.m,
-      B = (this.start = { spin: 0, t: cut ? AT.snow - 1e-4 : 0 });
+      B = (this.start ||= { spin: 0, t: 0 }); // the same one all the way: after the opening the drone is on the board already, and it waits for this one
+    if (cut) B.t = AT.snow - 1e-4;
     me.hide = !cut;
     const v = (S.view = { eyes: 1, t: 0, fov: 0.78, len: 99 });
     document.querySelector('#hud').classList.add('cut');
