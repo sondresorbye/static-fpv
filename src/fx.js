@@ -662,6 +662,8 @@ void main(){
       if (t > 0.6) l.t = 0;
       l.intensity = t > 0.6 ? 0 : l.k * (2600 * Math.exp(-t * 34) + 420 * Math.exp(-t * 8) * (1 - t / 0.6));
       l.color.setRGB(1, 0.36 + 0.44 * Math.exp(-t * 20), 0.1 + 0.5 * Math.exp(-t * 20));
+      (l.distance = 90), (l.decay = 1.6);
+      if (!l.t && l.idle) l.idle(l); // a story may use it as long as nothing goes off
     }
     // the pressure in the grass, see WIND in veg.js
     const wv = this.wave,

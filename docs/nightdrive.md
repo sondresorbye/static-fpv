@@ -16,7 +16,11 @@ What no other mission has: you **push** something off your own truck with the fr
 
 ## Bram
 
-Nothing you do changes it, and no text says it is your fault. A drone falls on the cab at the end of part two whatever you did ("I'm fine. Keep flying."). In part five he chooses to be seen. When the rockets are gone the lights stand still, the motor runs, and he asks what he always asks: `ll.eaten`, the line from the first evening. If Joss is dead he only says "Tully." Nobody is shown, and nobody says what it means. The Front Line knows.
+Nothing you do changes it, and no text says it is your fault. A drone falls on the cab at the end of part two whatever you did ("I'm fine. Keep flying."). In part five he chooses to be seen. When the rockets are gone the truck stands still with one lamp, the driver's door open and steam from the hood, and what he drove at burns ahead of it. The camera does not move. He asks what he always asks: `ll.eaten`, the line from the first evening. If Joss is dead he only says "Tully." Three seconds later the lamp goes out, and after two more it is over (`stands` in nightend.js). Nobody is shown, and nobody says what it means. The Front Line knows.
+
+## The night
+
+Near black above, a little lighter along the horizon, and the fog (`air` in `SKYN`, nightroad.js) must always be darker than the horizon (`hor`), or trees far away get a pale ragged edge. What one sees comes from something: the moon on the wet wheel tracks (`wet`), the fires, and what the camera of the drone sees close up. The last two borrow the two lamps of the explosions when nothing goes off (`light`, through `idle` in fx.js), so they cost nothing.
 
 ## How it is made
 
@@ -31,6 +35,6 @@ Nothing you do changes it, and no text says it is your fault. A drone falls on t
 
 ## Tests
 
-`node test/night.mjs [passengers eyes way home lights | whole] [first | knows] [acro] n=25`. The pilot is test/nightpilot.js, with the hands from chasepilot.js. Pictures: `NIGHT=1 node test/chaselook.mjs out.jpg way knows 1 2 5 9`. Film: `NIGHT=1 node test/chasefilm.mjs out.mp4 way:0:14`.
+`node test/night.mjs [passengers eyes way home lights | whole] [first | knows] [acro] n=25`. The pilot is test/nightpilot.js, with the hands from chasepilot.js. Pictures: `NIGHT=1 node test/chaselook.mjs out.jpg way knows 1 2 5 9` (BIG=1: large, and every picture is kept). Film: `NIGHT=1 node test/chasefilm.mjs out.mp4 way:0:14`.
 
 The whole mission without failing, Normal: in ACRO (`acro`, how the owner flies) one who has never seen it 11 of 100, one who knows it 58 of 100. In ANGLE 1 of 25 and 8 of 25. High, ACRO, knows it: 4 of 25. The strongest number is `close` in the village, the seconds before the one behind has him: 4.2. At 3.6 nobody new gets through, at 3.1 nobody at all. Low: 19 of 20, and never seen it 14 of 20 (before the rockets got more time there). About two minutes. The rockets are counted from when his lamps find them, not from the film before it, so that nobody loses time by flying on.

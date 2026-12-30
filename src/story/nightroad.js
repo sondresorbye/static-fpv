@@ -12,8 +12,10 @@ export const out = (a, d) => [BANK.x - d, a]; // to the world
 export const inn = (x, z) => [z, BANK.x - x];
 const Q = -Math.PI / 2;
 // Night with a moon behind thin cloud: dark, but the ground, the trunks and the edges can always be told apart
-export const SKYN = { top: [0.012, 0.02, 0.05], hor: [0.1, 0.075, 0.075], air: [0.05, 0.055, 0.08], sun: [0.6, 0.72, 1], sky: [0.42, 0.55, 1], i: 0.9, h: 0.5, fog: 0.003, cov: 0.25, cum: 0.2, wisp: 0.8, cl: [0.2, 0.14], az: 2.3, el: 0.5, wind: 1.4, turb: 0.2, exp: 1.5, sat: 0.62 },
-  NIGHT = { sun: SKYN.sun, i: 0.85, sky: SKYN.sky, h: 0.36, fog: [0.036, 0.04, 0.062], d: 0.0038, mist: 0.25, exp: 1.55, tint: [0.1, 0.13, 0.24], murk: 1e9, wind: 1.4, turb: 0.2 };
+// Near black above, a little lighter along the horizon, and the fog is darker than the sky just above it: then trees far away are only darker
+// than what is behind them. What can be seen is seen by the moon, by what burns, and by the drone's own camera close up (light() below)
+export const SKYN = { top: [0.0014, 0.0022, 0.0065], hor: [0.0115, 0.0135, 0.022], air: [0.0055, 0.0065, 0.0105], sun: [0.76, 0.64, 1], sky: [0.7, 0.6, 1], i: 0.6, h: 0.12, fog: 0.0024, cov: 0, cum: 0, wisp: 0.3, cl: [0.2, 0.14], az: 2.3, el: 0.5, wind: 1.4, turb: 0.2, exp: 0.88, sat: 0.5 },
+  NIGHT = { sun: SKYN.sun, i: SKYN.i, sky: SKYN.sky, h: SKYN.h, fog: SKYN.air, d: SKYN.fog, mist: 0, exp: SKYN.exp, murk: 1e9, wind: 1.4, turb: 0.2 };
 
 const emb = new T.MeshBasicMaterial({ vertexColors: true, fog: true });
 // The ground is painted once, when the mission begins, and put back when it is left: ash and burned earth where the forest was, and two
@@ -192,6 +194,7 @@ export function road(S) {
   village(S);
   bank(S);
   pylon(S);
+  wet(S);
   for (const a of [530, 646, 762, 870]) {
     const [x, z] = out(a, -34 - 9 * Math.sin(a));
     F.push([x, S.stage.h(x, z), z, 0.8]);
@@ -208,10 +211,91 @@ export function road(S) {
       const d = Math.hypot(x - p[0], z - p[2]);
       if (d > 190) continue;
       const f = 0.8 + 0.2 * Math.sin(S.t * 9 + x) * Math.sin(S.t * 5.3 + z);
-      S.sky.glow.add(x, y + 0.9 * k, z, 1.3 * k, [2.6 * f, 1.05 * f, 0.25 * f], 0.35);
+      if (k > 1.5) continue; // it has real flames, and smoke that takes the light
+      S.sky.glow.add(x, y + 0.9 * k, z, 1.3 * k, [2.6 * f, 0.95 * f, 0.2 * f], 0.35);
       S.sky.glow.add(x, y + 1.4 * k, z, 6 * k, [0.32 * f, 0.12 * f, 0.03 * f], 0.3);
       if (d < 75 && Math.random() < 0.1) S.G.fx.emit(x + Math.random() - 0.5, y + 0.6, z + Math.random() - 0.5, 0, 1.5 + Math.random() * 2, 0, 0.5 * k, 0.9 * k, 0.6, [4.5, 1.9, 0.4], [1.4, 0.3, 0.05], 0.8, { add: 0.9, drag: 0.5, fade: 0.1 });
     }
     return false;
   });
+}
+// The two lamps the game has are used here when nothing goes off: one is what the camera of the drone sees close up, about twenty metres
+// ahead, and one is the nearest fire, which lights the smoke over it and the ground round it. They cost nothing: they are in the shaders already
+export function light(S) {
+  const G = S.G,
+    [a, b] = G.fx.lights,
+    f = new T.Vector3();
+  a.idle = (l) => {
+    const c = G.cam;
+    if (S.front) return S.front(l);
+    if (G.q.dead || S.view || G.ops.launch.ride) return;
+    c.getWorldDirection(f);
+    l.position.copy(c.position).addScaledVector(f, -4);
+    l.position.y += 1.2;
+    l.color.setRGB(0.9, 0.76, 1);
+    l.distance = 30;
+    l.decay = 0.5;
+    l.intensity = 0.7;
+  };
+  b.idle = (l) => {
+    const c = G.cam.position;
+    let n = null,
+      m = 75;
+    for (const q of S.fires || []) {
+      const d = Math.hypot(q[0] - c.x, q[2] - c.z) / (q[3] > 1.5 ? 2 : 1);
+      if (d < m) (m = d), (n = q);
+    }
+    if (!n) return;
+    l.position.set(n[0], n[1] + 2.2, n[2]);
+    l.color.setRGB(1, 0.42, 0.14);
+    l.distance = 45 * Math.max(1, n[3]);
+    l.intensity = 34 * Math.min(1.4, n[3]) * clamp((75 - m) / 25, 0, 1) * (0.82 + 0.18 * Math.sin(S.t * 13) * Math.sin(S.t * 7.7));
+  };
+  return () => (a.idle = b.idle = null);
+}
+// It has rained. The two wheel tracks answer the sky when they are seen from low down, and the moon where it stands right. A thin band that
+// lies on the road and only adds light
+function wet(S) {
+  const W = S.G.world,
+    w = S.way,
+    N = Math.floor(w.len / 1.5),
+    M = [-2.3, -1.6, -1.1, -0.4, 0.4, 1.1, 1.6, 2.3],
+    P = [],
+    U = [],
+    I = [];
+  for (let i = 0; i < N; i++)
+    for (let j = 0; j < M.length; j++) {
+      const [x, z] = w.at(Math.min(w.len - 1, i * 1.5), M[j]),
+        o = i * M.length + j;
+      P.push(x, S.stage.h(x, z) + 0.05, z);
+      U.push(M[j]);
+      if (i < N - 1 && j < M.length - 1) I.push(o, o + 1, o + M.length, o + 1, o + M.length + 1, o + M.length);
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3));
+  g.setAttribute('l', new T.Float32BufferAttribute(U, 1));
+  g.setIndex(I);
+  const m = new T.Mesh(
+    g,
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      blending: T.AdditiveBlending,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+      uniforms: { sd: { value: W.sunDir.clone() }, D: { value: NIGHT.d } },
+      vertexShader: 'attribute float l; varying float a; varying vec3 w; void main(){ a=l; w=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+      fragmentShader: `varying float a; varying vec3 w; uniform vec3 sd; uniform float D;
+float h(vec2 p){ return fract(sin(dot(p,vec2(12.99,78.2)))*43758.5); }
+float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y); }
+void main(){ vec3 V=cameraPosition-w; float d=length(V); V/=d; float t=1.-smoothstep(.35,.95,abs(abs(a)-1.2)), p=smoothstep(.34,.62,n(w.xz*.8)*.55+n(w.xz*3.1)*.3+n(w.xz*9.)*.15);
+ vec3 N=normalize(vec3((n(w.xz*7.)-.5)*.16,1.,(n(w.zx*7.+9.)-.5)*.16)); float f=.05+.95*pow(1.-max(dot(V,N),0.),4.), s=max(dot(reflect(-V,N),sd),0.);
+ gl_FragColor=vec4((vec3(.085,.095,.14)*f+vec3(.75,.8,1.)*(pow(s,40.)*.09+pow(s,300.)*.5))*t*(.25+.75*p)*exp(-d*d*D*D),1.); }`,
+    }),
+  );
+  m.frustumCulled = false;
+  m.renderOrder = 1;
+  S.stage.g.add(m);
 }

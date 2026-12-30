@@ -553,7 +553,7 @@ export class Driver {
         c = Math.cos(v.yaw),
         L = v.d.size[2] * 0.42;
       for (const e of [-0.8, 0.8])
-        this.st.fx.emit(v.x - s * L + c * e, v.y + 0.35, v.z - c * L - s * e, rr(-0.6, 0.6) + s * 1.5, rr(0.5, 1.3), rr(-0.6, 0.6) + c * 1.5, 0.45, rr(1.7, 3.3) * k, rr(1.5, 3.2), this.dirt || [0.24, 0.18, 0.12], [0.3, 0.24, 0.17], 0.3 * k, { drag: 1.1, g: 0.05, wind: 0.9 });
+        this.st.fx.emit(v.x - s * L + c * e, v.y + 0.35, v.z - c * L - s * e, rr(-0.6, 0.6) + s * 1.5, rr(0.5, 1.3), rr(-0.6, 0.6) + c * 1.5, 0.45, rr(1.7, 3.3) * k, rr(1.5, 3.2), this.dirt || [0.24, 0.18, 0.12], this.dirt || [0.3, 0.24, 0.17], (this.dirt ? 0.16 : 0.3) * k, { drag: 1.1, g: 0.05, wind: 0.9 });
     }
   }
   // stands on its wheels: rests on two axles, leans in turns, nods when it brakes, shakes with the ground

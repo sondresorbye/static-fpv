@@ -8,8 +8,8 @@ import { ours, hurt, lv } from './pursuit.js';
 import { rr, R } from './stage.js';
 import { Habit } from './nightjar.js';
 import { Pack } from './nightvillage.js';
-import { Lines, landing, lamps, rack } from './nightend.js';
-import { road, paint, ROAD, SKYN, NIGHT } from './nightroad.js';
+import { Lines, landing, lamps, rack, stands } from './nightend.js';
+import { road, paint, light, ROAD, SKYN, NIGHT } from './nightroad.js';
 import { Passenger, Divers, Guard, relay, shells } from './nightfoes.js';
 import { Feed } from './feed.js';
 // Low, Normal, High. at: metres along the road where the part begins, end and sec: where the truck is then
@@ -142,6 +142,7 @@ const EYES = {
     S.leak = 0;
     R.v.old = true;
     S.note('relay hit');
+    S.fires.push([R.x, S.stage.h(R.x, R.z) + 1, R.z, 0.8]);
     S.goal('');
     S.mark();
     yield 0.5;
@@ -348,19 +349,29 @@ const LIGHTS = {
     K.v.old = true;
     S.goal('');
     S.note('rack hit');
+    K.goes();
     S.wait = S.hush = true;
     S.quiet = true;
     yield [() => S.pd.at > S.pd.len - 0.6, 12];
     yield () => !G.ops.tv.busy || G.q.dead;
     yield 1.6;
     if (!G.q.dead) (S.mute = true), G.lose('reset');
-    // the lights stand still, and the motor runs. That is all that is seen
-    const y = p.y;
-    S.shot({ len: 40, min: 30, fov: 0.4, from: (t) => [p.x - 46 - t * 0.25, y + 7 + t * 0.12, p.z - 34], to: () => [p.x - 1, y + 1.6, p.z] });
+    // It stands there, and the camera does not move. That is all that is seen
+    stands(S);
+    const y = p.y,
+      a = Math.sin(p.yaw),
+      b = Math.cos(p.yaw),
+      at = (l, h, f) => [p.x + b * l + a * f, y + h, p.z - a * l + b * f],
+      eye = at(9.5, 5.2, -25.5),
+      to = at(0.5, 1.7, 9);
+    S.shot({ len: 40, min: 30, fov: 0.4, from: () => eye, to: () => to });
     yield 3.4;
     S.say(S.mem.alive('lo', 'nightdrive') ? 'll.eaten' : 'nd.tully');
     yield S.said;
-    yield 6;
+    yield 3;
+    S.lamps.on = false;
+    S.note('dark');
+    yield 2;
     S.over = true;
     yield 99;
   },
@@ -473,6 +484,9 @@ export const NIGHTDRIVE = {
     S.feed = S.feed || new Feed(S);
     S.feed.off();
     S.feed.mix = null;
+    S.G.m.hushed = true; // nothing about the load in the middle of the picture
+    S.front = null;
+    S.unlight = light(S);
     S.bare = (on) => ((S.G.m.live = on ? 1e9 : 6), (S.G.m.bare = on));
     S.sky.start(SKYN, NIGHT);
     S.snd.ambience({ birds: 0, wind: 0.4, muffle: 0.1 });
@@ -480,7 +494,8 @@ export const NIGHTDRIVE = {
   close(S) {
     if (S.unpaint) S.unpaint();
     if (S.feed) S.feed.off();
-    S.G.m.bare = false;
+    if (S.unlight) S.unlight();
+    S.G.m.bare = S.G.m.hushed = false;
   },
   tick(S, dt) {
     S.pick.vel = S.bed.speed();
