@@ -60,7 +60,7 @@ function guard(S, a, b, { wait = 2.5, lag = 0 } = {}) {
 // The two who have found the old fiber and follow it to the reel. When they are there it is over. The clock is theirs: they walk as fast as they must.
 // They look at the ground. A drone can be spent on them, and then nobody comes
 function trackers(S) {
-  const T = { t: at(S, NUM.inside.clock), dead: false, men: [] },
+  const T = { t: at(S, NUM.inside.clock) + (S.G.set.mode === 'angle' ? NUM.inside.angle : 0), dead: false, men: [] },
     way = TRACK,
     leg = way.slice(1).map((p, i) => Math.hypot(p[0] - way[i][0], p[1] - way[i][1])),
     all = leg.reduce((a, b) => a + b, 0),
@@ -301,6 +301,7 @@ export const WIRE = {
           () => !F.alive && F2.alive && G.link.v > 0.42 && G.q.p[2] > frame.z && frame,
           () => !F.alive && F2.alive && G.link.v > 0.42 && { u: F2, label: 'Jammer', up: 3.4, kind: 'goal', mute: G.q.p[2] > frame.z }, // first the frame, and what stands behind it has no name until he is through
         );
+        S.chat = 1e9; // the usual reports are silent here: she says herself what was hit, and what was not
         if (!S.tries) S.say('lw.fall'), S.say('lw.where', { old: 12 });
         let n = 0;
         let gone = 0; // a drone that took one of them with it did not go past
@@ -332,7 +333,10 @@ export const WIRE = {
         yield 1.5;
         // and in the middle of her sentence the big one comes on
         S.say('lw.hit', { now: 1 });
-        yield [S.said, 9];
+        yield [() => !S.q.length && S.talk < 0.64, 9]; // while she is still saying it
+        S.talk = 0;
+        S.chat = 0;
+        S.G.ops.radio.voice.stop();
         reign(S, true);
         S.G.snd.burst && S.G.snd.burst(0, 0.5, 2600, 0.5, 1.2, 'bandpass');
         yield 1.4;
@@ -404,8 +408,8 @@ export const WIRE = {
           roof = () => home() || (z() < WAY[0].z + 2 && z() > WAY[1].z - 1); // the barn is indoors too
         S.mark(() => S.rackOn.live && next < WAY.length && { ...WAY[next], kind: 'gap', mute: 1 }, () => S.rackOn.live && (!roof() || next >= WAY.length - 1) && { ...p, label: 'Jammer', kind: 'goal', mute: home() });
         lose(S);
-        if (!S.tries) S.say('lw.in', { old: 6 });
-        S.say('lw.track', { old: 9 });
+        if (!S.tries && S.t > 5) S.say('lw.in', { old: 6 }); // whoever goes on from here another day has heard the way, and what matters is the clock
+        S.say('lw.track', { old: 12 }); // the one before it takes seven seconds
         S.guard = sentry(S);
         let warned = 0;
         S.each = (dt) => {

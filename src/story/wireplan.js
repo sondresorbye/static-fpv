@@ -5,7 +5,7 @@ import { BARN, FENCE, HOUSE, WAY, BIG, rack, FIELD, FIELDGATE, SMOKED, SMOKER, T
 export const NUM = {
   blind: { reach: 330, second: 260, drones: [8, 4, 3] }, // metres to the edge of the bubble of the first jammer, and of the second, in the open
   wire: { drones: [5, 3, 3] },
-  inside: { drones: [5, 3, 3], clock: [30, 15, 13.2], hear: [7, 4.5, 4] }, // seconds before the two who follow the old fiber are at the reel, all drones together. hear: seconds from the front door until the man upstairs is at his door with the rifle up
+  inside: { drones: [5, 3, 3], clock: [30, 15, 13.2], angle: 5, hear: [7, 4.5, 4] }, // seconds before the two who follow the old fiber are at the reel, all drones together. angle: so many more for whoever flies in ANGLE. hear: seconds from the front door until the man upstairs is at his door with the rifle up
   nightjar: { drones: [6, 2, 2], downs: [1, 2, 2] }, // how many of his drones have to go
   smoke: { drones: [4, 2, 2], sight: 0.17 }, // how thick it is: one sees about 3 / sight metres
   big: { drones: [4, 2, 2] },

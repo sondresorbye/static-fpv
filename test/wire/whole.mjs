@@ -1,4 +1,4 @@
-// The Long Wire from start to end, flown by scripted pilots. node test/wire/whole.mjs [clean|knows|first|angle-*] [from=beat] [only=1] [n=4] [seed=1] [danger=1] [v]
+// The Long Wire from start to end, flown by scripted pilots. node test/wire/whole.mjs [clean|knows|first|angle-*] [from=beat] [only=1] [n=4] [seed=1] [danger=1] [v] [talk]
 // Many at once: node test/wire/whole.mjs knows n=16 jobs=4. only: just that part. The last line counts who got through without running out of drones.
 import fs from 'fs';
 import { spawn } from 'child_process';
@@ -63,6 +63,30 @@ radio.say = (ids, o) => {
   if (said !== false && G.story && G.story.jam && LINES[id] && LINES[id].by !== 'bram' && !wrong++) console.log('ERR heard on a dead radio:', id, LINES[id].by);
   return said;
 };
+// talk: with the lengths of the recorded voices. Who speaks when, and who is cut off by whom
+if (process.argv.includes('talk')) {
+  const { voices } = await import('../replay.mjs'),
+    V = radio.voice,
+    len = new Map(voices());
+  let T = 0,
+    now = '';
+  const fly = G.fly;
+  G.fly = function (dt) {
+    T += dt;
+    return fly.call(this, dt);
+  };
+  Object.defineProperties(V, { time: { get: () => T }, left: { get: () => Math.max(0, V.end - T) }, busy: { get: () => T < V.end } });
+  V.length = (ids) => [ids].flat().reduce((a, i) => a + +(len.get(i) || NaN), 0.21) || 0;
+  const cut = (by) => V.left > 0.1 && console.log(`   CUT ${now} with ${V.left.toFixed(1)} s left, by ${by}`);
+  V.stop = () => (cut('stop ' + (G.lost ? 'lost ' + G.lost.why : '')), (V.end = 0));
+  V.say = (ids) => {
+    cut(ids);
+    now = [ids].flat().join();
+    V.end = T + V.length(ids);
+    console.log(`   ${T.toFixed(1)} ${G.story ? G.story.beat.id : ''} ${now} ${V.length(ids).toFixed(1)} s${V.length(ids) ? '' : ' NOT RECORDED'}`);
+    return true;
+  };
+}
 const rows = [];
 for (let k = 0; k < N; k++) {
   if (opt.from) G.camp.from = { id: 'wire', beat: opt.from, m: {} };
@@ -86,7 +110,7 @@ for (let k = 0; k < N; k++) {
     const id = S.beat.id;
     if (id !== b) {
       if (r.parts[b]) r.parts[b].won = 1;
-      if (id === 'silence' || (opt.only && b)) { r.won = 1; break; }
+      if ((id === 'silence' && !process.argv.includes('talk')) || (opt.only && b)) { r.won = 1; break; }
       b = id;
       r.parts[b] = { won: 0, lost: [], t: 0 };
       t0 = S.t;
@@ -102,6 +126,7 @@ for (let k = 0; k < N; k++) {
     if (S.done && !was && S.t - lostAt < 0.5 && !r.parts[b].hit) r.parts[b].lost.pop(), (r.parts[b].hit = 1);
     was = S.done;
     held = G.lost;
+    if (S.over && S.beat.id === 'silence') { r.won = 1; break; }
     if (S.failed || G.state !== 'fly') break;
   }
   if (say) console.log(k, r.won ? 'WON' : 'stopped in ' + b + (S.failed ? ' ' + S.failed.o.text : ''), Object.entries(r.parts).map(([b, p]) => `${b} ${p.t.toFixed(0)}s`).join(', '));
