@@ -23,7 +23,13 @@ const start = (seen) => {
 // film: what the opening is to do. 0: there is none, a number: a key after so many seconds, 99: it runs to its end
 // from, to: seconds after it in which the drone must leave the board
 const check = (name, film, from, to, line) => {
-  const S = G.story;
+  const S = G.story,
+    say = S.say;
+  let lines = 0; // how often the first line of the mission is said here
+  S.say = function (id, o) {
+    if (id === 'll.up') lines++;
+    return say.call(this, id, o);
+  };
   let shown = 0,
     t = 0;
   for (; S.film && shown < 99; shown += 1 / 60) {
@@ -34,7 +40,7 @@ const check = (name, film, from, to, line) => {
     right = !film ? !shown : film === 99 ? shown > 50 && !cut : cut && Math.abs(shown - film) < 0.1; // or it is not this case that is tested
   for (; L.ride && t < 12; t += 1 / 60) step();
   const left = !L.ride,
-    said = line === undefined || S.log.some((l) => l.includes('ll.up')) === line; // the first line is said once: in the film, or here
+    said = line === undefined || !!lines === line; // the first line is said once: in the film, or here
   step(0.5);
   const up = G.q.p[1] - G.world.height(G.q.p[0], G.q.p[2]), // over the ground. Nobody holds it up, so it sinks a little
     ok = right && left && said && t >= from && t <= to && up > 1 && !G.q.dead && !G.lost && !S.bed.start && !S.view;
