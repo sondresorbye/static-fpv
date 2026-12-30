@@ -2,14 +2,8 @@
 // Only stick values are touched here, never the flight model.
 import { clamp } from './util.js';
 import { RHO, VD } from './quad.js';
-export const NEAR = { front: 170 }; // metres from the target with a forward start
-const HOW = {
-  // speed m/s and height above the highest ground on the way
-  front: [15, 8],
-};
 const LEAN = 0.52;
 const GUARD = 1.5; // seconds nothing can take the drone
-export const nearDefault = (id) => id === 'front';
 export class Launch {
   constructor(G) {
     this.G = G;
@@ -22,9 +16,7 @@ export class Launch {
     return this.hold ? GUARD : GUARD - this.t;
   }
   near() {
-    const G = this.G,
-      s = (G.set.launch || {})[G.mid];
-    return !!(G.m.near ?? NEAR[G.mid]) && (s ? s === 'near' : !!G.m.near || nearDefault(G.mid));
+    return !!this.G.m.near;
   }
   // What the next drone should fly towards.
   goal() {
@@ -70,9 +62,9 @@ export class Launch {
       b = G.base,
       t = this.goal(),
       heavy = G.frame === 'bomber', // comes in high and slow, further out
-      [v, h] = heavy ? [12, 14] : G.m.fly || HOW[G.mid] || [14, 6],
+      [v, h] = heavy ? [12, 14] : G.m.fly || [14, 6],
       all = Math.hypot(b.x - t.x, b.z - t.z),
-      near = this.near() ? Math.min((G.m.near ?? NEAR[G.mid]) * (heavy ? 1.4 : 1), all) : all,
+      near = this.near() ? Math.min(G.m.near * (heavy ? 1.4 : 1), all) : all,
       a0 = Math.atan2(b.x - t.x, b.z - t.z),
       dist = Math.min(all, G.jams.room(t, a0, near)); // outside a jammer's bubble
     let best = null;

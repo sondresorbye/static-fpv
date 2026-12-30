@@ -11,7 +11,7 @@ import fs from 'fs';
 import http from 'http';
 import zlib from 'zlib';
 export const FIRST = 1.3e6,
-  TOTAL = 16e6;
+  TOTAL = 13e6;
 const { chromium } = createRequire(import.meta.url)('playwright'),
   A = process.argv.slice(2),
   D = new URL('../dist/', import.meta.url).pathname,

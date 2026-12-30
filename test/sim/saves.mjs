@@ -19,7 +19,7 @@ export const SAVES = {
   // numbers he chose himself stay, and so does the calibration of the radio
   'his own numbers': {
     store: k({ set: { look: 4, feel: 2, cam: 1, thrMid: 40, thrExpo: 30, tiltfive: 41, weather: 'fog' }, 'front.level': 2, course: { v: 1, t: 91.5, sp: [1, 2, 3] } }),
-    check: () => is({ throttle: G.set.thrMid === 40 && G.set.thrExpo === 30, tilt: G.set.tiltfive === 41, weather: G.set.weather === 'fog', level: MISSIONS.front.level === 2 }),
+    check: () => is({ throttle: G.set.thrMid === 40 && G.set.thrExpo === 30, tilt: G.set.tiltfive === 41, weather: G.set.weather === 'fog' }),
   },
   'mission 1 done, at a checkpoint in mission 2': {
     store: k({ camp: { v: 1, done: { tur: { n: 1, t: 192 } }, lost: {}, facts: {}, at: { id: 'daggry', beat: 'royken', m: { line: 1, lost: {} } }, open: false } }),
@@ -50,7 +50,7 @@ export const SAVES = {
       G.start('free', 'five');
       const d = G.q.drag;
       G.toMenu();
-      return is({ drag: d === 1.28 && !('drag' in G.set), vol: G.set.vol === 41, heavy: at === 'heavy', front: !MISSIONS.front.checkpoint() });
+      return is({ drag: d === 1.28 && !('drag' in G.set), vol: G.set.vol === 41, heavy: at === 'heavy' });
     },
   },
   'a mission and a part that are gone': {
@@ -155,8 +155,8 @@ export const SAVES = {
       return r === true ? is({ then: G.camp.next.id === 'lastbus' }) : r;
     },
   },
-  // Whiteout came after The Front Line, and Blood Run before it. Who had won The Front Line before has all of them open at once, in order: The Long Wire, which is new too, then Dead Water, Blood Run and The Night Drive. Who had
-  // not must win it first
+  // Whiteout came after The Front Line, and Blood Run before it. Who had won The Front Line before has all of them open at once, in order: The Long Wire, which is new too, then Dead Water, Blood Run, The Night Drive, and then The Front Line,
+  // which is a new mission now. Who had not won it must do so before Whiteout
   'all done and The Front Line won, before Whiteout': {
     store: k({ service: { xp: 9000, missions: 30, wins: 12, per: { front: { n: 3, w: 1 } } }, camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro', 'train', 'lastbus'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: {}, at: null, open: false } }),
     check: () => {
@@ -176,7 +176,7 @@ export const SAVES = {
       ui.turn('missions');
       const b = G.camp.next.id,
         l = document.querySelector('#camp [data-id="snow"]').disabled;
-      return is({ 'The Long Wire first': first === 'wire', 'then Dead Water': water === 'ship', 'then Blood Run': second === 'blood', 'then The Night Drive': third === 'nightdrive', 'Whiteout open at once': o, next: a === 'snow', 'The Front Line first': b === 'front', locked: l });
+      return is({ 'The Long Wire first': first === 'wire', 'then Dead Water': water === 'ship', 'then Blood Run': second === 'blood', 'then The Night Drive': third === 'nightdrive', 'Whiteout open at once': o, 'the new Front Line next': a === 'front', 'The Front Line first': b === 'front', locked: l });
     },
   },
   // The Forest, The Ruins and The Convoy were deleted. What he earned there stays: the level, the parts and the paint

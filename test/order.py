@@ -6,13 +6,13 @@ from lib import *
 import same,sys
 from concurrent.futures import ThreadPoolExecutor
 L=same.LOG.replace("simSeed(4711);simClock.now=1e5;","simFresh(4711);")
-FIRST=[[],['tur','storm','kroner'],['front','blokk','daggry']]
+FIRST=[[],['tur','storm','kroner'],['lastbus','blokk','daggry']]
 def go(j):
     m,first=j;g=same.ready(simlib.Sim(),m,math=False);g.evaluate(L);g.evaluate("simKeep();0")
     for b in first+([m] if first else []): g.evaluate(f"flown('{b}',900,0,()=>step())")
     r=g.evaluate(f"flown('{m}',2400,0,brain0)");g.close();return r
 if __name__=='__main__':
-    M=sys.argv[1:] or ['tur','daggry','kroner','blokk','bro','front','storm','course'];simlib.pack();bad=0
+    M=sys.argv[1:] or ['tur','daggry','kroner','blokk','bro','storm','course'];simlib.pack();bad=0
     with ThreadPoolExecutor(simlib.jobs()) as x: R=list(x.map(go,[(m,f) for m in M for f in FIRST]))
     for i,m in enumerate(M):
         a=R[i*3]

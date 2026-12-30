@@ -14,7 +14,7 @@ LL=['jordet','pair','bikes','farm','heavy','kvern'];FIRE=['brannen','tallet'] # 
 AIR=3       # seconds with a drone in the air in each part, at least
 NEAR=15     # metres from those it is after, at least once
 A=[a for a in sys.argv[1:] if '=' not in a];jobs=next((int(a[5:]) for a in sys.argv if a.startswith('jobs=')),99);sec=next((a[4:] for a in sys.argv if a.startswith('sec=')),'15')
-G=[[a] for a in A] or [['tur'],['intro','daggry','kroner'],['blokk','bro','fall'],['tower'],['blind','wire'],['blood','slit','out'],['course','free','wiretest','front6'],['train','tcut','tlight','tend'],['lastbus','gateroad','gate'],['ship','lanes','engine','boat','deck'],['snow','sfence','shangar','sworks'],['night','neyes','nway','nhome','nlights']];A=[m for g in G for m in g] # each group in one Chrome
+G=[[a] for a in A] or [['tur'],['intro','daggry','kroner'],['blokk','bro','fall'],['tower'],['blind','wire'],['blood','slit','out'],['course','free','wiretest'],['fattack','fdig','fduel','fwaits','fhunt','fend'],['train','tcut','tlight','tend'],['lastbus','gateroad','gate'],['ship','lanes','engine','boat','deck'],['snow','sfence','shangar','sworks'],['night','neyes','nway','nhome','nlights']];A=[m for g in G for m in g] # each group in one Chrome
 D=tempfile.mkdtemp();here=os.path.dirname(os.path.abspath(__file__));bad=0
 def run(i): return subprocess.run([sys.executable,'cost.py','+'.join(G[i]),f"sec={360 if 'tur' in G[i] else sec}",f'out={D}',*[a for a in sys.argv if a.startswith('seed=')]],cwd=here,stdout=open(f'{D}/{i}.log','w'),stderr=subprocess.STDOUT)
 with ThreadPoolExecutor(min(jobs,len(G))) as p:list(p.map(run,range(len(G))))

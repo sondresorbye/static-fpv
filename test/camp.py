@@ -352,7 +352,7 @@ if __name__=='__main__':
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
                 if g.evaluate("G.state")!='fly' or seen[-1]=='works':break
             ok('hele Whiteout kan hoppes gjennom',seen==['storm','fence','hangar','works'],seen);g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig, Whiteout',g.evaluate("G.state=='end'&&!!G.camp.mem.d.done.snow"),g.evaluate("G.state"));ok('siste oppdrag har ikke noe neste',g.evaluate("document.querySelector('#c-next').hidden&&document.querySelector('#d-again').classList.contains('go')"));g.click('#d-menu')
-            g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
+            g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfronttrue');g.evaluate("G.toMenu()")
             # every checkpoint in the later missions: the page is closed there, and Continue goes to that very part
             for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('wire',('wire','inside','nightjar','smoke','big')),('bro',('banks','marks','ring')),('ship',('lanes','down','fast','home')),('train',('cut','light')),('lastbus',('bell','hunter','gate')),('blood',('down','slit','out')),('nightdrive',('eyes','way','home','lights')),('snow',('fence','hangar','works'))):
                 g.evaluate(f"G.start('{m}');0")

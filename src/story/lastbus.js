@@ -551,6 +551,10 @@ export const LASTBUS = {
     RAID,
     GATE,
   ],
+  finish(S, D) {
+    // for the last morning: how many of them did not come out
+    D.facts.left = Math.max(0, WOUNDED - aboard(S));
+  },
   report: (S) => ({ text: S.failed ? 'The bus did not get out of Ostrey.' : 'The last bus is out of Ostrey.', top: [[`${S.failed ? 0 : aboard(S)} of ${WOUNDED} wounded brought out`, S.failed]] }),
 };
 // He has heard you: he turns round, and at that range he does not miss

@@ -30,7 +30,7 @@ window.round=()=>{const q=G.q,out=new Set(),R=G.post.render,Z=G.r.render,p=q.p.s
   if(i%6===0)crowd();if(i%6===3){G.ops.support.stock={watch:0,swarm:0,arty:0};G.ops.log.length=0;G.msgs.splice(1);G.showMsgs();G.link.c=1}G.osd.k=0;boxes();const m=G.m.targets&&G.set.nav?G.bomb.targets(G.m.targets(G)).filter(t=>t.main&&!t.map).length:0,w=TB.filter(t=>t.l==='nav').length;n+=m;if(m>w){const has=TB.filter(t=>t.l==='nav').map(t=>t.s);none+=m-w;G.bomb.targets(G.m.targets(G)).filter(t=>t.main&&!t.map&&!has.some(s=>s.startsWith(t.label||'')&&t.label)).forEach(t=>{const p=G.nav.proj(t.x,t.y,t.z);out.add('no label: '+JSON.stringify([t.label||'(empty)',Math.round(p.x*innerWidth),Math.round(p.y*innerHeight),+(p.z||0).toFixed?.(2),Math.round(p.d)+' m','yaw '+(i*15),'pitch '+pitch,'has '+has.join('/')]))})}extra().forEach(s=>out.add(s))}
  G.post.render=R;G.r.render=Z;q.p=p;if(none)out.add('markers without a label: '+none+' of '+n);return [...out]};
 window.idle=()=>bot([G.q.p[0],G.world.height(G.q.p[0],G.q.p[2])+12,G.q.p[2]-20],{hold:99,agl:12});0"""
-STORY=['tur','daggry','kroner','blokk','tower','blind','wire','bro','ship','train','lastbus','blood','nightdrive','snow']
+STORY=['front','tur','daggry','kroner','blokk','tower','blind','wire','bro','ship','train','lastbus','blood','nightdrive','snow']
 SHOW=[('front',''),('storm','bomber'),('storm',''),('supply','bomber'),('course',''),('free',''),('tur',''),('daggry',''),('kroner',''),('blokk',''),('tower',''),('blind',''),('wire',''),('bro',''),('ship',''),('train',''),('lastbus',''),('blood',''),('nightdrive',''),('snow','')]
 
 if __name__=='__main__':

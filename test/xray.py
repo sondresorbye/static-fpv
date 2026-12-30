@@ -43,10 +43,9 @@ def mission(p,m,ts=(1,2.4,-1)):
     b,g=boot(p,960,540);g.evaluate(FRAME);g.evaluate(GO);l=[]
     g.evaluate("(m)=>{G.camp.from=null;G.start(m);G.set.mode='acro'}",m)
     if m=='bro':ts=(1.5,3.25,-1)
-    todo=['start',2,3,4,5,6] if m=='front' else g.evaluate("Object.keys(G.story.def.clips)")
+    todo=g.evaluate("Object.keys(G.story.def.clips)")
     for n,x in enumerate(todo):
-        if m=='front' and n: g.evaluate("([n,k])=>{const d=G.front;G.q.dead||G.lose('reset');G.threats.update=()=>{};G.front.req.length=0;d.part=n;d.k=k;d.done=d.act+1;window.park=[20,G.world.height(20,470)+6,470];d.req.length=0;d.reel.end()}",[x,[0,0,94,194,298,406,508][x]+.1])
-        elif n: g.evaluate("(x)=>{const S=G.story,b=S.def.beats.find(b=>b.id===x);if(b.cp)G.camp.skip();else{S.col&&(S.col.l.forEach((c,i)=>{c.d.at+=90;c.v.y=undefined;c.d.move(0)}));S.begin(x);S.m.over=-50}}",x)
+        if n: g.evaluate("(x)=>{const S=G.story,b=S.def.beats.find(b=>b.id===x);if(b.cp)G.camp.skip();else{S.col&&(S.col.l.forEach((c,i)=>{c.d.at+=90;c.v.y=undefined;c.d.move(0)}));S.begin(x);S.m.over=-50}}",x)
         r=g.evaluate("till2(cur,60*60)")
         if not r:print('NOT SHOWN',x,g.evaluate("[G.t,G.story&&G.story.beat.id]"));continue
         L=g.evaluate("cur().len")

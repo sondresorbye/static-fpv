@@ -525,6 +525,20 @@ const M = new T.Matrix4(),
 // ---- the house on the hill, and the church beside it ----
 const HOUSE = [X - 96, -46],
   CHURCH = [X - 128, -8];
+// Odell's house. Seen here from below, and once more on the last morning, from the other side of the river (end.js)
+export function whiteHouse(g, hx, y, hz, a) {
+  const wall = '#d9d5c8',
+    roof = '#4b3a36',
+    gable = (w, h, d, y, c) => g.hexa([[-w / 2, y + h, 0.04], [w / 2, y + h, 0.04], [w / 2, y + h, -0.04], [-w / 2, y + h, -0.04], [-w / 2, y, d / 2], [w / 2, y, d / 2], [w / 2, y, -d / 2], [-w / 2, y, -d / 2]], c);
+  g.at(hx, y, hz, a);
+  g.box(0, 0.3, 0, 10.4, 0.6, 7, '#6f6a61').box(0, 2.1, 0, 10, 3.4, 6.6, wall);
+  gable(9.96, 2.7, 6.5, 3.8, wall);
+  gable(10.9, 3, 7.9, 3.75, roof);
+  g.box(2.6, 6.6, 0.6, 0.7, 2.2, 0.7, '#7b4f43').box(-1, 1.65, 3.33, 1.05, 2.2, 0.08, '#8e2f28').box(-1, 0.55, 3.8, 1.8, 0.3, 1, '#77716a');
+  for (const [x, z, w] of [[-3.4, 3.33, 1], [1.6, 3.33, 1], [3.7, 3.33, 1], [5.03, 1.2, 0], [5.03, -1.4, 0]]) w ? g.box(x, 2.3, z, 1.15, 1.25, 0.06, '#23292d').box(x, 2.3, z + 0.03, 0.07, 1.3, 0.05, wall) : g.box(x, 2.3, z, 0.06, 1.25, 1.1, '#23292d');
+  g.at(hx - 12, y, hz - 5, 0.35).box(0, 1.5, 0, 5, 3, 4, '#7c3b30');
+  gable(5.6, 1.6, 4.8, 3, roof);
+}
 function village(S) {
   const st = S.stage,
     g = new Geo(),
@@ -535,14 +549,7 @@ function village(S) {
     [cx, cz] = CHURCH,
     y = st.h(hx, hz) - 0.3,
     yc = st.h(cx, cz) - 0.5;
-  g.at(hx, y, hz, 0.35);
-  g.box(0, 0.3, 0, 10.4, 0.6, 7, '#6f6a61').box(0, 2.1, 0, 10, 3.4, 6.6, wall);
-  gable(9.96, 2.7, 6.5, 3.8, wall);
-  gable(10.9, 3, 7.9, 3.75, roof);
-  g.box(2.6, 6.6, 0.6, 0.7, 2.2, 0.7, '#7b4f43').box(-1, 1.65, 3.33, 1.05, 2.2, 0.08, '#8e2f28').box(-1, 0.55, 3.8, 1.8, 0.3, 1, '#77716a');
-  for (const [x, z, w] of [[-3.4, 3.33, 1], [1.6, 3.33, 1], [3.7, 3.33, 1], [5.03, 1.2, 0], [5.03, -1.4, 0]]) w ? g.box(x, 2.3, z, 1.15, 1.25, 0.06, '#23292d').box(x, 2.3, z + 0.03, 0.07, 1.3, 0.05, wall) : g.box(x, 2.3, z, 0.06, 1.25, 1.1, '#23292d');
-  g.at(hx - 12, y, hz - 5, 0.35).box(0, 1.5, 0, 5, 3, 4, '#7c3b30');
-  gable(5.6, 1.6, 4.8, 3, roof);
+  whiteHouse(g, hx, y, hz, 0.35);
   for (let i = 0; i < 15; i++) {
     const x = hx - 9 + i * 1.7,
       z = hz + 11 - i * 0.6;

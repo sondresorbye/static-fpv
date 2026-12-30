@@ -240,7 +240,7 @@ export class Career {
       inside = Math.max(U.men.filter((m) => m.by === 'drone' && !m.own && m.floor !== undefined).length, t.ev.inside),
       kinds = { ...t.ev.kinds };
     for (const u of U.vehicles)
-      if (!u.alive && !u.quiet && !u.own && !u.old && !G.front) {
+      if (!u.alive && !u.quiet && !u.own && !u.old) {
         kinds['.' + u.type] = (kinds['.' + u.type] || 0) + 1;
         if (t.booms) this.farIn(t, u);
       }

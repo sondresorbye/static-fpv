@@ -21,7 +21,7 @@ if __name__=='__main__':
     with sync_playwright() as p:
         b,g=page(p,960,540,init=MOCK);g.evaluate(BOT);g.evaluate(HANG);g.evaluate("G.snd.start=()=>{};0")
         if 'front' in W:
-            g.evaluate("G.start('front');hang([20,30,470],[20,0,300]);hold(20);const e=G.units.enemies().filter(m=>!m.trench);const s=e[0]||G.units.enemies()[0];hang([s.x+10,7,s.z+60],[s.x,1,s.z]);0")
+            g.evaluate("G.start('storm');hang([20,30,470],[20,0,300]);hold(20);const e=G.units.enemies().filter(m=>!m.trench);const s=e[0]||G.units.enemies()[0];hang([s.x+10,7,s.z+60],[s.x,1,s.z]);0")
             for s in [.5,.35,.3,.35,1.6]:
                 g.evaluate(f"{'pulse' if s==.5 else 'hold'}({s});0");look(g,f'front_{s}_{int(time.time()*10)%1000}')
         if 'block' in W:
