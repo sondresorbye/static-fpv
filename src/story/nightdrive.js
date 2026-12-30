@@ -58,10 +58,9 @@ function* ready(S, id, who, why) {
   };
   if (!S.G.q.dead && S.G.ops.launch.ride) S.come();
   else if (!S.G.q.dead) {
-    S.hint(why, 5);
-    yield 1.4;
+    S.hint(why, 7); // at once: a wait here is a drone that can crash, and be counted
     S.mute = true; // nobody says it as if he had asked for it
-    if (!S.G.q.dead) S.G.lose('reset');
+    S.G.lose('reset');
     yield 0.1;
     S.mute = false;
   }
@@ -194,7 +193,7 @@ const WAY = {
     S.plain(false);
     yield* ready(S, 'way', () => {
       K = S.pack = new Pack(S, { close: num(S, N.close), every: num(S, N.every), hit: num(S, N.hit), arm: num(S, N.arm) });
-    }, 'Bram takes that one in. The next battery is full.');
+    }, 'Bram takes that one in before the village. You get one with a full battery.');
     S.face = null;
     S.ahead = true;
     drive(S, N.end, N.sec);
@@ -303,7 +302,10 @@ const LIGHTS = {
       G = S.G,
       p = S.pick;
     S.mute = S.wait = true;
-    if (!G.q.dead) G.lose('reset');
+    if (!G.q.dead) {
+      S.hint('That was the last battery on the truck. The next drone starts from the trench.', 8);
+      G.lose('reset');
+    }
     S.plain(false);
     S.leg = 0;
     G.left = num(S, N.drones);
@@ -366,7 +368,10 @@ const LIGHTS = {
     yield [() => S.pd.at > S.pd.len - 0.6, 12];
     yield () => !G.ops.tv.busy || G.q.dead;
     yield 1.6;
-    if (!G.q.dead) (S.mute = true), G.lose('reset');
+    if (!G.q.dead) {
+      S.hint('It is hit. You can put the sticks down.', 4);
+      (S.mute = true), G.lose('reset');
+    }
     // It stands there, and the camera does not move. That is all that is seen
     stands(S);
     const y = p.y,
