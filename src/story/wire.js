@@ -88,7 +88,7 @@ function trackers(S) {
     T.on = true;
     const was = T.t;
     T.t -= dt;
-    if (was > 10 && T.t <= 10) S.say('lw.near', { now: 1 });
+    if (was > 4 && T.t <= 4) S.say('lw.near', { now: 1 });
     if (T.t <= 0) S.fail('found', { at: up(S, YARD.x, YARD.z + 1.6, 0.6), cam: { on: up(S, YARD.x + 0.9, YARD.z - 8, 2.3), offset: [0, 0, 0], look: () => up(S, YARD.x - 2, YARD.z + 1.2, 0.9), fov: 0.4 }, bang: null, hit: 1.8 });
   };
   return T;
@@ -303,7 +303,12 @@ export const WIRE = {
         );
         if (!S.tries) S.say('lw.fall'), S.say('lw.where', { old: 12 });
         let n = 0;
-        S.onLost = (L) => F2.alive && !(L && L.hit) && S.say(['lw.miss.1', 'lw.miss.2'][n++ % 2], { old: 4 });
+        let gone = 0; // a drone that took one of them with it did not go past
+        S.onLost = () => {
+          const k = (F.alive ? 0 : 1) + (F2.alive ? 0 : 1);
+          if (k === gone) S.say(['lw.miss.1', 'lw.miss.2'][n++ % 2], { old: 4 });
+          gone = k;
+        };
         let told = 0;
         S.each = () => {
           if (told < 3 && !G.q.dead && F2.alive && G.link.jam > 88 && S.heard !== G.sent) (S.heard = G.sent), told++, S.say('lw.hold', { now: 1 });
@@ -331,6 +336,9 @@ export const WIRE = {
         reign(S, true);
         S.G.snd.burst && S.G.snd.burst(0, 0.5, 2600, 0.5, 1.2, 'bandpass');
         yield 1.4;
+        S.say('lw.dead');
+        S.say('lw.glass', { old: 14 });
+        yield [S.said, 9];
         crew(S, 'wire'); // now, so that they are in the clip too
         return 'wire';
       },
@@ -351,17 +359,14 @@ export const WIRE = {
         S.mark(() => S.genOn && S.genOn.live && { ...WAY[0], y: WAY[0].y, label: 'Window', kind: 'gap', main: G.q.p[2] > WAY[0].z, side: G.q.p[2] < WAY[0].z ? 1 : 0, gone: 0 }, () => S.genOn && S.genOn.live && { x: GEN.x, y: G.world.height(GEN.x, GEN.z) + 1.2, z: GEN.z, label: 'Generator', kind: 'goal' });
         lose(S);
         if (!S.tries) {
-          S.say('lw.dead');
+          S.say('lw.gen');
           S.say('lw.rule', { old: 9 });
-          S.say('lw.glass', { old: 14 });
         }
         S.go(teach(S));
         yield () => !G.q.dead && !G.lost && G.fibre.on && G.q.p[2] < PATH[1][1] + 6;
         if (!S.tries) S.say('lw.turn', { now: 1 });
         yield () => !G.q.dead && !G.lost && G.q.p[2] < PATH[2][1] - 4;
         if (!S.tries) S.say('lw.patrol', { old: 4 });
-        yield () => G.q.p[2] < -880 && !G.q.dead;
-        if (!S.tries) S.say('lw.gen', { old: 5 });
         yield () => !S.genOn.live;
         S.note('generator');
         S.done = true;
