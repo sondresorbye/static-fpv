@@ -140,6 +140,8 @@ export class Strike {
   // what the observer looks at: [x, y, z, how many metres of it fill the height of the picture]
   seen(V) {
     if (this.follow) return (V.look = this.follow());
+    const o = this.G.story && this.G.story.def.look && this.G.story.def.look(this.G.story, V); // a story that knows better where to look
+    if (o) return (V.look = o);
     const p = V.p,
       l = V.hit === 'own' ? (V.u ? [V.u] : []) : V.veh.length ? V.veh : V.who.length ? V.who : V.hurt ? [V.hurt] : V.aim ? [V.aim.m] : [];
     let x = p[0],
