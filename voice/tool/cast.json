@@ -139,7 +139,23 @@
     "sn.rows": { "tag": "quiet, uneasy" },
     "sn.red": { "tag": "very quiet, low" },
     "sn.time": { "tag": "level, urgent" },
-    "sn.done": { "tag": "warm, tired" }
+    "sn.done": { "tag": "warm, tired" },
+    "nd.two": { "tag": "annoyed" },
+    "nd.off1": { "tag": "dry" },
+    "nd.hit2": { "tag": "strained" },
+    "nd.fine": { "tag": "quickly, short of breath" },
+    "nd.clear": { "tag": "tired, matter of fact" },
+    "nd.landed": { "tag": "chuckles, in pain" },
+    "nd.off": { "tag": "tired, quietly" },
+    "nd.lights": { "tag": "calm, short of breath" },
+    "nd.there": { "tag": "quickly, out of breath" },
+    "nd.tully": { "tag": "quietly", "solo": true },
+    "nd.near": { "tag": "thoughtfully" },
+    "nd.three": { "tag": "quietly" },
+    "nd.beside": { "tag": "firmly" },
+    "nd.both": { "tag": "wary" },
+    "nd.leaves": { "tag": "quietly, puzzled" },
+    "nd.raise": { "tag": "tense, quietly" }
   },
   "say": {}
 }
