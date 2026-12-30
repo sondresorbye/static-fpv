@@ -48,8 +48,8 @@ export const FRONTLINE = {
     S.G.base = this.base;
     S.sky.start(...(this.sky[id] || this.sky.duel));
     farm(S);
-    S.habit = new Habit(S);
     herPlace(S);
+    S.habit = new Habit(S);
   },
   tick(S, dt) {
     if (S.jar) S.jar.update(dt);
