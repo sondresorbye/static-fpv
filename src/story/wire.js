@@ -1,12 +1,12 @@
 // The Long Wire. Day thirteen, two o'clock. A jammer has taken every radio and every drone. Bram has one that is steered through a glass fiber.
 // 1 blind: an ordinary drone, and a truck that has to be hit on the line and the speed one has left. 2 wire: the first flight on the fiber, to the generator that
 // holds the gate. 3 inside: one line through ten openings and up to the small jammer, while two men follow the old fiber to the reel. 4 nightjar: a rival who cuts fibers. 5 big: the jammer in the trees. Then it is quiet.
-// The fiber is in fibre.js, the place in wiresite.js, the numbers and the clips in wireplan.js, the rival in nightjar.js, what is said in lines.js (lw.).
+// The fiber is in fibre.js, the place in wiresite.js, the numbers and the clips in wireplan.js, the rival in wirerival.js, what is said in lines.js (lw.).
 // While the big jammer is on the air only Bram is heard: he sits beside the pilot. Everybody else is on the radio.
 import { site, PATH, LAMPS } from './wiresite.js';
 import { jammer, generator, Leaf, mast, flight, Hum } from './wirekit.js';
 import { NUM, CLIPS, at, FIRST, FAR, EDGE, YARD, GLADE, GEN, TRACK, BARN, FENCE, HOUSE, WAY, BIG, rack } from './wireplan.js';
-import { Nightjar } from './nightjar.js';
+import { Nightjar } from './wirerival.js';
 import { FIBRE } from '../fibre.js';
 const DAY = { top: [0.045, 0.13, 0.35], hor: [0.43, 0.5, 0.56], air: [0.34, 0.41, 0.48], sun: [1, 0.92, 0.78], sky: [0.76, 0.86, 1], i: 5.2, h: 1.35, fog: 0.0006, cov: 0, cum: 0.5, wisp: 0.7, cl: [0.75, 0.42], az: 2.2, el: 0.66, wind: 2, turb: 0.35, exp: 1.3, sat: 1.05 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
