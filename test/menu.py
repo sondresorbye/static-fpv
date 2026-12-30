@@ -1,8 +1,8 @@
-# The pages around the game: python3 menu.py [version pages rows keys still loop] [all] [pics]
+# The pages around the game: python3 menu.py [version pages rows keys still loop air] [all] [pics]
 # One size of window, the tightest one, or with all: every size. pics: pictures of the pages in /tmp/menu. Exit code 1 if something is wrong.
 # Fits without scrolling, everything can be reached, arrows, Enter and Esc, contrast of the text against the real picture, what the
 # logo does and does not do, and the picture behind: how heavy it is, and that it stands still for people who want less motion.
-import simlib;simlib.parts(pictures='version pages rows keys still loop')
+import simlib;simlib.parts(pictures='version pages rows keys still loop air')
 from lib import *
 import io,json,subprocess
 from PIL import Image
@@ -174,6 +174,37 @@ def still(p):
 def loop(p):
         # the real loop does not draw more than about thirty pictures a second behind the menus
         b,g=page(p,480,300,test=False);n=g.evaluate("(async()=>{G.post.render=()=>{};let n=0;const d=G.draw.bind(G);G.draw=t=>{n++;d(t)};await new Promise(r=>setTimeout(r,3000));return n/3})()");ok('at most about thirty pictures a second',4<n<36,round(n,1));b.close()
+def air(p):
+        # the logo on the title is a video link: never still there, and nothing of it runs anywhere else
+        b,g=page(p,1280,720)
+        g.evaluate("window.D={};const f=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(...a){const e=this.canvas.parentNode;if(e&&e.closest&&e.closest('h1'))D.n=(D.n||0)+1;return f.apply(this,a)};window.count=async()=>{await new Promise(r=>setTimeout(r,250));const a=D.n||0,q=ui.logo.air.pics;await new Promise(r=>setTimeout(r,1500));return [(D.n||0)-a,ui.logo.air.pics-q]}")
+        n=g.evaluate("count()");ok('on the title it is never still, and about 25 pictures a second at most',n[0]>0 and 5<n[1]<=45,n)
+        for name,js in (('the mission list',"ui.turn('missions')"),('a mission card',"ui.brief('tur')"),('settings',"ui.show('settings')"),('the service record',"ui.show('service')"),('a mission',"G.start('free','five')"),('the pause',"G.pause()")):
+            g.evaluate("ui.show('menu');ui.turn('title')");g.evaluate(js+';0');n=g.evaluate("count()");ok(f'nothing of it runs: {name}',n==[0,0],n)
+        g.evaluate("G.toMenu();Object.defineProperty(document,'hidden',{get:()=>!!window.HID,configurable:true});window.HID=1;document.dispatchEvent(new Event('visibilitychange'))");n=g.evaluate("count()");ok('nothing of it runs: the tab is hidden',n==[0,0],n)
+        g.evaluate("window.HID=0;document.dispatchEvent(new Event('visibilitychange'))");n=g.evaluate("count()");ok('and it goes on when the tab is seen again',n[1]>5,n)
+        # two minutes of it with a clock of our own. How light the word and all round it is, in the whole and in three parts, for the flashes
+        r=g.evaluate("""()=>{let now=performance.now()+1000,Q=[];const P=performance.now,RA=requestAnimationFrame,CA=cancelAnimationFrame;ui.logo.live(false);performance.now=()=>now;window.requestAnimationFrame=f=>Q.push(f);window.cancelAnimationFrame=()=>{Q=[]};
+          const lq=document.querySelector('#m-lq'),[W,S]=document.querySelectorAll('#menu h1 canvas[aria-hidden]'),c=document.createElement('canvas');c.width=90;c.height=30;const x=c.getContext('2d',{willReadFrequently:true}),lin=[...Array(256)].map((_,i)=>(i/255)<=.04045?i/255/12.92:((i/255+.055)/1.055)**2.4);
+          const light=()=>{x.fillStyle='#141414';x.fillRect(0,0,90,30);x.imageSmoothingQuality='high';const k=90/S.clientWidth,y=(W.offsetTop-S.offsetTop)*k;x.drawImage(W,0,y,90,W.clientHeight*k);x.drawImage(S,0,0,90,S.clientHeight*k);const d=x.getImageData(0,0,90,Math.min(30,Math.floor(S.clientHeight*k))).data,o=[0,0,0,0];for(let i=0;i<d.length;i+=4){const v=lin[d[i]],q=1+Math.floor((i/4%90)/30);o[0]+=v;o[q]+=v*3}return o.map(v=>v*4/d.length)};
+          ui.logo.live(true);const A=ui.logo.air,at=[],L=[],n0=[A.tears,A.losses];let told=0,was='98',was1=0;const t0=now;
+          for(let i=0;i<120*60;i++){now+=1000/60;const q=Q;Q=[];const p=A.pics;for(const f of q)f(now);if(A.at!==was1&&A.at>t0){at.push([A.at-t0,A.losses-n0[1]]);was1=A.at}if(lq.textContent!=='98'&&was==='98')told++;was=lq.textContent;if(A.pics>p)L.push([now,...light()])}
+          const n=[A.tears-n0[0],A.losses-n0[1]];performance.now=P;window.requestAnimationFrame=RA;window.cancelAnimationFrame=CA;ui.logo.live(false);ui.logo.live(true);return {at,n,told,L}}""")
+        at=[a for a,_ in r['at']];gap=[(y-x)/1000 for x,y in zip(at,at[1:])];pics=len(r['L'])/120
+        ok('two minutes: tears 0.5 to 5.1 s apart, most of them 2 to 5, and a few heavy losses',len(at)>=24 and max(gap)<=5.1 and min(gap)>=.4 and 2<=sum(gap)/len(gap)<=4.5 and 3<=r['n'][1]<=8,f"{r['n'][0]} tears, {r['n'][1]} losses, apart min {min(gap):.1f} mean {sum(gap)/len(gap):.1f} max {max(gap):.1f} s: "+' '.join(f'{v:.1f}' for v in gap))
+        ok('20 to 30 pictures a second',20<=pics<=30,round(pics,1));ok('the readings go with the big ones only',3<=r['told']<=24 and r['told']<len(at)*.6,r['told'])
+        # a flash is a pair of changes of a tenth of full light, up and down or down and up
+        worst=0
+        for k in range(1,5):
+            turns=[];ref=r['L'][0][k];way=0
+            for l in r['L']:
+                v=l[k]
+                if way==0 and abs(v-ref)>=.1 or way>0 and ref-v>=.1 or way<0 and v-ref>=.1: way=1 if v>ref else -1;turns.append(l[0]);ref=v
+                elif way>0: ref=max(ref,v)
+                elif way<0: ref=min(ref,v)
+            worst=max([worst]+[sum(1 for u in turns if t<=u<t+1000) for t in turns])
+        v=[l[1] for l in r['L']];ok('never more than three flashes in a second',worst<=6,f'{worst} changes in the worst second, light {min(v):.3f} to {max(v):.3f}')
+        b.close()
 if __name__=='__main__':
     with sync_playwright() as p:
         for a in sys.argv[1:]:

@@ -13,9 +13,9 @@ Static is noise on the air, and a front that does not move. The logo is the pict
 1. The thing to press next is light with dark text (`.go`, `.on`). One on each page. What the pointer or the keyboard is on turns light too, but only for the one of them he uses now: a pointer that lies still lights nothing while the keys or the sticks choose.
 2. No frames. A button is a filled field. The only outline is keyboard focus.
 3. Rows with rules between them are readings. Rows without rules can be pressed.
-4. One fault at a time: either the logo slips or the picture does, never everything.
+4. One fault at a time: either the logo slips or the picture does, never everything. On the title it is the logo, so the picture behind stays steady, and only the readings go with its big tears.
 5. Numbers are in the camera's letters, everything else in Verdana. A column of values counts as numbers, also when one of them is a word.
-6. No red and blue colour split. No scan lines, noise or tearing on menus, buttons or text.
+6. No red and blue colour split. No scan lines, noise or tearing on menus, buttons or text. The logo on the title, and the air close round it, is the one exception.
 7. Text has a contrast of at least 4.5 to 1. `shoot.py` checks every pair below.
 
 ## Black, grey and white
@@ -61,8 +61,12 @@ The marks must never be told apart by colour alone: see the shapes at the top of
 - The torn zone is only in the word STATIC. Mission names are always whole.
 
 ## Motion
-- The logo rests nine seconds and slips for one, at 20 pictures a second. Between slips nothing runs but one timer. It waits when the page or the logo is out of sight, and stands still with `prefers-reduced-motion`.
-- During a slip the MHz and LQ readings beside it change (`slip: (b) => ...`). The picture behind stays steady (rule 4).
+- On the title the logo is on the air (`live(true)`, `onAir()` in brand.src.js): the picture of a video link, 25 times a second and never quite still. Fine snow in the letters, at their edges and faintly round them, lines that lie a hair off, a weak echo to the right. The noise has 288 lines in the height of the window, the same as the static in post.js, and fades out before its canvas ends. Every number is in `AIR`.
+- Tears come 2 to 5 seconds apart, and one in five is followed by a second at once. Each has its own length and strength. Every 16 to 34 seconds the whole word breaks up for a quarter of a second. Otherwise it can always be read. The light over the word as a whole stays nearly the same through all of it, so nothing flashes (`air` in test/menu.py counts).
+- The MHz and LQ readings (`slip: (b) => ...`) go with the big tears and the losses only, about one in three. The picture behind stays steady (rule 4).
+- With the same big ones comes a breath of static far down in the music (`hiss` in music.js, `HISS`): only while the menu music plays, through its gain, so Volume and Music in the settings rule it. Nothing else in the menus has such a sound.
+- It costs nothing elsewhere: `ui.air()` in main.js has it on for the title only. In the mission list the logo rests nine seconds and slips for one, as `liveLogo` does by itself, and nothing runs but a timer in between. It waits when the page or the logo is out of sight, and stands quite still, without noise, with `prefers-reduced-motion`.
+- The noise is five tiles, made one by one in the first five pictures and then only copied. Its random numbers are its own, never `Math.random`, because the flight counts on those.
 - When signal is lost in flight, post.js already breaks the picture. Add nothing on top.
 - Static belongs to the change from one drone to the next, and to the change to and from a story's own picture. It is real video noise in post.js, never a drawing, it lasts under half a second after a strike and a little more when a drone is lost, and only what is said on the radio lies over it. The result of a strike is in OSD letters, and its shape tells it apart without colour.
 - Nothing else moves, except the toast and the place name fading in and out. No hover animation.
@@ -77,7 +81,7 @@ headline('Block 9')        // HTML. Wraps between words. The plain text is insid
 setHead(el, 'Block 9')     // the same into an element, only when it has changed
 dress(root)                // every h2 under root, except those with data-plain
 letters('BLOCK')           // {d, w}: path for a canvas, capitals 700 high
-const l = liveLogo(canvas, { slip: (b) => {} });  // l.slip() now, l.stop()
+const l = liveLogo(canvas, { slip: (b) => {}, tear: (v, sec) => {} });  // l.slip() now, l.stop(), l.live(true) on the air, then also l.slip('tear' | 'big' | 'loss')
 signalCurve([1, .9, .4], { lost: true })          // SVG text, values 0 to 1
 ```
 Letters: A to Z, 0 to 9 and `. , : ! ? ' " - + / ( )`. Accents are dropped, & becomes AND. Any other mark gives the whole text in bold Verdana. After `setHead` do not set `textContent` on the same element, use `setHead` again.
@@ -136,7 +140,7 @@ Changing the title renames the file in dist/ and the service record file. Saved 
 - Do keep pages dark and quiet, with a lot of empty tube. Do write short plain sentences.
 - Do not put the logo on the mission card, the pause page or in flight.
 - Do not use sky for buttons or jam for decoration.
-- Do not tear text, shake the screen or add a glitch sound to menus.
+- Do not tear text, shake the screen or add a glitch sound to menus. The logo on the title is the only one that tears and hisses.
 - Do not use em dashes.
 
 ## Making the kit again
