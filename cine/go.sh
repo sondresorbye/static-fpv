@@ -1,8 +1,8 @@
 #!/bin/bash
 # go.sh <machine 1..4>: one machine's part of the full film, all of it: installs, fetches what is saved and what the film is drawn from, draws, saves every piece at once.
-# go.sh <machine> b: the second round (shots 2 and 7 again), waits for the first job, saves on the same branch as the first, in the folder b.
+# go.sh <machine> b: the second round (shots 2 and 7 again), c: the third (17 and 25). Waits for the job before it, saves on the same branch as the first, in the folder b or c.
 # The same line starts it again, here or on a fresh machine: what is done is kept. Only one at a time on a machine.
-cd "$(dirname "$0")"; me=$1; case $me in 1|2|3|4) ;; *) echo "go.sh 1, 2, 3 or 4"; exit 1;; esac; set=$2 D=out/full$2; mkdir -p $D; exec 8> /tmp/intro2-draw.lock; flock -n 8 || { [ "$set" ] && echo "waits until the first job on this machine is done" && flock 8; } || { echo "a job is drawing on this machine already"; exit 1; }
+cd "$(dirname "$0")"; me=$1; case $me in 1|2|3|4) ;; *) echo "go.sh 1, 2, 3 or 4"; exit 1;; esac; set=$2 D=out/full$2; mkdir -p $D; exec 8> /tmp/intro2-draw.lock; flock -n 8 || { [ "$set" ] && echo "waits until the job before it on this machine is done" && flock 8; } || { echo "a job is drawing on this machine already"; exit 1; }
 command -v ffmpeg > /dev/null || { (apt-get update && apt-get install -y ffmpeg) > out/apt.log 2>&1; command -v ffmpeg > /dev/null || { echo "no ffmpeg, see out/apt.log"; exit 1; }; }
 [ -d ../node_modules/three ] || (cd .. && npm ci --no-audit --no-fund) || exit 1
 old=$(git worktree list | head -1 | cut -d' ' -f1); [ -e assets ] || [ ! -f "$old/cine/assets/.whole" ] || ln -s "$old/cine/assets" assets

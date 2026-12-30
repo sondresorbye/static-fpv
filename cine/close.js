@@ -7,7 +7,7 @@ export function close(nr, C) {
   trench(scene, M, { seed: 23, x0: -30, x1: -11, all: false });
   bm.visible = bw.visible = dr.visible = tank.g.visible = false; for (const m of more) m.g.visible = false; men.length = 0;
   const her = new T.Group(); her.position.set(X, FL, Z); her.rotation.y = -Math.PI / 2; scene.add(her); // she looks along -x
-  if (day) M.poncho.color.set(0xd8c8a8);
+  if (day) { M.poncho.color.set(0x8a7d68); M.glove.color.set(0xb0a898); } // wet, so darker
   const arms = nr === 20 || nr === 23 || day ? 'low' : 'hold', bd = body(M, { arms, crack: day }), hd = head(M, { gog: nr === 23 ? 'off' : 'on' }); hd.visible = !day; if (nr === 24) bd.visible = hd.visible = false;
   const lost = nr === 24 ? goggles(M, { crack: true }) : null; if (lost) { her.add(lost); lost.position.set(0.02, 0.03, 0.5); lost.rotation.set(-0.42, 0.28, 0.16); }
   const embers = new T.PointLight(0xff9a50, 0, 0, 2); her.add(embers);
@@ -16,7 +16,7 @@ export function close(nr, C) {
     const m = new T.Mesh(g, new T.MeshPhysicalMaterial({ color: 0x1a110a, roughness: 0.42, clearcoat: 0.9, clearcoatRoughness: 0.16 })); m.position.z = 0.5; m.receiveShadow = m.castShadow = true; her.add(m);
     const w = new T.Mesh(new T.PlaneGeometry(2.6, 2.6, 160, 160).rotateX(-Math.PI / 2), new T.MeshPhysicalMaterial({ color: 0x050403, roughness: 0.07, metalness: 0 })), q = w.geometry.attributes.position; for (let i = 0; i < q.count; i++) q.setY(i, 0.0016 * noise(q.getX(i) * 26, q.getZ(i) * 34)); w.geometry.computeVertexNormals(); w.position.set(0, 0.0, 0.5); w.receiveShadow = true; her.add(w); embers.position.set(-0.5, 0.5, -0.75); }
   her.add(bd, hd); hd.position.set(...NECK); hd.rotation.order = 'YXZ';
-  const spot = (c, i, p, to, a = 0.5) => { const l = new T.SpotLight(c, i, 0, a, 0.7, 2); l.position.set(...p); l.target.position.set(...to); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.camera.near = 0.1; l.shadow.bias = -0.0006; l.shadow.normalBias = 0.004; her.add(l, l.target); spots.push([l, l.position.clone()]); return l; }, spots = [];
+  const spot = (c, i, p, to, a = 0.5) => { const l = new T.SpotLight(c, i, 0, a, 0.7, 2); l.position.set(...p); l.target.position.set(...to); l.castShadow = true; l.shadow.mapSize.setScalar(day ? 4096 : 1024); l.shadow.camera.near = day ? 1 : 0.1; if (day) l.shadow.camera.far = 9; l.shadow.bias = -0.0006; l.shadow.normalBias = 0.004; her.add(l, l.target); spots.push([l, l.position.clone()]); return l; }, spots = [];
   const F = [0, 1.2, 0.08], L = {
     20: () => [spot(0xffb27a, 2.4, [0.7, 1.25, 0.9], [0, 0.62, 0.42], 0.5), spot(0xa9c4ff, 22, [-0.6, 2.0, -0.5], [0, 0.62, 0.42]), spot(0x8fb2ff, 0.9, [-0.5, 1.0, 1.2], [0, 0.62, 0.42], 0.6)],
     27: () => [spot(0xa9c4ff, 60, [-0.42, 2.2, 0.95], F, 0.25), spot(0xc7d8ff, 26, [-0.75, 1.6, -0.75], F, 0.27), spot(0xe6c4a8, 1.0, [0.6, 0.95, 0.95], F)],
@@ -28,6 +28,7 @@ export function close(nr, C) {
     26: () => [spot(0xffb27a, 2.6, [0.72, 1.42, 0.62], F), spot(0xa9c4ff, 40, [-0.75, 2.2, -1.2], F), spot(0x7fa8ff, 0.7, [-0.2, 0.9, 0.7], F, 0.9), spot(0xff9a4a, 0, [-0.5, 2.4, 0.9], F, 0.6)],
   }[nr]?.() || [];
   if (day) for (let i = 0; i < 9; i++) { const b = new T.Mesh(new T.BoxGeometry(0.2, 0.04, 3), M.wood); b.position.set(-0.9 + i * 0.212, 0.12, 0.9); b.castShadow = b.receiveShadow = true; her.add(b); }
+  if (day) { const s = new T.Mesh(new T.SphereGeometry(0.1, 24, 16), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); s.scale.set(0.9, 0.25, 1.9); s.rotation.y = 0.35; s.position.set(0.435, 0.215, 0.45); s.castShadow = true; her.add(s); } // not seen: takes a frayed scrap of light under her left arm away
   const hot = new T.Mesh(new T.SphereGeometry(0.0035, 12, 8), new T.MeshBasicMaterial({ color: new T.Color(30, 1.2, 0.6) })); hot.visible = false; her.add(hot);
   const hunt = nr === 23 ? dr.clone(true) : null; if (hunt) { hunt.visible = true; hunt.scale.setScalar(1.75); hunt.rotation.order = 'YXZ'; her.add(hunt); const b = new T.Mesh(new T.SphereGeometry(0.035, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(26, 1, 0.5) })); b.position.set(0, -0.012, -0.11); hunt.add(b); }
   // rain that has run down and hangs in drops on the edge of the hood is left to the material
@@ -62,9 +63,9 @@ export function close(nr, C) {
   window.CKD = { dir: true, her, hunt: nr === 23 ? hunt : null }; // for check.js
   return Object.assign((t, dt, j1, j2) => {
     U.uT.value = t + 11 * nr; for (const b of blob) b.w = 0; U.uSc.value.setRGB(0, 0, 0); boom.intensity = 0; lampT.intensity = 0; VU.uHi.value = 0; VU.uGc.value.setRGB(0, 0, 0);
-    const I = day ? 0.9 : 0.16, l = U.uFl.value.set(-0.5, 0.5, -0.7).normalize(); U.uFp.value.set(X - 60, 60, -90); flare.position.copy(l).multiplyScalar(60).add(V3(X, 0, Z)).add(V3(j1, j2 * 0.7, j2 * 0.8).multiplyScalar(day ? 0.3 : 0.9)); flare.target.position.set(X, 0, Z); flare.target.updateMatrixWorld(); flare.intensity = 5 * I; U.uFc.value.setRGB(1, 0.97, 0.9).multiplyScalar(5 * I); Object.assign(flare.shadow.camera, { left: -4, right: 4, top: 3, bottom: -3 }); flare.shadow.camera.updateProjectionMatrix();
+    const I = day ? 0.9 : 0.16, l = U.uFl.value.set(-0.5, 0.5, -0.7).normalize(); U.uFp.value.set(X - 60, 60, -90); flare.position.copy(l).multiplyScalar(60).add(V3(X, day ? FL + 0.4 : 0, Z)).add(V3(j1, j2 * 0.7, j2 * 0.8).multiplyScalar(day ? 1.8 : 0.9)); flare.target.position.set(X, day ? FL + 0.4 : 0, Z); flare.target.updateMatrixWorld(); flare.intensity = 5 * I; U.uFc.value.setRGB(1, 0.97, 0.9).multiplyScalar(5 * I); Object.assign(flare.shadow.camera, day ? { left: -2, right: 2, top: 2, bottom: -2 } : { left: -4, right: 4, top: 3, bottom: -3 }); flare.shadow.camera.updateProjectionMatrix();
     if (nr === 27) blob[0].w = 0; fill.intensity = day ? 2.2 : 0.25; back.intensity = 0.05; lantern.intensity = 0; scene.environmentIntensity = day ? 0.9 : 0.12; U.uHor.value = 0.02; C.lampOn(0);
-    for (const [l, p] of spots) { const k = (day ? 0.012 : 0.035) * p.distanceTo(l.target.position); l.position.set(p.x + j1 * k, p.y + j2 * k, p.z + j1 * j2 * k); } // a lamp has a size: soft shadows
+    for (const [l, p] of spots) { const k = (day ? 0.022 : 0.035) * p.distanceTo(l.target.position); l.position.set(p.x + j1 * k, p.y + j2 * k, p.z + j1 * j2 * k); } // a lamp has a size: soft shadows
     her.updateMatrixWorld(true); wet(t);
     return run(t);
   }, { over: (el) => el.toDataURL('image/png') });

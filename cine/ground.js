@@ -6,10 +6,12 @@ export const LV = 0; // height of the water that stands in the holes
 const TZ = [-1.55, -3.35]; // the trench: near edge, far edge
 export const TX = 2.55; // where the tank comes
 const ridge = (x, z) => 1 - Math.abs(2 * noise(x, z) - 1);
+const REAR = new URLSearchParams(location.search).get('shot') === '17'; // the first picture sees the land behind the trench too
 const craters = [], WILD = new URLSearchParams(location.search).get('shot') === '2'; // from high up the edges of the holes must not look like rings: there they are broken and uneven
 {
   const r = rng(5);
   for (let i = 0; i < 90; i++) craters.push([(r() - 0.5) * 130, -8 - r() * 120, 1 + r() * r() * 4]);
+  if (REAR) for (let i = 0; i < 46; i++) craters.push([-16 - r() * 80, 4.5 + r() * r() * 60, 0.9 + r() * r() * 3.2]);
   craters.push([-4.6, -9.5, 2.1], [5.6, -13, 1.7], [-9, -16, 2.6]);
 }
 export function H(x, z) {
@@ -49,6 +51,7 @@ export function groundMesh(mat, fine = 1, cx = 0) {
   const step = (d) => Math.max(0.028, Math.min(2.2, 0.0105 * d + 0.004 * Math.max(0, d - 8))) / fine;
   for (let x = 0; x < 95; x += step(Math.max(1.4, x * 0.95))) X.push(x);
   const xs = [...X.slice(1).reverse().map((v) => cx - v), ...X.map((v) => cx + v)];
+  if (REAR) { for (let z = 2.2; z < 110; z += step(Math.max(1, z))) Z.push(z); Z.shift(); Z.reverse(); }
   for (let z = 2.2; z > -150; z -= step(Math.max(1, Math.abs(z)))) Z.push(z);
   const nx = xs.length, nz = Z.length,
     p = new Float32Array(nx * nz * 3), ix = new Uint32Array((nx - 1) * (nz - 1) * 6);
