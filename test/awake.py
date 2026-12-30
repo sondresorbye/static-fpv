@@ -66,7 +66,7 @@ def real(p):
     s=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=os.path.dirname(FILE)));threading.Thread(target=s.serve_forever,daemon=True).start()
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);g=b.new_page(viewport={'width':480,'height':300});g.set_default_timeout(240000)
     g.add_init_script(MOCK+CLOCK+"window.L=[];window.E=[];if(navigator.wakeLock){const f=navigator.wakeLock.request.bind(navigator.wakeLock);navigator.wakeLock.request=async(t)=>{try{const l=await f(t);L.push(l);return l}catch(e){E.push(e.name+': '+e.message);throw e}}}")
-    g.goto('http://localhost:%d/%s'%(s.server_port,os.path.basename(FILE)));g.wait_for_function('window.ready')
+    g.add_init_script(simlib.NOFILM);g.goto('http://localhost:%d/%s'%(s.server_port,os.path.basename(FILE)));g.wait_for_function('window.ready')
     g.evaluate("G.snd.start=()=>{};G.start('free','five');0");g.wait_for_timeout(3000)
     st=lambda:g.evaluate("({locks:L.length,open:L.filter(l=>!l.released).length,errors:E,api:!!navigator.wakeLock})")
     r=st();ok('real wake lock over http://localhost: Chrome grants it',r['open']==1,r)
