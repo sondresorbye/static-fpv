@@ -765,7 +765,9 @@ class Game {
     }
     if (L) {
       L.t += dt;
-      if (L.t > this.ops.next && !(r && this.ops.fast) && !K.fin) {
+      const A = this.input.ans,
+        asks = A && A.mid && A.was === 'no'; // he is asking for the pause page: where the next drone comes at once, it waits for that
+      if (L.t > this.ops.next && !asks && !(r && this.ops.fast) && !K.fin) {
         if (this.left > 0) {
           this.spawn();
         } else if (this.m.due && this.m.due(this)) {
@@ -1428,9 +1430,6 @@ const ui = {
       $('#h-left').textContent = G.left === Infinity ? '' : 'Drones left: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
       $('#h-obs').hidden = !G.obsOn || !!(G.story && G.story.view && G.story.view.eyes);
-      const c = G.front && G.m.choice && G.front.show && G.state === 'fly' && G.front.keys;
-      $('#h-pick').hidden = !c;
-      if (c) $('#h-pick').innerHTML = (G.input.hasRadio ? '<span>Next drone, choose with roll</span>' : '<span>Next drone</span>') + c.map((q) => `<b class="${q.on ? 'on' : ''}${q.n ? '' : ' no'}"><kbd>${q.k}</kbd> ${q.name} <i>${q.n}</i></b>`).join('');
     }
   },
   settings() {
