@@ -1,9 +1,13 @@
-# Handoff, 28 December 2026
+# Handoff, 30 December 2026
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Where it stands
-0.10.0 is live. `play/next12` is the next release, 0.11.0, made from it. In it so far: play/voice-blood (the car chase in Last Light in five parts, Blood Run, their voices), play/intro (the opening film, about a minute, before Last Light), play/recorder (flights recorded, flown again, filmed and measured), the list for 16 missions, fewer draw calls at the searchlight, play/photo (the photograph of the nine between the missions), the new vehicles with wear and wrecks (look/story, look/chase), play/sound (the sound of the fight, one ceiling for everything). `node test/quick.mjs` passes.
-Still to come, each when the one who publishes says so: perhaps play/wire. Quick after each, the full release run once at the end.
+0.10.0 is live. `play/next12` is 0.11.0, finished and ready to be published. The version number is set by the one who publishes.
+**In it:** the opening film before Last Light, the car chase in Last Light in five parts, Blood Run, flights recorded and flown again (play/recorder), the photograph of the nine (play/photo), the sound of the fight (play/sound), the new vehicles with wear and wrecks (look/story, look/chase), rain and lamps (look/rain), the mission list for 16 missions, fewer draw calls at the searchlight in The Train, TARNISTAN on the map.
+**Not in it:** The Long Wire, Whiteout, The Night Drive, The Front Line's new ending, Dead Water, medals, story2.
+**A crash that was found late:** Last Light stopped when the first parked truck drove off, if the player was still at Colver after about 44 s. The mission and the shadows in units.js kept different things in the same field, `v.was`. Fixed in 9b919f6, e74b7c4 and d7ece62. Lesson: before a mission puts a new field on a Vehicle, look in units.js for the name. `test/lastlight.mjs` flies it to the end, and an error in the page now fails every game test in Chrome.
+**Tests:** the full release run on af05e9b was 99 of 99. With the crash fix, and with two tests added, it was 99 of 101: the two that failed were test/screen.py, and both pass after the fix of the hint (6f4e750). The full list is not run again after that. On 6f4e750 these are green: quick 31 of 31, screen, budget, lastlight, strike, radioonly. The page is 15.6 MB. Most in one picture: 213 draw calls and 1.68 M triangles, both at the searchlight in The Train.
+**For 0.12.0:** look/glsl 035f18e and look/chase a82217d (take look/chase first), the gunner in the jeep's close-up is still blocky (closeup.js), the glow of the motorcycle's lamp slides off under about 3 m, "Version Version" in the developer report, a mouse pointer resting on the mission list lights a second row.
 Good to know when merging: wall patterns in ruins.js have numbers, board is 10 and tile is 11. The Train's `engine` and The Last Bus's `market` are no checkpoints. The choice of drone (`#h-pick`) is gone and stays gone.
 
 ## Standing rules from the owner
