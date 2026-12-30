@@ -1,8 +1,9 @@
 // The Night Drive: the road, the burned forest, the railway bank, and the light. Everything here is only scenery and what one can bump into.
 import * as T from 'three';
 import { rng, Geo, clamp, lerp, noise } from '../util.js';
+import { village } from './nightvillage.js';
 // from the south up through the big field in the east, then west behind our trench. The map ends at 1200
-export const ROAD = [[528, 1150], [590, 1157], [660, 1150], [730, 1136], [786, 1100], [818, 1046], [828, 980], [820, 910], [828, 840], [822, 760], [829, 680], [822, 600], [828, 520], [806, 452], [752, 410], [680, 400], [610, 424], [552, 470], [505, 520], [440, 560], [370, 596], [300, 592], [240, 548], [190, 500]];
+export const ROAD = [[528, 1150], [590, 1157], [660, 1150], [730, 1136], [786, 1100], [818, 1046], [828, 980], [820, 910], [828, 840], [822, 760], [829, 680], [822, 600], [828, 520], [806, 452], [752, 416], [682, 418], [616, 440], [566, 494], [531, 523], [512, 525], [493, 527], [438, 560], [370, 598], [300, 606], [220, 594], [150, 578], [104, 548], [78, 516]];
 export const FOREST = [16, 548]; // metres along the road
 // The bank west of the road, with the three openings through it. a: along it, which is north and south, d: how far behind it, seen from the
 // road. at: the middle of each opening. Behind one of them stands the relay
@@ -11,8 +12,8 @@ export const out = (a, d) => [BANK.x - d, a]; // to the world
 export const inn = (x, z) => [z, BANK.x - x];
 const Q = -Math.PI / 2;
 // Night with a moon behind thin cloud: dark, but the ground, the trunks and the edges can always be told apart
-export const SKYN = { top: [0.012, 0.02, 0.05], hor: [0.1, 0.075, 0.075], air: [0.05, 0.055, 0.08], sun: [0.6, 0.72, 1], sky: [0.42, 0.55, 1], i: 0.9, h: 0.5, fog: 0.003, cov: 0.25, cum: 0.2, wisp: 0.8, cl: [0.2, 0.14], az: 2.3, el: 0.5, wind: 1.4, turb: 0.2, exp: 1.5, sat: 0.95 },
-  NIGHT = { sun: SKYN.sun, i: 0.95, sky: SKYN.sky, h: 0.52, fog: [0.036, 0.04, 0.062], d: 0.0038, mist: 0.25, exp: 1.55, tint: [0.1, 0.13, 0.24], murk: 1e9, wind: 1.4, turb: 0.2 };
+export const SKYN = { top: [0.012, 0.02, 0.05], hor: [0.1, 0.075, 0.075], air: [0.05, 0.055, 0.08], sun: [0.6, 0.72, 1], sky: [0.42, 0.55, 1], i: 0.9, h: 0.5, fog: 0.003, cov: 0.25, cum: 0.2, wisp: 0.8, cl: [0.2, 0.14], az: 2.3, el: 0.5, wind: 1.4, turb: 0.2, exp: 1.5, sat: 0.62 },
+  NIGHT = { sun: SKYN.sun, i: 0.85, sky: SKYN.sky, h: 0.36, fog: [0.036, 0.04, 0.062], d: 0.0038, mist: 0.25, exp: 1.55, tint: [0.1, 0.13, 0.24], murk: 1e9, wind: 1.4, turb: 0.2 };
 
 const emb = new T.MeshBasicMaterial({ vertexColors: true, fog: true });
 // The ground is painted once, when the mission begins, and put back when it is left: ash and burned earth where the forest was, and two
@@ -187,7 +188,8 @@ function pylon(S) {
   s.solid(x, y + 3.0, z, 42, 1.8, 1.8, Y);
 }
 export function road(S) {
-  const F = forest(S);
+  const F = (S.fires = forest(S));
+  village(S);
   bank(S);
   pylon(S);
   for (const a of [530, 646, 762, 870]) {

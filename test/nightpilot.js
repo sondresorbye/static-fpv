@@ -1,14 +1,13 @@
 // The pilot of The Night Drive. Loaded after chasepilot.js, whose hands and eyes it uses: chaseMind says where to fly.
 {
-  const go = (o, to, sp, look, k = 1.2, lim = 9) => {
+  const go = (o, to, sp, look, k = 1.2, up = 0) => {
     // to a point that moves with the velocity u
     const { q, cl, fly } = o,
       u = o.u || [0, 0, 0],
       e = to.map((v, i) => v - q[i]),
       n = Math.hypot(...e) || 1,
       s = Math.min(sp, n * k);
-    fly(e.map((v, i) => u[i] + (v / n) * s).map((v, i) => (i === 1 ? cl(v, -6, 6) : v)), look || [e[0] + u[0], 0, e[2] + u[2]]);
-    void lim;
+    fly(e.map((v, i) => u[i] + (v / n) * s).map((v, i) => (i === 1 ? cl(up ? u[1] + e[1] * up : v, -6, 6) : v)), look || [e[0] + u[0], 0, e[2] + u[2]]);
   };
   window.chaseMind = (o) => {
     const { S, q, K, P, cl, gauss } = o,
@@ -76,6 +75,68 @@
         g = G.world.height(q[0], q[2]),
         vy = near < 24 || P.hole === 1 ? cl(Math.max(e[1], near > 12 ? Math.max(g, G.world.height(q[0] - 6, q[2])) + 1.5 - q[1] : -9) * 2, -5, 5) : cl((g + 3 - q[1]) * 1.6, -5, 5);
       return o.fly([-vd, vy, va], [-near - 6, 0, e[0]]);
+    }
+    if (b === 'way' && S.pack) {
+      const W = S.pack,
+        n = W.next();
+      if (n && W.up.length) {
+        if (P.c !== n.c) (P.c = n.c), (P.lu = K.know || Math.random() < 0.55 ? -1 : 1), (P.side = P.lu * W.side);
+        if (n.f < -32) P.side = P.lu * W.side; // it changes its mind when he has been through the last one
+        const m = n.c.gap(P.side),
+          sp = K.know ? 19 : 15,
+          Y = n.c.yaw,
+          e = m.map((v, i) => v + P.e[i] * 0.45 - q[i]),
+          el = e[0] * Math.cos(Y) - e[2] * Math.sin(Y),
+          ef = e[0] * Math.sin(Y) + e[2] * Math.cos(Y),
+          ok = Math.abs(el) < Math.max(0.7, ef * 0.4),
+          vf = ok ? sp : cl((ef - 14) * 0.8, 1, sp),
+          vl = cl(el * (ef < 25 ? 1.6 : 0.9), -11, 11),
+          g = G.world.height(q[0], q[2]);
+        return o.fly([Math.sin(Y) * vf + Math.cos(Y) * vl, ef > 25 ? cl((g + 3 - q[1]) * 1.6, -5, 5) : cl(e[1] * 2, -5, 5), Math.cos(Y) * vf - Math.sin(Y) * vl], [Math.sin(Y), 0, Math.cos(Y)]);
+      }
+      if (!n && W.up.length) {
+        // past the last one, or too far off: back over the truck
+        const t = S.pick;
+        return go({ ...o, u: S.bed.speed() }, [t.x, t.y + 6, t.z], 12);
+      }
+    }
+    if (b === 'home') {
+      const g = G.world.height(q[0], q[2]);
+      if (!S.home) {
+        const [x, z] = S.way.at(1600),
+          e = [x - q[0], 0, z - q[2]],
+          n = Math.hypot(e[0], e[2]) || 1,
+          k = K.know ? 21 : 17;
+        return o.fly([(e[0] / n) * k, cl((Math.max(g, G.world.height(q[0] + (e[0] / n) * 10, q[2] + (e[2] / n) * 10)) + 2.8 + P.e[1] - q[1]) * 1.8, -5, 5), (e[2] / n) * k], e);
+      }
+      const u = S.bed.speed(),
+        back = S.bed.at(P.e[0] * 0.3, 2.9, -5.5),
+        far = Math.hypot(S.bed.at(0, 1.8, -1.6)[0] - q[0], S.bed.at(0, 1.8, -1.6)[2] - q[2]),
+        at = S.bed.at(P.e[0] * 0.25, far > 1 ? 2.9 : 1.78, -1.6 + P.e[2] * 0.25),
+        d = Math.hypot(back[0] - q[0], back[2] - q[2]),
+        look = [u[0], 0, u[2]];
+      if (d < 1.6) P.dn = 1;
+      if (d > 9) P.dn = 0;
+      if (P.dn) return go({ ...o, u }, at, K.know ? 2.2 : 3.2, look, 1.4, 2.6);
+      return go({ ...o, u }, back, 14, d > 14 ? null : look, 1.1, 2);
+    }
+    if (b === 'lights' && S.rack) {
+      const R = S.rack,
+        Y = 0.42,
+        F = [Math.sin(Y), Math.cos(Y)],
+        e0 = [q[0] - R.x, q[2] - R.z],
+        f = e0[0] * F[0] + e0[1] * F[1],
+        l = e0[0] * F[1] - e0[1] * F[0],
+        k = K.know ? 21 : 17;
+      if (!R.lit) return go({ ...o, u: S.bed.speed() }, [S.pick.x, S.pick.y + 9, S.pick.z], 14); // he has not seen it yet
+      // first out in front of the open end, then in. One who does not know it goes straight at it
+      if (P.r === undefined) P.r = !(K.know || Math.random() < 0.6);
+      if (!P.r && (Math.abs(l) < 2.5 || f < -60) && f < -14 && Math.abs(l) < -f * 0.3) P.r = 1;
+      const to = P.r ? [R.x + P.e[0], R.y + 1.7 + P.e[1] * 0.4, R.z + P.e[2]] : [R.x - F[0] * 32, R.y + 5, R.z - F[1] * 32],
+        e = to.map((v, i) => v - q[i]),
+        n = Math.hypot(e[0], e[2]) || 1,
+        g = Math.max(G.world.height(q[0], q[2]), G.world.height(q[0] + (e[0] / n) * 10, q[2] + (e[2] / n) * 10));
+      return o.fly([(e[0] / n) * k, n < 22 || P.r ? cl((e[1] / n) * k, -6, 5) : cl((g + 5 - q[1]) * 1.6, -5, 5), (e[2] / n) * k], e);
     }
     const t = S.pick;
     go({ ...o, u: S.bed.speed() }, [t.x, t.y + 7, t.z], 8);

@@ -1,12 +1,12 @@
 // The Night Drive, flown in Node with the sticks only (chasepilot.js has the hands, nightpilot.js knows where to go).
-//   node test/night.mjs [passengers eyes | whole] [first | knows | idle] [n=20] [seed=1] [lv=0.5|1|2] [v: what happens]
+//   node test/night.mjs [passengers eyes way home lights | whole] [first | knows | idle] [n=20] [seed=1] [lv=0.5|1|2] [v: what happens]
 import fs from 'fs';
 import { boot } from './sim/sim.mjs';
 const A = process.argv.slice(2),
   opt = Object.fromEntries(A.filter((a) => a.includes('=')).map((a) => a.split('='))),
   say = A.includes('v'),
   skill = A.find((a) => /^(first|knows|clean|straight|idle)$/.test(a)) || 'knows',
-  parts = A.filter((a) => /^(passengers|eyes|whole)$/.test(a)),
+  parts = A.filter((a) => /^(passengers|eyes|way|home|lights|whole)$/.test(a)),
   N = +(opt.n || 20),
   seed = +(opt.seed || 1);
 await boot({ seed, code: process.env.SIMPACK });
@@ -15,7 +15,7 @@ const src = fs.readFileSync(new URL('./chasepilot.js', import.meta.url), 'utf8')
 (0, eval)(src);
 (0, eval)(src2);
 G.snd.start = () => {};
-const IDS = ['passengers', 'eyes'];
+const IDS = ['passengers', 'eyes', 'way', 'home', 'lights'];
 for (const part of parts.length ? parts : IDS) {
   const R = [];
   for (let i = 0; i < N; i++) {
@@ -25,11 +25,12 @@ for (const part of parts.length ? parts : IDS) {
     G.camp.from = part === 'whole' ? null : { id: 'nightdrive', beat: part, m: { harm: 0 } };
     G.start('nightdrive');
     const S = G.story,
-      stop = part === 'whole' ? 'way' : IDS[IDS.indexOf(part) + 1] || 'way',
+      stop = part === 'whole' ? 'end' : IDS[IDS.indexOf(part) + 1] || 'end',
+      done = () => S.beat.id === stop || (stop === 'end' && S.over),
       s0 = G.sent;
     let n = 0;
-    while (n < 60 * 260 && !S.failed && S.beat.id !== stop && G.state === 'fly') chaseStep(), n++;
-    R.push({ ok: S.beat.id === stop, why: S.failed ? Object.keys(S.fails)[0] : S.beat.id === stop ? '' : 'time', beat: S.beat.id, t: n / 60, sent: G.sent - s0, harm: S.harm ? S.harm.n : -1, miss: S.log.filter((l) => l[2] === 'near miss').length });
+    while (n < 60 * 260 && !S.failed && !done() && G.state === 'fly') chaseStep(), n++;
+    R.push({ ok: done(), why: S.failed ? Object.keys(S.fails)[0] : done() ? '' : 'time', beat: S.beat.id, t: n / 60, sent: G.sent - s0, harm: S.harm ? S.harm.n : -1, miss: S.log.filter((l) => l[2] === 'near miss').length });
     if (say) console.log(S.log.map((l) => l[0].toFixed(1) + ' ' + l[2]).join('\n'), R[R.length - 1]);
   }
   const ok = R.filter((r) => r.ok),

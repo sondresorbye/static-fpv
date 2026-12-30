@@ -684,7 +684,10 @@ export class Units {
   touch(p, v, r, not) {
     for (const u of this.vehicles) {
       if (u === not || Math.abs(p[0] - u.x) > 7 || Math.abs(p[2] - u.z) > 7) continue;
+      const w = u.vel; // it drives, and what counts is how fast he is against it. Set by The Night Drive
+      if (w) for (let i = 0; i < 3; i++) v[i] -= w[i];
       const h = boxHit(u.box, p, v, r);
+      if (w) for (let i = 0; i < 3; i++) v[i] += w[i];
       if (h > 0) return { u, h };
     }
     return null;

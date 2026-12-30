@@ -13,7 +13,7 @@ export const red = (S, x, y, z, k = 1) => {
     n = clamp(Math.hypot(x - q.x, y - q.y, z - q.z) / 14, 0.12, 1); // close up it is a small lamp, far away it has to be found
   S.sky.glow.add(x, y, z, 0.25 + 0.55 * n, [0.75 * k * n, 0.03 * k * n, 0.01 * k * n], 0.14);
 };
-const model = (S, k = 1) => {
+export const model = (S, k = 1) => {
   const m = S.G.threats.fx.hunter.clone();
   m.visible = true;
   m.scale.setScalar(k);
@@ -91,7 +91,12 @@ export class Passenger {
       w = q.v.map((v, i) => v - tv[i]),
       sp = len(w);
     if (d > 0.62 || sp < 0.7) return;
-    // touched. Only a push: the frame is not made for more
+    // touched. Only a push: the frame is not made for more, and nor is the truck
+    if (sp > this.hard) {
+      S.note('too hard ' + sp.toFixed(1));
+      hurt(S, 0.1, { v: S.pick, why: 'shells' });
+      return S.G.lose('crash');
+    }
     this.cool = 0.5;
     this.hits = (this.hits || 0) + 1;
     S.G.snd.burst(0, 1, 2600, 0.07, 0.6);
@@ -204,6 +209,7 @@ export function relay(S, i) {
     y = s.h(x, z);
   v.place && v.place();
   v.hp = 14;
+  v.d = { ...v.d, name: 'Relay truck' };
   const g = new Geo().at(0, 0, 0).box(0, 5.6, -2.2, 0.16, 6.4, 0.16, '#8b8b80');
   for (const [h, w] of [[8.4, 1.5], [7.6, 1.1], [6.7, 0.8]]) g.box(0, h, -2.2, w, 0.07, 0.07, '#a5a598');
   const m = s.mesh(g, [x, y, z, -1.1]);
