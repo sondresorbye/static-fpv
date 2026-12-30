@@ -10,6 +10,7 @@
 //           where they see most. half: how far to each side of the opening they cover (150). deep: how far behind it (120).
 //           deny: false: nobody shoots.
 //           by: function(gap, p, dt), instead of guns: called every step from the line on, until it has taken the drone.
+//   o.single  only the next opening has a frame. An opening with the name '' has no text
 //   o.line  what is said on the radio when the first one comes near. '' for nothing. Left out: a line from the pool gap.only.
 //   o.start {x, z, yaw, v, h} or a function: where the next drone starts after a miss. Left out: in a story the mission's own place
 //           (S.launch), which has to be the start of the run, else 5 seconds before the opening. An opening is never a checkpoint.
@@ -494,7 +495,7 @@ export class Gaps {
         if (!n || r.doom) continue;
         const i = r.list.indexOf(n),
           m = r.list[i + 1] || (r.o.loop && r.list[0]);
-        if (m && m !== n) this.mark(g, r, m, W, H, u, false);
+        if (m && m !== n && !r.o.single) this.mark(g, r, m, W, H, u, false);
         this.mark(g, r, n, W, H, u, true);
       }
     g.restore();
@@ -551,7 +552,7 @@ export class Gaps {
     g.globalAlpha = 1;
     if (!main) return;
     this.box = [x0, x1, y0, y1];
-    if (d > 5 && !G.nav.led) this.label(g, `${n.name || 'GAP'} ${Math.round(d)} m`, x0, x1, y0, y1, W, H, u);
+    if (d > 5 && !G.nav.led && n.name !== '') this.label(g, `${n.name || 'GAP'} ${Math.round(d)} m`, x0, x1, y0, y1, W, H, u);
   }
   // The name and how far, over the opening or beside it, never in it and never on other text.
   label(g, s, x0, x1, y0, y1, W, H, u) {
@@ -623,7 +624,7 @@ export class Gaps {
     g.fillStyle = C.osd;
     g.fill();
     g.restore();
-    this.label(g, `${n.name || 'GAP'} ${Math.round(c[3])} m`, x - 12, x + 12, y - 12, y + 12, W, H, u);
+    if (n.name !== '') this.label(g, `${n.name || 'GAP'} ${Math.round(c[3])} m`, x - 12, x + 12, y - 12, y + 12, W, H, u);
     return true;
   }
   // Through: the corners he flew between leave the picture.

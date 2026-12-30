@@ -75,7 +75,7 @@ $('#fail .bar').querySelectorAll('button')[1].click();
 st(1, () => G.state === 'menu');
 ok('  back to the menu', G.state === 'menu' && $('#fail').hidden && !K.seq && !K.fin, G.state);
 // ---- Continue ----
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'wire', 'bro', 'train', 'lastbus', 'blood']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'wire', 'bro', 'train', 'lastbus', 'blood', 'snow']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
 ui.show('menu');
 ok('Continue: The Front Line, on the title page', new RegExp('^Continue: The Front Line' + F.checkpoint().name).test($('#c-go').textContent), $('#c-go').textContent);
 const xp = { men: G.career.r.men };
@@ -111,7 +111,7 @@ for (const id of ['storm']) {
   ok(id + ' lost: no new drone, no talk about it, then the report', r[0] === 0 && !r[1] && G.state === 'end', [r, G.state]);
   G.toMenu();
 }
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus', 'blood']) {
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus', 'blood','snow']) {
   G.start(id);
   st(3);
   const S = G.story,
@@ -147,6 +147,7 @@ for (const [id, beat, n] of [['bro', 'ring', 1]]) {
     continue;
   }
   st(2, () => !G.q.dead && !G.ops.launch.hold);
+  st(20, () => G.ops.launch.guard <= 0); // through the clip. A drone that has just started cannot be shot down, and then the shot below would not count
   const own = typeof S.launch === 'function' ? S.launch() : S.launch,
     g = row.list[0],
     // to the side, height, metres after it: a drone 6 m behind the opening, to the left of it
@@ -156,6 +157,7 @@ for (const [id, beat, n] of [['bro', 'ring', 1]]) {
   G.q.p = p;
   const sent = G.sent;
   G.lose('shot');
+  if (!G.lost) ok(id + ': the drone is lost', false);
   st(9, () => (S.failed && S.failed.open) || (G.sent > sent && !G.q.dead));
   if (S.failed) {
     S.failed.go = true;

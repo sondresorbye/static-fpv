@@ -26,6 +26,7 @@ import { Clip, hunted } from './story/clip.js';
 import { BRIDGE } from './story/bridge.js';
 import { TRAIN } from './story/train.js';
 import { LASTBUS } from './story/lastbus.js';
+import { SNOW } from './story/snow.js';
 import { TOWER } from './story/tower.js';
 import { BLOOD } from './story/blood.js';
 import { Photo } from './photo.js';
@@ -540,6 +541,7 @@ export const story = (def) => ({
   hit: def.hit,
   up: def.up, // the camera is tilted at least this much, see tilt() in main.js
   plan: def.plan, // who waits with a missile, see PLAN in threats.js
+  bare: def.bare, // it lies on its own land, see story/snowbase.js
   glide: 3,
   live: def.live, // metres from where the drone starts until the load is live, when it is not the usual
   grain: def.grain,
@@ -605,7 +607,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD), snow: story(SNOW) };
 
 // all of them, in order. id: the mission. soon: not made yet. added: came into the row after people had saves, see open()
 export const LIST = [
@@ -621,6 +623,7 @@ export const LIST = [
   { id: 'lastbus', name: 'The Last Bus', line: 'It drives by itself. You clear the road.', sky: 'Low sun', cap: 'Day 16, evening', intro: 'Day sixteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself. You take out what is in its way.' },
   { id: 'blood', name: 'Blood Run', line: 'Four degrees when it leaves. At ten it is no use to anybody.', sky: 'Low sun', cap: 'Day 17, evening', added: 1, intro: 'Evening, day seventeen. The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her. A drone does.' },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
+  { id: 'snow', name: 'Whiteout', line: 'You see nothing. Neither do they.', sky: 'Snow storm', cap: 'Three months later, winter', intro: 'Three months later. Winter. The drones that came at night were built in one place, and the squad has found it. A storm lies over the base today, and nobody flies in this.' },
 ];
 const clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');
 
@@ -741,7 +744,7 @@ export class Campaign {
   open(i) {
     const m = LIST[i];
     if (m.id === 'front' || this.mem.d.open || !i || this.mem.d.done[m.id] || this.mem.d.kept[m.id]) return true;
-    const done = (l) => !!this.mem.d.done[l.id],
+    const done = (l) => this.did(l.id),
       made = LIST.slice(0, i).filter((l) => !l.soon),
       p = made.pop(); // the one before that is made
     if (!p || done(p)) return true;
@@ -749,11 +752,16 @@ export class Campaign {
     if (m.added && LIST.slice(i + 1).some((l) => l.id !== 'front' && done(l))) return true;
     return !!p.added && made.length > 0 && done(made[made.length - 1]);
   }
+  // The Front Line keeps its own record: how often it is won stands in the career, also in old saves
+  did(id) {
+    const f = this.G.career && this.G.career.r.per.front;
+    return !!this.mem.d.done[id] || (id === 'front' && !!f && f.w > 0);
+  }
   // the first one that is made, open and not finished. When all that exist are done: the front.
   get next() {
     const a = this.at;
     if (a) return LIST.find((m) => m.id === a.id);
-    return LIST.find((m, i) => !m.soon && !this.mem.d.done[m.id] && this.open(i)) || LIST[LIST.length - 1];
+    return LIST.find((m, i) => !m.soon && !this.did(m.id) && this.open(i)) || LIST.find((m) => m.id === 'front');
   }
   // The Front Line is no story. It keeps its own checkpoint, see frontsave.js
   get front() {
@@ -789,10 +797,10 @@ export class Campaign {
       at = this.at,
       cp = n.id === 'front' && this.front.checkpoint(),
       begun = Object.keys(D.done).length || at || cp;
-    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? 'Done ' + clock(D.done[m.id].t) : m === n ? (at || cp ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
+    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? 'Done ' + clock(D.done[m.id].t) : this.did(m.id) ? 'Done' : m === n ? (at || cp ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
     box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : cp ? `From ${cp.name}.` : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
-<p class="more up" aria-hidden="true"></p><ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !D.done.front && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol><p class="more down" aria-hidden="true"></p>
+<p class="more up" aria-hidden="true"></p><ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !this.did('front') && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol><p class="more down" aria-hidden="true"></p>
 <div class="foot"><h3>Practice</h3><span><button id="c-nine">The nine</button>${old ? '<button id="c-open">Unlock all</button>' : ''}</span></div><div class="cols" id="c-free"></div></div>`;
     $('#c-now').onclick = () => (cp ? this.front.resume(this.G) : this.play(n.id, !!at));
     this.title(n, at, begun, cp);
@@ -883,7 +891,7 @@ export class Campaign {
       fresh = G.career.all().some((k) => G.career.unseen(k));
     $('#m-title').innerHTML = `<p>${n.intro}</p><ul class="mn">${[
       `<button class="on" id="c-go">${begun ? 'Continue' : 'Start'}: ${n.name}${at ? `<i>${up(STORIES_NAMES[at.id][at.beat])}</i>` : cp ? `<i>${cp.name}</i>` : ''}</button>`,
-      `<button id="m-ms">Missions<i>${LIST.filter((m) => this.mem.d.done[m.id]).length} of ${LIST.length}</i></button>`,
+      `<button id="m-ms">Missions<i>${LIST.filter((m) => this.did(m.id)).length} of ${LIST.length}</i></button>`,
       '<button data-id="free">Free flight</button>',
       `<button id="m-sh"${fresh ? ' class="dot" title="New parts"' : ''}>Workshop</button>`,
       `<button id="m-sv">Service record<i>Level ${G.career.level}</i></button>`,
@@ -929,15 +937,16 @@ export class Campaign {
       e = $('#debrief'),
       b = $('#c-next');
     e.classList.toggle('story', !!S);
-    b.hidden = !S;
-    $('#d-again').classList.toggle('go', !S);
-    $('#d-again').classList.toggle('big', !S);
+    const i = S ? LIST.findIndex((m) => m.id === S.id) : 0,
+      n = S && LIST.slice(i + 1).find((m) => !m.soon),
+      on = !!S && !!(n || (S.failed && this.at)); // after the last mission there is only that one again
+    b.hidden = !on;
+    $('#d-again').classList.toggle('go', !on);
+    $('#d-again').classList.toggle('big', !on);
     if (!S) return;
-    const i = LIST.findIndex((m) => m.id === S.id),
-      n = LIST.slice(i + 1).find((m) => !m.soon),
-      r = S.def.report ? S.def.report(S) : null;
-    this.after = n.id;
-    b.innerHTML = `Next: ${n.name} <kbd>Enter</kbd>`;
+    const r = S.def.report ? S.def.report(S) : null;
+    this.after = n ? n.id : S.id;
+    b.innerHTML = n ? `Next: ${n.name} <kbd>Enter</kbd>` : '';
     this.back = !!(S.failed && this.at);
     if (this.back) {
       this.after = S.id;
@@ -951,7 +960,7 @@ export class Campaign {
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BLOOD, BRIDGE, TRAIN, LASTBUS],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BLOOD, BRIDGE, TRAIN, LASTBUS, SNOW],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

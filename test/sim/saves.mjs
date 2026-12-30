@@ -142,6 +142,26 @@ export const SAVES = {
       return r === true ? is({ then: G.camp.next.id === 'lastbus' }) : r;
     },
   },
+  // Whiteout came after The Front Line, and Blood Run before it. Who had won The Front Line before has all of them open at once, in order: The Long Wire, which is new too, then Blood Run. Who had
+  // not must win it first
+  'all done and The Front Line won, before Whiteout': {
+    store: k({ service: { xp: 9000, missions: 30, wins: 12, per: { front: { n: 3, w: 1 } } }, camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro', 'train', 'lastbus'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: {}, at: null, open: false } }),
+    check: () => {
+      const open = () => (ui.show('menu'), ui.turn('missions'), !document.querySelector('#camp [data-id="snow"]').disabled),
+        first = G.camp.next.id,
+        o = open();
+      G.camp.mem.d.done.wire = { n: 1, t: 200 };
+      const second = G.camp.next.id;
+      G.camp.mem.d.done.blood = { n: 1, t: 200 };
+      const a = G.camp.next.id;
+      G.career.r.per.front.w = 0;
+      ui.show('menu');
+      ui.turn('missions');
+      const b = G.camp.next.id,
+        l = document.querySelector('#camp [data-id="snow"]').disabled;
+      return is({ 'The Long Wire first': first === 'wire', 'then Blood Run': second === 'blood', 'Whiteout open at once': o, next: a === 'snow', 'The Front Line first': b === 'front', locked: l });
+    },
+  },
   // The Forest, The Ruins and The Convoy were deleted. What he earned there stays: the level, the parts and the paint
   'the three missions that were deleted': {
     store: k({

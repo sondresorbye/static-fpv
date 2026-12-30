@@ -113,8 +113,6 @@ if (want('stories')) {
       for (let i = 0; i < 60 && !G.q.dead; i++) G.lose('crash'), run(0.1);
       run(0.1);
       no();
-      // a mission in a hurry (Blood Run) has the next drone in the air before the answer is over: then it is the button that pauses
-      if (G.state === 'fly' && !G.lost && !G.q.dead) (btn = 5), run(0.1), (btn = -1), run(0.1);
       if (ok(id + ': no pauses when no drone flies', G.state === 'pause' && ui.cur === 'pause', [G.state, !!G.lost, !!S.failed])) {
         run(0.3);
         yes();
@@ -124,14 +122,18 @@ if (want('stories')) {
       S.failed = null;
       G.end(true, '');
       run(4, () => ui.cur === 'debrief');
-      const at = G.mid;
+      const at = G.mid,
+        last = document.querySelector('#c-next').hidden; // after the last mission there is no next one: the same again
       run(0.3);
       yes();
-      // the photograph of the nine comes in between
-      ok(id + ': yes on the report shows the nine', ui.cur === 'nine', ui.cur);
-      run(0.3);
-      yes();
-      ok(id + ': and yes takes the next one', (G.state === 'fly' || ui.cur === 'brief') && (G.state === 'fly' ? G.mid : ui.mid) !== at, [G.state, ui.cur, G.mid]);
+      // the photograph of the nine comes in between. After the last mission there is no next one: yes is the same again
+      if (last) ok(id + ': yes on the last report flies it again', id === 'snow' && G.state === 'fly' && G.mid === at, [G.state, ui.cur, G.mid]);
+      else {
+        ok(id + ': yes on the report shows the nine', ui.cur === 'nine', ui.cur);
+        run(0.3);
+        yes();
+        ok(id + ': and yes takes the next one', (G.state === 'fly' || ui.cur === 'brief') && (G.state === 'fly' ? G.mid : ui.mid) !== at, [G.state, ui.cur, G.mid]);
+      }
       ok(id + ': no key, no mouse', !hands.n, hands.n);
     } catch (e) {
       errors.push(e.stack);

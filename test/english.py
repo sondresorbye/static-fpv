@@ -211,7 +211,7 @@ HOOK=r"""
  window.catchUp=()=>got(O.takeRecords());
  window.scan=()=>{catchUp();walk(document);add('document.title',()=>'head',document.title)}})();
 """%json.dumps(ATTR)
-STORIES=['tur','daggry','kroner','blokk','tower','blind','wire','bro','train','lastbus','blood']
+STORIES=['tur','daggry','kroner','blokk','tower','blind','wire','bro','train','lastbus','blood','snow']
 DRIVE=f'window.STORIES={STORIES};'+r"""
 G.snd.start=()=>{};G.post.render=()=>{};G.r.render=()=>{}; // the canvases are drawn as usual, the 3D picture is not needed
 window.$=s=>document.querySelector(s);window.$$=s=>[...document.querySelectorAll(s)];window.FN=0;window.CRASH=[]; // CRASH: the game itself stopped in flight. No fault of the language, so it is told and the tour goes on
