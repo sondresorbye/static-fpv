@@ -155,7 +155,26 @@
     "nd.beside": { "tag": "firmly" },
     "nd.both": { "tag": "wary" },
     "nd.leaves": { "tag": "quietly, puzzled" },
-    "nd.raise": { "tag": "tense, quietly" }
+    "nd.raise": { "tag": "tense, quietly" },
+    "lw.fall": { "tag": "quietly, stunned" },
+    "lw.frame": { "tag": "calm" },
+    "lw.hit": { "tag": "pleased" },
+    "lw.glass": { "tag": "proudly" },
+    "lw.rule": { "tag": "matter of fact" },
+    "lw.turn": { "tag": "matter of fact" },
+    "lw.gen": { "tag": "matter of fact" },
+    "lw.open": { "tag": "satisfied" },
+    "lw.up": { "tag": "whispers quickly" },
+    "lw.track": { "tag": "very quiet, low" },
+    "lw.small": { "tag": "dry, out of breath" },
+    "lw.dive.2": { "tag": "quickly, loud" },
+    "lw.cut": { "tag": "angry, quietly" },
+    "lw.out": { "tag": "relieved, quietly" },
+    "lw.thread": { "tag": "thoughtfully, slowly" },
+    "lw.big": { "tag": "firmly" },
+    "lw.end": { "tag": "warm, dry" },
+    "lw.any": { "tag": "hoarse, tired" },
+    "lw.all": { "tag": "firmly" }
   },
   "say": {}
 }

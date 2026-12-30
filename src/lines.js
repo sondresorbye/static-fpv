@@ -785,6 +785,53 @@ add('bram', 'Blind Them. He sits by a screen in the farmyard, with batteries on 
   ['bt.hears', 'It hears your video. When you get close, it turns.', 'matter of fact, a mechanic explaining a machine'],
 ]);
 
+// ==== THE LONG WIRE (story/wire.js) ====
+add('odell', 'The Long Wire. Day. An enemy jammer has taken every radio and every drone on the line.', [
+  ['lw.fall', "They're falling, Magpie. Every drone we have. All at once.", 'low, she has never seen it before', { ctx: 'The first line of the mission. The enemy has switched on a jammer.' }],
+  ['lw.where', "The truck with the mast. Line up early. Close in, you won't see a thing.", 'level, this is how it is done'],
+  ['lw.hold', "Don't touch anything.", 'almost a whisper', { ctx: 'The picture is gone and the drone is still flying at the truck.' }],
+  ['lw.miss.1', 'It went past. Same again, straighter.', 'level'],
+  ['lw.miss.2', "Faster. It has to carry you the last of the way.", 'level'],
+  ['lw.two', "That's one. There's another, to the right. It just woke up.", 'level, no time to be pleased'],
+  ['lw.frame', "There's a timber frame in front of it. Straight through that, and you're lined up.", 'precise, like aiming a rifle for somebody'],
+  ['lw.hit', "That's both. But I still hear... Magpie? Mag...", 'pleased, then puzzled, and cut off in the middle of the word', { ctx: 'A third, far stronger jammer is switched on and takes the radio.' }],
+  ['lw.back', 'I hear you, Tully. I hear everybody.', 'lets go of a breath she has held for an hour'],
+]);
+add('bram', 'The Long Wire. The radio is dead, so he is the only voice. He crouches beside the pilot with a reel of optical fiber.', [
+  ['lw.dead', "Radio's dead from here to the river. So we do it my way.", 'dry. He has waited years for this'],
+  ['lw.glass', "Glass, thin as a hair. You can't jam a wire.", 'proud, tries to hide it'],
+  ['lw.rule', "It lies where you've flown.", 'a mechanic explaining a machine. The drone has not taken off yet'],
+  ['lw.turn', 'Every corner strains it. One full turn and it snaps.', 'the same, a little quicker. The drone is in the air'],
+  ['lw.gen', 'Generator behind the barn. It holds their gate shut.', 'practical'],
+  ['lw.patrol', 'Two men by the barn. Let them walk past.', 'whispers'],
+  ['lw.creak', "Hear that? Too many corners. Go back the way you came.", 'quick, low'],
+  ['lw.broke.1', "That was the glass. I've got another reel.", 'dry'],
+  ['lw.broke.2', 'Snapped. Fewer corners.', 'dry, short'],
+  ['lw.open', "No power, no lock. The gate's open.", 'satisfied'],
+  ['lw.in', "Barn, gate, front door, stairs. It's one line all the way up. Don't stop.", 'whispers, like a street address'],
+  ['lw.up', "There's a man upstairs. He can hear you.", 'whispers, quick'],
+  ['lw.track', "They've found the old glass. They're following it to me.", 'very quiet. He can see them'],
+  ['lw.near', 'I can hear their boots.', 'whispers, and then he does not breathe'],
+  ['lw.again', "New reel, new spot. They'll find the glass again. Go.", 'quick, low'],
+  ['lw.small', "That's the small one. The big one's in the trees out back.", 'dry, a little out of breath'],
+  ['lw.red', "There's a red light up there. That's not ours.", 'low, slower'],
+  ['lw.nightjar', "I know that whine. Nightjar. He doesn't shoot. He cuts.", 'low, with a kind of respect'],
+  ['lw.dive.1', "He's going for the fiber!", 'quick'],
+  ['lw.dive.2', "He's coming down on it!", 'quick, louder'],
+  ['lw.cut', 'He cut it. New reel. Keep him off the line.', 'angry, quiet'],
+  ['lw.lead', "He's after you now. Take him through the trees.", 'quick, almost pleased'],
+  ['lw.second', "He's got another one up. Of course he has.", 'dry'],
+  ['lw.out', 'No whine. No light. He went home.', 'listens, then lets go'],
+  ['lw.smoke', "They've lit smoke in the trees. You won't see your own nose.", 'low, he had not counted on that'],
+  ['lw.thread', 'I lost one in there this morning. The glass still lies where it flew. Follow it.', 'slow, he gets the idea while he says it'],
+  ['lw.lift', "It's lifting. Now you see them, and they see you.", 'relief, then not'],
+  ['lw.big', "Now the big one. Straight through the trees, and don't go round any.", 'back to work'],
+  ['lw.listen', 'Listen.', 'whispers'],
+  ['lw.end', "Look at that. Not one wire between them.", 'warm, dry. Last line of the mission'],
+]);
+add('tully', 'The Long Wire. The jammer has just died, and the radio works again.', [['lw.any', "...anybody? This is Tully. Can anybody hear me?", 'hoarse, he has said it a hundred times']]);
+add('hollis', 'The Long Wire. Command, the moment the radio is back.', [['lw.all', 'All stations. The air is ours again. Everything that can fly, up. Now.', 'level, and then the last word harder']]);
+
 // ==== THE TRAIN (story/train.js) ====
 add('odell', 'The Train. Dusk. An armoured train at 60 km/h, seen from her own drone high up. She reads it off, and then she sees something she did not want to see.', [
   ['tn.there', "There she is, Magpie. On the viaduct.", 'quiet, almost admiring', { ctx: 'The first line of the mission.' }],
