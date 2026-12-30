@@ -35,6 +35,8 @@ def ready(p,m,math=True):
     g=page(p,320,200,init=init,clock=1)[1]
     if m in ('tur','daggry','kroner','blokk','bro'):
         camp.pilots(g);g.evaluate(f"{camp.skill(m,'A' if m in ('kroner','blokk','bro') else 'good')};window.brain0=go1;0")
+    elif m=='front':
+        g.evaluate(camp.BOT);g.evaluate(open('frontpilot.js').read());g.evaluate("G.set.voice='off';G.set.mode='acro';window.brain0=()=>{pilot();step()};0")
     else:
         import all as W
         for s in W.PARTS: g.evaluate(s)
