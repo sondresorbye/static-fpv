@@ -1,20 +1,20 @@
 # What the game costs, mission by mission, flown by the scripted pilots in Chrome with a picture for every 1/60 s at the size of a MacBook Air.
 # There is no graphics card here, so nothing is painted (cost.js): draw calls, triangles, passes, uploads, compiled shaders, memory and the
 # milliseconds of the game's own code are measured. How long the card needs is not.
-# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk tower blind bro fall front5 front6 course free train tcut tlight tend lastbus gateroad gate blood slit out, and intro: the opening film] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med] [seed=1: another flight]
+# python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk tower blind bro fall front5 front6 course free train tcut tlight tend lastbus gateroad gate blood slit out, and intro: the opening film] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med] [seed=1: another flight] [beat=hunter: from this checkpoint]
 import sys,os,json,time,subprocess
 A=[a for a in sys.argv[1:] if '=' not in a and a!='prof'];O=dict(a.split('=') for a in sys.argv[1:] if '=' in a);PROF='prof' in sys.argv
 ALL=['intro','tur','daggry','kroner','blokk','tower','blind','bro','fall','front5','front6','course','free','train','tcut','tlight','tend','lastbus','gateroad','gate','blood','slit','out'];BUS={'gateroad':'hunter','gate':'gate'};OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
 if len(A)!=1:
     # one process for each, three at a time
-    T=A or ALL;run=[];T=T[:]
+    T=A or ALL;run=[];T=T[:];bad=0
     while T or run:
         while T and len(run)<int(O.get('jobs',3)):
             m=T.pop(0);run.append((m,subprocess.Popen([sys.executable,__file__,m,*[f'{k}={v}' for k,v in O.items()],*(['prof'] if PROF else [])],stdout=open(f'{OUTD}/{m}.txt','w'),stderr=subprocess.STDOUT)))
         for r in run[:]:
-            if r[1].poll() is not None: run.remove(r);print(open(f'{OUTD}/{r[0]}.txt').read(),flush=True)
+            if r[1].poll() is not None: bad+=r[1].returncode!=0;run.remove(r);print(open(f'{OUTD}/{r[0]}.txt').read(),flush=True)
         time.sleep(.5)
-    sys.exit()
+    sys.exit(bool(bad))
 from lib import *
 import lib,camp,stake
 from playwright.sync_api import sync_playwright as chrome
@@ -79,6 +79,7 @@ with chrome() as c:
         elif M in TRAIN and M!='train': g.evaluate(f"G.camp.from={{id:'train',beat:'{TRAIN[M]}',m:{{}}}};G.start('train');window.lastS=G.story;window.WRECK={int(M=='tend')};if(WRECK)G.story.train.s=3705;0")
         elif M in('slit','out'): g.evaluate("(b)=>{G.camp.from={id:'blood',beat:b,m:{deg:5.6}};G.start('blood');G.set.mode='acro';window.lastS=G.story}",M)
         elif M in BUS: g.evaluate("(b)=>{G.start('lastbus');const m={eve:0};G.story.def.skip({m},b);G.toMenu();G.camp.from={id:'lastbus',beat:b,m};G.start('lastbus');window.lastS=G.story}",BUS[M])
+        elif 'beat' in O: g.evaluate("([id,beat])=>{G.camp.mem.d.facts.intro=1;G.camp.mem.d.at=null;G.camp.from=null;G.start(id);const D=G.story.def,m={};D.skip&&D.skip({m},beat);G.toMenu();if(id==='tur')Object.assign(m,{krok:0,harm:1,barn:0,fled:0,down:0});COST.rows=[];G.camp.from={id,beat,m};G.start(id);window.lastS=G.story}",[MID,O['beat']])
         elif MID!='front': g.evaluate(f"ui.brief('{MID}');COST.frame();document.querySelector('#b-start').click();window.lastS=G.story;0")
         else: g.evaluate("G.m.resume(G);0")
         if PROF: s.send('Profiler.setSamplingInterval',{'interval':200});s.send('Profiler.start');s.send('HeapProfiler.startSampling',{'samplingInterval':4096,'includeObjectsCollectedByMajorGC':True,'includeObjectsCollectedByMinorGC':True})

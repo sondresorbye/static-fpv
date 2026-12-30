@@ -3,14 +3,14 @@ import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { watch } from './sim/watch.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname),
   [out, part, skill, seed, ...ts] = process.argv.slice(2);
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }),
   g = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage();
 g.setDefaultTimeout(280000);
-g.on('pageerror', (e) => console.log('ERR', e.message));
-g.on('console', (m) => m.type() === 'error' && console.log('ERR', m.text()));
+watch(g);
 await g.goto('file://' + (process.env.DIST || ROOT + '/dist') + '/static.html#test');
 await g.waitForFunction('window.ready');
 await g.evaluate('G.snd.start=()=>{};G.post.rt.samples=0;G.post.rt.dispose();0');

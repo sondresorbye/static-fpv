@@ -169,7 +169,7 @@ def turns(v):
 # The picture as a whole must not flash: looked at whole and in four quarters, 30 pictures a second
 def flash(p,calms=(False,)):
     for calm in calms:
-        b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);c=b.new_context(viewport={'width':480,'height':270},reduced_motion='reduce' if calm else 'no-preference');g=c.new_page();g.set_default_timeout(280000);g.on('pageerror',lambda e:print('ERR',e));g.add_init_script(MOCK);g.goto(URL+'#test');g.wait_for_function('window.ready');g.evaluate(open(ROOT+'/test/legacy.js').read());g.evaluate(SET2);g.evaluate("G.set.danger=0;G.set.tempo='high';0")
+        b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);c=b.new_context(viewport={'width':480,'height':270},reduced_motion='reduce' if calm else 'no-preference');g=c.new_page();g.set_default_timeout(280000);simlib.watch(g);g.add_init_script(MOCK);g.goto(URL+'#test');g.wait_for_function('window.ready');g.evaluate(open(ROOT+'/test/legacy.js').read());g.evaluate(SET2);g.evaluate("G.set.danger=0;G.set.tempo='high';0")
         g.evaluate("window.lc=document.createElement('canvas');lc.width=32;lc.height=18;window.lx=lc.getContext('2d',{willReadFrequently:true});window.lum=()=>{lx.drawImage(G.r.domElement,0,0,32,18);const d=lx.getImageData(0,0,32,18).data,o=[0,0,0,0,0],f=v=>(v/255)**2.2;for(let y=0;y<18;y++)for(let x=0;x<32;x++){const i=(y*32+x)*4,l=.2126*f(d[i])+.7152*f(d[i+1])+.0722*f(d[i+2]);o[0]+=l/576;o[1+(x>15)+2*(y>8)]+=l/144}return o};0")
         for n in ('hit','miss','shot'):
             a,f=LOOK[n]

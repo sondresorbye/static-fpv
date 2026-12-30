@@ -46,6 +46,8 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     p('jammer', ['jam.py', 'size', 'fly', '6', 'request'], half, 50),
     p('ways through the ruins', ['ruins_routes.py'], 1, 5),
     p('dodging, table', ['dodge.py', 'table', '10', '1'], half, 150),
+    p('what a picture may cost', ['budget.py', 'jobs=2'], 2, 260),
+    n('Last Light to its end, also slowly', ['lastlight.mjs', 'n=10'], 45),
     p('campaign, how hard', ['hard.py', 'tur', 'daggry', 'A', 'n=4'], half, 40),
     p('Block 9, how hard', ['b9_rate.py', 'A', 'n=4'], half, 15),
     p('ways through Block 9', ['b9_routes.py'], 1, 6),

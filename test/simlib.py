@@ -3,6 +3,18 @@
 #   parts(...)         a test in parts, each run where it is quickest. See there
 #   pool, rounds       many flights spread over some processes, the answers in order. See there
 import time,json,os,subprocess,sys,tempfile,threading,atexit,re
+# An error in the page makes the test fail, whatever it was looking at: every page goes through watch(), the ones in Node too. In .mjs: sim/watch.mjs.
+WRONG=[]
+def wrong(*t):
+    WRONG.append(t);print('ERR',*t,flush=True)
+def heard(m):
+    if 'GPU stall' in m.text or 'GL Driver' in m.text: return
+    wrong('in the console:',m.text[:900]) if m.type=='error' else print('CON',m.type,m.text[:900],flush=True)
+def watch(g):
+    g.on('console',heard);g.on('pageerror',lambda e:wrong(e,(e.stack or '')[:600]));return g
+def last():
+    if WRONG: print(f'FAIL {len(WRONG)} errors in the page',flush=True);sys.stderr.flush();os._exit(1)
+atexit.register(last) # the first one in, so it is the last to run
 HERE=os.path.dirname(os.path.abspath(__file__))
 _want=[False]
 def nodraw(): _want[0]=True
@@ -43,8 +55,9 @@ class Page:
             l=s.p.stdout.readline()
             if not l: raise SimError('the game in Node ended (exit code %s)'%s.p.wait())
             r=json.loads(l)
-            if 'con' in r: print('CON',r['con'],r['text'][:900],flush=True)
-            elif 'err' in r: print('ERR',r['err'],(r.get('stack') or '')[:600],flush=True)
+            if r.get('con')=='error': wrong('in the console:',r['text'][:900])
+            elif 'con' in r: print('CON',r['con'],r['text'][:900],flush=True)
+            elif 'err' in r: wrong(r['err'],(r.get('stack') or '')[:600])
             elif 'error' in r: raise SimError(r['error'])
             else: return r['ok']
     def evaluate(s,code,arg=None): return s._do('eval',code=code,arg=arg)
