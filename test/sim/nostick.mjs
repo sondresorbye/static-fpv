@@ -1,5 +1,6 @@
 // Nobody touches the sticks: every new drone in every mission and every part, for the first two seconds. Does it fly into something, and does
 // it do so because of the lean it keeps at the start (launch.js, nod)? Each start is flown with it and without it.
+// And nobody loses a drone he has just been handed: the game itself takes none back, neither while the part is set up nor after.
 // node sim/nostick.mjs [missions, all without] [mode=angle] [thr=0]     thr: 0 the throttle is down, 1 where it holds the drone up
 import { boot, timers } from './sim.mjs';
 const A = process.argv.slice(2),
@@ -26,7 +27,15 @@ L.spawn = function (f) {
   spawn.call(this, f);
   if (!lean) this.nod = 0;
 };
+let taken = 0,
+  mine = false; // the test itself lets go of the first one, to see the second
+const lose = G.lose;
+G.lose = function (why, ...a) {
+  if (why === 'reset' && !mine) taken++;
+  return lose.call(this, why, ...a);
+};
 let bad = 0,
+  took = 0,
   runs = 0;
 for (const id of Object.keys(MISSIONS)) {
   if (only.length && !only.includes(id)) continue;
@@ -51,12 +60,15 @@ for (const id of Object.keys(MISSIONS)) {
         G.set.mode = mode;
         G.camp.from = b ? { id, beat: b, m: JSON.parse(parts[b]) } : null;
         axes[2] = -1;
+        taken = 0;
         G.start(id);
         G.set.mode = mode;
         for (let i = 0; i < 900 && G.story && (G.story.film || i < 3); i++) step();
         if (drone === 2) {
           for (let i = 0; i < 40; i++) step();
+          mine = true;
           if (!G.lost) G.lose('reset');
+          mine = false;
           for (let i = 0; i < 1500 && (G.lost || G.q.dead); i++) step();
         }
         // from the moment it is his
@@ -75,6 +87,7 @@ for (const id of Object.keys(MISSIONS)) {
           }
           low = Math.min(low, G.q.p[1] - G.world.height(G.q.p[0], G.q.p[2]));
         }
+        if (taken && lean) took++, console.log('FAIL ' + [id, b, 'drone ' + drone].join(' '), 'the game took back a drone he had just been handed');
         R.push({ why, t: +t.toFixed(2), low: +low.toFixed(1), v: +G.q.speed.toFixed(0) });
         G.toMenu();
       }
@@ -85,4 +98,5 @@ for (const id of Object.keys(MISSIONS)) {
     }
 }
 console.log((bad ? 'FAIL ' : 'OK   ') + `${mode} thr=${up}: ${runs} starts, ${bad} lost only because of the lean`);
-process.exit(bad ? 1 : 0);
+console.log((took ? 'FAIL ' : 'OK   ') + `${took} drones taken back by the game`);
+process.exit(bad || took ? 1 : 0);

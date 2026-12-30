@@ -19,7 +19,7 @@ export const LIMITS = {
   train: { silver: { t: 400, lost: 8 }, gold: { t: 275, lost: 3 } }, // put together from 100 flights of each part, a new try after each failure: 32, 6 of 100 (test/train.mjs B)
   lastbus: { silver: { t: 215, lost: 6 }, gold: { t: 178, lost: 2 } }, // 13, 2 of 46 (test/bus.mjs B whole)
   blood: { silver: { t: 105, lost: 3 }, gold: { t: 69, lost: 1 } }, // 24, 3 of 40 (test/blood/pilot.mjs whole knows)
-  nightdrive: { silver: { t: 175, lost: 7 }, gold: { t: 121, lost: 6 } }, // 118, 14 of 200 (test/night.mjs whole knows acro)
+  nightdrive: { silver: { t: 175, lost: 5 }, gold: { t: 121, lost: 3 } }, // 52, 7 of 100 (test/night.mjs whole knows acro). Two and three fewer than before, with the same result for the same flights: those the mission takes back are no longer counted
   front: { silver: { t: 400, lost: 10 }, gold: { t: 305, lost: 6 } }, // 12, 2 of 27 (test/frontpilot.js, weave=1, to the landing)
   snow: { silver: { t: 170, lost: 2 }, gold: { t: 100.8, lost: 0 } }, // 32, 6 of 40 (test/snow/pilot.mjs whole knows)
 };
@@ -59,6 +59,7 @@ export class Medals {
     G.bus.on('strike', (e) => {
       const r = this.run;
       if (!r || G.story !== this.S) return;
+      if (G.lost && G.lost.by === 'taken') return; // the mission took it back to hand him another, he did not lose it
       if (e.hit === 'kill' || e.hit === 'hurt') r.hits++;
       else (r.lost++, (r.gone[this.beat] = (r.gone[this.beat] || 0) + 1));
       G.career.save();

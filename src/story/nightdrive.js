@@ -24,6 +24,7 @@ const num = (S, a) => (Array.isArray(a) ? a[lv(S)] : a),
   up = (S) => () => !S.G.ops.launch.ride && !S.G.q.dead && S.G.ops.launch.t > 0.05,
   truck = (S) => ({ u: S.pick, label: 'Your truck', own: true, side: 1, edge: 1 });
 function place(S, id) {
+  S.anew = id; // set up from nothing, from the menu or a checkpoint: no drone came with him from the part before
   ours(S, NUM[id].at, { track: ROAD, narrow: [[0, NUM.home.at]] });
   S.U.ready('truck'); // the relay and the one with rockets come while he flies
   S.harm.to(S.m.harm || 0, true);
@@ -45,7 +46,8 @@ function place(S, id) {
 // drives on from where it is, and there is a little more time
 function* ready(S, id, who, why) {
   S.G.left = num(S, NUM[id].drones);
-  if (!why && !S.G.q.dead && !S.G.lost && !S.G.ops.launch.ride) return who(), S.note('keeps his drone');
+  const his = S.anew !== id; // the part before is over and he may still fly. Otherwise he is about to be handed the right one
+  if (his && !why && !S.G.q.dead && !S.G.lost && !S.G.ops.launch.ride) return who(), S.note('keeps his drone');
   S.come = () => {
     S.come = null;
     S.pd.at = NUM[id].at;
@@ -56,11 +58,11 @@ function* ready(S, id, who, why) {
     S.G.base.z = S.pick.z;
     who();
   };
-  if (!S.G.q.dead && S.G.ops.launch.ride) S.come();
-  else if (!S.G.q.dead) {
+  if (his && !S.G.q.dead && S.G.ops.launch.ride) S.come();
+  else if (his && !S.G.q.dead) {
     S.hint(why, 7); // at once: a wait here is a drone that can crash, and be counted
     S.mute = true; // nobody says it as if he had asked for it
-    S.G.lose('reset');
+    S.G.lose('reset', null, 'taken');
     yield 0.1;
     S.mute = false;
   }
@@ -302,9 +304,9 @@ const LIGHTS = {
       G = S.G,
       p = S.pick;
     S.mute = S.wait = true;
-    if (!G.q.dead) {
+    if (S.anew !== 'lights' && !G.q.dead) {
       S.hint('That was the last battery on the truck. The next drone starts from the trench.', 8);
-      G.lose('reset');
+      G.lose('reset', null, 'taken');
     }
     S.plain(false);
     S.leg = 0;
@@ -370,7 +372,7 @@ const LIGHTS = {
     yield 1.6;
     if (!G.q.dead) {
       S.hint('It is hit. You can put the sticks down.', 4);
-      (S.mute = true), G.lose('reset');
+      (S.mute = true), G.lose('reset', null, 'taken');
     }
     // It stands there, and the camera does not move. That is all that is seen
     stands(S);

@@ -47,6 +47,11 @@ with sync_playwright() as p:
             e=g.evaluate(f"adv(S=>S.beat.id!=='{beat}'||S.over,150,{h})")
             s=g.evaluate('said')
             ok(m+': said in this order',[w for w in s if w in words]==words,s[-14:]);ok(m+': the part ends',e or g.evaluate("G.state")!='fly',g.evaluate("G.state"))
+            # here the part ends while it is still flying away. It has to do the rest by itself, further off all the time, in the next part and with him in the air
+            if m=='kroner':
+                ok(m+': on its way when the next part begins',g.evaluate("G.story.beat.id==='bridge'&&G.story.red.mode==='go'"),g.evaluate("[G.story.beat.id,G.story.red.mode]"))
+                r=g.evaluate("(()=>{const S=G.story,r=S.red,at=r.p.slice(),d=()=>Math.hypot(...r.p.map((v,i)=>v-at[i])),t0=S.t;let far=0,back=0,air=0,gone=null;adv(()=>false,9,()=>{if(r.on){const n=d();if(n<far-.01)back++;far=n}else gone??=S.t-t0;if(!G.q.dead)air++});return {same:S===G.story,beat:S.beat.id,gone,far,back,air:air/60}})()")
+                ok(m+': it leaves by itself in the next part',r['same'] and r['beat']=='bridge' and r['gone'] is not None and r['far']>60 and not r['back'] and r['air']>1,r)
             if m!='train': ok(m+': it is gone',g.evaluate("!G.story||!G.story.red.on"))
     b.close()
 print('\nfeil:',len(bad),bad);sys.exit(bool(bad))

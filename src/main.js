@@ -395,7 +395,7 @@ class Game {
     ui.msgs(this.msgs);
   }
   // The drone is gone. boom: the payload went off.
-  // by: what took it when no gun did: nightjar or hunter, see strike.js
+  // by: what took it when no gun did: nightjar or hunter, see strike.js. taken: the mission took it back itself, which medals.js does not count
   lose(why, direct, by) {
     const q = this.q;
     if (q.dead || this.ops.launch.saves(why, direct)) return;
