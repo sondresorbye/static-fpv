@@ -20,6 +20,7 @@ ROOT = 43                                    # G, the riff; sub one octave below
 N = n_(END)
 HERE = os.path.dirname(os.path.abspath(__file__))
 RNG = np.random.default_rng(2024)
+CLAPS = True                                 # b3.py turns the wood slap on two and four off
 
 
 def T(bar, s=0): return DROP + (bar * 16 + s) * STEP
@@ -241,7 +242,7 @@ def drums(K):
         for s in ((4, 12) if b not in (3,) else (4,)):
             if b == 6 and s == 12: continue
             x = eq(smp(('slap1', 'slap2', 'slap3')[(b + s // 8) % 3], RNG.uniform(.78, .84)), hp(320, 2), lp(8000, 1), bell(2600, -3, .7))
-            put2(dry, T(b, s) + .004 + jit(3), decay(x, .06), .42 * vary(1), .06 * (-1) ** b); clap.append(T(b, s))
+            put2(dry, T(b, s) + .004 + jit(3), decay(x, .06), .42 * vary(1) * CLAPS, .06 * (-1) ** b); clap.append(T(b, s))
     names = ('hatA', 'hatC', 'hatB', 'hatD')
     k = 0
     for b in range(7):
