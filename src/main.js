@@ -1197,7 +1197,7 @@ const ui = {
     if (!l.includes(a)) return (p.querySelector('.go:not([hidden]),.on') || l[0]).focus();
     const m = mid(a);
     let best = null;
-    for (const q of l) {
+    for (const q of G.camp.near(l, a, d[1])) {
       if (q === a) continue;
       const r = mid(q),
         gap = Math.max(0, r[0] - m[2], m[0] - r[2]), // sideways, nothing when one is over the other
@@ -1207,7 +1207,9 @@ const ui = {
       const c = d[1] ? on + gap * 2 + Math.abs(r[0] - m[0]) * 0.02 : on + Math.abs(dy) * 4;
       if (!best || c < best.c) best = { q, c };
     }
-    if (best) best.q.focus();
+    if (!best) return;
+    best.q.focus({ preventScroll: !!best.q.closest('#camp ol') });
+    G.camp.went(a, best.q, d[1]);
   },
   brief(id, from) {
     this.from.brief = from || (this.cur === 'brief' ? this.from.brief : 'menu');
