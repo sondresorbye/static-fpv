@@ -336,7 +336,7 @@ function paper(G, c) {
   M.fillRect(lx, ly, 290 * k, 86 * k);
   M.strokeRect(lx, ly, 290 * k, 86 * k);
   word(M, PRINTED, 412, 818, 23, INK, 0, 'left', 'bold');
-  word(M, 'ЛИСТ 14     1:10 000', 412, 848, 14, INK, 0, 'left', 'normal');
+  word(M, 'SHEET 14     1:10 000', 412, 848, 14, INK, 0, 'left', 'normal');
   // drawn while we look
   const tz = (x) => 430 + 26 * Math.sin(x * 0.006),
     zig = (a, b, s, f) => {
