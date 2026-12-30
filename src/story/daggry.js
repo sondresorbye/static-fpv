@@ -210,6 +210,8 @@ class Squad {
     for (const q of Object.values(this.q))
       if (q.a && !q.a.m.alive && !q.a.m.gone && q.state !== 'dead') {
         q.state = 'dead';
+        // she cannot be lost, see crew.js
+        if (q.id === 'siv') return void S.fail('sabine', { at: [q.a.m.x, q.a.m.y + 1, q.a.m.z], bang: null });
         S.m.lost[q.id] = 1;
         S.m.own = (S.m.own || 0) + 1;
         S.note('own man ' + q.id);
@@ -234,7 +236,7 @@ class Squad {
     if (!c) return;
     for (const q of this.men) if (Math.abs(q.a.m.x - c.x) < 22 && R() < 0.05 * n) q.sup = Math.max(q.sup, rr(0.8, 2.2));
     if (R() < num(S, NUM.hurt) * n) {
-      const l = this.fit.filter((q) => q.id !== 'eik' && !(q.id === 'siv' && this.fit.length > 4)).sort((a, b) => dist(a.a.m, c) - dist(b.a.m, c));
+      const l = this.fit.filter((q) => q.id !== 'eik' && q.id !== 'siv').sort((a, b) => dist(a.a.m, c) - dist(b.a.m, c));
       if (l.length && dist(l[0].a.m, c) < 60) this.hit(l[0].id);
     }
   }
@@ -452,6 +454,7 @@ export const DAGGRY = {
     trench: { text: 'They took the trench.', hint: 'Hit the trucks before the men jump off.', say: 'db.again' },
     squad: { text: "Too many of Tully's squad fell.", hint: 'Take those who are closest to the trench first.', say: 'db.again' },
     ours: { text: 'Your own drones hit the squad.', hint: 'Keep away from the trench with a live drone.', say: 'db.again.ours' },
+    sabine: { text: 'Your own drone killed Sabine.', hint: 'Ours have green bands. Keep away from them with a live drone.', say: 'db.again.ours' },
     pit: { text: 'Sabine and Kemp never got out.', hint: 'Go through the holes while he changes belts.', say: 'db.again.pit' },
     lights: { text: 'The real one reached the trench.', hint: 'Five pairs of lights, two engines. Go close and look.', say: 'db.again.lights' },
     short: { text: 'The salvo had nothing to aim at.', hint: 'Low and close past each of them, all in one run.', say: 'db.again.run' },

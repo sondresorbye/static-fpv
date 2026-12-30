@@ -206,6 +206,7 @@ class Squad {
           fail(S, 'man');
           return;
         }
+        if (q.id === 'siv') return fail(S, 'sabine');
         S.m.lost[q.id] = 1;
         S.m.own = (S.m.own || 0) + 1;
         S.note('own man ' + q.id);
@@ -230,7 +231,7 @@ function press(S, dt) {
   if (old > 0.3 && S.hold <= 0.3) S.say(S.ph === 'cross' ? 'bl.shot' : 'bl.close', { old: 3 });
   if (S.hold > 0) return;
   // somebody pays for it
-  const l = S.sq.men.filter((q) => !q.guest && q.id !== 'eik' && q.state !== 'hurt' && !(q.id === 'siv' && S.sq.fit.length > 4));
+  const l = S.sq.men.filter((q) => !q.guest && q.id !== 'eik' && q.state !== 'hurt' && q.id !== 'siv'); // never Sabine, see crew.js
   S.backs++;
   const left = Object.values(S.sq.q).filter((q) => q.state !== 'dead' && !q.guest).length;
   S.note('fall back');
@@ -270,7 +271,7 @@ function toll(S, n, order) {
       calm = 1.6; // the others get down
       q.luck = q.full = 1;
       S.note('hit on the rubble ' + q.id);
-      if (q.id === 'eik' || q.guest) S.say('bl.close', { old: 3 }); // it went past them. It still counts
+      if (q.id === 'eik' || q.guest || (q.id === 'siv' && q.state !== 'ok')) S.say('bl.close', { old: 3 }); // it went past them. It still counts
       else if (q.state !== 'ok') S.sq.lose(q.id);
       else {
         q.state = 'patched';
@@ -304,6 +305,7 @@ const RATE = { door: 0.0195, stairs: 0.024, third: 0.027, behind: 0.032, gun: 0.
     cross: ['The tank reached the squad.', 'Hit it from behind before it is round the shed.'],
     many: ['You lost too many of the squad.', 'Be quicker from the start of every part.'],
     own: ['You killed Tully.', 'Ours have green bands.'],
+    sabine: ['You killed Sabine.', 'Ours have green bands.'],
     empty: ['You ran out of drones.', 'Wait until two of them stand close together.'],
   };
 // where that is seen from and what it looks at, in the house's own metres
@@ -319,7 +321,7 @@ function fail(S, id) {
   S.wait = true;
   S.q.length = 0;
   const men = S.sq.men,
-    who = id === 'empty' || id === 'own' ? null : (men.find((q) => q.id === 'eik') || men[0] || {}).a,
+    who = id === 'empty' || id === 'own' || id === 'sabine' ? null : (men.find((q) => q.id === 'eik') || men[0] || {}).a,
     c = who ? who.m : men[0] ? men[0].a.m : null,
     W = S.G.world,
     sees = (m) => (W.sees(c.x, c.y + 1.7, c.z, m.x, m.y + 1.3, m.z) ? 0 : 40),

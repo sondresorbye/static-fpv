@@ -38,7 +38,7 @@ This table is the one that counts. Cards, briefings and places on the screen fol
 | 13 | High Rise | late morning, 10:50 | |
 | 13 | Blind Them | early afternoon | "since this morning". The wind turns at the end |
 | 13 | The Long Wire | two o'clock | an hour after Blind Them. Bram lost a drone in the wood "this morning" |
-| 14 | The Bridge | afternoon, 16:20, storm | "that's when they'll move". The storm has blown for a day. It costs the relief four more days |
+| 14 | The Bridge | afternoon, 16:20, storm | "that's when they'll move". The storm has blown for a day. It costs the relief three more days, on top of the two it was behind |
 | 14 | Dead Water | dusk, the same storm | "they lost the bridge, so now it comes by sea" |
 | 15 | The Train | dusk, then night, 19:40 | clear sky again. The shells were for the attack "tomorrow", and they never arrive |
 | 16 | The Last Bus | evening, 18:40 | Ostrey falls. The bus takes Sabine and the wounded to Tarn |
@@ -47,7 +47,7 @@ This table is the one that counts. Cards, briefings and places on the screen fol
 | 18 | The Front Line | the rest of the night, and dawn | the relief comes, six days late |
 | three months later | Whiteout | winter | |
 
-Day 13 is long, and it is meant to be: it is the day everything goes wrong at once. The Train cannot be at dawn, because it gets dark while it runs, and Blood Run needs low sun on a day after The Last Bus. Bram is alive until The Night Drive, so nobody hears him after it.
+Day 13 is long, and it is meant to be: it is the day everything goes wrong at once. The Train cannot be at dawn, because it gets dark while it runs, and Blood Run needs low sun on a day after The Last Bus. Bram is alive until The Night Drive, so nobody hears him after it. Sabine cannot be lost before The Front Line.
 
 ### Ten missions
 1. **Last Light.** *Day 11, evening.* You fly Bram home and burn the vehicles that broke through last night. **Ends:** Odell's count is short, and fog is coming in.
@@ -56,7 +56,7 @@ Day 13 is long, and it is meant to be: it is the day everything goes wrong at on
 4. **Block 9.** *Day 13, morning.* You take the squad down through a house full of enemies, and when the wall falls, a red light shows the tank where they are. **Ends:** the relief is late, and Hollis knew.
 5. **High Rise.** *Day 13, late morning.* Tully's radio mast is shot away under him, while a drone with its lamp on sits on the crane and watches you dive. **Ends:** the relief has heard us. The crane is empty.
 6. **Blind Them.** *Day 13, afternoon.* You take Voskarya's eyes out of the air, and Nightjar is waiting on your usual side. **Ends:** it flies one circle round Bram's mast and goes home. The wind turns.
-7. **The Bridge.** *Day 14, storm.* Everything Voskarya has left tries to cross, and you break the bridge. No red light can fly in this. **Ends:** the storm took the relief's road too. Four more days.
+7. **The Bridge.** *Day 14, storm.* Everything Voskarya has left tries to cross, and you break the bridge. No red light can fly in this. **Ends:** the storm took the relief's road too. Three more days.
 8. **The Train.** *Day 15, dusk.* You stop the shells for the attack, with our own people in one of the wagons. **Ends:** a red light goes slowly along the burning wagons, stops, and turns towards you.
 9. **The Last Bus.** *Day 16, evening.* Ostrey falls, and you lead eleven wounded out. The last drone in Gate Road does not want the bus, it wants you. **Ends:** the lamps go out, and Odell sees where the red light is going. "Bram. It's coming to you."
 10. **The Front Line.** *The night to day 18, and dawn.* Bram drives you to the trench without lights, with Nightjar after the antenna on his roof. He lets you off, turns the lights on and drives the other way. Then the last attack, and at the end two drones left over the field.

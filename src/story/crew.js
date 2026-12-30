@@ -34,6 +34,9 @@ export class Memory {
     this.d = f;
     if (d && typeof d === 'object' && d.v === 1) for (const k in f) if (d[k] !== undefined && (d[k] === null ? k === 'at' : typeof d[k] === typeof f[k] || k === 'at')) f[k] = d[k];
     for (const k of ['done', 'lost', 'facts', 'kept']) if (!f[k] || Array.isArray(f[k])) f[k] = {};
+    // Sabine cannot be lost before The Front Line: The Last Bus and Blood Run need her. Older saves may have her among the dead
+    delete f.lost.siv;
+    if (f.at && f.at.m && f.at.m.lost) delete f.at.m.lost.siv;
     // High Rise came in 0.9.0, between Block 9 and Blind Them. Whoever had Blind Them open keeps it
     if (d && !d.kept && f.done.blokk) f.kept.blind = 1;
   }
