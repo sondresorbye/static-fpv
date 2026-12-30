@@ -172,7 +172,7 @@ export class Bed {
     };
     v.look = (u) => {
       const t = B.t,
-        dark = st(AT.cover - 0.05, AT.dark, t) * (1 - st(AT.snow - 0.05, AT.snow + 0.04, t)),
+        dark = cut ? 0 : st(AT.cover - 0.05, AT.dark, t) * (1 - st(AT.snow - 0.05, AT.snow + 0.04, t)), // a film has ended in static already, and must not blink
         n = cut ? 1 - st(AT.snow, AT.snow + 0.5, t) : t < AT.snow ? 0 : 1 - st(AT.snow + 0.35, AT.spin + 0.25, t);
       u.dark.value = Math.max(u.dark.value, dark);
       if (t > AT.snow - 0.05) u.air.value.set(n, n * 0.8, 0, 0.37 + (u.time.value % 1) * 0.01);
