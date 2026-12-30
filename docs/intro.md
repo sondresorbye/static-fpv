@@ -21,7 +21,7 @@ They are written in one place, `src/names.js`. Change them there and the map and
 1. Nobody explains. Odell reads a map, a pilot works, a mechanic drives. We overhear them.
 2. The music is the signal: five notes, first as Morse, so quiet on the map that you are not sure. It grows through the night and stops dead when the red eyes have gone past her. After 1.15 seconds of nothing comes the blow at the title. In the pickup it begins again under the engine, and its last chord is when you put the goggles on, inside the mission. The low note under the map is a motor, and in the night it comes nearer.
 3. Everything is the game's own picture. The night looks exactly like flying, because the player shall think: this is what I am going to do.
-4. Enter, or a button on the radio, skips to the start of Last Light, at any moment, at once. It plays by itself the first time only. After that there is a button on the page of the mission, "Watch the opening".
+4. Any key, any switch on the radio, or yes on the sticks (throttle down, roll right) skips to the start of Last Light, at any moment, at once. It plays by itself the first time only. After that there is a button on the page of the mission, "Watch the opening".
 5. Subtitles as everywhere else in the game. No other text on the screen than the camera's own and what is written on the map.
 6. Black, grey and white in the title. No purple.
 7. Nobody dies on the screen.
@@ -33,11 +33,11 @@ Odell, 52, was a surveyor before the war. This is her map, and she draws on it w
 
 | Time | Picture | Words |
 |---|---|---|
-| 0:01.0 | A lamp comes on at the second try, over a worn map. A blue pencil follows the river to the bridge and draws a ring round it | |
+| 0:00.1 | A click, and a lamp comes on at the second try over a worn map. The blue pencil is already moving: along the river to the bridge, and a ring round it | |
 | 0:02.0 | | **Odell:** "One river. One bridge that will take a tank." |
-| 0:06.5 | Dusk, a country road, a long lens. A column with its lights on comes at us out of the dust. We never see the end of it | |
-| 0:07.2 | | **Odell:** "Voskarya wants it. We're Tarnistan. We're in the way." |
-| 0:10.0 | A street in Ostrey, evening. Light in the windows, people on their way home, two children with a red ball | |
+| 0:05.4 | She writes VOSKARYA in red north of the river while she says it, and TARNISTAN in green south of it | **Odell:** "Voskarya wants it. We're Tarnistan. |
+| 0:08.4 | Dusk, a country road, a long lens. A column with its lights on comes at us out of the dust. We never see the end of it | We're in the way." |
+| 0:10.3 | A street in Ostrey, evening. Light in the windows, people on their way home, two children with a red ball | |
 | 0:11.4 | | **Odell:** "Ten days ago nine thousand people lived here." |
 | 0:12.9 | The same picture, today. The washing still hangs there, and the ball lies where it stopped. The last bus stands with its lights on | |
 | 0:15.4 | The whole map. Twenty red boxes in the north, nine green strokes behind a trench | |
