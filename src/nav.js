@@ -561,7 +561,7 @@ export class Nav {
     g.fillStyle = 'rgba(20,20,20,.82)';
     g.fillRect(0, 0, n, n);
     g.fillStyle = 'rgba(130,130,130,.3)';
-    const bare = G.m.bare; // a mission on its own land: nothing of this map is there
+    const bare = G.m.away; // a mission on its own land: nothing of this map is there
     for (const w of bare ? [] : WOODS) {
       const p = P(w.x, w.z);
       g.beginPath();

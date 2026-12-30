@@ -1,8 +1,8 @@
-# The campaign: eleven missions, one squad
+# The campaign: twelve missions, one squad
 
 This is the script and the direction. The code is in `src/campaign.js` (the framework) and `src/story/` (the missions). Everything that is said over the radio is in `src/lines.js`. How to make a new mission: the comment at the top of `src/campaign.js` explains the building blocks, and `src/story/tur.js` is a complete example.
 
-The missions are described here the way they play in the game. The Train and The Last Bus have their own scripts, `docs/train.md` and `docs/town.md`. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
+The missions are described here the way they play in the game. The Train, The Last Bus and The Night Drive have their own scripts, `docs/train.md`, `docs/town.md` and `docs/nightdrive.md`. The code still uses the internal names from before the people got their English names (`orre` is Odell, `tur` is Last Light, and so on), because saved games depend on them. The list is in `src/story/crew.js`.
 
 ## What the player should be left with
 You are the pilot, call sign **Magpie**. You never meet the people you help, you hear them and see them from above. The squad is nine. The squad leader has promised that all nine will get home. After every mission you know how many they are.
@@ -54,13 +54,17 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **7. The Bridge** (day 14, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
 
-**8. The Train** (day 15, dusk). The river stopped their vehicles, so the shells come by rail, on their way to the guns that will fire at our trench the next day. The train never stops. You fly low beside it and in through the one open wagon to see what it carries, and in the next wagon sit seven of our people. Then the two gun wagons, which have to be still where the line runs through the lattice bridge, the wood and the gallery. Then the coupling: one hit in the curve, not before and not after, and the wagon with our people rolls free. After dark a rail car hunts you with a searchlight, from shadow to shadow along the wagons. At last the engine, through the one door that is open, in the last curve before the station. Five or seven of them get home. The script and the numbers are in `docs/train.md`.
+**8. Dead Water** (day 14, dusk). They have no bridge now, so what they lost comes by sea: one Voskarya freighter in a storm. The radar between the waves, the lanes between loose containers, the hatch and the engine, the fast boat, and the last drone home to a small boat in the swell. See the end of this page.
 
-**9. The Last Bus** (day 16, evening). Ostrey falls tonight, and one bus is still in there with eleven wounded and Sabine. Marlow drives by himself, and you clear the road ahead of him: gun trucks and a launcher on the way in, the marksman in the belfry, enemy drones that come for the bus on Gate Road, the last two at once, and one hit from behind on the carrier in the gate. Then the windows of the town go dark, one by one. The script, the map and the numbers are in docs/town.md.
+**9. The Train** (day 15, dusk). The river stopped their vehicles, so the shells come by rail, on their way to the guns that will fire at our trench the next day. The train never stops. You fly low beside it and in through the one open wagon to see what it carries, and in the next wagon sit seven of our people. Then the two gun wagons, which have to be still where the line runs through the lattice bridge, the wood and the gallery. Then the coupling: one hit in the curve, not before and not after, and the wagon with our people rolls free. After dark a rail car hunts you with a searchlight, from shadow to shadow along the wagons. At last the engine, through the one door that is open, in the last curve before the station. Five or seven of them get home. The script and the numbers are in `docs/train.md`.
 
-**10. Blood Run** (day 17, evening). The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Two bags of blood go in under a drone, through the wards and down through the floors. Then the gun on the way out, through a slit, and three stretchers across the yard. See the end of this page.
+**10. The Last Bus** (day 16, evening). Ostrey falls tonight, and one bus is still in there with eleven wounded and Sabine. Marlow drives by himself, and you clear the road ahead of him: gun trucks and a launcher on the way in, the marksman in the belfry, enemy drones that come for the bus on Gate Road, the last two at once, and one hit from behind on the carrier in the gate. Then the windows of the town go dark, one by one. The script, the map and the numbers are in docs/town.md.
 
-**11. The Front Line** (the night to day 18, and dawn). It comes right after The Night Drive. The relief was due on day 12 and is six days late. The last attack, the trench, the duel with Nightjar in three passes, and the end: the last drone is put down in the trench, and those who are left of the nine stand dark against the dawn while Odell reads the names.
+**11. Blood Run** (day 17, evening). The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Two bags of blood go in under a drone, through the wards and down through the floors. Then the gun on the way out, through a slit, and three stretchers across the yard. See the end of this page.
+
+**12. The Night Drive** (the night to day 18). Bram drives the last batteries to the trench without lights, and he does not come back. The script and the numbers are in docs/nightdrive.md.
+
+**13. The Front Line** (the night to day 18, and dawn). It comes right after The Night Drive. The relief was due on day 12 and is six days late. The last attack, the trench, the duel with Nightjar in three passes, and the end: the last drone is put down in the trench, and those who are left of the nine stand dark against the dawn while Odell reads the names.
 
 **The red light.** The whole week somebody watches us: Nightjar, the best pilot on the other side. A dark drone with a red lamp that looks and never attacks. It stands in the last gap in the woods (3), hangs past the corner of Block 9 and shows the tank the way (4), sits on the crane (5), flies once round Bram's mast (6), stays in during the storm (7), counts the wagons (8), and at the end of The Last Bus it goes to the farm, where Bram is (9). Fly at it and it leaves. The code is `src/story/redlight.js`, the test is `test/red.py`. The dates on the cards follow the table in docs/story.md.
 
@@ -68,7 +72,7 @@ What the campaign remembers: which of the nine are alive, whether Joss got in, w
 
 ---
 
-**11. Whiteout** (three months later, winter). After The Front Line, and closed until that is won (how often it is won stands in the career, so old saves count). Its own land: snow, a base with Cyrillic signs, deep inside Voskarya. The squad has found where the night drones are built.
+**14. Whiteout** (three months later, winter). After The Front Line, and closed until that is won (how often it is won stands in the career, so old saves count). Its own land: snow, a base with Cyrillic signs, deep inside Voskarya. The squad has found where the night drones are built.
 
 | Part | You | Ends when | Lost when |
 |---|---|---|---|
@@ -498,3 +502,21 @@ Day seventeen, evening. Low sun through broken windows. A minute and a half of f
 The end: on the chimney sat something with one red light. It has seen all of it, and it leaves.
 
 The line is in `src/story/bloodplan.js` (openings and starts), the numbers in TUNE in `src/story/blood.js`.
+
+## Dead Water
+
+Day fourteen, dusk. About two and a half minutes of flying. The openings move with the sea, and the player has to learn the beat of the roll: 8.6 seconds, everything loose on board keeps the same time.
+
+| Part | Verb | Task | What ends it | Failed when |
+|---|---|---|---|---|
+| **The radar** (3 drones) | Hide | Come in ahead of her in a trough. The deck gun fires only when it can really see the drone over the waves | The mast falls | No drones left |
+| **The lanes** (3) | Time | From astern, a tunnel between containers, then a loose stack and a crate in a sling that swing from side to side | The deck gun is gone | The same |
+| **The hatch** (2) | Fall | Down through a hatch that is closing, past crates and nets, a sliding door, pipes, a ladder and a catwalk | The engine stops | The hatch is shut, 42 seconds |
+| **The fast boat** (4) | Chase | It runs for the harbor and leaves the water on every crest. The gunner aft fires only while it lies steady | The boat is hit | It is inside the wall |
+| **The way home** (1) | Land | Bram's boat in the swell, less than 3.4 m/s against the deck | It lies on the deck | It is lost |
+
+**The ship and the walls.** story/hull.js turns the drone into the ship's own frame, tests it against still boxes, and turns the answer back, with the speed of the wall at that point. test/ship/walls.mjs compares it with the drawn ship. The ship stands still in the world and the sea runs past her.
+
+**The sea.** story/sea.js. The same sum of waves is drawn and used for everything that touches it: the drone, the boats, and what the gun can see. A drone that touches a wave is lost. The lens gets wet, and salt dries on it until the next drone.
+
+**How hard.** test/ship/pilot.mjs, the whole mission without one failure: somebody who sees it for the first time 7 of 80, somebody who knows it 48 of 80. The fast boat takes most of those who know it. How much the pilot errs is a guess.

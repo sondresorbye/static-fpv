@@ -4,7 +4,7 @@
 # python3 cost.py [moments, with + between those that share a page: tur daggry kroner blokk tower blind wire bro fall fattack fdig fduel fwaits fhunt fend course free wiretest train tcut tlight tend lastbus gateroad gate blood slit out snow sfence shangar sworks, and intro: the opening film] [sec=200] [out=/tmp/cost] [prof: where the memory and the time go] [gc=1: how long the memory collections take] [jobs=3: 1 for honest milliseconds] [quality=med] [seed=1: another flight]
 import sys,os,json,time,subprocess
 A=[a for a in sys.argv[1:] if '=' not in a and a!='prof'];O=dict(a.split('=') for a in sys.argv[1:] if '=' in a);PROF='prof' in sys.argv
-ALL=['intro','tur','daggry','kroner','blokk','tower','blind','wire','bro','fall','fattack','fdig','fduel','fwaits','fhunt','fend','course','free','wiretest','train','tcut','tlight','tend','lastbus','gateroad','gate','blood','slit','out','snow','sfence','shangar','sworks'];SNOW={'snow':'storm','sfence':'fence','shangar':'hangar','sworks':'works'};BUS={'gateroad':'hunter','gate':'gate'};OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
+ALL=['intro','tur','daggry','kroner','blokk','tower','blind','wire','bro','fall','fattack','fdig','fduel','fwaits','fhunt','fend','course','free','wiretest','train','tcut','tlight','tend','lastbus','gateroad','gate','blood','slit','out','ship','lanes','engine','boat','deck','snow','sfence','shangar','sworks','night','neyes','nway','nhome','nlights'];NIGHT={'night':'passengers','neyes':'eyes','nway':'way','nhome':'home','nlights':'lights'};SNOW={'snow':'storm','sfence':'fence','shangar':'hangar','sworks':'works'};BUS={'gateroad':'hunter','gate':'gate'};OUTD=O.get('out','/tmp/cost');os.makedirs(OUTD,exist_ok=True)
 if len(A)!=1:
     # one process for each, three at a time
     T=A or ALL;run=[];T=T[:]
@@ -24,7 +24,8 @@ if PROF:
 MS=A[0].split('+');SEC=float(O.get('sec',240));lib.ARGS+=['--enable-precise-memory-info','--js-flags=--max-semi-space-size=16','--disable-background-timer-throttling']
 TRAIN={'train':'open','tcut':'cut','tlight':'light','tend':'engine'} # the parts of The Train, each from its checkpoint
 FRONT={'fattack':'attack','fdig':'dig','fduel':'duel','fwaits':'waits','fhunt':'hunt','fend':'end'} # and of The Front Line
-mid=lambda M:'tur' if M=='intro' else 'blood' if M in('slit','out') else 'train' if M in TRAIN else 'lastbus' if M in BUS else 'snow' if M in SNOW else 'front' if M in FRONT else 'bro' if M=='fall' else M
+SHIP={'lanes':'lanes','engine':'down','boat':'fast','deck':'home'}
+mid=lambda M:'ship' if M in SHIP else 'tur' if M=='intro' else 'blood' if M in('slit','out') else 'train' if M in TRAIN else 'lastbus' if M in BUS else 'snow' if M in SNOW else 'nightdrive' if M in NIGHT else 'front' if M in FRONT else 'bro' if M=='fall' else M
 CAMP=mid(MS[0]) in('tur','daggry','kroner','blokk','tower','bro')
 init=camp.MOCK+open('cost.js').read()+f";localStorage.setItem('frontlinje.set',JSON.stringify({{look:4,quality:'{O.get('quality','med')}'}}));Object.defineProperty(window,'devicePixelRatio',{{value:2}});"
 def report(M,R,end,t0):
@@ -64,12 +65,19 @@ with chrome() as c:
         elif MID in('wiretest','wire'):
             src=open('tower/pilot.mjs').read()
             g.evaluate("()=>{const skill='clean',seed=1;"+src[src.index('export const SKILL'):src.index('// ---- the four parts')].replace('export ','')+""+open('wire/hands.js').read()+(open('wire/whole.js').read()+";G.set.danger=0;window.mind=pilotAll" if MID=='wire' else ";window.mind=sticks")+";G.set.mode='acro';window.brain0=()=>{mind();window.step()}}")
+        elif MID=='ship': # hands and lines from ship/
+            import re
+            cut=lambda f:re.sub(r'(?m)^(import .*$|export )','',open('ship/'+f).read())
+            g.evaluate('{'+cut('hands.mjs')+cut('../../src/story/shipplan.js')+cut('pilot.mjs').split('if (typeof process')[0]+";delete G.input.read;window.SHIP=()=>pilot('clean',1);0}")
+            g.evaluate("window.brain0=()=>{window.SP=window.SP||SHIP();SP.step(()=>{const t=SP.H.st;P.on=true;P.axes=[t.r,t.p,t.t*2-1,t.y,0,0,0,0];step()})};0")
         elif MID=='blood': # the pilot of blood/pilot.mjs, on the sticks of ACRO
             src=open('blood/pilot.mjs').read();g.evaluate('{const skill="knows",seed=1,opt={},A=[];'+(open('../src/story/bloodplan.js').read()+src[src.index('export const SKILL'):src.index('export { step, st }')]).replace('\nexport ','\n')+";G.set.mode='acro';delete G.input.read;window.brain0=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold)decide(S);else{st.r=st.p=st.y=0;st.t=G.q.hover}P.axes=[st.r,st.p,st.t*2-1,st.y,0,0,0,0];window.step()}}0")
         elif MID=='snow':
             # the pilot from test/snow/pilot.mjs, who knows the way
             src=open('snow/pilot.mjs').read();src=src[src.index('export const SKILL'):src.index('function step() {')].replace('export ','')
             g.evaluate("{const skill='knows',seed=4;"+src+";window.brain0=()=>{const S=G.story;if(S&&!G.q.dead&&!G.ops.launch.hold)decide(S),hands(),Object.assign(G.input,{});else(st.r=st.p=st.y=0),(st.t=G.q.hover);step()}}0")
+        elif MID=='nightdrive': # the pilot from test/night.mjs
+            g.evaluate(open('chasepilot.js').read().replace('G.input.poll();\n    G.fly(1 / 60);\n    G.world.time += 1 / 60;','window.step();')+';'+open('nightpilot.js').read()+";window.chaseAcro=true;chasePilot('knows',4001);window.brain0=chaseStep;0")
         elif CAMP: g.evaluate(camp.skill(MID,{'blokk':'B','bro':'B','kroner':'B'}.get(MID,'good'))+';window.brain0=go1;0')
         else: g.evaluate("G.set.mode=G.mid==='course'?G.set.mode:'angle';window.WV=1;window.SUP=1;window.TT=null;window.S={};WHO='B';window.one=window.one0||(window.one0=window.step);window.brain0=()=>{brain();wits();help();step()};0")
         ps=None
@@ -82,8 +90,10 @@ with chrome() as c:
         elif M in TRAIN and M!='train': g.evaluate(f"G.camp.from={{id:'train',beat:'{TRAIN[M]}',m:{{}}}};G.start('train');window.lastS=G.story;window.WRECK={int(M=='tend')};if(WRECK)G.story.train.s=3705;0")
         elif M in('slit','out'): g.evaluate("(b)=>{G.camp.from={id:'blood',beat:b,m:{deg:5.6}};G.start('blood');G.set.mode='acro';window.lastS=G.story}",M)
         elif M in SNOW: g.evaluate("(b)=>{G.camp.from={id:'snow',beat:b,m:{}};G.start('snow');G.set.mode='acro';window.lastS=G.story}",SNOW[M])
+        elif M in NIGHT: g.evaluate("(b)=>{G.camp.from={id:'nightdrive',beat:b,m:{harm:0}};G.start('nightdrive');G.set.mode='acro';window.lastS=G.story}",NIGHT[M])
         elif M in BUS: g.evaluate("(b)=>{G.start('lastbus');const m={eve:0};G.story.def.skip({m},b);G.toMenu();G.camp.from={id:'lastbus',beat:b,m};G.start('lastbus');window.lastS=G.story}",BUS[M])
         elif M in FRONT: g.evaluate("(b)=>{G.camp.from={id:'front',beat:b,m:{}};G.start('front');window.lastS=G.story}",FRONT[M])
+        elif MID=='ship': g.evaluate("(b)=>{G.camp.from=b?{id:'ship',beat:b,m:{}}:null;G.start('ship');window.lastS=G.story}",SHIP.get(M))
         else: g.evaluate(f"ui.brief('{MID}');COST.frame();document.querySelector('#b-start').click();window.lastS=G.story;0")
         if PROF: s.send('Profiler.setSamplingInterval',{'interval':200});s.send('Profiler.start');s.send('HeapProfiler.startSampling',{'samplingInterval':4096,'includeObjectsCollectedByMajorGC':True,'includeObjectsCollectedByMinorGC':True})
         if 'gc' in O: b.start_tracing(page=g,categories=['devtools.timeline','v8','disabled-by-default-v8.gc'])

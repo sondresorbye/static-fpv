@@ -1010,7 +1010,7 @@ class Game {
       if (this.ops.launch.hold) W.push([this.ops.launch.hold === 'arm' ? 'FLIP THE ARM SWITCH' : 'THROTTLE UP TO START', 1]);
       else {
         if (this.link.failsafe) W.push(['FAILSAFE', 1]);
-        else if (!q.armed)
+        else if (!q.armed && !(this.story && this.story.landed))
           W.push([
             this.input.cal && this.input.cal.arm && !this.wantArm && this.input.hasRadio
               ? 'FLIP THE ARM SWITCH'
@@ -1019,7 +1019,7 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !this.fibre.on && !(this.m.story && (this.loadLive || this.story.safe || this.story.bare || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !this.fibre.on && !(this.m.story && (this.m.bare || this.m.hushed || this.loadLive || this.story.safe || this.story.bare || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);

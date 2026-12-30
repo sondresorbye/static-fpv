@@ -45,7 +45,7 @@ def version(p):
         v=g.evaluate("['tube','deck','panel','held','snow','soft','dim','off','sky'].map(k=>[k,getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()])");odd=[x for x in v if len(x[1])!=7 or max(int(x[1][i:i+2],16) for i in(1,3,5))-min(int(x[1][i:i+2],16) for i in(1,3,5))>2];ok('no tint in the menus',not odd and g.evaluate("G.post.u.mono.value")==1,odd)
         g.evaluate("ui.turn('missions')");ok('and only on the title',not g.evaluate("document.querySelector('#m-ver').offsetWidth"))
     b.close()
-PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",**{'card_'+m:f"ui.brief('{m}')" for m in ('kroner','blokk','tower','blind','wire','bro','train','lastbus','blood','snow')},'card_front':"ui.brief('front')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"G.m=MISSIONS.free;ui.show('pause')",'settings':"ui.show('settings')"}
+PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",**{'card_'+m:f"ui.brief('{m}')" for m in ('kroner','blokk','tower','blind','wire','bro','train','lastbus','blood','nightdrive','snow')},'card_front':"ui.brief('front')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"G.m=MISSIONS.free;ui.show('pause')",'settings':"ui.show('settings')"}
 def pages(p):
         b,g=page(p,1280,745)
         for w,h in ((1280,745),(1440,780),(1440,900)) if ALL else ((1280,745),):

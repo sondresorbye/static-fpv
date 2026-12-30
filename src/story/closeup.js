@@ -1,8 +1,10 @@
 // What a vehicle looks like from two meters away: the front of the jeep, and the man behind the gun.
 // Drawn only when the camera is close, so it costs nothing in ordinary flight. It lies outside the plain model in units.js.
-// Light is painted into the colours, because the low sun is nearly always behind it: sky on what faces up, the ground on what faces down.
+// The jeep's front has its light painted into the colours, because the low sun is nearly always behind it.
 import * as T from 'three';
-import { Geo } from '../util.js';
+import { Geo, matte } from '../util.js';
+import { Kit } from '../armor.js';
+import { still } from '../soldier.js';
 const NEAR = 34,
   LIT = 0.5; // how bright the dusk is on it
 // made once and kept: a new jeep is no new shape for the graphics card
@@ -20,7 +22,7 @@ export class JeepFront {
       return q;
     };
     this.paint = m(LIT);
-    this.cloth = m(LIT);
+    this.cloth = matte({ local: true }); // lit like the men and the jeep. The same shader as everything the stage builds
     this.body = new T.Mesh(closeShapes()[0], this.paint);
     this.gun = new T.Group();
     this.gun.position.set(0, 1.9, -0.45);
@@ -45,14 +47,14 @@ export class JeepFront {
       // he leans into it, and it kicks
       this.gun.rotation.x = 0.05 + Math.sin(t * 7) * 0.012 - this.f * 0.035;
       this.gun.position.z = -0.45 - this.f * 0.05;
-      this.cloth.color.setRGB(LIT + this.f * 1.5, LIT * 0.86 + this.f * 0.95, LIT * 0.7 + this.f * 0.4);
+      this.cloth.color.setRGB(1 + this.f * 0.9, 1 + this.f * 0.5, 1 + this.f * 0.15); // his own fire on him
       return false;
     });
   }
   // one round: where the muzzle is
   fire() {
     this.f = 1;
-    const p = this.gun.localToWorld(new T.Vector3(0.06, 0.53, 1.62));
+    const p = this.gun.localToWorld(new T.Vector3(...MUZZLE));
     return [p.x, p.y, p.z];
   }
 }
@@ -104,35 +106,35 @@ function front() {
   g.cyl(-0.55, 2.0, 0.3, 0.09, 0.5, '#7a6f4e', 8, 'x').box(0.6, 2.03, 0.25, 0.26, 0.14, 0.34, '#5f5b3b');
   return g;
 }
-// from the hips up, bent over the weapon. The origin is on the roof, in the middle of the ring
+// The man is the one from soldier.js, standing in the hatch. The gun is made round his hands: pistol grip at 0,0,0, the left hand 0.27 ahead.
+// The origin is on the roof, in the middle of the ring
+const MUZZLE = [0.06, 0.53, 1.62];
 function gunner() {
-  const g = new Geo().at(0, 0, 0),
-    C = '#6f6a4c',
-    C2 = '#58553d',
-    V = '#46472f',
-    H = '#5e6044',
-    G = '#22231f';
-  g.at(0, 0.02, -0.12, 0, 0.3).box(0, 0.2, 0, 0.42, 0.5, 0.26, C2); // body, leaning
-  g.at(0, 0.4, 0.05, 0, 0.42).box(0, 0.08, 0, 0.52, 0.4, 0.28, C).box(0, 0.06, 0.15, 0.4, 0.34, 0.08, V);
-  for (const x of [-0.13, 0, 0.13]) g.box(x, 0.0, 0.21, 0.1, 0.16, 0.06, '#5a583a').box(x, 0.06, 0.245, 0.08, 0.03, 0.01, '#2d2e22');
-  // shoulders and arms, down to the grips
-  g.at(0, 0, 0);
-  const arm = (a, b, w, c) => {
-    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
-      l = Math.hypot(...d);
-    g.at((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.atan2(d[0], d[2]), -Math.asin(d[1] / l)).box(0, 0, 0, w, w, l + w * 0.4, c);
-  };
-  arm([-0.29, 0.62, 0.12], [-0.4, 0.4, 0.32], 0.14, C);
-  arm([-0.4, 0.4, 0.32], [-0.06, 0.45, 0.62], 0.115, C2);
-  arm([0.29, 0.62, 0.12], [0.37, 0.38, 0.22], 0.14, C);
-  arm([0.37, 0.38, 0.22], [0.1, 0.42, 0.4], 0.115, C2);
-  g.at(0, 0, 0).box(-0.05, 0.46, 0.66, 0.1, 0.1, 0.12, '#2b2b26').box(0.1, 0.43, 0.42, 0.1, 0.11, 0.11, '#2b2b26'); // gloves
-  // head: a scarf, goggles, a helmet with a cloth band
-  g.at(0.03, 0.79, 0.24, 0, 0.12).box(0, -0.06, 0.01, 0.19, 0.14, 0.2, '#6d6148').box(0, 0.05, 0.02, 0.17, 0.14, 0.18, '#8a6b52').box(0, 0.06, 0.115, 0.19, 0.075, 0.04, G).box(-0.045, 0.065, 0.138, 0.07, 0.045, 0.006, '#8c7a4a').box(0.045, 0.065, 0.138, 0.07, 0.045, 0.006, '#6f6240');
-  g.cyl(0, 0.15, 0, 0.155, 0.13, H, 14, 'y', 0.125).cyl(0, 0.225, 0, 0.125, 0.04, '#7c7e5c', 14, 'y', 0.06).cyl(0, 0.095, 0.01, 0.17, 0.025, V, 14);
-  // the machine gun on its post: receiver, belt, box, a barrel with holes and a flash hider
-  g.at(0.06, 0.5, 0.62).box(0, -0.25, -0.02, 0.05, 0.42, 0.05, '#34352e').box(0, 0, 0, 0.1, 0.15, 0.62, G).box(0, 0.09, 0.02, 0.085, 0.035, 0.42, '#3b3c35').box(-0.17, -0.06, 0.02, 0.17, 0.18, 0.22, '#4a5136');
-  for (let i = 0; i < 6; i++) g.box(-0.075 - (i % 2) * 0.01, 0.02 - i * 0.012, -0.04 + i * 0.022, 0.05, 0.018, 0.012, '#a9833f');
-  g.cyl(0, 0.03, 0.62, 0.034, 0.66, '#2c2d28', 10, 'z').cyl(0, 0.03, 0.62, 0.043, 0.3, '#3a3b34', 10, 'z').cyl(0, 0.03, 0.98, 0.045, 0.1, '#1a1a18', 10, 'z').box(0, 0.09, 0.86, 0.015, 0.09, 0.02, G).box(0, 0.13, 0.12, 0.03, 0.05, 0.03, G);
+  const g = new Geo(),
+    k = new Kit(),
+    man = still(0, 4, 0.8),
+    D = '#24251f',
+    G = '#34362d',
+    at = new T.Vector3(0, 0.045, 1.24).applyMatrix4(man.gun), // the muzzle, where he holds it
+    put = new T.Matrix4().makeTranslation(MUZZLE[0] - at.x, MUZZLE[1] - at.y, MUZZLE[2] - at.z),
+    add = (o, m) => {
+      const n = new T.Matrix3().getNormalMatrix(m),
+        v = new T.Vector3();
+      for (let i = 0; i < o.p.length; i += 3) g.p.push(...v.fromArray(o.p, i).applyMatrix4(m)), g.n.push(...v.fromArray(o.n, i).applyMatrix3(n).normalize());
+      for (const c of o.c) g.c.push(c);
+    };
+  add(man, put);
+  // receiver with a lid, stock, grip, sights
+  k.at(0, 0, 0).box(0, 0.045, 0.15, 0.075, 0.105, 0.46, D).box(0, 0.108, 0.13, 0.066, 0.03, 0.34, G).box(0, 0.128, 0.0, 0.03, 0.03, 0.05, D);
+  k.prism([[-0.07, 0.0, 0.02], [-0.07, 0.075, 0.02], [-0.27, 0.07, 0.022], [-0.29, -0.06, 0.022], [-0.26, -0.065, 0.022]], '#4a3c2a', 0.012);
+  k.lathe(0, 0.045, 0, 'z', [[0.02, 0.37], [0.036, 0.39, 1], [0.036, 0.76, 1], [0.022, 0.78], [0.019, 0.8], [0.019, 1.08, 1], [0.031, 1.11, 1], [0.031, 1.23, 1], [0.014, 1.24, 1], [0.012, 1.2]], '#2a2b26', 14);
+  for (let i = 0; i < 5; i++) for (const a of [0, 1, 2, 3]) k.at(0, 0.045, 0.44 + i * 0.065, 0, 0, a * 1.571 + 0.785).box(0, 0.036, 0, 0.018, 0.006, 0.036, '#0c0c0b');
+  k.at(0, 0, 0).box(0, 0.09, 1.0, 0.01, 0.07, 0.012, D);
+  // the box on its left side and the belt out of it
+  k.box(0.13, -0.05, 0.2, 0.13, 0.17, 0.2, '#4a5136').box(0.13, 0.04, 0.2, 0.135, 0.015, 0.205, '#3b412c');
+  for (let i = 0; i < 6; i++) k.at(0.05 + i * 0.013, 0.1 + 0.02 * Math.sin(i * 0.6) - i * 0.008, 0.2, 0, 0, -0.3 - i * 0.14).lathe(0, 0, 0, 'z', [[0, -0.035], [0.006, -0.034], [0.006, 0.02], [0, 0.04]], '#a9833f', 6);
+  // cradle, post and the arm down to the ring
+  k.at(0, 0, 0).box(0, -0.02, 0.3, 0.1, 0.03, 0.16, G).lathe(0, 0, 0.3, 'y', [[0.024, -0.03], [0.024, -0.2, 1], [0.034, -0.21, 1], [0.034, -0.5, 1], [0, -0.5]].reverse(), G, 10);
+  add(k, put.clone().multiply(man.gun));
   return g;
 }

@@ -31,7 +31,9 @@ import { SNOW } from './story/snow.js';
 import { TOWER } from './story/tower.js';
 import { FRONTLINE } from './story/frontline.js';
 import { BLOOD } from './story/blood.js';
+import { NIGHTDRIVE } from './story/nightdrive.js';
 import { Photo } from './photo.js';
+import { SHIP } from './story/ship.js';
 const $ = (s, e = document) => e.querySelector(s);
 
 export class Story {
@@ -545,7 +547,7 @@ export const story = (def) => ({
   hit: def.hit,
   up: def.up, // the camera is tilted at least this much, see tilt() in main.js
   plan: def.plan, // who waits with a missile, see PLAN in threats.js
-  bare: def.bare, // it lies on its own land, see story/snowbase.js
+  away: def.away, // it lies on its own land or at sea, so the minimap shows nothing of the common map
   glide: 3,
   live: def.live, // metres from where the drone starts until the load is live, when it is not the usual
   grain: def.grain,
@@ -611,7 +613,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD), front: story(FRONTLINE), snow: story(SNOW) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), ship: story(SHIP), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD), nightdrive: story(NIGHTDRIVE), front: story(FRONTLINE), snow: story(SNOW) };
 
 // all of them, in order. id: the mission. soon: not made yet. added: came into the row after people had saves, see open()
 export const LIST = [
@@ -623,9 +625,11 @@ export const LIST = [
   { id: 'blind', name: 'Blind Them', line: 'They see everything we do. Take their eyes.', sky: 'High sun', cap: 'Day 13, early afternoon', intro: 'Early afternoon, day thirteen. Since this morning their guns have hit everything on the road with the first shell. Something up there is telling them where, and it is looking for the farm.' },
   { id: 'wire', name: 'The Long Wire', line: 'Every drone fell out of the sky. This one is on a wire.', sky: 'High sun', cap: 'Day 13, two o\'clock', intro: 'Day thirteen, two o\'clock. We took their eyes. An hour later every drone we have fell out of the sky at once, and the radio went with them. Bram has carried a wooden crate to the edge of the wood, and he will not say what is in it.' },
   { id: 'bro', name: 'The Bridge', line: 'Stop the first one and the last one.', sky: 'Storm', cap: 'Day 14, afternoon', intro: 'Day fourteen. The storm is in, and everything they have left is on its way across the old viaduct in one go. Odell can see the bridge from where she sits, and she knows it better than she says.' },
+  { id: 'ship', name: 'Dead Water', line: 'A freighter in a storm. The openings move when she rolls.', sky: 'Storm', cap: 'Day 14, dusk', added: 1, intro: 'Dusk, day fourteen, and the storm is not done. They have no bridge now, so what they lost comes by sea. One freighter, two kilometres from the harbor, and everything loose on board moves when she rolls.' },
   { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 15, dusk', intro: 'Dusk, day fifteen. The river stopped their vehicles, so the shells for the attack come by rail. The train has left, and nothing else we have can keep up with it.' },
   { id: 'lastbus', name: 'The Last Bus', line: 'It drives by itself. You clear the road.', sky: 'Low sun', cap: 'Day 16, evening', intro: 'Day sixteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself. You take out what is in its way.' },
   { id: 'blood', name: 'Blood Run', line: 'Four degrees when it leaves. At ten it is no use to anybody.', sky: 'Low sun', cap: 'Day 17, evening', added: 1, intro: 'Evening, day seventeen. The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her. A drone does.' },
+  { id: 'nightdrive', name: 'The Night Drive', line: 'No lights, and somebody follows the sound.', sky: 'Night', cap: 'The night to day 18', added: 1, intro: 'The night to day eighteen. Bram drives the last batteries to the trench on a road that is not on the map, without lights, and you sit in the back.' },
   { id: 'front', name: 'The Front Line', line: 'The last night, and nine people in a trench dug for thirty.', sky: 'Night, then dawn', cap: 'The night to day 18', intro: 'The night to day eighteen. The relief is a few hours away, and the others know it. Everything they have left is coming tonight.' },
   { id: 'snow', name: 'Whiteout', line: 'You see nothing. Neither do they.', sky: 'Snow storm', cap: 'Three months later, winter', intro: 'Three months later. Winter. The drones that came at night were built in one place, and the squad has found it. A storm lies over the base today, and nobody flies in this.' },
 ];
@@ -804,7 +808,8 @@ export class Campaign {
     $('#c-now').onclick = () => this.play(n.id, !!at);
     this.title(n, at, begun);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
-    for (const id of ['free', 'course', 'wiretest']) $('#c-free').append(card(id));
+    // the fiber test is a tool, only for developer mode
+    for (const id of ['free', 'course', ...(this.G.set.dev ? ['wiretest'] : [])]) $('#c-free').append(card(id));
     const l = $('#camp ol');
     l.onscroll = () => this.more();
     // Tab, and whoever else chooses a row. Not a press with the mouse: the row must stay under the pointer
@@ -959,7 +964,7 @@ export class Campaign {
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BLOOD, BRIDGE, TRAIN, LASTBUS, FRONTLINE, SNOW],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BLOOD, BRIDGE, SHIP, TRAIN, LASTBUS, NIGHTDRIVE, FRONTLINE, SNOW],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

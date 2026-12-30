@@ -67,6 +67,18 @@ export class Feed {
       P.m.blending = T.NormalBlending;
       return r.render(P.s, P.o);
     }
+    // it leaks into his own picture: over all of it, a: how much, gone: how much of it is static
+    if (this.mix) {
+      const X = this.mix;
+      if (F || this.S.view || window.ui.cur || X.a < 0.01) return;
+      if ((this.k -= dt) <= 0) (this.k = 1 / FPS), this.shoot();
+      u.full.value = 0;
+      u.asp.value = innerWidth / innerHeight;
+      u.expo.value = G.world.exposure;
+      u.a.value = X.a;
+      u.gone.value = X.gone;
+      return r.render(P.s, P.o);
+    }
     if (this.dead && (this.dead += dt) > GONE) this.off();
     if (!this.shown) return;
     this.a = Math.min(1, this.a + dt * 3);

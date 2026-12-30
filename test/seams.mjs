@@ -43,7 +43,7 @@ const lose = (why) => {
 };
 let r;
 // ---- Continue ----
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'wire', 'bro', 'train', 'lastbus', 'blood']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'wire', 'bro', 'ship', 'train', 'lastbus', 'blood', 'nightdrive']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
 G.camp.mem.d.at = { id: 'front', beat: 'duel', m: {}, left: 3 };
 ui.show('menu');
 ok('Continue: The Front Line, on the title page', /^Continue: The Front Line/.test($('#c-go').textContent), $('#c-go').textContent);
@@ -74,7 +74,7 @@ for (const id of ['storm']) {
   ok(id + ' lost: no new drone, no talk about it, then the report', r[0] === 0 && !r[1] && G.state === 'end', [r, G.state]);
   G.toMenu();
 }
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus', 'blood', 'front', 'snow']) {
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus', 'blood', 'nightdrive', 'front', 'snow']) {
   G.start(id);
   st(3);
   const S = G.story,
@@ -177,6 +177,21 @@ for (const hunt of [false, true]) {
   ok('  and lost within 6 s', G.q.dead && gone < 6, [gone, G.q.dead]);
   G.toMenu();
 }
+// ---- Whiteout lies on its own land and Dead Water at sea. The others have the woods and the lines on their map (away, and not bare: that hides the name)
+for (const id of ['front', 'nightdrive', 'ship', 'snow']) {
+  const own = id === 'snow' || id === 'ship';
+  G.start(id);
+  ok(id + ': ' + (own ? 'its own land' : 'on the common map'), !!G.m.away === own);
+}
+G.toMenu();
+// ---- the fiber test under Practice is only for developer mode
+for (const dev of [0, 1]) {
+  G.set.dev = dev;
+  ui.show('menu');
+  ui.turn('missions');
+  ok('the fiber test is ' + (dev ? 'there in' : 'not seen without') + ' developer mode', /fiber test/i.test($('#c-free').textContent) === !!dev && /Ruin Run/i.test($('#c-free').textContent));
+}
+G.set.dev = 0;
 // ---- Sabine cannot be lost: killed by our own load the part fails and starts again with her in it, and the enemy never picks her
 for (const [id, beat, m] of [
   ['daggry', 'royken', { line: 1, lost: {}, krater: 0 }],
