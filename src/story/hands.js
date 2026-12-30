@@ -314,7 +314,7 @@ vec3 sky(vec3 d){ float y=d.y; vec3 c=mix(fg*1.5+sc*.12,sk*.34,smoothstep(0.,.55
 void main(){ vec3 N=normalize(n), V=normalize(v); if(dot(N,V)>0.) N=-N; vec4 k=texture2D(t,u);
  // each splinter stands a little differently
  vec2 q=(u-vec2(.86,.8))*vec2(2.,1.); float a=floor((atan(q.y,q.x)+3.2)*2.1), r=length(q); vec3 N2=normalize(N+(1.-smoothstep(.2,.75,r))*.07*vec3(sin(a*9.1),sin(a*5.3+1.),sin(a*7.7)));
- float f=.045+.955*pow(1.-max(0.,-dot(N2,V)),5.); vec3 rf=reflect(V,N2);
+ float f=.045+.955*pow(max(0.,1.-max(0.,-dot(N2,V))),5.); vec3 rf=reflect(V,N2);
  // his own head and shoulders are in it, dark against the sky
  vec2 m=vec2(.52-u.x+.08*rf.x,.6-u.y)*vec2(2.21,1.); float me=min(length(m*vec2(1.25,1.)-vec2(0.,.1))-.24,max(length((m-vec2(0.,-.42))*vec2(.62,1.))-.4,m.y-.02)); float dark=1.-.72*smoothstep(.05,-.05,me+(1.-smoothstep(.2,.75,r))*.03*sin(a*9.1));
  vec3 c=vec3(.004,.005,.008)+sky(rf)*f*1.6*dark;

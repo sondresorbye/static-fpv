@@ -534,7 +534,7 @@ function water(S) {
         fragmentShader: `varying vec3 w; varying float d; uniform float t; uniform vec3 sun;
           float n(vec2 p){ return sin(p.x*3.1+sin(p.y*2.3+t*1.7)*1.3+t*2.)*sin(p.y*3.7-t*2.6+sin(p.x*1.9)); }
           void main(){ vec3 v=normalize(cameraPosition-w); float e=.05; vec2 p=w.xz; float a=n(p),b=n(p*2.3+4.);
-          vec3 q=normalize(vec3((n(p+vec2(e,0.))-a)*.5+b*.05,1.,(n(p+vec2(0.,e))-a)*.5+b*.05)); float f=pow(1.-max(0.,dot(q,v)),3.);
+          vec3 q=normalize(vec3((n(p+vec2(e,0.))-a)*.5+b*.05,1.,(n(p+vec2(0.,e))-a)*.5+b*.05)); float f=pow(max(0.,1.-max(0.,dot(q,v))),3.);
           vec3 c=mix(vec3(.022,.027,.018),vec3(.2,.26,.25),f*.75); c+=vec3(6.,5.5,4.4)*pow(max(0.,dot(reflect(-sun,q),v)),180.);
           gl_FragColor=vec4(mix(c,vec3(.3,.36,.29),1.-exp(-d*.0042)),.82+.15*f); }`,
       }),
