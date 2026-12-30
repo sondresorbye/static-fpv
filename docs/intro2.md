@@ -1,8 +1,8 @@
-# The opening, fourth version: "Magpie"
+# The opening, version 4 of the rough film: "Magpie"
 
-67 seconds. **Six calm seconds with her, then everything at once, then the silence.** There is no map, and only one name is said: Magpie.
+61 seconds. **Six calm seconds with her, then everything at once, then the static.** There is no map, and only one name is said: Magpie.
 
-The music is B3 (`media/intro2` music/): 124.44 beats a minute, drop at 6.0 s. Cuts and blows are on the beat. It breaks off dead at 44.93 s, when she sees herself. After that only the uneven motor of the hunter is left.
+The music is B3 (`media/intro2` music/): 124.44 beats a minute, drop at 6.0 s. Cuts and blows are on the beat. It is cut dead at 43.42 s, when the hunter stands still in front of her. After that there is only its motor, a blink of nothing, the blast, and static. No words stand on the screen except STATIC.
 
 **The story in four sentences.** Magpie is our best drone pilot. Twenty tanks come at our trench, and she kills them one after another until the rest turn back. Just as our people think they have won, one drone with a red light comes out of the smoke, passes all the soldiers, follows her cable and kills her: she dies because she won. The next day her cracked goggles are put in your hands: "Magpie was the best we had. You're Magpie now."
 
@@ -21,12 +21,16 @@ The number in brackets is the shot in the code (`?shot=N`). The order and the ti
 4. **12.8 to 27.2 s. She kills them.** Her thumbs (21). Flight one: under a gun, round, into the back (3). The turret lifts (4). Her goggles in the light of the blast (26). Flight two: through a burning wreck (12). Two tanks with one drone (15). She from behind (22). Flight three: straight down (13).
 5. **27.2 to 30.1 s. The line goes back (16).** From behind three of ours at the edge: two fires, the headlights turn away, the tanks go into the smoke. **"They're turning around."**
 6. **30.1 to 33 s. They think they have won (14).** Two of ours raise an arm, they turn to her. One red light goes on in the smoke where the tanks vanished.
-7. **33 to 38.8 s. It is not after them (6).** The red light passes the soldiers. One ducks, it does not turn. It goes to the green lamp, and down the cable: the first move of the film once more. **"There's a red light up there. That's not ours."**
-8. **38.8 to 42.6 s. Home (7).** She throws her drone round and flies back as fast as it goes. **"Magpie, it's following your cable. Get out of there!"**
-9. **42.6 to 49.4 s. She sees herself (8, 23).** In her goggles: a woman in the rain with MAGPIE on her goggles, and the red light above her. The music breaks off. She has torn the goggles off and looks up. It hangs there. It falls.
-10. **49.4 to 55 s. Gone (9, 24).** From far away, no sound: a flash where she sat, the green lamp goes out. Her goggles in the mud, cracked, their light dying. **"Magpie."** Nobody answers. **"Magpie."**
-11. **55 to 59.5 s.** White on black: **It doesn't hunt drones. It hunts pilots.** Then STATIC.
-12. **59.5 to 67.2 s. You (25, boot).** Daylight. The same cracked goggles in your hands, on a truck that shakes. **"Magpie was the best we had. You're Magpie now."** A small red point slides across the glass. You put them on. Black. **"Get one up, Magpie! He's right behind us!"** The set wakes, and the drone's picture is the game.
+7. **33 to 39.3 s. It is not after her drone (7).** In her goggles, far out over those who run. The red light grows out of the smoke and tears past her. She throws her drone round and hunts it home. **"There's a red light up there. That's not ours."**
+8. **39.3 to 41.2 s. Not after them either (6).** Past the soldiers, one ducks. It brakes hard at the green lamp, snaps round, and goes down the cable. **"Magpie, it's following your cable. Get out of there!"**
+9. **41.2 to 44.3 s. She sees herself (8, 23).** Her drone comes over the edge: a woman in the rain with MAGPIE on her goggles, and the red one drops down behind her. It stands still for half a second. She tears the goggles off and looks up, it is there already, and it dives.
+10. **44.3 to 46.9 s. The blast (9).** Cut at the very instant to the field: white, earth and planks, the mast tips and the green lamp goes out, men thrown flat, things that rain down. Sound: a blink of nothing, the heaviest blow of the film, ringing ears.
+11. **46.9 to 48.8 s. (24)** Her goggles land in the mud. The light in them dies.
+12. **48.8 to 53.8 s. Static (snow, title).** The picture loses its hold and dies into living static. **"Magpie."** Nobody answers. Then the torn STATIC out of it, with one blow.
+13. **53.8 to 61.4 s. You (25, boot).** Daylight comes out of the static. The same cracked goggles in your hands, on a truck that shakes. **"Magpie was the best we had. You're Magpie now."** You put them on. **"Get one up, Magpie! He's right behind us!"** Static, and out of it the drone's picture: the game.
+
+## One clock
+Both drones have ONE path, in `cine/clock.js`, in seconds of the whole film. Shots 14, 7, 6, 8 and 23 read it at their own time, so a cut can never go back. `node cine/clockcheck.mjs` prints how far both are from her and stops at a fault. Run it after every change of `edit.mjs` or `clock.js`.
 
 ## The words
 | Where | Who | Line | File |
@@ -36,14 +40,15 @@ The number in brackets is the shot in the code (`?shot=N`). The order and the ti
 | 5 | see lines.js | They're turning around. | `db.turning` |
 | 7 | Bram | There's a red light up there. That's not ours. | `lw.red` |
 | 8 | Odell | Magpie, it's following your cable. Get out of there! | `in.cable`, new, three takes on `media/intro2` voice/, t1 in use |
-| 10 | Odell | Magpie. (twice) | `in.magpie` |
-| 12 | Bram | Magpie was the best we had. You're Magpie now. | `in.best`, new, three takes on `media/intro2` voice/, t1 in use |
-| 12 | Bram | Get one up, Magpie! He's right behind us! | `ll.up` |
+| 12 | Odell | Magpie. (once) | `in.magpie` |
+| 13 | Bram | Magpie was the best we had. You're Magpie now. | `in.best`, new, three takes on `media/intro2` voice/, t1 in use |
+| 13 | Bram | Get one up, Magpie! He's right behind us! | `ll.up` |
 
 ## How it is put together
-`cine/rough.sh` draws the shots, `cine/cut.sh` cuts them after `edit.mjs` and calls `cine/sound.py`.
+`cine/rough.sh` draws the shots, `cine/cut.sh` cuts them after `edit.mjs` and calls `cine/static.mjs` (the static and the logo, with the game's own `src/post.js`) and `cine/sound.py`.
 
-## Tests (fresh subagents, not people, 30 December, on the version before this one)
+## Tests (fresh subagents, not people, 30 December, on version 2)
 - **With all the words:** understood in one go. Remembered most: she sees herself. Unclear: what the green lamp is, and that the red drone was first unknown and then "the hunter".
 - **Only stills, no words:** pilot, name, her death and the inheritance came through. Not understood: how she is found, that the tanks turn back, and whose the three standing men are. Explosions and the daylight pickup looked cheap.
-- That is why this version begins with lamp and cable, has green tape on ours, a longer retreat, a new line, new explosions, and ends in the goggles and not on the pickup.
+- That is why version 3 began with lamp and cable and had green tape on ours, a longer retreat, a new line, new explosions, and ended in the goggles and not on the pickup.
+- **Version 3, only stills:** pilot, name, kills, the green mast, the way down to her, her death and the inheritance were understood. Not clear: the retreat.
