@@ -29,6 +29,7 @@ import { LASTBUS } from './story/lastbus.js';
 import { SNOW } from './story/snow.js';
 import { TOWER } from './story/tower.js';
 import { BLOOD } from './story/blood.js';
+import { NIGHTDRIVE } from './story/nightdrive.js';
 import { Photo } from './photo.js';
 const $ = (s, e = document) => e.querySelector(s);
 
@@ -541,7 +542,7 @@ export const story = (def) => ({
   hit: def.hit,
   up: def.up, // the camera is tilted at least this much, see tilt() in main.js
   plan: def.plan, // who waits with a missile, see PLAN in threats.js
-  bare: def.bare, // it lies on its own land, see story/snowbase.js
+  away: def.away, // it lies on its own land, see story/snowbase.js
   glide: 3,
   live: def.live, // metres from where the drone starts until the load is live, when it is not the usual
   grain: def.grain,
@@ -607,7 +608,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD), snow: story(SNOW) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD), nightdrive: story(NIGHTDRIVE), snow: story(SNOW) };
 
 // all of them, in order. id: the mission. soon: not made yet. added: came into the row after people had saves, see open()
 export const LIST = [
@@ -622,6 +623,7 @@ export const LIST = [
   { id: 'train', name: 'The Train', line: 'Ammunition for the attack, and it does not stop.', sky: 'Dusk', cap: 'Day 15, dusk', intro: 'Dusk, day fifteen. The river stopped their vehicles, so the shells for the attack come by rail. The train has left, and nothing else we have can keep up with it.' },
   { id: 'lastbus', name: 'The Last Bus', line: 'It drives by itself. You clear the road.', sky: 'Low sun', cap: 'Day 16, evening', intro: 'Day sixteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself. You take out what is in its way.' },
   { id: 'blood', name: 'Blood Run', line: 'Four degrees when it leaves. At ten it is no use to anybody.', sky: 'Low sun', cap: 'Day 17, evening', added: 1, intro: 'Evening, day seventeen. The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her. A drone does.' },
+  { id: 'nightdrive', name: 'The Night Drive', line: 'No lights, and somebody follows the sound.', sky: 'Night', cap: 'The night to day 18', added: 1, intro: 'The night to day eighteen. Bram drives the last batteries to the trench on a road that is not on the map, without lights, and you sit in the back.' },
   { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
   { id: 'snow', name: 'Whiteout', line: 'You see nothing. Neither do they.', sky: 'Snow storm', cap: 'Three months later, winter', intro: 'Three months later. Winter. The drones that came at night were built in one place, and the squad has found it. A storm lies over the base today, and nobody flies in this.' },
 ];
@@ -962,7 +964,7 @@ export class Campaign {
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BLOOD, BRIDGE, TRAIN, LASTBUS, SNOW],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BLOOD, BRIDGE, TRAIN, LASTBUS, NIGHTDRIVE, SNOW],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

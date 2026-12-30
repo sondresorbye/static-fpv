@@ -621,7 +621,7 @@ export const SNOW = {
   hit: 0.8,
   grain: 0.45,
   up: 24,
-  bare: 1,
+  away: 1,
   plan: { high: 1 },
   fails: FAILS,
   tune: TUNE,
