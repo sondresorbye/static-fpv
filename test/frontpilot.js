@@ -7,7 +7,9 @@
     dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
     ax = [0, 0, -1, 0, 0, 0, 0, 0];
   window.PI = { how: 'other', late: 0.28, miss: 0.6, ...(window.PI || {}) };
-  navigator.getGamepads = () => [{ id: 'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)', index: 0, connected: true, mapping: '', timestamp: simClock.now, axes: ax, buttons: [] }];
+  // he takes over the radio that is there already: another name would be one that fell out, and the game pauses
+  const id = G.input.kind === 'pad' ? G.input.id : 'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)';
+  navigator.getGamepads = () => [{ id, index: 0, connected: true, mapping: '', timestamp: simClock.now, axes: ax, buttons: [] }];
   let I = 0;
   // flies a wanted velocity by leaning the drone and using the throttle, with the nose towards look
   const air = (window.air = (w, look, most = 18) => {

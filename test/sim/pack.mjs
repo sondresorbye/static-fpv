@@ -19,7 +19,7 @@ try {
 }
 if (page) {
   const html = fs.readFileSync(page, 'utf8'),
-    a = html.indexOf('<script>') + 8,
+    a = html.lastIndexOf('<script>', html.indexOf('globalThis.steadyMath')) + 8, // the game itself: a short list of blocks comes before it
     b = html.indexOf('</script>', a),
     js = names((await transform(html.slice(a, b), { supported: { 'exponent-operator': false }, target: 'chrome110', legalComments: 'none' })).code);
   fs.writeFileSync(out, html.slice(0, a) + js.replace(/<\/script/gi, '<\\/script') + html.slice(b));

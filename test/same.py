@@ -55,6 +55,7 @@ if __name__=='__main__':
                 t=time.time();g=ready(p,m,not own);mp=g.evaluate(MAP);t1=time.time();r=g.evaluate(f"flown('{m}',{n},{e},brain0)");R.append((name,mp,r));g.close()
                 print(f"     {m:7s} {name:18s} start {t1-t:5.1f} s, flight {time.time()-t1:6.1f} s  map {mp['sum']}  end {r['end']}  {r['steps']} steps, {r['pics']} pictures, {r['sent']} drones, {r['men']} men, {r['score']} points, {r['rnd']} random numbers",flush=True)
             a=R[0]
+            if a[2]['why']=='pause': bad+=1;print(f'FAIL {m}: the game was paused, nobody flew',flush=True)
             for b in R[1:]:
                 same=a[1]==b[1] and {**a[2],'pics':0}=={**b[2],'pics':0};bad+=not same
                 k=next((i for i,(x,y) in enumerate(zip(a[2]['marks'],b[2]['marks'])) if x!=y),None)

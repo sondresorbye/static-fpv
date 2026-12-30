@@ -43,6 +43,7 @@ def report(M,R,end,t0):
         if len(l)>60:print(f"     {k:12s} {len(l):6d} frames  calls {q([r[3] for r in l],.5)}/{max(r[3] for r in l)}  tri {q([r[4] for r in l],.5)/1e6:.2f}/{max(r[4] for r in l)/1e6:.2f} M  ms {q([r[1] for r in l],.5):.2f}/{q([r[1] for r in l],.99):.2f}  {sum(r[2] for r in l)/len(l)/1024:.0f} kB")
     print('   first use: '+' | '.join(f"{r[17]} s {r[0]}: {r[10]} sh {r[11]} tex {r[12]} buf {(r[13]+r[14])/1e6:.1f} MB {r[1]:.0f} ms {r[20][:260]}" for r in late if r[10] or r[11] or r[12]>3)[:3500])
     print('   longest: '+' | '.join(f"{r[1]:.0f} ms at {r[17]} s {r[0]} ({max(r[15],key=r[15].get)} {max(r[15].values()):.0f}){' gc' if r[18] else ''} {r[20][:50]}" for r in sorted(late,key=lambda r:-r[1])[:12]))
+STOPPED=0
 with chrome() as c:
     b,g=page(c,1440,790,init=init,clock=int(O.get('seed',1)))
     g.evaluate("window.snd0=G.snd.start.bind(G.snd);0")
@@ -61,7 +62,7 @@ with chrome() as c:
             src=open('train.mjs').read()
             g.evaluate("()=>{"+src[src.index('  const cl = (v, a, b)'):src.index("  process.on('message'")]+"P.on=true;G.set.mode='angle';window.brain0=()=>{const S=G.story;if(S&&!G.q.dead)fly(S,'B');else P.axes=[0,0,-1,0,0,0,0,0];step();if(window.WRECK&&S.t>1.5){const T=S.train,p=T.world(T.engine,1.34,2.45,-3.1);WRECK=0;S.U.fx.blast(p[0],p[1],p[2],1,{})}}}")
         elif MID=='lastbus':
-            g.evaluate(open('buspilot.js').read()+";G.set.mode='angle';G.snd.start=snd0;G.start('lastbus');window.BP=busPilot('B',5);G.toMenu();navigator.getGamepads=()=>[{id:'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)',index:0,connected:true,mapping:'',timestamp:performance.now(),axes:BP.P.axes.slice(),buttons:Array.from({length:24},()=>({pressed:false,value:0}))}];window.brain0=()=>{const S=G.story;if(S&&!S.wait&&!S.failed&&!S.film)BP.fly(S);step()};BP.fresh();0")
+            g.evaluate(open('buspilot.js').read()+";G.set.mode='angle';G.snd.start=snd0;G.start('lastbus');window.BP=busPilot('B',5);G.toMenu();window.PAD=G.input.kind==='pad'?G.input.id:'EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)';navigator.getGamepads=()=>[{id:PAD,index:0,connected:true,mapping:'',timestamp:performance.now(),axes:BP.P.axes.slice(),buttons:Array.from({length:24},()=>({pressed:false,value:0}))}];window.brain0=()=>{const S=G.story;if(S&&!S.wait&&!S.failed&&!S.film)BP.fly(S);step()};BP.fresh();0")
         elif MID in('wiretest','wire'):
             src=open('tower/pilot.mjs').read()
             g.evaluate("()=>{const skill='clean',seed=1;"+src[src.index('export const SKILL'):src.index('// ---- the four parts')].replace('export ','')+""+open('wire/hands.js').read()+(open('wire/whole.js').read()+";G.set.danger=0;window.mind=pilotAll" if MID=='wire' else ";window.mind=sticks")+";G.set.mode='acro';window.brain0=()=>{mind();window.step()}}")
@@ -121,5 +122,7 @@ with chrome() as c:
             for k,v in sorted(d.items(),key=lambda a:-a[1])[:40]:print(f'  {v/N/1000:7.3f} ms  {k}')
         R=g.evaluate("COST.rows");json.dump(R,open(f'{OUTD}/{M}.json','w'));end=g.evaluate("[G.state,G.t.toFixed(0),G.sent,G.story?G.story.beat.id:'']")
         report(M,R,end,t0)
+        if end[0]=='pause': STOPPED=1;print('FAIL',M,'was paused, so it was not flown and not measured') # the radio fell out
         if MID=='tur': F=g.evaluate("FLOWN");json.dump(F,open(f'{OUTD}/{M}.flown.json','w'));print('   flown: '+'  '.join(f"{k} {f['air']:.0f} s in the air, {f['near']:.1f} m, tries {f['tries']}{'' if f['done'] else ', not done'}" for k,f in F.items() if f['near']<1e3 or k in('jordet','pair','bikes','farm','heavy','kvern')))
     b.close()
+sys.exit(STOPPED)
