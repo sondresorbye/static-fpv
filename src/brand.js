@@ -572,7 +572,7 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
     let b = 0,
       gone = 0;
     if (kind) {
-      const e = t - t0;
+      const e = t - t0; // can be a little below 0: the browser's time for a picture is from before it was asked for
       if (e >= len) {
         if (kind === 'tear' && R() < A.twice) next = Math.min(next, t + span(A.again));
         kind = '';
@@ -581,7 +581,7 @@ function onAir(canvas, off, { X, Y, H, slip, tear }) {
       } else if (kind === 'loss') {
         if (e < A.loss) gone = e < A.pic * 0.9 ? 0.75 : 1;
         b = gone ? 1 : 0.6 * (1 - (e - A.loss) / A.after);
-      } else b = amp * Math.sin((e / len) * Math.PI) ** 0.75 * (0.88 + 0.12 * R());
+      } else b = amp * Math.sin((Math.max(0, e) / len) * Math.PI) ** 0.75 * (0.88 + 0.12 * R());
       if (told && slip) slip(b);
     }
     paint(t, b, gone);
