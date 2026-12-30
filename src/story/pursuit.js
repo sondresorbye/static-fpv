@@ -621,8 +621,10 @@ export const PARTS = {
       S.go(shells(S));
       if (S.bed.start) {
         S.place('Last Light', 'Evening, day eleven. The fields west of the farm.');
-        S.say('ll.up', { now: 1 });
-        yield* S.bed.intro();
+        const cut = S.handed; // a film that ended with the goggles on and the first line said has set this, just before S.begin()
+        S.handed = 0;
+        if (!cut) S.say('ll.up', { now: 1 });
+        yield* S.bed.intro(cut);
         S.say('ll.picture', { old: 3 });
       } else yield up(S);
       S.goal('Stop the jeep behind you');

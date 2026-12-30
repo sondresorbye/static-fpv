@@ -2,6 +2,7 @@
 //   const B = new Bed(S)          once S.pick is there. Everything on it is fastened to the pickup
 //   B.launch(threat)              for S.launch: the next drone stands on the board, turned towards the threat, and lifts off within a second
 //   yield* B.intro()              the start of Last Light: his own eyes, the goggles on, static, the camera of the drone on the board, off
+//   yield* B.intro(1)             the same when the film before it has ended with the goggles on: at once the camera of the drone, up out of the static
 //   B.eye(t)                      {p: [x, y, z], q: Quaternion, fov} where his eyes are, t seconds into that. A film before the mission ends in
 //                                 B.eye(0): it is the first picture of intro(), so there is no cut. It belongs in EVENING.jordet (clipplan.js),
 //                                 which is shown before the first try only: the mission stands still while it runs, and intro() goes on from there
@@ -104,7 +105,7 @@ export class Bed {
       v: 0,
       clear: this.p,
       ride: () => this.stand(() => this.p.yaw + off),
-      go: (t) => (begun ? begun.spin : t / SPIN),
+      go: (t) => (begun ? (this.start ? this.start.spin : 1) : t / SPIN), // the one that counts now: after a film the start is made once more
     };
   }
   // ---- his own eyes ----
@@ -140,12 +141,12 @@ export class Bed {
     p[1] += idle * (1 - in1);
     return { p, a: 0.35 * (1 - up), turn: 1.95 * (1 - st(AT.lift - 0.15, AT.cover - 0.25, t)) };
   }
-  *intro() {
+  *intro(cut) {
     const S = this.S,
       G = this.G,
       me = this.me.m,
-      B = (this.start = { spin: 0, t: 0 });
-    me.hide = true;
+      B = (this.start = { spin: 0, t: cut ? AT.snow - 1e-4 : 0 });
+    me.hide = !cut;
     const v = (S.view = { eyes: 1, t: 0, fov: 0.78, len: 99 });
     document.querySelector('#hud').classList.add('cut');
     let told = 0;
@@ -153,7 +154,7 @@ export class Bed {
       const t = B.t;
       if (t >= AT.dark + 0.1) {
         this.rig.visible = false;
-        return t < AT.snow + 0.25; // from here on it is the drone that sees. There is static over the change
+        return !cut && t < AT.snow + 0.25; // from here on it is the drone that sees. There is static over the change
       }
       const e = this.eye(t, { q: c.quaternion }),
         h = this.hold(t);
@@ -170,7 +171,7 @@ export class Bed {
     v.look = (u) => {
       const t = B.t,
         dark = st(AT.cover - 0.05, AT.dark, t) * (1 - st(AT.snow - 0.05, AT.snow + 0.04, t)),
-        n = t < AT.snow ? 0 : 1 - st(AT.snow + 0.35, AT.spin + 0.25, t);
+        n = cut ? 1 - st(AT.snow, AT.snow + 0.5, t) : t < AT.snow ? 0 : 1 - st(AT.snow + 0.35, AT.spin + 0.25, t);
       u.dark.value = Math.max(u.dark.value, dark);
       if (t > AT.snow - 0.05) u.air.value.set(n, n * 0.8, 0, 0.37 + (u.time.value % 1) * 0.01);
     };

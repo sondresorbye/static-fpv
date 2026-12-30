@@ -153,6 +153,7 @@ export class Intro {
     S.mem.d.facts.intro = 1;
     S.mem.save();
     G.t = 0;
+    S.handed = this.full && this.scenes.at(-1).handed ? 1 : 0; // the last scene ended with the goggles on and ll.up said: the mission begins in the picture of the drone
     S.begin(S.beat.id, true);
     S.pump(0);
   }

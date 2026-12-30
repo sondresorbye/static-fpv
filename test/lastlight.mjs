@@ -54,4 +54,28 @@ for (let i = 0; i < N; i++) {
   bad += !!e;
   console.log(`${e ? 'FAIL' : 'OK  '} flight ${i + 1}  ${(n / 60).toFixed(0)} s  ${went.join(' ')}, ${out} drove out of Colver${e ? '\n' + e : ''}`);
 }
+// the start: after a film that ends with the goggles on it is the drone that sees, at once, and the first line has been said. Else he sees it all himself
+for (const cut of [0, 1]) {
+  chasePilot('idle', 1);
+  G.camp.from = null;
+  G.start('tur');
+  const S = G.story,
+    said = [],
+    at = {},
+    [say, note] = [S.say.bind(S), S.note.bind(S)];
+  let n = 0,
+    eyes = 0;
+  S.say = (id, o) => (said.push(id), say(id, o));
+  S.note = (t) => ((at[t] ??= n / 60), note(t));
+  S.handed = cut;
+  S.begin('jordet', true);
+  S.pump(0);
+  for (; n < 600 && at.control === undefined; n++) {
+    chaseStep();
+    if (S.view?.shoot?.(G.cam, 1 / 60)) eyes++;
+  }
+  const ok = at.control > (cut ? 1.4 : 6) && at.control < (cut ? 2 : 7) && said.includes('ll.up') === !cut && !!eyes === !cut && S.handed === 0;
+  bad += !ok;
+  console.log(`${ok ? 'OK  ' : 'FAIL'} the start ${cut ? 'after the film' : 'by itself'}: his own eyes ${(eyes / 60).toFixed(1)} s, flies after ${at.control?.toFixed(1)} s, said ${said.join(' ')}`);
+}
 process.exit(bad ? 1 : 0);
