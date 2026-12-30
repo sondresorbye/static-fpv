@@ -51,6 +51,9 @@ def line(p):
     # loaded again: the browser remembers the key, so the game asks for the tune without a new one
     Line.to=half;g.reload(wait_until='commit');there();early('loaded again, without a key')
     Line.to=len(HTML);g.wait_for_function("document.readyState==='complete'",timeout=60000);W(1);q=S();ok('the rest comes, and it goes on',q['plays'] and q['dec']==1 and not said,[q,said]);g.context.close()
+    # the page ends in the middle of the tune: there is none, and nothing fails. The game goes on
+    new(half,True);g.keyboard.press('ArrowDown');g.wait_for_function("G.tune.on");Line.cut=True;g.wait_for_function("document.readyState!=='loading'",timeout=30000);W(2);q=S()
+    ok('the page ends in the middle of the tune: nothing is decoded, nothing fails',q['part']<full and q['dec']==0 and not q['plays'] and not said and q['state']=='menu',[q,said]);g.context.close()
     b.close();srv.shutdown()
 with sync_playwright() as p:
     line(p)
