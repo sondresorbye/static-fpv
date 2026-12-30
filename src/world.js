@@ -1380,6 +1380,17 @@ export class World {
     }
     return { m, w };
   }
+  // The height of what lies right below a point: the ground, or the floor or roof over it.
+  under(x, y, z) {
+    let h = this.height(x, z);
+    for (const c of this.solids.get(x, z) || []) {
+      if (c.y1 > y || c.y1 <= h || c.hx < 0.25 || c.hz < 0.25) continue; // posts and rails are no floor
+      const dx = x - c.x,
+        dz = z - c.z;
+      if (Math.abs(dx * c.c - dz * c.s) < c.hx && Math.abs(dx * c.s + dz * c.c) < c.hz) h = c.y1;
+    }
+    return h;
+  }
   // 1 in the open, close to 0 with a floor or roof overhead: the wind does not blow at full strength indoors.
   shelter(p) {
     const a = this.solids.get(p[0], p[2]);
