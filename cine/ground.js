@@ -19,7 +19,7 @@ export function H(x, z) {
   // field
   let h = 0.1 + (fbm(x * 0.09 + 3, z * 0.09, 3) - 0.5) * 0.9 * smooth(-4, -14, z) - Math.max(0, -z - 30) * 0.012;
   for (const [cx, cz, r] of craters) {
-    const d = (Math.hypot(x - cx, z - cz) / r) * (0.78 + 0.44 * noise(cx + Math.atan2(z - cz, x - cx) * 1.3 + 9, cz)) + (noise(x * 1.9, z * 1.9) - 0.5) * 0.22;
+    const d = (Math.hypot(x - cx, z - cz) / r) * (0.78 + 0.44 * noise(cx + Math.atan2(z - cz, x - cx) * 1.3 + 9, cz)) + (noise(x * 0.8, z * 0.8) - 0.5) * 0.14;
     if (d < 1.7) h += (d < 1 ? -0.42 * r * (1 - d * d) * 0.8 : 0) + 0.17 * r * Math.exp(-Math.pow((d - 1.08) * 4, 2));
   }
   // parapet in front of the trench, lower where the tank has come through before

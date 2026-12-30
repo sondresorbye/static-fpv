@@ -10,6 +10,7 @@ import { FRAMES } from '../src/quad.js';
 import { buildTank, CONTACT, TRACK } from './tank.js';
 import { H, TX, groundMesh, trench } from './ground.js';
 import { film } from './film.js';
+import { close } from './close.js';
 import { noiseTex, noise3 } from './glsl.js';
 import { surf } from './photo.js';
 
@@ -59,8 +60,9 @@ const back = new T.DirectionalLight(0x8fa6c8, 0.2); back.position.set(-6, 1.8, 4
 scene.add(lantern, back, back.target);
 
 // --- things
-const M = Object.fromEntries(['mud', 'paint', 'rubber', 'steel', 'track', 'wood', 'cloth'].map((k) => [k, surf(k, U)]));
+const M = Object.fromEntries(['mud', 'paint', 'rubber', 'steel', 'track', 'wood', 'cloth', 'poncho', 'skin', 'glove', 'white', 'shell'].map((k) => [k, surf(k, U)]));
 M.rubber.side = T.DoubleSide;
+M.glass = new T.MeshPhysicalMaterial({ color: 0x050608, roughness: 0.09, clearcoat: 1, clearcoatRoughness: 0.05 }); M.eye = new T.MeshPhysicalMaterial({ color: 0x6b625a, roughness: 0.08, clearcoat: 1 }); M.hair = new T.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.7 }); M.screen = new T.MeshBasicMaterial({ color: new T.Color(0.25, 0.5, 0.9) });
 M.lamp = new T.MeshBasicMaterial({ color: new T.Color(26, 19, 11) });
 const NR = num('shot', 1);
 scene.add(groundMesh(M.mud, num('fine', 1), NR === 1 ? 0 : -16));
@@ -105,8 +107,8 @@ const line = (pts) => (t) => { let i = 0; while (i < pts.length - 2 && t > pts[i
 const RUN = [
   line([[0, 4.6, -5.0], [4, -9.0, -4.7], [7, -19, -5]]),
   line([[0, 7.2, -4.9], [4.4, -7.0, -4.45], [7, -16, -5]]),
-  line([[0, -3.0, -17], [3.6, -3.9, -4.6], [7, -13, -4]]),
-  line([[0, -6.0, -20], [4.3, -5.4, -4.9], [7, -15, -4]]),
+  line([[0, -4.6, -17], [3.6, -5.7, -4.6], [7, -13, -4]]),
+  line([[0, -7.4, -20], [4.3, -7.6, -4.9], [7, -15, -4]]),
   line([[0, 2.2, -24], [4.1, -0.1, -7.4], [4.95, -1.2, -4.75], [7.5, -12, -4.4]]),
 ];
 RUN.forEach((f, i) => man({ f, sp: 4 }));
@@ -191,21 +193,21 @@ const blob = Array.from({ length: 14 }, () => new T.Vector4()), binf = Array.fro
 const VU = { ...U, uD: { value: main.depthTexture }, uIP: { value: new T.Matrix4() }, uCP: { value: V3(0, 0, 0) }, uS1: { value: null }, uM1: { value: null }, uS2: { value: null }, uM2: { value: null }, uJ: { value: 0 }, uB: { value: blob }, uBi: { value: binf }, uHp: { value: V3(0, 0, 0) }, uHd: { value: V3(0, 0, 1) }, uHi: { value: 0 }, uG: { value: V3(0, 0, 0) }, uGc: { value: new T.Color(0) }, uTk: { value: V3(0, 0, 0) } };
 const march = pass(`
 uniform sampler2D uD,uS1,uS2; uniform sampler3D uN3; uniform mat4 uIP,uM1,uM2; uniform vec3 uCP,uFl,uFc,uSp,uSc,uHp,uHd,uTk; uniform float uJ,uT,uHi; uniform vec4 uB[14],uBi[14]; uniform vec3 uG,uGc;
-float heat; float n3(vec3 p){ return texture(uN3,p).r; }
+float heat,soot; float n3(vec3 p){ return texture(uN3,p).r; }
 float dens(vec3 p){ float a=n3(p*vec3(.055,.08,.055)+vec3(uT*.012,0.,uT*.004)), b=n3(p*.31+vec3(uT*.05,-uT*.02,0.)); float y=max(p.y,0.);
- float d=.011*exp(-y/.9)*(.1+1.8*b*b*2.)+.0012*exp(-y/14.); d+=.05*smoothstep(.5,.72,a*.8+b*.2)*exp(-y/7.)*smoothstep(-5.,-15.,p.z); heat=0.;
- for(int i=0;i<14;i++){ vec4 q=uB[i]; if(q.w<=0.) continue; vec3 e=p-q.xyz; float l=length(e)/q.w; if(l>1.6) continue; float n=n3(e*(.26/q.w)+uBi[i].z), m=n3(e*.42+uBi[i].z*3.-vec3(0.,uT*.12,0.)); float k=smoothstep(1.,.35,l+(n-.5)*1.5+(m-.5)*.8); d+=k*uBi[i].x; heat+=k*uBi[i].y*smoothstep(1.,.05,l+(m-.5)*2.6+(n-.5)*.8); }
+ float d=.011*exp(-y/.9)*(.1+1.8*b*b*2.)+.0012*exp(-y/14.); d+=.05*smoothstep(.5,.72,a*.8+b*.2)*exp(-y/7.)*smoothstep(-5.,-15.,p.z); heat=0.; soot=0.;
+ for(int i=0;i<14;i++){ vec4 q=uB[i]; if(q.w<=0.) continue; vec3 e=p-q.xyz; float l=length(e)/q.w; if(l>1.6) continue; float n=n3(e*(.26/q.w)+uBi[i].z), m=n3(e*.42+uBi[i].z*3.-vec3(0.,uT*.12,0.)); float k=smoothstep(1.,.35,l+(n-.5)*1.5+(m-.5)*.8); d+=k*uBi[i].x; soot+=k*uBi[i].x*uBi[i].w; heat+=k*uBi[i].y*smoothstep(1.,.05,l+(m-.5)*2.6+(n-.5)*.8); }
  return d; }
 float sh(sampler2D s, mat4 m, vec3 p){ vec4 c=m*vec4(p,1.); c.xyz/=c.w; if(c.w<0.||any(lessThan(c.xy,vec2(0.)))||any(greaterThan(c.xy,vec2(1.)))) return 1.; return step(c.z-.0015,texture(s,c.xy).r); }
 float hg(float c,float g){ return (1.-g*g)/pow(1.+g*g-2.*g*c,1.5)*.0796; }
 void main(){ float z=texture(uD,u).r; vec4 c=uIP*vec4(u*2.-1.,z*2.-1.,1.); vec3 e=c.xyz/c.w-uCP; float L=min(length(e),130.); vec3 d=normalize(e);
  float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uJ); const int N=${num('steps', 16)}; float a0=.35, k=log(L/a0+1.)/float(N), T=1., t0=0.; vec3 S=vec3(0.); float cf=dot(d,uFl), pf=hg(cf,.6)*.42+.02;
- for(int i=0;i<N;i++){ float t1=a0*(exp(k*float(i+1))-1.), t=mix(t0,t1,j), dt=t1-t0; t0=t1; vec3 p=uCP+d*t; float D=dens(p), h=heat; float ex=exp(-D*dt); vec3 I=vec3(.0014,.0024,.0044)*.6;
+ for(int i=0;i<N;i++){ float t1=a0*(exp(k*float(i+1))-1.), t=mix(t0,t1,j), dt=t1-t0; t0=t1; vec3 p=uCP+d*t; float D=dens(p), h=heat, dark=1.-.93*clamp(soot/max(D,1e-5),0.,1.); float ex=exp(-D*dt); vec3 I=vec3(.0014,.0024,.0044)*.6;
   float s2=dens(p+uFl*.7)*.9+dens(p+uFl*2.2)*2.2; I+=uFc*pf*sh(uS1,uM1,p)*exp(-s2);
   vec3 q=uSp+vec3(0.,.9,0.)-p; float q2=dot(q,q), ql=sqrt(q2); if(uSc.r>.01) I+=uSc*(hg(dot(d,q/ql),.45)+.03)/(q2+1.2)*sh(uS2,uM2,p)*exp(-.12*ql*min(D,1.));
   vec3 hq=p-uHp; float hl=length(hq); I+=vec3(1.,.8,.55)*uHi*smoothstep(.93,.985,dot(hq/hl,uHd))/(hl*hl+.6)*(hg(dot(d,-hq/hl),.6)+.02);
   vec3 gq=uG-p; I+=uGc*.08/(dot(gq,gq)+.03);
-  I+=vec3(1.,.27,.045)*h+vec3(.5,.36,.12)*h*h*.03; S+=T*(1.-ex)*I; T*=ex; if(T<.01) break; }
+  I*=dark; I+=vec3(1.,.27,.045)*h+vec3(.5,.36,.12)*h*h*.03; S+=T*(1.-ex)*I; T*=ex; if(T<.01) break; }
  o=vec4(min(S,vec3(60.)),T); }`, VU);
 const AU = { a: { value: main.texture }, b: { value: vol.texture }, n: { value: 1 } };
 const add = pass('uniform sampler2D a,b; uniform float n; void main(){ vec4 v=texture(b,u); vec3 c=min(max(texture(a,u).rgb,vec3(0.)),vec3(60.)); if(!(c.r+c.g+c.b<1e4)) c=vec3(0.); o=vec4((c*v.a+v.rgb)*n,1.); }', AU, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation, transparent: true });
@@ -281,7 +283,7 @@ function world(t, dt, j1, j2) {
 }
 const RAD = num('lens', 0.011);
 let clock = -1;
-if (NR > 1) dir = film(NR, { T, V3, scene, cam, U, VU, M, tank, more, men, man, soldiers, dr, blob, binf, flare, boom, back, fill, lantern, head, bm, bw, H, noise, smooth, lerp, clamp, rng, trench, sky, line, lampOn: (v) => (lampK = v) });
+if (NR > 1) dir = (NR >= 20 ? close : film)(NR, { T, V3, scene, cam, U, VU, M, tank, more, men, man, soldiers, dr, blob, binf, flare, boom, back, fill, lantern, head, bm, bw, H, noise, smooth, lerp, clamp, rng, trench, sky, line, lampOn: (v) => (lampK = v) });
 let lampK = 1;
 // people have to live through the time before a picture is asked for
 function live(t) { if (clock < 0 || t < clock) { clock = dir ? -0.8 : -2.7; } while (clock < t - 1e-6) { const d = Math.min(1 / 60, t - clock); clock += d; world(clock, d, 0, 0); soldiers.draw(cam); } }
