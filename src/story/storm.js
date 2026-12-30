@@ -56,7 +56,7 @@ void main(){ vec3 q=mod(s.xyz*B+p-c,B)-B*.5+c; vec3 w=v-e*.55; float n=length(w)
  vec3 P=q+d*(position.y-.5)*(.34+n*.022)+r*position.x*(.0035+D*.00055);
  float roof=step(abs(q.x-(${X.toFixed(1)})),3.3)*step(q.y,-5.2)*step(${Z0.toFixed(1)},q.z)*step(q.z,${Z1.toFixed(1)});
  a=(.55+.45*s.w)*smoothstep(.8,3.,D)*(1.-smoothstep(11.,17.,D))*(1.-roof); u=vec2(position.x,position.y*2.-1.); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
-        fragmentShader: 'uniform float k; uniform vec3 l; varying float a; varying vec2 u; void main(){ gl_FragColor=vec4(l,a*k*.34*(1.-u.x*u.x)*(1.-u.y*u.y)); }',
+        fragmentShader: 'uniform float k; uniform vec3 l; varying float a; varying vec2 u; void main(){ gl_FragColor=vec4(l,a*k*.34*max(0.,1.-u.x*u.x)*max(0.,1.-u.y*u.y)); }',
       }),
     );
     m.frustumCulled = false;
