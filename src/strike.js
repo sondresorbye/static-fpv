@@ -67,6 +67,7 @@ export class Strike {
     V.thing = this.prop;
     this.prop = null;
     if (r.hurt && !r.hurt.own) V.hurt = r.hurt;
+    V.net = r.net || null; // it went off against the frame round this one
     if (!V.hit) {
       V.aim = G.ops.aim(L);
       // shot out of the air, or on the ground somewhere with nobody about: no strike at all
@@ -90,7 +91,8 @@ export class Strike {
       V.what = n ? V.veh[0].type : V.men ? 'man' : V.hurt ? V.hurt.type : V.thing;
       V.n = n + V.men || 1;
       V.title = n ? (n > 1 ? n + ' VEHICLES' : up(V.veh[0].d.name)) + ' DESTROYED' : down || (V.hurt ? 'DAMAGED, ' + still(V.hurt) : up(V.thing) + ' HIT');
-      V.sub = [n ? down : '', V.hurt && V.hurt.alive ? up(V.hurt.d.name) + (n || down ? ' DAMAGED' : '') : ''].filter(Boolean).join(', ');
+      if (V.net && !n && !V.men) V.title = 'HIT THE FRAME, ' + up(V.net.d.name) + ' NOT DAMAGED';
+      else V.sub = [n ? down : '', V.net && V.net === V.hurt ? 'HIT THE FRAME' : V.hurt && V.hurt.alive ? up(V.hurt.d.name) + (n || down ? ' DAMAGED' : '') : ''].filter(Boolean).join(', ');
     } else if (V.hit === 'own') {
       V.title = 'OUR OWN';
       V.sub = [V.own ? V.own + ' OF OURS' : 'NOT DESTROYED', n ? n + (n > 1 ? ' VEHICLES' : ' VEHICLE') + ' DESTROYED' : '', down && 'ENEMY: ' + down].filter(Boolean).join(', ');

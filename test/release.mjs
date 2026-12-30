@@ -35,6 +35,17 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     p('english static', ['english.py', 'static'], 1, 1),
     p('english live', ['english.py', 'live'], 2, 65),
     n('physics', ['physics.mjs'], 2),
+    n('numbers in the shaders', ['glsl.mjs'], 1),
+    n('the order of the page', ['blocks.mjs'], 1),
+    n('the fiber alone', ['fibre.mjs'], 1),
+    n('what the nine carry', ['ninethings.mjs'], 1),
+    n('the enemy aircraft, how they fly', ['airmodel.mjs'], 1),
+    n('the grenade drone, how it flies', ['bomber.mjs'], 3),
+    n('best times and medals', ['medals.mjs'], 8),
+    n('controllers', ['controllers.mjs'], 5),
+    n('what a drone hits on a vehicle', ['hits.mjs'], 13),
+    // it waits for the page with a clock, and has failed beside others on a full machine. So it has all the cores, and comes when the rest is done
+    { name: 'how fast the page opens', cmd: [node, 'load.mjs'], cores: slots, sec: 180 },
     n('career numbers', ['career.mjs', 'quick'], 5),
     n('no part won by only being there', ['sim/pass.mjs'], 60),
     n('missions', ['sim/smoke.mjs'], 40),
@@ -54,9 +65,11 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     { name: 'what the missions share', cmd: [node, 'seams.mjs'], sec: 10 },
     { name: 'clips from the observer drone', cmd: [node, 'sim/clips.mjs'], sec: 10 },
     ...[0, 1, 2].map((i) => n(`not won by only being there, part ${i + 1} of 3`, ['sim/pass.mjs', `heap=${i}/3`], 35)),
-    ...[['blokk:30', 'front:110', 'train:30', 'front:25'], ['tur:50', 'lastbus:60', 'daggry:45', 'tower:50'], ['kroner:50', 'bro:45', 'blind:45', 'blood:50'], ['blokk:25', 'tur:20', 'kroner:5', 'tur:20']].map((l, i) => ({ name: `recorded flights fly again the same, part ${i + 1} of 4`, cmd: [node, 'rec.mjs', ...l], cores: 2, sec: 60 })),
+    // the first without names: rec.mjs then takes its own list, and checks what analyse.mjs says about the flights too
+    ...[[], ['tur:50', 'lastbus:60', 'daggry:45', 'tower:50'], ['kroner:50', 'bro:45', 'blind:45', 'blood:50'], ['blokk:25', 'tur:20', 'kroner:5', 'tur:20'], ['wire:50', 'ship:50', 'nightdrive:50', 'snow:50']].map((l, i) => ({ name: `recorded flights fly again the same, part ${i + 1} of 5`, cmd: [node, 'rec.mjs', ...l], cores: 2, sec: 60 })),
     n('sticks only: the stories', ['radioonly.mjs', 'words', 'stories'], 22),
-    n('sticks only: The Front Line', ['radioonly.mjs', 'front'], 50),
+    n('sticks only: on the ground and in the air', ['radioonly.mjs', 'air'], 7),
+    n('The Long Wire flown, nobody but Bram on a dead radio', ['wire/whole.mjs', 'knows', 'n=4'], 13),
     { name: 'every start, nobody on the sticks', cmd: [node, 'sim/nostick.mjs'], sec: 15 },
     p('marks and the pulse', ['mark.py'], 1, 15),
     p('The Bridge, how hard', ['rate.py', 'bro', 'A', 'B', 'n=4'], half, 40),
@@ -74,6 +87,14 @@ for (const [t, more] of Object.entries(PARTS)) {
   const l = JSON.parse(r.stdout);
   for (const a of l.logic) TESTS.push(p(`${t} ${a}`, [t + '.py', a, ...more], 1, 10));
   for (const a of l.pictures) TESTS.push(p(`${t} ${a}`, [t + '.py', a, ...more], 2, 60));
+}
+// what quick.mjs runs must be here too. Its scripts are read from its text. build.mjs is run further down
+const ran = new Set(['build.mjs', ...TESTS.flatMap((t) => t.cmd)]),
+  quick = [...fs.readFileSync(path.join(here, 'quick.mjs'), 'utf8').matchAll(/'(\w[\w/-]*\.(?:mjs|py))'/g)].map((m) => m[1]),
+  missing = [...new Set(quick)].filter((f) => !ran.has(f));
+if (missing.length || !quick.length) {
+  console.log(quick.length ? 'FAIL in quick.mjs but not in release.mjs: ' + missing.join(', ') : 'FAIL no tests found in quick.mjs');
+  process.exit(1);
 }
 const jobs = TESTS.filter((t) => !only.length || only.some((w) => t.name.includes(w))).sort((a, b) => b.sec - a.sec);
 if (list) {

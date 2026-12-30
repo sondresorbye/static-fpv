@@ -417,6 +417,7 @@ export const BLOOD = {
           D = S.stage.drive(v, pts, { sp: 7, want: TUNE.pin.car * pace, acc: 3, dec: 6 }),
           mg = S.stage.man(v.x, v.z, {});
         v.keep = 1;
+        D.wary = 1;
         v.d = { ...v.d, name: 'Gun car' };
         mg.ride(v, 0, 1.5, -0.7, 'aim', 0);
         mg.m.wpn = 'mg';

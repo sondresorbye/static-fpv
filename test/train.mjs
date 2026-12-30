@@ -16,12 +16,14 @@ if (!process.send) {
   let live = Math.min(4, jobs.length);
   for (let k = 0, m = live; k < m; k++) {
     const c = fork(fileURLToPath(import.meta.url), a, { env: { ...process.env, SEEDK: k + 1 } });
-    const next = () => (jobs.length ? c.send(jobs.shift()) : c.kill());
+    const next = () => (jobs.length ? c.send(jobs.shift()) : ((c.over = 1), c.kill()));
     c.on('message', (m) => {
       if (m.r) (res[m.r.p + ' ' + m.r.w] ||= []).push(m.r);
       next();
     });
-    c.on('exit', () => {
+    c.on('exit', (code, sig) => {
+      // it only ends when it is told to
+      if (!c.over) (process.exitCode = 1), console.log(`FAIL process ${k + 1} stopped with ${sig || code}: its flights are not all counted`);
       if (--live) return;
       const mean = (l, f) => (l.length ? l.reduce((q, r) => q + f(r), 0) / l.length : 0).toFixed(1),
         count = (l, f) => JSON.stringify(l.reduce((o, r) => (f(r).forEach((k) => (o[k] = (o[k] || 0) + 1)), o), {}));

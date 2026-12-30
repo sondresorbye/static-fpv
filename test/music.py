@@ -1,5 +1,6 @@
 # The music of the menu in a browser that wants a click first: python3 music.py. When it starts, stops, steps back and is silent. Exit code 1 if something is wrong
-import json
+# Then the same page on a slow line, where the music is asked for before all of it has come. python3 music.py line: only that
+import json,threading,http.server
 from lib import *
 ARGS=[a for a in ARGS if 'autoplay' not in a]
 TAP="""window.dec=0;const D0=BaseAudioContext.prototype.decodeAudioData;BaseAudioContext.prototype.decodeAudioData=function(b){dec++;return D0.apply(this,arguments)};
@@ -9,7 +10,54 @@ bad=0
 def ok(n,c,x=''):
     global bad;bad+=not c;print(('OK    ' if c else 'FAIL  ')+n,x,flush=True)
 R="rms()";W=lambda s:g.wait_for_timeout(s*1000)
+# A small server that sends the page at 60 Mbit/s, but no further than to byte `to`. There the line stands still until the test moves it.
+# short: it does not say how long the page is, and ends there when cut is set. Then the browser takes what came for the whole page
+class Line(http.server.BaseHTTPRequestHandler):
+    to=0;short=cut=False
+    def log_message(s,*a): pass
+    def do_GET(s):
+        if s.path!='/': s.send_error(404);return
+        s.send_response(200);s.send_header('content-type','text/html; charset=utf-8');Line.short or s.send_header('content-length',str(len(HTML)));s.end_headers();at=0
+        try:
+            while at<len(HTML):
+                n=min(Line.to,at+75000)
+                if n>at: s.wfile.write(HTML[at:n]);s.wfile.flush();at=n
+                elif Line.cut: break
+                time.sleep(.01)
+        except OSError: pass # the page was loaded again, or closed
+        s.close_connection=True
+def line(p):
+    global HTML,g;HTML=open(FILE,'rb').read();tune=HTML.index(b'data-m="menu"');half=(tune+HTML.index(b'</script>',tune))//2
+    group=HTML.index(b'got("music")',tune);group=HTML.index(b'\n',group)+1
+    srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),Line);srv.daemon_threads=True;threading.Thread(target=srv.serve_forever,daemon=True).start()
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);said=[]
+    def new(to,short=False):
+        global g
+        Line.to,Line.short,Line.cut=to,short,False;g=b.new_context(viewport={'width':480,'height':300}).new_page();simlib.watch(g);g.add_init_script(TAP)
+        g.on('console',lambda m:said.append(m.text) if m.type in('warning','error') and m.text.startswith('music') else None);g.on('pageerror',lambda e:said.append(str(e)))
+        g.goto(f'http://127.0.0.1:{srv.server_port}/',wait_until='commit');there()
+    # the game is up, and the tune is there, but only its beginning
+    def there(): g.wait_for_function("window.ready&&document.querySelector('script[data-m=menu]')?.textContent.length>50000",timeout=120000)
+    S=lambda:g.evaluate("({asked:!!G.tune.on,plays:!!G.tune.src,dec,loading:document.readyState==='loading',part:document.querySelector('script[data-m=menu]').textContent.length,state:G.state})")
+    full=HTML.index(b'</script>',tune)-HTML.index(b'>',tune)-1
+    def early(name):
+        g.wait_for_function("G.tune.on",timeout=20000);W(2);q=S()
+        ok(name+': asked for with half the file here, and nothing is decoded',q['asked'] and q['loading'] and 0<q['part']<full and q['dec']==0 and not q['plays'] and not said,[q,full,said])
+        Line.to=group
+        try: g.wait_for_function("G.tune.src",timeout=30000)
+        except Exception: pass
+        W(3);q=S();r=g.evaluate(R);ok(name+': it plays by itself when it has come, long before the whole page',q['plays'] and q['dec']==1 and q['loading'] and q['part']==full and r>-60 and not said,[q,r,said])
+    new(half);g.keyboard.press('ArrowDown');early('a key on a slow line')
+    # loaded again: the browser remembers the key, so the game asks for the tune without a new one
+    Line.to=half;g.reload(wait_until='commit');there();early('loaded again, without a key')
+    Line.to=len(HTML);g.wait_for_function("document.readyState==='complete'",timeout=60000);W(1);q=S();ok('the rest comes, and it goes on',q['plays'] and q['dec']==1 and not said,[q,said]);g.context.close()
+    # the page ends in the middle of the tune: there is none, and nothing fails. The game goes on
+    new(half,True);g.keyboard.press('ArrowDown');g.wait_for_function("G.tune.on");Line.cut=True;g.wait_for_function("document.readyState!=='loading'",timeout=30000);W(2);q=S()
+    ok('the page ends in the middle of the tune: nothing is decoded, nothing fails',q['part']<full and q['dec']==0 and not q['plays'] and not said and q['state']=='menu',[q,said]);g.context.close()
+    b.close();srv.shutdown()
 with sync_playwright() as p:
+    line(p)
+    if 'line' in sys.argv: sys.exit(1 if bad else 0)
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=ARGS);g=b.new_page(viewport={'width':480,'height':300});simlib.watch(g)
     g.add_init_script(TAP);g.add_init_script("""const t0=setInterval(()=>{if(window.G&&window.ready){clearInterval(t0);setTimeout(()=>console.log('SELF '+JSON.stringify([!!G.tune.on,G.snd.on,dec,navigator.userActivation.hasBeenActive])),4000);let n=0;addEventListener('keydown',()=>{const L=[],i=setInterval(()=>{L.push(rms());if(L.length>20){clearInterval(i);console.log('SELF '+JSON.stringify([!!G.tune.src,dec,L]))}},500)},{once:true})}},100)""")
     with g.expect_console_message(lambda m:m.text.startswith('SELF'),timeout=90000) as e:g.goto(URL)

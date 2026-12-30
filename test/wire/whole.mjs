@@ -28,16 +28,17 @@ const sum = (rows) => {
 if (+opt.jobs > 1) {
   const J = +opt.jobs,
     rows = [];
+  let bad = 0;
   await Promise.all(
     Array.from({ length: J }, (_, j) => new Promise((ok) => {
       const c = spawn(process.execPath, [fileURLToPath(import.meta.url), ...A.filter((a) => !/^(jobs|n|seed)=/.test(a)), `n=${Math.ceil(N / J)}`, `seed=${seed + j * 100}`, 'json=1'], { stdio: ['ignore', 'pipe', 'inherit'] });
       let s = '';
       c.stdout.on('data', (d) => (s += d));
-      c.on('close', () => (s.split('\n').filter((l) => l.startsWith('ROW')).forEach((l) => rows.push(JSON.parse(l.slice(3)))), ok()));
+      c.on('close', (code, sig) => (code !== 0 && (bad++, console.log(`FAIL process ${j + 1} of ${J} stopped with ${sig || code}: its flights are not all counted`)), s.split('\n').filter((l) => l.startsWith('ROW')).forEach((l) => rows.push(JSON.parse(l.slice(3)))), ok()));
     })),
   );
   sum(rows);
-  process.exit(0);
+  process.exit(bad ? 1 : 0);
 }
 const { boot } = await import('../sim/sim.mjs');
 await boot({ seed });
