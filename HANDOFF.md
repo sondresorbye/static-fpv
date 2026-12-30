@@ -2,7 +2,7 @@
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Where it stands
-0.10.0 is live. `play/next12` is 0.11.0, finished and ready to be published. The version number is set by the one who publishes.
+0.11.0 is live (main 74b07b8). `play/next13` is 0.12.0. The version number is set by the one who publishes.
 **In it:** the opening film before Last Light, the car chase in Last Light in five parts, Blood Run, flights recorded and flown again (play/recorder), the photograph of the nine (play/photo), the sound of the fight (play/sound), the new vehicles with wear and wrecks (look/story, look/chase), rain and lamps (look/rain), the mission list for 16 missions, fewer draw calls at the searchlight in The Train, TARNISTAN on the map.
 **Not in 0.11.0:** The Long Wire, Whiteout, The Night Drive, The Front Line's new ending, Dead Water, medals, story2.
 **A crash that was found late:** Last Light stopped when the first parked truck drove off, if the player was still at Colver after about 44 s. The mission and the shadows in units.js kept different things in the same field, `v.was`. Fixed in 9b919f6, e74b7c4 and d7ece62. Lesson: before a mission puts a new field on a Vehicle, look in units.js for the name. `test/lastlight.mjs` flies it to the end, and an error in the page now fails every game test in Chrome.
