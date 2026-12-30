@@ -142,6 +142,8 @@ export const CROSSING = (w) => ({
     const { X, top } = w(S);
     S.lit = 0;
     S.told = false;
+    const f = S.col.front,
+      d = f ? f.v.z - 16 : 0; // so far out the first one has come
     return {
       len: 6.4,
       title: 'The viaduct',
@@ -149,8 +151,8 @@ export const CROSSING = (w) => ({
       look: 'day',
       see: night(S),
       keys: [
-        [0, [X + 74, top + 17, 96], [X - 10, top - 4, -20], 0.5],
-        [6.4, [X + 66, top + 19, 84], [X - 26, top - 3, -46], 0.46],
+        [0, [X + 74, top + 17, 96 + d], [X - 10, top - 4, d - 20], 0.5],
+        [6.4, [X + 66, top + 19, 84 + d], [X - 26, top - 3, d - 46], 0.46],
       ],
       cues: [
         [3, (S, clip) => {

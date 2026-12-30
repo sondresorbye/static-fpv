@@ -3,7 +3,7 @@
 import { BARN, FENCE, HOUSE, WAY, BIG, rack, FIELD, FIELDGATE, SMOKED, SMOKER, THREAD } from './wiresite.js';
 // by level of danger: calm, normal, hard
 export const NUM = {
-  blind: { reach: 330, second: 260, drones: [8, 4, 3] }, // metres to the edge of the bubble of the first jammer, and of the second, in the open
+  blind: { reach: 150, drones: [8, 4, 3] }, // metres to the edge of the bubble in the open. So small that the picture is gone for three seconds at most: it goes as he goes through the frame
   wire: { drones: [5, 3, 3] },
   inside: { drones: [5, 3, 3], clock: [30, 15, 13.2], angle: 5, hear: [7, 4.5, 4] }, // seconds before the two who follow the old fiber are at the reel, all drones together. angle: so many more for whoever flies in ANGLE. hear: seconds from the front door until the man upstairs is at his door with the rifle up
   nightjar: { drones: [6, 2, 2], downs: [1, 2, 2] }, // how many of his drones have to go
@@ -27,9 +27,9 @@ export const NUM = {
 };
 export const level = (S) => Math.max(0, Math.min(2, S.G.set.danger ?? 1));
 export const at = (S, l) => (Array.isArray(l) ? l[level(S)] : l);
-export const FIRST = { x: -286, z: -806, yaw: 0.3 }, // the truck in the field
-  SECOND = { x: -231.8, z: -815, yaw: -0.2 }, // and the other one, behind the frame
-  FAR = { x: -262, z: -452, yaw: -0.02, v: 15, h: 9 }, // where the drones without a wire come from
+export const FIRST = { x: -236.4, z: -816.5, yaw: 0.3 }, // two trucks side by side, behind the frame
+  SECOND = { x: -230.6, z: -815, yaw: -0.2 },
+  FAR = { x: -258, z: -560, yaw: 0.1, v: 17, h: 9 }, // where the drones without a wire come from
   EDGE = { x: -269, z: -806, yaw: 0 }, // Bram with the reel: at the edge of the wood,
   YARD = { x: -266.4, z: -884.5, yaw: 0 }, // in front of the barn: the next flight goes through it,
   GLADE = { x: BIG.x + 1, z: -988, yaw: 0 }, // and behind the house
@@ -44,10 +44,10 @@ export const CLIPS = {
     title: 'The edge of the wood',
     look: 'day',
     keys: [
-      [0, up(S, -236, -742, 26), up(S, -281, -812, 1), 0.44],
-      [6.4, up(S, -246, -750, 24), up(S, -283, -810, 1), 0.38],
+      [0, up(S, -205, -738, 26), up(S, -236, -800, 1), 0.5],
+      [6.4, up(S, -211, -742, 24), up(S, -236, -799, 1), 0.44],
     ],
-    spots: [{ at: up(S, FIRST.x, FIRST.z, 1.8), r: 4, t: 0.8, col: 'goal', ink: 'foe', text: 'The jammer', to: [44, -40] }],
+    spots: [{ at: up(S, (FIRST.x + SECOND.x) / 2, FIRST.z, 1.8), r: 6, t: 0.8, col: 'goal', ink: 'foe', text: 'The jammer', to: [44, -40] }, { at: up(S, FIELD[0][0], FIELD[0][1], FIELDGATE.h / 2), r: 2.6, t: 2.4, col: 'goal', text: 'The frame', to: [-50, -40] }],
   }),
   wire: (S) => ({
     len: 5.2,

@@ -319,7 +319,6 @@ const FIRST = (S) => {
       for (const a of S.stage.actors) if (a.on) a.seat(0, { active: false });
       for (const g of T.guns) g.man && g.man.idle();
     };
-  S.told = false;
   return {
     len: 7,
     title: 'The viaduct',
@@ -346,7 +345,7 @@ const FIRST = (S) => {
       [3.4, at(34, -52, 24), at(-8, 0, 0), 0.52],
       [7, at(-92, -30, 17), at(-30, 0, 1), 0.44],
     ],
-    cues: [[0.3, () => ((S.told = true), S.say('tn.there'), S.say('tn.below'))]], // the part does not say it again
+    cues: [[0.3, () => (S.say('tn.there'), S.say('tn.below'))]], // the part does not say it when the clip is on its way
     spots: [
       { u: T.open, r: 4.6, up: 3.5, t: 1.6, col: 'goal', text: 'The open wagon', to: [40, -60] },
       { u: T.guns[0].v, r: 3, t: 0.7, col: 'goal', ink: 'foe', text: 'Gun wagon', to: [40, -46] },
@@ -457,7 +456,7 @@ export const TRAIN = {
         S.row = row;
         S.mark(() => !row.done && { ...xyz(T.world(T.open, 0, 4.6, -T.open.len / 2)), label: 'Open wagon' });
         goal(S, 'Fly through the open wagon', ['To the woods', () => metres(LOOKED - T.s)]);
-        if (!S.told) S.say('tn.there', { gap: 0.2 }), S.say('tn.below', { old: 8, gap: 0.3 });
+        if (!S.due) S.say('tn.there', { gap: 0.2 }), S.say('tn.below', { old: 8, gap: 0.3 });
         S.say('tn.open', { old: 12 });
         S.say('tn.door', { old: 12 });
         S.go(
@@ -482,15 +481,21 @@ export const TRAIN = {
         S.G.left = Math.max(S.G.left, 2);
         S.launch = () => beside(S, 'crates', 14); // the next one starts abreast of him, lower than the guns reach
         yield () => !S.calls;
-        // won. What is left is to look, and that costs nobody anything
-        S.wait = true;
-        S.G.left = Math.max(S.G.left, 1);
+        // won. What is left is to look, and that costs nobody anything: there is always one more drone, and it starts beside the boards.
+        // S.wait must stay off here, it would hold that drone back
+        let looking = true;
+        S.stage.moves.push(() => ((S.G.left = Math.max(S.G.left, looking ? 1 : 0)), !looking || S.train !== T));
         S.launch = () => beside(S, 'slat', 10);
+        S.marks = [];
+        goal(S, '');
         yield 0.8;
         S.say('tn.trench', { gap: 0.4 });
-        yield S.said;
+        const up = () => !S.G.q.dead && !S.G.lost && !S.G.ops.launch.hold;
+        yield [up, 12];
+        S.cease = true; // neither gun fires along its own wagons at somebody who hangs beside them
+        yield [S.said, 3];
         // and the wagon behind it: a moment beside the boards
-        goal(S, 'Fly beside the wagon with the boards', ['To the woods', () => metres(LOOKED + 90 - T.s)]);
+        goal(S, 'Look between the boards');
         S.mark(() => ({ ...xyz(T.world(T.slat, 0, 4.7, 0)), label: 'Boards' }));
         S.say('tn.boards', { old: 5 });
         let t = 0;
@@ -507,11 +512,11 @@ export const TRAIN = {
           if (!q.dead && see > 0.62 && Math.abs(l[2]) < 20 && Math.abs(l[0]) < 14 && l[1] > -5 && l[1] < 7) t += 1 / 60;
           return t > 0.9;
         };
-        yield [look, T.s > LOOKED ? 5 : 11];
+        yield [look, 14];
         S.say('tn.hands', { now: 1, gap: 0.9 });
         S.say('tn.ours', { gap: 0.5 });
         yield S.said;
-        S.wait = false;
+        looking = S.cease = false;
         S.m.s = clamp(T.s, 905, 985);
       },
     },

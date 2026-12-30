@@ -28,9 +28,8 @@ function plan(id) {
 }
 function blindly() {
   see();
-  const two = !G.story.first.alive,
-    f = G.story.frame,
-    F = two ? (me.p[2] > f.z + 6 ? { ...f, y: f.y - 2.6 } : G.story.second) : G.story.first,
+  const f = G.story.frame,
+    F = me.p[2] > f.z + 6 ? { ...f, y: f.y - 2.6 } : G.story.second,
     // level with it long before he is there: a line that goes down ends in the field
     up = F.y + 2.6 + B.off[1] - me.p[1],
     d = [F.x + B.off[0] - me.p[0], up, F.z - me.p[2]],

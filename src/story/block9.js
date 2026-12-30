@@ -869,14 +869,15 @@ export const BLOCK9 = {
         S.lead(S.h, WAY.third);
         const A = [],
           e = [];
-        // said once. Whoever is back from the checkpoint has heard it
+        // First where to fly and what to look for, then they talk while he is on his way. Said once: whoever is back from the checkpoint has heard it
+        S.goal('Find the caretaker. Look in through the windows');
+        S.mark(spot(S, 0, f * FH + 1.8, 8.3, 'Third floor'));
         if (!S.tries) {
-          S.say('bl.due', { gap: 0.8 });
-          S.say('bl.late', { gap: 1.1 });
-          S.say('bl.known', { gap: 1.9 });
-          S.say('bl.since', { gap: 1.3 });
-        } else yield 1.2;
-        yield S.said;
+          S.say('bl.due', { gap: 0.3 });
+          S.say('bl.late', { gap: 0.4 });
+          S.say('bl.known', { gap: 0.9 });
+          S.say('bl.since', { gap: 0.5 });
+        }
         // the caretaker, who let them in last night, sits on the floor of one of the rooms, with three of them round him. Two more in another room
         for (const [x, z, y] of [[-6.6, 5.4, 200], [-10.6, 3.6, 30]]) A.push(foe(S, x, f, z, y, { torch: 1 }));
         for (const [x, z, y] of [[6, 5.2, 180], [8.4, 3.4, 200], [11.4, 5.8, 215]]) e.push(foe(S, x, f, z, y, { torch: 1, lag: 0.7, spin: 2.6, ear: 16.5 }));
@@ -884,12 +885,12 @@ export const BLOCK9 = {
           man = S.stage.man(w[0], w[2], { own: 1, yaw: turn(S.h, -0.6), id: 'kart' });
         Object.assign(man.m, { y: w[1], floor: w[1], name: 'The caretaker' });
         man.rest = 'sit';
-        sayEar(S, 'quiet', { now: 1, gap: 0.5 });
+        sayEar(S, 'quiet', { gap: 0.5 });
         S.say('bl.find');
-        S.goal('Find the caretaker. Look in through the windows');
-        S.mark(spot(S, 0, f * FH + 1.8, 8.3, 'Third floor'));
-        let out = 0;
-        S.contact = () => (S.free ? 0 : 0.5 + A.filter((a) => a.alive).length * (out ? 1.3 : 0.12));
+        let out = 0,
+          seen = 0,
+          calm = 1; // while they talk nobody comes through the wall at them
+        S.contact = () => (S.free || calm ? 0 : 0.5 + A.filter((a) => a.alive).length * (out ? 1.3 : 0.12));
         S.free = 0;
         // if somebody blows him up, that is the end of it
         S.stage.moves.push(() => {
@@ -899,6 +900,14 @@ export const BLOCK9 = {
         // the two in the other room go out to look after a while, and then they have the squad from behind
         S.go(
           (function* () {
+            // they are busy with him, and have not heard the drone yet: it is found or the talk is over before they do
+            const all = [...A, ...e],
+              lag = all.map((a) => a.lag);
+            for (const a of all) a.lag = 1e3;
+            S.stage.moves.push(() => (calm && (S.G.threats.quiet = S.G.threats.t + 0.3), !calm));
+            yield [() => S.said() || seen, 20];
+            all.forEach((a, i) => (a.lag = lag[i]));
+            calm = 0;
             yield 25;
             if (S.free) return;
             for (const [i, a] of A.entries()) {
@@ -927,6 +936,7 @@ export const BLOCK9 = {
           return look > 0.5;
         };
         S.note('found');
+        seen = 1;
         S.say('bl.him', { now: 1 });
         S.say('bl.keep');
         S.sq.move('stack', [], 2.6);
@@ -1075,10 +1085,11 @@ export const BLOCK9 = {
             }
           })(),
         );
-        yield* breather(S, 5);
-        S.contact = () => (gun.out ? 0 : gun.on.gun && gun.on.alive ? 1.7 : 0.4) + (S.sq.men.some((q) => q.a.q.length) && !gun.out && gun.on.gun && gun.on.alive ? 3 : 0);
+        // what to do and where, before he has got round the house
         S.mark(() => (gun.out ? null : spot(S, 15.4, f * FH + 1.4, 0, 'Machine gun', { kind: 'goal' })));
         S.goal('Silence the gun');
+        yield* breather(S, 5);
+        S.contact = () => (gun.out ? 0 : gun.on.gun && gun.on.alive ? 1.7 : 0.4) + (S.sq.men.some((q) => q.a.q.length) && !gun.out && gun.on.gun && gun.on.alive ? 3 : 0);
         S.say('bl.gun', { now: 1 });
         yield 1.4;
         S.say('bl.gable');
@@ -1113,7 +1124,7 @@ export const BLOCK9 = {
         T.v.off = 0;
         sayEar(S, 'heavy', { now: 1 });
         S.say('bl.look');
-        S.goal('Look in the yard');
+        S.goal('Find out what is in the yard');
         S.mark(spot(S, 6, 3.5, 21, 'The yard'));
         // stops at the corner of the yard, where the crossing starts from the checkpoint too
         T.D.want = (D) => Math.min(7, Math.sqrt(4.4 * Math.max(0, 14 - D.at)));
@@ -1168,7 +1179,7 @@ export const BLOCK9 = {
         S.held9 = null;
         sayEar(S, 'above', { now: 1 });
         S.say('bl.stairs');
-        S.goal('Everybody can see everybody');
+        S.goal('Stop them on the floors above and below');
         const any = (l, m) => () => l.some((a) => a.alive) && m;
         S.mark(any(up, spot(S, 3, 2 * FH + 1.6, 7, 'Above them')), any(dn, spot(S, 3, 1.6, 7, 'Below them', { side: 1 })));
         yield 1.2;
@@ -1413,11 +1424,11 @@ function* collapse(S, v) {
   // and then nothing
   yield 1.9;
   S.hush = false;
-  S.say('bl.wall', { gap: 1.2 });
-  S.say('bl.see', { gap: 0.9 });
+  S.say('bl.wall', { gap: 0.5 });
+  S.say('bl.see', { gap: 0.4 });
   over(S);
-  S.say('bl.red', { gap: 0.7 });
-  S.say('bl.notus', { gap: 0.5 });
+  S.say('bl.red', { gap: 0.3 });
+  S.say('bl.notus', { gap: 0.2 });
   yield S.said;
 }
 
