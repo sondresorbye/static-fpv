@@ -114,8 +114,8 @@ function kvern(S) {
   hulk(s, 'truck', roadX(835) - 7, 835, 0.5, 0.5);
 }
 // engine off and nobody at the gun, until they get in and start it
-const rest = (v) => ((v.off = true), (v.was = v.d), (v.d = { ...v.d, range: 0 }));
-const wake = (v) => ((v.off = false), v.was && (v.d = v.was));
+const rest = (v) => ((v.off = true), (v.kept = v.d), (v.d = { ...v.d, range: 0 }));
+const wake = (v) => ((v.off = false), v.kept && (v.d = v.kept));
 // a net against drones, hung on poles. The first one that hits it goes off there and takes it down
 function net(s, a, b) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]),
