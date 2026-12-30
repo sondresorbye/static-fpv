@@ -48,6 +48,7 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     { name: 'how fast the page opens', cmd: [node, 'load.mjs'], cores: slots, sec: 180 },
     n('career numbers', ['career.mjs', 'quick'], 5),
     n('no part won by only being there', ['sim/pass.mjs'], 60),
+    n('a checkpoint says what was done, an opening says nothing', ['deeds.mjs'], 8),
     n('missions', ['sim/smoke.mjs'], 40),
     ...Object.keys(SAVES).map((s) => n('save: ' + s, ['sim/smoke.mjs', 'saves', s], 6)),
     p('missions flown, cards, reports', ['all.py'], half, 60),

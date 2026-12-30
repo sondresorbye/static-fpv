@@ -1455,7 +1455,7 @@ export const CANOPY = {
         yield () => G.flown > 0.8 && !G.q.dead;
         S.say('uc.up');
         S.live = S.hunted = true;
-        G.obj = [[{ toString: () => (S.shook < 3 ? 'Get through to their launch crew' : 'Hit the launch crew') }, () => (S.shook < 3 ? `<br>Gaps ${S.shook} of 3. It cannot follow` : '')]];
+        G.obj = [[{ toString: () => (S.shook < 3 ? 'Get through to their launch crew' : 'Hit the launch crew') }, () => (S.shook < 3 ? '<br>Through the tight places. It cannot follow' : '')]];
         let won = false;
         S.stage.prop({
           name: 'Launch crew',

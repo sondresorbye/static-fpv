@@ -789,7 +789,6 @@ export const SNOW = {
     {
       id: 'storm',
       name: 'the storm',
-      deed: 'radar destroyed',
       cp: true,
       drones: 3,
       *run(S) {
@@ -832,7 +831,6 @@ export const SNOW = {
     {
       id: 'fence',
       name: 'the fence',
-      deed: 'both generators destroyed',
       cp: true,
       drones: 3,
       *run(S) {
@@ -894,7 +892,6 @@ export const SNOW = {
     {
       id: 'hangar',
       name: 'the hangar',
-      deed: 'fuel truck and hangar destroyed',
       cp: true,
       drones: 1,
       *run(S) {

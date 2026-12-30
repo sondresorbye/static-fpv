@@ -23,6 +23,7 @@ import { BLIND } from './story/blind.js';
 import { WIRE } from './story/wire.js';
 import { Failed, tail, chime } from './story/fail.js';
 import { play } from './hitsound.js';
+import { DEEDS } from './story/deeds.js';
 import { Cue } from './story/xray.js';
 import { Clip, hunted } from './story/clip.js';
 import { BRIDGE } from './story/bridge.js';
@@ -96,7 +97,6 @@ export class Story {
   // ---- beats ----
   begin(id, again) {
     const i = Math.max(0, this.def.beats.findIndex((b) => b.id === id)),
-      was = this.beat,
       b = (this.beat = this.def.beats[i]);
     this.i = i;
     this.cue = this.later = null;
@@ -114,7 +114,7 @@ export class Story {
       this.tries = 0;
       this.mem.d.at = { id: this.def.id, beat: b.id, m: this.cp.m, left };
       this.mem.save();
-      if (i && !b.still) this.c.reached((was && was !== b && was.deed) || b.name); // deed: what was done, not where one goes. still: a quiet moment that no letters should break
+      if (i && !b.still) this.c.reached((DEEDS[this.def.id] || {})[this.def.beats[i - 1].id] || b.name); // what was done, not where he is going. still: a quiet moment that no letters should break
     }
     if (b.drones) this.G.left = Math.max(b.drones, this.G.left || 0);
     if (b.run) this.go(b.run(this));

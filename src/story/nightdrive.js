@@ -219,6 +219,24 @@ const WAY = {
     S.goal('');
     S.mark(truck(S));
     S.say('nd.both', { now: 1 });
+    // It happened behind him. The next drone is made ready, and in the meantime he sees it: the wall, and what is left of the one that flew into it
+    if (!S.G.q.dead && !S.G.lost) {
+      S.mute = S.wait = true;
+      S.G.lose('reset', null, 'taken');
+      const [x, y, z] = K.fell,
+        c = K.fellBy;
+      // his picture is snow for a second. Then the rest of it goes, and it burns by the wall
+      S.fires.push([x, S.stage.h(x, z), z, 0.8]);
+      S.go(
+        (function* () {
+          yield 1.15;
+          S.G.fx.blast(x, y, z, 1.2, { metal: 1 });
+          S.stage.fireball(x, y, z, 1.1);
+        })(),
+      );
+      yield S.shot({ len: 2.8, min: 1.2, fov: 0.62, from: (t) => [x + c[0] * (11 - t * 0.4), y + 2.6, z + c[1] * (11 - t * 0.4)], to: [x, y, z], shake: 0.12 });
+      S.mute = S.wait = false;
+    }
     yield 1.4;
     K.end = 1e-6;
     S.note('nightjar shows itself');
@@ -286,6 +304,7 @@ const HOME = {
     S.mark();
     S.lines.off = true;
     S.say('nd.landed', { now: 1 });
+    S.note('saved');
     yield S.said;
     yield 0.8;
     L.gone = true;

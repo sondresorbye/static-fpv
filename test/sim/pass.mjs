@@ -131,6 +131,15 @@ function pilot(S, how, M) {
   const h = hyp(want[0], want[2]);
   if (h > 0.1 && h < 19) (want[0] *= 19 / h), (want[2] *= 19 / h);
 }
+// what he would see and hear of it: the letters with their two tones, and the words an opening can have on its own (THROUGH n OF m)
+let letters = [];
+for (const [o, k] of [[G.camp, 'reached'], [G.gaps, 'show']]) {
+  const f = o[k];
+  o[k] = function (t, ...a) {
+    if (k === 'reached' || /THROUGH|CHECKPOINT|CLEAR|DONE/i.test(t)) letters.push(k + ' ' + t);
+    return f.call(this, t, ...a);
+  };
+}
 const list = Object.keys(MISSIONS);
 const jobs = [];
 for (const id of list) {
@@ -152,10 +161,13 @@ const QUIET = ['daggry opprop', 'bro house'];
 // And the rival of The Long Wire: whoever flies close in front of him gets him behind and leads him into the trees, which is one of the two ways to do it.
 // This pilot flies through trees himself, so for him it is free. A drone that is parked or hangs does not lead him anywhere, and that does not count
 const DRAWN = ['daggry lytteposten', 'wire nightjar'];
+// The front of the house comes down here whatever he does, and that is saved without a word (still). So it is flown on into the part after it,
+// and that one must be lost
+const CALM = ['blokk wall'];
 for (const [i, [id, D, b]] of jobs.entries()) {
   if (i % heaps !== heap || QUIET.includes(id + ' ' + b.id)) continue;
   const at = D.beats.indexOf(b),
-    next = D.beats.findIndex((e, k) => k > at && e.cp),
+    next = D.beats.findIndex((e, k) => k > at + (CALM.includes(id + ' ' + b.id) ? 1 : 0) && e.cp),
     end = next < 0 ? D.beats.length : next,
     out = [];
   let won = 0;
@@ -167,6 +179,7 @@ for (const [i, [id, D, b]] of jobs.entries()) {
     G.camp.mem.d.at = null;
     G.camp.from = { id, beat: b.id, m: m.m };
     G.start(id);
+    letters = [];
     const S = G.story,
       M = {},
       harm = () => U.men.filter((a) => !a.alive && !a.own && a.by === 'drone').length;
@@ -182,6 +195,8 @@ for (const [i, [id, D, b]] of jobs.entries()) {
     won += w;
     out.push(`${how}: ${w ? 'WON' : S.failed ? 'lost (' + Object.keys(S.fails)[0] + ')' : 'goes on'} ${t} s${trace ? ` (${G.sent} drones, ${near.toFixed(0)} m)` : ''}`);
     if (trace) console.log(S.log.map((l) => l[0].toFixed(1) + ' ' + l[2]).slice(-45).join(' | '));
+    // The Long Wire is being worked on elsewhere and says its own words
+    if (letters.length && id !== 'wire') won++, out.push('he is told: ' + letters.join(', '));
     if (harm()) out.push('did harm: ' + harm());
     G.toMenu();
   }

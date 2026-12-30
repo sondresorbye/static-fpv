@@ -255,6 +255,7 @@ export const BLOOD = {
       id: 'down',
       name: 'the way down',
       cp: true,
+      still: true, // one bag is up there, and it is saved so. But he only flew over a wire: no letters before both are in their hands
       drones: 2,
       *run(S) {
         S.ph = 'down';
@@ -276,6 +277,10 @@ export const BLOOD = {
         S.say('bd.have', { now: 1 });
         yield 1.4;
         lost(S, 'given');
+        // and it is seen: she has it. The camera stands in the corridor, on the side the drone came from
+        const m = S.h.w(HOOK.down.x, 1.1, HOOK.down.z + 1),
+          e = S.h.w(HOOK.down.x + 4.2, 1.7, HOOK.down.z - 0.6);
+        yield S.shot({ len: 3.4, min: 1.6, fov: 0.6, from: (t) => [e[0], e[1] - t * 0.05, e[2]], to: m });
         yield S.said;
         yield 0.3;
       },
