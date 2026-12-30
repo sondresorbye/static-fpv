@@ -768,6 +768,10 @@ export class Campaign {
     return !!this.mem.d.done[id] || (id === 'front' && !!f && f.w > 0);
   }
   // the first one that is made, open and not finished. When all that exist are done: the last.
+  // is the mission with the bare trees the one he is about to start?
+  bare(ui) {
+    return (ui.cur === 'brief' ? ui.mid : ui.cur === 'menu' && this.next?.id) === 'tur';
+  }
   get next() {
     const a = this.at;
     if (a) return LIST.find((m) => m.id === a.id);
