@@ -157,7 +157,7 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #ui[data-at="menu"] { background: linear-gradient(90deg, rgba(20, 20, 20, 0.97) 0, rgba(20, 20, 20, 0.95) 60rem, rgba(20, 20, 20, 0.1) 78rem, transparent); }
 #menu { width: min(62rem, 100%); }
 #menu > h1 { width: min(27rem, 100%); }
-#ui:has(#menu[data-page="title"]:not([hidden])) { background: radial-gradient(32rem 15rem at 100% calc(100% - 5rem), rgba(20, 20, 20, 0.97) 42%, rgba(20, 20, 20, 0.6) 68%, transparent), radial-gradient(20rem 13rem at 100% 5rem, rgba(20, 20, 20, 0.66) 35%, rgba(20, 20, 20, 0.36) 65%, transparent), linear-gradient(180deg, rgba(20, 20, 20, 0.2), transparent 32%), linear-gradient(90deg, rgba(20, 20, 20, 0.88), rgba(20, 20, 20, 0.62) 42%, transparent 66%); }
+#ui:has(#menu[data-page="title"]:not([hidden])) { background: radial-gradient(32rem 15rem at 100% calc(100% - 5rem), rgba(9, 9, 9, 0.97) 42%, rgba(14, 14, 14, 0.6) 68%, transparent), radial-gradient(20rem 13rem at 100% 5rem, rgba(20, 20, 20, 0.66) 35%, rgba(20, 20, 20, 0.36) 65%, transparent), radial-gradient(48rem 20rem at 5vw calc(100% - 13rem), rgba(14, 14, 14, 0.94) 74%, transparent), linear-gradient(180deg, rgba(20, 20, 20, 0.3), rgba(20, 20, 20, 0.12) 26%, transparent 34%), linear-gradient(90deg, rgba(20, 20, 20, 0.88), rgba(20, 20, 20, 0.62) 42%, transparent 66%); }
 #menu[data-page="title"] { width: 100%; padding: 7vh 5vw; justify-content: space-between; }
 #menu[data-page="title"] > h1 { width: min(62vw, 60rem); margin-top: 6vh; }
 #menu[data-page="title"] > .list, #menu[data-page="missions"] > :is(.front, .read, #m-ver) { display: none; }
