@@ -28,7 +28,7 @@ export class Sea {
     this.W = S.G.world;
     this.t = 40;
     this.way = 0;
-    this.speed = o.speed ?? 6;
+    this.speed = o.speed ?? 3.5;
     this.u = {
       t: { value: 0 },
       way: { value: 0 },
@@ -147,7 +147,7 @@ void main(){
  vec2 wd=normalize(vec2(.42,-.9)); vec2 q=vec2(dot(p,wd)*.016-t*.02,dot(p,vec2(-wd.y,wd.x))*.13); float st=texture2D(map,q).w*texture2D(map,q*vec2(2.3,.47)+.3).w;
  float web=a.w*.62+b.w*.38, br=smoothstep(1.7,4.3,hy+(e.z-.5)*5.)*smoothstep(-.12,.24,dot(h.yz,wd)*-1.+.12+(e.w-.5)*.4);
  float fo=smoothstep(.62-br*.6,.98-br*.45,web+br*.42)*max(br,.0)+smoothstep(.2,.62,st)*.34*(.4+.6*up);
- if(hull.z>.5){ vec2 l=w.xz-hull.xy; float A=abs(l.x), Z=l.y; float hw=9.6*(1.-pow(clamp((Z-26.)/36.,0.,1.),2.2))*step(-61.,Z);
+ if(hull.z>.5){ vec2 l=w.xz-hull.xy; float A=abs(l.x), Z=l.y; if(A<8.1&&Z<24.&&Z>-54.) discard; float hw=9.6*(1.-pow(clamp((Z-26.)/36.,0.,1.),2.2))*step(-61.,Z);
   float o=A-hw; float side=step(-62.,Z)*step(Z,63.); float bow=exp(-abs(A-(1.5+(62.-Z)*.42))/(1.2+(62.-Z)*.06))*step(Z,63.)*exp(-max(0.,62.-Z)/46.);
   float ww=9.+max(0.,-60.-Z)*.09, wake=smoothstep(ww+2.,ww-3.,A)*step(Z,-58.)*exp((Z+58.)/170.);
   float k=side*exp(-max(o,0.)/2.6)*1.05+bow*1.1+wake*1.0; fo=max(fo,smoothstep(.95-k,1.45-k*.8,web+.35)*min(1.,k*1.5)); c=mix(c,vec3(.03,.08,.078)*(.6+length(sky)),wake*.5); }

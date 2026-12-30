@@ -18,7 +18,7 @@ for (const s of shots) {
   const r = await g.evaluate((q) => {
     const S = G.story,
       see = () => {
-        G.cam.position.set(q[0], 80 + q[1], q[2]);
+        G.cam.position.set(q[0], (q[7] ? S.ship.o.position.y : 80) + q[1], q[2]);
         G.cam.lookAt(q[3], 80 + q[4], q[5]);
         G.cam.updateMatrixWorld(true);
       };

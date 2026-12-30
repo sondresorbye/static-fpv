@@ -20,7 +20,7 @@ for (let k = 0; k < 60; k++) {
     for (const s of [-1, 1])
       for (const [out, want] of [[0.03, 0], [-0.04, 1]]) {
         const l = [b.x + s * (b.hx + R + out), (b.y0 + b.y1) / 2, b.z + b.hz * 0.3];
-        if (want === 0 && !free(l)) continue;
+        if (!free(want ? [l[0] + s * 0.08, l[1], l[2]] : l)) continue; // beside another wall
         const p = F.world(...l),
           v = [0, 0, 0],
           q = F.local(p),
