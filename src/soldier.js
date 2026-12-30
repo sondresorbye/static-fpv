@@ -1701,6 +1701,23 @@ export const GESTURE = {
     set(P, F[0], 0.14, 0, 0.32, 0, 10, 0);
     set(P, F[1], -0.17, 0.02, -0.28, 52, -12, 44);
   },
+  // on one knee with an empty rifle: the left hand goes to the pouch and back to it with a new magazine
+  reload(P, A, t) {
+    GESTURE.kneel(P, A, t);
+    const u = (t * 0.85 + A.k1) % 1,
+      k = u < 0.45 ? u / 0.45 : u < 0.8 ? (0.8 - u) / 0.35 : 0, // 0 at the rifle, 1 at the pouch
+      e = k * k * (3 - 2 * k),
+      s = u > 0.78 && u < 0.88 ? 1 : 0;
+    P[AW] = 0;
+    P[LW] = 1;
+    set(P, GP, -0.05, -0.1 + 0.02 * s, 0.26);
+    set(P, GR, -24, 26, -18);
+    set(P, LH, 0.02 + 0.18 * e, -0.17 - 0.2 * e + 0.05 * s, 0.34 - 0.2 * e);
+    set(P, SP, 20, 4, 0);
+    set(P, HD, 16 + A.lookP * 0.7, A.look * 0.8, 0); // but he keeps an eye on it
+    P[EO] = 0.5;
+    P[EO + 1] = 0.35;
+  },
   // on a bench or a load bed
   sit(P, A, t) {
     base(P);
@@ -2049,6 +2066,7 @@ export class Soldiers {
   // front.js and units.js, sg: the man with the shotgun.
   knows(m, A) {
     if (!this.up || m.own || !m.alive) return false;
+    if (this.wits.knows(m)) return true;
     const u = m.nest || m,
       g = u.gun,
       l = u.gap && u.gap.guns;
@@ -2129,9 +2147,10 @@ export class Soldiers {
       if (was && A.know <= 0) A.lookT = 0; // looks somewhere else
     }
     if (A.know > 0 && m.alive) {
-      const dx = this.aimAt[0] - m.x,
-        dy = this.aimAt[1] - m.y - 1.6,
-        dz = this.aimAt[2] - m.z,
+      const at = this.wits.knows(m) && !m.wit.see ? m.wit.at : this.aimAt, // where he thinks it is
+        dx = at[0] - m.x,
+        dy = at[1] - m.y - 1.6,
+        dz = at[2] - m.z,
         d = Math.hypot(dx, dz);
       if (d < 55) {
         A.lookW = clamp(wrap(Math.atan2(dx, dz) - A.yaw) / D2R, -72, 72);

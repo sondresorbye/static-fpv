@@ -322,13 +322,13 @@ export class Threats {
       g.seen = 0;
       g.warm = Math.max(0, g.warm - away * 0.25);
     }
-    const up = see && this.spotted(who, x, y, z);
+    const up = see && this.spotted(who, x, y, z) && this.G.units.wits.ready(who, see);
     if (this.t < this.quiet) return 0;
     g.seen = up ? g.seen + dt : 0;
     let s = g.s;
     if (!s) {
       g.t -= dt;
-      if (g.t > 0 || g.seen < L.react / this.ease) return 0;
+      if (g.t > 0 || g.seen < (L.react / this.ease) * this.G.units.wits.quick(who)) return 0;
       const a = !L.never && !this.calm && this.aimed.size < Math.max(1, Math.round((L.tok + (L.tok > 1 && this.eye > 1.2 ? (this.eye > 1.7 ? 2 : 1) : 0)) * this.ease)) && this.t > this.nextAim && this.err < L.lose;
       if (a) {
         this.aimed.add(g);
@@ -442,6 +442,7 @@ export class Threats {
       L = this.L;
     g.s = null;
     g.warm = s.lost || !s.aim ? 0 : s.k * 0.6;
+    g.dry = s.aim; // that was a real burst: now he needs a new magazine
     g.t = s.lost ? rr(...L.find) / this.ease : rr(...W.pause) / this.ease;
     if (s.aim) {
       this.aimed.delete(g);

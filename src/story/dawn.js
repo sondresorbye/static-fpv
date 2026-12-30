@@ -149,6 +149,8 @@ export const LIGHTS = {
     n.d = { ...n.d };
     n.crew = S.U.man(103 - Math.sin(1) * 0.5, 319 - Math.cos(1) * 0.5, { nest: n });
     const watch = [[-67, 326], [-52, 311], [44, 330]].map(([x, z]) => guard(S, x, z, 0.9, () => reach()));
+    // One of them gets behind something when his magazine is empty, see wits.js. The one to the right stays: he is what makes the men hard to take
+    Object.assign(watch[1], { wary: 11, after: 1, far: () => reach() });
     // in the dark they see him late. Under a flare they all do, and then only something solid helps
     const reach = () => num(S, S.lit > 0 ? Q.lit : Q.gun);
     s.moves.push(() => {
@@ -169,6 +171,7 @@ export const LIGHTS = {
     const go = (v, pts, T, name) => {
         const d = s.drive(v, pts, { sp: 0, acc: 0.8, dec: 2, bounce: 1.1, loose: true });
         d.want = d.len / T;
+        d.wary = name === 'men' ? 0.8 : 0;
         const r = { v, d, name, men: [] };
         R.push(r);
         return r;

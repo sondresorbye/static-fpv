@@ -747,8 +747,9 @@ export class Front {
       }
       if (m.brave < 0.6 && !m.trench) {
         const a = Math.atan2(-dx, -dz) + this.rr(-1, 1);
-        m.tx = m.x + Math.sin(a) * 10;
-        m.tz = m.z + Math.cos(a) * 10;
+        const c = U.wits.on && U.wits.cover(m, dr.p, 14);
+        m.tx = c ? c.x : m.x + Math.sin(a) * 10;
+        m.tz = c ? c.z : m.z + Math.cos(a) * 10;
         m.tr = 0;
         m.goes = null;
         m.run = 1;

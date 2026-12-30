@@ -78,6 +78,7 @@ function kvern(S) {
   const work = (x, z, pose, yaw) => {
     const a = s.man(x, z, { yaw });
     a.rest = pose;
+    a.m.deaf = 1; // there are engines and pumps all around him
     K.men.push(a);
     return a;
   };
@@ -90,6 +91,7 @@ function kvern(S) {
   for (const [a, b] of [[[90, 733], [94, 727]], [[73, 736], [66, 733]]]) {
     // back and forth with cans
     const m = s.man(a[0], a[1], {});
+    m.m.deaf = 1;
     m.hold(new Geo().at(0, 0, 0).box(-0.2, 0, 0, 0.17, 0.46, 0.36, '#4f5a3a').box(0.2, 0, 0, 0.17, 0.46, 0.36, '#4f5a3a'));
     const lap = () => m.go(...b, 1.5, 'carry').wait(1.4).go(...a, 1.5, 'carry').wait(1).then(lap);
     lap();
@@ -99,6 +101,8 @@ function kvern(S) {
   for (const [x, z] of [[52, 757], [70, 766], [84, 763]]) {
     const a = s.man(x, z, { yaw: 0 });
     a.idle = (dt, dr) => (S.beat.id === 'kvern' && a.air(dt, dr, num(S, NUM.colver.watch))) || (a.m.pose = a.m.s = 'idle');
+    a.wary = 12;
+    a.far = () => num(S, NUM.colver.watch);
     K.men.push(a);
   }
   // the machine gun by the sign. It sees the road and the west side, nothing behind the building
@@ -223,6 +227,7 @@ function* fire(S) {
   if (near(K.v.truck, 63, 730, 26)) gone(K.v.truck);
   men(60, 735, 26);
   // those who can, run
+  for (const a of K.men) a.m.deaf = a.wary = 0;
   for (const a of K.men) if (a.alive) a.stop().then(() => (a.idle = null)).go(a.m.x + (a.m.x > 80 ? 60 : -30), a.m.z + rr(25, 60), rr(4.4, 5.6));
   for (const f of G.fx.fires) if (!f.far && f.life === 150) (f.rate = 6), (f.s = 0.9), (f.life = 1e9);
   // it could have ended there
@@ -393,6 +398,7 @@ function* leave(S) {
         v.o.visible = false;
         v.x = 5000;
       } });
+    d.wary = id === 'tank' ? 0.35 : 1;
     if (id === 'tank') d.want = () => clamp((110 - d.at) / Math.max(0.6, T - (S.t - t0)), 3, 11);
     S.say(id === 'truck' ? 'll.out' : 'll.another', { old: 4 });
     if (id === 'tank') {

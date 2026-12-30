@@ -95,6 +95,16 @@ Static (a working title, see src/title.js): a single-file FPV drone war game (th
 - Time: `loop()` keeps real time down to 10 pictures a second, `frameStep()` flies long frames in steps of at most 34 ms.
 - awake.js keeps the screen on (Screen Wake Lock): always while flying or calibrating, otherwise for 5 minutes after the last input, sticks and switches included. It looks four times a second, not every frame. Test: awake.py.
 
+## What the enemy does about a drone
+- `wits.js`, held by `units.wits`. Which missions have it, and how much of it, is `ON` at the top: `tur`, `daggry`, `blokk`, `blood`, `front`. A mission that is not there flies exactly as before.
+- `mind()`, a few times a second for each man: does he hear it (louder with speed, less through a wall), does he see it, where does he think it is (`m.wit.at`). The first one shouts with the recordings that are there, and those within 24 m notice a moment later. `soldier.js` turns the head to `m.wit.at`, so the player sees it one to four seconds before the first round. `m.deaf` is for those who must not notice, like the men at the pumps in Colver.
+- `ready()` is asked by `threats.engage()`: one who has not had you in sight for 0.6 s must first turn to where you came out. `quick()`: one who heard you coming fires sooner.
+- `show()` only changes `m.pose`, what is seen: on his knee with a new magazine (`reload` in soldier.js), small when you come straight at him, searching to both sides of where you were.
+- `act()` lets a man on the stage leave his place, only one with `a.wary` (metres), and only when he has no order waiting. `cover()` finds a vehicle, a wall or a trunk that is really there, on the side away from the drone, with free way to it. No cover near: he lies down.
+- `drive()` is for a `Driver` with `d.wary`: to the side when a drone comes at him, and every third time he brakes. The chase in Last Light has a driver of its own (pursuit.js).
+- It never asks for a number from `R()`, and costs about 0.03 ms a step. **One man who leaves his post can move a mission by ten points**: in the fog in Daybreak it was the guard to the right, so he stays. Measure with at least 240 flights (SEED=1 to 4), 60 are too few: the same part gave 32 and 45 of 60 with two seeds.
+- `python3 wits_log.py daggry royken` says who does what and when, `wits_film.py` films it from the ground.
+
 ## Gaps
 
 An opening the player must fly through (src/gaps.js). Whoever goes around it is shot down by guns that stand there. A gap is a real opening: a window, a barn door, two trunks. No rings in the air. One to three places in a mission.

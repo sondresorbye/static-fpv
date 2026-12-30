@@ -2,6 +2,7 @@ import * as T from 'three';
 import { clamp, lerp, rng } from './util.js';
 import { boxHit } from './world.js';
 import { Soldiers } from './soldier.js';
+import { Wits } from './wits.js';
 import { standing } from './ruins.js';
 import { eyeAt } from './danger.js';
 import * as A from './armor.js';
@@ -436,6 +437,7 @@ export class Units {
     this.hear = 1; // how far away the drone is heard, from the propellers it is built with
     this.threats = null; // everything that is fired at the drone, see threats.js
     this.soldiers = new Soldiers(scene, world); // drawing and animation, see soldier.js
+    this.wits = this.soldiers.wits = new Wits(this); // who has noticed the drone and what he does about it
     this.shots = [];
     this.cross = 1;
     // every shape a mission uses, near and far, and a burnt one: never seen, but drawn once before take-off (warm.js)
@@ -496,6 +498,7 @@ export class Units {
     this.contact.clear();
     this.men = [];
     this.range = 130;
+    this.wits.clear();
     this.front = null; // the battle in front.js, when that mission runs
     this.ready('uaz'); // Blood Run starts with no vehicle at all, and its jeep comes in the middle of a flight
   }
@@ -577,6 +580,7 @@ export class Units {
   }
   update(dt, drone) {
     this.clock += dt;
+    this.wits.update(dt, drone);
     for (const v of this.vehicles) v.update(dt, drone);
     const w = this.world;
     if (!this.front) this.crossfire(dt);
@@ -741,6 +745,7 @@ export class Units {
       }
       m.pose = pose;
     }
+    this.wits.show(dt);
     this.soldiers.update(this.men, dt, drone);
   }
   // Returns the vehicle a sphere touches, if any.
