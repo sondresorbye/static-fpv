@@ -1,4 +1,4 @@
-# The opening, version 5 of the rough film: "Magpie"
+# The opening, version 6 of the rough film: "Magpie"
 
 61 seconds. **Six calm seconds with her, then everything at once, then the static.** There is no map, and only one name is said: Magpie.
 
@@ -31,6 +31,11 @@ The number in brackets is the shot in the code (`?shot=N`). The order and the ti
 
 ## One clock
 Both drones have ONE path, in `cine/clock.js`, in seconds of the whole film. Shots 14, 7, 6, 8 and 23 read it at their own time, so a cut can never go back. `node cine/clockcheck.mjs` prints how far both are from her and stops at a fault. Run it after every change of `edit.mjs` or `clock.js`.
+
+## The full film
+`cine/go.sh <1..4>` draws one machine's part, saves every piece on `media/intro2-full-<n>` and starts again where it stopped. 16 part-pictures: 24 pictures took 581 s, with 24 part-pictures 859 s, and no difference could be seen. When all four are done: every piece into `cine/out/full`, `cut.sh` for the sound, then `fullcut.sh` gives `out/opening.mp4`.
+
+A flash is never a white sheet: `dir.over` in film.js draws a ball of fire that is white only at its heart, for two or three pictures.
 
 ## Nothing goes through anything
 `node cine/check.mjs [shots]` goes through every one of the 1277 pictures and measures: bodies (capsules on their real bones) against vehicles, bags, posts, trees, wire, ground and each other; the lens and both drones (25 cm clear); vehicles against each other, things and the ground; dirt and wreckage against tanks. Run it after every change of a path or a place. A minus in the list is how much is missing. For the lens and the drones that is counted from the 25 cm, so -0.08 means 17 cm away, not inside.
