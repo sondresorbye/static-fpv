@@ -592,6 +592,7 @@ function stop(S) {
   const F = S.ship;
   let dark = 0.9;
   F.engine = 0;
+  F.burst();
   F.fires.push({ x: 0, y: 26, z: -55.6, s: 1.1 });
   S.stage.moves.push((dt) => {
     F.deg = S.beat.id === 'home' ? 5 : Math.min(14, F.deg + dt * 1.6);

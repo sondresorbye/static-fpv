@@ -307,9 +307,6 @@ export const ENDING = [
       for (const a of S.guards) if (a.on) a.on.reach = 14; // the middle of our people's wagon is out of sight for both ends
       sentries(S);
       const state = () => roll(S);
-      // how far it is to the curve depends on how fast the train goes, and that changes. On the screen it only goes down
-      let far = 1e9;
-      const near = () => (far = Math.min(far, state().a));
       let done = null;
       // the two couplings, as things that break
       const front = S.stage.prop({ x: 0, y: -99, z: 0, r: 1.55, name: 'Coupling', hit: () => (done = state().now) }),
@@ -330,13 +327,15 @@ export const ENDING = [
         if (L.boom && L.why !== 'shot' && !done && !S.lostIt && T.on(L.p, 0.7) === T.slat && Math.min(...[1, -1].map((e) => dist(hook(S, e), L.p))) > 1.6) S.lose('ours');
       };
       S.mark(() => !done && { ...xyz(hook(S, 1)), label: state().now === 'now' ? 'Cut here' : 'Coupling' }, () => !done && !T.rear.free && { ...xyz(hook(S, -1)), label: 'Guards', side: 1 });
-      task(S, () => (state().now === 'now' ? 'Cut the coupling now' : 'Stay close, wait for the curve'), [{ toString: () => (state().now === 'now' ? 'Too late in' : 'Curve in') }, () => metres(state().now === 'now' ? state().b : near())]);
+      task(S, () => 'Stay close, wait for the curve'); // no metres: the train slows down before it, and a number would stand still
       if (!S.due) S.say('tn.next', { gap: 0.4 });
       S.say('tn.c.where', { old: 7 });
       S.go(
         (function* () {
           yield () => state().now === 'now';
-          if (!done) S.say('tn.c.now', { now: 1 }), S.snd.music('pulse');
+          if (done || S.lostIt) return;
+          task(S, () => 'Cut the coupling now', ['Too late in', () => metres(state().b)]);
+          S.say('tn.c.now', { now: 1 }), S.snd.music('pulse');
         })(),
       );
       yield () => done || state().now === 'late';

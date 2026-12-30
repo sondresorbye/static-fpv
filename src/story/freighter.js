@@ -6,7 +6,7 @@ import { Hull } from './hull.js';
 import { rr } from './stage.js';
 import { LEVEL } from './sea.js';
 import { DECK, HALF, LID, FLOOR, HATCH, LOOSE, T0, slide } from './shipplan.js';
-import { inside } from './shipin.js';
+import { inside, blown } from './shipin.js';
 import { Swing, dim, wet, bilge, pane } from './shiplight.js';
 const RED = '#6e2f27',
   HULL = '#26302f',
@@ -196,8 +196,8 @@ export class Freighter extends Hull {
     } else {
       const g = this.shell(),
         n = inside(this);
-      KEPT = { boxes: this.boxes.map((b) => ({ ...b })), hull: g, dim: n, rooms: rooms() };
-      for (const q of [g, n, ...KEPT.rooms]) q.keep = true;
+      KEPT = { boxes: this.boxes.map((b) => ({ ...b })), hull: g, dim: n, blown: blown(n), rooms: rooms() };
+      for (const q of [g, n, KEPT.blown, ...KEPT.rooms]) q.keep = true;
     }
     this.fit();
   }
@@ -482,6 +482,11 @@ export class Freighter extends Hull {
     });
     this.engine = 1;
     this.lamps = [[0, DECK + 11.8, 46.9, [7, 6.6, 5.6], 0.5], [9.6, my - 1.7, hz + 3, [7, 0.6, 0.4], 0.4], [-9.6, my - 1.7, hz + 3, [0.5, 6, 2], 0.4], [6, DECK + 6, hz + 6.2, [7, 4.4, 2], 0.5], [-6, DECK + 6, hz + 6.2, [7, 4.4, 2], 0.5], [0, DECK + 4.5, 44.6, [7, 4.4, 2], 0.35], ...LASH.map((q) => [...q, [5, 3.1, 1.2], 0.2, 2])];
+  }
+  // the main engine is hit: from now on it is seen as a wreck
+  burst() {
+    this.in.geometry = KEPT.blown;
+    this.fires.push({ x: -0.9, y: 1.7, z: -46.5, s: 0.75 }, { x: 0.5, y: 0.4, z: -45.6, s: 0.4 });
   }
   step(dt) {
     this.place(dt);

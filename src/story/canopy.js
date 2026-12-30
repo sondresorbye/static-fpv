@@ -1575,6 +1575,7 @@ export const CANOPY = {
         S.snd.music('hush');
         yield 1.6;
         S.say('uc.stop3', { now: 1 });
+        S.say('uc.what', { gap: 0.2 });
         yield S.said;
         return 'map';
       },
@@ -1606,17 +1607,17 @@ export const CANOPY = {
           return k * k * (3 - 2 * k);
         };
         const end = S.shot({
-          len: 28,
-          min: 8, // the sticks are still moving after the chase, and this is what it was all for
+          len: 14,
+          min: 9, // the sticks are still moving after the chase, and this is what it was all for
           fov: 0.5,
           from: (t) => {
-            const k = e(t, 0.5, 10),
+            const k = e(t, 0.2, 4.6),
               h = lerp(2.7, 1.32, k),
               b = 0.35 + lerp(1.2, 0, k);
             return [p.x + Math.sin(b) * lerp(3, 0.42, k), p.y + h, p.z + Math.cos(b) * lerp(3, 0.42, k)];
           },
           to: (t) => {
-            const k = e(t, 11, 15),
+            const k = e(t, 5, 8),
               c = Math.cos(0.35),
               n = Math.sin(0.35),
               u = lerp(0, -0.22, k),
@@ -1624,16 +1625,11 @@ export const CANOPY = {
             return [p.x + c * u + n * v, p.y, p.z - n * u + c * v];
           },
         });
-        yield 1.4;
-        S.say('uc.what', { gap: 0.4 });
-        S.say('uc.map', { gap: 0.7 });
-        S.say('uc.tarn', { gap: 0.4 });
-        yield S.said;
-        S.say('uc.ring', { gap: 0.4 });
-        S.say('uc.which', { gap: 0.6 });
-        S.say('uc.nine', { gap: 1.1 });
-        S.say('uc.sleep', { gap: 0.9 });
-        S.say('uc.stopthem', { gap: 0.8 });
+        yield 0.4;
+        S.say('uc.map', { gap: 0.2 });
+        S.say('uc.ring', { gap: 0.2 });
+        S.say('uc.nine', { gap: 0.3 });
+        S.say('uc.sleep', { gap: 0.4 });
         yield [() => S.said() || end(), 40];
         yield 1.2;
         S.over = true;
