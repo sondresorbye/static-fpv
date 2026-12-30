@@ -1,5 +1,5 @@
 // The publishing, run here: every shell step of docs/publish-workflow.txt in a fresh copy of the repo, with a small film on a branch of a pretend
-// GitHub. Without a film, with one, and everything that must stop it. node test/publish.mjs [workflow file]
+// GitHub. Without a film, with one, with a film that is wrong, and with things that do not belong there. node test/publish.mjs [workflow file]
 // The file is what the owner pastes into .github/workflows: a session may not push there. NODE steps like npm ci are left out: what they do is here already
 import { execFileSync, spawnSync } from 'child_process';
 import { createHash } from 'crypto';
@@ -26,6 +26,7 @@ let bad = 0,
 const ok = (name, c, x) => (c || bad++, console.log((c ? 'OK   ' : 'FAIL ') + name, c ? '' : x));
 try {
   git(ROOT, 'clone', '-q', '--no-hardlinks', ROOT, repo);
+  fs.copyFileSync(ROOT + '/build.mjs', repo + '/build.mjs'); // as it is now, also before it is committed
   fs.rmSync(repo + '/src/story/opening.json', { force: true });
   fs.symlinkSync(ROOT + '/node_modules', repo + '/node_modules');
   const film = Buffer.alloc(3e5, 'a film '),
@@ -33,6 +34,12 @@ try {
     o = { file: 'opening.mp4', branch: 'media/opening', size: film.length, sha256: createHash('sha256').update(film).digest('hex'), sec: 60 },
     ALL = ['Collect the page', 'Fetch the opening film', 'Check the page', 'Stop if there is a secret'],
     site = () => fs.readdirSync(repo + '/_site').sort().join();
+  // the one in the repo now, when there is one
+  const mine = ROOT + '/src/story/opening.json';
+  if (fs.existsSync(mine)) {
+    const m = JSON.parse(fs.readFileSync(mine, 'utf8'));
+    ok('opening.json is right', m.file === o.file && m.branch === o.branch && m.size > 1e6 && m.size < 1e8 && /^[0-9a-f]{64}$/.test(m.sha256) && m.sec > 10 && m.loud < 0, m);
+  }
   ok('the steps are found', ALL.every((n) => steps[n]) && Object.keys(steps).length === ALL.length, Object.keys(steps));
   fs.mkdirSync(pub, { recursive: true });
   git(pub, 'init', '-q', '-b', 'main');
@@ -70,21 +77,27 @@ try {
   const extra = (f) => (fs.writeFileSync(repo + '/_site/' + f, 'x'), run('Stop if there is a secret'));
   r = extra('more.txt');
   ok('anything else beside them stops it', r.code === 1 && /more than the page/.test(r.out), r);
-  const stops = (name, json, say) => {
-    const r = all(json);
-    ok(name + ' stops it', r.stop === 'Fetch the opening film' && r.code === 1 && r.out.includes('::error::') && say.test(r.out), r);
-    console.log('       ' + (r.out || '').split('\n').find((l) => l.includes('::error::')));
+  // a fault in the film: the page is published all the same, without it, and says so
+  const without = (name, json, say) => {
+    const r = all(json),
+      f = json ? run('Fetch the opening film') : { out: '' };
+    ok(name + ': the page is published without the film, with a warning', r.site === '.nojekyll,index.html' && !f.code && /^::warning /m.test(f.out) && say.test(f.out) && site() === r.site, [r, f]);
+    console.log('       ' + f.out.split('\n').find((l) => l.includes('::warning')));
   };
-  stops('another film than the one named', { ...o, sha256: 'b'.repeat(64) }, /not the one/);
-  stops('a wrong size', { ...o, size: 5 }, /bytes/);
-  stops('no such branch', { ...o, branch: 'media/nothing' }, /could not be fetched/);
-  stops('a branch without the film', { ...o, branch: 'media/empty' }, /no opening.mp4/);
-  stops('another file name', { ...o, file: '../index.html' }, /not right/);
-  stops('a branch that is none', { ...o, branch: '--upload-pack=x' }, /not right/);
-  stops('a named file that cannot be read', '{', /not right/);
+  without('another film than the one named', { ...o, sha256: 'b'.repeat(64) }, /not the one/);
+  without('a wrong size', { ...o, size: 5 }, /bytes/);
+  without('no such branch', { ...o, branch: 'media/nothing' }, /could not be fetched/);
+  without('a branch without the film', { ...o, branch: 'media/empty' }, /no opening.mp4/);
+  without('another file name', { ...o, file: '../index.html' }, /not right/);
+  without('a branch that is none', { ...o, branch: '--upload-pack=x' }, /not right/);
+  without('a named file that cannot be read', '{', /not right/);
   all(null);
   r = extra('opening.mp4');
   ok('a film that nobody has named stops it', r.code === 1, r);
+  // a page that names a film nobody can find is what openingfile.mjs calls missing. A named film that cannot be read does not stop the build either
+  fs.writeFileSync(named, '{');
+  r = build();
+  ok('it builds when the named film cannot be read, and says so', !r.status && /is not right/.test(r.stdout) && /self\.FILM=0</.test(fs.readFileSync(repo + '/dist/static.html', 'utf8')), r);
   // a later film: only opening.json and the branch change
   const later = Buffer.alloc(4e5, 'the next film ');
   put('opening.mp4', later, 'media/opening');
