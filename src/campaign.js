@@ -891,6 +891,10 @@ export class Campaign {
       this.more();
     }
   }
+  // missions of the story that are done, the same in the menu and in the service record
+  tallied() {
+    return `${LIST.filter((m) => this.mem.d.done[m.id]).length} of ${LIST.length}`;
+  }
   // The first page: one line about where the story is, and the way on. A mission that is not begun starts from its card.
   title(n, at, begun) {
     const G = this.G,
@@ -898,7 +902,7 @@ export class Campaign {
       fresh = G.career.all().some((k) => G.career.unseen(k));
     $('#m-title').innerHTML = `<p>${n.intro}</p><ul class="mn">${[
       `<button class="on" id="c-go">${begun ? 'Continue' : 'Start'}: ${n.name}${at ? `<i>${up(STORIES_NAMES[at.id][at.beat])}</i>` : ''}</button>`,
-      `<button id="m-ms">Missions<i>${LIST.filter((m) => this.mem.d.done[m.id]).length} of ${LIST.length}</i></button>`,
+      `<button id="m-ms">Missions<i>${this.tallied()}</i></button>`,
       '<button data-id="free">Free flight</button>',
       `<button id="m-sh"${fresh ? ' class="dot" title="New parts"' : ''}>Workshop</button>`,
       `<button id="m-sv">Service record<i>Level ${G.career.level}</i></button>`,

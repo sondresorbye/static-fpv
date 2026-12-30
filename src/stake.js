@@ -359,7 +359,7 @@ export class Stake {
       x = b.x + b.w * (0.04 + 0.92 * this.h),
       col = this.lv === 2 ? C.jam : C.osd;
     hud.text(s.name, b.x, b.y + 13, `700 12.5px ${FONT.body}`, C.snow);
-    hud.text(STATE[this.lv], b.x + b.w, b.y + 13, `700 13.5px ${FONT.osd}`, col, 'right');
+    hud.text((s.words || STATE)[this.lv], b.x + b.w, b.y + 13, `700 13.5px ${FONT.osd}`, col, 'right');
     // the ground between us and them: ours from the left, theirs from the right
     for (const [w, a, c, d] of [
       [7, C.tube, C.tube, 1],

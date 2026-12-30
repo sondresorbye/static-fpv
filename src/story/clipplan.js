@@ -242,7 +242,7 @@ export const TOWN = (at, N) => ({
       b = S.bus.v;
     return {
       len: 7.6,
-      title: 'Ostrey',
+      title: 'The Last Bus',
       look: 'day',
       ease: 1,
       keys: [

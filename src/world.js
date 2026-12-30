@@ -1126,6 +1126,7 @@ export class World {
     // training gates
     const gg = new Geo();
     this.gates = [];
+    this.posts = [];
     const c = SITES.gates;
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * 6.283,
@@ -1137,13 +1138,21 @@ export class World {
         si = Math.sin(yaw);
       this.gates.push({ x, y: y + 1.35, z, yaw, nx: si, nz: co });
       for (const s of [-1.35, 1.35])
-        this.solid(gg, x + s * co, y - (i % 3 === 1 ? 3.2 : 0), z - s * si, 0.16, 2.7 + (i % 3 === 1 ? 3.2 : 0), 0.16, yaw, '#e2562b');
-      this.solid(gg, x, y + 2.6, z, 2.9, 0.3, 0.16, yaw, '#ece7da');
-      if (i % 3 === 1) this.solid(gg, x, y - 0.1, z, 2.9, 0.16, 0.16, yaw, '#ece7da');
+        this.posts.push(this.solid(gg, x + s * co, y - (i % 3 === 1 ? 3.2 : 0), z - s * si, 0.16, 2.7 + (i % 3 === 1 ? 3.2 : 0), 0.16, yaw, '#e2562b'));
+      this.posts.push(this.solid(gg, x, y + 2.6, z, 2.9, 0.3, 0.16, yaw, '#ece7da'));
+      if (i % 3 === 1) this.posts.push(this.solid(gg, x, y - 0.1, z, 2.9, 0.16, 0.16, yaw, '#ece7da'));
     }
     const gm = new T.Mesh(gg.build(), matte());
     gm.castShadow = true;
     this.scene.add(gm);
+    this.gateMesh = gm;
+    this.gateY = this.posts.map((c) => [c.y0, c.y1]);
+    this.training(false);
+  }
+  // The training gates stand there in free flight only: nobody puts up a course in a war
+  training(on) {
+    this.gateMesh.visible = on;
+    this.posts.forEach((c, i) => ([c.y0, c.y1] = on ? this.gateY[i] : [-999, -999]));
   }
 
   // ---- sky and light ----

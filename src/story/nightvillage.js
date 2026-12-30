@@ -259,7 +259,7 @@ export class Pack {
     G.snd.burst(0, 1, 4200, 0.12, 0.9);
     G.fx.emit(...p, 0, 1, 0, 0.1, 0.5, 0.2, [6, 5, 3], [3, 1, 0.4], 1, { add: 1, fade: 0, wind: 0 });
     G.loadLive = false; // it came from the side, and the wires are in front
-    G.lose('shot');
+    G.lose('shot', null, by === 'nightjar' ? by : 'hunter');
     this.took && this.took(by);
   }
   // It puts its lamp on in front of the truck, looks, and goes. The other time is later

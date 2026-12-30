@@ -386,7 +386,7 @@ export class Nightjar {
     G.snd.burst(0, 1, 4200, 0.12, 0.9);
     G.threats.fx.pop && G.fx.emit(...G.q.p, 0, 1, 0, 0.1, 0.4, 0.2, [6, 5, 3], [3, 1, 0.4], 1, { add: 1, fade: 0, wind: 0 });
     G.loadLive = false; // the wires are in front, and it came from behind
-    G.lose('shot');
+    G.lose('shot', null, 'nightjar');
     this.o.take && this.o.take(this.took);
   }
   // ---- and how it ends ----

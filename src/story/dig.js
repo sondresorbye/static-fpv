@@ -168,6 +168,17 @@ export const DIG = {
     for (const a of S.foes || []) if (a.alive) a.m.gone = true;
     for (const v of S.U.vehicles) if (v.alive && (v.type === 'jammer' || v.type === 'nest')) (v.quiet = true), v.damage(1e4, [v.x, v.y, v.z]);
     S.covers = COVERS.map((x) => ({ s: W.x(x) }));
+    // the picture after a hit down here: they lie under logs and earth, so it is seen from a little way along the trench
+    S.low = (V) => {
+      const m = V.who && V.who[0];
+      if (!m || m.y > S.G.world.base(m.x, m.z) - 0.4) return null;
+      const s = W.near(m.x, m.z)[0],
+        side = V.who.reduce((k, q) => k + W.near(q.x, q.z)[0] - s, 0) > 0 ? -1 : 1, // from the end where nobody lies in front of it
+        [x, z] = W.at(s + side * 3.6),
+        l = [m.x, m.y + 0.5, m.z, 4.5];
+      l.eye = [x, S.stage.h(x, z) + 1.15, z];
+      return l;
+    };
     for (const c of S.covers) cover(S, W, c);
     if (!S.ours) S.ours = line(S, false);
     for (const a of S.ours) if (a.m.x < 8) (a.m.x = 14 + (a.m.x + 40) * 0.2), (a.m.z = W.at(W.x(a.m.x))[1]);

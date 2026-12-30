@@ -1,3 +1,4 @@
+import { Vector3 } from 'three';
 import { Radio } from './radiotalk.js';
 import { pool, LINES } from './lines.js';
 import { Support } from './support.js';
@@ -8,6 +9,7 @@ import { Stake } from './stake.js';
 import { play } from './hitsound.js';
 import { Strike } from './strike.js';
 import { clamp } from './util.js';
+import { renamed } from './units.js';
 // The course of an operation: who was hit and how, what the observer says about it, what comes next, and the numbers for the report.
 const WEIGHT = { uaz: 2, truck: 2, crates: 2, gun: 3, ifv: 3, jammer: 3, tank: 4 }; // a vehicle counts as this many hits in a row
 export const BONUS = {
@@ -200,10 +202,14 @@ export class Ops {
     veh.length ? play(G.snd, 'vehicle', 0, 0.03) : n > 1 ? play(G.snd, 'multi', n, 0.03) : play(G.snd, 'man', 0, 0.03);
     // what was hit, and what it took: "Tank's burning. Two down."
     const cars = n - men,
-      l = veh[0] ? [cars > 1 ? 'veh.n' + Math.min(4, cars) : R.pick('veh.' + LINEOF(veh[0].what))] : [R.pick(inside ? 'room' : men > 2 ? 'group' : 'hit')];
+      l = veh[0] ? [cars > 1 ? 'veh.n' + Math.min(4, cars) : this.named(veh[0]) ? R.pick('hit') : R.pick('veh.' + LINEOF(veh[0].what))] : [R.pick(inside ? 'room' : men > 2 ? 'group' : 'hit')];
     if (men) l.push(this.down(men));
     else if (Math.random() < 0.35) l.unshift(R.pick('hit'));
     if (!this.scold) R.say(l);
+  }
+  // a vehicle that has got another name in this mission, like the gun truck, which is a jeep underneath: the lines for its type would call it something else
+  named(e) {
+    return renamed((e.who || [])[0]);
   }
   down(n) {
     return n > 8 ? 'down.all' : n > 1 ? 'down.n' + n : this.radio.pick('down.one');
@@ -236,12 +242,13 @@ export class Ops {
     if (e.why === 'shot') this.grudge = true;
     if (L.why === 'fail') return; // MISSION FAILED has both the picture and the words
     // where the observer drone stands. Nobody looks for the place where a drone was lost
-    if (V.hit !== 'lost') L.at = this.cut.stand(V.look, G.base, this.roof(L.p));
+    if (V.hit !== 'lost') this.eye(V, L);
     // the words on the radio follow the same verdict as the words on the picture
     if (V.net) this.framed(V.net);
     if (V.hit === 'hurt' && V.net && V.net === V.hurt) {
       // the picture and the text say it
-    } else if (V.hit === 'hurt') {
+    } else if (V.held && V.hit === 'hurt') play(G.snd, 'hurt', 0, 0.03); // the story says the rest
+    else if (V.hit === 'hurt') {
       play(G.snd, 'hurt', 0, 0.03);
       R.say(this.hurt(V.hurt, e.zone));
     } else if (V.hit === 'miss') {
@@ -250,7 +257,12 @@ export class Ops {
     } else if (V.hit === 'own') {
       play(G.snd, 'own', 0, 0.03);
       if (!e.own) R.say(R.pick('own')); // otherwise it is said already, in tally()
-    } else if (V.hit === 'lost') R.say([V.why === 'link' ? this.link() : (G.story && G.story.def.words && G.story.def.words[V.why]) || R.pick(V.why), ...(this.fast && G.left > 0 && e.why !== 'reset' ? [R.pick('next')] : [])], { wait: 0.12 });
+    } else if (V.hit === 'lost') {
+      // taken by another drone: no line has that reason, so the picture says it and nobody blames a gun on the ground
+      const l = V.by ? [] : [V.why === 'link' ? this.link() : (G.story && G.story.def.words && G.story.def.words[V.why]) || R.pick(V.why)];
+      if (this.fast && G.left > 0 && e.why !== 'reset') l.push(R.pick('next'));
+      if (l.length) R.say(l, { wait: 0.12 });
+    }
     else if (!e.hit) {
       // something that is no soldier and no vehicle, like a fuel tank
       play(G.snd, 'vehicle', 0, 0.03);
@@ -274,6 +286,28 @@ export class Ops {
   hurt(u, zone) {
     const l = pool('hurt.' + (zone || 'side')).filter((id) => u.v > 0.4 || !/moving|running/.test(LINES[id].text));
     return l[(Math.random() * l.length) | 0];
+  }
+  // Where the observer drone stands for this one. It has to see it: all that was hit, or else the nearest of them, or else the place of the bang.
+  // When nothing helps the picture is short, see strike.js
+  eye(V, L) {
+    const G = this.G,
+      p = L.p,
+      far = (m) => Math.hypot(m.x - p[0], m.y - p[1], m.z - p[2]),
+      all = V.veh.length ? V.veh : V.who,
+      tries = [null, ...(all.length > 1 ? all.slice(0, 6).sort((a, b) => far(a) - far(b)).slice(0, 3).map((m) => [m]) : []), []];
+    let first = null;
+    for (const t of tries) {
+      V.only = t;
+      const l = this.tv.seen(V);
+      if (l.eye) return void ((L.at = new Vector3(...l.eye)), (V.blind = false));
+      const at = this.cut.stand(l, G.base, this.roof(t || !all.length ? [l[0], l[1], l[2]] : p), t ? (t.length && t[0].d ? 1.3 : 0) : V.veh.length ? 1.3 : V.thing ? Math.min(2.4, (V.wide || 4) * 0.6) : 0, !V.veh.length && !!all.length && all[0].y < G.world.base(all[0].x, all[0].z) - 0.4);
+      if (at.clear) return void ((L.at = at), (V.blind = false));
+      first ||= at;
+    }
+    V.only = null;
+    this.tv.seen(V);
+    L.at = first;
+    V.blind = true;
   }
   // Something solid right above: inside a building.
   roof(p) {
