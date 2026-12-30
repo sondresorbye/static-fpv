@@ -18,6 +18,7 @@ export class Launch {
     this.from = null;
   }
   get guard() {
+    if (this.ride) return GUARD;
     return this.hold ? GUARD : GUARD - this.t;
   }
   near() {
@@ -107,6 +108,9 @@ export class Launch {
       fz = -Math.cos(s.yaw),
       f = q.f,
       om = Math.sqrt((f.mass * 9.81) / (4 * f.kT));
+    this.ride = this.clear = null;
+    this.lift = 0;
+    if (s.ride) return this.sit(s, first, om);
     // no faster than it can hold with the nose 30 degrees down, or it begins by staring into the ground
     const drag = (v) => q.drag * (4 * f.kH * om * v * (1 + v / VD) + 0.5 * RHO * f.cda[2] * v * v);
     while (drag(s.v) > f.mass * 9.81 * Math.tan(LEAN)) s.v -= 0.25;
@@ -130,7 +134,40 @@ export class Launch {
     this.hold = first && !G.m.glide ? 'gas' : '';
     this.air = G.m.glide || 0; // seconds it keeps flying by itself before the pilot has touched the throttle
   }
+  // It stands on something that moves, such as the bed of a truck, until s.go(): s.ride() says where it is now, {p, q, v}. The motors spin
+  // up, and then it is let go with the speed it has from there. From that moment it is the flight model and the sticks, nothing else.
+  sit(s, first, om) {
+    this.ride = s.ride;
+    this.go = s.go;
+    this.clear = s.clear; // this vehicle does not touch it on the way out
+    this.t = 0;
+    this.sat = this.spun = 0;
+    this.om = om;
+    this.at = null;
+    this.help = 1;
+    this.nod = this.lean = 0;
+    this.first = first;
+    this.hold = '';
+    this.air = this.G.m.glide || 0;
+    this.G.q.armed = true;
+    this.carry(0);
+  }
+  carry(k) {
+    const q = this.G.q,
+      s = this.ride();
+    q.p = s.p.slice();
+    q.q = s.q.slice();
+    q.v = s.v.slice();
+    q.w = [0, 0, 0];
+    q.om = [k, k, k, k].map((v) => v * this.om);
+  }
+  // the vehicle has moved in this step too, and the picture must not lag behind it
+  after() {
+    if (this.ride && !this.G.q.dead) this.carry(this.spun || 0);
+  }
   ground() {
+    this.ride = this.clear = null;
+    this.lift = 0;
     this.hold = '';
     this.t = 99;
     this.from = null;
@@ -140,6 +177,19 @@ export class Launch {
     const G = this.G,
       q = G.q;
     if (this.t > 20 || q.dead) return;
+    if (this.ride) {
+      this.sat += dt;
+      const go = this.go(this.sat); // from 0 to 1 while the motors spin up
+      q.armed = true;
+      G.rc = { r: 0, p: 0, y: 0, t: 0, mode: G.rc.mode };
+      this.carry((this.spun = clamp(go, 0, 1)));
+      if (go < 1) return;
+      q.v[1] += 1.2; // pushed off by hand
+      this.ride = null;
+      this.first = false;
+      this.lift = 0.6;
+      return;
+    }
     if (!this.t && !this.hold && c.arm === false) this.hold = 'arm';
     if (this.hold) {
       const arm = c.arm !== false;
@@ -159,6 +209,10 @@ export class Launch {
       if (mode === 'assist' || thr > 0.1 || this.help < 1) this.air = 0;
       else if ((this.air -= dt) > 0) this.t = Math.min(this.t, 0.5);
       else return void ((this.hold = 'gas'), (this.first = true));
+    }
+    if (this.lift > 0 && q.armed) {
+      this.lift -= dt; // up and off the bed. More than that is up to him
+      G.rc.t = Math.max(G.rc.t, q.hover * 1.22);
     }
     const k = Math.min(this.help, clamp(1.1 - this.t, 0, 0.5) / 0.5);
     // In a mode that levels itself, letting go of the stick lifts the camera to the sky. So it keeps the lean it starts with until he
