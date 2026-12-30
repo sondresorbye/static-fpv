@@ -1,4 +1,4 @@
-// 5. Blind Them. Early afternoon, day fourteen. The enemy's eyes in the air find Odell and Bram, unless you take them first.
+// 5. Blind Them. Early afternoon, day thirteen. The enemy's eyes in the air find Odell and Bram, unless you take them first.
 // How the aircraft fly is in airmodel.js, what they are in aircraft.js, and what they want and how hard they are to get in hunts.js. What people say is in lines.js (bt.). Their own picture in the corner is the clock, see feed.js.
 import { Geo } from '../util.js';
 import { RedLight } from './redlight.js';
@@ -73,7 +73,7 @@ export const BLIND = {
   id: 'blind',
   name: 'Blind Them',
   line: 'They see everything we do. Take their eyes.',
-  brief: 'Early afternoon, day fourteen. Since this morning their guns have hit everything that moves on the road, with the first shell. Something up there is telling them where. Odell and Bram are at the farm with the last of the drones, and they are next on the list.',
+  brief: 'Early afternoon, day thirteen. Since this morning their guns have hit everything that moves on the road, with the first shell. Something up there is telling them where. Odell and Bram are at the farm with the last of the drones, and they are next on the list.',
   base: { x: 214, z: 1064, yaw: 0 },
   range: 110,
   up: 60,
@@ -134,7 +134,7 @@ export const BLIND = {
         S.G.left = num(S, NUM.drones);
         S.snd.music('low');
         if (!S.tries) S.quiet = S.t + 8; // after the title, which stands in the same corner
-        if (!S.tries) S.place('Blind Them', 'Early afternoon, day fourteen. Above the farm.');
+        if (!S.tries) S.place('Blind Them', 'Early afternoon, day thirteen. Above the farm.');
         lost(S, H);
         if (S.tilt) {
           S.say('bt.farm');

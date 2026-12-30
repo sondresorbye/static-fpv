@@ -527,7 +527,7 @@ add('hollis', 'The Bridge.', [
   ['br.back', 'Good. Now they can only go back. Close that too.', 'short, a door closing'],
   ['br.itself', 'Odell. Can you take the bridge itself?', 'she already knows what she is asking for'],
   ['br.howmany', 'Odell. How many got away?', 'low'],
-  ['br.relief', "The storm took the relief's road as well. Three more days.", 'tired, no drama. She says it at once this time'],
+  ['br.relief', "The storm took the relief's road as well. Four more days.", 'tired, no drama. She says it at once this time'],
 ]);
 add('bram', 'The Bridge. At the bench, with some big drones he has told nobody about.', [
   ['br.saving', "I've been saving something. They're big and they're slow, and they don't like wind. I need forty seconds.", 'casual, a little proud'],

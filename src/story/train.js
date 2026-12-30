@@ -1,4 +1,4 @@
-// THE TRAIN. Day 16, dusk. Ammunition for the attack on our trench goes by rail, and must not reach the station. The page about the whole
+// THE TRAIN. Day 15, dusk. Ammunition for the attack on our trench goes by rail, and must not reach the station. The page about the whole
 // mission is docs/train.md. Here is what all of it shares, and the first half: the open wagon, and the two guns that cover each other.
 // The coupling, the searchlight, the engine and the end are in trainend.js, the rail car in railcar.js, the derailment in wreck.js.
 // The line is in railway.js, the train in rolling.js. s is always metres along the line, and the train drives towards higher s.
@@ -358,7 +358,7 @@ export const TRAIN = {
   id: 'train',
   name: 'The Train',
   line: 'Ammunition for the attack, and it does not stop.',
-  brief: 'Day sixteen, dusk. The river stopped their vehicles, so they send the shells by rail. The train has left, and it is on its way to the guns that will fire at our trench tomorrow. It has to be stopped before the station. Stay below the rails: the guns on it cannot look down.',
+  brief: 'Day fifteen, dusk. The river stopped their vehicles, so they send the shells by rail. The train has left, and it is on its way to the guns that will fire at our trench tomorrow. It has to be stopped before the station. Stay below the rails: the guns on it cannot look down.',
   base: { x: 450, z: -500, yaw: 0 },
   range: 80,
   hit: 0.9,
@@ -452,7 +452,7 @@ export const TRAIN = {
         S.seen = S.calls = false;
         S.radio = radio(S);
         S.snd.music('tense');
-        S.place('The Train', 'Day sixteen, 19:40.');
+        S.place('The Train', 'Day fifteen, 19:40.');
         const row = through(S);
         S.row = row;
         S.mark(() => !row.done && { ...xyz(T.world(T.open, 0, 4.6, -T.open.len / 2)), label: 'Open wagon' });

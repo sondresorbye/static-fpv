@@ -1,4 +1,4 @@
-// 7. The Bridge. Storm, day fifteen, six minutes. The script is in docs/campaign.md. What people say is in lines.js (br.).
+// 7. The Bridge. Storm, day fourteen, six minutes. The script is in docs/campaign.md. What people say is in lines.js (br.).
 // The bridge itself is in span.js, the weather and the river in storm.js. Here: the column, what the player does, and when.
 import { THEM } from '../names.js';
 import * as T from 'three';
@@ -796,7 +796,7 @@ export const BRIDGE = {
   name: 'The Bridge',
   clips: CROSSING((S) => ({ X, WATER, Z, top: S.B.top, n: open(S, 3, 6) })),
   line: 'Stop the first one and the last one.',
-  brief: 'Day fifteen, and a storm. Everything ' + THEM + ' has left here is crossing the old viaduct in one go, and they have started. Stop the first one and the last one, and the rest are stuck. Watch the rain: when it leans over, there is a gust behind it.',
+  brief: 'Day fourteen, and a storm. Everything ' + THEM + ' has left here is crossing the old viaduct in one go, and they have started. Stop the first one and the last one, and the rest are stuck. Watch the rain: when it leans over, there is a gust behind it.',
   base: { x: X + 126, z: 122, yaw: Math.PI / 2 },
   range: 90,
   hit: 0.85,
@@ -892,7 +892,7 @@ export const BRIDGE = {
         S.cap = LIMIT;
         c.v = level(S, 4, 4.1, 3.7);
         S.snd.music('tense');
-        S.place('The Bridge', 'Day fifteen, 16:20.');
+        S.place('The Bridge', 'Day fourteen, 16:20.');
         S.mark(() => c.front && !c.stopped && { u: c.front.v, label: 'First', up: 3.4 });
         goal(S, () => (c.on < n - 1 ? `Wait. ${c.on} of ${n} on the bridge` : 'Stop the first one'));
         S.say('br.there', { gap: 0.1 });

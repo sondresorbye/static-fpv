@@ -310,7 +310,7 @@ export const LASTBUS = {
   id: 'lastbus',
   name: 'The Last Bus',
   line: 'It drives by itself. You clear the road.',
-  brief: 'Day seventeen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself, and it stops for nothing but a gun. Fly ahead of it and take out what is in its way.',
+  brief: 'Day sixteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself, and it stops for nothing but a gun. Fly ahead of it and take out what is in its way.',
   base: { x: CX + NODES.depot[0], z: CZ + NODES.depot[1], yaw: 0 },
   range: 110,
   hit: 0.85,
@@ -436,7 +436,7 @@ export const LASTBUS = {
         f.pace = level(S, 4, 4.6, 5.2);
         const L = f.goal,
           go = r.s;
-        S.place('Ostrey', 'Day seventeen, 18:40.');
+        S.place('Ostrey', 'Day sixteen, 18:40.');
         S.snd.music('tense');
         goal(S, 'Clear the road ahead of the bus', ['Wounded on board', () => aboard(S)]);
         S.mark(...threats(S), bus(S));

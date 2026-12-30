@@ -362,7 +362,7 @@ export const TOWER = {
   id: 'tower',
   name: 'High Rise',
   line: 'Twenty-four floors up, and they are shooting the legs off the house.',
-  brief: 'Late morning, day fourteen. The relief cannot hear them, so Tully has carried the radio up the tallest house in Tarn. It works from there. Now the others are in the house below them, there are snipers on the floors around, and something heavy is on its way to the square. You fly from the twenty-fourth floor, and the lifts are out.',
+  brief: 'Late morning, day thirteen. The relief cannot hear them, so Tully has carried the radio up the tallest house in Tarn. It works from there. Now the others are in the house below them, there are snipers on the floors around, and something heavy is on its way to the square. You fly from the twenty-fourth floor, and the lifts are out.',
   base: { x: -470, z: 700, yaw: 0 },
   range: 60,
   hit: 0.8,
@@ -457,7 +457,7 @@ export const TOWER = {
         S.ph = 'floors';
         squad(S);
         perch(S);
-        S.place('High Rise', 'Day fourteen, 10:50. Tarn.');
+        S.place('High Rise', 'Day thirteen, 10:50. Tarn.');
         S.snd.music('pulse');
         const lane = () => from(h, 7.2, Y + 1.75, 10.6, -20, 10.4);
         S.launch = lane;

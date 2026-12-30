@@ -1,4 +1,4 @@
-// The viaduct as it stands on day fifteen: stone arches, and two spans of steel over the hole in the middle. It is built for one
+// The viaduct as it stands on day fourteen: stone arches, and two spans of steel over the hole in the middle. It is built for one
 // mission, in the place of the ruin that is always there, and it can come down: first a pier, then an arch, then all of the middle.
 // Everything that rests on the piers follows this.off, one number for each pier: how far it has sunk. So do the solids and floor().
 import * as T from 'three';
