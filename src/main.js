@@ -900,6 +900,13 @@ class Game {
     leanNose(this.nose, this.tilt());
     this.threats.jolt(c, dt);
   }
+  // The height on the picture: over the place he took off from, and where that lies higher than he is, over what is right below him.
+  // It changes over half a metre late, so that it does not jump back and forth. Only for the eye, nothing in a mission reads it.
+  tall(p) {
+    const h = p[1] - this.world.height(this.base.x, this.base.z);
+    this.sunk = h < (this.sunk ? 0.5 : -0.5);
+    return Math.max(0, this.sunk ? p[1] - this.world.under(p[0], p[1], p[2]) : h);
+  }
   draw(dt) {
     this.jams.look(dt);
     if (this.pages.on) return void (this.post.u.mono.value = 0) || this.pages.draw(dt); // the workshop in colour: it shows the paint
@@ -1018,7 +1025,7 @@ class Game {
         time: this.t,
         mode: { acro: 'ACRO', angle: 'ANGLE', assist: 'ASSIST' }[this.mode],
         clock: String((mm / 60) | 0).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0'),
-        alt: q.p[1] - this.world.height(this.base.x, this.base.z),
+        alt: this.tall(q.p),
         home: this.home,
         homeA: b - a,
         thr: this.thr || 0,

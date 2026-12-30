@@ -1,5 +1,5 @@
 import { Euler, Matrix4 } from 'three';
-import { clamp } from './util.js';
+import { clamp, lerp, smooth } from './util.js';
 import { TYPES } from './units.js';
 import { ThreatFX } from './threatfx.js';
 import { ThreatSound } from './threatsnd.js';
@@ -544,8 +544,14 @@ export class Threats {
       }
       b.d += st;
       if (b.show) {
-        const len = Math.min(b.d, Math.max(9, b.v * dt * 1.15));
-        F.streak(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d, b.x + b.ux * (b.d - len), b.y + b.uy * (b.d - len), b.z + b.uz * (b.d - len), b.r, b.hot ? 1.9 : 0.85, b.hot ? HOT : ORANGE, 1);
+        // From 18 m and in it is as short as the camera would see it, a sixtieth of a second with the shutter open half of the time
+        const e = this.G.cam.position,
+          c = (e.x - b.x) * b.ux + (e.y - b.y) * b.uy + (e.z - b.z) * b.uz, // where on its way it is nearest to the camera
+          long = Math.max(9, b.v * dt * 1.15),
+          at = clamp(c, b.d - long, b.d),
+          far = Math.hypot(b.x + b.ux * at - e.x, b.y + b.uy * at - e.y, b.z + b.uz * at - e.z),
+          len = Math.min(b.d, lerp(Math.min(long, b.v / 120), long, smooth(4, 18, far)));
+        F.streak(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d, b.x + b.ux * (b.d - len), b.y + b.uy * (b.d - len), b.z + b.uz * (b.d - len), -b.r, b.hot ? 1.9 : 0.85, b.hot ? HOT : ORANGE, 1);
       }
       if (gone || b.d >= b.max - 0.01) {
         if (!gone && b.what && (b.hot ? hot : dust) > 0 && this.far(b.x + b.ux * b.d, b.y + b.uy * b.d, b.z + b.uz * b.d) < 120) {
@@ -564,7 +570,7 @@ export class Threats {
       if (t.t > 0.16) continue;
       this.traces[k++] = t;
       const a = Math.max(0.5, t.d * 0.12);
-      F.streak(t.x + t.ux * t.d, t.y + t.uy * t.d, t.z + t.uz * t.d, t.x + t.ux * a, t.y + t.uy * a, t.z + t.uz * a, t.r * 0.5, 0.6, [1.6, 0.7, 0.3], t.k * (1 - t.t / 0.16));
+      F.streak(t.x + t.ux * t.d, t.y + t.uy * t.d, t.z + t.uz * t.d, t.x + t.ux * a, t.y + t.uy * a, t.z + t.uz * a, -t.r * 0.5, 0.6, [1.6, 0.7, 0.3], t.k * (1 - t.t / 0.16));
     }
     this.traces.length = k;
   }
