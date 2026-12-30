@@ -23,6 +23,7 @@ for (const part of parts.length ? parts : IDS) {
     chasePilot(skill, seed * 1000 + i);
     G.set.danger = +(opt.lv || 1);
     G.camp.mem.d.at = null;
+    G.camp.mem.d.facts.intro = 1; // the opening has been seen
     G.camp.from = part === 'whole' || part === 'jordet' ? null : { id: 'tur', beat: part, m: { krok: 0, harm: 1, barn: 0, fled: 0, down: 0 } };
     G.start('tur');
     const S = G.story,
