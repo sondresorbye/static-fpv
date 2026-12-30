@@ -362,6 +362,10 @@ for (let i = 0; i < 30; i++) {
   DIRS.push([Math.cos(i * 2.39996) * r, y, Math.sin(i * 2.39996) * r]);
 }
 export function shade(kits) {
+  for (const _ of shading(kits));
+}
+// the same in small steps, for those who make a vehicle while the menu stands
+function* shading(kits) {
   const Q = 0.11,
     lo = [1e9, 0, 1e9],
     hi = [-1e9, 0, -1e9];
@@ -377,6 +381,7 @@ export function shade(kits) {
     };
   for (const k of kits)
     for (let t = 0; t < k.solid.length; t++) {
+      if (t % 400 === 399) yield;
       if (!k.solid[t]) continue;
       const o = t * 9,
         q = k.p,
@@ -395,6 +400,7 @@ export function shade(kits) {
   const known = new Map(); // corners share their places
   for (const k of kits) {
     for (let i = 0, v = 0; i < k.p.length; i += 3, v += 4) {
+      if (i % 1500 === 1497) yield;
       const nx = k.n[i],
         ny = k.n[i + 1],
         nz = k.n[i + 2],
@@ -1975,16 +1981,23 @@ export const model = (f) => (h, t) => {
 };
 const MADE = {};
 export function shapes(type, D) {
+  const g = shaping(type, D);
+  for (let s; ; ) if ((s = g.next()).done) return s.value;
+}
+// the same in small steps
+export function* shaping(type, D) {
   if (MADE[type]) return MADE[type];
   stencils();
-  const make = (far) => {
+  const make = function* (far) {
     const h = new Kit(far, !!FOE[type]).at(0, 0, 0),
       t = new Kit(far, !!FOE[type], [0, D.ty || 0, D.tz || 0]).at(0, 0, 0);
     if (type === 'railcar' || type === 'railgun') h.q = t.q = { bevel: 0 }; // The Train is where most is drawn at once: no rounded edges there
     D.make(h, t);
+    yield;
     const k = t.p.length ? [h, t] : [h];
-    shade(k);
+    yield* shading(k);
     const g = { h: h.build(), t: t.p.length ? t.build() : null };
+    yield;
     if (far && g.t) {
       // one call for the whole vehicle: the turret once more, in the same shape, turned by the shader
       for (let i = 0; i < t.p.length / 3; i++) t.w[i * 4 + 3] = 6;
@@ -1997,7 +2010,7 @@ export function shapes(type, D) {
     }
     return g;
   };
-  const g = { near: make(false), far: make(true) };
+  const g = { near: yield* make(false), far: yield* make(true) };
   if (type !== 'crates') MADE[type] = g; // the dump is another one in each game (units.js)
   return g;
 }

@@ -545,14 +545,21 @@ export class World {
   // that are too far away for the shadow map. A return to a checkpoint sets the same weather over the same things: then both are
   // already there, and nothing is drawn. It is half a second of standstill otherwise.
   bake(r) {
+    for (const _ of this.baking(r));
+  }
+  // The same in small steps, for quiet.js: whoever leaves it half done must set dirty again
+  *baking(r) {
     if (!this.dirty) return;
     this.dirty = false;
     this.skyB.render(r);
     const key = this.shades();
     if (key === this.shadeKey) return;
-    this.shadeKey = key;
     const old = this.shadeMem.find((m) => m.key === key);
-    if (old) return this.shade(old.a);
+    if (old) {
+      this.shadeKey = key;
+      return this.shade(old.a);
+    }
+    yield;
     const N = 2048,
       k = N / S,
       c = document.createElement('canvas');
@@ -570,6 +577,7 @@ export class World {
       for (const t of list) {
         if (seen.has(t)) continue;
         seen.add(t);
+        if (seen.size % 100 === 0) yield;
         const h = t.cr ? t.cy - t.y : t.h * 0.5,
           w = t.cr || 0.35;
         g.globalAlpha = 0.9;
@@ -586,6 +594,7 @@ export class World {
       for (const o of list) {
         if (seen.has(o)) continue;
         seen.add(o);
+        if (seen.size % 100 === 0) yield;
         const y = base(o.x, o.z),
           t = o.y1 - y;
         if (t < 1 || (o.hx < 0.3 && o.hz < 0.3)) continue;
@@ -605,9 +614,15 @@ export class World {
         quad(P.map((p) => at(p, t)));
         for (let i = 0; i < 4; i++) quad([at(P[i], b), at(P[(i + 1) % 4], b), at(P[(i + 1) % 4], t), at(P[i], t)]);
       }
-    const d = g.getImageData(0, 0, N, N).data,
-      A = this.shadeMem.length < 3 ? new Uint8Array(N * N) : this.shadeMem.pop().a;
-    for (let i = 0; i < A.length; i++) A[i] = d[i * 4 + 3];
+    const A = this.shadeMem.length < 3 ? new Uint8Array(N * N) : this.shadeMem.pop().a,
+      B = N * 128;
+    for (let y = 0; y < N; y += 128) {
+      yield;
+      const d = g.getImageData(0, y, N, 128).data;
+      for (let i = 0, o = y * N; i < B; i++) A[o + i] = d[i * 4 + 3];
+    }
+    yield;
+    this.shadeKey = key;
     this.shadeMem.unshift({ key, a: A });
     this.shade(A);
   }

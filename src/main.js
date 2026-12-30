@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { Field } from './field.js';
+import { Quiet } from './quiet.js';
 import { Quad, FRAMES, HOVER, DEFAULT_RATES, rateCurve, throttleCurve, DEG } from './quad.js';
 import { Input, Wizard, presetFor, store, isRadio, YES } from './input.js';
 import { warm } from './warm.js';
@@ -102,13 +104,8 @@ const horizon = (cam, diag) => {
     l = Math.hypot(e[1], e[5]) || 1;
   return { off: Math.asin(clamp(f, -1, 1)) / diag, roll: Math.atan2(e[1], e[5]), l };
 };
+const FIELD = 0.74; // how long the shutter is open behind the menus, see field.js
 const MONO = 1; // the picture behind the menus: 1 black and white, 2 nearly, with a little warm light left
-// Behind the menus: the farm from Last Light a little before sunset. Where the camera is and what it looks at, heights over the ground.
-const DUSK = { top: [0.05, 0.1, 0.25], hor: [0.8, 0.4, 0.18], air: [0.42, 0.26, 0.17], sun: [1, 0.56, 0.27], sky: [0.66, 0.76, 1], i: 5.6, h: .85, fog: 0.00095, cov: 0, cum: 0.3, wisp: 1, cl: [0.3, 0.24], az: 3.35, el: 0.1, wind: 1.6, turb: 0.2, exp: 0.85, sat: 1.12 },
-  LOOK = [
-    [198, 1.5, 984],
-    [170, 9, 1062],
-  ];
 const V = (x, y, z) => new T.Vector3(x, y, z),
   UP = V(0, 1, 0);
 
@@ -151,7 +148,10 @@ class Game {
     this.fibre = new Fibre(this); // the glass thread behind a drone that no jammer can touch, see fibre.js
     this.osd = new Osd();
     this.post.u.osd.value = this.osd.t;
-    this.dusk();
+    this.field = new Field(set.quality === 'low'); // the picture behind the menus. The map is not drawn there
+    this.quiet = new Quiet(this); // what a mission needs is made ready while the title page stands
+    this.field.onflash = (...a) => this.tune.flash(...a);
+    this.world.weather(set.weather);
     this.fx.listeners.push((x, y, z, k, o) => {
       const c = this.cam.position,
         d = Math.hypot(x - c.x, y - c.y, z - c.z);
@@ -267,6 +267,8 @@ class Game {
     this.snd.start();
     this.mid = id;
     this.leave();
+    this.quiet.stop();
+    this.field.close();
     const m = (this.m = MISSIONS[id]);
     this.units.clear();
     this.units.bigbox = m.bigbox;
@@ -324,13 +326,12 @@ class Game {
   leave() {
     this.fibre.off();
     if (this.m && this.m.close) this.m.close(this);
+    this.own();
+  }
+  // The player's own weather again. wx: a mission has put its own over the map, see Sky in story/sky.js. The sky itself is not drawn before a mission needs it
+  own() {
     if (this.wx) this.world.weather(set.weather);
     this.wx = null;
-  }
-  // The light behind the menus. The next mission puts the player's own weather back, see leave().
-  dusk() {
-    this.wx = 'menu';
-    if (this.world.w !== DUSK) this.world.weather(DUSK);
   }
   spawn() {
     if (this.m.sortie) this.m.sortie(this); // the mission says which drone is next
@@ -463,7 +464,7 @@ class Game {
     this.state = 'menu';
     this.snd.quiet();
     if (this.m && this.m.close) this.m.close(this);
-    this.dusk();
+    this.own();
     this.units.clear();
     this.gaps.clear();
     this.bomb.clear();
@@ -471,7 +472,6 @@ class Game {
     this.threats.stop();
     this.ops.stop();
     $('#hud').hidden = true;
-    this.idle();
     ui.page = 'title';
     ui.show('menu');
   }
@@ -517,18 +517,17 @@ class Game {
       }
     }
     if (this.state === 'menu') {
-      this.idle();
       opening.look(this, ui);
-      // the trees of Last Light and the mud of The Front Line are made ready meanwhile
-      if (dt) this.camp.prep(ui);
+      // the trees of Last Light and the mud of The Front Line are made ready meanwhile, and then what every mission needs. Never both in one picture
+      this.quiet.step(ui, dt > 0 && this.camp.prep(ui));
     }
     // A slow picture must not make time slow, that feels like the moon: long frames are flown in several steps.
     for (let i = 0, n = Math.ceil(dt / 0.034); i < n; i++) if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt / n);
     ui.tick(dt);
     if (still && this.state === 'fly') return;
     if (this.covered) return;
-    if (this.state !== 'pause') {
-      if (this.state === 'menu' && CALM) dt = 0; // a still picture
+    if (this.state === 'menu') CALM && (dt = 0); // a still picture. The map is not seen from the menus, so it stands still
+    else if (this.state !== 'pause') {
       const k = dt * (this.story || this.ops.stake).rate;
       this.artillery(k);
       this.world.update(k, this.cam.position);
@@ -553,13 +552,6 @@ class Game {
         break;
       }
     }
-  }
-  // the view behind the menus: standing still by the farm
-  idle() {
-    const c = this.cam;
-    c.position.set(...LOOK[0]);
-    c.position.y += this.world.height(LOOK[0][0], LOOK[0][2]);
-    c.lookAt(LOOK[1][0], this.world.height(LOOK[1][0], LOOK[1][2]) + LOOK[1][1], LOOK[1][2]);
   }
   controls(dt) {
     const I = this.input,
@@ -975,10 +967,14 @@ class Game {
       u.q.value = 1;
       u.osdA.value = 0;
       u.dark.value = 0;
-      p.render(this.scene, this.cam, 0.55, 0);
+      u.expo.value = FIELD;
+      p.sun = null;
+      p.slow = 0.02; // a flash must not make the field dark
+      this.field.draw(p, dt);
       this.nav.draw(dt, null);
       return;
     }
+    p.slow = 0;
     if (u.burst) u.burst.value = 1;
     u.mono.value = 0;
     let mode = set.video,
@@ -1100,10 +1096,14 @@ class Game {
     this.bomb.draw(dt);
   }
   loop(now) {
-    requestAnimationFrame((t) => this.loop(t));
+    const again = () => requestAnimationFrame((t) => this.loop(t));
     // Behind the menus thirty pictures a second is plenty, like the camera itself, and the machine stays cool. Not where the sticks move.
     const slow = this.state === 'menu' && /^(menu|brief|settings|keys)$/.test(ui.cur);
-    if (slow && now - this.last < (CALM ? 480 : 30)) return;
+    if (slow && now - this.last < (CALM ? 480 : 30)) return again();
+    // and Chrome is not asked for the pictures in between: each of them costs, also when nothing is drawn in it
+    if (slow) setTimeout(again, 20);
+    else again();
+    ui.logo && ui.logo.beat(now); // the logo on the title draws in the same ones
     // the photograph covers everything, so the world behind it is not drawn
     if (ui.cur === 'nine') {
       this.input.poll(clamp((now - this.last) / 1000, 0, 0.1));
@@ -1267,7 +1267,6 @@ const ui = {
     this.page = page;
     $('#menu').dataset.page = page;
     this.air();
-    if (G) G.dusk();
     $(page === 'title' ? '#m-title .on' : '#c-now').focus({ preventScroll: true });
     if (G && page === 'missions') G.camp.look();
   },
@@ -1827,8 +1826,6 @@ window.boot = () => {
   $('#load').remove();
   ui.show('menu');
   keepAwake(() => G.state === 'fly' || !!ui.wz, G.input); // flying or calibrating
-  G.idle();
-  G.world.update(0, G.cam.position); // the sun, for the first picture
   G.perf = perf(G, set.perf);
   G.rec = developer(G, MISSIONS, set);
   if (!TEST) G.snd.c.idle(); // makes the waves of the fight, a little at a time

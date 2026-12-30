@@ -34,6 +34,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--tube); color: var(--snow); font: 15px/1.5 var(--body); }
 #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 body.flying { cursor: none; }
+body:not(.flying) #nav { display: none; } /* the marks of the flight. Empty behind every page, and an empty sheet as large as the window is not free */
 h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
 h1 { line-height: 0; position: relative; }
 /* the font size of h2 is the height of its capitals */
@@ -154,10 +155,12 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 #nine .bar button { background: #e6e6e6; color: #111; }
 
 /* 4a. title and missions */
-#ui[data-at="menu"] { background: linear-gradient(90deg, rgba(20, 20, 20, 0.95) 0, rgba(20, 20, 20, 0.93) 60rem, rgba(20, 20, 20, 0.1) 78rem, transparent); }
+#ui[data-at="menu"] { background: linear-gradient(90deg, rgba(20, 20, 20, 0.97) 0, rgba(20, 20, 20, 0.95) 60rem, rgba(20, 20, 20, 0.1) 78rem, transparent); }
+/* the name on the goggles would read as the end of the lowest line of text here, so the goggles lie in the dark (field.js) */
+#ui:has(#menu[data-page="missions"]:not([hidden])) { background: radial-gradient(34vw 36vh at 68vw 82vh, rgba(17, 17, 17, 0.99) 62%, transparent), linear-gradient(90deg, rgba(20, 20, 20, 0.97) 0, rgba(20, 20, 20, 0.95) 60rem, rgba(20, 20, 20, 0.1) 78rem, transparent); }
 #menu { width: min(62rem, 100%); }
 #menu > h1 { width: min(27rem, 100%); }
-#ui:has(#menu[data-page="title"]:not([hidden])) { background: linear-gradient(180deg, rgba(20, 20, 20, 0.55), transparent 32%), linear-gradient(90deg, rgba(20, 20, 20, 0.88), rgba(20, 20, 20, 0.62) 42%, transparent 66%); }
+#ui:has(#menu[data-page="title"]:not([hidden])) { background: radial-gradient(32rem 15rem at 100% calc(100% - 5rem), rgba(9, 9, 9, 0.97) 42%, rgba(14, 14, 14, 0.6) 68%, transparent), radial-gradient(20rem 13rem at 100% 5rem, rgba(20, 20, 20, 0.66) 35%, rgba(20, 20, 20, 0.36) 65%, transparent), radial-gradient(48rem 20rem at 5vw calc(100% - 13rem), rgba(14, 14, 14, 0.94) 74%, transparent), linear-gradient(180deg, rgba(20, 20, 20, 0.3), rgba(20, 20, 20, 0.12) 26%, transparent 34%), linear-gradient(90deg, rgba(20, 20, 20, 0.88), rgba(20, 20, 20, 0.62) 42%, transparent 66%); }
 #menu[data-page="title"] { width: 100%; padding: 7vh 5vw; justify-content: space-between; }
 #menu[data-page="title"] > h1 { width: min(62vw, 60rem); margin-top: 6vh; }
 #menu[data-page="title"] > .list, #menu[data-page="missions"] > :is(.front, .read, #m-ver) { display: none; }

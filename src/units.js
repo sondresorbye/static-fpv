@@ -86,6 +86,10 @@ let geoCache = {};
 const spare = []; // materials of vehicles that are gone, for the next mission
 // open: the same vehicle with nothing on its bed, for those who sit or stand there (A.OPEN)
 export const geom = (type, open) => (geoCache[open ? type + '+' : type] ||= open && A.OPEN[type] ? A.shapes(type + '+', { ...TYPES[type], make: A.model(A.OPEN[type]) }) : A.shapes(type, TYPES[type]));
+// one of them in small steps, while the menu stands
+export function* forming(type) {
+  geoCache[type] ||= yield* A.shaping(type, TYPES[type]);
+}
 const NEAR = 36, // m, further away the simple shape is drawn
   LOW = 20; // and with Quality on Low
 

@@ -1,9 +1,10 @@
 // The finished opening film in real Chrome: a small one with sound is made here, and the built page is opened from the disk and from a server
-// that sends ranges as GitHub Pages does. node test/openingfile.mjs [disk] [server] [missing] [sticks]      all of them without a word
+// that sends ranges as GitHub Pages does. node test/openingfile.mjs [disk] [server] [missing] [sticks] [field]      all of them without a word
 //   disk     seen to its end with the mouse and the keys: it plays, has sound, follows the volume, stands still in the pause, leaves nothing
 //   server   10 Mbit/s: nothing of it is fetched before the page is whole, and a mission lets go of it. Then it plays, and is not silent
 //   missing  a film is named, but does not lie there: the opening made in the game
 //   sticks   nothing but a radio since the page was opened. Chrome then allows no sound: the opening made in the game, left with the sticks
+//   field    the picture behind the menus (field.js) is gone while it plays, no shader is built in it, and out of the pause the menu is there at once
 // Every case of what may go wrong, with a pretend video: openingcases.mjs
 import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
@@ -46,6 +47,26 @@ const open = async (url, init, wait = true) => {
 const now = (g) => g.evaluate("(()=>{const v=film();return{t:v.currentTime,vol:v.volume,muted:v.muted,paused:v.paused,bytes:v.webkitAudioDecodedByteCount,frames:v.getVideoPlaybackQuality().totalVideoFrames,state:G.state}})()"),
   begin = async (g) => (await g.click('#c-go'), await g.click('#b-start'), await g.waitForFunction('G.story&&G.story.film&&G.story.film.s'));
 const PARTS = {
+  async field() {
+    const g = await open('file://' + tmp + '/site/index.html'),
+      light = "(()=>{const c=G.r.domElement,k=document.createElement('canvas');k.width=48;k.height=30;const x=k.getContext('2d');x.drawImage(c,0,0,48,30);const d=x.getImageData(0,0,48,30).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i];return s/1440})()";
+    await g.waitForFunction('ALL[0]&&ALL[0].readyState===4');
+    await g.evaluate(`window.N={field:0,step:0,world:0,late:0};{const f=G.field,d=f.draw.bind(f),q=G.quiet,b=q.step.bind(q),p=G.post,r=p.render.bind(p);f.draw=(...a)=>{film()&&N.field++;d(...a);N.after??=${light}};q.step=u=>{film()&&N.step++;b(u)};p.render=(...a)=>{film()&&film().currentTime>.3&&N.world++;r(...a)}};0`);
+    await begin(g);
+    await g.waitForFunction('film()&&film().currentTime>0.4');
+    const a = await g.evaluate('({n:G.r.info.programs.length,gone:!G.field.scene&&!G.field.A,quiet:G.quiet.done&&!G.quiet.job})');
+    await sleep(1500);
+    const b = await g.evaluate('({n:G.r.info.programs.length,...N})');
+    ok('field: under the film nothing of it is there, nothing is drawn and no shader is built', a.gone && a.quiet && b.n === a.n && !b.field && !b.step && !b.world, [a, b]);
+    await g.keyboard.press('Escape');
+    await g.waitForFunction("G.state==='pause'");
+    await g.evaluate('N.after=undefined;0');
+    await g.click('#p-quit');
+    await g.waitForFunction('N.after!==undefined');
+    const c = await g.evaluate("({light:N.after,state:G.state,film:!!film(),scene:!!G.field.scene})");
+    ok('field: out of the film to the menu, and its first picture is whole', c.light > 12 && c.state === 'menu' && !c.film && c.scene, c);
+    return g;
+  },
   async disk() {
     const g = await open('file://' + tmp + '/site/index.html');
     await g.waitForFunction('ALL[0]&&ALL[0].readyState===4');

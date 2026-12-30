@@ -321,21 +321,30 @@ function made(W, o, path) {
   const u = { uSky: { value: W.skyB.rt.texture }, ...U, uTk: { value: ruts(o.paths || [path], o.box) }, uWt: W.uni.uTime, ...o.u };
   return (kept[o.key] = { u, ground: W.groundMat(soaked(u, W.q?.msaa === 0, o.box, o.glsl), o.key), boards: o.bed && boards(u) });
 }
-// In the menu, before the mission is started: the shaders of the ground and of the bare trees, so that the start does not wait for them
-export function readyWet(G, o) {
+// In the menu, before the mission is started: the shaders of the ground and of the bare trees, so that the start does not wait for them. One for
+// each picture, and in between everything on the map has its own material again
+export function* readyWet(G, o) {
   const W = G.world,
     r = G.r,
     { u, ground } = made(W, o),
-    back = W.veg.strip(r, hazy(u)),
-    a = W.terrainGroup.children[0],
-    was = [],
-    old = r.getRenderTarget();
-  a.traverse((m) => m.isMesh && (was.push([m, m.material]), (m.material = ground)));
-  r.setRenderTarget(G.post.rt); // what they are drawn into is a part of the shader
-  for (const m of [a, W.veg.farMesh, ...W.veg.near.flat()]) if (m) r.compile(m, G.cam, G.scene);
-  r.setRenderTarget(old);
-  for (const [m, k] of was) m.material = k;
-  back();
+    a = W.terrainGroup.children[0];
+  yield 'next';
+  W.veg.strip(r, hazy(u))(); // the first time it makes the materials of the bare trees
+  yield 'next';
+  for (const m of [a, W.veg.farMesh, ...W.veg.near.flat()]) {
+    if (!m) continue;
+    const back = W.veg.strip(r, hazy(u)),
+      was = [],
+      old = r.getRenderTarget(),
+      n = r.info.programs.length;
+    if (m === a) a.traverse((q) => q.isMesh && (was.push([q, q.material]), (q.material = ground)));
+    r.setRenderTarget(G.post.rt); // what they are drawn into is a part of the shader
+    r.compile(m, G.cam, G.scene);
+    r.setRenderTarget(old);
+    for (const [q, k] of was) q.material = k;
+    back();
+    yield r.info.programs.length > n ? 'next' : 0;
+  }
 }
 export class WetDay {
   // path: the way the vehicles drive, [x, z]

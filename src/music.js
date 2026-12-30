@@ -4,6 +4,7 @@ import { SOUNDS, play } from './hitsound.js';
 import { tunes, when, all } from './blocks.js';
 const HEAD = 0.5, // the loop has half a second of its own end before it, and of its own start after it, so that the codec makes no seam
   LOOP = 80,
+  RAIN = 0.02, // the rain behind the menus
   HISS = 0.035, // static when the logo loses its signal
   R = Math.random;
 // How loud, from Volume and Music in the settings. 0 in either is silence, and nothing is decoded
@@ -136,7 +137,8 @@ export class MenuMusic {
     this.airs[0].onended = () => (o.disconnect(), lim.disconnect());
     this.src = null;
   }
-  // The world behind the title: wind that never repeats, guns far away, and now and then a drone. Under the music
+  // The world behind the title: wind that never repeats, faint rain on the mud, the guns whose light
+  // is seen behind the horizon (field.js), and now and then a drone. Under the music
   air(X, o) {
     const n = X.createBufferSource(),
       f = filter(X, 'bandpass', 300, 0.6),
@@ -146,6 +148,18 @@ export class MenuMusic {
     n.connect(f).connect(g);
     n.start(0, R() * 2);
     this.airs = [n];
+    // the rain: only the top of the noise, one voice for each ear so that it lies all round
+    for (const side of [-0.8, 0.8]) {
+      const s = X.createBufferSource(),
+        p = X.createStereoPanner();
+      s.buffer = this.G.snd.nb;
+      s.loop = true;
+      s.playbackRate.value = 0.93 + R() * 0.14;
+      p.pan.value = side;
+      s.connect(filter(X, 'highpass', 1900, 0.4)).connect(filter(X, 'lowpass', 5200, 0.3)).connect(gain(X, RAIN)).connect(p).connect(o);
+      s.start(0, R() * 2);
+      this.airs.push(s);
+    }
     for (const [hz, to, k] of [
       [0.043, g.gain, 0.028],
       [0.11, f.frequency, 90],
@@ -158,17 +172,17 @@ export class MenuMusic {
     }
   }
   world(t) {
-    this.next ||= { gun: t + 14 + R() * 14, drone: t + 34 + R() * 30 };
-    if (t > this.next.gun) {
-      this.next.gun = t + 11 + R() * 26;
-      for (let i = 0, n = 1 + ((R() * 3) | 0), at = t + 0.05; i < n; i++, at += 0.5 + R() * 1.3) this.gun(at, 0.1 + R() * 0.12);
-    }
+    this.next ||= { drone: t + 34 + R() * 30 };
     if (t > this.next.drone) {
       this.next.drone = t + 45 + R() * 60;
       this.pass(t + 0.05);
     }
   }
-  gun(t, v) {
+  // a flash behind the horizon: the light first, then the sound, sec later. side: -1 to 1, k: how strong
+  flash(sec, side, k) {
+    this.on && this.gun(this.G.snd.x.currentTime + sec, 0.07 + 0.17 * k, side);
+  }
+  gun(t, v, side = 0) {
     const X = this.G.snd.x,
       s = X.createBufferSource(),
       f = filter(X, 'lowpass', 190 + R() * 160),
@@ -176,7 +190,7 @@ export class MenuMusic {
       p = X.createStereoPanner();
     s.buffer = this.G.snd.nb;
     s.loop = true;
-    p.pan.value = R() * 1.6 - 0.8;
+    p.pan.value = side;
     f.frequency.setValueAtTime(f.frequency.value, t);
     f.frequency.exponentialRampToValueAtTime(60, t + 3);
     g.gain.setValueAtTime(0.0001, t);

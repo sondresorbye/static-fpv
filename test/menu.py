@@ -1,8 +1,9 @@
-# The pages around the game: python3 menu.py [version pages rows keys still loop air] [all] [pics]
+# The pages around the game: python3 menu.py [version pages rows keys still loop air field] [all] [pics]
 # One size of window, the tightest one, or with all: every size. pics: pictures of the pages in /tmp/menu. Exit code 1 if something is wrong.
 # Fits without scrolling, everything can be reached, arrows, Enter and Esc, contrast of the text against the real picture, what the
-# logo does and does not do, and the picture behind: how heavy it is, and that it stands still for people who want less motion.
-import simlib;simlib.parts(pictures='version pages rows keys still loop air')
+# logo does and does not do, and the picture behind (src/field.js): when something happens there, that it is gone in a mission, that no text
+# lies on the goggles, what is made ready for a mission meanwhile (src/quiet.js), and that it stands still for people who want less motion.
+import simlib;simlib.parts(pictures='version pages rows keys still loop air field')
 from lib import *
 import io,json,subprocess
 from PIL import Image
@@ -172,13 +173,17 @@ def still(p):
         b,g=page(p,1280,745);g.emulate_media(reduced_motion='reduce');g.reload();g.wait_for_function('window.ready');g.evaluate(FLAT)
         g.evaluate("for(let i=0;i<4;i++)G.frameStep(.033)");a=g.screenshot();g.evaluate("flat(28);for(let i=0;i<2;i++)G.frameStep(.033);ui.logo.slip&&0");c=g.screenshot();ok('reduced motion: a still picture',Image.open(io.BytesIO(a)).tobytes()==Image.open(io.BytesIO(c)).tobytes());b.close()
 def loop(p):
-        # the real loop does not draw more than about thirty pictures a second behind the menus
-        b,g=page(p,480,300,test=False);n=g.evaluate("(async()=>{G.post.render=()=>{};let n=0;const d=G.draw.bind(G);G.draw=t=>{n++;d(t)};await new Promise(r=>setTimeout(r,3000));return n/3})()");ok('at most about thirty pictures a second',4<n<36,round(n,1));b.close()
+        # the real loop does not draw more than about thirty pictures a second behind the menus, when what a mission needs has been made ready (src/quiet.js)
+        b,g=page(p,480,300,test=False);g.wait_for_function('G.quiet.done');n=g.evaluate("(async()=>{G.post.render=()=>{};let n=0;const d=G.draw.bind(G);G.draw=t=>{n++;d(t)};await new Promise(r=>setTimeout(r,3000));return n/3})()");ok('at most about thirty pictures a second',4<n<36,round(n,1));
+        # and the logo draws in the same ones, so that Chrome is not asked for more than those
+        n=g.evaluate("(async()=>{const A=ui.logo.air,d=G.draw.bind(G),p0=A.pics;let p=A.pics,own=0;G.draw=t=>{p=A.pics;d(t)};const go=()=>{if(A.pics!==p)own++;p=A.pics;requestAnimationFrame(go)};await new Promise(r=>setTimeout(r,200));own=0;go();await new Promise(r=>setTimeout(r,3000));return [A.pics-p0,own]})()");ok('the logo draws in the same pictures, and in none of its own',n[0]>5 and n[1]==0,n);b.close()
 def air(p):
         # the logo on the title is a video link: never still there, and nothing of it runs anywhere else
         b,g=page(p,1280,720)
-        g.evaluate("window.D={};const f=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(...a){const e=this.canvas.parentNode;if(e&&e.closest&&e.closest('h1'))D.n=(D.n||0)+1;return f.apply(this,a)};window.count=async()=>{await new Promise(r=>setTimeout(r,250));const a=D.n||0,q=ui.logo.air.pics;await new Promise(r=>setTimeout(r,1500));return [(D.n||0)-a,ui.logo.air.pics-q]}")
+        g.evaluate("window.D={};for(const k of ['drawImage','putImageData']){const f=CanvasRenderingContext2D.prototype[k];CanvasRenderingContext2D.prototype[k]=function(...a){const e=this.canvas.parentNode;if(e&&e.closest&&e.closest('h1'))D.n=(D.n||0)+1;return f.apply(this,a)}};window.count=async()=>{await new Promise(r=>setTimeout(r,250));const a=D.n||0,q=ui.logo.air.pics;await new Promise(r=>setTimeout(r,1500));return [(D.n||0)-a,ui.logo.air.pics-q]}")
         n=g.evaluate("count()");ok('on the title it is never still, and about 25 pictures a second at most',n[0]>0 and 5<n[1]<=45,n)
+        # every canvas on the page costs by its size in each picture, also an empty one: here there are only the picture behind and the two of the logo
+        n=g.evaluate("[...document.querySelectorAll('canvas')].filter(c=>c.offsetParent!==null||getComputedStyle(c).position==='fixed'&&getComputedStyle(c).display!=='none').filter(c=>c.width*c.height>1).map(c=>c.id)");ok('no empty canvas lies over the title',sorted(n)==['','','gl'],n)
         for name,js in (('the mission list',"ui.turn('missions')"),('a mission card',"ui.brief('tur')"),('settings',"ui.show('settings')"),('the service record',"ui.show('service')"),('a mission',"G.start('free','five')"),('the pause',"G.pause()")):
             g.evaluate("ui.show('menu');ui.turn('title')");g.evaluate(js+';0');n=g.evaluate("count()");ok(f'nothing of it runs: {name}',n==[0,0],n)
         g.evaluate("G.toMenu();Object.defineProperty(document,'hidden',{get:()=>!!window.HID,configurable:true});window.HID=1;document.dispatchEvent(new Event('visibilitychange'))");n=g.evaluate("count()");ok('nothing of it runs: the tab is hidden',n==[0,0],n)
@@ -205,6 +210,78 @@ def air(p):
             worst=max([worst]+[sum(1 for u in turns if t<=u<t+1000) for t in turns])
         v=[l[1] for l in r['L']];ok('never more than three flashes in a second',worst<=6,f'{worst} changes in the worst second, light {min(v):.3f} to {max(v):.3f}')
         b.close()
+def field(p):
+        # the field behind the menus. It has dice of its own, so forty minutes of it are the same forty every time
+        b,g=page(p,1280,720);g.evaluate("window.F=G.field;G.draw(.03);G.draw(.03);0")
+        r=g.evaluate("""()=>{const f=new F.constructor();f.u={uT:{},uGlow:{},uFl:{value:{set(x,y){this.y=y}}},uFa:{value:{w:0,set(x,y,z,w){this.w=w}}},uTr:{value:{set(){}}},uRed:{value:{z:0,set(x,y,z){this.z=z}}}};f.P=F.P;
+          const o={flash:[],up:[],flare:[],red:[],heard:[]};let L=0,A=0,R=0,V=0,was=0,near=-9;f.onflash=(s,side,k)=>o.heard.push([f.t,s,side,k]);
+          for(let i=0;i<40*60*60;i++){f.tick(1/60);const y=f.u.uFl.value.y;if(y>was&&V<=0){o.up.push(f.t);V=1;if(f.t-near>4)o.flash.push(f.t);near=f.t}else if(y<was)V=0;was=y;
+            const a=f.u.uFa.value.w>0,r=f.u.uRed.value.z>0;if(a&&!A)o.flare.push(f.t);if(r&&!R)o.red.push(f.t);A=a;R=r}return o}""")
+        gap=lambda l:[y-x for x,y in zip(l,l[1:])];say=lambda l:f'{len(l)+1} times, {min(l):.1f} to {max(l):.1f} s apart'
+        q=gap(r['flash']);ok('far flashes come every 8 to 25 s',len(q)>90 and min(q)>=7.9 and max(q)<=25.2,say(q))
+        q=max(sum(1 for u in r['up'] if t<=u<t+1) for t in r['up']);ok('and never more than three in a second',q<=3,q)
+        q=gap(r['flare']);ok('a flare every 40 to 70 s',len(q)>30 and min(q)>=39.9 and max(q)<=70.2,say(q));q=gap(r['red']);ok('the red light comes every 40 to 60 s',len(q)>35 and min(q)>=39.9 and max(q)<=60.2,say(q))
+        q=r['heard'];ok('each flash is heard, 2 to 8 seconds later',len(q)>=len(r['flash']) and all(2<=s<=8 and -1<=e<=1 and 0<k<=1 for _,s,e,k in q),[len(q),len(r['up'])])
+        # no text on the goggles
+        for w,h in ((1280,720),(1440,900),(1920,1080)):
+            size(g,w,h);g.evaluate("ui.show('menu');ui.turn('title');G.draw(.03);0");settle(g)
+            x=g.evaluate("""()=>{const o=F.gog,a=o.geometry.attributes.position,v=F.cam.position.clone(),b=[9e9,9e9,-9e9,-9e9];for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrix).project(F.cam);const x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight;b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)}return b}""")
+            on=[t for t,a,c,d,e,*_ in g.evaluate(TEXTS) if a<x[2]+12 and a+d>x[0]-12 and c<x[3]+12 and c+e>x[1]-12];ok(f'the goggles are in the picture and no text is on them, {w}x{h}',not on and x[0]>0 and x[2]<w and x[3]<h,[on,[round(v) for v in x]])
+        # everything that can happen, and another size: the shaders are the ones that were there from the beginning
+        n=lambda:g.evaluate("[G.r.info.programs.length,G.r.info.memory.geometries,G.r.info.memory.textures]");size(g,1280,720);g.evaluate("G.draw(.03);G.draw(.03);0");a=n()
+        g.evaluate("F.next={flash:0,flare:0,red:0};for(let i=0;i<4;i++)G.draw(1);0");c=n();size(g,1000,640);g.evaluate("for(let i=0;i<3;i++)G.draw(.05);0");d=n();size(g,1280,720);g.evaluate("for(let i=0;i<3;i++)G.draw(.05);0");e=n()
+        ok('no shader is built and nothing is left behind while the page is open',a[0]==c[0]==d[0]==e[0] and e==a,[a,c,d,e])
+        # a mission: gone, and not drawn. And back again
+        r=g.evaluate("""()=>{let n=0,k=0;const w=F.draw.bind(F),t=F.tick.bind(F);F.draw=(...a)=>{n++;w(...a)};F.tick=d=>{k++;t(d)};const T=[F.A.texture,F.B.texture,F.name,F.grit].map(t=>G.r.properties.has(t));const at=F.t;G.start('free','five');for(let i=0;i<6;i++)G.frameStep(.033);
+          const o={n,k,had:T,gone:[F.scene,F.still,F.A,F.B,F.u,F.name].every(x=>!x),clock:F.t===at,shown:G.state};G.toMenu();G.draw(.03);G.draw(.03);o.back=!!F.scene&&n===2;return o}""")
+        ok('in a mission nothing of it is drawn or kept, and it is there again afterwards',r['n']==0 and r['k']==0 and r['gone'] and r['clock'] and r['shown']=='fly' and r['back'],r);b.close()
+        # what a mission needs is made ready while the title stands (src/quiet.js): in bites, only when nobody touches anything, only what a mission
+        # uses, and after that no shader is built any more
+        # a program is known by its source: this one page makes nothing ready, and says which ones the missions themselves build
+        SRC="(()=>{const P=WebGL2RenderingContext.prototype,s=P.shaderSource,a=P.attachShader,M=new Map(),N=new Map();P.shaderSource=function(x,t){M.set(x,t);return s.call(this,x,t)};P.attachShader=function(p,x){N.set(p,(N.get(p)||'')+M.get(x));return a.call(this,p,x)};window.sources=()=>[...new Set(G.r.info.programs.map(p=>N.get(p.program)))]})()"
+        b,g=page(p,1280,720,init=SRC);used=set()
+        for a in ("'free','five'","'tur'","'front'","'blokk'"): used|=set(g.evaluate(f"(()=>{{G.quiet.stop();G.start({a});for(let i=0;i<2;i++)G.frameStep(.033);const l=sources();G.toMenu();return l}})()"))
+        b.close();b,g=page(p,1280,720,init=SRC)
+        r=g.evaluate("""()=>{const R=G.r,q=G.quiet,keys=()=>new Set(R.info.programs.map(x=>x.cacheKey)),flags=()=>{G.scene.onBeforeRender(R,G.scene,G.cam);const l=[];G.scene.traverse(o=>l.push([o.visible,o.frustumCulled,o.layers.mask,o.count,o.parent&&o.parent.id].join()));return l.join('|')},o={};
+          ui.show('menu');ui.turn('title');G.draw(.03);while(!G.world.veg.bared)G.world.veg.prep(R);
+          const A=keys(),Z=new Set(sources()),F=flags(),step=()=>{const t=performance.now();q.step(ui);return performance.now()-t};step();o.early=!!q.job;
+          q.at=-1e9;step();o.begun=!!q.job;dispatchEvent(new KeyboardEvent('keydown',{key:'x'}));const n=JSON.stringify([...keys()].length),w=q.job;let k=0;for(let i=0;i<20;i++){const f=w.next;w.next=(...a)=>(k++,f.apply(w,a));step();w.next=f}o.pressed=k;
+          ui.turn('missions');q.at=-1e9;for(let i=0;i<5;i++)step();o.elsewhere=performance.now()-q.at<1000;ui.turn('title');q.was=document.activeElement;
+          let worst=0,i=0;for(;i<4000&&!q.done;i++){q.at=-1e9;worst=Math.max(worst,step())}o.done=q.done;o.pictures=i;o.worst=Math.round(worst);o.same=flags()===F;
+          const B=keys();o.made=B.size-A.size;o.src=sources().filter(x=>!Z.has(x));for(let j=0;j<6;j++)G.frameStep(.033);o.later=keys().size-B.size;
+          return o}""");r['wasted']=len([x for x in r.pop('src') if x not in used])
+        ok('nothing is made ready before the title has stood, nor when a key is pressed, nor on another page',not r['early'] and r['begun'] and r['pressed']==0 and r['elsewhere'],r)
+        ok('then what a mission needs is there, in bites, and everything on the map is as it was',r['done'] and r['made']>=25 and r['wasted']==0 and r['same'] and r['pictures']>20,r)
+        ok('no bite stops the menu for long, and no shader is built after it',r['worst']<200 and r['later']==0,r);b.close()
+        # the next mission's own needs come first (prep() in campaign.js), never in the same picture as the rest, and in bites as well
+        b,g=page(p,1280,720)
+        r=g.evaluate("""()=>{const q=G.quiet,c=G.camp,V=G.world.veg,o={both:0,own:0,rest:0,worst:0};ui.show('menu');ui.turn('title');Object.defineProperty(c,'next',{get:()=>({id:'front'})});while(!V.bared)V.prep(G.r);q.step(ui,true);
+          for(let i=0;i<4000&&!q.done;i++){q.at=-1e9;const j=q.job,t=performance.now(),b=c.prep(ui);let n=0;if(j){const f=j.next;j.next=(...a)=>(n++,f.apply(j,a));q.step(ui,b);j.next=f}else{q.step(ui,b);n=!!q.job}o.worst=Math.max(o.worst,b?performance.now()-t:0);if(b){o.own++;if(n)o.both++}else o.rest++}
+          o.worst=Math.round(o.worst);o.over=!c.prep(ui);const n=G.r.info.programs.length;for(let i=0;i<5;i++)c.prep(ui);o.again=G.r.info.programs.length-n;G.start('front');G.frameStep(.033);o.state=G.state;return o}""")
+        ok('The Front Line next: its mud first, then the rest, never both at once and nothing twice',r['own']>5 and r['rest']>20 and r['both']==0 and r['over'] and r['again']==0 and r['state']=='fly',r)
+        ok('and no bite of that stops the menu for long either',r['worst']<200,r);b.close()
+        # a mission in the middle of it: it stops, and the long shadows on the ground are the ones they would have been
+        b,g=page(p,1280,720)
+        r=g.evaluate("""()=>{const q=G.quiet,W=G.world,sum=()=>{let h=0;const L=W.lush;for(let i=3;i<L.length;i+=4)h=(h*31+L[i])|0;return h},all=()=>{W.shadeKey='';W.shadeMem.length=0;W.dirty=true;W.bake(G.r);return sum()},o={},go=()=>{q.was=document.activeElement;q.at=-1e9;q.step(ui)};
+          ui.show('menu');ui.turn('title');o.once=all();W.shadeKey='';W.shadeMem.length=0;W.lush.fill(0);W.dirty=true;for(let i=0;i<4000&&!q.half;i++)go();o.half=q.half;while(q.half)go();o.bites=sum();
+          W.shadeKey='';W.shadeMem.length=0;W.dirty=true;q.job=null;while(!q.half)go();G.start('free','five');o.stopped=q.done&&!q.job;G.frameStep(.033);o.whole=!W.dirty&&!!W.shadeKey;return o}""")
+        ok('a mission stops it, and what was half done is done whole',r['half'] and r['once']==r['bites'] and r['once']!=0 and r['stopped'] and r['whole'],r);b.close()
+        # the menu has a picture of its own, so nothing of the last mission may wait on the map: free flight afterwards is as on a fresh page.
+        # The menu's own shaders go with field.close(), what is left then has been built for the map. The light is counted, not looked at. z of the sun in the lens and w of the mist are how much there is of them
+        LOOK="""()=>{const W=G.world,n=v=>+v.toPrecision(5),a=v=>(Array.isArray(v)?v:v.toArray()).map(n).join(),o={fog:n(W.scene.fog.density),colour:a(W.scene.fog.color),sun:a(W.sun.color),strength:n(W.sun.intensity),from:a(W.sunDir),sky:a(W.hemi.color),high:n(W.hemi.intensity),ground:a(W.hemi.groundColor),exposure:n(W.exposure),sat:n(W.sat),wind:a(W.wind),turb:n(W.turb),murk:W.murk,mist:n(W.skyU.mist.value.w),tint:a(W.skyU.tint.value),lit:a(W.uni.uSd.value),mute:n(W.veg.mute?.value??W.veg.mute??0),dirty:W.dirty,id:W.weatherId,cam:G.cam.position.toArray().map(v=>v.toFixed(1)).join(),lights:G.scene.children.filter(c=>c.isLight&&c.visible).length};
+          for(const k in W.skyB.u){const v=W.skyB.u[k].value;if(typeof v==='number')o['sky '+k]=n(v);else if(v&&v.toArray)o['sky '+k]=a(v)}let h=0;for(let i=3;i<W.lush.length;i+=4)h=(h*31+W.lush[i])|0;o.shade=h;return o}"""
+        FREE="G.start('free','five');for(let i=0;i<3;i++)G.frameStep(.033);0"
+        def fresh(*do):
+            b,g=page(p,640,400);g.evaluate("ui.show('menu');G.draw(.03);0");r=[g.evaluate(x) for x in do];g.evaluate(FREE);v=g.evaluate(LOOK);b.close();return v,r
+        FLY="(()=>{G.start('%s');for(let i=0;i<20;i++)G.frameStep(.033);const f=G.world.scene.fog.density;let k=0;const W=G.world,w=W.weather,d=W.bake;W.weather=function(...a){k++;return w.apply(this,a)};let m=0;W.bake=function(...a){if(this.dirty)m++;return d.apply(this,a)};const was=new Set(G.r.info.programs);%s;for(let i=0;i<5;i++)G.frameStep(.033);W.weather=w;W.bake=d;G.field.close();const made=G.r.info.programs.filter(q=>!was.has(q)).length;return {f,k,m,made,own:G.world.weatherId===G.set.weather}})()"
+        SET="(()=>{ui.settings();const e=document.querySelector('[data-set=weather]');e.value='wind';e.dispatchEvent(new Event('input',{bubbles:true})); return G.set.weather})()"
+        A,_=fresh()
+        for m in ('nightdrive','bro'):
+            B,(r,)=fresh(FLY%(m,'G.toMenu()'));d={k:(A[k],B[k]) for k in A if A[k]!=B[k]}
+            ok(f'free flight after {m} is as on a fresh page, and the way to the menu draws no sky for it',not d and r['f']!=A['fog'] and r['own'] and r['k']==1 and r['m']==0 and r['made']==0,(d,r))
+        # another weather chosen in Settings on the way, and a mission that is tried again and then left straight for another
+        C,(w,)=fresh(SET);B,(r,w2)=fresh(FLY%('nightdrive','G.toMenu()'),SET);d={k:(C[k],B[k]) for k in C if C[k]!=B[k]};ok('  also with another weather chosen in Settings after it',w==w2=='wind' and not d and C['fog']!=A['fog'],d)
+        B,(r,)=fresh(FLY%('nightdrive',"G.start('nightdrive');for(let i=0;i<5;i++)G.frameStep(.033)"));d={k:(A[k],B[k]) for k in A if A[k]!=B[k]};ok('  and when it is tried again and never goes by the menu',not d,d)
 if __name__=='__main__':
     with sync_playwright() as p:
         for a in sys.argv[1:]:

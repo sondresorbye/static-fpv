@@ -8,7 +8,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, rng, Geo, sharedNoise } from '../util.js';
-import { geom, TYPES } from '../units.js';
+import { geom, forming, TYPES } from '../units.js';
 import { LIT } from '../soldier.js';
 import { WetDay, readyWet } from './wetday.js';
 import { RIM, DAZE } from '../armor.js';
@@ -32,6 +32,11 @@ const F = (v) => v.toFixed(1);
 // ---- the ground ----
 // One picture of the shell holes. rg: how the small ones lean (they are only drawn), b: how near the middle of a hole, for the water, a: burnt
 function holes(W) {
+  const g = digging(W);
+  for (let s; ; ) if ((s = g.next()).done) return s.value;
+}
+// the same in small steps, for ready()
+function* digging(W) {
   const w = PLACE[2] / CELL,
     h = PLACE[3] / CELL,
     D = new Uint8Array(w * h * 4),
@@ -59,8 +64,13 @@ function holes(W) {
       }
   };
   const dug = (x, z) => (W.feat.get(x, z) || []).some((f) => !f.r && Math.abs(((x - f.ax) * f.dz - (z - f.az) * f.dx) / Math.sqrt(f.l2)) < 5.5);
-  for (const c of W.craters) put(c.x, c.z, c.r, 1);
+  let n = 0;
+  for (const c of W.craters) {
+    put(c.x, c.z, c.r, 1);
+    if (++n % 10 === 0) yield;
+  }
   for (let i = 0; i < 1300; i++) {
+    if (i % 25 === 0) yield;
     const x = PLACE[0] + R() * PLACE[2],
       z = PLACE[1] + R() * PLACE[3],
       r = 0.9 + R() * R() * 4;
@@ -211,12 +221,17 @@ void main(){ float k=v.x, ed=max(0.,1.-q.x*q.x), a=0.; vec3 c=vec3(0.); float fg
 // what has burnt out, all of it one shape. It is always the same, so it is made once, and in the menu if there is time
 let burnt = null;
 function wrecks(W) {
-  if (burnt) return burnt;
+  for (const _ of wrecking(W));
+  return burnt;
+}
+function* wrecking(W) {
+  if (burnt) return;
   const all = [],
     M = new T.Matrix4(),
     Q = new T.Quaternion(),
     n = new T.Vector3();
   for (const [t, x, z, yaw, fire] of WRECKS) {
+    yield* forming(t);
     const s = geom(t)[fire > 0.75 && z > 200 ? 'near' : 'far'], // those he comes close to, and the rest in the simple shape
       d = TYPES[t],
       y = W.height(x, z);
@@ -254,11 +269,11 @@ function wrecks(W) {
       M.compose(new T.Vector3(x, y - 0.12, z), Q, new T.Vector3(1, 1, 1));
       o.applyMatrix4(M);
       all.push(o);
+      yield;
     }
   }
-  burnt = mergeGeometries(all);
+  burnt ||= mergeGeometries(all);
   all.forEach((o) => o.dispose());
-  return burnt;
 }
 // trunks without a crown, and what burnt out before tonight. All of it in one mesh, and all of it is something to hit
 function relics(S) {
@@ -336,24 +351,38 @@ let wood = null;
 let crater = null,
   put = null;
 const place = (W, w) => ((put ||= { key: '-front', box: [-320, 60, 640, 460], glow: [0.06, 0.07, 0.085], far: [0.2, 0.21, 0.24], tone: [0.3, 0.3, 0.3, 0.8], pale: 7.5, steel: 0.3, lit: [7.5, 0.4], water: 0.6, paths: WAYS, glsl: W.q?.msaa === 0 ? { ...GLSL, light: GLSL.light.replace(`i<${FIRES + 1}`, 'i<2') } : GLSL, u: { uCr: { value: null }, ...lamps } }), { ...put, w });
-// While he is still in the menu, a step for each picture: true when it is all there
+// While he is still in the menu, a few milliseconds for each picture: true when it is all there. Whatever a mission has made meanwhile is kept
+const BITE = 6;
+let job = null, // what is half done, and the mission that was flown last when it was begun: after another one it begins again
+  since = null,
+  all = false;
+function* making(G) {
+  const W = G.world;
+  if (!crater) {
+    const t = yield* digging(W);
+    crater ||= t;
+  }
+  yield* wrecking(W);
+  place(W).u.uCr.value = crater;
+  yield* readyWet(G, put);
+}
 export function ready(G) {
   const W = G.world;
   if (!W.terrainGroup || !W.veg.farMesh) return true;
   if (!W.veg.bared) return void W.veg.prep(G.r);
-  if (!crater) return void (crater = holes(W));
-  if (!burnt) return void wrecks(W);
-  if (!put) {
-    place(W).u.uCr.value = crater;
-    readyWet(G, put);
-  }
-  return true;
+  if (all) return true;
+  if (!job || since !== G.m) (job = making(G)), (since = G.m);
+  const t = performance.now();
+  // 'next': enough for this picture
+  for (let s; performance.now() - t < BITE; ) if ((s = job.next()).done) return (job = null), (all = true);
+  else if (s.value) return;
 }
 export class WetFront {
   constructor(S, w) {
     const G = S.G,
       W = G.world;
     this.S = S;
+    job = null;
     this.o = place(W, w);
     this.relics = relics(S);
     if (!W.terrainGroup || !G.r) return; // nothing is drawn (the tests in Node)
