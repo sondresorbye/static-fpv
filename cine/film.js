@@ -32,6 +32,7 @@ export function film(nr, C) {
   const seen = [5, 6, 7, 8, 9, 17].includes(nr), her = new T.Group(); her.position.set(X, FL, Z); her.rotation.y = -Math.PI / 2; scene.add(her); let hh = null, hb = null;
   if (seen) { hb = body(M, { arms: nr === 17 ? 'low' : 'hold' }); hh = headOf(M, { gog: nr === 17 ? 'off' : 'on' }); hh.position.set(...NECK); hh.rotation.order = 'YXZ'; her.add(hb, hh); }
   const gg = new T.PointLight(0x6fa8ff, 0.5, 0, 2); gg.position.set(X - 0.42, FL + 0.98, Z); scene.add(gg);
+  if (nr === 8) { const l = new T.PointLight(0xd8e4ff, 1.1, 0, 2); l.position.set(X - 0.95, FL + 1.55, Z + 0.15); scene.add(l); } // the lamp of her own drone, so that the name can be read
   for (const [x, z, yaw, pose] of (nr === 14 || nr === 17 ? [] : nr === 16 ? [[-6.6, -4.5, Math.PI, 'aim'], [-9.6, -4.7, Math.PI + 0.1, 'aim'], [-13.2, -4.5, Math.PI, 'aim']] : [[-5, -4.6, Math.PI, 'aim'], [-9.5, -4.6, Math.PI, 'aim'], [-14.1, -4.6, Math.PI, nr === 6 ? 'stand' : 'aim'], [-20.5, -4.6, Math.PI + 0.2, nr === 6 ? 'stand' : 'aim'], [-24, -4.6, Math.PI, 'aim']]).filter((m) => nr !== 9 || (m[0] !== -14.1 && m[0] !== -20.5))) man({ x, z, yaw, pose, s: pose });
   const help = { alive: true, own: true, x: X - 1.0, z: -0.85, yaw: Math.PI, pose: 'kneel', s: 'kneel', y: 0, burst: 0 };
   if (nr === 5) men.push(help);
@@ -46,6 +47,7 @@ export function film(nr, C) {
   const TK = V3(14, 0, -53), TY = tank.turret.position.y;
   if ([4, 15].includes(nr)) for (const l of L) if (Math.abs(l[0] - TK.x + 7) < 22 && l[1] > -63) l[1] -= 70;
   // the flights. A path (even speed along it), the tanks that stand by it, the blows on the beat, and which tank is hit at the end
+  if (nr === 16) for (const m of [tank, ...more]) for (const s of [-1, 1]) { const l = new T.Mesh(new T.PlaneGeometry(0.2, 0.2), new T.MeshBasicMaterial({ color: new T.Color(26, 20, 12) })); l.position.set(s * 1.2, 1.25, 3.75); m.g.add(l); }
   const BEAT = 60 / 124.4444, FLY = {
     3: { D: 6 * BEAT, P: [[-13, 4, -8], [-9, 1.5, -22], [-5, 1.1, -36], [-2.4, 1.0, -48], [1.5, 1.0, -54.6], [8, 1.2, -56], [13.5, 2.6, -62], [12.5, 3.4, -71], [6.5, 2.6, -73], [4.7, 2.1, -65.5]], K: [[-7.6, -41, 0.05], [1.6, -43, -0.06], [22, -64, -0.1], [-14, -58, 0.1], [15, -89, 0], [4.6, -60.5, 0]], B: [[-15, -28, 0.4], [6.5, -38, 1.6], [-7, -56, 2.8], [19, -72, 4]] },
     12: { D: 6 * BEAT, P: [[-19, 2.4, -14], [-13.5, 1.4, -29], [-5, 1.9, -41], [1.5, 2.7, -49.5], [6, 1.1, -60], [10, 1.05, -70], [12, 1.9, -80]], K: [[1.5, -50.5, 0.1], [6.6, -67, 0], [-20, -44, 0.2], [18, -58, -0.2], [16.8, -85, 0], [12.2, -84, 0]], B: [[-22, -30, 0.3], [1.5, -50.5, 1.2], [15, -64, 3], [2, -74, 4.4]] },
@@ -92,7 +94,7 @@ export function film(nr, C) {
     17(t) { // the first picture: her lamp, and down the cable to her. The red one goes the same way later
       const k = sm(0.35, 1.95, t), p = cc.getPointAt(k * 0.97); put(hers, null); put(hunt, null); look(V3(X + lerp(1.35, 1.0, k), lerp(AH + 0.25, FL + 1.75, k), lerp(AZ + 1.0, Z + 0.72, sm(0.2, 0.9, k))), V3(p.x - 0.05, p.y + 0.1 * (1 - k), p.z), 0, 42, 0.002, t); return [0.3, V3(-70, 24, -100), V3(X, 0, -3), 12, lerp(1.7, 1.7, k)]; },
     14(t) { // they think they have won. And then one light, from where the others went
-      look(V3(-10.6 - 0.12 * t, 1.25, 0.2), V3(-14.6 - 0.1 * t, 2.0, -12), 0, 40, 0.0015, t); men.forEach((m, i) => { const w = [0.3, 0, 0.15][i]; m.s = m.pose = t < w ? 'aim' : (i === 1 && t < 1.9) || (i === 2 && t > 0.45 && t < 1.7) ? 'cheer' : 'stand'; m.how = null; if (i === 0) m.yaw = Math.PI - 2.3 * sm(0.7, 1.3, t); if (i === 2) m.yaw = Math.PI - 0.1 + 1.0 * sm(1.6, 2.2, t); });
+      look(V3(-10.6 - 0.12 * t, 1.25, 0.2), V3(-14.6 - 0.1 * t, 2.0, -12), 0, 40, 0.0015, t); men.forEach((m, i) => { const w = [0.3, 0, 0.15][i]; m.s = m.pose = t < w ? 'aim' : (i === 1 && t < 1.9) || (i === 2 && t > 0.45 && t < 1.7) ? 'stand' : 'stand'; if (m.A) m.A.how = (i === 1 && t > 0.15 && t < 1.7) || (i === 2 && t > 0.55 && t < 1.6) ? { left: [0.2, 0.74 + 0.07 * Math.sin(t * 9 + i), 0.08], elbows: [0.75], spine: [-6, 0, 3], head: [-14, 0, 0] } : {}; if (i === 0) m.yaw = Math.PI - 2.3 * sm(0.7, 1.3, t); if (i === 2) m.yaw = Math.PI - 0.1 + 1.0 * sm(1.6, 2.2, t); });
       put(hers, V3(-15.6 + 0.2 * Math.sin(t), 3.6 + 0.08 * Math.sin(t * 2.4), -7), Math.PI, -0.05); const k = Math.max(0, t - 1.4); put(hunt, k > 0 ? V3(-19 + 0.9 * k, 3.1 + 0.25 * k, -62 + 9 * k) : null, Math.PI, 0); if (k > 0) VU.uGc.value.multiplyScalar(1 + 5 * k); return [0.42 - 0.03 * t, V3(-40, 26, -120), V3(-14, 0, -6), 20, 5.6]; },
     5(t) { // she holds them alone
       const p = mix([X + 3.0, FL + 1.75, Z + 0.3], [X + 1.95, FL + 1.55, Z + 0.26], sm(0, 3.75, t)); look(p, V3(X - 1, FL + 1.0 + 0.05 * t, Z - 0.1), 0, 44, 0.0025, t);
@@ -110,10 +112,10 @@ export function film(nr, C) {
       look(p, V3(p.x + Math.sin(a) * 10 - 3 * k, p.y - 0.8 + 0.1 * k, p.z + Math.cos(a) * 10).lerp(V3(X + 1, 1.6, -2), sm(1.2, 1.9, t)), 1.45 * Math.sin(k * Math.PI) + 0.06 * Math.sin(t * 7), 72, 0.006, t); put(hers, null); put(hunt, V3(AX - 0.6, lerp(3.6, 1.6, t / 3.5), AZ - 0.7), 0); gog = 1; lq = 71 + 6 * t; kmh = 60 + 38 * s; stat = 0.05 + 0.5 * Math.exp(-Math.pow((t - 0.95) * 7, 2)); return [0.42, V3(-70, 24, -100), V3(X, 0, -5), 18, 20]; },
     8(t) { // she sees herself
       put(hunt, HP.clone().add(V3(0, 0.05 * Math.sin(t * 2.3) + 0.5 * (1 - sm(0, 2.4, t)), 0)), Math.PI / 2 + Math.PI, -0.05);
-      const own = V3(X - 1.75, FL + 1.12 + 0.03 * Math.sin(t * 3), Z + 0.05);
+      const own = V3(X - 1.55, FL + 1.12 + 0.03 * Math.sin(t * 3), Z + 0.05);
       if (t > 90) { put(hers, own.clone().add(V3(1.15, 0.12, 0)), -Math.PI / 2, -0.03); look(V3(X + 1.75, FL + 1.6, Z + 0.3), V3(X - 1.2, FL + 1.5, Z), 0, 52, 0.002, t); return [0.3, V3(-70, 24, -100), V3(X, 0, -3), 12, 3]; }
       put(hers, null); gog = 1; const k = sm(0, 2.3, t), p = t < 2.3 ? new T.CatmullRomCurve3([V3(-13, 4.2, -17), V3(-17.5, 2.6, -8), V3(X - 4.3, 1.0, -4.0), own]).getPoint(k) : own;
-      look(p, mix([X - 1, 0.4, -2], [X - 0.1, FL + 1.62, Z], sm(0.6, 2.2, t)), 0.3 * Math.sin(k * 3.14) + 0.02 * Math.sin(t * 5), 70 - 16 * sm(1.4, 4.4, t), 0.004, t);
+      look(p, mix([X - 1, 0.4, -2], [X - 0.1, FL + 1.52, Z], sm(0.6, 2.2, t)), 0.3 * Math.sin(k * 3.14) + 0.02 * Math.sin(t * 5), 70 - 16 * sm(1.4, 4.4, t), 0.004, t);
       if (t > 90) { const u = (t - 5.75) / 0.42; hunt.position.lerp(V3(X - 0.25, FL + 1.15, Z), Math.min(1, u * u)); hunt.rotation.x = -0.9; }
       kmh = Math.round(80 * (1 - k)); lq = 96; stat = 0.04 + 0.1 * sm(3.4, 4.8, t); return [0.3, V3(-70, 24, -100), V3(X, 0, -3), 12, 2.7]; },
     9(t) { // from outside, without a sound
