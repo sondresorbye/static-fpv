@@ -712,6 +712,7 @@ export class Threats {
   // ---- what the pilot is told ----
   // Why it went down, in one line: what fired, from how far and which side, and what he did that made it easy.
   explain(o) {
+    if (!this.G.lost) return; // a drone that has just been handed over was spared, see saves() in launch.js
     const G = this.G,
       q = G.q,
       w = o.who,

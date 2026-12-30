@@ -4,8 +4,9 @@
 // louder the closer it is, and late by the way there and back. Sound and answer together make a tone that rises as the wall comes nearer
 // (half a metre: 343 Hz, a quarter: 686), the same thing one hears walking up to a wall with a hiss. It says how far, and on which side.
 //
-// What the place does with everything else: five kinds of echo, turned up and down by what stands around him. A few lines are drawn from him
-// to the nearest walls, two for every picture, so that a room is there within a tenth of a second of the window.
+// What the place does with everything else: four kinds of echo, two at most at a time, turned up and down by what
+// stands around him. A few lines are drawn from him to the nearest walls, two for every picture, so that a room is there within a tenth of a
+// second of the window. In the open there is only the land: one late answer from each side.
 import { ROOMS, room } from './make.js';
 import { TASTE } from './taste.js';
 const C = 343;
@@ -16,7 +17,7 @@ const unit = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // how loud the answer of a wall is, r metres away
 export const answer = (r) => (1.6 * TASTE.walls) / (1 + (r / 0.6) ** 1.6);
 // how loud each echo is, for the fight and for his own motors
-const WET = { room: [1.8, 1.1], stair: [2.2, 1.4], street: [4, 0.35], wood: [1.8, 0.1], field: [0.9, 0] };
+const WET = { room: [1.8, 1.1], stair: [2.2, 1.4], street: [4, 0.35], wood: [1.8, 0.1] };
 
 export class Room {
   constructor(combat, own) {
@@ -52,8 +53,8 @@ export class Room {
       this.in.connect(gain(0.55, g));
       this.in.connect(gain(0.55, d));
       d.connect(gain(0.92, g));
-      g.connect(f).connect(p).connect(this.c.own);
-      this.side[k] = { d, g };
+      g.connect(f).connect(p);
+      this.side[k] = { d, g, p, on: false, off: 0 };
     }
     // the echoes
     const send = gain(1),
@@ -62,7 +63,7 @@ export class Room {
     near.connect(a);
     far.connect(b);
     this.e = {};
-    for (const k in ROOMS) {
+    for (const k in WET) {
       const [l, r] = room(X.sampleRate, k),
         ir = X.createBuffer(2, l.length, X.sampleRate),
         cv = X.createConvolver(),
@@ -75,18 +76,18 @@ export class Room {
       send.connect(g).connect(i);
       this.in.connect(o).connect(i);
       this.wash.connect(o);
-      i.connect(cv).connect(world);
-      this.e[k] = { g, o, i, cv, off: 0, on: true };
+      cv.connect(world); // i joins it when the echo is wanted, see frame()
+      this.e[k] = { g, o, i, cv, off: 0, on: false };
     }
-    // two walls of a street that are far enough apart to be heard one by one
+    // two walls of a street that are far enough apart to be heard one by one. In the open they are the land itself, and all the echo there is
     this.slap = [-0.8, 0.8].map((pan) => {
       const d = X.createDelay(0.3),
         g = gain(0),
         p = X.createStereoPanner(),
         f = pass('lowpass', 3000);
       p.pan.value = pan;
-      send.connect(d).connect(f).connect(g).connect(p).connect(world);
-      return { d, g };
+      d.connect(f).connect(g).connect(p).connect(world);
+      return { d, g, send, on: false, off: 0 };
     });
   }
   // sets a knob, but only when it has moved: a row of events for every picture costs more than the sound
@@ -96,6 +97,13 @@ export class Room {
     p.setTargetAtTime(v, this.c.X.currentTime, s);
   }
 
+  // a wall too far off to be heard is taken out of the wires, then it costs nothing
+  wire(S, near, t) {
+    if (near) {
+      S.off = t;
+      if (!S.on) (S.on = true), S.p.connect(this.c.own);
+    } else if (S.on && t - S.off > 0.4) (S.on = false), S.p.disconnect();
+  }
   // ---- what is close ----
   feel(p, e) {
     const W = this.c.G.world,
@@ -253,23 +261,41 @@ export class Room {
       t = X.currentTime;
     this.look(p);
     this.judge(p);
+    // An echo is the dearest sound there is, so only the two that matter most are on. One that is on is not dropped for one that is hardly
+    // more, and whoever leaves fades first: only then is it taken out of the wires, where it costs nothing
+    let one = null,
+      two = null;
     for (const k in this.e) {
-      const E = this.e[k],
-        v = this.w[k] * WET[k][0] * TASTE.echo,
-        o = fpv ? this.w[k] * WET[k][1] * TASTE.indoors : 0;
-      // an echo that nobody hears is taken out of the wires, then it costs nothing
-      if (v + o > 0.04) {
-        if (!E.on) (E.on = true), E.i.connect(E.cv);
-        E.off = t;
-      } else if (E.on && t - E.off > 3.5) (E.on = false), E.i.disconnect();
-      this.to(E.g.gain, v, 0.06);
-      this.to(E.o.gain, o, 0.06);
+      const E = this.e[k];
+      E.v = this.w[k] * WET[k][0] * TASTE.echo;
+      E.a = fpv ? this.w[k] * WET[k][1] * TASTE.indoors : 0;
+      E.m = E.v + E.a < 0.12 ? 0 : (E.v + E.a) * (E.want ? 1.25 : 1);
+      if (!one || E.m > one.m) (two = one), (one = E);
+      else if (!two || E.m > two.m) two = E;
+    }
+    if (two.m < one.m * (two.want ? 0.45 : 0.6)) two = one; // drowned by the other one
+    let n = 0;
+    for (const k in this.e) if (this.e[k].on) n++;
+    for (const k in this.e) {
+      const E = this.e[k];
+      E.want = E.m > 0 && (E === one || E === two);
+      if (E.want && !E.on && n < 2) (E.on = true), n++, E.i.connect(E.cv);
+      if (E.want) E.off = t;
+      else if (E.on && t - E.off > (n > 1 && one.m && two.m && !(one.on && two.on) ? 0.3 : 0.9)) (E.on = false), n--, E.i.disconnect();
+      this.to(E.g.gain, E.want ? E.v : 0, 0.06);
+      this.to(E.o.gain, E.want ? E.a : 0, 0.06);
     }
     for (const [i, a] of [[0, 6], [1, 2]]) {
       // straight out to the left and to the right of the map, not of him: a wall does not move when he turns his head
       const d = Math.min(this.d[a], this.d[(a + 1) % RAYS]);
-      this.to(this.slap[i].d.delayTime, Math.min(0.29, (2 * d) / C), 0.12, 0.05);
-      this.to(this.slap[i].g.gain, d < FAR && d > 5 ? this.w.street * 0.7 * TASTE.echo : 0, 0.1);
+      this.to(this.slap[i].d.delayTime, d < FAR ? Math.min(0.29, (2 * d) / C) : i ? 0.29 : 0.23, 0.12, 0.05);
+      const S = this.slap[i],
+        v = (d < FAR ? (d > 5 ? this.w.street * 0.7 : 0) : this.w.field * 0.3) * TASTE.echo;
+      this.to(S.g.gain, v, 0.1);
+      if (v > 0.01) {
+        S.off = t;
+        if (!S.on) (S.on = true), S.send.connect(S.d);
+      } else if (S.on && t - S.off > 1) (S.on = false), S.send.disconnect(S.d);
     }
     if (!fpv) return void this.still();
     this.feel(q.p, cam.matrixWorld.elements);
@@ -282,11 +308,12 @@ export class Room {
         a = r < REACH ? answer(r) * this.k[k] * unit((REACH - r) / 1.2) * (k === 'v' ? 0.7 : 1) : 0;
       if (a > 0.004) this.to(this.side[k].d.delayTime, (2 * r) / C, 0.014, 0.004);
       this.to(this.side[k].g.gain, a, 0.016);
+      this.wire(this.side[k], a > 0.004, t);
     }
   }
   still() {
     if (!this.side) return;
     this.to(this.wash.gain, 0, 0.04);
-    for (const k in this.side) this.to(this.side[k].g.gain, 0, 0.04);
+    for (const k in this.side) this.to(this.side[k].g.gain, 0, 0.04), this.wire(this.side[k], false, this.c.X.currentTime);
   }
 }

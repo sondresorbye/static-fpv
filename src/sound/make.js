@@ -272,12 +272,11 @@ export const ROOMS = {
   stair: { sec: 1.5, first: 0.003, f: 5200, f1: 1700, early: 26, spread: 0.06 },
   street: { sec: 1.15, first: 0.022, f: 6500, f1: 1900, early: 11, spread: 0.13 },
   wood: { sec: 0.95, first: 0.02, f: 2600, f1: 900, early: 0, spread: 0, up: 0.11 },
-  field: { sec: 2.1, first: 0.24, f: 1300, f1: 340, early: 0, spread: 0, up: 0.5 },
 };
 export function room(sr, name) {
   const R = ROOMS[name];
   return [0, 1].map(() => {
-    const x = empty(sr, R.sec),
+    const x = empty(sr, R.sec * 0.75), // by then it is 40 dB down, and what comes after costs as much as what came before
       s = (R.first * sr) | 0,
       up = R.up || 0.002;
     let l = 0,

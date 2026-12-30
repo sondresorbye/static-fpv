@@ -7,7 +7,7 @@ import { RailCar } from './railcar.js';
 import { Wreck } from './wreck.js';
 const BRAKE = 0.36, // m/s2: how a wagon slows down when its air hose has been torn off
   ROOM = 16, // metres between the train and the loose wagon that they need to throw the points
-  DARK = 3500, // where the front of the train is when he must have got to the engine
+  DARK = 3560, // where the front of the train is when he must have got to the engine
   xyz = (p) => ({ x: p[0], y: p[1], z: p[2] });
 // A point on a wagon, as something that can be followed
 const spot = (S, c, x, y, z) => ({
@@ -366,7 +366,7 @@ export const ENDING = [
     id: 'light',
     name: 'the searchlight',
     cp: true,
-    drones: 2,
+    drones: 3,
     set(S) {
       S.launch = () => from(S, [[S.train.tail(S.train.bare) - 30, -2.1, 3.2]]);
     },
@@ -375,7 +375,7 @@ export const ENDING = [
       S.launch = () => from(S, [[T.tail(T.bare) - 30, -2.1, 3.2], [T.tail(T.bare) - 34, 0, 3.6], [T.tail(T.bare) - 40, -2.1, 5]]);
       S.sky.to(S.night, 5);
       S.snd.music('tense');
-      T.k = 0.86;
+      T.k = 0.76; // slower than it was: this is one part with the engine now, and there must be time for both
       S.live = 0.7;
       for (const a of S.guards) if (a.on) a.on.reach = 9; // they see no more than he does
       search(S);
@@ -405,10 +405,9 @@ export const ENDING = [
     },
   },
   {
-    // THE ENGINE. One open door, on the side of the other track, in the last curve.
+    // THE ENGINE. No checkpoint: getting there wins nothing, hitting it does. One open door, on the side of the other track, in the last curve.
     id: 'engine',
     name: 'the engine',
-    cp: true,
     drones: 3,
     set(S) {
       S.launch = () => from(S, [[S.train.tail(S.train.van2) - 6, -6.2, 2.8]]);

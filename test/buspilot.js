@@ -38,115 +38,27 @@ function to(u, v, h, sp, look, abs) {
   vel([((u - x) / d) * s, up, ((v - z) / d) * s], look ? Math.atan2(look[0] - x, -(look[1] - z)) : Math.atan2(u - x, -(v - z)));
   return d;
 }
-// along a list of streets, m metres along it at most. Returns how far he is
-const tr = new Map(),
-  way = (r) => {
-    const k = r.map(([i, f]) => i + f).join();
-    tr.has(k) || tr.set(k, track(r.map(([i, f]) => [T[i], f])));
-    return tr.get(k);
-  };
-function along(r, max, sp, h = 3.6) {
-  const t = way(r),
-    [x, z] = loc();
-  let b = 1e9,
-    i = 0;
-  t.p.forEach((p, k) => {
-    const d = Math.hypot(p[0] - x, p[1] - z);
-    if (d < b) (b = d), (i = k);
-  });
-  const at = (m) => t.p[cl(Math.round(m / 0.25), 0, t.p.length - 1)],
-    s = i * 0.25,
-    left = max - s,
-    c = at(left > 0 ? Math.min(max, s + 6) : Math.max(max, s - 6)),
-    n = at(s + 14),
-    m = at(s + 5),
-    bus = G.story.bus.v,
-    // over him, not into him, where no washing hangs
-    y = Math.hypot(bus.x - G.q.p[0], bus.z - G.q.p[2]) < 11 && h > 2.4 && /market|hunter/.test(G.story.beat.id) ? Math.max(h, 5.2) : h,
-    turn = Math.abs(wrap(Math.atan2(n[0] - m[0], n[1] - m[1]) - Math.atan2(m[0] - x, m[1] - z)));
-  to(c[0] + off(0.5), c[1] - off(0.5), y, Math.min(sp / (1 + turn * 1.2), Math.abs(left) * 1.1 + 0.3), Math.abs(left) < 3 ? null : at(s + (left > 0 ? 9 : -9)));
-  return { s, left, off: b };
-}
-const T2 = [['tanner', true], ['tanner2', true]],
-  Y = ['yard', true],
-  WAYS = { rope: [Y, ['canal', true], ['rope', true], ...T2], lane: [Y, ['canal', true], ['lane', true], ['kiln', true], ...T2], weir: [Y, ['weir', true], ['school', false], ...T2] },
-  FREE = ['rope', 'lane', 'weir'];
-let RIGHT = WAYS.rope;
 let mem;
 function fresh() {
-  // which way is free is dealt each evening. A finds out by leading him there, B guesses once and then looks
-  const o = FREE.slice().sort(() => R() - 0.5);
-  mem = { slow: 1, order: who === 'A' ? o : o.slice(0, 1 + (R() < 0.5)), tries: null, bell: 0, sent: 0, ph: R() * 6, first: R() < 0.5, ram: R() };
+  mem = { slow: 1, sent: 0, ph: R() * 6 };
 }
-const lead = (S, r, sp, h) => {
-  const B = S.bus.f;
-  // where the bus is on this way: the same metres as long as he is on it
-  const t = way(r),
-    p = B.rig.pose().f;
-  let b = 1e9,
-    i = 0;
-  t.p.forEach((q, k) => {
-    const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    if (d < b) (b = d), (i = k);
-  });
-  return along(r, i * 0.25 + (who === 'A' ? 32 : 55), sp, h);
-};
-// him from above and behind
-const strike = (v, sp = 17) => {
-  const [x, z] = loc(),
-    d = Math.hypot(v.x - CX - x, v.z - CZ - z),
-    k = d / sp;
-  to(off() + v.x - CX + Math.sin(v.yaw) * (v.v || 0) * k, v.z - CZ + Math.cos(v.yaw) * (v.v || 0) * k, d > 24 ? 13 : 1.4 + d * 0.3, sp + 3);
-};
 function fly(S) {
   const q = G.q,
     B = S.bus.f;
   if (q.dead) return void (P.axes = [0, 0, -1, 0, 0, 0, 0, 0]);
   if (who === 'straight' || who === 'high') {
-    const M = { market: [-92, 24], hunter: [-68, 98], gate: [-14, 110] }[S.beat.id];
+    const M = { hunter: [-68, 98], gate: [-14, 110] }[S.beat.id];
     if (M) return void to(M[0], M[1], who === 'high' ? 22 : S.beat.id === 'gate' ? 2 : 4, S.beat.id === 'gate' || Math.hypot(M[0] - loc()[0], M[1] - loc()[1]) > 9 ? 22 : 0);
     const g = S.beat.id === 'way' ? [T.tanner2.pts.at(-1)[0], T.tanner2.pts.at(-1)[1]] : S.sniper.alive ? [S.sniper.p[0] - CX, S.sniper.p[2] - CZ] : [-42, 4],
       d = Math.hypot(g[0] - loc()[0], g[1] - loc()[1]);
     return void to(g[0], g[1], who === 'high' ? 22 : S.beat.id === 'bell' && S.sniper.alive ? S.sniper.p[1] + 0.4 : 4, d < 9 && S.beat.id === 'way' ? 0 : 22, null, S.beat.id === 'bell' && S.sniper.alive && who !== 'high');
   }
-  if (S.beat.id === 'way') {
-    const h = S.hunter;
-    // the carrier is on him: a drone for it, when there is one to spare
-    if (h && h.v.alive && h.sees && G.left > 1 && S.t - h.t0 > mem.slow) return strike(h.v);
-    if (h && !h.sees) h.t0 = S.t;
-    h && (h.t0 ??= S.t);
-    // three men with a launcher: over the roofs so that the bus waits, and down on them
-    const o = S.row;
-    if (o && o.seen && o.alive) {
-      o.t0 ??= S.t;
-      if (S.t - o.t0 > mem.slow) {
-        const [x, z] = loc(),
-          u = o.a.m.x - CX,
-          v = o.a.m.z - CZ,
-          d = Math.hypot(u - x, v - z),
-          e = off();
-        return void to(u + e, v - e, d > 13 && G.q.p[1] - floor(x, z) < 11.5 && !mem.up ? 14 : ((mem.up = 1), 0.9 + d * 0.55), d > 13 && !mem.up ? 4 : 13, [u, v]);
-      }
-    } else mem.up = 0;
-    RIGHT = WAYS[FREE[S.m.eve]];
-    mem.tries ||= mem.order.includes(FREE[S.m.eve]) ? mem.order.slice(0, mem.order.indexOf(FREE[S.m.eve])) : mem.order;
-    const w = mem.tries[0];
-    if (w) {
-      const e = S.eve.bar,
-        [x, z] = loc();
-      // he has seen it: the way is barred, or there is a gun in it
-      if (B.known.has(e) || B.shut || S.bus.hitT > S.t - 1 || (w !== 'lane' && Math.hypot(S.parked.v.x - CX - x, S.parked.v.z - CZ - z) < (who === 'A' ? 28 : 50))) (mem.back ??= S.t), S.t - mem.back > (who === 'A' ? 2 : 0.8) && ((mem.tries = []), (mem.back = null));
-      return void lead(S, WAYS[w], who === 'A' ? 10 : 14);
-    }
-    return void lead(S, RIGHT, who === 'A' ? 12 : 17);
-  }
-  if (S.beat.id === 'market') return market(S);
+  if (S.beat.id === 'way') return clear(S);
   if (S.beat.id === 'hunter') return duel(S);
   if (S.beat.id === 'gate') return gate(S);
   if (S.sniper && S.sniper.alive) {
     const h = S.hunter;
-    if (h && !h.sees) h.t0 = S.t;
-    if (h && h.v.alive && h.sees && !mem.go && S.t - h.t0 > mem.slow) return strike(h.v);
+    if (h && h.v.alive && h.sees && !mem.go) return hit(h.v, 'h', true);
     const b = S.town.at.belfry,
       u = b[0] - CX,
       v = b[2] - CZ,
@@ -161,65 +73,68 @@ function fly(S) {
       if (to(l[0], l[1], l[2], mem.leg < 5 ? 9 : 13) < (mem.leg < 5 ? 3 : 5)) mem.leg++;
       return;
     }
-    if (!mem.go && ((S.bell.ringing && S.bell.t - S.bell.every < 4) || (who === 'A' && mem.tryn < 3))) mem.go = 1;
+    if (!mem.go) mem.go = 1;
     if (!mem.go) return void to(u, v + 44, 10, 5, [u, v]);
     // lined up first, then in
     const d = z - v;
-    if (Math.abs(x - u) > 0.4 && d > 26) return void to(u, v + 40 - Math.min(8, S.bell.t - S.bell.every), y, 9, [u, v], true);
+    if (Math.abs(x - u) > 0.4 && d > 26) return void to(u, v + 36, y, 9, [u, v], true);
     to(u + off(), v - 1.2, y - (d < 5 ? 0.6 : 0) + off(0.6), 11, [u, v - 6], true);
     return;
   }
-  const r = [['tanner2', true], ['sqd', true], ['market', true]];
-  lead(S, r, who === 'A' ? 12 : 17);
+  clear(S);
 }
-// one of the two teams, over the roofs and down on it, and then the street it covered
-function market(S) {
-  const l = mem.first ? [S.mktA, S.mktB] : [S.mktB, S.mktA],
-    w = l.find((q) => !q.alive);
-  if (w) return void lead(S, [['sqd', true], w === S.mktA ? ['market', true] : ['hall', true]], who === 'A' ? 10 : 13, w === S.mktA || loc()[0] > -46 ? 3.8 : 2.4);
-  const [x, z] = loc(),
-    m = l[0].a.m,
-    u = m.x - CX,
-    v = m.z - CZ,
-    d = Math.hypot(u - x, v - z),
-    e = off();
-  if (mem.sent !== G.sent) (mem.sent = G.sent), (mem.up = 0);
-  to(u + e, v - e, d > 15 && !mem.up ? 15 : ((mem.up = 1), 0.9 + d * 0.6), d > 15 && !mem.up ? (G.q.p[1] - floor(x, z) < 11 ? 5 : 15) : 13, [u, v]);
+// whatever is on his road, the nearest first. And ahead of him when there is nothing
+function clear(S) {
+  const t = S.trucks.find((t) => t.v.alive),
+    h = S.hunter,
+    o = S.row;
+  if (t) return hit(t.v, 't' + S.trucks.length);
+  if (h && h.v.alive && h.sees) return hit(h.v, 'h', true);
+  if (S.beat.id === 'way' && o.seen && o.alive) return hit(o.a.m, 'o');
+  if (h && h.v.alive && S.beat.id === 'way' && G.left > 3) return hit(h.v, 'h', true);
+  const b = S.bus.f.rig,
+    p = b.tr.p[Math.min(b.tr.p.length - 1, Math.round((b.s + 22) / 0.25))];
+  to(p[0], p[1], 6, 12);
 }
-// lead him, and when one comes: in front of it, or into it when there is a drone to spare
+// up over the roofs until it is in sight, then down on it, aimed at where it will be. A looks longer, and leads too little
+function hit(v, id, back) {
+  const q = G.q,
+    [x, z] = loc(),
+    s = id + G.sent;
+  if (mem.hid !== s) (mem.hid = s), (mem.h0 = G.t);
+  if (G.t - mem.h0 < mem.slow) return void to(x, z, 6, 0);
+  let u = v.x - CX,
+    w = v.z - CZ;
+  const d = Math.hypot(u - x, w - z),
+    k = (d / 17) * (who === 'A' ? 0.6 : 1) * (v.v || 0),
+    e = off(back ? 0.6 : 0.8) * cl(d / 14, 0.5, 1.5),
+    a = who === 'A' && back && G.sent % 2 ? 0 : back ? 1 : 0; // the back of it, and A forgets that
+  u += Math.sin(v.yaw) * (k - a * 2.5);
+  w += Math.cos(v.yaw) * (k - a * 2.5);
+  // a wall between: not at it, but out over the street it looks down, and in from there
+  const see = G.world.sees(...q.p, v.x, v.y + 1.4, v.z);
+  if (id === 'o' && !see) return void to(u + 9.5, w - 6.9, q.p[1] - floor(x, z) < 11.5 && d > 16 ? 15 : 13, q.p[1] - floor(x, z) < 11.5 && d > 16 ? 4 : 9, [v.x - CX, v.z - CZ]);
+  if (d > 5 && !see) return void to(u - Math.sin(v.yaw) * a * 9, w - Math.cos(v.yaw) * a * 9, 15, q.p[1] - floor(x, z) < 11.5 ? 4 : 15);
+  to(u + e, w - e, 0.8 + d * (d > 20 ? 0.42 : 0.5), who === 'A' ? 13 : 16, [v.x - CX, v.z - CZ]);
+}
+// what comes at the bus: into it. A aims at where it is and is slow to see it, B at where it is going to be. Who missed turns round
 function duel(S) {
   const f = S.fpv,
-    r = [['market', true], ['south', true]],
-    q = G.q;
-  if (f && f.mode === 'you') {
-    // away from it, low and round the corners
-    const t = way(r),
-      [x, z] = loc();
-    let b = 1e9,
-      i = 0;
-    t.p.forEach((p, k) => {
-      const d = Math.hypot(p[0] - x, p[1] - z);
-      if (d < b) (b = d), (i = k);
-    });
-    mem.run ||= f.v[0] * (t.p[Math.min(i + 20, t.p.length - 1)][0] - x) + f.v[2] * (t.p[Math.min(i + 20, t.p.length - 1)][1] - z) > 0 ? 1 : -1;
-    return void along(r, cl(i * 0.25 + mem.run * 60, 4, t.len - 6), who === 'A' ? 13 : 16, 3);
-  }
-  mem.run = 0;
-  if (f && f.h) {
-    const d = Math.hypot(f.p[0] - S.bus.v.x, f.p[2] - S.bus.v.z),
-      me = Math.hypot(...[0, 1, 2].map((i) => f.p[i] - q.p[i]));
-    if (d < (who === 'A' ? 60 : 85)) {
-      f.t0 ??= S.t;
-      if (S.t - f.t0 > mem.slow * 0.6) {
-        const k = cl(me / 30, 0, 1.2),
-          e = off(0.7);
-        // a house in between: up first
-        if (!G.world.sees(...q.p, ...f.p)) return void to(...loc(), 14, 0);
-        return void to(f.p[0] + f.v[0] * k - CX + e, f.p[2] + f.v[2] * k - CZ - e, f.p[1] + f.v[1] * k, 19, null, true);
-      }
-    }
-  } else if (f) f.t0 = null;
-  lead(S, r, who === 'A' ? 11 : 15);
+    q = G.q,
+    [x, z] = loc(),
+    b = S.bus.at(0, 0, 9);
+  const u = f && f.first;
+  if (!u) return (mem.id = 0), void to(b[0] - CX, b[2] - CZ, 6, 9);
+  if (mem.id !== u) (mem.id = u), (mem.t0 = S.t);
+  if (S.t - mem.t0 < mem.slow * 0.8) return void to(b[0] - CX, b[2] - CZ, 6, 5);
+  const a = u.a,
+    r = a.p.map((v, i) => v - q.p[i]),
+    d = Math.hypot(...r) || 1,
+    cl0 = Math.max(9, -r.reduce((n, v, i) => n + (v / d) * (a.v[i] - q.v[i]), 0)),
+    k = cl(d / cl0, 0, 2) * (who === 'A' ? 0.6 : 1),
+    e = off(0.55) * cl(d / 14, 0.45, 1.6);
+  if (d > 12 && !G.world.sees(...q.p, ...a.p)) return void to(a.p[0] - CX, a.p[2] - CZ, 15, q.p[1] - floor(x, z) < 11 ? 5 : 14);
+  to(a.p[0] + a.v[0] * k - CX + e, a.p[2] + a.v[2] * k - CZ - e, a.p[1] + a.v[1] * k + e * 0.4, who === 'A' ? 15 : 18, null, true);
 }
 // over the carrier, round, and into its back
 function gate(S) {

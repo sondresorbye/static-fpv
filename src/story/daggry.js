@@ -455,6 +455,7 @@ export const DAGGRY = {
     pit: { text: 'Sabine and Kemp never got out.', hint: 'Go through the holes while he changes belts.', say: 'db.again.pit' },
     lights: { text: 'The real one reached the trench.', hint: 'Five pairs of lights, two engines. Go close and look.', say: 'db.again.lights' },
     short: { text: 'The salvo had nothing to aim at.', hint: 'Low and close past each of them, all in one run.', say: 'db.again.run' },
+    smoke: { text: 'The battery never saw your smoke.', hint: 'Measure them in one run, then fly into the nearest one.', say: 'db.again.run' },
     last: { text: 'The last tank broke through.', hint: 'It turns the cage towards you, but not when it is blind in its own smoke.', say: 'db.behind' },
     empty: { text: 'You ran out of drones.', hint: 'Slow down before you dive.', say: 'db.empty' },
   },

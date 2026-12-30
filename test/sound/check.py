@@ -50,7 +50,7 @@ def cost(g): # what it costs, and that it takes nothing from the game
 def card(g): # what the sound card has to do: ten seconds with everything on, worked out at once. Street, field and walls are the most there is
     g.evaluate('{'+W+M['street'][1].replace("'free',13","'free',24")+'};0');g.evaluate('S.run(4)')
     t=g.evaluate("(async()=>{const a=simClock.real();await S.wav();return simClock.real()-a})()");n=g.evaluate("LEN")-4
-    say(t/n/10<12,'the sound itself takes %.1f %% of one core here (%.0f ms for %.0f s)'%(t/n/10,t,n))
+    say(t/n/10<7,'the sound itself takes %.1f %% of one core here (%.0f ms for %.0f s)'%(t/n/10,t,n))
 def live(g): # the game as he plays it, with a real sound card and its own loop: no error, and the wires stay as many as they were
     with_err=[]
     g.on('pageerror',lambda e:with_err.append(str(e)));g.on('console',lambda m:m.type=='error' and with_err.append(m.text))

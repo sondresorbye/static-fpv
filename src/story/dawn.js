@@ -531,17 +531,18 @@ export const LINE = {
         run = null;
         warned = -1;
         if (best.size === A.length) return void (fire = true);
-        if (n >= need) S.say('db.enough', { now: 1 });
+        if (n >= need) S.say('db.markit', { now: 1 });
         else if (n > 1) S.say('db.notenough', { now: 1 });
       };
     G.obj = [
-      ['Measure the line in one run', () => `${has().size} of ${N}<br>${has().size < need ? need + ' are enough to fire' : 'Enough. More is better'}`],
+      [{ toString: () => (best.size < need ? 'Measure the line in one run' : 'Hit one of them. The battery fires on your smoke') }, () => `${has().size} of ${N}<br>${has().size < need ? need + ' are enough to fire' : best.size < need ? 'Enough. More is better' : ''}`],
       ['The battery moves in', () => left().toFixed(0) + ' s'],
     ];
     S.mark(
       () => {
-        if (best.size >= need && !run) return { x: 14, y: s.h(14, tz(14)) + 5, z: tz(14) + 4, label: 'Home', own: true };
-        const p = G.q.p,
+        const p = G.q.p;
+        if (best.size >= need && !run) return { u: A.filter((v) => v.alive).sort((a, b) => hyp(a.x - p[0], a.z - p[2]) - hyp(b.x - p[0], b.z - p[2]))[0], kind: 'goal', label: 'Mark it' };
+        const
           d = run ? run.dir : p[0] < 10 ? 1 : -1,
           l = A.filter((v) => !has().has(v.i) && (v.x - p[0]) * d > 0).sort((a, b) => (a.x - b.x) * d)[0];
         return l && { u: l, kind: 'goal' };
@@ -555,12 +556,21 @@ export const LINE = {
         p = q.p;
       if (q.dead) {
         for (const k in side) delete side[k];
+        // He went into one of them. With enough measured, now or in an earlier run, that smoke is what the battery fires on
+        const L = G.lost,
+          got = run && run.got.size > best.size ? run.got : best,
+          v = L && L.boom && L.why !== 'shot' && got.size >= need && A.find((v) => hyp(v.x - L.p[0], v.z - L.p[2]) < 6.5);
+        if (v) {
+          best = got;
+          run = null;
+          fire = true;
+          S.note('smoke on ' + v.i);
+          s.burn(v.x, v.z, 1.6, 0, 1e9, 12);
+        }
         if (run) {
           if (run.got.size > 1) S.note('run lost ' + run.got.size), S.say('db.lostrun', { old: 4 });
           run = null;
         }
-        // nobody left to fly, and enough on paper
-        if (G.left < 1 && best.size >= need) fire = true;
       } else {
         // the two that do not lie down, said in time to change side
         for (const g of S.gunners) {
@@ -596,14 +606,11 @@ export const LINE = {
           }
         }
         if (run && (run.got.size === A.length || S.t - run.last > 2.6 || p[2] > tz(p[0]) - 34)) end();
-        // home over the trench: that is the order to fire
-        if (!run && best.size >= need && p[2] > tz(p[0]) - 20) fire = true;
       }
       if (left() <= 0 && !fire) {
         if (run) end();
-        if (best.size >= need) break;
         const v = A.filter((v) => v.alive && /tank|ifv/.test(v.type)).sort((a, b) => Math.abs(a.x - 14) - Math.abs(b.x - 14))[0] || A[0];
-        return void S.fail('short', trench(S, v));
+        return void S.fail(best.size >= need ? 'smoke' : 'short', trench(S, v));
       }
     }
     if (G.left < 1) G.left = 1; // a part that is won is not lost to an empty bench

@@ -133,19 +133,23 @@ export const WOOD = (w) => ({
       area: { at: [x, 0, z], r: 22, t: 0.6, text: 'Somewhere here', to: [0, -90] },
     };
   },
-  hunter: (S) => {
-    const g = w.GAPS[0],
+  // the last of the three gaps, and who stands behind it. Not a word about what comes from behind
+  hunter: () => {
+    const g = w.GAPS[2],
+      c = w.CREW,
       h = { yaw: g.yaw, w: (x, y, z) => [g.x + Math.cos(g.yaw) * x + Math.sin(g.yaw) * z, g.y + y, g.z - Math.sin(g.yaw) * x + Math.cos(g.yaw) * z] };
     return {
       h,
       corner: 1,
-      len: 2.6,
+      len: 3.4,
+      title: 'The last of three gaps',
       look: 'day',
       keys: [
         [0, [2, 3.4, -15], [0, 1.4, 0], 0.4],
-        [2.6, [1, 2.6, -10], [0, 1.4, 0], 0.38],
+        [3.4, [1, 2.6, -10], [0, 1.4, 0], 0.38],
       ],
       open: { x: 0, y: g.h / 2, z: 0, w: g.w, h: g.h, t: 0.3 },
+      spots: [{ at: [c.x, g.y + 1.2, c.z], r: 2.4, t: 1.1, col: 'goal', text: 'Launch crew', to: [44, -56] }],
     };
   },
   bridge: (S) => {
@@ -299,7 +303,6 @@ export const TOWN = (at, N) => ({
         [4.7, p([66, 78], 66), p([-6, -16], 0), 0.46],
         [7.6, p([44, 176], 60), p([-16, 96], 0), 0.46],
       ],
-      cues: [[0.3, (S) => ((S.shown = true), S.say('lb.eleven'))]],
       spots: [
         { u: b, r: 7.2, t: 0.5, col: 'own', text: 'The bus', to: [-64, -40] },
         { at: p([-12, -12], 2), r: 15, t: 3.7, col: 'goal', text: 'The square', to: [56, -60] },
@@ -323,25 +326,6 @@ export const TOWN = (at, N) => ({
       tags: [{ at: [b[0], b[1] + 3.4, b[2] + 3.2], text: 'In from the back', t: 1.1, col: 'goal', to: [56, -50] }],
     };
   },
-  // the street and the hall, not where they sit: finding them is the job
-  market: (S) => {
-    const p = (n, h) => at(n, S.G.world.height(at(n, 0)[0], at(n, 0)[2]) + h);
-    return {
-      len: 4.6,
-      title: 'Market Street',
-      look: 'day',
-      keys: [
-        [0, p([-4, -4], 36), p([-56, 16], 0), 0.62],
-        [4.6, p([-10, -1], 35), p([-62, 19], 0), 0.58],
-      ],
-      hide: [...S.mktA.men, ...S.mktB.men].map((a) => a.m),
-      spots: [{ u: S.bus.v, r: 7.2, t: 0.3, col: 'own', text: 'The bus', to: [60, -40] }],
-      tags: [
-        { at: p([-68, 14], 2), text: 'Market Street', t: 1.3, col: 'goal', to: [-60, -60] },
-        { at: p([-66, 29.5], 9), text: 'The roof stops shells', t: 2.3, col: 'goal', to: [70, -56] },
-      ],
-    };
-  },
   hunter: (S) => {
     const p = (n, h) => at(n, S.G.world.height(at(n, 0)[0], at(n, 0)[2]) + h);
     return {
@@ -349,12 +333,12 @@ export const TOWN = (at, N) => ({
       title: 'Gate Road',
       look: 'day',
       keys: [
-        [0, p([-52, -22], 62), p([-84, 42], 0), 0.74],
-        [4.2, p([-48, -12], 66), p([-80, 54], 0), 0.76],
+        [0, p([6, -22], 30), p([-34, 2], 0), 0.66],
+        [4.2, p([-26, -22], 62), p([-66, 50], 0), 0.86],
       ],
       spots: [
         { u: S.bus.v, r: 7.2, t: 0.3, col: 'own', text: 'The bus', to: [-60, -40] },
-        { at: p([-68, 98], 2), r: 9, t: 1.8, col: 'goal', text: 'The last corner', to: [60, -46] },
+        { at: p([-68, 98], 2), r: 9, t: 2.7, col: 'goal', text: 'The last corner', to: [60, -46] },
       ],
     };
   },

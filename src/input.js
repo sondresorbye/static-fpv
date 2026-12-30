@@ -27,7 +27,7 @@ const A = (i, inv = false, min = -1, mid = 0, max = 1) => ({ i, inv, min, mid, m
 // EdgeTX sends channel 1 to 8 as X Y Z Rx Ry Rz Slider Dial, and the usual channel order is roll, pitch, throttle, yaw.
 export const presetFor = (id, std) =>
   std
-    ? { name: 'Gamepad', r: A(2), p: A(3, true), t: A(1, true), y: A(0), arm: null, load: null, reset: { k: 'b', i: 9, on: 1, off: 0 }, drop: { k: 'b', i: 0, on: 1, off: 0, mom: true }, pad: true }
+    ? { name: 'Gamepad', r: A(2), p: A(3, true), t: A(1, true), y: A(0), arm: null, load: null, reset: { k: 'b', i: 9, on: 1, off: 0 }, drop: { k: 'b', i: 0, on: 1, off: 0, mom: true }, pause: { k: 'b', i: 8, on: 1, off: 0, mom: true }, pad: true }
     : { name: isRadio(id) ? 'EdgeTX' : 'Standard', r: A(0), p: A(1), t: A(2), y: A(3), arm: null, load: null, reset: null };
 
 // ---- HID report parsing ----
@@ -220,6 +220,22 @@ export class Input {
   poll(dt = 1 / 60) {
     this.gather();
     this.answer(dt);
+    this.halt();
+  }
+  // The switch for pause, true for one frame: this.pause. A spring button counts when it goes down, a switch that stays counts both ways.
+  // Nothing chosen: any button that has no other job, and then only in the air (free), where no button does anything else.
+  halt() {
+    const c = this.cal,
+      was = this.held;
+    this.pause = this.free = false;
+    if (!this.hasRadio || this.forceKeys || !c) return void (this.held = null);
+    const s = c.pause,
+      on = this.sw(s),
+      own = ['arm', 'load', 'reset', 'drop', 'reward'].map((k) => (c[k] && c[k].k === 'b' ? c[k].i : -1));
+    this.held = { s, on, b: this.buttons.slice() };
+    if (!was || was.s !== s) return;
+    if (s) this.pause = s.mom ? on && !was.on : on !== was.on;
+    else if (!c.pad) this.pause = this.free = this.buttons.some((v, i) => v && !was.b[i] && !own.includes(i));
   }
   gather() {
     const now = performance.now();
@@ -327,7 +343,7 @@ export class Wizard {
       for (const [k, c] of Object.entries(inp.cal || {}))
         if (c && c.i !== undefined && Wizard.KEYS[from - 6] !== k) this.used.add(c.k === 'b' ? 'b' + c.i : c.i);
   }
-  static KEYS = ['arm', 'load', 'reset', 'drop', 'reward']; // the optional switches, from step 6
+  static KEYS = ['arm', 'load', 'reset', 'drop', 'reward', 'pause']; // the optional switches, from step 6
   static STEPS = [
     ['Move the sticks in big circles', 'Take both all the way out to every corner, a couple of times around.'],
     ['Let go of the sticks, throttle all the way down', 'Keep them still for a moment.'],
@@ -340,6 +356,7 @@ export class Wizard {
     ['Flip or press for a new drone', 'Optional. When the drone lies still, throttle down and roll right does the same.'],
     ['Switch for dropping', 'A short press or a flip. Drops one grenade each time. Optional: E and the left mouse button always work.'],
     ['Switch for support', 'Optional. Calls in overwatch, drone swarm and artillery when they are ready. Without it, throttle down and roll right between two drones does the same.'],
+    ['Press or flip for pause', 'Optional. Works while the drone is flying too. Without it, any free button pauses in the air.'],
   ];
   get text() {
     return Wizard.STEPS[this.step] || ['Done', ''];
@@ -424,9 +441,9 @@ export class Wizard {
     if (this.f) {
       this.hold += dt;
       const now = (this.f.k === 'a' ? a : b)[this.f.i] || 0,
-        back = key === 'drop' && Math.abs(now - this.f.off) < 0.3; // let go again: a spring switch, where only the press counts
+        back = /^(drop|pause)$/.test(key) && Math.abs(now - this.f.off) < 0.3; // let go again: a spring switch, where only the press counts
       if (back) this.f.mom = true;
-      if (key === 'drop' ? back || this.hold > 0.9 : this.hold > 0.25) {
+      if (/^(drop|pause)$/.test(key) ? back || this.hold > 0.9 : this.hold > 0.25) {
         if (!back && this.f.k === 'a') this.f.on = a[this.f.i];
         this.res[key] = this.f;
         this.used.add(this.f.k === 'a' ? this.f.i : 'b' + this.f.i);
@@ -450,6 +467,7 @@ export class Wizard {
       reset: r.reset || null,
       drop: r.drop || null,
       reward: r.reward || null,
+      pause: r.pause || null,
       pad: false,
       done: true,
     };

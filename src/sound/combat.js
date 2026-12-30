@@ -119,8 +119,8 @@ export class Combat {
     const o = (this.ring = X.createOscillator());
     o.frequency.value = 3420;
     this.ringG = gain(0, this.s.m);
-    o.connect(this.ringG);
-    o.start();
+    o.start(); // it is joined for as long as it rings, see shut()
+    this.ringOn = false;
   }
 
   // ---- one voice ----
@@ -343,6 +343,8 @@ export class Combat {
     r.cancelScheduledValues(now);
     r.setTargetAtTime(0.02 * TASTE.ring * k * k, t + 0.09, 0.03);
     r.setTargetAtTime(0, t + 0.09 + hold, 0.4);
+    this.ringT = t + hold + 3;
+    if (!this.ringOn) (this.ringOn = true), this.ring.connect(this.ringG);
   }
   // A new drone, or a new mission: his ears are open
   open() {
@@ -370,6 +372,7 @@ export class Combat {
       else (e.o.t = Math.max(0, e.at - t)), this.play(e.id, e.o);
     }
     this.due.length = k;
+    if (this.ringOn && t > this.ringT) (this.ringOn = false), this.ring.disconnect();
     // the radio. Down fast, back slowly, and not between two words
     const V = G.ops && G.ops.radio && G.ops.radio.voice,
       talk = !!(V && V.busy && G.set.voice !== 'off');
