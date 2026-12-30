@@ -35,9 +35,16 @@ class Jar extends Nightjar {
     super(S, o);
     this.m.scale.setScalar(2.3);
     // seen from this close: blades that turn too fast to see, and the sky through them
-    this.m.geometry = S.pieces.whole;
+    // darker than in the picture from close by (crash.js): against the haze of this morning it is the dark that is seen
+    if (!S.pieces.dark) {
+      const g = (S.pieces.dark = S.pieces.whole.clone()),
+        c = g.attributes.color.array;
+      for (let i = 0; i < c.length; i++) c[i] *= 0.4;
+      S.stage.undo.push(() => g.dispose());
+    }
+    this.m.geometry = S.pieces.dark;
     const g = new T.CircleGeometry(0.116, 24).rotateX(-Math.PI / 2),
-      M = new T.MeshBasicMaterial({ color: 0x1a1a1b, transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide });
+      M = new T.MeshBasicMaterial({ color: 0x0c0c0d, transparent: true, opacity: 0.4, depthWrite: false, side: T.DoubleSide });
     for (const x of [-0.21, 0.21])
       for (const z of [-0.21, 0.21]) {
         const e = new T.Mesh(g, M);
