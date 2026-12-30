@@ -176,7 +176,7 @@ function* away(S) {
       return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + Math.min(0, t - 3) * 3, a[2] + (b[2] - a[2]) * k];
     });
     yield [() => !S.view, 6.6];
-    S.say('lb.coming', { gap: 0.4 });
+    S.say('lb.getout', { gap: 0.4 });
     yield [() => !S.view, 5.4];
     S.red.hide();
     yield [S.said, 3];

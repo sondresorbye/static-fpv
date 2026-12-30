@@ -65,7 +65,7 @@ export function settle(G, win) {
 function quote(G) {
   const S = G.story,
     { win, why } = G.result;
-  if (S) return !win ? null : { tur: S.m.wrecks === undefined ? null : ['ll.wrecks.n' + S.m.wrecks, 'll.counted'], daggry: 'db.rest' }[G.mid];
+  if (S) return !win ? null : { tur: S.m.wrecks === undefined ? null : ['ll.wrecks.n' + S.m.wrecks, 'll.cameback'], daggry: 'db.rest' }[G.mid];
   if (G.ownLost) return 'own.2';
   return /out of drones/.test(why) ? 'any.empty' : null;
 }

@@ -7,6 +7,7 @@ import { clamp, Geo } from '../util.js';
 import { word, Word } from './crew.js';
 import { rr, R } from './stage.js';
 import { PARTS, START, LOOP, stock } from './pursuit.js';
+import { RedLight } from './redlight.js';
 import { WetDay, WEATHER, LIGHT } from './wetday.js';
 import { fuelTank, drums, shed, waterTower, bags, boxes, hose, hulk } from './sets.js';
 const CAME = 18; // vehicles that came through in the night
@@ -259,7 +260,7 @@ export const TUR = {
   brisk: true, // a line leaves the screen when it has been said: the next thing happens at once
   clips: EVENING,
   line: 'You are in the back of a pickup, and somebody is right behind you.',
-  brief: 'Evening, day eleven. Last night eighteen vehicles from ' + THEM + ' drove straight through our line, and nobody knows where they went. You are on the way home across the fields in the back of the mechanic\'s pickup, with the last drones, and you are not alone.',
+  brief: 'Evening, day eleven. Last night Magpie died, and eighteen vehicles from ' + THEM + ' drove straight through our line, and nobody knows where they went. You are on the way home across the fields in the back of the mechanic\'s pickup, with the last drones, and you are not alone.',
   base: { x: 246, z: 1112, yaw: 0 }, // far enough from the yard that the load is live there
   range: 110,
   hit: 0.62,
@@ -293,6 +294,7 @@ export const TUR = {
     kvern(S);
     farm(S);
     stock(S);
+    S.red = new RedLight(S);
   },
   beats: [
     { id: 'jordet', name: 'the fields', cp: true, drones: 5, ...PARTS.jordet },
@@ -345,12 +347,16 @@ export const TUR = {
         S.shot({ len: 24, min: 0.8, fov: 0.5, from: (t) => [-14 + t * 1.5, y + 6 + t * 0.9, 812 - t * 1.1], to: (t) => [70, y + 9 + t * 0.3, 734] });
         yield () => !S.view || S.said();
         yield 1.6;
+        // far behind the smoke, where nobody but you looks. Nobody says a word about it
+        S.red.show([192, y + 15, 640], { dim: 0.45 });
         S.say('ll.numbers');
-        S.say(['ll.wrecks.n' + n, 'll.counted']);
+        S.say(['ll.wrecks.n' + n, 'll.cameback']);
         S.say('ll.missing.n' + (CAME - n));
         S.say('ll.yes', { gap: 1 });
         S.say('ll.eaten');
         S.say('ll.asleep', { gap: 0.9 });
+        yield () => !S.view || S.said();
+        S.red.hide();
         S.say('ll.fog', { gap: 1.2 });
         yield () => !S.view || S.said();
         S.over = true;

@@ -1,5 +1,6 @@
 // 10. The Front Line. The night to day eighteen, and dawn. Four parts: the last attack, the trench, the duel, the end.
 // What people say is in lines.js (fr2.).
+import { herPlace } from './magpie.js';
 import { SQUAD, word } from './crew.js';
 import { Habit } from './nightjar.js';
 import { ATTACK } from './attack.js';
@@ -41,9 +42,9 @@ export const FRONTLINE = {
     ({
       attack: { hint: 'Look at the label. Each of them is open in one place only.' },
       dig: { hint: 'Drop into the trench just before the cover, and go in low.' },
-      duel: { text: 'It followed your picture home.', hint: 'Fly through something tight, and turn hard the moment you are out.' },
-      waits: { text: 'It followed your picture home.', hint: 'It aims where you usually turn. Turn the other way.' },
-      hunt: { text: 'It followed your picture home.', hint: 'Follow the way it flies through the openings.' },
+      duel: { text: 'It followed your cable to you.', hint: 'Fly through something tight, and turn hard the moment you are out.' },
+      waits: { text: 'It followed your cable to you.', hint: 'It aims where you usually turn. Turn the other way.' },
+      hunt: { text: 'It followed your cable to you.', hint: 'Follow the way it flies through the openings.' },
     })[S.beat.id] || {},
   start: () => ({}),
   look: (S, V) => (S.beat.id === 'dig' && S.low ? S.low(V) : null),
@@ -54,14 +55,16 @@ export const FRONTLINE = {
     S.G.base = this.base;
     S.sky.start(...(this.sky[id] || this.sky.duel));
     farm(S);
+    herPlace(S);
     S.habit = new Habit(S);
     S.front = new WetFront(S, (this.sky[id] || this.sky.duel)[0]);
     this.air(S, id);
   },
   // the light and the rain of each part. It is over when the relief comes
+  // lit: in the morning the nine are known by their outline, so there is no help from us on them
   air(S, id) {
     S.front.now = id;
-    S.front.part((this.sky[id] || this.sky.duel)[0], { rain: id === 'end' ? 0 : id === 'attack' ? 1 : 0.7, glow: id === 'attack' ? [0.012, 0.014, 0.018] : id === 'dig' ? [0.035, 0.04, 0.048] : [0.13, 0.062, 0.022], war: id === 'attack' ? 1 : id === 'end' ? 0 : 0.4, mist: id === 'end' ? 0.7 : 1 });
+    S.front.part((this.sky[id] || this.sky.duel)[0], { lit: id === 'end' ? [1, 1] : 0, rain: id === 'end' ? 0 : id === 'attack' ? 1 : 0.7, glow: id === 'attack' ? [0.012, 0.014, 0.018] : id === 'dig' ? [0.035, 0.04, 0.048] : [0.13, 0.062, 0.022], war: id === 'attack' ? 1 : id === 'end' ? 0 : 0.4, mist: id === 'end' ? 0.7 : 1 });
   },
   tick(S, dt) {
     if (S.jar) S.jar.update(dt);

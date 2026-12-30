@@ -23,6 +23,9 @@ export const SHOTS = {
   trench: ['dig', 5, 'const a=S.inside.filter(a=>a.alive)[0]||{at:20,W:S.inside[0]?.W}; if(!a.W) return [[-90,h(-90,410)+8,410],[-104,h(-104,414),414]]; const W=a.W,s=a.at,p=W.at(s+12),q=W.at(s); return [[p[0],h(p[0],p[1])+1.1,p[1]],[q[0],h(q[0],q[1])+1.2,q[1]]]'],
   duel: ['duel', 4, 'return [[-118, h(-118,392)+5, 392],[-150, h(-150,335)+2, 335]]'],
   farm: ['duel', 4, 'return [[-100, h(-100,352)+2.2, 366],[-128, h(-128,314)+1.6, 314]]'],
+  // the dead pilot's place in the yard (story/magpie.js), as he sees it on the way down and when he is nearly there
+  hers: ['end', 5, 'return [[18.6, h(20.4,433)+4.4, 426],[21.8, h(20.4,433)+.4, 435.4]]'],
+  hers2: ['end', 5, 'return [[20, h(20.4,433)+2.5, 432],[22.3, h(20.4,433)+.6, 436]]'],
   end: ['end', 5, 'return [[23, h(23,446)+5, 452],[20.4, h(20,433)+.5, 433]]'],
 };
 const list = pick ? pick.split(',') : Object.keys(SHOTS),

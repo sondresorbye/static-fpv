@@ -9,6 +9,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, rng, Geo, sharedNoise } from '../util.js';
 import { geom, TYPES } from '../units.js';
+import { LIT } from '../soldier.js';
 import { WetDay, readyWet } from './wetday.js';
 import { RIM } from '../armor.js';
 import { rain, BOX } from './rain.js';
@@ -92,10 +93,10 @@ const GLSL = {
   pool: ` { float steep=1.-smoothstep(.78,.95,Ng.y), w0=max(smoothstep(.5,.62,t1.b*.6+t0.r*.4),smoothstep(.6,.85,gt.a)*(1.-steep)), q1=gCr.b+(t2.b-.5)*.1+(t3.r-.5)*.03, w1=smoothstep(.36,.43,q1);
   float rim=smoothstep(.02,.2,gCr.a)*(1.-smoothstep(.2,.34,gCr.b));
   // no ragged splinters of water: it has the shape of the hollows. On the floor of the trench it stands nearly everywhere
-  float hol=t2.b*.5+t1.b*.36+t0.b*.14, fl=smoothstep(.8,.96,gt.a)*(1.-steep); gDamp=max(gDamp,.8*gPud); gPud=max(max(min(gPud*w0,smoothstep(.5,.56,hol)),w1),fl*smoothstep(.4,.47,hol));
+  float hol=t2.b*.5+t1.b*.36+t0.b*.14, lvl=smoothstep(.95,.988,Ng.y), fl=smoothstep(.8,.96,gt.a)*lvl; /* water lies level */ gDamp=max(gDamp,.8*gPud); gPud=max(max(min(gPud*w0,smoothstep(.5,.56,hol)),w1),fl*smoothstep(.4,.47,hol));
   // where tracks have gone: two deep grooves with a ridge beside them, and water in the deepest
   if(abs(gRd)<4.9&&steep<.5){ float r0=gRd+(t1.b-.5)*.9; if(abs(r0)<4.5){ float w2=max(.03,fwidth(r0)), g1=abs(abs(r0)-1.2), g2=abs(abs(r0-2.1+(t0.r-.5)*3.)-1.2), gr=min(g1,g2), tr=1.-smoothstep(.2,.3+w2,gr), rg=smoothstep(.26,.36,gr)*(1.-smoothstep(.4,.62,gr)), k2=1.-smoothstep(60.,150.,vd);
-   C*=1.-.5*tr*k2; C+=vec3(.03,.025,.019)*rg*k2; g+=(rg*.55-tr*.5)*k2; gDamp=max(gDamp,.95*tr); gPud=max(gPud*(1.-.8*rg*k2),tr*k2*smoothstep(.42,.52,hol)); } } g*=1.-w1; gDamp=max(gDamp*(1.-w1),.9*gCr.a*(1.-gPud))*(1.-steep*.7);
+   C*=1.-.5*tr*k2; C+=vec3(.03,.025,.019)*rg*k2; g+=(rg*.55-tr*.5)*k2; gDamp=max(gDamp,.95*tr); gPud=max(gPud*(1.-.8*rg*k2),lvl*tr*k2*smoothstep(.42,.52,hol)); } } g*=1.-w1; gDamp=max(gDamp*(1.-w1),.9*gCr.a*(1.-gPud))*(1.-steep*.7);
   C*=1.+.7*rim*(1.-steep); g*=mix(.62,1.6,steep); }`,
   // the walls of a trench are made of big pieces, and a low light would show every one of them
   normal: ' { vec3 up=viewMatrix[1].xyz; float st=1.-smoothstep(.6,.93,dot(normal,up)); normal=normalize(mix(normal,up*.8+normalize(vViewPosition)*.3,st*.8)); vec2 cs=(gCr.rg-.502)*(1.-gPud); normal=normalize(normal+(viewMatrix*vec4(-cs.x*2.6,0.,-cs.y*2.6,0.)).xyz); }\n',
@@ -380,6 +381,7 @@ export class WetFront {
   part(w, o = {}) {
     if (!this.day) return;
     this.day.light({ w, glow: o.glow || this.o.glow });
+    LIT.value.set(...(o.lit || this.o.lit)); // put back by WetDay
     this.rain = o.rain ?? 1;
     this.air.u.war.value = o.war ?? 1;
     this.air.u.mist.value = o.mist ?? 1;

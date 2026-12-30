@@ -526,7 +526,7 @@ export const TOWER = {
         S.say('hr.quiet', { now: 1 });
         S.say('hr.heard');
         S.say('hr.window');
-        if (S.red.here) S.say('hr.crane', { gap: 0.6 });
+        if (S.red.here) S.say('hr.watching', { gap: 0.6 });
         yield S.said;
         yield 0.4;
       },

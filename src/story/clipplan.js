@@ -5,6 +5,7 @@
 import * as T from 'three';
 import { pin } from './clip.js';
 import { Intro } from './intro.js';
+import { opening } from './film.js';
 const line = (at, to, ...p) => Object.assign(p, { at, to }),
   // the same as a soft curve through the points
   bend = (at, to, ...p) => line(at, to, ...new T.CatmullRomCurve3(p.map((q) => new T.Vector3(...q)), false, 'centripetal').getPoints(40).map((q) => [q.x, q.y, q.z]));
@@ -13,11 +14,11 @@ const up = (G, x, z, h) => [x, G.world.height(x, z) + h, z];
 
 // ---- Last Light ----
 export const EVENING = {
-  // The opening of the game: by itself the first time only, later from the page of the mission. It ends in S.bed.eye(0), see story/bed.js
+  // The opening of the game: by itself the first time only (the finished film of film.js once for everybody, also who has seen the older one), later from the page of the mission. It ends in S.bed.eye(0), see story/bed.js
   jordet: (S) => {
     const w = S.G.camp.watch;
     S.G.camp.watch = false;
-    return w || !S.mem.d.facts.intro ? { film: (S) => new Intro(S) } : null;
+    return w || !S.mem.d.facts.intro || opening.wants(S.G) ? { film: (S) => new Intro(S, w) } : opening.drop('late');
   },
   kvern: (S) => {
     const G = S.G,

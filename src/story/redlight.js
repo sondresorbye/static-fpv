@@ -1,7 +1,7 @@
 // The red light: Nightjar when it only watches. A small dark drone with a red lamp and a motor a little out of tune with yours. It never
 // attacks here and nobody can hit it: come close and it leaves. Where it fights you, other files fly it.
 //   S.red = new RedLight(S);              made with the scene, not seen yet
-//   S.red.show([x, y, z])                 it hangs there and looks at you. o.sit: it stands on something, motor off
+//   S.red.show([x, y, z])                 it hangs there and looks at you. o.sit: it stands on something, motor off. o.dim: less glow round the lamp, for far away
 //   S.red.fly((t) => [x, y, z])           it follows a path, t seconds from now
 //   S.red.go([x, y, z])                   it leaves in that direction, and is gone after a few seconds
 import * as T from 'three';
@@ -40,6 +40,7 @@ export class RedLight {
   show(at, o = {}) {
     this.at = at;
     this.sit = !!o.sit;
+    this.dim = o.dim || 1;
     this.begin('hang', at);
   }
   fly(path) {
@@ -126,7 +127,7 @@ export class RedLight {
     this.lamp.position.set(0, 0.12, -0.3).divide(o.scale);
     this.lamp.scale.setScalar(clamp(d * 0.0024 * w, 0.05, 1.2) / o.scale.x);
     D.set(0, 0.12, -0.3).applyQuaternion(o.quaternion).add(o.position);
-    S.sky.glow.add(D.x, D.y, D.z, clamp(d * 0.0075 * w, 0.16, 4), [(w > 1 ? 1.5 : 2.6) * k, 0.07 * k, 0.03 * k], 0.25);
+    S.sky.glow.add(D.x, D.y, D.z, clamp(d * 0.0075 * w * (this.dim || 1), 0.16, 4), [(w > 1 ? 1.5 : 2.6) * k, 0.07 * k, 0.03 * k], 0.25);
     this.sound(this.sit ? 0 : clamp(0.8 - d / 130, 0, 0.8), 0.72 + sp / 60);
   }
 }

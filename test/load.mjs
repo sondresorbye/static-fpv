@@ -52,7 +52,7 @@ const seen = () => {
     s('menu', window.ready);
     s('music', has('script[data-m="menu"]'));
     s('opening', has('script[data-m="hit"]') && has('script[data-m="static"]') && has('script[data-m="pickup-sound"]') && has('script[data-m="night-music"]'));
-    s('first', has('script[data-v="ll.trucks"]') && has('script[data-v="ll.picture"]') && has('script[data-v="hit.1"]'));
+    s('first', has('script[data-v="ll.trucks"]') && has('script[data-v="ll.up"]') && has('script[data-v="hit.1"]'));
     s('all', document.readyState === 'complete');
     W.all || setTimeout(f, 15);
   };
@@ -94,7 +94,7 @@ const open = async (r, c = 1, quiet = false) => {
   await g.waitForFunction('window.ready', null, { timeout: 120000, polling: 100 });
   return g;
 };
-const S = (g) => g.evaluate("({state:G.state,mid:G.mid,line:document.querySelector('#wait').hidden?'':document.querySelector('#wait').textContent,loading:document.readyState==='loading',cur:ui.cur,ids:[G.ops.radio.voice.length('sn.start'),G.ops.radio.voice.length('ll.picture')]})"),
+const S = (g) => g.evaluate("({state:G.state,mid:G.mid,line:document.querySelector('#wait').hidden?'':document.querySelector('#wait').textContent,loading:document.readyState==='loading',cur:ui.cur,ids:[G.ops.radio.voice.length('sn.start'),G.ops.radio.voice.length('ll.gotyou')]})"),
   until = (g, f, sec) => g.waitForFunction(f, null, { timeout: sec * 1000, polling: 100 }).then(() => true, () => false);
 let g = await open(4);
 await g.evaluate("ui.brief('snow');document.querySelector('#b-start').click();0");

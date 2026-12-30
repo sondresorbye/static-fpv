@@ -55,6 +55,19 @@ const groups = [
   ['cards', Object.entries(CARDS).map(([id, p]) => block('card', 'c', id, p))],
   ...GROUPS.map(([k], i) => [k, [...(i ? [] : tunes[1].map(song)), ...clips.filter((c) => c[0] === k).map((c) => c[1])]]),
 ];
+// The opening film lies beside the page, not in it: opening.mp4 on the branch media/opening. No opening.json: the opening made in the game
+const named = process.env.OPENING || 'src/story/opening.json',
+  film = wanted(named);
+// a film that is wrongly named must not hold back a repair of the game. test/publish.mjs fails on it
+function wanted(f) {
+  if (!fs.existsSync(f)) return null;
+  try {
+    const o = JSON.parse(fs.readFileSync(f, 'utf8'));
+    if (o.file === 'opening.mp4' && o.size > 0 && /^[0-9a-f]{64}$/.test(o.sha256)) return o;
+  } catch {}
+  console.log(`${f} is not right, so the page is built without the opening film. node film.mjs writes it`);
+  return null;
+}
 let n = 0;
 const count = groups.map(([k, l]) => `${k}:${(n += l.length)}`).join();
 const out = process.env.OUT || 'dist';
@@ -70,6 +83,7 @@ fs.writeFileSync(
     .replace('{{LOGO}}', () => logo({ title: TITLE }))
     .replace('/*CSS*/', () => css)
     .replace('/*COUNT*/', count)
+    .replace('/*FILM*/0', () => (film ? JSON.stringify({ file: film.file, size: film.size, sha256: film.sha256, sec: +film.sec || 0, loud: film.loud }) : '0'))
     .replace('<!--BLOCKS-->', () => groups.map(([k, l]) => [...l, `<script>self.got&&got("${k}")</script>`].join('\n')).join('\n'))
     .replace('/*BUNDLE*/', () => js),
 );

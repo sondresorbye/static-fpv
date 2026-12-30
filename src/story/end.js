@@ -428,7 +428,7 @@ export const END = {
     if (!again) {
       yield 1.2;
       S.say('fr2.en.road', { gap: 1.2 });
-      if (N.has('eik')) S.say('fr2.en.land');
+      if (N.has('eik')) S.say('fr2.en.sat');
     }
     let on = 0,
       lie = 0,

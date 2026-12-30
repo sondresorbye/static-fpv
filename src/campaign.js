@@ -1,7 +1,7 @@
 // The campaign: what a mission is made of, what is remembered, and the pages around it. How to write a mission: the lines below, with
 // story/tur.js as a complete example. The script and the direction for all missions are in docs/campaign.md.
 // Story runs one mission. A mission is a list of beats, a beat is a generator that says what happens and waits in between:
-//   *run(S) { S.say('ll.picture'); yield 2; yield () => truck.gone; S.goal('Stop the truck'); ... }
+//   *run(S) { S.say('ll.gotyou'); yield 2; yield () => truck.gone; S.goal('Stop the truck'); ... }
 // What people say is in lines.js, and is said by id. What stands on the screen is written here.
 // yield number: wait that many seconds. yield () => bool: wait until true. yield [() => bool, 20]: the same, but at most 20 s; the
 // value of the yield is true if it happened and false if the time ran out.

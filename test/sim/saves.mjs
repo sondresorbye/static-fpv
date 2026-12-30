@@ -16,6 +16,15 @@ export const SAVES = {
     }),
     check: () => is({ xp: G.career.r.xp === 900, missions: G.career.r.missions === 7, look: G.set.weather === 'summer', throttle: G.set.thrMid === 25 && G.set.thrExpo === 0, tilt: G.set.tiltfive === 30 && G.set.tiltseven === 30, 'his own': G.set.vol === 35 && G.set.danger === 2 && G.set.quality === 'low', marks: G.set.cam === 1 && G.set.feel === 2 }),
   },
+  // the finished film came after the opening made in the game: who has seen that one gets the film once, and keeps what he had
+  'the old opening seen, before the film': {
+    store: k({ camp: { v: 1, done: { tur: { n: 1, t: 192 } }, lost: {}, facts: { intro: 1, over: 3 }, at: null, open: false } }),
+    check: () => {
+      const F = G.camp.mem.d.facts;
+      ui.brief('tur');
+      return is({ kept: F.intro === 1 && F.over === 3, 'not seen': !F.film, 'Watch the opening': !document.querySelector('#b-film').hidden, next: G.camp.next.id === 'daggry' });
+    },
+  },
   // numbers he chose himself stay, and so does the calibration of the radio
   'his own numbers': {
     store: k({ set: { look: 4, feel: 2, cam: 1, thrMid: 40, thrExpo: 30, tiltfive: 41, weather: 'fog' }, 'front.level': 2, course: { v: 1, t: 91.5, sp: [1, 2, 3] } }),

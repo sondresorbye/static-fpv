@@ -10,8 +10,10 @@ def wrong(*t):
 def heard(m):
     if 'GPU stall' in m.text or 'GL Driver' in m.text: return
     wrong('in the console:',m.text[:900]) if m.type=='error' else print('CON',m.type,m.text[:900],flush=True)
+# The finished opening film does not lie beside the page here, and has a test of its own, openingfile.mjs: no page that is watched asks for it
+NOFILM="Object.defineProperty(window,'OPENING',{value:0});"
 def watch(g):
-    g.on('console',heard);g.on('pageerror',lambda e:wrong(e,(e.stack or '')[:600]));return g
+    g.add_init_script(NOFILM);g.on('console',heard);g.on('pageerror',lambda e:wrong(e,(e.stack or '')[:600]));return g
 def last():
     if WRONG: print(f'FAIL {len(WRONG)} errors in the page',flush=True);sys.stderr.flush();os._exit(1)
 atexit.register(last) # the first one in, so it is the last to run
