@@ -1497,7 +1497,7 @@ function* crossing(S) {
   S.goal('Get behind the tank before it is round the shed');
   S.mark({ u: v, label: 'Tank', up: 3.4 }, spot(S, LAMP[0], 3.6, LAMP[2], 'Cellar', { side: 1, own: 1 }));
   S.say('bl.lamp', { now: 1 });
-  S.say('bl.cage');
+  S.say('lb.rear');
   S.say('bl.eyes');
   yield* breather(S, 3);
   T.D.want = CREEP * pace(S);
@@ -1535,7 +1535,7 @@ function* crossing(S) {
     if (S.tankHit) {
       const z = S.tankHit;
       S.tankHit = null;
-      if (v.alive) S.say(z === 'side' ? 'bl.again' : 'bl.cageheld', { old: 3 });
+      if (v.alive) S.say(z === 'side' ? 'bl.again' : 'br.armour', { old: 3 });
     }
     if (!v.alive && !S.m.tank) {
       S.m.tank = 1;

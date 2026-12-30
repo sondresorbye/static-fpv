@@ -254,6 +254,8 @@ export class Front {
     v.place = wide;
     v.y = undefined;
     v.place();
+    // every second tank they send has a frame against drones, and the first has none. frontsave.js says it for one that was here at the checkpoint
+    if (type === 'tank' && !side && (o.net ?? (this.tanks = (this.tanks || 0) + 1) % 2 === 0)) v.fence();
     const g = { v, side, kind: type, t: this.rr(1, 4), b: 0, yaw: 0, l: o.l ?? 1, tgt: null, look: 0 };
     this.guns.push(g);
     return g;

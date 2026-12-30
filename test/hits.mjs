@@ -1,7 +1,7 @@
 // What a drone hits on a vehicle, and what it flies past: src/hitshape.js. In the real game, on flat ground, with the drone's own step and
 // size at 40 m/s. Light: one start of the game, no mission is flown. node hits.mjs (part of quick.mjs)
 import { boot, errors } from './sim/sim.mjs';
-import { SHAPES } from '../src/hitshape.js';
+import { SHAPES, NET } from '../src/hitshape.js';
 await boot({ code: process.env.SIMPACK || undefined, seed: 1, hash: '#test' });
 let bad = 0;
 const ok = (n, c, x = '') => {
@@ -82,6 +82,69 @@ put('uaz', { set: { mount: 'hatch' } });
 ok('the man in the hatch of a jeep and his gun stop it', !!fly([6, 2.4, -0.7], [-6, 2.4, -0.7]) && !!fly([6, 2.4, 0.9], [-6, 2.4, 0.9]) && !fly([6, 2.2, 1.4], [-6, 2.2, 1.4]));
 put('gun');
 ok('over the legs of a field gun is a pass', !fly([6, 1.3, -2.2], [-6, 1.3, -2.2]) && !!fly([6, 0.4, -2.2], [-6, 0.4, -2.2]));
+// ---- the frame against drones ----
+{
+  const tank = (o) => put('tank', o).fence(),
+    hit = (a, b) => fly(a, b)?.zone ?? null;
+  tank();
+  for (const [n, a, b, z] of [
+    ['down on the turret: the net takes it', [0.2, 9, 0], [0.2, 0, 0], 'net'],
+    ['from the side, high: the net takes it', [9, 3, 0], [0, 3, 0], 'net'],
+    ['from in front, under the edge: the turret', [0.5, 3.3, 9], [-0.4, 2.0, 0], 'top'],
+    ['from behind, under the net: the turret', [0, 3.1, -9], [0, 2.0, 0], 'top'],
+    ['down on the engine: in the open', [0.3, 9, -2.6], [0.3, 0, -2.6], 'rear'],
+    ['from the side, low: the hull', [9, 1.0, 0], [0, 1.0, 0], 'side'],
+  ])
+    ok('frame, ' + n, hit(a, b) === z, hit(a, b));
+  // straight in, from edge to edge of what is open: how far from the middle the drone's own middle can be
+  const wide = (f) => {
+    let n = 0;
+    for (let i = -100; i <= 100; i++) if (f(i / 50) !== 'net') n++;
+    return n / 50;
+  };
+  ok('the way in from in front is wide', wide((x) => hit([x, 3.0, 9], [x, 3.0, 0])) > 2.4);
+  for (const turn of [0, 0.8, 1.6, 2.4, 3.1]) {
+    tank({ turn });
+    ok(`from behind the engine is open, turret ${Math.round(turn * 57)} degrees round`, hit([0.6, 2.6, -9], [0.6, 1.2, -2.7]) === 'rear', hit([0.6, 2.6, -9], [0.6, 1.2, -2.7]));
+  }
+  // the first one tears a hole, and the second goes through it
+  const u = tank(),
+    h = fly([0.2, 9, 0], [0.2, 0, 0]),
+    r = U.blast(h.p, h.dir, h, 1);
+  ok('the net takes the whole bang: no harm to the tank', u.hp === u.d.hp && u.alive && r.net === u && !r.kills.length, u.hp);
+  ok('there is a hole, and the drawing knows it', u.net.length === 1 && u.u.uH.value[0].w === NET.seen);
+  let w = 0;
+  for (let i = -100; i <= 100; i++) if (hit([0.2 + i / 50, 9, 0], [0.2 + i / 50, 0, 0]) !== 'net' && Math.abs(0.2 + i / 50) < 1.3) w++;
+  ok('the hole is at least 1.3 m wide for the middle of a drone', w / 50 >= 1.3, w / 50);
+  const g = fly([0.2, 9, 0], [0.2, 0, 0]);
+  ok('the second one goes through it, to the roof', g?.zone === 'top' && hurt(u, g)[1] > 100, g && g.zone);
+  ok('beside the hole it still holds', hit([-0.9, 9, -1.4], [-0.9, 0, -1.4]) === 'net');
+  // bombs: a little bigger, and they fall. They count on what they strike
+  const bomb = (x, z) => fly([x, 9, z], [x, 0, z], 0.2, 0.15)?.zone;
+  ok('a bomb through the hole counts on the roof, one behind the frame on the engine', bomb(0.2, 0) === 'top' && bomb(0.4, -2.6) === 'rear' && bomb(-0.9, -1.4) === 'net', [bomb(0.2, 0), bomb(0.4, -2.6), bomb(-0.9, -1.4)]);
+  // slowly, and along it: it always goes off (main.js: harder than 1.2), and never hangs there or is thrown in
+  for (const [n, d] of [['slowly', [0, -0.4, 0]], ['almost along it', [18, -0.5, 0]], ['fast along it', [35, -1, 3]]]) {
+    tank();
+    const p = [-0.8, 1.5 + NET.y1 + 0.16, 0];
+    let t = null;
+    for (let i = 0; i < 900 && !t && p[0] < 1.3; i++) {
+      for (let k = 0; k < 3; k++) p[k] += d[k] / 1000;
+      const h = U.touch(p, [...d], RAD);
+      if (h && h.h > 0.01) t = h;
+    }
+    ok(`against the net ${n}: it goes off`, t && t.zone === 'net' && t.h > 1.2 && !t.in, t && [t.zone, t.h]);
+  }
+  {
+    const u = tank(),
+      h = fly([0.3, 2.6, 0.9], [0.3, 5, 0.6]),
+      dmg = [];
+    u.damage = (n) => (dmg.push(+n.toFixed(1)), false);
+    const r = h && U.blast(h.p, h.dir, h, 1);
+    ok('from under it, up into the net: it goes off, and the tank gets the splash of a near miss', h && h.zone === 'net' && h.in && !r.net && u.net.length === 1 && dmg.length === 1 && dmg[0] > 10 && dmg[0] < 66, [h && h.zone, dmg]);
+  }
+  put('tank');
+  ok('a tank without a frame has none', hit([0.2, 9, 0], [0.2, 0, 0]) === 'top');
+}
 // ---- one box, as it always was ----
 for (const [n, o] of [['ours', { own: 1 }], ['a wreck', { alive: false }], ['what a story keeps whole', { plain: 1 }]]) {
   put('tank', { set: o });

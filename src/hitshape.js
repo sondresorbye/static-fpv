@@ -10,6 +10,7 @@ import * as T from 'three';
 //   bowl([[r, y, zone]...])          turned round the middle
 //   rod(from, to, r)                 a barrel or a mast
 // zone: front, side, top, rear. deck: top in front and over the engine rear, as it always was. barrel: it goes off there, and only the splash counts.
+// net: the frame against drones took it, see NET.
 // Everything in metres in the vehicle's own space, and what is under t in the turret's.
 const slab = (hx, L, x = 0, engine = 0) => ({ k: 0, hx, L, x, engine }),
   bowl = (L) => ({ k: 1, L }),
@@ -86,6 +87,38 @@ export const MOUNTS = {
   // the man in the hatch of a jeep and his machine gun, closeup.js
   hatch: [slab(0.27, all('top', [[-0.42, 1.8], [-0.42, 2.5], [-0.6, 2.8], [-0.85, 2.8], [-0.98, 2.4], [-0.98, 1.8]])), rod([0.05, 2.38, -0.5], [0.06, 2.43, 1.17], 0.06, 'top')],
 };
+// The frame against drones, in the turret's space (y: 1.5 over the ground): netting over the turret and down both sides, on some tanks only
+// (Vehicle.fence in units.js). Open in front, behind, and below the sides. armor.js draws it from the same numbers. A drone goes off against
+// it, and tears a hole: seen is SEEN from its middle, and the middle of the next drone may pass within FREE of it.
+export const NET = { x: 1.42, y0: 0.8, y1: 2.2, z0: -1.83, z1: 1.53, seen: 0.85, free: 0.66, n: 4 };
+// One corner of it hangs, which one follows the tank's kit number k (0 to 3). The shader has the same line, armor.js
+const hangs = (k, x, z) => {
+  const d = Math.hypot(x - (k % 2 ? NET.x : -NET.x), z - (k > 1 ? NET.z0 : NET.z1)),
+    t = Math.max(0, Math.min(1, 1 - d / 1.5));
+  return 0.24 * t * t;
+};
+const A = { x: 0, y: 0, z: 0, in: false }; // where on the net it was struck, and whether from inside
+function net(u, p, r) {
+  const { x, y0, z0, z1, free } = NET,
+    top = NET.y1;
+  F.d = 1e9;
+  if (p.y > top + r + 0.1 || p.y < y0 - r || Math.abs(p.x) > x + r + 0.1 || p.z > z1 + r || p.z < z0 - r) return;
+  const z = Math.max(z0, Math.min(z1, p.z)),
+    y1 = top - hangs(u.u.uV.value.x, Math.max(-x, Math.min(x, p.x)), z);
+  for (let i = -1; i < 2; i++) {
+    const X = i ? i * x : Math.max(-x, Math.min(x, p.x)),
+      Y = i ? Math.max(y0, Math.min(y1, p.y)) : y1,
+      d = Math.hypot(p.x - X, p.y - Y, p.z - z);
+    if (d - 0.02 >= F.d || d - 0.02 > r || u.net.some((h) => Math.hypot(h[0] - X, h[1] - Y, h[2] - z) < free)) continue;
+    F.d = d - 0.02;
+    F.zone = 'net';
+    A.x = X;
+    A.y = Y;
+    A.z = z;
+    A.in = p.y < y1 && Math.abs(p.x) < x;
+    d > 1e-5 ? ((F.x = (p.x - X) / d), (F.y = (p.y - Y) / d), (F.z = (p.z - z) / d)) : ((F.x = i), (F.y = i ? 0 : 1), (F.z = 0));
+  }
+}
 export const shapesOf = (u) => (u.alive && !u.own && !u.plain && SHAPES[u.type + (u.open && SHAPES[u.type + '+'] ? '+' : '')]) || null;
 
 // how far out the shapes of a list reach, so that most of them are never looked at
@@ -196,7 +229,7 @@ const P = new T.Vector3(),
   N = new T.Vector3(),
   Q = new T.Quaternion(),
   Q2 = new T.Quaternion(),
-  G = { zone: '' };
+  G = { zone: '', at: null, in: false };
 // Like boxHit in world.js: pushes p out, turns v, and says how hard it was. 0: nothing touched. The zone is in struck.zone
 export const struck = G;
 export function shapeHit(u, S, p, v, r) {
@@ -217,10 +250,16 @@ export function shapeHit(u, S, p, v, r) {
     P2.copy(P).sub(t.position).applyQuaternion(Q2.copy(t.quaternion).invert());
     near(S.t, P2, r, S.pad);
     if (F.d < d) (d = F.d), (zone = F.zone), N.set(F.x, F.y, F.z).applyQuaternion(t.quaternion);
+    if (u.net) {
+      net(u, P2, r);
+      if (F.d < d) (d = F.d), (zone = F.zone), N.set(F.x, F.y, F.z).applyQuaternion(t.quaternion);
+    }
   }
   if (d > r) return 0;
   const back = P.z < -u.box.hz * 0.55;
   G.zone = zone === 'deck' ? (back ? 'rear' : 'top') : zone === 'flank' ? (back ? 'rear' : 'side') : zone;
+  G.at = zone === 'net' ? [A.x, A.y, A.z] : null;
+  G.in = A.in;
   N.applyQuaternion(o.quaternion);
   const pen = r - d;
   p[0] += N.x * pen;
@@ -228,6 +267,7 @@ export function shapeHit(u, S, p, v, r) {
   p[2] += N.z * pen;
   const vn = v[0] * N.x + v[1] * N.y + v[2] * N.z;
   if (vn >= 0) return 0.001;
+  if (G.at && vn > -1.3 && vn < -0.02) return 1.3; // slowly, or along it: wire takes hold of the propellers, and that is enough for the charge
   const e = 1.35;
   v[0] -= e * vn * N.x;
   v[1] -= e * vn * N.y;

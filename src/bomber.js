@@ -358,7 +358,8 @@ export class Bomber {
     else if (r.hurt) {
       G.hits++;
       O.mark = { t: 0 };
-      O.radio.say(O.hurt(r.hurt, r.zone));
+      if (r.net) O.framed();
+      else O.radio.say(O.hurt(r.hurt, r.zone));
     } else if (!r.own && !o.chain) O.radio.say(O.missed(V.aim), { low: true });
   }
 

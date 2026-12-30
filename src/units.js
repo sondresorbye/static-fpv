@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { clamp, lerp, rng } from './util.js';
 import { boxHit } from './world.js';
-import { shapesOf, shapeHit, struck } from './hitshape.js';
+import { shapesOf, shapeHit, struck, NET } from './hitshape.js';
 import { Soldiers } from './soldier.js';
 import { standing } from './ruins.js';
 import { eyeAt } from './danger.js';
@@ -152,6 +152,7 @@ export class Vehicle {
       u.uV.value.w = one ? 1 : 0;
       u.uT.value.set(t.position.y, t.position.z, Math.sin(t.rotation.y), Math.cos(t.rotation.y));
     }
+    u.uL.value.w = this.net && this.alive ? 1 : 0;
     if (this.fresh !== undefined) u.uDead.value = 1 + 0.4 * Math.min(1, (this.U.clock - this.fresh) / 25); // the edges glow for a while
     const m = A.MAN[this.type];
     if (m) u.uM.value.set(m[0], m[1], m[2], this.alive ? 1 : 0);
@@ -191,7 +192,7 @@ export class Vehicle {
     } else L.p = L.r = L.h = 0; // the story drives this one and rocks it itself
     this.sprung = false;
     L.v = v;
-    u.uL.value.set(L.p, L.r, L.h, 0);
+    u.uL.value.set(L.p, L.r, L.h, u.uL.value.w);
   }
   // on: for the shadows
   simple(on) {
@@ -214,6 +215,18 @@ export class Vehicle {
       t.visible = this.wasV;
       this.u.uV.value.w = this.wasW;
     }
+  }
+  // A frame against drones over the turret (NET in hitshape.js). It is drawn with the turret, and only on those who have one
+  fence() {
+    this.net = [];
+    for (const h of this.u.uH.value) h.set(0, 0, 0, 0);
+    return this;
+  }
+  tear(at) {
+    if (this.net.length === NET.n) return void (this.net = null); // nothing is left to hold it up
+    this.u.uH.value[this.net.length].set(at[0], at[1], at[2], NET.seen);
+    this.net.push(at);
+    this.u.uV.value.z = Math.max(-1.6, this.u.uV.value.z - 0.45);
   }
   // can hull and turret be one call? Not when it has been blown off, tips up and down or carries something
   whole() {
@@ -752,7 +765,7 @@ export class Units {
       // alive and in the list of hitshape.js: what one sees decides. zone: which side of it was struck
       const S = shapesOf(u),
         h = S ? shapeHit(u, S, p, v, r) : boxHit(u.box, p, v, r);
-      if (h > 0) return S ? { u, h, zone: struck.zone } : { u, h };
+      if (h > 0) return S ? { u, h, zone: struck.zone, at: struck.at, in: struck.in } : { u, h };
     }
     return null;
   }
@@ -792,10 +805,20 @@ export class Units {
         d = Math.hypot(ex, ey, ez);
       const on = direct && direct.u === u;
       if (d > 4.5 && !on) continue;
+      if (on && direct.zone === 'net') {
+        // the frame took it: soot on the tank, and a hole for the next one
+        u.tear(direct.at);
+        this.threats?.fx.sparks(p[0], p[1], p[2], 30);
+        if (!direct.in) {
+          res.net = res.hurt = u;
+          res.zone = 'net';
+          continue;
+        } // from inside, the tank is so near that it gets the splash, and that is what is told
+      }
       // on the barrel: it goes off there, and the vehicle gets the splash, as from a near miss in front of it
-      const full = on && direct.zone !== 'barrel';
+      const full = on && direct.zone !== 'barrel' && direct.zone !== 'net';
       let n = (full ? 72 : 46 * Math.max(0, 1 - d / 4.5)) * k * (o.hard || 1);
-      const zone = on && direct.zone ? (direct.zone === 'barrel' ? 'front' : direct.zone !== 'rear' && dir[1] < -0.75 ? 'top' : direct.zone) : lz < -u.box.hz * 0.55 ? 'rear' : p[1] > u.box.y1 - 0.5 || dir[1] < -0.75 ? 'top' : lz > u.box.hz * 0.6 ? 'front' : 'side';
+      const zone = on && direct.zone && direct.zone !== 'net' ? (direct.zone === 'barrel' ? 'front' : direct.zone !== 'rear' && dir[1] < -0.75 ? 'top' : direct.zone) : lz < -u.box.hz * 0.55 ? 'rear' : p[1] > u.box.y1 - 0.5 || dir[1] < -0.75 ? 'top' : lz > u.box.hz * 0.6 ? 'front' : 'side';
       n *= { rear: 1.55, top: 1.4, side: 1, front: 0.75 }[zone];
       if (o.hurt) n *= o.hurt(u);
       u.struck = zone; // for a story with armour of its own
