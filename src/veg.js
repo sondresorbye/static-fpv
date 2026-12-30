@@ -1050,7 +1050,8 @@ export class Veg {
       s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n bool fell=false; if(aV.y>2.5){ fell=toTwigs(vMapUv,aV.w); }').replace('#include <common>', '#include <common>\n' + TWIGS + ' varying float vFell;')
         .replace('#include <fog_vertex>', '#include <fog_vertex>\n if(fell&&aV.w>.5) gl_Position=vec4(2.,2.,2.,1.);') // what has fallen is not painted at all
         .replace('vA=aV;', 'vA=aV; vFell=fell?1.:0.; if(fell){ vColor.rgb=vec3(dot(instanceColor.rgb,vec3(.3,.6,.1)))*vec3(.42,.4,.4)*(.7+.4*aV.w); vA.x=mix(vA.x,1.,.35); }');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFell;').replace('vec4(vec3(bv),1.);', 'vec4(vec3(bv),1.); if(vFell>.5){ gLeaf=.12; diffuseColor.a=min(1.,diffuseColor.a*1.35); }'); // thin twigs hold together from further off
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFell;').replace('vec4 lf=texture2D(map,vMapUv);', 'vec4 lf=vFell>.5?texture2D(map,vMapUv,-2.6):texture2D(map,vMapUv);') // the small pictures of a twig are blots, which look like leaves: thin lines from far away too
+        .replace('vec4(vec3(bv),1.);', 'vec4(vec3(bv),1.); if(vFell>.5){ gLeaf=.12; diffuseColor.a=min(1.,diffuseColor.a*1.2); }');
       bare(s);
       clouds(s);
     };
