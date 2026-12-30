@@ -87,7 +87,8 @@ export class Recorder {
       me.sub++;
       return f.apply(this, a);
     });
-    wrap(G.input, 'poll', function (f, a) {
+    // between the reading of the sticks and what they answer (Input.poll), so that the answer is given on the numbers that are written down
+    wrap(G.input, 'gather', function (f, a) {
       f.apply(this, a);
       if (me.on) me.sticks(this);
     });
@@ -123,14 +124,14 @@ export class Recorder {
     const s = before(G, this.M, args.filter((x) => typeof x === 'string')),
       dt = this.now ? this.now.us : 0;
     s.seed = 1 + Math.floor(Math.random() * 2e9);
-    if (half || this.deep) Object.assign(s, { half: [dt, this.sub - 1], ax: this.ax || [], bt: this.bt || 0 });
+    if (half) Object.assign(s, { half: [dt, this.sub - 1], ax: this.ax || [], bt: this.bt || 0 });
     s.t0 = Date.now();
     fresh(G);
     STEADY.begin(s.seed);
     this.ms = 1e5;
     G.ops.radio.voice.end = 0;
     this.notes = [];
-    this.on = { s, w: new Writer(), t: 0, n: 0, c: 0, slow: 0, raw: 0, at: performance.now(), set: JSON.stringify(G.set), in: JSON.stringify(s.input), parts: 0, half: !!(half || this.deep), kind: G.input.kind };
+    this.on = { s, w: new Writer(), t: 0, n: 0, c: 0, slow: 0, raw: 0, at: performance.now(), set: JSON.stringify(G.set), in: JSON.stringify(s.input), parts: 0, half: !!half, kind: G.input.kind };
     const r = this.inside(go);
     if (G.story && !this.story) {
       this.story = true;
@@ -218,9 +219,10 @@ export class Recorder {
     const G = this.G,
       s = JSON.stringify(G.set),
       i = JSON.stringify(controls(G.input));
+    const was = O.paused; // a key on a page of the pause was let go of by the game itself: say what is down now in any case
     O.paused = false;
     if (s !== O.set) this.note('a', 'set', JSON.parse((O.set = s)));
-    if (i !== O.in || O.kind !== G.input.kind) this.note('a', 'input', JSON.parse((O.in = i)));
+    if (was || i !== O.in || O.kind !== G.input.kind) this.note('a', 'input', JSON.parse((O.in = i)));
     O.kind = G.input.kind;
   }
   meta() {

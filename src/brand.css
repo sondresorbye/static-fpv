@@ -375,6 +375,12 @@ ol li { margin: 0.3rem 0; }
 @media (prefers-reduced-motion: reduce) {
   #toast, #h-place { transition: none; }
 }
+
+/* the pages with a radio: what the sticks do, and where he is */
+#ui-pad { position: fixed; right: 1.2rem; bottom: 0.7rem; margin: 0; z-index: 3; padding: 0.3rem 0.6rem; background: var(--veil); color: var(--dim); font-size: 0.8rem; }
+#ui-pad b { color: var(--snow); font-weight: 400; }
+#ui.stick :focus { outline: 3px solid var(--snow); outline-offset: 3px; }
+
 /* developer mode: rec/dev.js */
 #recmark { position: fixed; right: 1rem; top: 0.7rem; font: 700 11px/1 var(--mono); letter-spacing: 0.08em; color: var(--snow); opacity: 0.75; }
 #recmark::before { content: ""; display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.35rem; border-radius: 50%; background: var(--snow); }

@@ -8,6 +8,7 @@ import { World, BASE, SITES } from './world.js';
 import { FX } from './fx.js';
 import { Units } from './units.js';
 import { Link } from './signal.js';
+import { MenuMusic, Score } from './music.js';
 import { Sound } from './audio.js';
 import { Post, Osd } from './post.js';
 import { MISSIONS } from './missions.js';
@@ -113,6 +114,7 @@ class Game {
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
     this.state = 'menu';
+    this.tune = new MenuMusic(this);
     this.q = new Quad('five');
     this.R = rng((Math.random() * 1e9) | 0);
     this.t = 0;
@@ -243,6 +245,7 @@ class Game {
 
   // ---- mission flow ----
   start(id, frame) {
+    this.tune.stop();
     this.career.begin(id);
     this.snd.start();
     this.mid = id;
@@ -451,9 +454,19 @@ class Game {
 
   // ---- one frame ----
   frameStep(dt) {
+    // the picture in which a mission is started or the pause ends is over right there: the flight begins with the next one
+    const still = this.state !== 'fly';
     this.input.poll(dt);
+    if (this.state !== 'fly') this.tune.look();
     const I = this.input;
     I.captureKeys = this.state === 'fly';
+    if (I.pause) {
+      const e = $('#fail'),
+        air = !this.lost && !this.ops.launch.hold && !(this.reel && this.reel.film);
+      if (this.state === 'pause') ui.cur === 'pause' && this.resume();
+      else if ((!e || e.hidden) && (air || !I.free)) this.pause();
+      if (still && this.state === 'fly') return;
+    }
     if (this.state === 'fly') {
       // roll left with the throttle down pauses as well, when no drone is flying
       const bad = $('#fail');
@@ -483,6 +496,7 @@ class Game {
     // A slow picture must not make time slow, that feels like the moon: long frames are flown in several steps.
     for (let i = 0, n = Math.ceil(dt / 0.034); i < n; i++) if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt / n);
     ui.tick(dt);
+    if (still && this.state === 'fly') return;
     if (this.state !== 'pause') {
       if (this.state === 'menu' && CALM) dt = 0; // a still picture
       const k = dt * (this.story || this.ops.stake).rate;
@@ -1310,7 +1324,7 @@ const ui = {
       $('#r-id').textContent = on ? I.id : '';
       $('#r-help').hidden = !!on;
       $('#r-live').hidden = !on;
-      $('#r-cal').disabled = $('#r-sup').disabled = !on;
+      $('#r-cal').disabled = $('#r-sup').disabled = $('#r-pau').disabled = !on;
       $('#r-cal').classList.toggle('go', !!on); // the one light button is what to do now
       $('#r-hid').classList.toggle('go', !on);
     }
@@ -1359,7 +1373,7 @@ const ui = {
               ? 'The sticks are jittering a little. If you are not touching them, calibrate them on the radio itself.'
               : 'You are moving the sticks.';
         const s = (k) => (cal[k] ? (I.sw(cal[k]) ? 'on' : 'off') : 'not set');
-        $('#r-sw').textContent = `Arm: ${s('arm')}. Payload: ${s('load')}. New drone: ${s('reset')}. Drop: ${s('drop')}. Support: ${s('reward')}. Buttons pressed: ${
+        $('#r-sw').textContent = `Arm: ${s('arm')}. Payload: ${s('load')}. New drone: ${s('reset')}. Drop: ${s('drop')}. Support: ${s('reward')}. Pause: ${cal.pause ? s('pause') : cal.pad ? 'not set' : 'any free button in the air'}. Buttons pressed: ${
           I.buttons
             .map((b, i) => (b ? i + 1 : 0))
             .filter(Boolean)
@@ -1429,6 +1443,7 @@ const ui = {
         if (k === 'perf') G.perf = perf(G, set.perf);
         if (k === 'weather') G.world.weather(set.weather);
         if (k === 'vol') G.snd.setVol(set.vol / 100);
+        if (k === 'vol' || k === 'music') G.tune.look(true);
         if (k === 'vol' || k === 'music') G.camp.snd.level();
         if (/^(vol|radio)/.test(k)) G.ops.radio.voice.level();
         if (k === 'quality' || k === 'season') $('#s-reload').hidden = false;
@@ -1533,6 +1548,11 @@ const ui = {
       this.ws = -1;
       this.wz = new Wizard(G.input, 6 + Wizard.KEYS.indexOf('reward'));
     });
+    on('#r-pau', () => {
+      this.show('wizard');
+      this.ws = -1;
+      this.wz = new Wizard(G.input, 6 + Wizard.KEYS.indexOf('pause'));
+    });
     on('#w-skip', () => this.wz && this.wz.next());
     on('#w-stop', () => this.show('radio'));
     on('#r-hid', async () => {
@@ -1588,7 +1608,7 @@ window.boot = () => {
     throw e;
   }
   window.ui = ui;
-  if (TEST) Object.assign(window, { MISSIONS, jamT });
+  if (TEST) Object.assign(window, { MISSIONS, jamT, Score });
   ui.bind();
   $('#load').remove();
   ui.show('menu');

@@ -30,6 +30,8 @@ try {
   if (!only.length) jobs.push({ name: 'clips from the observer drone', cmd: [node, 'sim/clips.mjs'], env: { SIMPACK: pack } });
   if (!only.length)
     for (const [name, ...k] of [['sticks only: the stories', 'words', 'stories'], ['sticks only: The Front Line', 'front']]) jobs.push({ name, cmd: [node, 'radioonly.mjs', ...k], env: { SIMPACK: pack } });
+  // no part is won by flying through a gap and arriving: see sim/pass.mjs, also for the missions that are left out for now
+  if (!only.length) for (let i = 0; i < 3; i++) jobs.push({ name: `not won by only being there, part ${i + 1} of 3`, cmd: [node, 'sim/pass.mjs', `heap=${i}/3`], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'what the missions share', cmd: [node, 'seams.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push(...Object.keys(SAVES).map((s) => sim('save: ' + s, 'saves', s)));
   bad = (await run(jobs)).bad;

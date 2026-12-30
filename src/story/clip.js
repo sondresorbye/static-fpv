@@ -285,7 +285,7 @@ export class Clip {
     const I = this.G.input,
       c = I.read(0),
       cal = I.cal || {},
-      safe = ['arm', 'load'].map((k) => (cal[k] && cal[k].k === 'b' ? cal[k].i : -1)),
+      safe = ['arm', 'load', 'pause'].map((k) => (cal[k] && cal[k].k === 'b' ? cal[k].i : -1)),
       b = I.hasRadio ? I.buttons : [],
       was = this.btn || (I.fresh(), b),
       n = I.count || 0,

@@ -56,6 +56,7 @@ export const WAY = {
   // which of the windows he has to find himself
   third: () => ({ id: 'row', x: 0, y: 2 * FH + 1.71, z: Z, w: 40, h: 2.2, name: 'Third floor, open windows', each: WINDOWS(2, true).map((x) => front(x, 2)) }),
   his: () => front(6.6, 2, { id: 'his', x: 8.7, w: 6.4, name: 'His room' }),
+  behind: () => front(-10.8, 2, { name: 'The room behind them' }),
   gun: (p) => (p[0] > 26 ? { id: 'east', x: X, y: FH + 1.65, z: 0, w: 2.2, h: 2.1, side: 1, name: 'Behind the gun' } : front(15.24, 1, { name: 'Window beside the gun' })),
   open: () => ({ id: 'open', x: 3, y: 5.6, z: Z - 2, w: 20, h: 9.6, name: 'Open front' }),
   // the back of the tank, wherever it is

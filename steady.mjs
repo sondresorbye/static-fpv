@@ -15,7 +15,7 @@ const KEPT = {
   'frontplan.js': [/^let P = null;/m, "let P = null; simVar('plan', () => P, (v) => (P = v));"],
 };
 // Sound takes as many random numbers as it likes, when it likes
-const SOUND = /src[\\/](audio|hitsound|threatsnd|voice|story[\\/]sound)\.js$/;
+const SOUND = /src[\\/](audio|hitsound|threatsnd|voice|music|story[\\/]sound)\.js$/;
 export const steady = {
   name: 'steady',
   setup(b) {

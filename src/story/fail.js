@@ -234,7 +234,7 @@ export class Failed {
     const I = this.G.input,
       L = this.G.lost,
       c = I.cal || {},
-      safe = ['arm', 'load'].map((k) => (c[k] && c[k].k === 'b' ? c[k].i : -1)),
+      safe = ['arm', 'load', 'pause'].map((k) => (c[k] && c[k].k === 'b' ? c[k].i : -1)),
       b = I.hasRadio ? I.buttons : [],
       was = this.btn;
     this.btn = b.slice();

@@ -17,16 +17,18 @@ globalThis.recordTo = {
 };
 await boot({ code: process.env.SIMPACK, steady: true, sound: true, voice: voices(), hash: '', seed: +process.env.SEED || 1 + (Date.now() % 1e6), store: { 'frontlinje.set': { dev: 1, mode, look: 4, feel: 2, cam: 1, voice: 'on' }, 'frontlinje.camp': { open: true, done: {}, facts: {} } }, init: here('recpilot.js') });
 const G = globalThis.G;
-let k = 5;
+let k = 5,
+  nth = 0;
 const deepat = (f, n) => process.env.DEEPAT.split(',').forEach((x) => x === f + ':' + n && deep(G, x + '.rec'));
 const R = () => (k = (k * 16807) % 2147483647) / 2147483647;
 // the page's own loop, with pictures that are not equally long
-const wait = async (sec, each) => {
+const wait = async (sec, each, until) => {
   for (let t = 0; t < sec; ) {
     const dt = R() < 0.01 ? 0.03 + R() * 0.12 : 0.0166 + R() * 0.0002;
     t += dt;
     globalThis.simClock.now += dt * 1000;
     globalThis.pilot();
+    if (until && until()) return;
     each && each(t);
     timers.run();
     if (process.env.DEEPAT && G.rec.on) deepat(got.length, G.rec.on.n);
@@ -39,13 +41,19 @@ await wait(1.3);
 for (const [id, sec] of l) {
   globalThis.simClock.now += R() * 9000;
   let did = 0;
+  const how = nth++ % 3; // the start, the pause and the way back: 0 with a button on the radio, 1 on the page, 2 with the sticks
   window.ui.brief(id);
-  document.querySelector('#b-start').click();
+  if (how === 1) document.querySelector('#b-start').click();
+  else {
+    radio.roll = 1;
+    await wait(2, null, () => G.state === 'fly');
+    if (G.state !== 'fly') throw new Error('the sticks did not start ' + id);
+  }
   await wait(+sec, (t) => {
     // the pause, a key, and the way on
-    if (!did && t > +sec * 0.4) (did = 1), G.pause();
+    if (!did && t > +sec * 0.4) (did = 1), how === 0 ? (radio.press = 3) : G.pause();
     else if (did && did < 20) did++;
-    else if (did === 20) (did = 21), document.querySelector('#p-resume').click();
+    else if (did === 20) (did = 21), how === 0 ? (radio.press = 3) : how === 1 ? document.querySelector('#p-resume').click() : (radio.roll = -1);
     else if (did === 21 && t > +sec * 0.6 && G.story && G.state === 'fly') (did = 22), G.pause(), document.querySelector('#p-skip').onclick();
   });
   if (G.state !== 'menu') G.toMenu();

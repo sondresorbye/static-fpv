@@ -46,4 +46,6 @@ export function before(G, M, args) {
     store,
   };
 }
-export const controls = (I) => ({ kind: I.kind, id: I.kind === 'keys' ? '' : I.id, std: I.std, cal: copy(I.cal), k: copy(I.k), keys: Object.keys(I.keys).filter((c) => I.keys[c]) });
+export const controls = (I) => ({ kind: I.kind, id: I.kind === 'keys' ? '' : I.id, std: I.std, cal: copy(I.cal), k: copy(I.k), keys: Object.keys(I.keys).filter((c) => I.keys[c]),
+  // a stick on its way to an answer, and the buttons that are down: also what happened to them during a pause
+  ans: copy(I.ans), held: copy(I.held) });

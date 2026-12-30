@@ -36,7 +36,8 @@ export class Replay {
     G.loop = () => {}; // nothing moves by itself
     window.ui.debrief = () => {}; // the recording is over before the report comes
     G.clock = () => this.ms;
-    I.poll = function () {
+    // only the reading is exchanged: what the sticks and the buttons mean is found out by the game itself
+    I.gather = function () {
       this.axes = me.ax.map((v) => v / FULL);
       this.buttons = Array.from({ length: 48 }, (_, i) => Math.floor(me.bt / 2 ** i) % 2);
     };
@@ -62,9 +63,12 @@ export class Replay {
     I.cal = c.cal;
     Object.assign(I.k, c.k);
     I.keys = Object.fromEntries(c.keys.map((k) => [k, 1]));
+    I.ans = { ...c.ans };
+    I.held = c.held && { ...c.held };
   }
   begin() {
     const { G, s } = this,
+      me = this,
       go = () => {
         this.start0.call(G, ...s.args);
         this.check(sum(G), null, 0);
@@ -93,6 +97,7 @@ export class Replay {
       G.fly = function (dt) {
         if (k++ < n) return;
         G.fly = fly;
+        me.input(s.input); // the reading of this step is in there already
         go();
       };
       this.inside(() => G.frameStep(us / 1e6));
