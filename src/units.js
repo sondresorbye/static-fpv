@@ -175,7 +175,7 @@ const TYPES = {
 export { TYPES };
 let geoCache = {};
 const mats = {};
-function geom(type) {
+export function geom(type) {
   if (geoCache[type]) return geoCache[type];
   const h = new Geo().at(0, 0, 0),
     t = new Geo().at(0, 0, 0);

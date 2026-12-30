@@ -2,7 +2,7 @@
 // wreck, see Mud in duelend.js.
 import * as T from 'three';
 import { clamp, Geo } from '../util.js';
-import { Mud } from './duelend.js';
+import { Mud, trim } from './duelend.js';
 const BEFORE = 0.42, // s of flight before they meet
   RATE = 0.34;
 const hyp = Math.hypot;
@@ -34,7 +34,7 @@ export class Crash {
     this.side = side(1) >= side(-1) ? 1 : -1;
     this.room = Math.min(2.7, Math.max(1.1, side(this.side) - 0.4));
     J.m.clear();
-    J.m.geometry = whole();
+    J.m.geometry = S.pieces.whole;
     if (M) M.scale.setScalar(2.1); // Nightjar is drawn that much larger too
     J.alive = false;
     J.down = false;
@@ -134,14 +134,13 @@ export class Crash {
     G.snd.burst(1, 1, 1100, 0.28, 1);
     G.threats.snd.hunter(0, 1, 0);
     // blades and arms, and his own drone with them
-    const r = (k) => (Math.random() - 0.5) * k,
-      add = (g, k) => {
-        const o = S.stage.mesh(g, [p[0] + r(0.4), p[1] + r(0.2), p[2] + r(0.4), r(6)], {});
-        this.bits.push({ o, v: [this.v[0] * 0.5 + r(k), 2 + Math.random() * k * 0.5, this.v[2] * 0.5 + r(k)], w: [r(40), r(50), r(40)] });
-      };
-    for (let i = 0; i < 9; i++) add(new Geo().at(0, 0, 0).box(0, 0, 0, 0.035, 0.008, 0.1 + (i % 4) * 0.045, i % 3 ? '#3c3b36' : '#5d6a3f'), 9);
-    for (let i = 0; i < 5; i++) add(new Geo().at(0, 0, 0).box(0, 0, 0, 0.045, 0.03, 0.16 + (i % 3) * 0.07, '#191a1b'), 6);
-    for (let i = 0; i < 8; i++) add(new Geo().at(0, 0, 0).box(0, 0, 0, 0.03, 0.02, 0.05, i % 2 ? '#8a867a' : '#26282a'), 11);
+    const r = (k) => (Math.random() - 0.5) * k;
+    for (const [o, k] of S.pieces.bits) {
+      o.visible = true;
+      o.position.set(p[0] + r(0.4), p[1] + r(0.2), p[2] + r(0.4));
+      o.rotation.set(0, r(6), 0);
+      this.bits.push({ o, v: [this.v[0] * 0.5 + r(k), 2 + Math.random() * k * 0.5, this.v[2] * 0.5 + r(k)], w: [r(40), r(50), r(40)] });
+    }
     if (this.me) {
       const o = this.me;
       this.bits.push({ me: 1, o, v: [this.v[0] * 0.35 - this.d[2] * 2.4 * -this.side, 3.2, this.v[2] * 0.35 + this.d[0] * 2.4 * -this.side], w: [9, 4, -13] });
@@ -150,7 +149,7 @@ export class Crash {
   }
   clear() {
     if (this.me) (this.me.visible = false), this.me.scale.setScalar(1);
-    for (const b of this.bits) if (!b.me) b.o.removeFromParent();
+    for (const b of this.bits) if (!b.me) b.o.visible = false;
     this.bits.length = 0;
   }
   shoot(c) {
@@ -180,8 +179,27 @@ export class Crash {
     document.querySelector('#hud').classList.remove('cut');
   }
 }
+// Everything the collision and the last picture are made of, built with the part and out of sight, so that the hit itself is no jolt
+export function pieces(S) {
+  const put = (g) => {
+      const o = S.stage.mesh(g, [0, 0, 0, 0], {});
+      o.visible = false;
+      return o;
+    },
+    box = (n, k, f) => [...Array(n)].map((_, i) => [put(new Geo().at(0, 0, 0).box(0, 0, 0, ...f(i))), k]);
+  S.pieces = {
+    whole: put(whole()).geometry,
+    broken: put(whole(true)).geometry,
+    trim: trim(S),
+    bits: [
+      ...box(9, 9, (i) => [0.035, 0.008, 0.1 + (i % 4) * 0.045, i % 3 ? '#3c3b36' : '#5d6a3f']),
+      ...box(5, 6, (i) => [0.045, 0.03, 0.16 + (i % 3) * 0.07, '#191a1b']),
+      ...box(8, 11, (i) => [0.03, 0.02, 0.05, i % 2 ? '#8a867a' : '#26282a']),
+    ],
+  };
+}
 // Nightjar with blades that stand still, for pictures from close by. broken: what it looks like afterwards
-export function whole(broken = false) {
+function whole(broken = false) {
   const g = new Geo().at(0, 0, 0);
   g.box(0, 0, 0, 0.13, 0.07, 0.34, '#26282a', 0.8, 0.8).box(0, 0.012, -0.2, 0.07, 0.06, 0.07, '#17181a').cyl(0, 0.014, -0.245, 0.022, 0.03, '#0b0c10', 12, 'z');
   // the battery: a wrapped block with a label, a strap round it, and its leads

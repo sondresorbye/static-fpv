@@ -1,5 +1,6 @@
 // The shelled farm west of the trench, where the duel is flown: five things to fly through, in a ring round the yard. A fallen pylon, two tanks
 // that met, the farmhouse, the barn, and two burning trucks. Every one of them is hollow for real: what you see is what you hit.
+import { pieces } from './crash.js';
 import { clamp, Geo } from '../util.js';
 import { hulk } from './sets.js';
 export const C = [-150, 335]; // the middle of the yard
@@ -151,6 +152,7 @@ export function farm(S) {
   const P = [];
   for (const o of holes) for (const e of [-1, 0, 1]) P.push([o.x + o.d[0] * e * (o.l / 2 + 5.5), o.y + o.h * 0.5, o.z + o.d[1] * e * (o.l / 2 + 5.5), o]);
   S.farm = { holes, way: new Round(P, st) };
+  pieces(S);
 }
 
 // A closed curve with metres along it. at(s): [x, y, z]. free(s): 0 inside an opening and close to it, 1 out in the yard

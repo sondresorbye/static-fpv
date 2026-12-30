@@ -3,6 +3,7 @@
 // How many there are depends on how many got over the bridge.
 import * as T from 'three';
 import { clamp, Geo } from '../util.js';
+import { geom, TYPES } from '../units.js';
 import { attack, rr, pick } from './stage.js';
 import { SQUAD, CREW } from './crew.js';
 import { bags, boxes } from './sets.js';
@@ -11,12 +12,12 @@ export const tz = (x) => 430 + 26 * Math.sin(x * 0.006); // our trench
 export const NUM = {
   drones: [10, 8, 7],
   many: [2, 3, 3], // of them, and one more for each that got over the bridge, two at most
-  speed: [2.9, 3.4, 3.8], // m/s
-  gap: [17, 13, 11], // s between them
+  speed: [2.9, 3.2, 3.7], // m/s
+  gap: [17, 14.5, 12], // s between them
   flare: [15, 19, 22], // s between our flares
   jam: [58, 72, 80], // m around the jammer
-  guns: [34, 44, 54], // m the machine guns reach
-  foot: [8, 10, 12],
+  guns: [32, 38, 48], // m the machine guns reach
+  foot: [7, 8, 11],
 };
 // where each of them comes, west to east, and what it is. The first ones are far apart, so that there is time to see how it is done
 const LANE = [['tank', 4], ['ifv', 62], ['tank', -46], ['ifv', -12], ['tank', 84]];
@@ -57,9 +58,10 @@ export function line(S, fire = true) {
 // ---- scrap ----
 const RUST = ['#7a4a30', '#5c574d', '#83603f', '#4d4a43', '#8d5a38'];
 // Open behind: a roof, walls and a plate in front. Open on top: high walls all the way round, and nothing over it.
-function scrap(S, v, top) {
+const plates = {}; // the same scrap for all of a kind
+function hung(size, top) {
   const g = new Geo().at(0, 0, 0),
-    [w, h, l] = v.d.size,
+    [w, h, l] = size,
     hx = w / 2 + 0.28,
     hz = l / 2 + 0.25,
     y = top ? h + 0.75 : h + 0.95;
@@ -76,9 +78,18 @@ function scrap(S, v, top) {
     else g.box(x, y + 0.12, 0.7, (hx * 2) / 6 - 0.04, 0.06, hz * 2 - 1.5, RUST[(i + 2) % 5]);
   }
   for (const s of [-1, 1]) for (const e of top ? [-1, 1] : [-0.55, 1]) g.box(s * hx, y / 2 + 0.3, e * hz, 0.12, y, 0.12, '#2f2e2a');
-  S.stage.mesh(g, [0, 0, 0], { to: v.o });
+  const b = g.build();
+  b.keep = true;
+  return b;
+}
+function scrap(S, v, top) {
+  S.stage.mesh((plates[v.type] ??= hung(v.d.size, top)), [0, 0, 0], { to: v.o });
   const hurt = v.damage,
-    hy = h;
+    [w, h, l] = v.d.size,
+    hx = w / 2 + 0.28,
+    hz = l / 2 + 0.25,
+    hy = h,
+    y = top ? h + 0.75 : h + 0.95;
   v.damage = (n, p) => {
     if (n < 14) return false;
     const q = S.G.threats.past(0.12).p,
@@ -125,6 +136,11 @@ export const ATTACK = {
   set(S) {
     S.sky.start(...S.def.sky.attack);
     ground(S);
+    // those that drive on later are drawn once now, unseen (warm.js), or the first of each kind is a jolt in the middle of a dive
+    for (const t of ['tank', 'ifv']) {
+      const q = geom(t);
+      for (const g of [q.h, q.t, (plates[t] ??= hung(TYPES[t].size, t === 'ifv'))]) if (g) (g.keep = true), (S.stage.mesh(g, [0, 0, 0]).visible = false);
+    }
     S.foes = [];
     S.ours = line(S);
   },

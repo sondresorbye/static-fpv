@@ -318,6 +318,7 @@ export class Ops {
   get next() {
     const G = this.G,
       L = G.lost;
+    if (G.story && G.story.wait) return 1e9; // the part has been won, also with the last drone
     if (G.left > 0 || G.story) return this.tv.out ? 0 : 1e9;
     if (!this.fast) return G.m.quick ? (L.boom ? 2.7 : 1.6) : L.boom ? 5.2 : 2.6;
     return this.support.busy ? 1e9 : 2.4;

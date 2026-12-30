@@ -1,7 +1,6 @@
 // The Front Line: the wrecks the last attack left on the field, and the picture of Nightjar's drone in the mud. The duel itself is in passes.js.
 import * as T from 'three';
 import { clamp, Geo } from '../util.js';
-import { whole } from './crash.js';
 // the wrecks of the attack: something to hide behind, and to lead it into
 const WRECKS = [['tank', 80, 338, 0.7], ['ifv', -36, 338, -0.5], ['truck', 8, 372, 1.9], ['tank', 38, 306, 2.6], ['ifv', -4, 288, 0.2], ['truck', 66, 382, -0.9], ['truck', -62, 366, 2.4], ['ifv', 112, 356, 1.2]];
 export function field(S, fire = true) {
@@ -12,9 +11,50 @@ export function field(S, fire = true) {
     if (fire && i % 3 === 0) S.stage.burn(x, z, 0.7, undefined, 1e9, 5);
   }
 }
+// What is on the wreck and can only be seen from close by: the number in chalk, straps, wires, mud
+const NUMBER = '112';
+export function trim(S) {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 64;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 128, 64);
+  g.font = '600 50px "Comic Neue", "Chalkboard SE", "Segoe Print", cursive';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(226,224,214,.92)';
+  g.save();
+  g.translate(64, 34);
+  g.rotate(-0.06);
+  g.fillText(NUMBER, 0, 0);
+  g.restore();
+  // chalk does not reach into the cloth
+  g.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 700; i++) (g.fillStyle = `rgba(0,0,0,${0.3 + (i % 5) * 0.14})`), g.fillRect((i * 37.7) % 128, (i * 23.3) % 64, 1.6, 1.2);
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = 4;
+  const m = new T.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }),
+    e = new T.Mesh(new T.PlaneGeometry(0.13, 0.075), m);
+  // on the battery, which lies on top. The model is one and a half times as large as it is measured
+  e.rotation.set(-Math.PI / 2, 0, -Math.PI / 2, 'XYZ');
+  e.position.set(0, 0.1125, 0.075);
+  e.receiveShadow = true;
+  // what you only see from this close: the strap round the battery, the wires, the antenna, the mud on it
+  const h = new Geo().at(0, 0, 0);
+  h.box(0, 0.075, -0.045, 0.098, 0.066, 0.022, '#14130f').box(0, 0.075, 0.115, 0.098, 0.066, 0.022, '#14130f');
+  h.cyl(0.03, 0.055, 0.2, 0.007, 0.12, '#7a1c14', 6, 'z').cyl(0.012, 0.05, 0.2, 0.007, 0.12, '#121212', 6, 'z');
+  h.cyl(-0.035, 0.12, 0.17, 0.004, 0.2, '#0f0f0f', 6).cyl(-0.035, 0.225, 0.17, 0.009, 0.035, '#1c1c1c', 8);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) h.cyl(x * 0.21, 0.062, z * 0.21, 0.012, 0.022, '#a59f8d', 8);
+  for (let i = 0; i < 26; i++) h.box(Math.sin(i * 7.1) * 0.17, 0.035 + (i % 3) * 0.004, Math.cos(i * 5.3) * 0.17, 0.02 + (i % 4) * 0.008, 0.012, 0.018 + (i % 3) * 0.008, i % 2 ? '#3a2e20' : '#2c2318');
+  const M = S.stage.mesh(h, [0, 0, 0, 0]);
+  S.stage.g.add(e);
+  e.visible = M.visible = false;
+  return [e, M];
+}
+
 // ---- it lies in the mud ----
 // Close to the ground beside it. A red lamp, a number in chalk on the battery: over there too somebody writes numbers on them
-const NUMBER = '112';
 export class Mud {
   // of: the film it belongs to, when it is the last picture of another one
   constructor(S, J, of) {
@@ -39,48 +79,9 @@ export class Mud {
     J.yaw = this.a + 2.5;
     J.m.rotation.set(0.12, J.yaw, 0.1, 'YXZ');
     J.m.position.y = p[1] = Math.max(p[1], W.height(p[0], p[2]) + 0.09);
-    J.m.geometry = whole(true); // the propellers stand still now, and most of them are broken
+    J.m.geometry = S.pieces.broken; // the propellers stand still now, and most of them are broken
     J.m.scale.setScalar(1.5);
-    this.chalk();
-  }
-  chalk() {
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 64;
-    const g = c.getContext('2d');
-    g.clearRect(0, 0, 128, 64);
-    g.font = '600 50px "Comic Neue", "Chalkboard SE", "Segoe Print", cursive';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillStyle = 'rgba(226,224,214,.92)';
-    g.save();
-    g.translate(64, 34);
-    g.rotate(-0.06);
-    g.fillText(NUMBER, 0, 0);
-    g.restore();
-    // chalk does not reach into the cloth
-    g.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 700; i++) (g.fillStyle = `rgba(0,0,0,${0.3 + (i % 5) * 0.14})`), g.fillRect((i * 37.7) % 128, (i * 23.3) % 64, 1.6, 1.2);
-    const t = new T.CanvasTexture(c);
-    t.colorSpace = T.SRGBColorSpace;
-    t.anisotropy = 4;
-    const m = new T.MeshLambertMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 }),
-      e = new T.Mesh(new T.PlaneGeometry(0.13, 0.075), m);
-    // on the battery, which lies on top. The model is one and a half times as large as it is measured
-    e.rotation.set(-Math.PI / 2, 0, -Math.PI / 2, 'XYZ');
-    e.position.set(0, 0.1125, 0.075);
-    e.receiveShadow = true;
-    this.J.m.add(e);
-    // what you only see from this close: the strap round the battery, the wires, the antenna, the mud on it
-    const h = new Geo().at(0, 0, 0);
-    h.box(0, 0.075, -0.045, 0.098, 0.066, 0.022, '#14130f').box(0, 0.075, 0.115, 0.098, 0.066, 0.022, '#14130f');
-    h.cyl(0.03, 0.055, 0.2, 0.007, 0.12, '#7a1c14', 6, 'z').cyl(0.012, 0.05, 0.2, 0.007, 0.12, '#121212', 6, 'z');
-    h.cyl(-0.035, 0.12, 0.17, 0.004, 0.2, '#0f0f0f', 6).cyl(-0.035, 0.225, 0.17, 0.009, 0.035, '#1c1c1c', 8);
-    for (const x of [-1, 1]) for (const z of [-1, 1]) h.cyl(x * 0.21, 0.062, z * 0.21, 0.012, 0.022, '#a59f8d', 8);
-    for (let i = 0; i < 26; i++) h.box(Math.sin(i * 7.1) * 0.17, 0.035 + (i % 3) * 0.004, Math.cos(i * 5.3) * 0.17, 0.02 + (i % 4) * 0.008, 0.012, 0.018 + (i % 3) * 0.008, i % 2 ? '#3a2e20' : '#2c2318');
-    const M = new T.Mesh(h.build(), this.J.m.material);
-    M.castShadow = M.receiveShadow = true;
-    this.J.m.add(M);
+    for (const e of S.pieces.trim) (e.visible = true), J.m.add(e);
   }
   update(dt) {
     const S = this.S,

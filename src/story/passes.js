@@ -7,10 +7,11 @@ import * as T from 'three';
 import { clamp } from '../util.js';
 import { Nightjar, expects, learn, num } from './nightjar.js';
 import { C, Through } from './farm.js';
-import { Crash, whole } from './crash.js';
+import { Crash } from './crash.js';
 const hyp = Math.hypot;
 export const NUM = {
-  drones: [5, 4, 3], // for each pass
+  drones: [5, 4, 3], // for pass one and two
+  last: [4, 3, 2], // for the one that counts
   waiting: [5, 3, 3], // and for the second
   // 1
   shake: [2, 3, 4], // so many times it has to hit something
@@ -34,7 +35,7 @@ class Jar extends Nightjar {
     super(S, o);
     this.m.scale.setScalar(2.3);
     // seen from this close: blades that turn too fast to see, and the sky through them
-    this.m.geometry = whole();
+    this.m.geometry = S.pieces.whole;
     const g = new T.CircleGeometry(0.116, 24).rotateX(-Math.PI / 2),
       M = new T.MeshBasicMaterial({ color: 0x1a1a1b, transparent: true, opacity: 0.3, depthWrite: false, side: T.DoubleSide });
     for (const x of [-0.21, 0.21])
@@ -464,13 +465,14 @@ export const HUNT = {
   *run(S) {
     const G = S.G;
     begin(S);
+    G.left = num(S, NUM.last);
     S.snd.music('rise');
     const J = (S.jar = new Run(S, { way: S.m.way, won() {} }));
     // the next drone comes in behind it, on the way it took
     S.launch = () => {
       if (!S.sentOne) return (S.sentOne = 1), { x: C[0] + 36, z: C[1] + 66, yaw: 0, v: 13, h: 3.4 };
       const R = S.farm.way;
-      let u = J.u - 22;
+      let u = J.u - 36; // far enough that the first straight is no gift
       for (let i = 0; i < 30 && R.free(u) < 0.95; i++) u -= 1;
       const a = R.at(u),
         b = R.at(u + 2);

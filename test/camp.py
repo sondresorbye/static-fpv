@@ -255,6 +255,7 @@ if __name__=='__main__':
             g.evaluate("G.story.tries=2;G.pause()");ok('hopp over vises etter to forsøk',g.evaluate("!document.querySelector('#p-skip').hidden"));g.click('#p-skip');ok('hoppet til',g.evaluate("G.story.beat.id")=='hill',g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0");ok('og videre',g.evaluate("G.story.beat.id")=='kvern')
             w=g.evaluate("till(S=>S.view&&!S.film,240)");r=g.evaluate("(()=>{const S=G.story;let n=0;while(S.beat.id==='brannen'&&n<900){P.axes[0]=n>60&&n%40<20?.9:0;step();n++}return [n/60,S.beat.id]})()");ok('film kan hoppes over',4<r[0]<9,(r,w))
             g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig, neste er Daggry',g.evaluate("ui.cur+document.querySelector('#c-next').textContent"),g.evaluate("document.querySelector('#d-why').textContent"));g.screenshot(path=OUT+'side_slutt1.png')
+            g.keyboard.press('Enter');g.wait_for_timeout(100);ok('først fotografiet',g.evaluate('ui.cur')=='nine',g.evaluate('ui.cur'));g.evaluate('for(let i=0;i<30;i++)G.camp.photo.step(1/60);0')
             g.keyboard.press('Enter');g.wait_for_timeout(100);ok('Enter går videre',g.evaluate("G.state+G.mid")=='flydaggry',g.evaluate("JSON.stringify(G.camp.mem.d.facts)"))
             seen=[]
             for i in range(9):
@@ -322,7 +323,7 @@ if __name__=='__main__':
                 if g.evaluate("G.state")!='fly' or seen[-1]=='gate':break
             ok('hele The Last Bus kan hoppes gjennom',seen[-1]=='gate' and 'hunter' in seen,seen);g.evaluate("till(null,120)");g.wait_for_timeout(300);ok('ferdig, bussen',g.evaluate("G.state=='end'&&!!G.camp.mem.d.done.lastbus"),g.evaluate("G.state+JSON.stringify(G.camp.mem.d.facts)"))
             g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Last Bus',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Front Line' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
-            g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
+            g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfronttrue');g.evaluate("G.toMenu()")
             # every checkpoint in the later missions: the page is closed there, and Continue goes to that very part
             for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('bro',('banks','marks','ring')),('train',('cut','light')),('lastbus',('bell','market','hunter','gate'))):
                 g.evaluate(f"G.start('{m}');0")
