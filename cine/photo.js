@@ -33,7 +33,7 @@ const KIND = {
  vec4 c=mix(ca,cb,k), n=mix(na,nb,k); c=mix(c,cc,wall); n=mix(n,nc,wall); off=mix(mix(oa,ob,k),oc*1.2,wall)*1.25;
  float wet=clamp(smoothstep(.20,-.02,vP.y+(c.a-.5)*.10)*(1.-wall)+.45*smoothstep(.42,.62,big)+.25,0.,1.);
  col=c.rgb*mix(vec3(.62,.56,.50),vec3(.30,.265,.235),wet)*mix(.55,1.,n.a)*(.45+.95*c.a); col*=mix(1.,.62,wall); col=mix(vec3(dot(col,vec3(.3,.6,.1))),col,mix(.48,.50,wall));
- rough=mix(.72,.30,wet*(1.-.35*c.a))+.18*(n.b-.5)+wall*.12; amt=mix(1.,.72,wet); spc=mix(.30,1.,wet*smoothstep(.62,.36,c.a))*(1.-.7*wall);` },
+ rough=mix(.74,.36,wet*(1.-.35*c.a))+.18*(n.b-.5)+wall*.12; amt=mix(1.,.72,wet); spc=mix(.30,1.,wet*smoothstep(.62,.36,c.a))*(1.-.7*wall);` },
   paint: { t: [['green_metal_rust', 0.9], ['brown_mud_02', 0.62], ['rusty_metal_02', 0.7]], body: `
  vec4 a=tri(q*.41,w), b=tri(q*2.3,w); float low=max(smoothstep(1.45,.5,vL.y+LIFT),smoothstep(-.35,-.8,vNw.y)*.9), up=clamp(vNw.y,0.,1.), side=1.-abs(vNw.y);
  vec3 grn=vec3(.050,.056,.038)*(.55+1.1*dot(ca.rgb,vec3(.4,.5,.1))*2.2); col=mix(grn,grn*vec3(1.25,1.15,1.),smoothstep(.45,.6,a.r));
@@ -41,7 +41,7 @@ const KIND = {
  float st=texture2D(uNz,vec2(dot(q.xz,vec2(1.7,1.9)),q.y*.10+.3)).r, s2=texture2D(uNz,vec2(dot(q.xz,vec2(5.1,4.7)),q.y*.21)).r; float run=smoothstep(.40,.66,st*.6+s2*.4)*side;
  col=mix(col,col*.36+vec3(.010,.0065,.0035),run*.85); col=mix(col,vec3(.034,.018,.010),smoothstep(.64,.78,s2*.55+b.g*.5)*side*.5);
  float mud=clamp(low*.62+(a.r-.42)*1.5*low+up*.42*smoothstep(.42,.6,a.r)+run*.24*low,0.,1.); mud=smoothstep(.32,.50,mud+(cb.a-.5)*.42);
- col=mix(col,cb.rgb*vec3(.42,.36,.31)*mix(.35,1.,nb.a)*(.35+1.2*cb.a),mud); off=mix(oa*.45+oc*chip*.6,ob*1.3,mud); spc=mix(.55,.16+.5*smoothstep(.55,.3,cb.a),mud);
+ col=mix(col,cb.rgb*vec3(.42,.36,.31)*mix(.35,1.,nb.a)*(.35+1.2*cb.a),mud); off=mix(oa*.45+oc*chip*.6,ob*1.3,mud); spc=mix(.30,.16+.5*smoothstep(.55,.3,cb.a),mud);
  float bead=smoothstep(.20,.07,tri(q*9.,w).a)*(1.-mud); rough=mix(.50+.30*(na.b-.5)-.16*run,.46+.3*(nb.b-.5),mud)-.16*bead; hgt=mud*cb.a*.004;` },
   rubber: { t: [['metal_plate_02', 0.8], ['brown_mud_02', 0.55]], body: `
  vec4 a=tri(q*.6,w), b=tri(q*3.1,w); float low=smoothstep(1.15,.62,vL.y), st=texture2D(uNz,vec2(dot(q.xz,vec2(2.3,2.1)),q.y*.12)).r;
@@ -55,6 +55,12 @@ const KIND = {
   // mud that hangs on what moves: its place follows the thing, not the world
   cake: { t: [['brown_mud_02', 0.45], ['brown_mud_rocks_01', 0.6]], body: `
  float k=smoothstep(.4,.6,tri(q*1.3,w).r); vec4 c=mix(ca,cb,k), n=mix(na,nb,k); col=c.rgb*vec3(.38,.33,.28)*mix(.4,1.,n.a)*(.5+.9*c.a); off=mix(oa,ob,k)*1.5; spc=.22+.6*smoothstep(.55,.3,c.a); rough=.40+.3*(n.b-.5); hgt=c.a*.006;` },
+  // sacking: coarse threads, soaked dark, dirt where the rain has carried it
+  cloth: { t: [['brown_mud_02', 0.6]], body: `
+ vec4 a=tri(q*.7,w), b=tri(q*3.3,w), d=tri(q*9.,w); vec2 v=(w.y>.5?vL.xz:vL.xy)*420.; vec2 fw=fwidth(v); float fade=1.-smoothstep(.8,2.4,max(fw.x,fw.y)), wv=.5+.5*fade*sin(v.x+b.r*2.)*sin(v.y+b.g*2.);
+ float soak=smoothstep(.35,.62,a.r*.7+b.r*.3+.12*(1.-abs(vNw.y))), mud=smoothstep(.40,.60,a.g*.45+a.r*.5+(ca.a-.5)*.5+.06*smoothstep(.0,-.05,vL.y));
+ col=mix(vec3(.092,.080,.058),vec3(.125,.110,.082),fract(vI*7.3))*(.55+.7*b.r)*(.72+.45*wv)*(.8+.4*d.b); col*=mix(1.,.45,soak); col=mix(col,ca.rgb*vec3(.33,.29,.25)*mix(.5,1.,na.a),mud*.9);
+ off=oa*mix(.25,1.1,mud); spc=mix(.35,.55,soak)*mix(1.,.5,mud); rough=mix(.80,.50,soak)+.2*(d.b-.5); hgt=wv*.0009*(1.-mud)+mud*ca.a*.003+b.g*.0025;` },
   wood: { t: [['raw_plank_wall', 1.3], ['brown_mud_02', 0.6]], body: `
  vec4 b=tri(q*.6,w), e=tri(q*3.,w); float mud=smoothstep(.42,.60,b.r+(cb.a-.5)*.4+smoothstep(-.6,-1.5,vP.y)*.2); col=ca.rgb*vec3(.21,.195,.175)*(.55+.8*e.r); col=mix(vec3(dot(col,vec3(.3,.6,.1))),col,.42); col=mix(col,cb.rgb*vec3(.33,.29,.25),mud*.85); off=mix(oa,ob,mud)*1.1; rough=mix(.44,.40,mud)+.25*(e.b-.5); hgt=mud*cb.a*.003;` },
 };
@@ -86,7 +92,7 @@ vec3 off=vec3(0.); float amt=1.,hgt=0.,spc=1.;`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=spc; material.specularF90*=spc;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(rough,.16,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metal;')
       // where the slopes are finer than the picture can show, the shine is spread out and does not glitter
-      .replace('#include <normal_fragment_maps>', `normal=normalize(normal+(vX*off.x+vY*off.y+vZ*off.z)*amt); normal=bumpN(normal,-vViewPosition,hgt,1.); { vec3 dx=dFdx(normal), dy=dFdy(normal); float v=min(.30,.55*(dot(dx,dx)+dot(dy,dy))); roughnessFactor=min(1.,sqrt(sqrt(pow(roughnessFactor,4.)+v))); }`);
+      .replace('#include <normal_fragment_maps>', `normal=normalize(normal+(vX*off.x+vY*off.y+vZ*off.z)*amt); normal=bumpN(normal,-vViewPosition,hgt,1.); { vec3 dx=dFdx(normal), dy=dFdy(normal); float v=min(.45,1.1*(dot(dx,dx)+dot(dy,dy))); roughnessFactor=min(1.,sqrt(sqrt(pow(roughnessFactor,4.)+v))); }`);
   };
   if (kind === 'paint' && !lift) m.userData = { hi: surf('paint', U, { ...o, lift: 1.5 }), cake: surf('cake', U) }; // for the turret, and for lumps of mud
   return m;

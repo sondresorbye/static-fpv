@@ -102,17 +102,21 @@ export function trench(scene, mats, { seed = 11, x0 = -11, x1 = 11, all = true }
   inst(plank, mats.wood, pl);
   inst(new T.CylinderGeometry(0.055, 0.062, 1, 14, 6), mats.wood, po);
   // sandbags
-  const bag = new T.SphereGeometry(1, 40, 24), q = bag.attributes.position;
-  for (let i = 0; i < q.count; i++) {
-    let [x, y, z] = [q.getX(i), q.getY(i), q.getZ(i)];
-    const f = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
-    x = f(x, 0.62); z = f(z, 0.72); y = f(y, 0.85);
-    const e = Math.pow(Math.abs(x), 6);
-    y *= 1 - 0.45 * e; z *= 1 - 0.16 * e;
-    const w = 1 + (fbm(x * 2.6 + 5, z * 2.6 + y * 3, 3) - 0.5) * 0.24 + 0.02 * Math.sin(x * 26 + z * 5) * (1 - e);
-    q.setXYZ(i, x * 0.29 * w, y * 0.095 * w - 0.02 * (1 - x * x), z * 0.17 * w);
-  }
-  bag.computeVertexNormals();
+  // three shapes: heavy and slack, pressed flat below and where the next one lies, pinched and folded at the ends, a sewn edge
+  const bags = [0, 1, 2].map((k) => {
+    const g = new T.SphereGeometry(1, 56, 30), q = g.attributes.position, f = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e), o = k * 13.7;
+    for (let i = 0; i < q.count; i++) {
+      let [x, y, z] = [q.getX(i), q.getY(i), q.getZ(i)]; const a = Math.atan2(y, z);
+      x = f(x, 0.5); z = f(z, 0.66); y = f(y, 0.72);
+      const e = Math.pow(Math.abs(x), 5), top = smooth(-0.2, 0.6, y);
+      y *= 1 - 0.5 * e; z *= 1 - 0.10 * e;
+      y -= top * 0.32 * Math.exp(-Math.pow((x - 0.25 * Math.sin(o + 1)) * 2.1, 2)) * (0.5 + noise(x * 2 + o, 3)); // the one above has lain here
+      const fold = e * 0.16 * Math.sin(a * 7 + 3 * noise(x * 3 + o, a)) + 0.10 * (1 - Math.abs(2 * noise(x * 2.4 + o, a * 1.1 + y) - 1)) * (0.4 + 0.6 * e) - 0.05, lump = 0.30 * (fbm(x * 2.1 + o, z * 2.2 + y * 2.6 + o, 3) - 0.5), w = 1 + fold + lump;
+      const seam = Math.abs(y) < 0.16 && Math.abs(x) > 0.9 ? 0.05 : 0;
+      q.setXYZ(i, x * (0.285 + 0.015 * noise(a, o)) * (1 + 0.12 * lump + seam), Math.max(y * w * 0.098, -0.078 + 0.012 * noise(x * 5 + o, z * 5)), z * w * 0.172);
+    }
+    g.computeVertexNormals(); return g;
+  });
   const bg = [];
   for (let l = 0; l < 3; l++) for (let x = x0 + 1; x < x1 - 1; x += 0.56) {
     if (Math.abs(x - TX) < 2.0 + l * 0.2 && r() < 0.9) continue; // the tank goes through here
@@ -122,7 +126,7 @@ export function trench(scene, mats, { seed = 11, x0 = -11, x1 = 11, all = true }
   }
   if (all) for (let i = 0; i < 16; i++) { const x = TX + (r() - 0.5) * 5, z = TZ[1] - 0.2 - r() * 1.4; bg.push([x, H(x, z) + 0.05, z, (r() - 0.5) * 0.6, r() * 3, (r() - 0.5) * 0.6, 1, 1, 1]); }
   if (all) bg.push([-0.92, H(-0.92, -0.72) + 0.06, -0.72, 0.05, 0.5, 0.06, 1, 1, 1], [-1.45, H(-1.45, -0.86) + 0.07, -0.86, 0.0, -0.2, -0.05, 1, 1, 1], [-1.2, H(-1.2, -0.8) + 0.2, -0.8, 0.0, 0.1, 0.1, 1, 1, 1]);
-  inst(bag, mats.cloth, bg);
+  bags.forEach((g, k) => inst(g, mats.cloth, bg.filter((_, i) => (i * 7 + ((i / 5) | 0)) % 3 === k)));
   if (!all) return;
   // clods on top of the mud, thousands
   const cl = new T.IcosahedronGeometry(1, 2), c = cl.attributes.position;
