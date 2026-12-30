@@ -6,6 +6,7 @@
 //   loop     out through a hole in one roof, and straight behind it down through a hole in the next one. Two guns look over the roofs
 //   fall     the tower gives way with the last drone in it. The way out shuts behind it and in front of it, see towerfall.js
 // Nothing asks for a trick, and nothing is counted. The walls and the guns do it.
+import { RedLight } from './redlight.js';
 import { clamp, Geo } from '../util.js';
 import { SQUAD, CREW } from './crew.js';
 import { rr, R } from './stage.js';
@@ -374,6 +375,7 @@ export const TOWER = {
   start: () => ({}),
   clips: CLIPS,
   build(S, id) {
+    S.red = new RedLight(S);
     const G = S.G,
       Q = quarter(G.world);
     G.base = this.base;
@@ -454,6 +456,7 @@ export const TOWER = {
         const h = S.h;
         S.ph = 'floors';
         squad(S);
+        perch(S);
         S.place('High Rise', 'Day thirteen, 10:50. Tarn.');
         S.snd.music('pulse');
         const lane = () => from(h, 7.2, Y + 1.75, 10.6, -20, 10.4);
@@ -523,6 +526,7 @@ export const TOWER = {
         S.say('hr.quiet', { now: 1 });
         S.say('hr.heard');
         S.say('hr.window');
+        if (S.red.here) S.say('hr.crane', { gap: 0.6 });
         yield S.said;
         yield 0.4;
       },
@@ -536,6 +540,7 @@ export const TOWER = {
         const h = S.h,
           G = S.G;
         S.ph = 'drop';
+        perch(S);
         S.wait = false;
         S.hold = 1;
         S.near = '';
@@ -753,6 +758,7 @@ export const TOWER = {
           G = S.G,
           W = G.world;
         S.ph = 'fall';
+        perch(S);
         S.wait = false;
         S.hold = 1;
         S.near = '';
@@ -848,6 +854,17 @@ export const TOWER = {
         S.say('hr.carried', { gap: 1.2 });
         S.say('hr.know', { gap: 0.8 });
         yield S.said;
+        yield 1;
+        // the crane once more. Whoever has chased it away knows already
+        const sat = S.red.here;
+        S.red.hide();
+        if (sat) {
+          const e = h.w(...ARM),
+            f = h.w(ARM[0] - 22, ARM[1] + 3, ARM[2] + 26);
+          S.shot({ len: 7, min: 1, fov: 0.5, from: (t) => [f[0] + t * 0.3, f[1] + t * 0.1, f[2]], to: () => e });
+          S.say('hr.empty', { gap: 1.2 });
+          yield [S.said, 7];
+        }
         yield 1.4;
         S.view = null;
       },
@@ -863,6 +880,11 @@ export const TOWER = {
     S.m.legs ??= 1;
   },
 };
+// One of theirs sits on the arm of the crane the whole time, and looks at him
+const ARM = [CRANE.x - 9, CRANE.y + 5.4, CRANE.z];
+function perch(S) {
+  if (!S.red.met && !S.red.on) S.red.show(S.h.w(...ARM), { sit: true });
+}
 // a place on the ground in the frame of the tower, or up over it
 function ground(S, x, z, up = 0) {
   const w = S.h.w(x, 0, z);

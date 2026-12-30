@@ -1,5 +1,6 @@
 // 1. Last Light. Evening, four minutes. The first half, the way home in the pickup, is in pursuit.js and bed.js. The script is in docs/campaign.md. What people say is in lines.js (ll.).
 // The internal names (tur, jordet, tunet, KVELD) are older than the English text. Saved games use them.
+import { THEM } from '../names.js';
 import { EVENING } from './clipplan.js';
 import { roadX } from '../world.js';
 import { clamp, Geo } from '../util.js';
@@ -252,7 +253,7 @@ export const TUR = {
   brisk: true, // a line leaves the screen when it has been said: the next thing happens at once
   clips: EVENING,
   line: 'You are in the back of a pickup, and somebody is right behind you.',
-  brief: 'Evening, day eleven. Last night eighteen vehicles drove straight through our line, and nobody knows where they went. You are on the way home across the fields in the back of the mechanic\'s pickup, with the last drones, and you are not alone.',
+  brief: 'Evening, day eleven. Last night eighteen vehicles from ' + THEM + ' drove straight through our line, and nobody knows where they went. You are on the way home across the fields in the back of the mechanic\'s pickup, with the last drones, and you are not alone.',
   base: { x: 246, z: 1112, yaw: 0 }, // far enough from the yard that the load is live there
   range: 110,
   hit: 0.62,

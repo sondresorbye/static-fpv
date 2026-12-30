@@ -50,15 +50,17 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **6. Blind Them** (day 13, early afternoon). The enemy sees everything we do, and their artillery hits every time. Odell and Bram stand in the yard of the farm with a pickup, and something up there is looking for them. You take their eyes: a small quadcopter that hangs still, a scout plane, the same with a hunter drone beside it, and at last the big one that walks the shells in on the farm. Then it is quiet, for the first time that day. And then the wind turns.
 
-**7. The Bridge** (day 13, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
+**7. The Bridge** (day 14, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
 
-**8. The Train** (day 13, dusk). The river stopped their vehicles, so the shells come by rail, on their way to the guns that will fire at our trench in the morning. The train never stops. You fly low beside it and in through the one open wagon to see what it carries, and in the next wagon sit seven of our people. Then the two gun wagons, which have to be still where the line runs through the lattice bridge, the wood and the gallery. Then the coupling: one hit in the curve, not before and not after, and the wagon with our people rolls free. After dark a rail car hunts you with a searchlight, from shadow to shadow along the wagons. At last the engine, through the one door that is open, in the last curve before the station. Five or seven of them get home. The script and the numbers are in `docs/train.md`.
+**8. The Train** (day 15, dusk). The river stopped their vehicles, so the shells come by rail, on their way to the guns that will fire at our trench the next day. The train never stops. You fly low beside it and in through the one open wagon to see what it carries, and in the next wagon sit seven of our people. Then the two gun wagons, which have to be still where the line runs through the lattice bridge, the wood and the gallery. Then the coupling: one hit in the curve, not before and not after, and the wagon with our people rolls free. After dark a rail car hunts you with a searchlight, from shadow to shadow along the wagons. At last the engine, through the one door that is open, in the last curve before the station. Five or seven of them get home. The script and the numbers are in `docs/train.md`.
 
-**9. The Last Bus** (day 13, evening). Ostrey falls tonight, and one bus is still in there with eleven wounded and Sabine. Marlow drives by himself, and you clear the road ahead of him: gun trucks and a launcher on the way in, the marksman in the belfry, enemy drones that come for the bus on Gate Road, the last two at once, and one hit from behind on the carrier in the gate. Then the windows of the town go dark, one by one. The script, the map and the numbers are in docs/town.md.
+**9. The Last Bus** (day 16, evening). Ostrey falls tonight, and one bus is still in there with eleven wounded and Sabine. Marlow drives by himself, and you clear the road ahead of him: gun trucks and a launcher on the way in, the marksman in the belfry, enemy drones that come for the bus on Gate Road, the last two at once, and one hit from behind on the carrier in the gate. Then the windows of the town go dark, one by one. The script, the map and the numbers are in docs/town.md.
 
-**10. Blood Run** (day 14, evening). The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Two bags of blood go in under a drone, through the wards and down through the floors. Then the gun on the way out, through a slit, and three stretchers across the yard. See the end of this page.
+**10. Blood Run** (day 17, evening). The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Two bags of blood go in under a drone, through the wards and down through the floors. Then the gun on the way out, through a slit, and three stretchers across the yard. See the end of this page.
 
-**11. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 6.)
+**11. The Front Line** (the night to day 18, and dawn). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 6.)
+
+**The red light.** The whole week somebody watches us: Nightjar, the best pilot on the other side. A dark drone with a red lamp that looks and never attacks. It stands in the last gap in the woods (3), hangs past the corner of Block 9 and shows the tank the way (4), sits on the crane (5), flies once round Bram's mast (6), stays in during the storm (7), counts the wagons (8), and at the end of The Last Bus it goes to the farm, where Bram is (9). Fly at it and it leaves. The code is `src/story/redlight.js`, the test is `test/red.py`. The dates on the cards follow the table in docs/story.md.
 
 What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, and that the messengers were stopped. The number of vehicles in mission 2 is worked out from mission 1.
 
@@ -180,7 +182,7 @@ Scripted pilots (`hard.py daggry A B S`). Won with the drones of one attempt, by
 
 In part 1 the bar shows how much more Joss can stand. It falls while they shoot at him, and slower when he is behind something.
 
-Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
+Who lives: whoever is standing where the pressure is greatest can fall, in any part, and Joss too once he is back in the trench. The squad you have at a checkpoint is the one you go on with. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too. Sabine is never the one who falls: The Last Bus and Blood Run need her. If your own load kills her, the part is lost, as with Tully in Block 9.
 
 ## 3. Under the Canopy
 
@@ -220,7 +222,7 @@ The reasons on the screen: "You let the first rider get home." "You let the seco
 
 What is passed on: `facts.canopy` (3) and `facts.canopyDrones` (how many drones it took). Joss listens in this mission if he got in at daybreak. If not, Odell has to do it, and what she says about where the engine ticks is less exact.
 
-Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and whoever is standing where the pressure is greatest. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too.
+Who lives: Joss (the listening post), Kemp (the crater, the time it takes), and whoever is standing where the pressure is greatest. Somebody who is hit lies wounded first. If you manage to ease the pressure, Sabine gets to him, or Vance if she cannot, and he survives. Your own explosions can kill them too. Sabine is never the one who falls: The Last Bus and Blood Run need her. If your own load kills her, the part is lost, as with Tully in Block 9.
 
 ## 4. Block 9
 
@@ -258,7 +260,7 @@ Every part ends at a checkpoint, except the yard, where nothing can go wrong. Wh
 | **The crossing** | Get behind | Bus, wall, shed, cellar. They run when the tank looks at you. It comes round the shed after about half a minute | Hold its eyes, and they get across the yard alive. Go for its back, and it is over. There is no time for both for long | It gets round the shed, or shoots away what they lie behind |
 | *The cellar* | | Tully has them say their names. Hollis: I should have told you. Tully: yes. Odell: a column is forming up. It is heading for the Viaduct | | |
 
-How it is lost, everywhere but in the open house: `S.hold` falls for as long as somebody is on them. The first time it is empty, one of them is hit, and Sabine can save him if it calms down. The second time it is over: the picture from Tully's helmet, and then nothing. In the open house every man has his own luck (`toll()`): whoever is hit limps on, and it is a failure when more than a third of them have been. No single number decides that part, so it stands changes in the enemy's fire. The reasons are in `WHY`. How fast it goes is in `RATE`, one number for each part, and `test/b9_rate.py` measures what that does to a pilot who knows the house and one who does not.
+How it is lost, everywhere but in the open house: `S.hold` falls for as long as somebody is on them. The first time it is empty, one of them is hit, and Sabine can save him if it calms down. The second time it is over: the picture from Tully's helmet, and then nothing. In the open house every man has his own luck (`toll()`): whoever is hit limps on, and it is a failure when more than a third of them have been. No single number decides that part, so it stands changes in the enemy's fire. The reasons are in `WHY`. How fast it goes is in `RATE`, one number for each part, and `test/b9_rate.py` measures what that does to a pilot who knows the house and one who does not. Sabine is never the one who falls: The Last Bus and Blood Run need her. If your own load kills her, the part is lost, as with Tully in Block 9.
 
 Who lives: everybody who came out of the earlier missions is in the house. Kemp limps after the crater, and is the last one down. If Joss is gone, it is Tully who has to listen.
 
@@ -335,7 +337,7 @@ A small observer quadcopter over the front, now and then, on their side. While i
 
 ## 7. The Bridge
 
-Day thirteen, storm. Five to seven minutes. Low cloud, hard wind across the valley, rain on the lens. The river has gone over its banks and stands brown between the piers.
+Day fourteen, storm. Five to seven minutes. Low cloud, hard wind across the valley, rain on the lens. The river has gone over its banks and stands brown between the piers.
 
 ### First draft, and what was wrong with it
 Hit the first vehicle, hit the last one, hit three crosses on the bridge, watch it fall.
@@ -389,7 +391,7 @@ What is used from before: how many vehicles were missing after Colver (the colum
 
 ## 10. Blood Run
 
-Day fourteen, evening. Low sun through broken windows. A minute and a half of flying. Precision at speed: one tight opening after another through a ruin, and no time.
+Day seventeen, evening. Low sun through broken windows. A minute and a half of flying. Precision at speed: one tight opening after another through a ruin, and no time.
 
 | Part | Verb | Task | What ends it | Failed when |
 |---|---|---|---|---|

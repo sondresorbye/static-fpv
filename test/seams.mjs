@@ -212,5 +212,36 @@ for (const hunt of [false, true]) {
   ok('  and lost within 6 s', G.q.dead && gone < 6, [gone, G.q.dead]);
   G.toMenu();
 }
+// ---- Sabine cannot be lost: killed by our own load the part fails and starts again with her in it, and the enemy never picks her
+for (const [id, beat, m] of [
+  ['daggry', 'royken', { line: 1, lost: {}, krater: 0 }],
+  ['daggry', 'krateret', { line: 1, lost: {}, krater: 0 }],
+  ['blokk', 'fourth', { lost: {}, hurt: {}, own: 0, tank: 0 }],
+  ['blokk', 'cross', { lost: {}, hurt: {}, own: 0, tank: 0 }],
+]) {
+  G.camp.mem.d.at = null;
+  G.camp.from = { id, beat, m };
+  G.start(id);
+  const S = G.story,
+    q = () => S.sq && S.sq.q.siv;
+  st(40, () => G.flown > 1 && q() && q().a && !S.film);
+  q().a.m.alive = false;
+  st(12, () => S.failed && S.failed.open);
+  ok(id + ' ' + beat + ', our own load kills Sabine: the part is lost', !!S.failed && /Sabine/.test($('#fail p').textContent) && !S.m.lost.siv, [S.failing, $('#fail p') && $('#fail p').textContent, S.m.lost]);
+  G.toMenu();
+}
+for (const lost of [{}, { myr: 1, berg: 1, rim: 1, tinde: 1, ask: 1, lo: 1 }]) {
+  G.camp.from = { id: 'blokk', beat: 'fourth', m: { lost: { ...lost }, hurt: {}, own: 0, tank: 0 } };
+  G.start('blokk');
+  const S = G.story;
+  let hit = 0;
+  st(150, () => {
+    if (S.sq && S.hold !== undefined) S.hold = Math.min(S.hold, 0.02);
+    if (S.sq && S.sq.q.siv.state !== 'ok') hit++;
+    return S.failing || S.failed;
+  });
+  ok('Block 9, ' + (lost.myr ? 'three left' : 'all nine') + ': somebody falls or it is lost, never Sabine', !hit && S.backs > 0, [hit, S.backs, S.failing]);
+  G.toMenu();
+}
 ok('no errors', !errors.length, errors.slice(0, 2));
 process.exit(bad ? 1 : 0);

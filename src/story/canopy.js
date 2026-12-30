@@ -1,5 +1,6 @@
 // 3. Under the Canopy. Midday in the woods, four to five minutes. The script is in docs/campaign.md. What people say is in lines.js
 // (uc.). The ways and the brook are part of the map, see woodway.js. The id is older than the English text, saved games use it.
+import { RedLight } from './redlight.js';
 import * as T from 'three';
 import { WOOD } from './clipplan.js';
 import { clamp, lerp, rng, Geo } from '../util.js';
@@ -943,6 +944,29 @@ const CREW = (() => {
   const s = GAPS[2].s + 46;
   return { s, ...onPath(s) };
 })();
+// A second one stands in the last gap. It only looks at him, and then it goes: it could have taken him
+function* another(S) {
+  if (S.m.looked) return;
+  S.m.looked = 1;
+  const k = GAPS[2],
+    y = S.G.world.height(k.x, k.z) + k.h * 0.5,
+    a = onPath(k.s - 15),
+    b = onPath(k.s - 11),
+    f = [k.x - a.x, k.z - a.z];
+  yield [() => S.G.q.dead && !S.G.ops.tv.busy, 4];
+  S.red.show([k.x, y, k.z]);
+  S.shot({ len: 24, min: 3, fov: 0.5, from: (t) => { const e = Math.min(1, t / 14); return [a.x + (b.x - a.x) * e, S.G.world.height(a.x, a.z) + 1.5, a.z + (b.z - a.z) * e]; }, to: () => [k.x, y + 0.1, k.z] });
+  S.snd.music('hush');
+  S.say('cn.another', { gap: 1.2 });
+  S.say('cn.doing', { gap: 0.6 });
+  S.say('cn.looking', { gap: 1.6 });
+  yield [() => S.said() || !S.view, 14];
+  S.red.go([f[0], 9, f[1]]);
+  S.say('cn.motor', { gap: 1.4 });
+  S.say('cn.name', { gap: 0.7 });
+  yield [() => S.said() || !S.view, 14];
+  S.view = null;
+}
 function launchers(S) {
   const s = S.stage,
     { x, z, yaw } = CREW,
@@ -1184,6 +1208,7 @@ export const CANOPY = {
   tilt: 24,
   start: () => ({ stop: 0, wreck: null, told: 0 }),
   build(S) {
+    S.red = new RedLight(S);
     S.G.base = this.base;
     S.sky.start(NOON, F.wood);
     S.snd.ambience({ birds: 0.35, wind: 0.35, muffle: 0.25 });
@@ -1501,6 +1526,7 @@ export const CANOPY = {
         S.goal('');
         S.snd.music('low');
         yield 1.2;
+        yield* another(S);
         S.say('uc.shaken', { now: 1 });
         yield S.said;
         return 'bridge';

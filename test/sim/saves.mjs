@@ -69,6 +69,14 @@ export const SAVES = {
       return r;
     },
   },
+  // Sabine cannot be lost before The Front Line
+  'Sabine among the dead': {
+    store: k({ camp: { v: 1, done: { tur: { n: 1, t: 180 }, daggry: { n: 1, t: 300 } }, lost: { siv: 'daggry', berg: 'daggry' }, facts: {}, at: { id: 'blokk', beat: 'open', m: { lost: { siv: 1, rim: 1 }, hurt: {}, own: 0, tank: 0 } } } }),
+    check: () => {
+      const D = G.camp.mem.d;
+      return is({ sabine: G.camp.mem.alive('siv', 'tower') && !D.lost.siv, kemp: D.lost.berg === 'daggry', part: !D.at || (!D.at.m.lost.siv && D.at.m.lost.rim === 1) });
+    },
+  },
   // High Rise came in 0.9.0, between Block 9 and Blind Them. It is the next one, and nothing he had is locked again
   'Blind Them done, before High Rise': {
     store: k({ camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'blind'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: { block9: 7 }, at: null, open: false } }),
