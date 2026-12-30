@@ -226,6 +226,9 @@ td, th { padding: 0.28rem 0.5rem 0.28rem 0; }
 ol { padding-left: 1.3rem; color: var(--soft); }
 ol li { margin: 0.3rem 0; }
 #settings .hd { justify-content: space-between; }
+#w-pic { display: block; width: 100%; max-width: 34rem; }
+#r-tell, #p-gone { color: var(--soft); }
+#r-help h3 { margin: 0.9rem 0 0.2rem; }
 #r-ch { display: grid; gap: 0.25rem; }
 #r-ch div { display: grid; grid-template-columns: 1.4rem 1fr 3.6rem; gap: 0.6rem; align-items: center; font: 700 0.86rem var(--mono); }
 #r-ch em, #w-bar, #w-ch em { background: var(--panel); display: block; }

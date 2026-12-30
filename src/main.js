@@ -21,6 +21,7 @@ import { Threats } from './threats.js';
 import { Ops, combat, supply } from './ops.js';
 import { settle, report, bestKey } from './report.js';
 import { clamp, lerp, rng } from './util.js';
+import { Plug } from './controllers.js';
 import { Career } from './career.js';
 import { Medals } from './medals.js';
 import { Pages } from './service.js';
@@ -42,6 +43,7 @@ const QUAL = {
   med: { msaa: 2, shadow: 2048, trees: 1, grass: 20000, particles: 2200, height: 900, lod: 1 },
   high: { msaa: 4, shadow: 2048, trees: 1.35, grass: 42000, particles: 3000, height: 1300, lod: 1.3 },
 };
+const THUMB = 0.7; // how much of the turning rates a gamepad gets
 const LAIN = 1; // seconds on the ground without moving before the sticks can ask for a new drone
 const DEF = {
   quality: 'med',
@@ -176,13 +178,18 @@ class Game {
     this.input.onlost = () => {
       if (this.state === 'fly') {
         this.pause();
-        toast('The radio dropped out. Check the cable, then carry on.');
+        ui.gone = { id: this.input.id, name: this.input.who.name, t: 0 };
       }
       ui.radio();
     };
     this.input.onfound = (id) => {
+      ui.found(id);
       ui.radio();
     };
+    this.plug = new Plug((s) => {
+      ui.radio();
+      if (s && !this.input.hasRadio && this.state !== 'fly') toast(s);
+    });
     addEventListener('resize', () => this.resize());
     this.resize();
     this.scenery();
@@ -542,10 +549,11 @@ class Game {
   }
   controls(dt) {
     const I = this.input,
-      c = I.read(dt),
       q = this.q;
+    I.hover = q.hover;
+    const c = I.read(dt);
     let mode = set.mode;
-    if (mode === 'auto') mode = c.keys ? 'assist' : 'acro';
+    if (mode === 'auto') mode = c.keys ? 'assist' : c.spring ? 'angle' : 'acro';
     const thr = mode === 'assist' ? c.tFull : c.t;
     this.thr = thr;
     this.mode = mode;
@@ -589,8 +597,10 @@ class Game {
       }
       this.fsT = (this.fsT || 0) + dt;
     } else {
-      const t = mode === 'assist' ? thr : throttleCurve(set.thrMid / 100, set.thrExpo / 100, thr);
-      this.rc = { r: c.r, p: c.p, y: c.y, t, mode };
+      const t = mode === 'assist' || c.spring ? thr : throttleCurve(set.thrMid / 100, set.thrExpo / 100, thr);
+      const k = c.spring ? THUMB : 1,
+        a = mode === 'acro' ? k : 1; // leaning is an angle in the other modes, and that is not made smaller
+      this.rc = { r: c.r * a, p: c.p * a, y: c.y * k, t, mode };
     }
     this.ops.launch.control(c, thr, mode, dt);
   }
@@ -1101,15 +1111,79 @@ const toast = (s) => {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => e.classList.remove('on'), 4500);
 };
+const SPRING = 'The throttle springs back, so the middle is hovering: push up to climb, pull down to sink.',
+  BACK = 3; // seconds from the controller is back to the flight goes on
+// The two sticks with where to push: a ring where it shall go, an arrow, and a dot that shows the way again and again
+const drawWay = (cv, way, t) => {
+  const g = cv.getContext('2d'),
+    W = cv.width,
+    H = cv.height,
+    s = H - 60,
+    u = CALM ? 1 : Math.min(1, (t % 1.8) / 0.7),
+    e = u * u * (3 - 2 * u),
+    round = way === 'round',
+    a = t * 2.4,
+    [y, th, r, p] = round ? [0, 0, 0, 0] : way,
+    rest = [0, ui.wz && ui.wz.spring ? 0 : -1, 0, 0];
+  g.clearRect(0, 0, W, H);
+  g.lineCap = 'round';
+  const L = set.thrRight ? [[y, p, 0, 0], [r, th, 0, rest[1]]] : [[y, th, 0, rest[1]], [r, p, 0, 0]];
+  L.forEach(([x, z, x0, z0], i) => {
+    const cx = W / 2 + (i ? 1 : -1) * (s / 2 + 34),
+      cy = 14 + s / 2,
+      R = s / 2,
+      m = !round && (x !== x0 || z !== z0),
+      at = (a, b) => [cx + a * R * 0.72, cy - b * R * 0.72];
+    g.fillStyle = m || round ? C.panel : C.deck;
+    g.beginPath();
+    g.arc(cx, cy, R, 0, 7);
+    g.fill();
+    g.strokeStyle = C.snow;
+    g.lineWidth = 3;
+    let k = at(x0 + (x - x0) * e, z0 + (z - z0) * e);
+    if (round) {
+      g.setLineDash([2, 12]);
+      g.beginPath();
+      g.arc(cx, cy, R * 0.72, 0, 7);
+      g.stroke();
+      g.setLineDash([]);
+      k = CALM ? at(0, 1) : at(Math.cos(a), Math.sin(a));
+    } else if (m) {
+      const [ex, ey] = at(x, z),
+        [bx, by] = at(x0, z0),
+        d = Math.atan2(ey - by, ex - bx);
+      g.beginPath();
+      g.arc(ex, ey, 21, 0, 7);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(bx, by);
+      g.lineTo(ex - Math.cos(d) * 30, ey - Math.sin(d) * 30);
+      for (const q of [2.5, -2.5]) {
+        g.moveTo(ex - Math.cos(d) * 30, ey - Math.sin(d) * 30);
+        g.lineTo(ex - Math.cos(d) * 30 + Math.cos(d + q) * 14, ey - Math.sin(d) * 30 + Math.sin(d + q) * 14);
+      }
+      g.stroke();
+    }
+    g.fillStyle = m || round ? C.snow : C.off;
+    g.beginPath();
+    g.arc(...k, 14, 0, 7);
+    g.fill();
+    g.font = '700 17px Verdana, "DejaVu Sans", sans-serif';
+    g.textAlign = 'center';
+    g.fillStyle = m || round ? C.snow : C.off;
+    g.fillText(i ? 'RIGHT STICK' : 'LEFT STICK', cx, H - 12);
+  });
+};
 const drawSticks = (cv, c, raw) => {
   const g = cv.getContext('2d'),
     W = cv.width,
     H = cv.height,
     s = H - 24;
   g.clearRect(0, 0, W, H);
+  const R = set.thrRight;
   [
-    [c.y, c.tFull * 2 - 1, W / 2 - s - 14, 'YAW', 'THROTTLE'],
-    [c.r, c.p, W / 2 + 14, 'ROLL', 'PITCH'],
+    [c.y, R ? c.p : c.tFull * 2 - 1, W / 2 - s - 14],
+    [c.r, R ? c.tFull * 2 - 1 : c.p, W / 2 + 14],
   ].forEach(([x, y, ox, a]) => {
     g.strokeStyle = C.panel;
     g.lineWidth = 2;
@@ -1262,11 +1336,13 @@ const ui = {
     const k = G.input.hasRadio;
     $('#b-ctl').innerHTML = k
       ? G.input.cal && G.input.cal.done
-        ? 'The radio is calibrated and ready. ' +
+        ? 'The controller is calibrated and ready. ' +
           (set.tempo !== 'real' && combat(id, m) ? 'The first drone waits in the air until you throttle up.' : 'Throttle down to arm.') +
           ' Throttle down and roll right is yes everywhere, and roll left is back, or pause when no drone is flying.'
-        : 'The radio is connected with the standard setup. It is a good idea to calibrate it first.'
-      : 'No radio found, so you fly with the keyboard: <kbd>W</kbd> <kbd>S</kbd> altitude, <kbd>A</kbd> <kbd>D</kbd> turn, arrow keys for speed and sideways.';
+        : G.input.who.order
+          ? `${G.input.who.name} is connected with the standard setup.` + (G.input.who.kind === 'pad' ? ' ' + SPRING : ' It is a good idea to calibrate it first.')
+          : 'This controller is not set up yet. Open Controller in the main menu first.'
+      : 'No controller found, so you fly with the keyboard: <kbd>W</kbd> <kbd>S</kbd> altitude, <kbd>A</kbd> <kbd>D</kbd> turn, arrow keys for speed and sideways.';
     $('#b-map').hidden = !m.map;
     if (m.map) briefMap($('#b-map'), G.world, { ...m.map, start: m.base });
     // the picture on top. Without one the map is the picture, and with both the map stands beside the text
@@ -1341,24 +1417,69 @@ const ui = {
     for (const p of l) p.hidden = false;
     if (y) while (l.length > 1 && l[0].getBoundingClientRect().top < y) l.shift().hidden = true;
   },
+  // the line on the pause page while the controller is away
+  lost() {
+    const f = this.gone,
+      e = $('#p-gone'),
+      s = !f ? '' : f.t ? `${f.name} is back. Put the throttle where it was: it goes on in ${Math.ceil(f.t)}.` : `${f.name} fell out. Check the cable, plug it in and move a stick. The game goes on by itself.`;
+    if (e.textContent !== s) e.textContent = s;
+    e.hidden = !s;
+  },
   radio() {
     const I = G && G.input,
-      on = I && I.hasRadio;
+      on = I && I.hasRadio,
+      w = on && I.who,
+      cal = on && I.cal && I.cal.done,
+      need = on && !cal && !w.order; // the axes are not known: nothing works as it should before the setup
+    this.lost();
     $$('.rstat').forEach((e) => {
       e.classList.toggle('on', !!on);
       e.textContent = on
-        ? (I.kind === 'hid' ? 'Radio connected, direct USB' : I.std ? 'Gamepad connected' : 'Radio connected') +
-          (I.cal && I.cal.done ? ', calibrated' : ', standard setup')
-        : 'No radio found';
+        ? `${w.name} connected${I.kind === 'hid' ? ', direct USB' : ''}, ${cal ? 'calibrated' : need ? 'not set up yet' : 'standard setup'}`
+        : 'No controller found';
     });
-    $('#m-st').innerHTML = on ? (I.std ? 'GAMEPAD' : 'RADIO') + ' CONNECTED<br>' + (I.cal && I.cal.done ? 'CALIBRATED' : 'STANDARD SETUP') : 'NO RADIO FOUND<br>KEYBOARD CONTROL';
+    $('#m-st').innerHTML = on ? (w.kind === 'pad' ? 'GAMEPAD' : w.kind === 'radio' ? 'RADIO' : 'CONTROLLER') + ' CONNECTED<br>' + (cal ? 'CALIBRATED' : need ? 'NOT SET UP' : 'STANDARD SETUP') : 'NO CONTROLLER FOUND<br>KEYBOARD CONTROL';
     if ($('#r-id')) {
+      setHead($('#r-h'), on ? w.name : 'Controller');
       $('#r-id').textContent = on ? I.id : '';
+      const say = $('#r-tell');
+      say.textContent = !on
+        ? (G && G.plug && G.plug.bad) || 'No controller found. You can fly with the keyboard, but this game is made for sticks.'
+        : cal
+          ? 'Set up and saved for this controller.' + (I.cal.pad ? ' ' + SPRING : '')
+          : need
+            ? (w.kind === 'other' ? 'This controller is new to the game.' : 'We know this one, but not which stick is which.') + ' The setup takes half a minute and is remembered.'
+            : w.kind === 'pad'
+              ? 'Ready to fly. ' + SPRING
+              : 'Ready to fly. The setup makes it more exact: it measures how far your sticks go.';
+      $('#r-cal').textContent = cal ? 'Set up again' : 'Set up';
       $('#r-help').hidden = !!on;
       $('#r-live').hidden = !on;
       $('#r-cal').disabled = $('#r-sup').disabled = $('#r-pau').disabled = !on;
       $('#r-cal').classList.toggle('go', !!on); // the one light button is what to do now
-      $('#r-hid').classList.toggle('go', !on);
+      $('#r-usb').classList.toggle('go', !on);
+      $('#r-usb').hidden = !!on;
+    }
+  },
+  // which stick has the throttle, for the pictures only: what the sticks do is measured
+  side() {
+    $('#w-side').textContent = set.thrRight ? 'My throttle is on the left stick' : 'My throttle is on the right stick';
+  },
+  // A controller is there. The one that fell out in flight: the game goes on by itself, see tick(). One that nobody knows: straight to the setup
+  found(id) {
+    const I = G.input,
+      w = I.who,
+      f = this.gone;
+    if (f) {
+      if (f.id === id && this.cur === 'pause') f.t = BACK;
+      else this.gone = null;
+      return;
+    }
+    if (this.cur !== 'menu' || (I.cal && I.cal.done)) return;
+    if (w.order) toast(w.name + ' connected.');
+    else if (!this.asked) {
+      this.asked = true; // once: he may want to look around first
+      this.go('radio');
     }
   },
   debrief() {
@@ -1373,6 +1494,16 @@ const ui = {
   },
   tick(dt) {
     const I = G.input;
+    if (this.gone) {
+      const f = this.gone;
+      if (this.cur !== 'pause') this.gone = null;
+      else if (f.t && !I.hasRadio) f.t = 0;
+      else if (f.t && (f.t -= dt) <= 0) {
+        this.gone = null;
+        G.resume();
+      }
+      this.lost();
+    }
     if (this.cur === 'radio' && I.hasRadio) {
       const c = I.read(dt);
       drawSticks($('#r-sticks'), c);
@@ -1418,7 +1549,7 @@ const ui = {
       const w = this.wz;
       if (!I.hasRadio) {
         this.show('radio');
-        toast('The radio dropped out. Connect it again.');
+        toast('The controller dropped out. Connect it again.');
         return;
       }
       w.update(dt);
@@ -1430,12 +1561,16 @@ const ui = {
       }
       if (this.ws !== w.step) {
         this.ws = w.step;
-        $('#w-step').textContent = `Step ${w.step + 1} of ${Wizard.STEPS.length}`;
+        $('#w-step').textContent = `Step ${w.step + 1} of ${w.steps}`;
+        $('#w-pic').hidden = $('#w-side').hidden = !w.way;
+        this.side();
+        this.wt = 0;
         $('#w-t').textContent = w.text[0];
         $('#w-s').textContent = w.text[1];
         $('#w-skip').hidden = !w.optional;
         G.snd.beep(900, 0.05, 0.06);
       }
+      if (w.way) drawWay($('#w-pic'), w.way, (this.wt += dt), I.axes);
       $('#w-bar i').style.width = clamp(w.progress || 0, 0, 1) * 100 + '%';
       const el = $('#w-ch');
       if (el.childElementCount !== I.axes.length) el.innerHTML = I.axes.map(() => '<em><i></i></em>').join('');
@@ -1563,6 +1698,14 @@ const ui = {
     on('#p-quit', () => G.toMenu());
     on('#d-again', () => (G.result && !G.result.win && G.m.checkpoint && G.m.checkpoint() ? G.m.resume(G) : G.start(G.mid, G.frame)));
     on('#d-menu', () => G.toMenu());
+    on('#r-usb', async () => {
+      $('#r-say').textContent = await G.plug.ask();
+    });
+    on('#w-side', () => {
+      set.thrRight = set.thrRight ? 0 : 1;
+      saveSet();
+      this.side();
+    });
     on('#r-cal', () => {
       G.snd.start();
       this.show('wizard');

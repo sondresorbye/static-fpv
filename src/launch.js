@@ -185,7 +185,7 @@ export class Launch {
     if (!this.t && !this.hold && c.arm === false) this.hold = 'arm';
     if (this.hold) {
       const arm = c.arm !== false;
-      this.hold = !arm ? 'arm' : this.first && mode !== 'assist' && G.rc.t < q.hover * 0.85 ? 'gas' : '';
+      this.hold = !arm ? 'arm' : this.first && mode !== 'assist' && G.rc.t < q.hover * (c.spring ? 1.06 : 0.85) ? 'gas' : '';
       q.armed = arm;
       if (this.hold) return;
       if (this.first && mode !== 'assist') this.help = 0; // the throttle is where it should be, it is his from here

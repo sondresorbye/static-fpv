@@ -35,6 +35,7 @@ try {
   if (!only.length) for (let i = 0; i < 3; i++) jobs.push({ name: `not won by only being there, part ${i + 1} of 3`, cmd: [node, 'sim/pass.mjs', `heap=${i}/3`], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'what the missions share', cmd: [node, 'seams.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'best times and medals', cmd: [node, 'medals.mjs'], env: { SIMPACK: pack } });
+  if (!only.length) jobs.push({ name: 'controllers', cmd: [node, 'controllers.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push(...Object.keys(SAVES).map((s) => sim('save: ' + s, 'saves', s)));
   bad = (await run(jobs)).bad;
 } finally {
