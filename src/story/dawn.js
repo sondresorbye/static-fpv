@@ -150,6 +150,7 @@ export const LIGHTS = {
     n.crew = S.U.man(103 - Math.sin(1) * 0.5, 319 - Math.cos(1) * 0.5, { nest: n });
     const watch = [[-67, 326], [-52, 311], [44, 330]].map(([x, z]) => guard(S, x, z, 0.9, () => reach()));
     // One of them gets behind something when his magazine is empty, see wits.js. The one to the right stays: he is what makes the men hard to take
+    for (const a of watch) a.m.keen = 0.5; // they stand and listen in the fog
     Object.assign(watch[1], { wary: 11, after: 1, far: () => reach() });
     // in the dark they see him late. Under a flare they all do, and then only something solid helps
     const reach = () => num(S, S.lit > 0 ? Q.lit : Q.gun);
@@ -448,6 +449,7 @@ export const LINE = {
         side = k ? -1 : 1;
       a.ride(v, 0.2, 1.95, k ? -2.4 : 0.6, 'aim', k ? Math.PI : 0);
       a.on.reach = num(S, Q.gunner);
+      a.m.keen = 0.87;
       a.air = (dt, dr) => awake && (dr.p[2] - v.z) * side > 0.4 && air(dt, dr, num(S, Q.gunner));
       S.foes.push(a);
       return { i, side, v, a };
@@ -457,6 +459,7 @@ export const LINE = {
       const x = X0 + 11 + (i / 19) * STEP * (N - 1.2) + rr(-3, 3),
         a = s.man(x, front(x) + BEND[clamp(Math.round((x - X0) / STEP), 0, N - 1)] * -0.5 + rr(-4, 4), { yaw: 0 });
       a.rest = 'idle';
+      a.m.keen = 0.87; // so many of them that they cannot also be quick
       men.push(a);
       S.foes.push(a);
     }

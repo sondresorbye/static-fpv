@@ -11,10 +11,10 @@ import { cuts } from './world.js';
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // ear: m, how far away four motors are heard at full speed. turn: how long it takes to find it again, 1 is normal, 0 not at all.
 // duck: m, how close it comes before those who do not shoot make themselves small. swerve: m to the side for a driver, haste: how much faster.
-// keen: how much of his time to react is left when he has heard it coming, 0.4 if it is not said.
+// keen: how much of his time to react is left when he has heard it coming, 0.4 if it is not said. A man can have his own, m.keen.
 export const ON = {
   tur: { ear: 60, turn: 1, duck: 9, swerve: 1.6, haste: 1.12 },
-  daggry: { ear: 55, turn: 0.3, keen: 1, duck: 9, swerve: 1.1, haste: 1 },
+  daggry: { ear: 55, turn: 0.3, keen: 0.7, duck: 9, swerve: 1.1, haste: 1 },
   blokk: { ear: 34, turn: 0.35, keen: 0.45, duck: 6 },
   blood: { ear: 60, turn: 1, duck: 9, swerve: 0.6, haste: 1 },
   front: { ear: 65, turn: 1, duck: 11, swerve: 1.4, haste: 1.25 },
@@ -123,7 +123,7 @@ export class Wits {
   }
   // How much of his usual time he needs before he fires, once it is in front of him
   quick(who) {
-    return this.on && who.wit && who.wit.keen ? this.on.keen ?? 0.4 : 1;
+    return this.on && who.wit && who.wit.keen ? who.keen ?? this.on.keen ?? 0.4 : 1;
   }
   // The last word about how he stands, after the mission has said its own. Only what is seen: m.s, which the rest of the game reads, is left alone
   show(dt) {
