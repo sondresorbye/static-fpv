@@ -66,7 +66,8 @@ The marks must never be told apart by colour alone: see the shapes at the top of
 - The MHz and LQ readings (`slip: (b) => ...`) go with the big tears and the losses only, about one in three. The picture behind stays steady (rule 4).
 - With the same big ones comes a breath of static far down in the music (`hiss` in music.js, `HISS`): only while the menu music plays, through its gain, so Volume and Music in the settings rule it. Nothing else in the menus has such a sound.
 - It costs nothing elsewhere: `ui.air()` in main.js has it on for the title only. In the mission list the logo rests nine seconds and slips for one, as `liveLogo` does by itself, and nothing runs but a timer in between. It waits when the page or the logo is out of sight, and stands quite still, without noise, with `prefers-reduced-motion`.
-- The noise is five tiles, made one by one in the first five pictures and then only copied. Its random numbers are its own, never `Math.random`, because the flight counts on those.
+- What it costs: Chrome pays for every canvas on the page by its size, in each picture, also when it is empty. So the still word has no pixels while the one on the air covers for it, `#nav` is not there behind the pages (brand.css), and the logo draws in the same pictures as the menu (`beat` from `loop()` in main.js). Do not lay another large canvas over the title.
+- The noise is five tiles of numbers, made one by one in the first five pictures. `grain()` and `empty()` put one picture of it together point by point. Its random numbers are its own, never `Math.random`, because the flight counts on those.
 - When signal is lost in flight, post.js already breaks the picture. Add nothing on top.
 - Static belongs to the change from one drone to the next, and to the change to and from a story's own picture. It is real video noise in post.js, never a drawing, it lasts under half a second after a strike and a little more when a drone is lost, and only what is said on the radio lies over it. The result of a strike is in OSD letters, and its shape tells it apart without colour.
 - Nothing else moves, except the toast and the place name fading in and out. No hover animation.
@@ -81,7 +82,7 @@ headline('Block 9')        // HTML. Wraps between words. The plain text is insid
 setHead(el, 'Block 9')     // the same into an element, only when it has changed
 dress(root)                // every h2 under root, except those with data-plain
 letters('BLOCK')           // {d, w}: path for a canvas, capitals 700 high
-const l = liveLogo(canvas, { slip: (b) => {}, tear: (v, sec) => {} });  // l.slip() now, l.stop(), l.live(true) on the air, then also l.slip('tear' | 'big' | 'loss')
+const l = liveLogo(canvas, { slip: (b) => {}, tear: (v, sec) => {} });  // l.slip() now, l.stop(), l.live(true) on the air, l.beat(t) in each picture of your own, then also l.slip('tear' | 'big' | 'loss')
 signalCurve([1, .9, .4], { lost: true })          // SVG text, values 0 to 1
 ```
 Letters: A to Z, 0 to 9 and `. , : ! ? ' " - + / ( )`. Accents are dropped, & becomes AND. Any other mark gives the whole text in bold Verdana. After `setHead` do not set `textContent` on the same element, use `setHead` again.

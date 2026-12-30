@@ -1090,10 +1090,14 @@ class Game {
     this.bomb.draw(dt);
   }
   loop(now) {
-    requestAnimationFrame((t) => this.loop(t));
+    const again = () => requestAnimationFrame((t) => this.loop(t));
     // Behind the menus thirty pictures a second is plenty, like the camera itself, and the machine stays cool. Not where the sticks move.
     const slow = this.state === 'menu' && /^(menu|brief|settings|keys)$/.test(ui.cur);
-    if (slow && now - this.last < (CALM ? 480 : 30)) return;
+    if (slow && now - this.last < (CALM ? 480 : 30)) return again();
+    // and Chrome is not asked for the pictures in between: each of them costs, also when nothing is drawn in it
+    if (slow) setTimeout(again, 20);
+    else again();
+    ui.logo && ui.logo.beat(now); // the logo on the title draws in the same ones
     // the photograph covers everything, so the world behind it is not drawn
     if (ui.cur === 'nine') {
       this.input.poll(clamp((now - this.last) / 1000, 0, 0.1));
