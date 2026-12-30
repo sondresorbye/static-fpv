@@ -56,29 +56,28 @@ const GRIT = 512;
 function grit() {
   const N = GRIT, H = new Float32Array(N * N), R = rng(77), d = new Uint8Array(N * N * 4);
   for (let i = 0; i < 2600; i++) {
-    const r = 3.2 + 38 * R() ** 7, x = R() * N, y = R() * N, up = r * (0.45 + 0.5 * R()), tx = (R() - 0.5) * 0.7, ty = (R() - 0.5) * 0.7, D = [], n = 5 + ((R() * 3) | 0), q = Math.ceil(r * 1.3);
+    const r = 3.2 + 38 * R() ** 7, x = R() * N, y = R() * N, up = r * (0.45 + 0.5 * R()), tx = (R() - 0.5) * 0.7, ty = (R() - 0.5) * 0.7, D = [], n = 5 + ((R() * 3) | 0), far = 0.6 / (r * r), q = Math.ceil(r * 1.3);
     for (let k = 0, a = R() * 6; k < n; k++, a += (6.2832 / n) * (0.7 + 0.6 * R())) D.push([Math.cos(a) / (r * (0.6 + 0.5 * R())), Math.sin(a) / (r * (0.6 + 0.5 * R()))]);
     for (let b = -q; b <= q; b++) for (let a = -q; a <= q; a++) {
-      let m = (a * a + b * b) / (r * r) * 0.6;
-      for (const [u, v] of D) m = Math.max(m, a * u + b * v);
+      let m = (a * a + b * b) * far;
+      for (let k = 0; k < n && m < 1; k++) m = Math.max(m, a * D[k][0] + b * D[k][1]);
       if (m >= 1) continue;
       const o = ((y + b) & (N - 1)) * N + ((x + a) & (N - 1)), h = Math.min(1, (1 - m) * 2.1) * up * (0.8 + (a * tx + b * ty) / r);
       if (h > H[o]) H[o] = h * 0.85 + H[o] * 0.15;
     }
   }
   for (let y = 0, o = 0; y < N; y++) for (let x = 0; x < N; x++, o++) {
-    const g = (a, b) => H[((y + b) & (N - 1)) * N + ((x + a) & (N - 1)) ];
+    const row = y * N, M = N - 1;
     d[o * 4] = Math.min(255, (H[o] / 34) * 255);
-    d[o * 4 + 1] = clamp((g(1, 0) - g(-1, 0)) * 16 + 128, 0, 255);
-    d[o * 4 + 2] = clamp((g(0, 1) - g(0, -1)) * 16 + 128, 0, 255);
+    d[o * 4 + 1] = clamp((H[row + ((x + 1) & M)] - H[row + ((x - 1) & M)]) * 16 + 128, 0, 255);
+    d[o * 4 + 2] = clamp((H[((y + 1) & M) * N + x] - H[((y - 1) & M) * N + x]) * 16 + 128, 0, 255);
     d[o * 4 + 3] = 255;
   }
   const t = new T.DataTexture(d, N, N);
   t.wrapS = t.wrapT = T.RepeatWrapping;
   t.magFilter = T.LinearFilter;
-  t.minFilter = T.LinearMipmapLinearFilter;
+  t.minFilter = T.LinearMipmapNearestFilter; // the cheap way: it is read some thirty times for each point
   t.generateMipmaps = true;
-  t.anisotropy = 4;
   t.needsUpdate = true;
   return t;
 }
@@ -141,6 +140,7 @@ export class Field {
     r.setRenderTarget(rt);
     r.setClearColor(0, 0);
     r.clear();
+    r.compile(this.still, this.cam); // all of them at once, not one after the other
     r.render(this.still, this.cam);
     for (const [k, i] of [['A', 0], ['B', 1]]) {
       const to = (this[k] = new T.WebGLRenderTarget(w, h, { ...o, depthBuffer: false }));
@@ -278,11 +278,11 @@ void main(){ vec3 e=vW-cameraPosition; float l=length(e); e/=l; vec3 n=normalize
  vec3 m1=vec3(.024*(.45+.55*heap)*(1.-.75*belt),.062*(.12+.88*heap)*(1.-.85*belt)*(1.-.5*way),0.)*(1.-.7*bt);
  float top=m1.x+m1.y, lev=top*(.20+(.44+.12*t1)*smoothstep(.52,.68,1.-t0*.5-big*.5)+.20*way*smoothstep(.36,.56,t0*.6+t1*.4))+.014*bt+.006*belt*(1.-bl)+(.030*bl-.020)*belt*mid-.06*max(0.,vH-.03)*(1.-way); lev=max(lev,-vH+.004);
  // the way of the eye goes down among the lumps, till it meets one, or water
- vec2 go=e.xz/max(.13,-dot(e,n)), o=p-go*top*.45; float hp=top, h=0., wet1=0., N=floor(mix(3.,11.,near)), dt=1./N, k0=0., H0=0.;
- if(l<11.) for(float i=0.;i<12.;i++){ if(i>N) break; float f=i*dt; hp=top*(1.-f); h=lie(o+go*top*f,m1); if(h>=hp||lev>=hp) break; k0=f; H0=h; }
+ vec2 go=e.xz/max(.13,-dot(e,n)), o=p-go*top*.45; float hp=top, h=0., wet1=0., N=floor(mix(2.,8.,near)), dt=1./N, k0=0., H0=0.;
+ if(l<11.) for(float i=0.;i<9.;i++){ if(i>N) break; float f=i*dt; hp=top*(1.-f); h=lie(o+go*top*f,m1); if(h>=hp||lev>=hp) break; k0=f; H0=h; }
  if(l<11.){ float a=k0, b=min(1.,k0+dt); for(int i=0;i<3;i++){ float f=(a+b)*.5, y=top*(1.-f); if(lie(o+go*top*f,m1)>=y||lev>=y) b=f; else a=f; } p=o+go*top*b; hp=top*(1.-b); }
  h=lie(p,m1); float w=smoothstep(-.0004,.0012+.0005*l,lev-h), rim=smoothstep(-.010,.0,lev-h);
- vec4 a1=textureGrad(uGr,p*1.9,dx.xy,dy.xy), a2=textureGrad(uGr,G2*p*.71+.37,dx.zw,dy.zw), a3=texture2D(uGr,G3*p*6.3+.11);
+ vec4 a1=textureLod(uGr,p*1.9,lod.x), a2=textureLod(uGr,G2*p*.71+.37,lod.y), a3=textureLod(uGr,G3*p*6.3+.11,lod.x+1.7);
  vec2 g=(a1.gb-.5)*8.*m1.x*1.9*15.+(a2.gb-.5)*G2*8.*m1.y*.71*15.+(a3.gb-.5)*G3*2.2*near;
  g+=vec2(texture2D(uN,p*2.3+vec2(.33,.3)).r-texture2D(uN,p*2.3+vec2(.27,.3)).r,texture2D(uN,p*2.3+vec2(.3,.33)).r-texture2D(uN,p*2.3+vec2(.3,.27)).r)*.8;
  float q1=.012; if(bt>.001) g+=vec2(boot(p-vec2(q1,0.))-boot(p+vec2(q1,0.)),boot(p-vec2(0.,q1))-boot(p+vec2(0.,q1)))*.011/q1*mid;
