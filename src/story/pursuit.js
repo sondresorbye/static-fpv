@@ -892,6 +892,16 @@ function guntruck(S, dodge) {
   S.hunters.push(h);
   return h;
 }
+// Is there sky behind this point, from where the camera is? The ground is looked at in eleven places further on
+function skyBehind(G, x, y, z) {
+  const c = G.cam.position,
+    d = Math.max(1, Math.hypot(x - c.x, z - c.z)),
+    ux = (x - c.x) / d,
+    uy = (y - c.y) / d,
+    uz = (z - c.z) / d;
+  for (let i = 0, r = 4; i < 11; i++, r *= 1.6) if (G.world.height(x + ux * r, z + uz * r) > y + uy * r) return false;
+  return true;
+}
 // ---- the motorcycles ----
 // A Hunter on two wheels: the machine, the way it falls and the man on it are those of Under the Canopy
 class Moto extends Hunter {
@@ -938,8 +948,12 @@ class Moto extends Hunter {
       n = 0.2 + 0.8 * k;
     // each on its lamp as the machine leans
     const lamp = (h, f, ...o) => g.add(...V.set(0, h, f).applyAxisAngle(AHEAD, this.bank || 0).applyQuaternion(v.o.quaternion).add(v.o.position), ...o);
-    lamp(1, 0.62, 0.42 * n, [7 * n, 6 * n, 4.4 * n], 0.5);
-    if (k > 0.05) lamp(1, 0.64, 1.5 * n, [0.9 * k * k, 0.75 * k * k, 0.5 * k * k], 0.35);
+    // Against a pale sky the dark rider is what is seen: a small yellow lamp, and nothing that lights up the air in front of him.
+    // Against wet earth it is the light: a wide one, as on a dry day. v.sky: how much of the first it is, see also look() in units.js
+    if (this.S.wet) v.sky = (v.sky || 0) + ((skyBehind(this.S.G, v.x, v.y + 1, v.z) ? 1 : 0) - (v.sky || 0)) * 0.12;
+    const b = this.S.wet ? 1 - v.sky : 1;
+    lamp(1, 0.62, 0.42 * n * b + (0.13 + 0.12 * k) * (1 - b), [7 * n * b + 4 * (1 - b), 6 * n * b + 1.7 * (1 - b), 4.4 * n * b + 0.15 * (1 - b)], 0.5);
+    if (k * b > 0.05) lamp(1, 0.64, 1.5 * n, [0.9 * k * k * b, 0.75 * k * k * b, 0.5 * k * k * b], 0.35);
     lamp(0.93, -0.96, 0.24, [6, 0.5, 0.25], 0.5); // and a red one behind, for the one who comes after them
   }
   move(dt) {

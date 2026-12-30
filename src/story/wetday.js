@@ -7,6 +7,7 @@ import { clamp } from '../util.js';
 import { SKY_LOW, clouds } from '../look.js';
 import { sharedNoise } from '../util.js';
 import { MUD, PALE, SOAK } from '../armor.js';
+import { LIT } from '../soldier.js';
 // the light. WEATHER is what the sky is painted from, LIGHT what sky.js moves
 export const WEATHER = { top: [0.07, 0.076, 0.086], hor: [0.15, 0.154, 0.163], air: [0.165, 0.17, 0.18], sun: [1, 0.6, 0.33], sky: [0.78, 0.89, 1], i: 2.7, h: 0.72, fog: 0.0019, cov: 1, cum: 0, wisp: 0, slit: 1, cl: [0.12, 0.3], az: 3.72, el: 0.115, wind: 2.2, turb: 0.2, exp: 1, sat: 0.86 },
   LIGHT = { sun: WEATHER.sun, i: WEATHER.i, sky: WEATHER.sky, h: WEATHER.h, fog: WEATHER.air, d: WEATHER.fog, mist: 0, exp: WEATHER.exp, murk: 1e9 };
@@ -55,7 +56,8 @@ const hazy = (u) => (s) => {
   Object.assign(s.uniforms, { uFs: u.uFs, uFg: u.uFg });
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uFs,uFg;').replace('#include <fog_fragment>', fog('normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz)'));
 };
-const soaked = (u) => (s) => {
+// plain: for the lowest quality, the water without waves and without the far bank in it
+const soaked = (u, plain) => (s) => {
   Object.assign(s.uniforms, u);
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>\nuniform sampler2D uTk; uniform float uWt; uniform vec3 uFs,uFg; float gPud=0.,gDamp=0.; ${SKY}`)
@@ -65,8 +67,9 @@ const soaked = (u) => (s) => {
   float open1=1.-smoothstep(.25,.75,lush), near=1.-smoothstep(70.,190.,vd); C*=mix(.5,.33,open1);
   // the ruts of those who have driven here before: two wheels, and some have gone a little to the side
   vec2 tk=(P-vec2(${f(BOX[0])},${f(BOX[1])}))/vec2(${f(BOX[2])},${f(BOX[3])}); float rd=99.; if(tk.x>0.&&tk.x<1.&&tk.y>0.&&tk.y<1.) rd=texture2D(uTk,tk).r;
-  float wo=(t1.b-.5)*1.1+(t2.b-.5)*.25, a1=abs(abs(rd+wo)-.82), a2=abs(abs(rd-1.7+wo*1.8)-.8), w1=max(.2,fwidth(rd)*.8), rut=max(1.-smoothstep(w1*.7,w1*1.7,a1),.75*(1.-smoothstep(w1*.7,w1*1.7,a2)))*min(1.,.3/w1), lip=(1.-smoothstep(.0,.28,abs(a1-.42)))*(1.-rut)*near, bed=1.-smoothstep(2.6,4.6,abs(rd)+(t2.r-.5)*2.);
-  C=mix(C,vec3(.034,.027,.02)*(.55+.9*cl),bed*.8); g=mix(g,cl*1.1,bed); C*=1.-.45*rut; C+=vec3(.022,.018,.013)*lip*cl; g+=lip*.5-rut*.6; lush*=1.-bed;
+  float rut=0.,lip=0.,bed=0.; if(abs(rd)<8.){ float wo=(t1.b-.5)*1.1+(t2.b-.5)*.25, a1=abs(abs(rd+wo)-.82), a2=abs(abs(rd-1.7+wo*1.8)-.8), w1=max(.2,fwidth(rd)*.8);
+  rut=max(1.-smoothstep(w1*.7,w1*1.7,a1),.75*(1.-smoothstep(w1*.7,w1*1.7,a2)))*min(1.,.3/w1); lip=(1.-smoothstep(.0,.28,abs(a1-.42)))*(1.-rut)*near; bed=1.-smoothstep(2.6,4.6,abs(rd)+(t2.r-.5)*2.);
+  C=mix(C,vec3(.034,.027,.02)*(.55+.9*cl),bed*.8); g=mix(g,cl*1.1,bed); C*=1.-.45*rut; C+=vec3(.022,.018,.013)*lip*cl; g+=lip*.5-rut*.6; lush*=1.-bed; }
   // water stands where it is low and level
   float low1=t1.b*.5+t0.b*.24+t2.b*.26+(.5-t2.r)*.22+(.5-t3.r)*.07*near+mud*.05;
   gPud=max(smoothstep(.665,.705,low1),rut*smoothstep(.4,.52,t1.r*.35+t2.b*.45+t0.b*.25))*even*(1.-smoothstep(.35,.8,lush)*.85);
@@ -79,14 +82,14 @@ const soaked = (u) => (s) => {
     .replace(
       '#include <opaque_fragment>',
       `vec3 V4=cameraPosition-vW; float wd=length(V4); V4/=wd;
- if(gPud>.01){
-  vec2 rp=(texture2D(uD,vW.xz*.31+uWt*vec2(.021,.013)).rb-texture2D(uD,vW.xz*.31-uWt*vec2(.017,.024)+.37).rb)*.05*exp(-wd*.05); vec3 wn=normalize(vec3(rp.x,1.,rp.y));
+ if(gPud>.03){
+  vec2 rp=vec2(0.); if(wd<${plain ? 0 : 55}.) rp=(texture2D(uD,vW.xz*.31+uWt*vec2(.021,.013)).rb-texture2D(uD,vW.xz*.31-uWt*vec2(.017,.024)+.37).rb)*.05*exp(-wd*.05)*(1.-smoothstep(35.,55.,wd)); vec3 wn=normalize(vec3(rp.x,1.,rp.y));
   float nv=max(0.,dot(wn,V4)), fr=.075+.925*pow(max(0.,1.-nv),4.); vec3 rr=reflect(-V4,wn); rr.y=abs(rr.y);
   // trees and banks on the other side lie in it as well, as shapes
-  float ta=atan(rr.z,rr.x), tl=.045+.075*texture2D(uD,vec2(ta*.9,.31)).b+.03*texture2D(uD,vec2(ta*4.7,.77)).r; vec3 sk=skyAt(rr), re=mix(mix(fogColor*.33,sk,.12),sk,smoothstep(tl-.012,tl+.012,rr.y));
-  re+=uSunC*(pow(max(0.,dot(rr,uFs)),900.)*2.5);
+  vec3 re=skyAt(rr); if(rr.y<.16${plain ? '*0.' : ''}){ float ta=atan(rr.z,rr.x), tl=.045+.075*texture2D(uD,vec2(ta*.9,.31)).b+.03*texture2D(uD,vec2(ta*4.7,.77)).r; re=mix(mix(fogColor*.33,re,.12),re,smoothstep(tl-.012,tl+.012,rr.y)); }
+  float rs=max(0.,dot(rr,uFs)); if(rs>.98) re+=uSunC*(pow(rs,900.)*2.5);
   outgoingLight=mix(outgoingLight,outgoingLight*.3+re*fr,gPud); }
- if(gDamp>.01&&wd<260.){ vec3 no=normalize((vec4(normal,0.)*viewMatrix).xyz+vec3(0.,.8,0.)); float dn=1.-max(0.,dot(no,V4)); vec3 r2=reflect(-V4,normalize(no+vec3(0.,.35,0.))); outgoingLight+=gDamp*(uHz*pow(max(0.,dn),4.)*.32+uSunC*pow(max(0.,dot(r2,uFs)),26.)*.075); }
+ if(gDamp>.06&&wd<${plain ? 0 : 90}.){ gDamp*=1.-smoothstep(50.,90.,wd); vec3 no=normalize((vec4(normal,0.)*viewMatrix).xyz+vec3(0.,.8,0.)); float dn=1.-max(0.,dot(no,V4)); vec3 r2=reflect(-V4,normalize(no+vec3(0.,.35,0.))); outgoingLight+=gDamp*(uHz*pow(max(0.,dn),4.)*.32+uSunC*pow(max(0.,dot(r2,uFs)),26.)*.075); }
 #include <opaque_fragment>`,
     )
     .replace('#include <fog_fragment>', fog('normalize(vW-cameraPosition)'));
@@ -135,7 +138,7 @@ vec3 drops(vec2 p,float s,float many){ p*=s; vec2 i=floor(p), f=fract(p)-.5; flo
 }
 // Water and mud off the wheels. Each drop knows where and when it left, and the graphics card works out the rest: only the new ones are sent.
 // It has dice of its own, so that nothing in the mission is changed by it
-const MANY = 1500,
+const MANY = 2400,
   PRINTS = 900; // tyre marks: pieces of a metre
 class Spray {
   constructor(S, u) {
@@ -157,12 +160,12 @@ class Spray {
         transparent: true,
         depthWrite: false,
         uniforms: this.u,
-        // p0: where, when. v0: how fast, and the kind: under 1 water, over 1 earth
+        // p0: where, when. v0: how fast, and the kind: under 1 water, over 1 earth, over 2 lumps of it
         vertexShader: `attribute vec4 p0,v0; uniform float t; varying vec2 q; varying float k,a,d;
 void main(){ float T=t-p0.w; k=v0.w; float e=exp(-T*.9); vec3 v=v0.xyz*e+vec3(0.,-9.8*T,0.), p=p0.xyz+v0.xyz*(1.-e)/.9+vec3(0.,-4.9*T*T,0.); q=position.xy;
- vec4 A=viewMatrix*vec4(p,1.), B=viewMatrix*vec4(p-v*.03,1.); vec2 s=A.xy-B.xy; float l=length(s); s=l>1e-4?s/l:vec2(0.,1.); d=-A.z; float earth=step(1.,k), r=(earth>.5?.014+.026*fract(k*7.):k<0.?.008+.02*fract(k*13.):.003+.007*fract(k*13.))+d*.0005;
+ vec4 A=viewMatrix*vec4(p,1.), B=viewMatrix*vec4(p-v*.03,1.); vec2 s=A.xy-B.xy; float l=length(s); s=l>1e-4?s/l:vec2(0.,1.); d=-A.z; float earth=step(1.,k), r=(k>=2.?.05+.1*fract(k*7.):earth>.5?.014+.026*fract(k*7.):k<0.?.008+.02*fract(k*13.):.003+.007*fract(k*13.))+d*.0005;
  a=step(0.,T)*(1.-smoothstep(.7,1.1,T))*(earth>.5?.9:.55); A.xy+=s*position.y*(r+l*.45)+vec2(s.y,-s.x)*position.x*r; gl_Position=a>.0?projectionMatrix*A:vec4(2.,2.,2.,1.); }`,
-        fragmentShader: `uniform vec3 c,fogC; varying vec2 q; varying float k,a,d; void main(){ float r=dot(q,q); if(r>1.) discard; vec3 o=k>=1.?vec3(.028,.022,.016):c*(.55+.6*max(0.,q.y)); gl_FragColor=vec4(mix(o,fogC,1.-exp(-d*.004)),a*(1.-r*r)); }`,
+        fragmentShader: `uniform vec3 c,fogC; varying vec2 q; varying float k,a,d; void main(){ float r=dot(q,q); if(r>1.) discard; vec3 o=k>=1.?vec3(.028,.022,.016):c*(.55+.6*max(0.,q.y)); gl_FragColor=vec4(mix(o,fogC,1.-exp(-(k>=2.?.4:1.)*d*.004)),a*(1.-r*r)); }`,
       }),
     ));
     m.frustumCulled = false;
@@ -254,7 +257,8 @@ void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; float x=abs(q.x),
     if (sp < 3) return;
     const at = this.at.get(v);
     if (at?.hit) (at.hit = 0), at.wet.forEach((w, i) => w && this.splash(v, sp, at.wet.length > 1 ? i * 2 - 1 : 0, at.was[i] ? 0.3 : 1));
-    let n = (this.owed.get(v) || 0) + dt * Math.min(260, sp * 16);
+    const bike = v.d.size[0] < 1.3; // its back wheel digs: a fan of mud stands up behind the rider, and is seen from far away
+    let n = (this.owed.get(v) || 0) + dt * Math.min(460, sp * (bike ? 40 : 24));
     const s = Math.sin(v.yaw),
       c = Math.cos(v.yaw),
       [P, V] = [this.g.attributes.p0, this.g.attributes.v0],
@@ -263,12 +267,12 @@ void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; float x=abs(q.x),
     for (; n >= 1; n--) {
       const i = this.n++ % MANY,
         e = this.r(0, 1) < 0.5 ? -1 : 1,
-        back = this.r(0, 1) < 0.75 ? -L - 0.35 : L - 0.35,
-        up = this.r(0.6, 1) * Math.min(4.2, sp * 0.3),
-        out = e * this.r(0.1, 1.5),
+        back = bike || this.r(0, 1) < 0.75 ? -L - 0.35 : L - 0.35,
+        up = this.r(0.6, 1) * Math.min(bike ? 5.6 : 4.2, sp * 0.3),
+        out = e * this.r(0.1, bike ? 1.9 : 1.5),
         go = sp * this.r(0.25, 0.7); // it is thrown back from the wheel, and still goes the way of the car
       P.setXYZW(i, v.x + s * back + c * W * e, v.y + this.r(0.1, 0.4), v.z + c * back - s * W * e, this.S.G.t);
-      V.setXYZW(i, s * go + c * out, up, c * go - s * out, this.r(0, 1) < 0.35 ? this.r(1, 2) : this.r(0, 0.99));
+      V.setXYZW(i, s * go + c * out, up, c * go - s * out, this.r(0, 1) < (bike ? 0.6 : 0.35) ? this.r(bike ? 2 : 1, bike ? 3 : 2) : this.r(0, 0.99));
       P.needsUpdate = V.needsUpdate = true;
     }
     this.owed.set(v, n);
@@ -301,7 +305,7 @@ export class WetDay {
     if (!W.terrainGroup || !G.r) return; // nothing is drawn (the tests in Node)
     if (!kept) {
       const u = { uSky: { value: W.skyB.rt.texture }, uSunC: { value: new T.Color() }, uHz: { value: new T.Color() }, uFs: { value: new T.Vector3() }, uFg: { value: new T.Color() }, uTk: { value: ruts(path) }, uWt: W.uni.uTime };
-      kept = { u, ground: W.groundMat(soaked(u)), boards: boards(u) };
+      kept = { u, ground: W.groundMat(soaked(u, W.q?.msaa === 0)), boards: boards(u) };
     }
     const { u, ground } = kept,
       put = (o, k, v) => {
@@ -314,7 +318,7 @@ export class WetDay {
     u.uFs.value.set(Math.cos(WEATHER.az), 0.03, Math.sin(WEATHER.az)).normalize();
     u.uFg.value.setRGB(0.2, 0.105, 0.045);
     const far = W.terrainGroup.children.at(-1);
-    W.terrainGroup.traverse((o) => o.isMesh && o !== far && put(o, 'material', ground));
+    W.terrainGroup.traverse((o) => o.isMesh && o !== far && (put(o, 'material', ground), put(o, 'renderOrder', -1))); // first of all, as the dry one is: what is made later is drawn later
     const c = far.material.color.clone();
     far.material.color.setRGB(0.42, 0.4, 0.44);
     off.push(() => far.material.color.copy(c));
@@ -341,10 +345,8 @@ export class WetDay {
     st.steel.color.multiplyScalar(1.9); // the fuel tanks shine
     off.push(() => (MUD.value.copy(d), (PALE.value = 1), (SOAK.value = 0), st.steel.color.setRGB(...steel)));
     // and those who walk here must not be lost against the mud
-    const cloth = new Set();
-    G.scene.traverse((o) => o.material?.customProgramCacheKey?.().startsWith('soldier') && cloth.add(o.material));
-    for (const m of cloth) m.color.setScalar(1.7);
-    off.push(() => cloth.forEach((m) => m.color.setScalar(1)));
+    LIT.value.set(4, 0.3);
+    off.push(() => LIT.value.set(1, 1));
     // no dust: a grey mist, thinner
     const mist = new WeakMap();
     G.fx.damp = (c) => {

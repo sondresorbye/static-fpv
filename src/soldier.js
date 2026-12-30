@@ -945,11 +945,13 @@ const palette = () => {
     }
   return o;
 };
+// how bright they are drawn from afar, against the ground and against the sky. 1, 1 but where the land is dark (story/wetday.js)
+export const LIT = { value: new T.Vector2(1, 1) };
 function skinMaterial(U, detail) {
   const m = new T.MeshLambertMaterial({ side: T.DoubleSide });
   m.customProgramCacheKey = () => 'soldier' + detail;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U, { uLit: LIT });
     s.vertexShader = s.vertexShader
       .replace('#include <common>', VP + '\nvarying float vOwn;')
       .replace(
@@ -986,9 +988,11 @@ function skinMaterial(U, detail) {
       )
       .replace('#include <begin_vertex>', 'vec3 transformed=bend(position,normal);');
     s.fragmentShader = s.fragmentShader
+      .replace('#include <fog_fragment>', 'gl_FragColor.rgb*=mix(mix(1.+(uLit.x-1.)*.2,uLit.x,smoothstep(6.,18.,length(vViewPosition))),uLit.y,smoothstep(-.03,-.002,-(vec4(vViewPosition,0.)*viewMatrix).y/length(vViewPosition)));\n#include <fog_fragment>')
       .replace(
         '#include <common>',
         `#include <common>
+uniform vec2 uLit;
 uniform sampler2D uN; uniform float uPlan; uniform vec3 uOwn, uFoe; varying float vOwn; varying vec2 vU; varying vec4 vS; varying vec3 vC1, vC2, vC3; varying vec4 vR;
 float fold(vec2 p){ return texture2D(uN,p*vec2(.55,1.5)).r*1.1+texture2D(uN,p*vec2(1.3,2.6)+.37).r*.45; }`,
       )

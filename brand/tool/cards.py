@@ -77,10 +77,10 @@ window.look = (p, t, o = {}) => {
 
 # scene: brings the mission to the moment. view: where the camera is, see look() above. The weather is one of those in the settings.
 CARDS = {
-    # the pickup from in front, two jeeps after it with their lights on, and the gap in the cloud behind them
-    'tur': ("""part('tur', 'pair'); park(-300, 40, 1000);
+    # the pickup from in front, the jeep after it with its lights on, and the gap in the cloud behind them
+    'tur': ("""begin('tur'); jamT.jamU.jam.value.set(0, 0, 0, 0); park(-900, 40, 1000);
         window.by = (x, y, z) => { const v = G.story.pick, s = Math.sin(v.yaw), c = Math.cos(v.yaw); return [v.x + x * c + z * s, G.world.height(v.x + x * c + z * s, v.z - x * s + z * c) + y, v.z - x * s + z * c, 'abs']; };
-        run(5, [-300, 3, 1060], (S) => { PARK[0] = S.pick.x; PARK[2] = S.pick.z - 60; return false; });""",
+        run(3, [-700, 3, 1050], (S) => { PARK[0] = S.pick.x; PARK[2] = S.pick.z - 60; return false; });""",
         "by(-3.4,.75,8.5),by(1.2,1.5,-6),{fov:104,roll:-3}"),
     # the second part: flares, headlights and men in the fog, and a carrier that burns
     'daggry': ("""begin('daggry'); G.story.cp = { id: 'royken', m: G.story.m }; G.story.rewind(); park(20, 40, 560);

@@ -128,11 +128,13 @@ function net(s, a, b) {
     y = s.h(x, z),
     yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]),
     H = 5.2,
+    wire = s.spray ? '#d3d8bd' : '#8b8f78', // it has to be seen against wet earth
+    n = s.spray ? 0.045 : 0.03,
     g = new Geo().at(0, 0, 0),
     p = new Geo().at(0, 0, 0);
   for (let i = 0; i <= 3; i++) p.cyl((i / 3 - 0.5) * L, H / 2, 0, 0.06, H, '#4b3b2c', 6);
-  for (let i = 0.5; i < L / 0.55; i++) g.box(i * 0.55 - L / 2, H / 2, 0, 0.03, H, 0.03, '#8b8f78');
-  for (let i = 0; i <= H / 0.55; i++) g.box(0, i * 0.55, Math.sin(i) * 0.04, L, 0.03, 0.03, '#8b8f78');
+  for (let i = 0.5; i < L / 0.55; i++) g.box(i * 0.55 - L / 2, H / 2, 0, n, H, n, wire);
+  for (let i = 0; i <= H / 0.55; i++) g.box(0, i * 0.55, Math.sin(i) * 0.04, L, n, n, wire);
   for (let i = 0; i < 26; i++) g.box((R() - 0.5) * L, R() * H, 0.03, rr(0.3, 0.8), rr(0.2, 0.5), 0.01, i % 2 ? '#5f6b45' : '#756f4c'); // rags in it
   const m = s.mesh(g, [x, y, z, yaw]),
     c = s.solid(x, y, z, L, H, 0.12, yaw),

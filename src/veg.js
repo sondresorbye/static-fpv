@@ -84,8 +84,8 @@ export function coverMips(d, W, H, cw, ch, levels, th, srgb = true, first = 1) {
       }
     const cw2 = cw >> l,
       ch2 = ch >> l,
-      f = new Uint8Array(o); // unscaled copy goes on to the next level
-    for (let cy = 0; cy < ny; cy++)
+      f = th ? new Uint8Array(o) : o; // unscaled copy goes on to the next level
+    for (let cy = 0; th && cy < ny; cy++)
       for (let cx = 0; cx < nx; cx++) {
         const want = cov[cy * nx + cx] * cw2 * ch2;
         if (want < 0.2) continue;
@@ -860,7 +860,10 @@ void RE_IndVeg( const in vec3 irr, const in vec3 p, const in vec3 n, const in ve
 #define RE_IndirectDiffuse RE_IndVeg
 `;
 // A spray of leaves becomes the bare twigs of the same size, in the same picture. Many fall away altogether (that corner of the picture is empty). Pines stay. A few keep brown leaves
-const TWIGS = `bool toTwigs(inout vec2 uv,float r){ vec2 q=uv*${GRID}., c=floor(q); if((c.y==1.&&c.x>1.)||(c.y==2.&&c.x<2.)) return false; if(r>.5){ uv=vec2(.004,2.004)/${GRID}.; return true; } uv=(fract(q)+vec2(mod(c.x,2.)+(r<.003?2.:0.),2.))/${GRID}.; return true; }
+const EDGE = '#ifdef ALPHA_TO_COVERAGE\n diffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),1e-3)+.5,0.,1.); if(diffuseColor.a<=0.) discard;\n#else\n if(diffuseColor.a<alphaTest) discard;\n#endif',
+  // twigs are thinner than a pixel. They cover as much of it as they are wide, or they blink when the picture moves
+  THIN = '#ifdef ALPHA_TO_COVERAGE\n if(TW) diffuseColor.a=min(1.,diffuseColor.a*1.3); else diffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),1e-3)+.5,0.,1.); if(diffuseColor.a<.11) discard;\n#else\n if(diffuseColor.a<alphaTest) discard;\n#endif';
+const TWIGS = `bool toTwigs(inout vec2 uv,float r){ vec2 q=uv*${GRID}., c=floor(q); if((c.y==1.&&c.x>1.)||(c.y==2.&&c.x<2.)) return false; if(r>.42){ uv=vec2(.004,2.004)/${GRID}.; return true; } uv=(fract(q)+vec2(mod(c.x,2.)+(r<.003?2.:0.),2.))/${GRID}.; return true; }
 `;
 const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }';
 const SWAY = /* glsl */ `
@@ -1007,7 +1010,7 @@ export class Veg {
     s.uniforms.uSun = this.uSun;
     s.fragmentShader = s.fragmentShader
       // the edge ramp is centred on the threshold, otherwise fine leaves lose cover with distance
-      .replace('#include <alphatest_fragment>', '#ifdef ALPHA_TO_COVERAGE\n diffuseColor.a=clamp((diffuseColor.a-alphaTest)/max(fwidth(diffuseColor.a),1e-3)+.5,0.,1.); if(diffuseColor.a<=0.) discard;\n#else\n if(diffuseColor.a<alphaTest) discard;\n#endif')
+      .replace('#include <alphatest_fragment>', EDGE)
       .replace('#include <lights_lambert_pars_fragment>', '#include <lights_lambert_pars_fragment>\n' + LIGHT)
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;');
   }
@@ -1021,6 +1024,7 @@ export class Veg {
       this.common(s);
       s.uniforms.uBark = { value: this.barkTex };
       s.uniforms.uR = uR;
+      if (bare) s.uniforms.uTwig = { value: this.q.msaa > 0 ? this.thin() : this.leafTex };
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>\nattribute vec4 aV; uniform float uTime; uniform vec3 uCam,uWind,uSun; uniform vec2 uR; varying vec4 vA; varying vec2 vF;${SWAY}`)
         .replace(
@@ -1048,10 +1052,11 @@ export class Veg {
         );
       if (!bare) return;
       s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n bool fell=false; if(aV.y>2.5){ fell=toTwigs(vMapUv,aV.w); }').replace('#include <common>', '#include <common>\n' + TWIGS + ' varying float vFell;')
-        .replace('#include <fog_vertex>', '#include <fog_vertex>\n if(fell&&aV.w>.5) gl_Position=vec4(2.,2.,2.,1.);') // what has fallen is not painted at all
+        .replace('#include <fog_vertex>', '#include <fog_vertex>\n if(fell&&aV.w>.42) gl_Position=vec4(2.,2.,2.,1.);') // what has fallen is not painted at all
         .replace('vA=aV;', 'vA=aV; vFell=fell?1.:0.; if(fell){ vColor.rgb=vec3(dot(instanceColor.rgb,vec3(.3,.6,.1)))*vec3(.42,.4,.4)*(.7+.4*aV.w); vA.x=mix(vA.x,1.,.35); }');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFell;').replace('vec4 lf=texture2D(map,vMapUv);', 'vec4 lf=vFell>.5?texture2D(map,vMapUv,-2.6):texture2D(map,vMapUv);') // the small pictures of a twig are blots, which look like leaves: thin lines from far away too
-        .replace('vec4(vec3(bv),1.);', 'vec4(vec3(bv),1.); if(vFell>.5){ gLeaf=.12; diffuseColor.a=min(1.,diffuseColor.a*1.2); }');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFell; uniform sampler2D uTwig;').replace('vec4 lf=texture2D(map,vMapUv);', 'vec4 lf=vFell>.5?texture2D(uTwig,vMapUv):texture2D(map,vMapUv);')
+        .replace(EDGE, THIN.replace('TW', 'vFell>.5'))
+        .replace('vec4(vec3(bv),1.);', 'vec4(vec3(bv),1.); if(vFell>.5){ gLeaf=.12; }');
       bare(s);
       clouds(s);
     };
@@ -1059,9 +1064,22 @@ export class Veg {
     m.customProgramCacheKey = () => 'veg3d' + near + (bare ? 'bare' : '');
     return m;
   }
+  // The pictures of the twigs, where the small ones are as thin as they should be: those of the leaves are made denser, and a twig becomes a blot
+  thin() {
+    const a = this.leafTex,
+      b = a.mipmaps[0];
+    return (this.thinTex ||= coverMips(new Uint8Array(b.data), b.width, b.height, CELL, CELL, a.mipmaps.length, 0));
+  }
   // Photographs every model from 8 sides and 3 heights. Shape, colour, normals and shade come from the near model.
   // bare: after the leaves have fallen, for strip()
   bake(r, bare) {
+    for (const j = this.shots(r, bare); ; ) {
+      const s = j.next();
+      if (s.done) return s.value;
+    }
+  }
+  // the same, one plant at a time. In between everything is as it was, so that pictures can be drawn
+  *shots(r, bare) {
     const t0 = performance.now(),
       F = (this.F = this.q.lod < 0.8 ? 64 : this.q.lod > 1.2 ? 128 : 96),
       AZ = 8,
@@ -1089,11 +1107,21 @@ export class Veg {
       fragmentShader:
         'layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; uniform sampler2D map,uBark; in vec2 u; in vec3 c,n; in vec4 a; void main(){ vec4 lf=texture(map,u,-1.); vec3 bk=texture(uBark,u).rgb; float L=step(2.5,a.y); float bv=a.y<.5?bk.r*1.75:a.y<1.5?bk.g*1.15:bk.b*1.9; vec4 d=L>.5?lf:vec4(vec3(bv),1.); if(d.a<' + (bare ? '.36' : '.4') + ') discard; o0=vec4(pow(clamp(d.rgb*c,0.,1.),vec3(1./2.2)),1.); o1=vec4(normalize(n)*.5+.5,a.x); }',
     });
-    const keep = [r.getRenderTarget(), r.autoClear, r.getClearAlpha(), r.shadowMap.enabled],
-      cc = r.getClearColor(new T.Color());
-    r.setClearColor(0, 0);
-    r.shadowMap.enabled = false;
-    r.autoClear = false;
+    let keep,
+      cc = new T.Color();
+    const take = () => {
+        keep = [r.getRenderTarget(), r.autoClear, r.getClearAlpha(), r.shadowMap.enabled];
+        r.getClearColor(cc);
+        r.setClearColor(0, 0);
+        r.shadowMap.enabled = false;
+        r.autoClear = false;
+      },
+      give = () => {
+        r.setRenderTarget(keep[0]);
+        r.autoClear = keep[1];
+        r.setClearColor(cc, keep[2]);
+        r.shadowMap.enabled = keep[3];
+      };
     this.EL = [0.12, 0.6, 1.1];
     // all 24 views in one go: the model is turned and squeezed into each square instead of moving the camera
     cam.position.z = 50;
@@ -1110,7 +1138,9 @@ export class Veg {
       dir = V3(),
       rt_ = V3(),
       u_ = V3();
-    this.models.forEach((m, v) => {
+    for (const [v, m] of this.models.entries()) {
+      if (bare && v) yield;
+      take();
       m.frame = v;
       const ox = (v % cols) * w,
         oy = ((v / cols) | 0) * h;
@@ -1146,15 +1176,14 @@ export class Veg {
           A[d + 3] = c;
           for (let e = 0; e < 4; e++) B[d + e] = c ? Math.min(255, nb[k + e] * f) : [128, 190, 128, 110][e];
         }
-    });
-    this.ms.draw = performance.now() - t0;
-    r.setRenderTarget(keep[0]);
-    r.autoClear = keep[1];
-    r.setClearColor(cc, keep[2]);
-    r.shadowMap.enabled = keep[3];
+      give();
+    }
+    if (!bare) this.ms.draw = performance.now() - t0;
     rt.dispose();
     mat.dispose();
-    const atlas = coverMips(A, W, H, F, F, 6, 0.4, true, 0);
+    if (bare) yield;
+    const atlas = coverMips(A, W, H, F, F, 6, bare && this.q.msaa > 0 ? 0 : 0.4, true, 0); // thin things are left as thin as they are
+    if (bare) yield;
     // normals at half size
     const W2 = W / 2,
       H2 = H / 2,
@@ -1184,13 +1213,21 @@ export class Veg {
     this.ms.bake = performance.now() - t0;
     this.far();
   }
+  // The bare ones, a piece at a time while somebody reads a menu, so that the mission does not have to wait for them. strip() does what is left
+  prep(r) {
+    if (this.bared || !this.farMesh) return;
+    if (this.q.msaa > 0 && !this.thinTex) return void r.initTexture(this.thin());
+    const s = (this.job ||= this.shots(r, true)).next();
+    if (s.done) (this.bared = s.value), (this.job = null);
+  }
   // The trees of one mission without leaves. fog(s) gets each shader, for the haze of that mission (story/wetday.js). Returns the way back.
   // The other missions never see any of it: the meshes get materials of their own, and theirs again afterwards.
   strip(r, fog) {
     if (!this.farMesh) return () => {};
     if (!this.twig) {
+      while (!this.bared) this.prep(r);
       const u = this.uRs;
-      this.twig = { near: [0, 1].map((low) => [1, 0].map((n) => this.mat3d(n, u[low * 2 + (1 - n)], 0, fog))), far: this.farMats(...this.bake(r, true), fog) };
+      this.twig = { near: [0, 1].map((low) => [1, 0].map((n) => this.mat3d(n, u[low * 2 + (1 - n)], 0, fog))), far: this.farMats(...this.bared, fog) };
     }
     const was = [],
       put = (o, k, v) => (was.push([o, k, o[k]]), (o[k] = v));
@@ -1275,14 +1312,14 @@ vec3 board(vec3 V,out vec3 q){ float az=(atan(V.z,V.x)+iP.w)/6.2831853*8.; az=mo
           'vec3 normal=normalize(vNormal);',
           'vec3 nl=N.xyz*2.-1.; nl=vec3(nl.x*vY.y+nl.z*vY.x,nl.y,-nl.x*vY.x+nl.z*vY.y); vec3 normal=normalize((viewMatrix*vec4(nl,0.)).xyz);',
         );
-      if (bare) bare(s);
+      if (bare) (s.fragmentShader = s.fragmentShader.replace(EDGE, THIN.replace('TW', 'true'))), bare(s);
       clouds(s); // made after cloudScene() has been through the scene
     };
     m.customProgramCacheKey = () => 'vegfar' + (bare ? 'bare' : '');
     m.userData.uR = this.uR4;
     m.userData.cl = 1;
     // Shadows of all plants, near and far: the picture taken from the sun's side, standing upright through the trunk.
-    const dm = new T.MeshDepthMaterial({ alphaTest: 0.4, side: T.DoubleSide });
+    const dm = new T.MeshDepthMaterial({ alphaTest: bare && this.q.msaa > 0 ? 0.22 : 0.4, side: T.DoubleSide });
     dm.onBeforeCompile = (s) => {
       U(s);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace(

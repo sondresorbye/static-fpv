@@ -1623,7 +1623,7 @@ vec3 vehN; float vehK; vec3 veh(){ vec3 p=position; vehK=1.; vehN=normal; float 
  if(jo){ p=vec3(p.x*uT.w+p.z*uT.z,p.y+uT.x,p.z*uT.w-p.x*uT.z+uT.y); vehN=vec3(vehN.x*uT.w+vehN.z*uT.z,vehN.y,vehN.z*uT.w-vehN.x*uT.z); }
  return p; }
 `;
-const FRAG = `varying vec3 vP,vEye; varying vec4 vC,vE,vF; varying vec2 vS; uniform sampler2D uN,uSt; uniform vec4 uM,uV; uniform float uDead; uniform vec3 uMud; uniform float uPale,uSoak; float gl0,wet0;
+const FRAG = `varying vec3 vP,vEye; varying vec4 vC,vE,vF; varying vec2 vS; uniform sampler2D uN,uSt; uniform vec4 uM,uV; uniform float uDead; uniform vec3 uMud; uniform float uPale,uSoak; uniform vec2 uBack; float gl0,wet0;
 // the inside of a cabin through its glass: the man at the wheel, the seats, and light from the other side
 vec3 cab(vec3 p,vec3 d,vec3 sky){ vec3 c=vec3(.006,.007,.007)+sky*.01*smoothstep(.2,.03,abs(d.y+.06)); vec3 m=uM.xyz-p; float a=length(cross(d,m)); vec3 s=m-vec3(0.,.42,.02); s.y-=clamp(s.y,-.16,.16); float b=length(cross(d,s));
  vec3 n=vec3(-uM.x,uM.y-.1,uM.z-.05)-p; n.y-=clamp(n.y,-.3,.05); float e=length(cross(d,n));
@@ -1681,9 +1681,10 @@ export function vehicleMat() {
       uH: { value: [0, 1, 2, 3].map(() => new T.Vector4()) },
       uDead: { value: 0 },
       uPale: { value: 1 },
+      uBack: { value: new T.Vector2(0, 0.035) }, // how dark against the sky, and how far under the horizon that begins
     });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { uN: { value: sharedNoise() }, uSt: { value: stencils() }, uMud: MUD, uSoak: SOAK });
+    Object.assign(s.uniforms, u, { uN: { value: sharedNoise() }, uSt: { value: stencils() }, uMud: MUD, uSoak: SOAK, uBack: u.uBack });
     s.vertexShader = pass(s.vertexShader)
       .replace('void main() {', 'varying vec3 vP,vEye,vNl; varying vec4 vC,vE,vF; varying vec2 vS;\nvoid main() { vec3 vq=veh(); vP=vec3(position.x,aF.x*4.,position.z); vC=vec4(aC.rgb*vehK,aC.a); vE=aE; vF=aF; vS=aS; vNl=normal; vEye=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz)-vq;')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal=vehN;')
@@ -1696,7 +1697,9 @@ export function vehicleMat() {
       .replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
+ float bk=uBack.x>0.?uBack.x*smoothstep(-uBack.y,-uBack.y*.2,-(vec4(vViewPosition,0.)*viewMatrix).y/length(vViewPosition)):0.; // what stands against a bright sky is dark, and is found by that
  if(uPale>1.&&gLam<.5&&gGla<.5){ reflectedLight.indirectDiffuse*=mix(uPale,1.+(uPale-1.)*.4,smoothstep(.5,.9,vNl.y)); reflectedLight.directDiffuse*=1.+(uPale-1.)*.12; }
+ if(bk>0.){ reflectedLight.indirectDiffuse*=1.-bk; reflectedLight.directDiffuse*=1.-bk; }
  reflectedLight.indirectDiffuse*=gAo; reflectedLight.directDiffuse*=mix(1.,gAo,.25);
  { vec3 ve=normalize(vViewPosition), sun=vec3(0.); float sp=0.;
  #if NUM_DIR_LIGHTS > 0

@@ -512,7 +512,11 @@ class Game {
         saveSet();
       }
     }
-    if (this.state === 'menu') this.idle();
+    if (this.state === 'menu') {
+      this.idle();
+      // Last Light is next: its trees are made ready meanwhile
+      if (dt && (ui.cur === 'brief' ? ui.mid === 'tur' : ui.cur === 'menu' && this.camp.next?.id === 'tur')) this.world.veg.prep(this.r);
+    }
     // A slow picture must not make time slow, that feels like the moon: long frames are flown in several steps.
     for (let i = 0, n = Math.ceil(dt / 0.034); i < n; i++) if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt / n);
     ui.tick(dt);

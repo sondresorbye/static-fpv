@@ -157,7 +157,10 @@ export class Vehicle {
       u.uT.value.set(t.position.y, t.position.z, Math.sin(t.rotation.y), Math.cos(t.rotation.y));
     }
     u.uL.value.w = this.net && this.alive ? 1 : 0;
-    u.uPale.value = this.own || !this.alive || this.type === 'nest' ? 1 : 1 + (A.PALE.value - 1) * clamp((away - 8) / 22, 0.12, 1);
+    const wet = A.PALE.value > 1 && !this.own && this.alive;
+    u.uPale.value = wet && this.type !== 'nest' ? 1 + (A.PALE.value - 1) * clamp((away - 8) / 22, 0.12, 1) : 1;
+    const back = !wet ? 0 : this.type === 'moto' ? this.sky || 0 : this.type === 'nest' ? 1 : 0;
+    u.uBack.value.set(0.95 * back * clamp((away - 5) / 8, 0, 1), this.type === 'nest' ? 0.2 : 0.5); // see armor.js
     if (this.fresh !== undefined) u.uDead.value = 1 + 0.4 * Math.min(1, (this.U.clock - this.fresh) / 25); // the edges glow for a while
     const m = A.MAN[this.type];
     if (m) u.uM.value.set(m[0], m[1], m[2], this.alive ? 1 : 0);
