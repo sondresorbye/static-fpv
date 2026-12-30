@@ -22,7 +22,7 @@ def record(p):
     b,g=page(p,1440,780);g.evaluate("window.er=[];addEventListener('error',e=>er.push(e.message));0")
     # ---- a new player ----
     ok('ny spiller er nivå 1',g.evaluate("G.career.level===1&&G.career.r.missions===0"))
-    ok('alle oppdrag ligger i menyen',g.evaluate("ui.missions().length>5&&ui.missions().every(([k])=>/storm|supply/.test(k)||document.querySelectorAll(`#missions [data-id=${k}]`).length===1)"),g.evaluate("ui.missions().map(m=>m[0]).join()")) # those two are only here for the tests (legacy.js)
+    ok('alle oppdrag ligger i menyen',g.evaluate("ui.missions().length>5&&ui.missions().every(([k])=>/storm|supply|wiretest/.test(k)||document.querySelectorAll(`#missions [data-id=${k}]`).length===1)"),g.evaluate("ui.missions().map(m=>m[0]).join()")) # those are only here for the tests (legacy.js), and the fiber test only in developer mode
     ok('ingen oppdrag er låst',g.evaluate("[...document.querySelectorAll('#missions .row')].every(b=>!b.disabled)"))
     g.evaluate("ui.brief('free')");ok('alle tre droner kan velges',g.evaluate("[...document.querySelectorAll('#b-pick button')].filter(b=>!b.disabled).length>=3"))
     ok('standard er dagens drone',g.evaluate("(()=>{for(const f of ['five','strike','seven']){const r=G.career.ready(f);if(!r.std||r.hover!==1)return false}return true})()"))
