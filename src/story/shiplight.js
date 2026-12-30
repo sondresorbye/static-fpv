@@ -55,12 +55,16 @@ export function dim(sw) {
     Object.assign(s.uniforms, sw.u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 alb; varying vec3 vAl,vP,vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vAl=alb; vP=(modelMatrix*vec4(position,1.)).xyz; vN=mat3(modelMatrix)*normal;');
     s.fragmentShader = s.fragmentShader
-      .replace('if(vWN.y>.7) diffuseColor', 'if(vWN.y>9.) diffuseColor') // the dust of the open air shines by itself down here
+      .replace('if(vWN.y>.7) diffuseColor', 'if(vWN.y>9.) diffuseColor') // no dust of the open air down here
+      // The light is in the colours here, and the paint and the rust have colours of their own: they are put on the bare colour, and the light
+      // comes after. Otherwise the rust shines by itself in the dark. pk: how bright the bare colour is, so that rust follows the dirt on the wall
+      .replace('#include <color_fragment>', '#include <color_fragment>\n vec3 pa=vAl.r+vAl.g>0.? vAl : vColor.rgb, pl=vColor.rgb/max(pa,vec3(1e-4)); float pk=max(dot(pa,vec3(.3,.6,.1)),1e-4)/.2; diffuseColor.rgb=pa/pk;')
+      .replace('/*painted*/', 'vec3 pt=diffuseColor.rgb*pk; diffuseColor.rgb=pt*pl;')
       .replace('#include <common>', '#include <common>\nvarying vec3 vAl,vP,vN;' + HEAD)
       .replace(
         '#include <opaque_fragment>',
         `outgoingLight=diffuseColor.rgb;
- if(vAl.r+vAl.g>0.){ vec3 gk=min(diffuseColor.rgb/(vColor.rgb+1e-4),vec3(1.6)), N=normalize(vN), D=vec3(0.); bool eng=vW.z<-22.05; float st=eng?2.4:2.4, z0=eng?-50.3:-20.8, sb=eng?3.4:4., b0=eng?-50.:-20.;
+ if(vAl.r+vAl.g>0.){ vec3 N=normalize(vN), D=vec3(0.); bool eng=vW.z<-22.05; float st=eng?2.4:2.4, z0=eng?-50.3:-20.8, sb=eng?3.4:4., b0=eng?-50.:-20.;
   for(int i=0;i<2;i++){ int k=i+(eng?2:0); vec3 L=lAt[k]-vP; float d=length(L); L/=d; float f=max(0.,1.-d/lCol[k].w); f*=f; if(f<=0.) continue;
    vec3 o=lOwn[k]; float sh=1.;
    if(abs(vW.x)>7.2){ float off=.3/max(.4,7.6-abs(o.x)*sign(vW.x*o.x))*(o.z-vW.z); sh*=1.-.85*min(1.,abs(floor((vW.z-z0)/st)-floor((vW.z+off-z0)/st))); }
@@ -68,11 +72,11 @@ export function dim(sw) {
    vec3 up=lUp[k], e=normalize(cross(up,vec3(0.,0.,1.))), h=cross(e,up); float c=dot(-L,up), az=atan(dot(L,e),dot(L,h))*.95493; // the shade over it, and six wires
    sh*=(1.-.93*smoothstep(.12,.42,c))*(1.-.6*(1.-smoothstep(.05,.16,abs(fract(az)-.5)))*(1.-smoothstep(.8,.97,abs(c))));
    D+=lCol[k].rgb*f*sh*(.08+.92*max(0.,dot(N,L))); }
-  outgoingLight+=vAl*gk*D; }
+  outgoingLight+=pt*D; }
 #include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => 'matte-dim2';
+  m.customProgramCacheKey = () => 'matte-dim3';
   return m;
 }
 // Steel and wood that the sea has just gone over: darker, and the sky lies in it
