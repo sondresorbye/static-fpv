@@ -75,7 +75,7 @@ add('teague', 'The opening. She flies her last three drones. Tired, quick, at ho
 ]);
 add('bram', 'The opening. In the pickup the evening after. He drives, and talks through the open window behind him.', [
   ['in.hers', 'Those were hers.', 'gruff, eyes on the road. He means the goggles with the crack', { ctx: 'The new pilot turns them round in his hands.' }],
-  ['in.left', 'She always went left. So it waited there.', 'has thought about it all day. No drama', { ctx: 'What killed Teague.' }],
+  ['in.left', 'She always went left. So it waited there.', 'has thought about it all day. No drama', { ctx: 'What killed Teague.', unused: true }],
   ['in.now', "You're Magpie now.", 'plain. Not a gift', { ctx: 'The name goes on to the next one.' }],
 ]);
 

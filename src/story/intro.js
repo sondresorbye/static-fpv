@@ -303,8 +303,7 @@ function pickup(F) {
       for (let i = 0; i < 20; i++) S.pick.place(), h.v.place(); // it settles on its wheels
     },
     cues: [
-      [1.5, F.say('in.hers')],
-      [3.7, F.say('in.left')],
+      [3.2, F.say('in.hers')], // while he still has them in his hands. Then the field, and nobody says anything
       [8.6, F.say('in.now')],
     ],
     step(t, dt) {
