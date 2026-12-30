@@ -576,7 +576,7 @@ function village(S) {
 // Every way has its own sentence, and a second line for those who have lost twice in the same way.
 const FAILS = {
   over: ['Too many vehicles crossed the bridge.', 'Hold the one in front back with the small drones.'],
-  early: ['You stopped them before they were on the bridge.', 'Wait under the arches until most of them are on it.'],
+  early: ['You stopped them before they were on the bridge.', 'Wait under the arches until nearly all of them are on it.'],
   out: ['Too many vehicles backed off the bridge.', 'Everything behind the one you hit gets away.'],
   road: ['They opened the road before Bram was ready.', 'Its front is armour. Hit the engine, at the back.'],
   big: ['You used up the heavy drones.', 'It has to hit within four meters of the ring.'],
@@ -828,7 +828,7 @@ export const BRIDGE = {
     S.felled = [];
     S.still = S.done = S.ready = S.failed = S.lostIt = false;
     S.flying = 'small';
-    S.early = false;
+    S.early = S.soon = false;
     S.hard = 1;
     allow(S);
     S.readyAt = 1e9;
@@ -867,7 +867,7 @@ export const BRIDGE = {
     }
     if (S.still || S.done || S.failed) return;
     const L = G.lost;
-    if (S.m.over > S.cap) fail(S, S.beat.id === 'first' && S.early ? 'early' : S.beat.id === 'last' ? 'out' : 'over');
+    if (S.soon || S.m.over > S.cap) fail(S, S.beat.id === 'first' && S.early ? 'early' : S.beat.id === 'last' ? 'out' : 'over');
     else if (heavyPart(S) && S.m.big <= 0 && (S.flying !== 'big' || (L && L.t > 1.2))) fail(S, 'big');
     else if (G.left <= 0 && L && L.t > 0.9 && !S.wait && !S.next) fail(S, 'drones');
   },
@@ -904,8 +904,11 @@ export const BRIDGE = {
         S.snd.music('tense');
         S.place('The Bridge', 'Day fourteen, 16:20.');
         S.mark(() => c.front && !c.stopped && { u: c.front.v, label: 'First', up: 3.4 });
-        let out = false; // once it is time it stays that way, whatever is hit after that
-        goal(S, () => ((out ||= c.on >= n - 1 || c.wrecks.length > 0) ? 'Stop the first one' : `Wait. ${c.on} of ${n} on the bridge`));
+        // once it is time it stays that way, whatever is hit after that. The first one itself does not make it time: it is too early to hit it
+        let out = false;
+        const time = () => (out ||= c.on >= n - 1 || c.wrecks.some((w) => !w.first));
+        S.stage.moves.push(() => (time(), out || c.stopped));
+        goal(S, () => (time() || c.wrecks.length ? 'Stop the first one' : `Wait. ${c.on} of ${n} on the bridge`));
         S.say('br.there', { gap: 0.1 });
         yield 1.1;
         // the first thing you see of it, unless the clip has shown it already
@@ -938,7 +941,9 @@ export const BRIDGE = {
           turn(S, q);
         }
         S.early = off.length > 0;
-        if (S.m.over > S.cap) yield 1e9;
+        // the box said wait, and Odell too. Only three are not out on it when it starts, so counting them is not enough
+        S.soon = S.early && !out;
+        if (S.soon || S.m.over > S.cap) yield 1e9;
         S.say(off.length ? ['br.stopped', 'br.turned'] : 'br.stopped', { now: 1 });
         yield 2.4;
       },
