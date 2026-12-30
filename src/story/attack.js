@@ -86,6 +86,7 @@ function hung(size, top) {
 }
 function scrap(S, v, top) {
   S.stage.mesh((plates[v.type] ??= hung(v.d.size, top)), [0, 0, 0], { to: v.o });
+  v.plain = 1; // the scrap stands all round it, so a drone goes off against the whole of it, not against the tank inside (hitshape.js)
   const hurt = v.damage,
     [w, h, l] = v.d.size,
     hx = w / 2 + 0.28,

@@ -20,6 +20,7 @@ const LIMIT = 3, // so many may get away. One more, and it is lost
   // down from the field in the north-west, up the ramp, over, and into the trees in the south
   LANE = [[-800, -158], [-742, -146], [-690, -134], [-640, -122], [-598, -106], [-570, -88], [X, -68], [X, -40], [X, Z0], [X, 60], [X, 170], [X, 280], [X, 300], [X + 6, 318], [X + 22, 338], [X + 36, 366], [X + 41, 398], [X + 44, 432]],
   TYPES = ['ifv', 'tank', 'lorry', 'truck', 'ifv', 'truck', 'lorry', 'tank', 'truck', 'lorry', 'truck', 'truck'],
+  FRAMED = 7, // the second tank has a frame against drones over its turret. One is enough: no part needs it gone
   REACH = { tank: 95, ifv: 105 },
   EAST = { x: X + 126, z: 122, yaw: Math.PI / 2, v: 17, h: 9 }, // up the river, from behind our own hill
   dist = (a, b) => Math.hypot(a.x - (b.x ?? b[0]), a.z - (b.z ?? b[2] ?? b[1])),
@@ -62,6 +63,7 @@ class Column {
     v.y = c.d.px = c.d.pz = undefined;
     c.d.move(0);
     c.first = !!o.first;
+    if (o.net && type === 'tank' && !o.dead) v.fence();
     if (type === 'lorry' && !o.dead && !o.empty) this.seat(c);
     if (o.dead) {
       // burnt out before this scene began
@@ -460,7 +462,7 @@ class Column {
   }
   // as it is now, for the checkpoint
   save() {
-    return this.l.filter((c) => !c.gone && !c.over && (c.v.alive || (c.v.z > Z0 - RAMP - 6 && c.v.z < Z1 + 4))).map((c) => [c.type, +c.d.at.toFixed(1), c.v.alive ? 0 : 1, c.first ? 1 : 0, 0, c.stay || 0]);
+    return this.l.filter((c) => !c.gone && !c.over && (c.v.alive || (c.v.z > Z0 - RAMP - 6 && c.v.z < Z1 + 4))).map((c) => [c.type, +c.d.at.toFixed(1), c.v.alive ? 0 : 1, c.first ? 1 : 0, 0, c.stay || 0, c.v.net ? 1 : 0]);
   }
 }
 // Headlights in the rain: a cone of light in front of each of them, and the light it leaves on the road. One draw call.
@@ -639,7 +641,7 @@ function stock(S, id) {
     const z = lead - i * 11.6,
       dead = (i === 0 && !late) || (i === n - 1 && id !== 'last');
     if (i === 0 && late) continue;
-    m.col.push([TYPES[i], z, dead ? 1 : 0, i ? 0 : 1, 'z']);
+    m.col.push([TYPES[i], z, dead ? 1 : 0, i ? 0 : 1, 'z', 0, i === FRAMED ? 1 : 0]);
   }
 }
 function setup(S, id) {
@@ -648,7 +650,7 @@ function setup(S, id) {
   if (id === 'first') {
     m.over = 0;
     m.col = null;
-    for (let i = 0; i < m.n; i++) col.add(i === m.n - 1 ? 'truck' : TYPES[i], 0, { i, first: !i });
+    for (let i = 0; i < m.n; i++) col.add(i === m.n - 1 ? 'truck' : TYPES[i], 0, { i, first: !i, net: i === FRAMED });
     col.l.forEach((c) => {
       c.d.at = Math.max(4, col.s(16) - c.i * 21);
       c.v.y = undefined;
@@ -658,10 +660,10 @@ function setup(S, id) {
     return;
   }
   const late = id === 'marks' || id === 'ring',
-    l = (m.col || []).map(([t, at, dead, first, z, stay]) => ({ t, at: z ? col.s(at) : at, dead, first, stay })),
+    l = (m.col || []).map(([t, at, dead, first, z, stay, net]) => ({ t, at: z ? col.s(at) : at, dead, first, stay, net })),
     f = l.filter((c) => !c.dead).sort((a, b) => b.at - a.at)[0],
     far = f ? Math.max(0, f.at - col.s(late ? 178 : 262)) : 0; // never with the first one almost over
-  if (l.length && id !== 'house') for (const c of l) col.add(c.t, Math.max(4, c.at - far), { dead: c.dead, first: c.first, empty: id !== 'last' }).stay = c.stay || undefined;
+  if (l.length && id !== 'house') for (const c of l) col.add(c.t, Math.max(4, c.at - far), { dead: c.dead, first: c.first, empty: id !== 'last', net: c.net }).stay = c.stay || undefined;
 }
 // the men on the bridge when the scene is set up again in the middle
 function guards(S, n) {

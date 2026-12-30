@@ -615,6 +615,7 @@ export function cage(S, v) {
   S.stage.mesh(g, [0, 0, 0], { to: v.o });
   S.stage.mesh(w, [0, 0, 0], { to: v.tur });
   // Low, and from a side where the wall is not, and it is over. Everything else goes off in the scrap
+  v.plain = 1; // the scrap stands round it: a drone goes off against the whole of it, as it always did (hitshape.js)
   const hurt = v.damage;
   v.damage = (n, p) => {
     if (n < 20) return false;
