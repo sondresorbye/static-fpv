@@ -64,7 +64,7 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **12. The Night Drive** (the night to day 18). Bram drives the last batteries to the trench without lights, and he does not come back. The script and the numbers are in docs/nightdrive.md.
 
-**13. The Front Line** (the night to day 18, and dawn). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 6.)
+**13. The Front Line** (the night to day 18, and dawn). It comes right after The Night Drive. The relief was due on day 12 and is six days late. The last attack, the trench, the duel with Nightjar in three passes, and the end: the last drone is put down in the trench, and those who are left of the nine stand dark against the dawn while Odell reads the names.
 
 **The red light.** The whole week somebody watches us: Nightjar, the best pilot on the other side. A dark drone with a red lamp that looks and never attacks. It stands in the last gap in the woods (3), hangs past the corner of Block 9 and shows the tank the way (4), sits on the crane (5), flies once round Bram's mast (6), stays in during the storm (7), counts the wagons (8), and at the end of The Last Bus it goes to the farm, where Bram is (9). Fly at it and it leaves. The code is `src/story/redlight.js`, the test is `test/red.py`. The dates on the cards follow the table in docs/story.md.
 

@@ -28,12 +28,14 @@ const dir = process.env.VOICE || 'voice',
 let size = 0,
   sec = 0;
 const unused = [];
+let kept = 0; // bytes of recordings whose line nobody says now (unused in lines.js)
 const clips = files.map((f) => {
   const id = f.replace(/\.\w+$/, ''),
     b = fs.readFileSync(dir + '/' + f),
     d = seconds(b);
   if (!LINES[id]) unused.push(id); // the line is gone from the game. The recording stays in voice/, but not in the page
-  if (!LINES[id] || !d) return '';
+  if (LINES[id] && LINES[id].unused) kept += b.length;
+  if (!LINES[id] || LINES[id].unused || !d) return '';
   size += b.length;
   sec += d;
   return `<script type="text/voice" data-v="${id}" data-d="${d.toFixed(2)}">${b.toString('base64')}</script>`;
@@ -55,5 +57,6 @@ fs.writeFileSync(
     .replace('<!--VOICE-->', () => [...clips, ...tunes.map(([id, b]) => `<script type="text/music" data-m="${id}">${b.toString('base64')}</script>`)].join('\n'))
     .replace('/*BUNDLE*/', () => js),
 );
-console.log(`${out}/${SLUG}.html: ${v}, ${(js.length / 1024) | 0} kB code, ${clips.filter(Boolean).length} of ${Object.keys(LINES).length} lines recorded (${sec.toFixed(0)} s, ${(size / 1024) | 0} kB), music ${(tunes.reduce((n, t) => n + t[1].length, 0) / 1024) | 0} kB`);
+console.log(`${out}/${SLUG}.html: ${v}, ${(js.length / 1024) | 0} kB code, ${clips.filter(Boolean).length} of ${Object.values(LINES).filter((l) => !l.unused).length} lines recorded (${sec.toFixed(0)} s, ${(size / 1024) | 0} kB), music ${(tunes.reduce((n, t) => n + t[1].length, 0) / 1024) | 0} kB`);
+if (kept) console.log(`${(kept / 1024) | 0} kB of recordings left out: nothing says those lines now`);
 if (unused.length) console.log(`${unused.length} recordings without a line, left out: ${unused.join(' ')}`);

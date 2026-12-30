@@ -41,4 +41,4 @@ Frame rate on his Mac, the real radio with this version, real sound and speech. 
 Tests are Python with Playwright and expect Chrome at /usr/bin/google-chrome (see test/lib.py) and write pictures to /tmp. Point lib.py at the Mac's Chrome. ffmpeg is needed for the voices.
 
 ## Known weak points
-The Front Line is easy for the test pilot at the high tempo (`adv` in frontplan.js). Green fields look slightly like a lawn in full sun. Ruin Run is lightly tested, the test pilot never finishes it. With everything on the screen at once (test/screen.py) the text of a target marker now and then lies over the strike log or the battery numbers: nav.js does not move the text away from them.
+Green fields look slightly like a lawn in full sun. Ruin Run is lightly tested, the test pilot never finishes it. With everything on the screen at once (test/screen.py) the text of a target marker now and then lies over the strike log or the battery numbers: nav.js does not move the text away from them.

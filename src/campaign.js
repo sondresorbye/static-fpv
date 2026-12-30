@@ -9,6 +9,7 @@ import * as T from 'three';
 import { clamp } from './util.js';
 import { store, YES } from './input.js';
 import { headline, setHead } from './brand.js';
+import './pickup.js';
 import { TONE, Memory } from './story/crew.js';
 import { LINES, SPEAKERS, textOf } from './lines.js';
 import { deal, Stage } from './story/stage.js';
@@ -28,6 +29,7 @@ import { TRAIN } from './story/train.js';
 import { LASTBUS } from './story/lastbus.js';
 import { SNOW } from './story/snow.js';
 import { TOWER } from './story/tower.js';
+import { FRONTLINE } from './story/frontline.js';
 import { BLOOD } from './story/blood.js';
 import { NIGHTDRIVE } from './story/nightdrive.js';
 import { Photo } from './photo.js';
@@ -73,6 +75,8 @@ export class Story {
     this.held = null;
     this.launch = null;
     this.black = 0;
+    this.safe = false; // true: this drone carries nothing that can go off
+    this.bare = false; // the same for every drone of a part, and they are still counted
     this.onLost = this.onKill = null;
     this.gapMin = 0;
     this.wait = false;
@@ -609,7 +613,7 @@ const copy = (o) => JSON.parse(JSON.stringify(o)),
     if (G.tally) Object.assign(G.tally, copy(s.tally));
   };
 export { tail };
-export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), ship: story(SHIP), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD), nightdrive: story(NIGHTDRIVE), snow: story(SNOW) };
+export const STORIES = { tur: story(TUR), daggry: story(DAGGRY), kroner: story(CANOPY), blokk: story(BLOCK9), tower: story(TOWER), blind: story(BLIND), wire: story(WIRE), bro: story(BRIDGE), ship: story(SHIP), train: story(TRAIN), lastbus: story(LASTBUS), blood: story(BLOOD), nightdrive: story(NIGHTDRIVE), front: story(FRONTLINE), snow: story(SNOW) };
 
 // all of them, in order. id: the mission. soon: not made yet. added: came into the row after people had saves, see open()
 export const LIST = [
@@ -626,7 +630,7 @@ export const LIST = [
   { id: 'lastbus', name: 'The Last Bus', line: 'It drives by itself. You clear the road.', sky: 'Low sun', cap: 'Day 16, evening', intro: 'Day sixteen, evening. Ostrey falls tonight. One bus is still in there, with eleven wounded and Sabine. It drives by itself. You take out what is in its way.' },
   { id: 'blood', name: 'Blood Run', line: 'Four degrees when it leaves. At ten it is no use to anybody.', sky: 'Low sun', cap: 'Day 17, evening', added: 1, intro: 'Evening, day seventeen. The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her. A drone does.' },
   { id: 'nightdrive', name: 'The Night Drive', line: 'No lights, and somebody follows the sound.', sky: 'Night', cap: 'The night to day 18', added: 1, intro: 'The night to day eighteen. Bram drives the last batteries to the trench on a road that is not on the map, without lights, and you sit in the back.' },
-  { id: 'front', name: 'The Front Line', line: 'Ten minutes until the relief gets here.', intro: 'Both sides want the ground between the trenches. Hold out until the relief gets here.' },
+  { id: 'front', name: 'The Front Line', line: 'The last night, and nine people in a trench dug for thirty.', sky: 'Night, then dawn', cap: 'The night to day 18', intro: 'The night to day eighteen. The relief is a few hours away, and the others know it. Everything they have left is coming tonight.' },
   { id: 'snow', name: 'Whiteout', line: 'You see nothing. Neither do they.', sky: 'Snow storm', cap: 'Three months later, winter', intro: 'Three months later. Winter. The drones that came at night were built in one place, and the squad has found it. A storm lies over the base today, and nobody flies in this.' },
 ];
 const clock = (t) => ((t / 60) | 0) + ':' + String((t | 0) % 60).padStart(2, '0');
@@ -660,7 +664,7 @@ export class Campaign {
     $('#c-next').onclick = () => (this.back ? this.play(this.after, true) : this.photo.show(() => this.play(this.after), 'Next: ' + this.nameOf(this.after)));
     $('#b-start').insertAdjacentHTML('beforebegin', '<button id="b-cp" hidden></button>');
     $('#b-cp').onclick = () => {
-      window.ui.mid === 'front' ? this.front.resume(G) : this.play(this.at.id, true);
+      this.play(this.at.id, true);
     };
     $('#b-start').insertAdjacentHTML('afterend', '<button id="b-film" hidden>Watch the opening</button>');
     $('#b-film').onclick = () => {
@@ -748,7 +752,7 @@ export class Campaign {
   }
   open(i) {
     const m = LIST[i];
-    if (m.id === 'front' || this.mem.d.open || !i || this.mem.d.done[m.id] || this.mem.d.kept[m.id]) return true;
+    if (this.mem.d.open || !i || this.mem.d.done[m.id] || this.mem.d.kept[m.id]) return true;
     const done = (l) => this.did(l.id),
       made = LIST.slice(0, i).filter((l) => !l.soon),
       p = made.pop(); // the one before that is made
@@ -757,24 +761,19 @@ export class Campaign {
     if (m.added && LIST.slice(i + 1).some((l) => l.id !== 'front' && done(l))) return true;
     return !!p.added && made.length > 0 && done(made[made.length - 1]);
   }
-  // The Front Line keeps its own record: how often it is won stands in the career, also in old saves
+  // the old battle of The Front Line kept its own record: whoever has won that one, in an old save, has Whiteout open too
   did(id) {
     const f = this.G.career && this.G.career.r.per.front;
     return !!this.mem.d.done[id] || (id === 'front' && !!f && f.w > 0);
   }
-  // the first one that is made, open and not finished. When all that exist are done: the front.
+  // the first one that is made, open and not finished. When all that exist are done: the last.
   get next() {
     const a = this.at;
     if (a) return LIST.find((m) => m.id === a.id);
-    return LIST.find((m, i) => !m.soon && !this.did(m.id) && this.open(i)) || LIST.find((m) => m.id === 'front');
-  }
-  // The Front Line is no story. It keeps its own checkpoint, see frontsave.js
-  get front() {
-    return window.ui.missions().find((m) => m[0] === 'front')[1];
+    return LIST.find((m, i) => !m.soon && !this.mem.d.done[m.id] && this.open(i)) || LIST.filter((m) => !m.soon).pop();
   }
   play(id, from) {
     this.from = from ? this.at : null;
-    if (id === 'front') return window.ui.brief('front');
     this.G.start(id);
   }
   end(win) {
@@ -800,15 +799,14 @@ export class Campaign {
     const D = this.mem.d,
       n = this.next,
       at = this.at,
-      cp = n.id === 'front' && this.front.checkpoint(),
-      begun = Object.keys(D.done).length || at || cp;
-    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? this.G.medals.short(m.id, 1) : this.did(m.id) ? 'Done' : m === n ? (at || cp ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
+      begun = Object.keys(D.done).length || at;
+    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? this.G.medals.short(m.id, 1) : m === n ? (at ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
-    box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : cp ? `From ${cp.name}.` : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
-<p class="more up" aria-hidden="true"></p><ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !this.did('front') && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol><p class="more down" aria-hidden="true"></p>
+    box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
+<p class="more up" aria-hidden="true"></p><ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${state(m, i)}</em></button></li>`).join('')}</ol><p class="more down" aria-hidden="true"></p>
 <div class="foot"><h3>Practice</h3><span><button id="c-nine">The nine</button>${old ? '<button id="c-open">Unlock all</button>' : ''}</span></div><div class="cols" id="c-free"></div></div>`;
-    $('#c-now').onclick = () => (cp ? this.front.resume(this.G) : this.play(n.id, !!at));
-    this.title(n, at, begun, cp);
+    $('#c-now').onclick = () => this.play(n.id, !!at);
+    this.title(n, at, begun);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
     // the fiber test is a tool, only for developer mode
     for (const id of ['free', 'course', ...(this.G.set.dev ? ['wiretest'] : [])]) $('#c-free').append(card(id));
@@ -891,13 +889,13 @@ export class Campaign {
     }
   }
   // The first page: one line about where the story is, and the way on. A mission that is not begun starts from its card.
-  title(n, at, begun, cp) {
+  title(n, at, begun) {
     const G = this.G,
       up = (s) => s[0].toUpperCase() + s.slice(1),
       fresh = G.career.all().some((k) => G.career.unseen(k));
     $('#m-title').innerHTML = `<p>${n.intro}</p><ul class="mn">${[
-      `<button class="on" id="c-go">${begun ? 'Continue' : 'Start'}: ${n.name}${at ? `<i>${up(STORIES_NAMES[at.id][at.beat])}</i>` : cp ? `<i>${cp.name}</i>` : ''}</button>`,
-      `<button id="m-ms">Missions<i>${LIST.filter((m) => this.did(m.id)).length} of ${LIST.length}</i></button>`,
+      `<button class="on" id="c-go">${begun ? 'Continue' : 'Start'}: ${n.name}${at ? `<i>${up(STORIES_NAMES[at.id][at.beat])}</i>` : ''}</button>`,
+      `<button id="m-ms">Missions<i>${LIST.filter((m) => this.mem.d.done[m.id]).length} of ${LIST.length}</i></button>`,
       '<button data-id="free">Free flight</button>',
       `<button id="m-sh"${fresh ? ' class="dot" title="New parts"' : ''}>Workshop</button>`,
       `<button id="m-sv">Service record<i>Level ${G.career.level}</i></button>`,
@@ -907,7 +905,7 @@ export class Campaign {
       .join('')}</ul>`;
     const on = (s, f) => ($('#m-title ' + s).onclick = f),
       ui = window.ui;
-    on('#c-go', () => (cp ? this.front.resume(G) : at ? this.play(at.id, true) : ui.brief(n.id)));
+    on('#c-go', () => (at ? this.play(at.id, true) : ui.brief(n.id)));
     on('#m-ms', () => ui.turn('missions'));
     on('[data-id]', () => ui.brief('free'));
     on('#m-sh', () => G.pages.open());
@@ -924,9 +922,8 @@ export class Campaign {
   brief(id) {
     const a = this.at,
       c = $('#b-cp');
-    const f = id === 'front' && this.front.checkpoint();
-    c.hidden = !(f || (a && a.id === id));
-    if (!c.hidden) c.textContent = 'Continue from checkpoint: ' + (f ? f.name : STORIES_NAMES[id][a.beat]);
+    c.hidden = !(a && a.id === id);
+    if (!c.hidden) c.textContent = 'Continue from checkpoint: ' + STORIES_NAMES[id][a.beat];
     c.classList.toggle('go', !c.hidden); // the one light button
     $('#b-start').classList.toggle('go', c.hidden);
     $('#b-start').textContent = c.hidden ? 'Start' : 'Start over';
@@ -956,6 +953,7 @@ export class Campaign {
     this.back = !!(S.failed && this.at);
     if (this.back) {
       this.after = S.id;
+      b.hidden = false;
       b.innerHTML = `From ${STORIES_NAMES[S.id][this.at.beat]} <kbd>Enter</kbd>`;
     }
     setHead($('#d-name'), S.def.name);
@@ -966,7 +964,7 @@ export class Campaign {
     }
   }
 }
-const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BLOOD, BRIDGE, SHIP, TRAIN, LASTBUS, NIGHTDRIVE, SNOW],
+const DEFS = [TUR, DAGGRY, CANOPY, BLOCK9, TOWER, BLIND, WIRE, BLOOD, BRIDGE, SHIP, TRAIN, LASTBUS, NIGHTDRIVE, FRONTLINE, SNOW],
   PARTS = Object.fromEntries(DEFS.map((d) => [d.id, d])),
   STORIES_BEATS = Object.fromEntries(DEFS.map((d) => [d.id, d.beats.filter((b) => b.cp).map((b) => b.id)])),
   STORIES_NAMES = Object.fromEntries(DEFS.map((d) => [d.id, Object.fromEntries(d.beats.map((b) => [b.id, b.name || b.id]))]));

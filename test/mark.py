@@ -18,14 +18,14 @@ if __name__=='__main__':
     with sync_playwright() as p:
         b,g=page(p,960,540,init=MOCK);g.evaluate(BOT);g.evaluate(PILOT);g.evaluate(open('pilots.js').read());g.evaluate(open('chasepilot.js').read());g.evaluate(HARD);g.evaluate(HANG);g.evaluate('window.COL='+json.dumps(COL)+';0');g.evaluate(SPY);g.evaluate("G.snd.start=()=>{};0")
         # ---- one kind at a time ----
-        g.evaluate("G.start('front');G.world.weather('summer');o_quiet=true;hang([20,14,500],[20,0,455]);hold(.2);window.TT=G.m.targets;0")
+        g.evaluate("G.start('storm');G.world.weather('summer');o_quiet=true;hang([20,14,500],[20,0,455]);hold(.2);window.TT=G.m.targets;0")
         r=g.evaluate("""()=>{const c=COL,h=G.world.height(20,470),o={},p=(e)=>({x:14,y:h+2,z:465,...e});
          for(const [k,t,e] of [['place',p({label:'x',main:true})],['goal',p({label:'x',main:true,u:fake(14,h+1,465)})],['foe',p({u:fake(14,h+1,465)})],['own',p({label:'x',own:true})],['pulse',null,1]]){G.uav.pings=e?[{m:fake(14,h+1,465),x:14,y:h+1,z:465,t:.6,v:false,b:null,room:null,weak:false}]:[];
           const s=inks(()=>G.nav.draw(.02,t?[t]:[]));o[k]=[s.includes(c.goal),s.includes(c.foe),s.includes(c.own)].map(Number).join('')}
          G.uav.pings=[];return o}""")
         ok('colours (mission, enemy, ours)',r==dict(place='100',goal='110',foe='000',own='001',pulse='010'),r)
         # ---- the pulse, over the real front ----
-        g.evaluate("""G.start('front');G.world.weather('summer');G.set.danger=0;hang([20,30,430],[20,0,300]);hold(1);
+        g.evaluate("""G.start('storm');G.world.weather('summer');G.set.danger=0;hang([20,30,430],[20,0,300]);hold(1);
           window.R={n:0,times:[],moved:0,follow:0,old:0,at:0,ahead:0,far:0};{const S=new Map();let r=-1,t=0;for(let i=0;i<60*21;i++){hold(1/60);t+=1/60;const u=G.uav;if(u.r>=0&&r<0)R.times.push(+t.toFixed(2));
            for(const e of u.pings){const k=S.get(e);if(!k){R.n++;S.set(e,[e.x,e.z]);if(Math.hypot(e.x-e.m.x,e.z-e.m.z)>1.5)R.at++;if(u.r>=0&&Math.hypot(e.x-u.ox,e.z-u.oz)>u.r+2)R.ahead++}else{if(k[0]!==e.x||k[1]!==e.z)R.moved++;R.follow=Math.max(R.follow,Math.hypot(e.m.x-e.x,e.m.z-e.z))}R.old=Math.max(R.old,e.t)}r=u.r}}0""")
         # and one who is moved six metres while his mark is there
@@ -44,7 +44,7 @@ if __name__=='__main__':
         g.evaluate("""window.thing=(G,t)=>!!G.story&&G.story.stage.props.some(p=>p.live&&p.name&&p.name===t.label&&Math.hypot(p.x-t.x,p.z-t.z)<1.5);0""")
         g.evaluate("""window.audit=(G)=>{const out=[],K={};for(const t of G.m.targets(G)){const k=kind(t);K[k]=(K[k]||0)+1;const u=t.u,enemy=u?!u.own&&!t.own:G.units.enemies().some(m=>m.alive&&Math.hypot(m.x-t.x,m.z-t.z)<6)||thing(G,t);if((k==='goal'||k==='foe')&&!enemy)out.push(t.label+' is '+k+' but not an enemy');if(k==='own'&&u&&!u.own&&u.side!==1&&G.units.enemies().includes(u))out.push(t.label+' is ours but an enemy')}return [K,out]};
           window.kind=(t)=>t.kind||(t.gap?'gap':t.own?'own':t.u?(t.main||t.label?'goal':'foe'):'place');0""")
-        for m in ['free','course','front']:
+        for m in ['free','course']:
             g.evaluate(f"G.start('{m}');o_quiet=true;hang([G.base.x,20,G.base.z-60],[G.base.x,0,G.base.z-160]);hold(3);0");k,o=g.evaluate("audit(G)");ok('kinds '+m,not o,[k,o])
         # ---- the stories: on where the table says, off everywhere else ----
         WANT={'tur':['kvern'],'daggry':['lettingen','siste'],'kroner':['road','bridge'],'blokk':['fourth','stairs','gun','open','cross'],'tower':['floors','drop','fall'],'bro':['banks','marks','ring'],'train':['hunt','last'],'lastbus':[],'nightdrive':[],'snow':[]}
