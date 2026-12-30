@@ -22,6 +22,7 @@ export function close(nr, C) {
     26: () => [spot(0xffb27a, 2.6, [0.72, 1.42, 0.62], F), spot(0xa9c4ff, 40, [-0.75, 2.2, -1.2], F), spot(0x7fa8ff, 0.7, [-0.2, 0.9, 0.7], F, 0.9), spot(0xff9a4a, 0, [-0.5, 2.4, 0.9], F, 0.6)],
   }[nr]?.() || [];
   if (day) for (let i = 0; i < 9; i++) { const b = new T.Mesh(new T.BoxGeometry(0.2, 0.04, 3), M.wood); b.position.set(-0.9 + i * 0.212, 0.12, 0.9); b.castShadow = b.receiveShadow = true; her.add(b); }
+  const hot = new T.Mesh(new T.SphereGeometry(0.0035, 12, 8), new T.MeshBasicMaterial({ color: new T.Color(30, 1.2, 0.6) })); hot.visible = false; her.add(hot);
   const hunt = nr === 23 ? dr.clone(true) : null; if (hunt) { hunt.visible = true; hunt.scale.setScalar(1.75); hunt.rotation.order = 'YXZ'; her.add(hunt); const b = new T.Mesh(new T.SphereGeometry(0.035, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(26, 1, 0.5) })); b.position.set(0, -0.012, -0.11); hunt.add(b); }
   // rain that has run down and hangs in drops on the edge of the hood is left to the material
   // rain close to the lens, and her breath
@@ -44,8 +45,8 @@ export function close(nr, C) {
     21(t) { const f = t * 7; bd.sticks(0.7 * n(t, 3, 1), 0.8 * n(t, 3.3, 2), 0.9 * n(t, 4, 3), 0.8 * n(t, 3.6, 4)); return look([0.2, 1.06, 0.72], [0, 0.69, 0.35], 27, t, 0.003); },
     22(t) { hd.rotation.set(0.06 + 0.03 * n(t, 2, 1), 0.12 * n(t, 1.6, 2), 0.05 * n(t, 1.4, 3)); bd.sticks(0.7 * n(t, 3, 1), 0.8 * n(t, 3.3, 2), 0.9 * n(t, 4, 3), 0.8 * n(t, 3.6, 4)); return look([0.4, 1.62, -0.92 + 0.05 * t], [0.0, 0.93, 0.2], 42, t); },
     23(t) { hunt.position.set(0.1 + 0.02 * Math.sin(t * 3), 2.2 - (t > 1.72 ? 6 * (t - 1.72) ** 2 * 3 : 0), 1.02); hunt.rotation.set(0.1, 0, 0.05 * Math.sin(t * 4)); her.localToWorld(VU.uG.value.copy(hunt.position)); VU.uGc.value.setRGB(1, 0.06, 0.03).multiplyScalar(6); hd.rotation.set(0.1 - 0.62 * sm(0.1, 0.7, t), 0.08, 0.02); return look([-0.42, 0.93, -0.42], [0.06, 1.42 + 0.05 * sm(0.2, 0.9, t), 0.34], 44, t); },
-    24(t) { const v = 1 - sm(0.9, 1.7, t) * (0.6 + 0.4 * (noise(t * 31, 2) > 0.5 ? 1 : 0.2)); L[0].intensity = 1.6 * Math.max(0, v); L[1].intensity = 1.5 * (1 - 0.75 * sm(0.8, 2.2, t)); return look([0.16, 0.2, 1.0 - 0.02 * t], [0.02, 0.035, 0.5], 27, t, 0.001); },
-    25(t) { const b = Math.abs(n(t, 3.4, 6)) * 0.02 + 0.006 * n(t, 11, 2); bd.position.y = b; return look([0.03, 1.17 + b * 1.4, 0.12], [0, 0.635 + b, 0.43], 31, t, 0.012); },
+    24(t) { const v = 1 - sm(0.9, 1.7, t) * (0.6 + 0.4 * (noise(t * 31, 2) > 0.5 ? 1 : 0.2)); L[0].intensity = 3.4 * Math.max(0, v); L[1].intensity = 3.2 * (1 - 0.75 * sm(0.8, 2.2, t)); return look([0.16, 0.2, 1.0 - 0.02 * t], [0.02, 0.035, 0.5], 27, t, 0.001); },
+    25(t) { const on = sm(4.25, 4.85, t); L[0].intensity = 230 * (0.55 + 0.75 * noise(t * 2.6, 4)); hot.visible = t > 2.9 && t < 4.4; hot.position.set(-0.05 + 0.055 * (t - 2.9), 0.672 + 0.004 * n(t, 5, 2), 0.405); const b = Math.abs(n(t, 3.4, 6)) * 0.02 + 0.006 * n(t, 11, 2); bd.position.set(0.03 * on, b + 0.5 * on, -0.3 * on); return look([0.03, 1.17 + b * 1.4, 0.12], [0, 0.635 + b, 0.43], 31, t, 0.012); },
     26(t) { hd.setGog(0); L[3].intensity = 60 * Math.exp(-Math.max(0, t) * 5); hd.rotation.set(0.04, 0.16 * sm(0.15, 0.5, t) - 0.05, 0.03); return look([0.2, 1.17, 0.72], [0.0, 1.2, 0.1], 17, t); },
   }[nr];
   return Object.assign((t, dt, j1, j2) => {

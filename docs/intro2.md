@@ -1,51 +1,45 @@
-# The opening, second version: "She sees herself"
+# The opening, third version: "Magpie"
 
-60 seconds. **Calm for five seconds, then everything at once, then the silence.** There is no map, and only one name is said: Magpie.
+68 seconds. **Six calm seconds with her, then everything at once, then the silence.** There is no map, and only one name is said: Magpie.
 
-The music is a machine that hunts: 128 beats a minute, hard and distorted. All blows and cuts are on the beat. It falls in at 5.0 s and stops dead when she sees herself. After that only the uneven motor of the hunter is left.
+The music is B3 (`media/intro2` music/): 124.44 beats a minute, drop at 6.0 s. Cuts and blows are on the beat. It breaks off dead at 44.93 s, when she sees herself. After that only the uneven motor of the hunter is left.
 
-**The story in four sentences.** We are few in a trench, and they are very many. Our best pilot holds them back alone, with small drones. Then a drone with a red light comes, and it does not care about her drones: it follows her signal home and kills her where she sits. The next day you are given her goggles and her controller, and the red light is after you.
+**The story in four sentences.** Magpie is our best drone pilot. Twenty tanks come at our trench, and she kills them one after another until the rest turn back. Just as our people think they have won, one drone with a red light comes out of the smoke, passes all the soldiers, follows her cable and kills her: she dies because she won. The next day her cracked goggles are put in your hands: "Magpie was the best we had. You're Magpie now."
 
-**The picture nobody forgets (shot 10):** she flies her last drone home after the red light. In her goggles she sees somebody sitting in the rain with goggles on. It is herself, and the red light hangs right above her.
-
-**Three things that are always the same, so that nobody gets lost**
-- **She** sits on a box in the trench under a tall antenna with a small GREEN lamp. A cable runs from the antenna down to her box. White band round her hood. Blue light from the goggles.
+**Four things that are always the same, so that nobody gets lost**
+- **She** has a hood with a white band, and MAGPIE painted by hand on her goggles. Her eyes are never shown.
+- **Her place:** a box in the trench under a tall antenna with a GREEN lamp. A cable runs from the antenna down to her.
 - **The hunter** has a RED lamp. Nothing else in the film is red.
-- **Her drones** have a small WHITE lamp and a white band, like her hood.
+- **Every kill** goes: her hands, the flight in her goggles, the tank dies, back to her.
 
 ## Shot by shot
-1. **0 to 8.75 s. Calm, and then the edge.** Night, rain. We lie in the mud at the edge of our trench. Three of ours wait on the edge, black against the sky. **A woman on the radio: "Nine people, in a trench dug for thirty."** Something heavy is coming: the water trembles, loose earth begins to hop, a tin cup rattles. **At 5.0 s everything at once:** the flare opens, the tank already stands over the edge above us, and the music falls in. It comes down, it goes past, one runs, one fires and throws themself down, a shell lands. A small drone tears past the lens and pulls us out.
-2. **8.75 to 12.5 s. Few and many.** From the air, in one movement: back at one short trench, a handful of people, one tall antenna with a green lamp. Then round: tanks and men in rows as far as the light reaches. **"And there's all of them."**
-3. **12.5 to 16.25 s. First flight.** In her goggles, fast and low: over the mud, between two tanks, under a gun, over the top, down onto a hull. White.
-4. **16.25 to 18.1 s. It burns.** From the side. One look from outside, no rest.
-5. **18.1 to 21.9 s. Second flight.** Along our own trench, hard round, straight through the fire of a burning tank, between men, into the next one. White.
-6. **21.9 to 25.6 s. She holds them alone.** In the trench, from behind: a woman alone on a box in the rain with goggles on, the antenna above her, the cable down to her box, three empty boxes beside her. A soldier sets drones on the edge. One flies, a blow out there. Another. A third. She does not move.
-7. **25.6 to 28.5 s. Third flight.** From high up, down, under a gun, fire on both sides, into a hull. White.
-8. **28.5 to 34.1 s. The red light.** One drone comes in from the dark on the enemy's side, slowly, with a red lamp. It meets her drone in the air. It does not attack it: it flies straight past it. It stops at the antenna with the green lamp, hangs there, and turns. Then it goes slowly down along the cable. **A man on the radio: "There's a red light up there. That's not ours."**
-9. **34.1 to 37.8 s. She understands.** In her goggles: she sees the red light far away, over her own trench. She throws her drone round, so hard that the horizon stands on end, and flies home as fast as it goes. **The woman on the radio: "The hunter's coming for you."**
-10. **37.8 to 44.3 s. She sees herself.** Still in her goggles, no cut. She comes in over the edge of the trench. The red light is hanging in front of her in the air. Under it, in the picture, sits a woman on a box in the rain, with goggles on and a white band round her hood. She lifts her head. It is herself. The music is gone, in the middle of a beat. **Then, for one second, from behind her, as in shot 6:** she sits there, her own drone with the white band hangs in front of her and looks at her, and the red light is above them both. Back in the goggles: the red drone dives at the woman in the picture.
-11. **44.3 to 49.8 s. Gone.** Cut to outside, far away and silent: the dark trench, the green lamp, the red light falling. A flash where she sat. The green lamp goes out. Black. A radio clicks. **"Magpie."** Nobody answers. White words on the black: **It doesn't hunt drones. It hunts pilots.**
-12. **49.8 to 52.3 s. The title: STATIC.** One blow.
-13. **52.3 to 60.3 s. You.** Daylight, the next day. You sit on the back of a pickup that races over a field. On the bench beside you: her goggles, cracked, with the white band. The driver throws her controller over to you. **"You're Magpie now."** An enemy car comes after us in the dust, and above it, small in the evening sky, the same red light. **"Get one up, Magpie! He's right behind us!"** You put a drone in the air. **The game begins, without a cut.**
-
-## The test: two readers who knew nothing
-Each got only the shots, one with the words and one without, and had to retell it (30 December).
-- **With the words:** "A small group of soldiers holds a muddy trench at night, and a lone woman pilot ... dives on an enemy tank attack, burning one tank and holding off the rest from her box in the rain. Then a red-lit enemy drone slips past her own drone, follows the antenna's cable down to her, and kills her while she sees herself in her goggles. The next day, the viewer is handed her goggles and controller, told "You're Magpie now," and flies a drone against an enemy car chasing the truck." What to fear: "being hunted the same way".
-- **Without a word:** "A red-lamp drone flies past her drone, hangs at her antenna's green lamp, follows the cable down to her box, and kills her, after she races home and sees it hovering over her position in her goggles. The next day you sit on a pickup with her cracked goggles and her controller. An enemy car chases you, the same red light hangs in the evening sky."
-- All four points came through both times. Both were unsure of one thing: whose picture it is when she sees herself. That is why the look from behind her was put into shot 10 afterwards. The test was made before the calm start and the flights were put in, and has not been made again.
+The number in brackets is the shot in the code (`?shot=N`). The order and the times live in one place: `cine/edit.mjs`.
+1. **0 to 3.4 s. Her (20, 27).** Close: gloves and goggles with MAGPIE in her lap, rain on the glass. Then from the side, goggles on, only mouth and chin, breath in the cold. **"Magpie. I count twenty."**
+2. **3.4 to 9.9 s. The edge, and the drop (1).** We lie in the mud. Men wait on the edge, black against the sky. The water trembles, loose earth hops. **At 6.0 s** the flare opens, the tank is over the edge and the music falls in, all at once. It slams down, a shell lands, her drone tears past the lens.
+3. **9.9 to 12.8 s. All of them (2).** One short trench with a green lamp, then tanks as far as the light reaches. **"And there's all of them."**
+4. **12.8 to 29.1 s. She kills them.** Her thumbs (21). Flight one: under a gun, round, into the back (3). The turret lifts (4). Her goggles in the light of the blast (26). Flight two: through a burning wreck (12). Two tanks with one drone (15). She from behind (22). Flight three: straight down (13). It blows, and the whole line stops and goes back (16).
+5. **29.1 to 33 s. They think they have won (14).** **"They're turning around."** Our men stand up, one lifts a rifle, they turn to her. One red light goes on in the smoke where the tanks vanished.
+6. **33 to 38.8 s. It is not after them (6).** The red light passes the soldiers. One ducks, it does not turn. It goes to the green lamp, and down the cable. **"There's a red light up there. That's not ours."**
+7. **38.8 to 42.6 s. Home (7).** She throws her drone round and flies back as fast as it goes. **"The hunter's coming for you."**
+8. **42.6 to 49.4 s. She sees herself (8, 23).** In her goggles: a woman in the rain with MAGPIE on her goggles, and the red light above her. The music breaks off. She has torn the goggles off and looks up. It hangs there. It falls.
+9. **49.4 to 55 s. Gone (9, 24).** From far away, no sound: a flash where she sat, the green lamp goes out. Her goggles in the mud, MAGPIE, cracked, their light dying. **"Magpie."** Nobody answers. **"Magpie."**
+10. **55 to 59.5 s.** White on black: **It doesn't hunt drones. It hunts pilots.** Then STATIC.
+11. **59.5 to 67.8 s. You (25, truck).** Daylight. The same cracked goggles in your hands. **"Magpie was the best we had. You're Magpie now."** The pickup, the car behind, the red light in the sky. **"Get one up, Magpie! He's right behind us!"** The game begins without a cut.
 
 ## The words
-| Where | Who | Line | Recorded |
+| Where | Who | Line | File |
 |---|---|---|---|
-| 1 | Odell | Nine people, in a trench dug for thirty. | yes, `in.nine` |
-| 2 | Odell | And there's all of them. | yes, `br.all` |
-| 8 | Bram | There's a red light up there. That's not ours. | yes, `lw.red` |
-| 9 | Odell | The hunter's coming for you. | yes, `bt.esc.on.1` |
-| 11 | Odell | Magpie. | yes, `in.magpie` |
-| 11 | Bram | **It doesn't hunt drones. It hunts pilots.** | **NO. The one line to record.** Until then it stands as white words on black, after "Magpie." |
-| 13 | Bram | You're Magpie now. | yes, `in.now` |
-| 13 | Bram | Get one up, Magpie! He's right behind us! | yes, `ll.up` |
+| 1 | Odell | Magpie. I count twenty. | `in.twenty` |
+| 3 | Odell | And there's all of them. | `br.all` |
+| 5 | see voice/README | They're turning around. | `db.turning` |
+| 6 | Bram | There's a red light up there. That's not ours. | `lw.red` |
+| 7 | Odell | The hunter's coming for you. | `bt.esc.on.1` |
+| 9 | Odell | Magpie. (twice) | `in.magpie` |
+| 11 | Bram | Magpie was the best we had. You're Magpie now. | `in.best`, new, three takes on `media/intro2` voice/. The owner has not picked one; the rough film uses t1 |
+| 11 | Bram | Get one up, Magpie! He's right behind us! | `ll.up` |
 
-Eight short lines. No names of countries, places or people are said except Magpie.
+## How it is put together
+`cine/rough.sh` draws the shots, `cine/cut.sh` cuts them after `edit.mjs` and calls `cine/sound.py`.
 
-In the code the shots have other numbers: `?shot=3`, `12` and `13` are the three flights, `5` is she from behind, `6` to `9` are the red light to the end. Order: 1 2 3 4 12 5 13 6 7 8 9, then title and pickup (`cine/cut.sh`).
+## Tests
+Retelling tests of this version: not made yet.

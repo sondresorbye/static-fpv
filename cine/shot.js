@@ -1,5 +1,6 @@
 // Test A: one shot, drawn picture by picture with nothing held back. Every picture is the mean of many part-pictures, each with its own
 // moment, its own place in the lens and its own place in the lamp: motion blur, depth of field and soft shadows come by themselves.
+import { burst } from './burst.js';
 import * as T from 'three';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { clamp, lerp, smooth, rng, noise } from '../src/util.js';
@@ -104,6 +105,8 @@ const PATH = (() => {
 // --- people. The figures of the game. Ours, never more than six at once
 const men = [], man = (o) => { men.push({ alive: true, own: true, s: 'charge', pose: 'run', y: 0, burst: 0, ...o }); };
 const soldiers = new Soldiers(scene, { height: H });
+// ours have green light tape on helmet and arms, like the lamp: green is us. The white band is only hers
+for (const o of soldiers.mesh) { const was = o.material.onBeforeCompile; o.material.onBeforeCompile = (s, r) => { was.call(o.material, s, r); const n = s.vertexShader.length; s.vertexShader = s.vertexShader.replace(/vS=vec4\(mt==(\d+)\?/, 'vS=vec4(mt==$1?3.+'); if (s.vertexShader.length === n) console.log('no band'); s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb*=cc;', 'if(vS.x>2.9&&vOwn>.5) cc=vec3(.05,.2,.09); diffuseColor.rgb*=cc;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if(vS.x>2.9&&vOwn>.5) totalEmissiveRadiance+=vec3(.007,.055,.02);'); }; o.material.customProgramCacheKey = () => 'band' + o.id; }
 const line = (pts) => (t) => { let i = 0; while (i < pts.length - 2 && t > pts[i + 1][0]) i++; const [a, b] = [pts[i], pts[i + 1]], u = clamp((t - a[0]) / (b[0] - a[0]), 0, 1.6); return [lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; };
 const RUN = [
   line([[0, 4.6, -5.0], [4, -9.0, -4.7], [7, -19, -5]]),
@@ -203,18 +206,18 @@ uniform sampler2D uD,uS1,uS2; uniform sampler3D uN3; uniform mat4 uIP,uM1,uM2; u
 float heat,soot; float n3(vec3 p){ return texture(uN3,p).r; }
 float dens(vec3 p){ float a=n3(p*vec3(.055,.08,.055)+vec3(uT*.012,0.,uT*.004)), b=n3(p*.31+vec3(uT*.05,-uT*.02,0.)); float y=max(p.y,0.);
  float d=.011*exp(-y/.9)*(.1+1.8*b*b*2.)+.0012*exp(-y/14.); d+=.05*smoothstep(.5,.72,a*.8+b*.2)*exp(-y/7.)*smoothstep(-5.,-15.,p.z); heat=0.; soot=0.;
- for(int i=0;i<14;i++){ vec4 q=uB[i]; if(q.w<=0.) continue; vec3 e=p-q.xyz; float l=length(e)/q.w; if(l>1.6) continue; float n=n3(e*(.26/q.w)+uBi[i].z), m=n3(e*.42+uBi[i].z*3.-vec3(0.,uT*.12,0.)); float k=smoothstep(1.,.35,l+(n-.5)*1.5+(m-.5)*.8); d+=k*uBi[i].x; soot+=k*uBi[i].x*uBi[i].w; heat+=k*uBi[i].y*smoothstep(1.,.05,l+(m-.5)*2.6+(n-.5)*.8); }
+ for(int i=0;i<14;i++){ vec4 q=uB[i]; if(q.w<=0.) continue; vec3 e=p-q.xyz; float l=length(e)/q.w; if(l>1.6) continue; float n=n3(e*(.26/q.w)+uBi[i].z), m=n3(e*.42+uBi[i].z*3.-vec3(0.,uT*.12,0.)); float k=smoothstep(1.,.35,l+(n-.5)*1.5+(m-.5)*.8); d+=k*uBi[i].x; soot+=k*uBi[i].x*uBi[i].w; if(uBi[i].y>.05){ float o=n3(e*1.35+uBi[i].z*7.-vec3(0.,uT*.5,0.)); heat+=k*uBi[i].y*smoothstep(.85,.0,l*.8+(m-.5)*3.2+(n-.5)*1.4+(o-.5)*1.5); } }
  return d; }
 float sh(sampler2D s, mat4 m, vec3 p){ vec4 c=m*vec4(p,1.); c.xyz/=c.w; if(c.w<0.||any(lessThan(c.xy,vec2(0.)))||any(greaterThan(c.xy,vec2(1.)))) return 1.; return step(c.z-.0015,texture(s,c.xy).r); }
 float hg(float c,float g){ return (1.-g*g)/pow(1.+g*g-2.*g*c,1.5)*.0796; }
 void main(){ float z=texture(uD,u).r; vec4 c=uIP*vec4(u*2.-1.,z*2.-1.,1.); vec3 e=c.xyz/c.w-uCP; float L=min(length(e),130.); vec3 d=normalize(e);
- float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uJ); const int N=${num('steps', 16)}; float a0=.35, k=log(L/a0+1.)/float(N), T=1., t0=0.; vec3 S=vec3(0.); float cf=dot(d,uFl), pf=hg(cf,.6)*.42+.02;
- for(int i=0;i<N;i++){ float t1=a0*(exp(k*float(i+1))-1.), t=mix(t0,t1,j), dt=t1-t0; t0=t1; vec3 p=uCP+d*t; float D=dens(p), h=heat, dark=1.-.93*clamp(soot/max(D,1e-5),0.,1.); float ex=exp(-D*dt); vec3 I=vec3(.0014,.0024,.0044)*.6;
+ vec2 jp=gl_FragCoord.xy+floor(uJ*977.)*5.588238; float j=fract(52.9829189*fract(dot(jp,vec2(.06711056,.00583715)))+uJ); const int N=${num('steps', 16)}, M=14; float ta=1e9, tb=0.; for(int i=0;i<14;i++){ vec4 q=uB[i]; if(q.w<=0.) continue; vec3 o=uCP-q.xyz; float r=q.w*1.5, b=dot(o,d), h=b*b-dot(o,o)+r*r; if(h<=0.) continue; h=sqrt(h); if(-b+h<0.) continue; ta=min(ta,max(-b-h,0.)); tb=max(tb,-b+h); } tb=min(tb,L); float a0=.35, k=log(L/a0+1.)/float(N), T=1., t0=0.; vec3 S=vec3(0.); float cf=dot(d,uFl), pf=hg(cf,.6)*.42+.02;
+ for(int i=0;i<N+M+2;i++){ if(t0>=L-.001) break; float t1=(t0+a0)*exp(k)-a0; if(t0<ta) t1=min(t1,ta+.001); else if(t0<tb) t1=t0+max((tb-ta)/float(M),.02); t1=min(t1,L); float t=mix(t0,t1,j), dt=t1-t0; t0=t1; vec3 p=uCP+d*t; float D=dens(p), h=heat, dark=1.-.93*clamp(soot/max(D,1e-5),0.,1.); float ex=exp(-D*dt); vec3 I=vec3(.0014,.0024,.0044)*.6;
   float s2=dens(p+uFl*.7)*.9+dens(p+uFl*2.2)*2.2; I+=uFc*pf*sh(uS1,uM1,p)*exp(-s2);
   vec3 q=uSp+vec3(0.,.9,0.)-p; float q2=dot(q,q), ql=sqrt(q2); if(uSc.r>.01) I+=uSc*(hg(dot(d,q/ql),.45)+.03)/(q2+1.2)*sh(uS2,uM2,p)*exp(-.12*ql*min(D,1.));
   vec3 hq=p-uHp; float hl=length(hq); I+=vec3(1.,.8,.55)*uHi*smoothstep(.93,.985,dot(hq/hl,uHd))/(hl*hl+.6)*(hg(dot(d,-hq/hl),.6)+.02);
   vec3 gq=uG-p; I+=uGc*.08/(dot(gq,gq)+.03);
-  I*=dark; I+=vec3(1.,.27,.045)*h+vec3(.5,.36,.12)*h*h*.03; S+=T*(1.-ex)*I; T*=ex; if(T<.01) break; }
+  I*=dark; I+=mix(vec3(.75,.085,.008),vec3(1.,.42,.1),smoothstep(1.5,14.,h))*h+vec3(.5,.36,.12)*h*h*.035; S+=T*(1.-ex)*I; T*=ex; if(T<.01) break; }
  o=vec4(min(S,vec3(60.)),T); }`, VU);
 const AU = { a: { value: main.texture }, b: { value: vol.texture }, n: { value: 1 } };
 const add = pass('uniform sampler2D a,b; uniform float n; void main(){ vec4 v=texture(b,u); vec3 c=min(max(texture(a,u).rgb,vec3(0.)),vec3(60.)); if(!(c.r+c.g+c.b<1e4)) c=vec3(0.); o=vec4((c*v.a+v.rgb)*n,1.); }', AU, { blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation, transparent: true });
@@ -254,7 +257,7 @@ function world(t, dt, j1, j2) {
   boom.position.set(SHELL.p.x + j1 * 0.35, 1.1 + j2 * 0.35 + Math.max(0, u) * 1.5, SHELL.p.z); boom.target.position.set(1.5, 0.6, 0); boom.color.setRGB(1, 0.56, 0.24); boom.intensity = 1500 * b;
   boom.visible = true; boom.castShadow = true;
   for (const q of blob) q.w = 0;
-  if (u > 0) for (let i = 0; i < 9; i++) { const h = noise(i * 3.7, 2), g = noise(i * 5.1, 9), e = 1 - Math.exp(-u * 3.6), a = i * 2.4; blob[i].set(SHELL.p.x + Math.cos(a) * e * (0.9 + 1.5 * h) + u * 0.5, 0.2 + e * (0.7 + i * 0.95) + u * 0.4, SHELL.p.z + Math.sin(a) * e * (0.9 + 1.5 * g), 0.6 + e * (1.7 + 1.0 * h) + u * 0.35); binf[i].set(3.4 * Math.exp(-u * 0.7), 21 * Math.exp(-u * (3.2 + 3 * g)), i * 0.137, 0); }
+  if (u > 0) burst(blob, binf, noise, 0, 9, SHELL.p.x, 0.2, SHELL.p.z, 1, u, 0, 0.5);
   // the tank
   const [z, y, p, s] = PATH.at(t);
   tank.g.position.set(TX, y, z); tank.g.rotation.x = -p; tank.roll(s);
@@ -317,7 +320,7 @@ window.shot = (frame, N, fps = FPS) => {
     cam.updateMatrixWorld(true);
     r.setRenderTarget(main); r.render(scene, cam);
     VU.uIP.value.multiplyMatrices(cam.matrixWorld, cam.projectionMatrixInverse); VU.uCP.value.copy(cam.position);
-    VU.uS1.value = flare.shadow.map.depthTexture; VU.uM1.value = flare.shadow.matrix; VU.uS2.value = boom.shadow.map.depthTexture; VU.uM2.value = boom.shadow.matrix; VU.uJ.value = (i * 0.61803) % 1;
+    VU.uS1.value = flare.shadow.map.depthTexture; VU.uM1.value = flare.shadow.matrix; VU.uS2.value = boom.shadow.map.depthTexture; VU.uM2.value = boom.shadow.matrix; VU.uJ.value = (i * 0.61803 + t * 24 * 0.7548) % 1;
     march(vol);
     AU.n.value = 1 / N; r.autoClear = false; add(acc); r.autoClear = true;
   }
