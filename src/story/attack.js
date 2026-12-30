@@ -60,6 +60,8 @@ export function line(S, fire = true) {
 // ---- scrap ----
 // one paint, and one plate in five from somewhere else: brown and grey by turns looks like boards
 const RUST = ['#585b50', '#54574b', '#5e5d51', '#4f5249', '#69503f'];
+// the back of the carrier, bare metal and old paint: it has to be found from behind in the dark
+const BACK = ['#a9aca4', '#b5b0a2', '#a08a74'];
 // Open behind: a roof, walls and a plate in front. Open on top: high walls all the way round, and nothing over it.
 const plates = {}; // the same scrap for all of a kind
 function hung(size, top) {
@@ -88,7 +90,7 @@ function hung(size, top) {
     const f = y - 0.75 + n(i + 20) * 0.4,
       b = y - 0.75 + n(i + 30) * 0.4;
     g.at(x, 0.5 + f / 2, hz + 0.05, 0, 0, n(i + 22) * 0.1).box(0, 0, 0, (hx * 2) / 6 - 0.04, f, 0.07, RUST[(i + 1) % 5]);
-    if (top) g.at(x, 0.5 + b / 2, -hz - 0.05, 0, 0, n(i + 32) * 0.1).box(0, 0, 0, (hx * 2) / 6 - 0.04, b, 0.07, RUST[(i + 3) % 5]);
+    if (top) g.at(x, 0.5 + b / 2, -hz - 0.05, 0, 0, n(i + 32) * 0.1).box(0, 0, 0, (hx * 2) / 6 - 0.04, b, 0.07, BACK[i % 3]);
     else g.at(x, y + 0.12 + n(i + 40) * 0.09, 0.7 + n(i + 42) * 0.5, n(i + 41) * 0.05, 0, n(i + 43) * 0.09).box(0, 0, 0, (hx * 2) / 6 - 0.04, 0.06, hz * 2 - 1.5, RUST[(i + 2) % 5]);
   }
   g.at(0, 0, 0);
@@ -249,7 +251,7 @@ export const ATTACK = {
           const a = Math.sin(v.yaw),
             c = Math.cos(v.yaw),
             l = v.d.size[2] / 2;
-          for (const e of [-0.9, 0.9]) S.sky.glow.add(v.x + a * (l + 0.35) + c * e, v.y + 1.35, v.z + c * (l + 0.35) - a * e, 0.13, [5, 3.8, 2.2], 0.3), S.sky.glow.add(v.x + a * (l + 0.35) + c * e, v.y + 1.35, v.z + c * (l + 0.35) - a * e, 1.1, [0.28, 0.2, 0.11], 0.3);
+          for (const e of [-0.9, 0.9]) S.sky.glow.add(v.x + a * (l + 0.35) + c * e, v.y + 1.35, v.z + c * (l + 0.35) - a * e, 0.13, [5, 3.8, 2.2], 0.3), S.sky.glow.add(v.x + a * (l + 0.35) + c * e, v.y + 1.35, v.z + c * (l + 0.35) - a * e, 0.65, [0.75, 0.54, 0.29], 0.3);
           S.sky.glow.add(v.x - a * (l + 0.1) + c * 0.6, v.y + 1.3, v.z - c * (l + 0.1) - a * 0.6, 0.6, [0.9, 0.3, 0.07], 0.2);
         }
       return false;

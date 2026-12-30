@@ -11,7 +11,7 @@ import { clamp, rng, Geo, sharedNoise } from '../util.js';
 import { geom, TYPES } from '../units.js';
 import { LIT } from '../soldier.js';
 import { WetDay, readyWet } from './wetday.js';
-import { RIM } from '../armor.js';
+import { RIM, DAZE } from '../armor.js';
 import { rain, BOX } from './rain.js';
 import { Way, COVERS, HALF } from './dig.js';
 
@@ -335,7 +335,7 @@ let wood = null;
 
 let crater = null,
   put = null;
-const place = (W, w) => ((put ||= { key: '-front', box: [-320, 60, 640, 460], glow: [0.06, 0.07, 0.085], far: [0.2, 0.21, 0.24], tone: [0.3, 0.3, 0.3, 0.8], pale: 7.5, steel: 1, lit: [5.4, 0.4], water: 0.6, paths: WAYS, glsl: W.q?.msaa === 0 ? { ...GLSL, light: GLSL.light.replace(`i<${FIRES + 1}`, 'i<2') } : GLSL, u: { uCr: { value: null }, ...lamps } }), { ...put, w });
+const place = (W, w) => ((put ||= { key: '-front', box: [-320, 60, 640, 460], glow: [0.06, 0.07, 0.085], far: [0.2, 0.21, 0.24], tone: [0.3, 0.3, 0.3, 0.8], pale: 7.5, steel: 0.3, lit: [7.5, 0.4], water: 0.6, paths: WAYS, glsl: W.q?.msaa === 0 ? { ...GLSL, light: GLSL.light.replace(`i<${FIRES + 1}`, 'i<2') } : GLSL, u: { uCr: { value: null }, ...lamps } }), { ...put, w });
 // While he is still in the menu, a step for each picture: true when it is all there
 export function ready(G) {
   const W = G.world;
@@ -376,6 +376,7 @@ export class WetFront {
       for (const p of lamps.uLp.value) p.w = 0;
       G.post.u.rain.value.z = 0;
       RIM.value.set(0, 0, 0);
+      DAZE.value = 0;
     });
     S.stage.moves.push((dt) => (this.update(dt), false));
   }
@@ -418,6 +419,7 @@ export class WetFront {
     P[0].w = f ? 330 : 0;
     const e = S.front.now === 'attack' ? 0.03 + 0.05 * (f ? f.a : 0) : 0.012; // a cold edge on their vehicles, more of it while a flare burns
     RIM.value.set(0.86 * e, 0.94 * e, 1.05 * e);
+    DAZE.value = 1;
     if (f) P[0].set(f.x, f.y, f.z, 330), C[0].set(1.35 * f.a, 1.5 * f.a, 1.68 * f.a);
     const l = G.fx.fires.filter((q) => !q.far && !q.dead && (q.x - c.x) ** 2 + (q.z - c.z) ** 2 < 32400).sort((p, q) => (p.x - c.x) ** 2 + (p.z - c.z) ** 2 - (q.x - c.x) ** 2 - (q.z - c.z) ** 2);
     // in the trench it is the lamps under the covers

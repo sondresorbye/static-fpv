@@ -1698,7 +1698,7 @@ export function vehicleMat() {
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
  float bk=uBack.x>0.?uBack.x*smoothstep(-uBack.y,-uBack.y*.2,-(vec4(vViewPosition,0.)*viewMatrix).y/length(vViewPosition)):0.; // what stands against a bright sky is dark, and is found by that
- if(uPale>1.&&gLam<.5&&gGla<.5){ reflectedLight.indirectDiffuse*=mix(uPale,1.+(uPale-1.)*.4,smoothstep(.5,.9,vNl.y)); reflectedLight.directDiffuse*=1.+(uPale-1.)*.12; float rf=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); reflectedLight.indirectDiffuse+=uRim*(rf*rf*rf+.5*smoothstep(.3,.9,vNl.y)); }
+ if(uPale>1.&&gLam<.5&&gGla<.5){ reflectedLight.indirectDiffuse*=mix(uPale,1.+(uPale-1.)*.4,smoothstep(.5,.9,vNl.y)); reflectedLight.directDiffuse*=1.+(uPale-1.)*.12; float rf=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); reflectedLight.indirectDiffuse+=uRim*min(1.,uPale*2.-2.)*(rf*rf*rf+.5*smoothstep(.3,.9,vNl.y)); }
  if(bk>0.){ reflectedLight.indirectDiffuse*=1.-bk; reflectedLight.directDiffuse*=1.-bk; }
  reflectedLight.indirectDiffuse*=gAo; reflectedLight.directDiffuse*=mix(1.,gAo,.25);
  { vec3 ve=normalize(vViewPosition), sun=vec3(0.); float sp=0.;
@@ -1753,6 +1753,8 @@ export function shaded(o) {
 export const PALE = { value: 1 };
 // light along their edges and on what faces up, there: from flares behind them (story/wetfront.js)
 export const RIM = { value: new T.Vector3() };
+// 0 to 1: how much of the pale light and of the edge goes away when their headlights point at you, so that the hull is a dark shape behind them
+export const DAZE = { value: 0 };
 // 1: wet through and muddy, the same place
 export const SOAK = { value: 0 };
 export const MUD = { value: new T.Vector3(0.1, 0.075, 0.05) };

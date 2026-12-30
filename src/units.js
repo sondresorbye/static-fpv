@@ -158,7 +158,11 @@ export class Vehicle {
     }
     u.uL.value.w = this.net && this.alive ? 1 : 0;
     const wet = A.PALE.value > 1 && !this.own && this.alive;
-    u.uPale.value = wet && this.type !== 'nest' ? 1 + (A.PALE.value - 1) * clamp((away - 8) / 22, 0.12, 1) : 1;
+    // from in front their headlights are in his eyes, from behind the pale light holds until he is close (armor.js)
+    const side = A.DAZE.value && this.type !== 'moto' ? (A.DAZE.value * ((cam.x - this.x) * Math.sin(this.yaw) + (cam.z - this.z) * Math.cos(this.yaw))) / Math.max(1, away) : 0,
+      daze = clamp((side - 0.35) / 0.4, 0, 1),
+      rear = clamp((-side - 0.35) / 0.4, 0, 1);
+    u.uPale.value = wet && this.type !== 'nest' ? 1 + (A.PALE.value - 1) * Math.max(clamp((away - 8) / 22, 0.12, 1), rear) * (1 - daze) : 1;
     const back = !wet ? 0 : this.type === 'moto' ? this.sky || 0 : this.type === 'nest' ? 1 : 0;
     u.uBack.value.set(0.95 * back * clamp((away - 5) / 8, 0, 1), this.type === 'nest' ? 0.2 : 0.5); // see armor.js
     if (this.fresh !== undefined) u.uDead.value = 1 + 0.4 * Math.min(1, (this.U.clock - this.fresh) / 25); // the edges glow for a while
