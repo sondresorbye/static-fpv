@@ -1,6 +1,6 @@
 // Dead Water, below deck: the hold with the long crates, the door that slides, and the engine room. In the frame of the ship, see shipplan.js.
 // The light is worked out once from the lamps and put into the colours: warm bulbs, red over the door, and the grey day under the open hatch.
-import { Geo, rng } from '../util.js';
+import { Geo, rng, clamp } from '../util.js';
 import * as T from 'three';
 import { DECK, FLOOR, HATCH } from './shipplan.js';
 // x, y, z, colour, metres it reaches. The room is the side of the door it is on
@@ -167,8 +167,10 @@ export function inside(F) {
   g.cyl(1.2, FLOOR + 7.4, -38.3, 0.45, 12, '#9b9384', 10, 'z');
   F.wall(1.2, FLOOR + 6.9, -38.3, 1, 1, 12);
   // the turbo: a snail of iron, hot
+  const t0 = g.p.length / 3;
   g.cyl(-0.7, 1.5, -46.6, 1.25, 0.9, '#c86a34', 16, 'z').cyl(-0.7, 1.5, -47.6, 0.8, 1.3, '#e08a44', 14, 'z').cyl(-0.7, 3.8, -46.6, 0.5, 3.2, '#a85a3a', 12).cyl(-0.7, 1.5, -48.5, 1.05, 0.7, '#8d938c', 16, 'z');
   box(-0.7, FLOOR, -47, 2, 5.4, 2.6, '#4f5b54');
+  const t1 = g.p.length / 3;
   F.turboBox = F.wall(-0.7, 0.4, -47.4, 2.2, 2.2, 2.8);
   // boards with small lamps along the port side
   for (let i = 0; i < 5; i++) {
@@ -213,5 +215,49 @@ export function inside(F) {
   }
   const o = g.build();
   o.setAttribute('alb', new T.BufferAttribute(raw, 3));
+  o.userData.turbo = [t0, t1];
   return o;
+}
+// The same room after the hit: the snail torn open and bent, black, with edges that still glow, and soot on everything near it.
+// Made together with the whole one, so that nothing is built in flight
+const HOT = [-0.7, 1.5, -47];
+export function blown(o) {
+  const q = o.clone(),
+    [a, b] = o.userData.turbo,
+    P = q.attributes.position.array,
+    C = q.attributes.color.array,
+    A = q.attributes.alb.array;
+  for (let i = 0; i < P.length / 3; i++) {
+    const k = i * 3,
+      x = P[k] - HOT[0],
+      y = P[k + 1] - HOT[1],
+      z = P[k + 2] - HOT[2],
+      d = Math.hypot(x, y, z);
+    if (d > 7) continue;
+    let s = 0.05 + 0.95 * clamp((d - 1.6) / 5.4, 0, 1),
+      glow = 0;
+    if (i >= a && i < b) {
+      // the same for all that meet in a corner, so that the plates hang together
+      const h = Math.sin(Math.round(x * 9) * 12.99 + Math.round(y * 9) * 78.2 + Math.round(z * 9) * 37.7) * 43758.5,
+        r = h - Math.floor(h),
+        up = y > 1.2 ? (y - 1.2) * 0.75 : 0; // the pipe on top has come off and leans over the walkway
+      if (y > -1.4) {
+        const m = r < 0.28 ? 0.6 + r * 0.6 : 0.93 + r * 0.12;
+        P[k] = HOT[0] + x * m + up * 0.8;
+        P[k + 1] = HOT[1] + y * (y > 1.2 ? 0.8 : m);
+        P[k + 2] = HOT[2] + z * m - up * 0.4;
+      }
+      s = 0.07 + r * 0.12;
+      glow = r < 0.28 && y > -1.3 && y < 1.3 ? 0.12 : 0;
+    }
+    // burnt paint has no colour left
+    const burnt = i >= a && i < b,
+      cg = (C[k] + C[k + 1] + C[k + 2]) / 3,
+      ag = (A[k] + A[k + 1] + A[k + 2]) / 3;
+    for (let c = 0; c < 3; c++) {
+      C[k + c] = (burnt ? cg : C[k + c]) * s + glow * [1, 0.17, 0.02][c];
+      A[k + c] = (burnt ? ag : A[k + c]) * s;
+    }
+  }
+  return q;
 }

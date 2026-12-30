@@ -296,6 +296,15 @@ export const WIRE = {
           frame = { x: FIELD[0][0], y: G.world.height(...FIELD[0]) + FIELDGATE.h / 2, z: FIELD[0][1], label: 'Frame', kind: 'gap' },
           both = () => F.alive && F2.alive;
         S.frame = frame; // for the test pilots
+        // they stand side by side and hang on the same generator: one takes the other with it, in the same bang, so that the card counts both
+        for (const [v, o] of [[F, F2], [F2, F]]) {
+          const hurt = v.damage;
+          v.damage = (...a) => {
+            const gone = hurt.apply(v, a);
+            if (gone && o.alive) o.damage(1e4, [o.x, o.y + 1, o.z]);
+            return gone;
+          };
+        }
         // the mark is a part of the picture: when that goes, only the line he has is left
         S.mark(
           () => both() && G.link.v > 0.42 && G.q.p[2] > frame.z && frame,
@@ -310,9 +319,7 @@ export const WIRE = {
           if (told < 3 && !G.q.dead && both() && G.link.jam > 88 && S.heard !== G.sent) (S.heard = G.sent), told++, S.say('lw.hold', { now: 1 });
         };
         yield () => !both();
-        // they stand side by side and hang on the same generator: one takes the other with it
         yield 0.35;
-        for (const v of [F, F2]) if (v.alive) v.damage(1e4, [v.x, v.y + 1, v.z]);
         S.note('both jammers');
         S.each = null;
         S.onLost = null;

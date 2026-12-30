@@ -345,7 +345,7 @@ const FIRST = (S) => {
       [3.4, at(34, -52, 24), at(-8, 0, 0), 0.52],
       [7, at(-92, -30, 17), at(-30, 0, 1), 0.44],
     ],
-    cues: [[0.3, () => (S.say('tn.there'), S.say('tn.below'))]], // the part does not say it when the clip is on its way
+    cues: [[0.3, () => (S.say('tn.there'), S.say('tn.below'), S.say('tn.open'), S.say('tn.door'))]], // the part does not say it when the clip is on its way
     spots: [
       { u: T.open, r: 4.6, up: 3.5, t: 1.6, col: 'goal', text: 'The open wagon', to: [40, -60] },
       { u: T.guns[0].v, r: 3, t: 0.7, col: 'goal', ink: 'foe', text: 'Gun wagon', to: [40, -46] },
@@ -456,9 +456,8 @@ export const TRAIN = {
         S.row = row;
         S.mark(() => !row.done && { ...xyz(T.world(T.open, 0, 4.6, -T.open.len / 2)), label: 'Open wagon' });
         goal(S, 'Fly through the open wagon', ['To the woods', () => metres(LOOKED - T.s)]);
-        if (!S.due) S.say('tn.there', { gap: 0.2 }), S.say('tn.below', { old: 8, gap: 0.3 });
-        S.say('tn.open', { old: 12 });
-        S.say('tn.door', { old: 12 });
+        // all four in one place, so that they come in this order: in the film, or here when there is none
+        if (!S.due) S.say('tn.there', { gap: 0.2 }), S.say('tn.below', { old: 8, gap: 0.3 }), S.say('tn.open', { old: 12 }), S.say('tn.door', { old: 12 });
         S.go(
           (function* () {
             yield 24;

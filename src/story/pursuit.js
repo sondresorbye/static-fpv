@@ -873,6 +873,7 @@ function guntruck(S, dodge) {
       dodge,
     });
   h.why = 'gun';
+  v.d = { ...v.d, name: 'Gun truck' }; // the same word on the card and in what she says
   h.man = s.man(v.x, v.z, {});
   h.man.ride(v, 0, 1.24, -1.0, 'kneel');
   s.mesh(shape('gun'), [0, 0, 0], { to: v.o });

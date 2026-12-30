@@ -788,7 +788,18 @@ function* bench(S) {
     yield 0.2;
   }
 }
-const bigline = (S, text) => (S.flying === 'big' && !S.G.lost ? text : S.ready ? 'Next drone is a big one' : S.m.big ? `Big drone in ${Math.max(1, Math.ceil(S.readyAt - S.t))} s` : text);
+// what the drone in the air is for, and when the big one comes
+const bigline = (S, text) => {
+  if (!S.m.big || (S.flying === 'big' && !S.G.lost)) return text;
+  const next = S.ready ? 'Big drone next' : `Big drone in ${Math.max(1, Math.ceil(S.readyAt - S.t))} s`;
+  if (S.G.q.dead || S.flying !== 'small') return next;
+  return (S.nest && S.nest.alive) || crewed(S) ? `Hit the guns on the bank. ${next}` : `Hit the ring with this one. ${next}`;
+};
+// those guns, for as long as a small drone is in the air
+const bankmarks = (S) => {
+  const on = () => S.flying === 'small' && !S.G.q.dead;
+  return [() => on() && S.nest && S.nest.alive && { u: S.nest, label: 'Machine gun', side: true, kind: 'foe' }, () => on() && crewed(S) && { u: S.crew[0], label: 'Missile', side: true, kind: 'foe' }];
+};
 // Those who are left of the trucks and could still get over keep coming, as long as there is a bridge
 function* more(S) {
   let n = 0;
@@ -1106,7 +1117,7 @@ export const BRIDGE = {
         if (!S.nest) banks(S);
         team(S, 16);
         S.snd.music('pulse');
-        S.mark(...S.B.ring.slice(0, 2).map((r) => () => r.hp > 0 && { x: r.at[0], y: r.at[1], z: r.at[2], label: 'Ring ' + (r.n + 1), side: r.n === 1 && S.B.ring[0].hp > 0 }));
+        S.mark(...S.B.ring.slice(0, 2).map((r) => () => r.hp > 0 && { x: r.at[0], y: r.at[1], z: r.at[2], label: 'Ring ' + (r.n + 1), side: r.n === 1 && S.B.ring[0].hp > 0 }), ...bankmarks(S));
         goal(S, () => bigline(S, 'Break both piers at the rings'));
         S.readyAt = S.t + 1;
         S.say('br.itself', { gap: 0.2 });
@@ -1162,7 +1173,7 @@ export const BRIDGE = {
         team(S, 14);
         S.snd.music('rise');
         const r = S.B.ring[2];
-        S.mark(() => r.hp > 0 && { x: r.at[0], y: r.at[1], z: r.at[2], label: 'Last ring' });
+        S.mark(() => r.hp > 0 && { x: r.at[0], y: r.at[1], z: r.at[2], label: 'Last ring' }, ...bankmarks(S));
         goal(S, () => bigline(S, 'Break the last ring'));
         S.readyAt = S.t + 1;
         S.say('br.far', { old: 8 });
