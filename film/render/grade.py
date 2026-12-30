@@ -25,7 +25,7 @@ def grade(a, f):
     p = p + (1 - m) ** 3 * np.array([-.004, .004, .012]) # cold in the dark, warm in the light
     p = np.clip(p, 0, 1) ** (1 / 2.2); p = np.clip(p, 0, 1); p = p * p * (3 - 2 * p) * .35 + p * .65
     n = gaussian_filter(r.normal(0, 1, (h, w, 1)), (.75 * u + .1, .75 * u + .1, 0)); n /= n.std(); c = gaussian_filter(r.normal(0, 1, (h, w, 3)), (.9 * u + .1, .9 * u + .1, 0)); c /= c.std()
-    p = p + (n * .017 + c * .006) * (1.2 - .7 * m)
+    p = p + (n * .010 + c * .004) * (1.2 - .7 * m)
     return (np.clip(p, 0, 1) * 255 + r.random((h, w, 1))).clip(0, 255).astype(np.uint8)
 if __name__ == '__main__':
     i, o = sys.argv[1:3]; os.makedirs(o, exist_ok=True); a, b = map(int, sys.argv[3].split(':')) if len(sys.argv) > 3 else (0, 10 ** 9)

@@ -8,7 +8,7 @@ import models as MO
 from models import Tr, X, Y, Z
 E = os.environ.get
 FPS, LEN = 24, 180
-SHUT = .5
+SHUT = .22 # short, as in war films: hard and sharp, and what it is made of can be seen
 G9 = np.array([0, 0, -9.81])
 
 # ---- when and where ---- metres and seconds. The field and the enemy are towards +y, the trench runs along x
@@ -124,7 +124,7 @@ def make_throws():
         else: p = np.array([TANK_X + s * (MO.TX + r.uniform(-.3, .3)), y + 6.6, r.uniform(.2, 1.1)]); v = np.array([r.normal(0, 1.4), r.uniform(1, 7), r.uniform(1, 6)])
         mud.append((t0, p, v, size(.006, .05), r.uniform(-14, 14)))
     # the edge breaks under it, and when it comes down on our side
-    for t0, y, n, k in ((3.42, 1.9, 420, 1.), (3.6, 1.5, 260, .8), (4.10, -1.7, 520, 1.15), (4.2, -1.9, 260, .8)):
+    for t0, y, n, k in ((3.02, 3.4, 300, .9), (3.16, 3.0, 420, 1.), (3.28, 2.6, 520, 1.1), (3.42, 1.9, 420, 1.), (3.6, 1.5, 260, .8), (4.10, -1.7, 520, 1.15), (4.2, -1.9, 260, .8)):
         for i in range(n):
             s = r.choice([-1, 1]); p = np.array([TANK_X + s * (MO.TX + r.uniform(-.55, .5)), y + r.uniform(-.4, .4), r.uniform(.05, .5)]); v = np.array([s * abs(r.normal(.8, 1.3)) + .5 * (s > 0), -abs(r.normal(1.4, 1.5)), abs(r.normal(2.4, 1.5))]) * k
             mud.append((t0 + r.uniform(0, .16), p, v, size(.006, .085), r.uniform(-12, 12)))
@@ -137,9 +137,9 @@ def make_throws():
         t0 = T_DRONE + r.uniform(.12, .5); m = drone_m(t0).translation; wat.append((t0, np.array(m) + r.normal(0, .12, 3), np.array([r.normal(0, 1.6), r.normal(-3.5, 2), r.uniform(-3, .6)]), size(.0025, .007), 0))
     return mud, wat
 def rain(M, t, f):
-    r = np.random.default_rng(1000 + f); n = int(E('RAIN', 5200)); C = np.array(cam_m(t).translation); d = r.random(n) ** .62 * 17 + .35
+    r = np.random.default_rng(1000 + f); n = int(E('RAIN', 9000)); C = np.array(cam_m(t).translation); d = r.random(n) ** .62 * 17 + .9
     x = C[0] + r.uniform(-1, 1, n) * d * .95; y = C[1] + d; z = C[2] + r.uniform(-.45, .75, n) * d; ok = z > -.05; x, y, z, d = x[ok], y[ok], z[ok], d[ok]; n = len(x)
-    v = np.array([1.5, -1.0, -8.6]) + r.normal(0, .35, (n, 3)); L = v * SHUT / FPS * r.uniform(.8, 1.05, (n, 1)); w = np.clip(.00085 + .00016 * d, .0008, .0035)[:, None]
+    v = np.array([1.5, -1.0, -8.6]) + r.normal(0, .35, (n, 3)); L = v * max(SHUT, .4) / FPS * r.uniform(.8, 1.05, (n, 1)); w = np.clip(.00085 + .00016 * d, .0008, .0035)[:, None]
     p = np.stack([x, y, z], 1); s = np.cross(v, p - C); s /= np.linalg.norm(s, axis=1)[:, None]; q = np.stack([p - s * w * .5, p + s * w * .5, p + L + s * w * .5, p + L - s * w * .5], 1).reshape(-1, 3)
     mesh('rain', q, np.arange(n * 4).reshape(n, 4), [M['rain']], smooth=False)
     # where it strikes: small crowns of drops
@@ -235,7 +235,10 @@ class Shot:
     def lights(s):
         s.fl = s.lamp('fl', 'POINT', color=(1., .92, .78), shadow_soft_size=.22); s.boom = s.lamp('boom', 'POINT', color=(1., .52, .20), shadow_soft_size=1.1)
         s.head = [s.lamp(f'h{i}', 'SPOT', color=(1., .90, .74), energy=1900, spot_size=math.radians(34), spot_blend=.8, shadow_soft_size=.07) for i in range(2)]
-        s.far = s.lamp('far', 'POINT', color=(.86, .93, 1.), shadow_soft_size=1.8); s.far.location = (-6, -17, 6.5) # another flare, far behind us
+        s.far = s.lamp('far', 'POINT', color=(.86, .93, 1.), shadow_soft_size=1.8); s.far.location = (8.5, -8.5, 5.5) # another flare, far behind us
+        # what the wet ground throws back at the tank: a low light for the tank alone
+        s.key = s.lamp('key', 'POINT', color=(.90, .94, 1.), shadow_soft_size=.35); s.key.location = (3.4, -4.6, 1.1)
+        L = bpy.data.collections.new('tank'); L.objects.link(s.hull); L.objects.link(s.tur); s.tank_only = L; s.key.light_linking.receiver_collection = L
         v, f, m = Pile().ball(.16, (0, 0, 0), 2).done(); s.star = mesh('star', v, f, [s.M['flare']]); s.star.visible_shadow = False
     def air(s):
         o = mesh('air', *Pile().box((120, 104, 40), (0, 47.6, 17.5), bevel=0).done()[:2], [s.M['air']], smooth=False); o.visible_shadow = True
@@ -301,9 +304,10 @@ class Shot:
         e = .004
         def tr(t): v, F, m, r = MO.tracks(-float(nose(t))); Q = np.array(tank_m(t)); return v @ Q[:3, :3].T + Q[:3, 3], F, m, r
         v, F, m, r = tr(t); mesh('tracks', v, F, s.track_mats, m, vel=(tr(t + e)[0] - tr(t - e)[0]) / (2 * e), rest=r, sharp=35)
+        o = bpy.data.objects['tracks']; o.name in s.tank_only.objects or s.tank_only.objects.link(o)
         s.men(t); throw('clods', [M['clod']], t, s.mud); throw('drops', [M['drop']], t, s.wat, squash=1.); rain(M, t, f)
         # light
-        p, k = flare_p(t), flare_k(t); s.fl.location = s.star.location = p; s.fl.data.energy = 42000 * k; s.far.data.energy = 15000 * (.2 + .8 * k); M['_flare'].t.nodes[-1].inputs['Strength'].default_value = 2600 * k; s.star.hide_render = k <= 0
+        p, k = flare_p(t), flare_k(t); s.fl.location = s.star.location = p; s.fl.data.energy = 42000 * k; s.far.data.energy = 6500 * (.2 + .8 * k); s.key.data.energy = 5200 * (.15 + .85 * k); M['_flare'].t.nodes[-1].inputs['Strength'].default_value = 2600 * k; s.star.hide_render = k <= 0
         if t < T_FLARE: # it goes up as a spark
             a = t / T_FLARE; s.star.hide_render = False; s.star.location = (-10 + a, 40 - 2 * a, 3 + 23 * a ** .7); M['_flare'].t.nodes[-1].inputs['Strength'].default_value = 60; s.fl.location = s.star.location; s.fl.data.energy = 500
         q = t - T_SHELL; b = 0 if q < 0 else math.exp(-q * 9) + .10 * math.exp(-q * 2.2); s.boom.location = SHELL + [0, 0, .9 + 3 * max(0, q)]; s.boom.data.energy = 420000 * b
@@ -314,7 +318,7 @@ class Shot:
         g = max(0., q); r = 1.2 + 3.9 * (1 - math.exp(-g * 3.4)) + .5 * g
         puff('blast', SHELL + [0, 0, r * .85], (r * .72, r * .72, r * 1.35), 0 if q < 0 else 5.5 / (1 + 1.6 * g), 90 * math.exp(-g * 6.5) if q >= 0 else 0, .35 * g)
         w = 1.5 + 10 * (1 - math.exp(-g * 2.2)); puff('blast2', SHELL + [0, 0, .7], (w, w, 1.0 + 1.3 * g), 0 if q < .02 else 1.5 / (1 + 2.0 * g), 0, .3 * g)
-        y = float(nose(t)); puff('dust', (TANK_X, y + 9.0, 1.3), (4.6, 6.0, 2.8), .42 * float(ss(.2, 1.2, t)), 0, .5 * t); puff('exh', (TANK_X + 2.3, y + 6.8, 2.2), (1.9, 3.2, 2.0), .42, 0, .8 * t)
+        y = float(nose(t)); puff('dust', (TANK_X, y + 9.0, 1.3), (4.6, 6.0, 2.8), .42 * float(ss(.2, 1.2, t)), 0, .5 * t); puff('exh', (TANK_X + 2.3, y + 6.8, 2.2), (2.4, 4.0, 2.5), .26, 0, .8 * t)
         a = max(0., t - T_FLARE); puff('trail', p + [.2, 0, 1.6 + .4 * a], (.7 + .2 * a, .7 + .2 * a, 1.7 + .5 * a), .5 * k, 0, .3 * t)
         d = s.cam.data.dof; near = 3.2 + 3.5 * float(ss(3.2, .5, t)) + 2.5 * float(ss(5.0, 6.2, t)); d.focus_distance = near
         sc.render.filepath = f'{out}/{f:04d}.exr'; a = time.time(); bpy.ops.render.render(write_still=True); print(f'picture {f}: set up {a - t0:.0f} s, drawn {time.time() - a:.0f} s', flush=True)
