@@ -9,7 +9,7 @@ import { droneModel, droneMaterial, paintMaterial } from '../src/drone3d.js';
 import { STD } from '../src/parts.js';
 import { FRAMES } from '../src/quad.js';
 import { buildTank, CONTACT, TRACK } from './tank.js';
-import { H, TX, groundMesh, trench } from './ground.js';
+import { H, TX, groundMesh, trench, seat } from './ground.js';
 import { film } from './film.js';
 import { close } from './close.js';
 import { noiseTex, noise3 } from './glsl.js';
@@ -71,7 +71,7 @@ scene.add(groundMesh(M.mud, num('fine', 1), NR === 1 ? 0 : -16));
 const { clod } = trench(scene, M);
 const tank = buildTank(M, rng(3));
 scene.add(tank.g);
-const more = [[-15, -44, 2.6, 0.12], [13.5, -52, 3, -0.1], [-3, -78, 3, 0.02], [30, -84, 3, -0.15], [-34, -72, 3, 0.2]].map(([x, z, v, yaw]) => { const g = tank.far(); g.rotation.y = yaw; scene.add(g); return { g, x, z, v, yaw }; });
+const more = [[-16.2, -44, 2.6, 0.02], [13.5, -52, 3, -0.05], [-3, -78, 3, 0.02], [30, -84, 3, -0.15], [-38.5, -72, 3, 0.02]].map(([x, z, v, yaw]) => { const g = tank.far(); g.rotation.y = yaw; scene.add(g); return { g, x, z, v, yaw }; });
 
 // how the tank moves: a stiff body on springs, over the ground that is really there
 const PATH = (() => {
@@ -108,16 +108,20 @@ const soldiers = new Soldiers(scene, { height: H });
 // ours have green light tape on helmet and arms, like the lamp: green is us. The white band is only hers
 for (const o of soldiers.mesh) { const was = o.material.onBeforeCompile; o.material.onBeforeCompile = (s, r) => { was.call(o.material, s, r); const n = s.vertexShader.length; s.vertexShader = s.vertexShader.replace(/vS=vec4\(mt==(\d+)\?/, 'vS=vec4(mt==$1?3.+'); if (s.vertexShader.length === n) console.log('no band'); s.fragmentShader = s.fragmentShader.replace('diffuseColor.rgb*=cc;', 'if(vS.x>2.9&&vOwn>.5) cc=vec3(.045,.12,.06); if(vS.x>2.9&&vOwn<.5) cc=vec3(.1,.085,.06); diffuseColor.rgb*=cc;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if(vS.x>2.9&&vOwn>.5) totalEmissiveRadiance+=vec3(.004,.024,.009)*' + (NR > 1 ? '1.' : '.12') + ';'); }; o.material.customProgramCacheKey = () => 'band' + o.id; }
 const line = (pts) => (t) => { let i = 0; while (i < pts.length - 2 && t > pts[i + 1][0]) i++; const [a, b] = [pts[i], pts[i + 1]], u = clamp((t - a[0]) / (b[0] - a[0]), 0, 1.6); return [lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; };
-const RUN = [
+const RUN = [ // each has a lane of his own, clear of the tank, of the one who fires, and of the wire
   line([[0, 4.6, -5.0], [4, -9.0, -4.7], [7, -19, -5]]),
   line([[0, 7.2, -4.9], [4.4, -7.0, -4.45], [7, -16, -5]]),
-  line([[0, -4.6, -17], [3.6, -5.7, -4.6], [7, -13, -4]]),
-  line([[0, -7.4, -20], [4.3, -7.6, -4.9], [7, -15, -4]]),
-  line([[0, 2.2, -24], [4.1, -0.1, -7.4], [4.95, -1.2, -4.75], [7.5, -12, -4.4]]),
+  line([[0, -4.6, -17], [3.6, -5.7, -5.7], [7, -13, -5.7]]),
+  line([[0, -5.4, -21], [2.4, -6.95, -11.5], [4.1, -7.9, -4.7], [7, -15.6, -4.5]]),
+  line([[0, 2.2, -24], [3.7, 1.05, -8.4], [4.45, 0.7, -5.75], [7.5, -10, -5.6]]),
 ];
-RUN.forEach((f, i) => man({ f, sp: 4 }));
-man({ x: -3.35, z: -4.5, yaw: Math.PI, pose: 'aim', s: 'aim' }); // stays, and fires
-for (let i = 0; i < 9; i++) man({ own: false, f: line([[0, -24 + i * 5.2 + rnd() * 3, -40 - rnd() * 14], [7, -21 + i * 4.8, -27 - rnd() * 14]]), pose: 'walk', s: 'walk' });
+// the two that kneel where it comes: they see it, and throw themselves aside, one to each side. The left one lies while it goes over, then he is up and runs
+const DIVE = [(t) => (t < 3.72 ? [lerp(-0.3, -2.1, smooth(2.12, 2.62, t)), -5.1] : [-2.1 - 4 * Math.pow(t - 3.72, 2) / (t - 3.72 + 0.35), -5.75]), (t) => [lerp(5.75, 7.5, smooth(2.25, 2.75, t)), -4.9]], DIVEP = [(t) => (t < 2.1 ? 'kneel' : t < 2.42 ? 'run' : t < 3.6 ? 'prone' : 'run'), (t) => (t < 2.23 ? 'kneel' : t < 2.55 ? 'run' : 'prone')];
+RUN.forEach((f, i) => man({ f, sp: 4, dive: DIVE[i], diveP: DIVEP[i] }));
+man({ x: -3.35, z: -4.64, yaw: Math.PI, pose: 'aim', s: 'aim' }); // stays, and fires
+for (let i = 0; i < 9; i++) { const a = [0, i === 1 ? -20 - rnd() : i === 2 ? -11 - rnd() : i === 7 ? 17.6 + rnd() * 0.3 : i === 8 ? 23 + rnd() : -24 + i * 5.2 + rnd() * 3, -40 - rnd() * 14], b = [7, i === 1 ? -20.5 : i === 2 ? -11.6 : i === 7 ? 18 : i === 8 ? 24 : -21 + i * 4.8, -27 - rnd() * 14]; // the nearest way to this one that does not go through a hole
+  const even = (d) => { for (let t = 0; t < 8.2; t += 0.1) { const u = t / 7, x = lerp(a[1], b[1], u) + d, z = lerp(a[2], b[2], u); if (Math.abs(H(x, z - 0.3) - H(x, z + 0.3)) > 0.17 || Math.abs(H(x - 0.2, z) - H(x + 0.2, z)) > 0.15) return false; } return true; }; let d = 0; for (let k = 1; k < 30 && !even(d); k++) d = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.22; a[1] += d; b[1] += d; if (i === 2) continue; // no way round the holes for that one
+  man({ own: false, f: line([a, b]), pose: 'walk', s: 'walk' }); }
 for (const o of soldiers.mesh) o.material.color.setScalar(0.62); // wet cloth
 
 // --- the drone. FPV, four arms, the game's own
@@ -269,12 +273,12 @@ function world(t, dt, j1, j2) {
   for (let i = 0; i < 3; i++) { const g = t - 0.28 * i, [ez, ey] = PATH.at(g); blob[9 + i].set(TX - 1.9 - 0.3 * i, ey + 1.0 + 0.3 * i, ez - 2.6, 0.5 + 0.45 * i); binf[9 + i].set(0.55 - 0.15 * i, 0, 0.3 + i * 0.21, 0); }
   const pu = t - POP; if (pu > 0 && t < SLAM) for (const i of [0, 1]) { const e = 1 - Math.exp(-pu * 5), sg = i ? 1 : -1, [bz, by] = PATH.at(POP); blob[12 + i].set(TX + sg * TRACK.x, Math.max(0.1, by) + 0.15 + e * 0.35, bz + 2.9 + e * 0.5, 0.25 + e * 0.6); binf[12 + i].set(1.1 * Math.exp(-pu * 3.2), 0, 0.4 + i * 0.3, 0); } // brown mist
   const sl = t - SLAM; if (sl > 0) for (const i of [0, 1]) { const e = 1 - Math.exp(-sl * 5), sg = i ? 1 : -1; blob[12 + i].set(TX + sg * (1.6 + e * 0.5), 0.15 + e * 0.5, PATH.at(SLAM)[0] + 3.2 + e * 0.3, 0.3 + e * 0.8); binf[12 + i].set(1.5 * Math.exp(-sl * 1.9), 0, 0.6 + i * 0.2, 0); }
-  for (const m of more) { const zz = m.z + m.v * t; m.g.position.set(m.x + Math.sin(m.yaw) * m.v * t, (H(m.x, zz + 1.5) + H(m.x, zz - 1.5)) / 2 + 0.02, zz); m.g.rotation.x = -(H(m.x, zz + 2) - H(m.x, zz - 2)) / 4; }
+  for (const m of more) { seat(m.x + Math.sin(m.yaw) * m.v * t, m.z + m.v * t, m.yaw, m.g.position, m.g.rotation); }
   // the ground shakes before anything is seen
   const sk = Math.min(1, Math.pow(clamp((t + 1.6) / 4.6, 0, 1), 1.7) + (t > SLAM ? 0.6 * Math.exp(-(t - SLAM) * 2) : 0));
   pool.material.uniforms.uSk.value = sk; cup.position.set(0.02 + 0.004 * sk * Math.sin(t * 91), H(0.02, -1.22) + 0.03 + 0.006 * sk * Math.abs(Math.sin(t * 67)), -1.22); cup.rotation.set(0.12 + 0.05 * sk * Math.sin(t * 83), 0.7, -0.1 + 0.05 * sk * Math.sin(t * 71));
   // people: they wait. When the light comes they run, and the one at the bags fires, and throws themself down
-  for (const m of men) { const wait = m.own && t < POP + 0.15, tm = m.own ? Math.max(1.1, 1.1 + (t - POP - 0.15) * 1.15) : t; if (m.own && m.f) m.pose = m.s = wait ? 'kneel' : 'run'; if (m.f) { const [x, zz] = m.f(tm), [x2, z2] = m.f(tm + 0.05); m.x = x; m.z = zz; m.yaw = Math.atan2(x2 - x, z2 - zz); } let h = -9; for (const q of [-0.22, 0, 0.22]) h = Math.max(h, H(m.x + q, m.z), H(m.x, m.z + q)); m.ys = m.ys === undefined ? h : m.ys + (h - m.ys) * Math.min(1, dt * 14); m.y = m.ys - 0.04; m.hide = m.own && m.x < -12; if (!m.f) m.pose = m.s = t > SLAM + 0.12 ? 'prone' : 'aim'; if (m.pose === 'aim' && t > POP + 0.2) m.burst = Math.floor(t * 9) * (Math.sin(t * 3.1) > -0.2 ? 1 : 0); }
+  for (const m of men) { const wait = m.own && t < POP + 0.15, tm = m.own ? Math.max(1.1, 1.1 + (t - POP - 0.15) * 1.15) : t; if (m.own && m.f) m.pose = m.s = wait ? 'kneel' : 'run'; if (m.dive) { const [x, zz] = m.dive(t), [x2, z2] = m.dive(t + 0.05); m.x = x; m.z = zz; m.pose = m.s = m.diveP(t); if (m.pose === 'kneel') m.yaw = Math.PI - 0.12; else if (Math.hypot(x2 - x, z2 - zz) > 0.01) m.yaw = Math.atan2(x2 - x, z2 - zz); } else if (m.f) { const [x, zz] = m.f(tm), [x2, z2] = m.f(tm + 0.05); m.x = x; m.z = zz; m.yaw = Math.atan2(x2 - x, z2 - zz); } let h = 0; for (const q of [-0.18, 0.18]) h += (H(m.x + q, m.z) + H(m.x, m.z + q)) / 4; h += 0.04; m.ys = m.ys === undefined ? h : m.ys + (h - m.ys) * Math.min(1, dt * 40); m.y = m.ys - 0.04; m.hide = m.own && m.x < -12; if (!m.f) m.pose = m.s = t > SLAM + 0.12 ? 'prone' : 'aim'; if (m.pose === 'aim' && t > POP + 0.2) m.burst = Math.floor(t * 9) * (Math.sin(t * 3.1) > -0.2 ? 1 : 0); }
   if (dt > 0) soldiers.update(men, dt, { active: false });
   flyAt(t);
   // the drone comes over our left shoulder, low, nose down, and goes for the field
@@ -338,3 +342,4 @@ const lampM = new T.Mesh(new T.SphereGeometry(0.42, 16, 12), new T.MeshBasicMate
 scene.add(lampM);
 scene.onBeforeRender = ((old) => (...a) => { const t = U.uT.value; lampM.visible = dir ? lampK > 0 : t > POP; lampM.position.copy(U.uFp.value); lampM.scale.setScalar(dir ? 1 : 0.45 + 0.55 * flareI(t)); old.apply(scene, a); })(scene.onBeforeRender);
 window.ready = { slam: PATH.slam, W, HH };
+window.CK = { T, scene, cam, soldiers, men, tank, more, dr, bm, bw, sky, M, H, NR, OFF, live, world, B: { UA: [5, 9], FA: [7, 11], TH: [13, 18], SH: [15, 20], FT: [16, 21], GUN: 23 } }; // for check.js

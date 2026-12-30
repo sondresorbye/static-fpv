@@ -146,12 +146,12 @@ export function trench(scene, mats, { seed = 11, x0 = -11, x1 = 11, all = true }
   const wire = [];
   for (const [zz, a] of [[-6.6, 0.4], [-7.5, 0.5]]) {
     const pts = [];
-    for (let i = 0; i <= 700; i++) { const x = -13 + (i / 700) * 26, t = i * 0.42, z = zz + Math.sin(x * 0.7) * 0.3; if (Math.abs(x - TX) < 2.1) { if (pts.length > 4) wire.push(pts.splice(0)); pts.length = 0; continue; } pts.push(new T.Vector3(x + Math.cos(t) * 0.1, H(x, z) + 0.36 + Math.sin(t) * a * 0.8, z + Math.cos(t) * a)); }
+    for (let i = 0; i <= 700; i++) { const x = -13 + (i / 700) * 26, t = i * 0.42, z = zz + Math.sin(x * 0.7) * 0.3; if (Math.abs(x - TX) < 2.1 || Math.abs(x + 6.6) < 2.1) { if (pts.length > 4) wire.push(pts.splice(0)); pts.length = 0; continue; } pts.push(new T.Vector3(x + Math.cos(t) * 0.1, H(x, z) + 0.36 + Math.sin(t) * a * 0.8, z + Math.cos(t) * a)); }
     if (pts.length > 4) wire.push(pts);
   }
   for (const w of wire) { const o = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(w), w.length * 2, 0.0045, 4), mats.steel); o.castShadow = true; scene.add(o); }
   const pk = [];
-  for (let x = -12; x < 12; x += 2.3) if (Math.abs(x - TX) > 2.2) pk.push([x, H(x, -7) + 0.45, -7 + (r() - 0.5), (r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.35, 0.5, 1.25, 0.5]);
+  for (let x = -12; x < 12; x += 2.3) if (Math.abs(x - TX) > 2.2 && Math.abs(x + 6.6) > 2.1) pk.push([x, H(x, -7) + 0.45, -7 + (r() - 0.5), (r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.35, 0.5, 1.25, 0.5]);
   inst(new T.CylinderGeometry(0.05, 0.05, 1, 8), mats.steel, pk);
   // stumps of trees
   const tr = [];
@@ -162,3 +162,6 @@ export function trench(scene, mats, { seed = 11, x0 = -11, x1 = 11, all = true }
   inst(tk, mats.wood, tr);
   return { clod: cl };
 }
+
+// A tank on the ground: the plane through both tracks, lifted until no more than two hands of mud stand over the lowest link
+export const seat = (x, z, yaw, p, e) => { const c = Math.cos(yaw), s = Math.sin(yaw), h = [], g = [-2.5, -1.25, 0, 1.25, 2.5]; for (const a of [-1.42, 1.42]) for (const b of g) h.push(H(x + a * c + b * s, z - a * s + b * c)); const sum = (f) => h.reduce((v, y, i) => v + y * f(i), 0), y0 = sum(() => 0.1), pz = sum((i) => g[i % 5]) / 31.25, px = sum((i) => (i < 5 ? -1 : 1)) / 14.2; let up = 0; h.forEach((y, i) => (up = Math.max(up, y - (y0 + pz * g[i % 5] + px * (i < 5 ? -1.42 : 1.42)) - 0.2))); p.set(x, y0 + up, z); e.set(-Math.atan(pz), yaw, Math.atan(px), 'YXZ'); };
