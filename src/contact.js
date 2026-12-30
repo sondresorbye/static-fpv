@@ -17,7 +17,7 @@ const CARS = 48,
 export class Contact {
   constructor(scene, world) {
     this.W = world;
-    const g = new T.PlaneGeometry(2, 2, 4, 4).rotateX(-Math.PI / 2),
+    const g = new T.PlaneGeometry(2, 2, 2, 2).rotateX(-Math.PI / 2),
       at = (k, n) => {
         const a = new T.InstancedBufferAttribute(new Float32Array(N * n), n);
         a.setUsage(T.DynamicDrawUsage);
@@ -96,7 +96,8 @@ export class Contact {
   draw(cars, men, eye) {
     const B = this.b.array,
       K = this.key;
-    let on = false;
+    let on = false,
+      any = this.head > 0;
     for (let i = 0; i < CARS; i++) {
       const v = cars[i],
         e = i * 5;
@@ -104,6 +105,7 @@ export class Contact {
         if (B[i * 4 + 3]) (B[i * 4 + 3] = 0), (K[e] = NaN), (on = true);
         continue;
       }
+      any = true;
       const p = v.o.position;
       if (Math.abs(p.x - K[e]) + Math.abs(p.z - K[e + 1]) + Math.abs(p.y - K[e + 2]) < 0.03 && Math.abs(v.yaw - K[e + 3]) < 0.01) continue;
       const fell = K[e + 2] - p.y,
@@ -169,6 +171,9 @@ export class Contact {
       on = true;
       if (++n === CARS + MEN) break;
     }
+    // no more of the net than there is something to draw with, and no call at all when nothing stands here
+    this.o.visible = any || n > CARS;
+    this.o.count = this.head ? N : n;
     for (; n < CARS + MEN; n++) if (B[n * 4 + 3]) (B[n * 4 + 3] = 0), (on = true);
     if (on) this.sent();
   }

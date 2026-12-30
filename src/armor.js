@@ -1916,6 +1916,7 @@ export function shapes(type, D) {
   const make = (far) => {
     const h = new Kit(far, !!FOE[type]).at(0, 0, 0),
       t = new Kit(far, !!FOE[type], [0, D.ty || 0, D.tz || 0]).at(0, 0, 0);
+    if (type === 'railcar' || type === 'railgun') h.q = t.q = { bevel: 0 }; // The Train is where most is drawn at once: no rounded edges there
     D.make(h, t);
     const k = t.p.length ? [h, t] : [h];
     shade(k);
@@ -1962,7 +1963,7 @@ const HUSK = {
     k.at(0, 0.84, 1.32, 0, 0.05).box(0, 0, 0, 1.44, 0.05, 1.3, c, 0.96, 1).at(0, 0.86, -1.62, 0, -0.04).box(0, 0, 0, 1.42, 0.05, 0.8, c).at(0, 0, 0);
     // the roof has sunk in between its rails
     const G = [];
-    for (let i = 0; i <= 6; i++) G.push([...Array(7)].map((_, j) => [(j / 3 - 1) * 0.68, 1.34 - 0.11 * Math.sin((i / 6) * 3.14) * Math.sin((j / 6) * 3.14) - k.R() * 0.02, 0.38 - (i * 1.24) / 6]));
+    for (let i = 0; i <= 4; i++) G.push([...Array(5)].map((_, j) => [(j / 2 - 1) * 0.68, 1.34 - 0.11 * Math.sin((i / 4) * 3.14) * Math.sin((j / 4) * 3.14) - k.R() * 0.02, 0.38 - (i * 1.24) / 4]));
     k.sheet(G, () => [0, 1, 0], c);
     k.sheet(G.map((r) => r.map(([x, y, z]) => [x, y - 0.03, z])), () => [0, -1, 0], B);
     k.box(0, 0.58, 2.02, 1.5, 0.3, 0.06, c).box(0, 0.38, 2.06, 1.62, 0.14, 0.09, I).box(0, 0.6, -2.02, 1.5, 0.34, 0.06, c).box(0, 0.38, -2.05, 1.6, 0.14, 0.09, I);
@@ -2004,21 +2005,21 @@ const HUSK = {
   },
   // a rim that has burnt itself down to the ground. Whether it is still there is decided by the town
   rim(k) {
-    k.lathe(0, 0, 0, 'x', [[0, -0.08], [0.2, -0.1], [0.25, -0.1, 1], [0.21, -0.06], [0.21, 0.06], [0.25, 0.1, 1], [0.2, 0.09], [0.16, 0.03], [0.07, 0.06], [0, 0.07]], '#4a3a2e', 14);
+    k.lathe(0, 0, 0, 'x', [[0, -0.08], [0.2, -0.1], [0.25, -0.1, 1], [0.21, -0.06], [0.21, 0.06], [0.25, 0.1, 1], [0.2, 0.09], [0.16, 0.03], [0, 0.07]], '#4a3a2e', 10);
   },
   bus(k) {
     const c = '#ffffff',
       B = '#151210';
-    k.with({ cell: 1.4 }, () => k.box(0, 0.45, 0, 2.5, 0.25, 10.4, '#2a2622').box(0, 2.76, 0, 2.5, 0.1, 10.4, c));
+    k.with({ cell: 3.5 }, () => k.box(0, 0.45, 0, 2.5, 0.25, 10.4, '#2a2622').box(0, 2.76, 0, 2.5, 0.1, 10.4, c));
     for (const s of [-1, 1]) {
       // skirt with arches, a ribbed side, window posts, a rail over them
-      k.with({ cell: 1.4 }, () => k.box(s * 1.22, 0.95, 0, 0.08, 0.7, 10.4, c));
+      k.with({ cell: 3.5 }, () => k.box(s * 1.22, 0.95, 0, 0.08, 0.7, 10.4, c));
       for (const [a, b] of [[-5.2, -3.75], [-2.65, 2.65], [3.75, 5.2]]) k.box(s * 1.22, 0.46, (a + b) / 2, 0.07, 0.3, b - a, c);
       for (const y of [0.72, 0.98, 1.2]) k.with({ bevel: 0 }, () => k.box(s * 1.268, y, 0, 0.02, 0.03, 10.3, c));
       for (let i = 0; i < 6; i++) k.box(s * 1.22, 2, -5.1 + i * 2.04, 0.08, 1.5, 0.12, c, 1, 1.5);
       k.tube([[s * 1.2, 2.66, -5.1], [s * 1.2, 2.66, 5.1]], 0.06, c, 6).tube([[s * 1.0, 2.5, -4.6], [s * 1.0, 2.5, 4.6]], 0.018, B, 5);
-      for (const e of [-3.2, 3.2]) guard(k, s * 1.13, 0.36, e, 0.52, 0.24, -1.35, 1.35, c, 7);
-      for (const e of [-3.2, 3.2]) k.lathe(s * 1.08, 0.27, e, 'x', s > 0 ? [[0, -0.12], [0.27, -0.12], [0.3, -0.1, 1], [0.27, -0.04], [0.27, 0.06], [0.3, 0.12, 1], [0.24, 0.1], [0.16, 0.03], [0.08, 0.1], [0, 0.1]] : [[0, -0.1], [0.08, -0.1], [0.16, -0.03], [0.24, -0.1], [0.3, -0.12, 1], [0.27, -0.06], [0.27, 0.04], [0.3, 0.1, 1], [0.27, 0.12], [0, 0.12]], '#4a3a2e', 14);
+      for (const e of [-3.2, 3.2]) guard(k, s * 1.13, 0.36, e, 0.52, 0.24, -1.35, 1.35, c, 5);
+      for (const e of [-3.2, 3.2]) k.lathe(s * 1.08, 0.27, e, 'x', s > 0 ? [[0.29, -0.12], [0.27, 0], [0.3, 0.12, 1], [0.16, 0.03], [0, 0.09]] : [[0, -0.09], [0.16, -0.03], [0.3, -0.12, 1], [0.27, 0], [0.29, 0.12]], '#4a3a2e', 9);
       for (const z of [5.21, -5.21]) k.box(s * 0.95, 0.72, z, 0.26, 0.2, 0.03, B).box(s * 1.16, 1.9, z * 0.995, 0.12, 1.7, 0.08, c);
     }
     for (const z of [5.22, -5.22]) k.box(0, 0.42, z, 2.44, 0.2, 0.1, '#3a342c').box(0, 2.68, z * 0.996, 2.4, 0.16, 0.06, c);
@@ -2031,6 +2032,7 @@ const HUSKS = {};
 export function husk(name) {
   if (HUSKS[name]) return HUSKS[name];
   const k = new Kit().at(0, 0, 0);
+  if (name === 'car' || name === 'bus') k.q = { bevel: 0 }; // these are drawn as long as their town is
   HUSK[name](k);
   shade([k]);
   return (HUSKS[name] = { p: k.p, n: k.n, c: k.c, e: k.e });
