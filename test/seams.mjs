@@ -74,7 +74,7 @@ for (const id of ['storm']) {
   ok(id + ' lost: no new drone, no talk about it, then the report', r[0] === 0 && !r[1] && G.state === 'end', [r, G.state]);
   G.toMenu();
 }
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus', 'blood', 'nightdrive', 'front', 'snow']) {
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'bro', 'train', 'lastbus', 'blood','nightdrive', 'front', 'snow']) {
   G.start(id);
   st(3);
   const S = G.story,
@@ -182,6 +182,20 @@ for (const id of ['front', 'nightdrive', 'ship', 'snow']) {
   const own = id === 'snow' || id === 'ship';
   G.start(id);
   ok(id + ': ' + (own ? 'its own land' : 'on the common map'), !!G.m.away === own);
+}
+G.toMenu();
+// ---- bare: he is indoors, and the load works there. empty: this drone has nothing on it
+G.start('wire');
+st(8);
+for (const [bare, empty, want] of [[true, false, true], [false, true, false]]) {
+  if (G.q.dead) G.spawn();
+  Object.assign(G.story, { bare, empty });
+  G.story.each = null;
+  G.q.p[0] = G.base.x + 300;
+  G.q.p[1] = G.world.height(G.q.p[0], G.q.p[2]) + 40;
+  G.input.poll();
+  G.fly(1 / 60);
+  ok('the load is ' + (want ? 'live indoors' : 'not there on an empty drone'), G.loadLive === want, [G.loadLive, G.story.bare, G.story.empty, !!G.q.f.payload]);
 }
 G.toMenu();
 // ---- the fiber test under Practice is only for developer mode

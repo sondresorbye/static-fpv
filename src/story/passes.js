@@ -328,7 +328,7 @@ const begin = (S) => {
   S.jar && S.jar.free();
   G.left = num(S, NUM.drones);
   S.tilt = 31;
-  S.bare = true; // nothing on it that goes off: this is a fight between two frames
+  S.empty = true; // nothing on it that goes off: this is a fight between two frames
   S.snd.ambience({ birds: 0, wind: 0.22, muffle: 0.1 });
   S.launch = { x: C[0] + 36, z: C[1] + 62, yaw: 0, v: 12, h: 3.2 };
 };

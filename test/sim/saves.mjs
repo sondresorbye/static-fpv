@@ -155,8 +155,8 @@ export const SAVES = {
       return r === true ? is({ then: G.camp.next.id === 'lastbus' }) : r;
     },
   },
-  // Whiteout came after The Front Line, and Blood Run before it. Who had won The Front Line before has all of them open at once, in order: The Long Wire, which is new too, then Dead Water, Blood Run, The Night Drive
-  // and then The Front Line, which is a new mission now. Who had not won it must do so before Whiteout
+  // Whiteout came after The Front Line, and Blood Run before it. Who had won The Front Line before has all of them open at once, in order: The Long Wire, which is new too, then Dead Water, Blood Run, The Night Drive, and then The Front Line,
+  // which is a new mission now. Who had not won it must do so before Whiteout
   'all done and The Front Line won, before Whiteout': {
     store: k({ service: { xp: 9000, missions: 30, wins: 12, per: { front: { n: 3, w: 1 } } }, camp: { v: 1, done: Object.fromEntries(['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'bro', 'train', 'lastbus'].map((m) => [m, { n: 1, t: 200 }])), lost: {}, facts: {}, at: null, open: false } }),
     check: () => {

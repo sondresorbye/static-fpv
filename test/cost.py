@@ -23,8 +23,8 @@ if PROF:
     subprocess.run(['node','build.mjs'],cwd=lib.ROOT,env={**os.environ,'PLAIN':'1','OUT':OUTD+'/plain'},check=True,stdout=subprocess.DEVNULL);lib.URL='file://'+OUTD+'/plain/static.html'
 MS=A[0].split('+');SEC=float(O.get('sec',240));lib.ARGS+=['--enable-precise-memory-info','--js-flags=--max-semi-space-size=16','--disable-background-timer-throttling']
 TRAIN={'train':'open','tcut':'cut','tlight':'light','tend':'engine'} # the parts of The Train, each from its checkpoint
-FRONT={'fattack':'attack','fdig':'dig','fduel':'duel','fwaits':'waits','fhunt':'hunt','fend':'end'} # and of The Front Line
 SHIP={'lanes':'lanes','engine':'down','boat':'fast','deck':'home'}
+FRONT={'fattack':'attack','fdig':'dig','fduel':'duel','fwaits':'waits','fhunt':'hunt','fend':'end'} # and of The Front Line
 mid=lambda M:'ship' if M in SHIP else 'tur' if M=='intro' else 'blood' if M in('slit','out') else 'train' if M in TRAIN else 'lastbus' if M in BUS else 'snow' if M in SNOW else 'nightdrive' if M in NIGHT else 'front' if M in FRONT else 'bro' if M=='fall' else M
 CAMP=mid(MS[0]) in('tur','daggry','kroner','blokk','tower','bro')
 init=camp.MOCK+open('cost.js').read()+f";localStorage.setItem('frontlinje.set',JSON.stringify({{look:4,quality:'{O.get('quality','med')}'}}));Object.defineProperty(window,'devicePixelRatio',{{value:2}});"
@@ -92,8 +92,8 @@ with chrome() as c:
         elif M in SNOW: g.evaluate("(b)=>{G.camp.from={id:'snow',beat:b,m:{}};G.start('snow');G.set.mode='acro';window.lastS=G.story}",SNOW[M])
         elif M in NIGHT: g.evaluate("(b)=>{G.camp.from={id:'nightdrive',beat:b,m:{harm:0}};G.start('nightdrive');G.set.mode='acro';window.lastS=G.story}",NIGHT[M])
         elif M in BUS: g.evaluate("(b)=>{G.start('lastbus');const m={eve:0};G.story.def.skip({m},b);G.toMenu();G.camp.from={id:'lastbus',beat:b,m};G.start('lastbus');window.lastS=G.story}",BUS[M])
-        elif M in FRONT: g.evaluate("(b)=>{G.camp.from={id:'front',beat:b,m:{}};G.start('front');window.lastS=G.story}",FRONT[M])
         elif MID=='ship': g.evaluate("(b)=>{G.camp.from=b?{id:'ship',beat:b,m:{}}:null;G.start('ship');window.lastS=G.story}",SHIP.get(M))
+        elif M in FRONT: g.evaluate("(b)=>{G.camp.from={id:'front',beat:b,m:{}};G.start('front');window.lastS=G.story}",FRONT[M])
         else: g.evaluate(f"ui.brief('{MID}');COST.frame();document.querySelector('#b-start').click();window.lastS=G.story;0")
         if PROF: s.send('Profiler.setSamplingInterval',{'interval':200});s.send('Profiler.start');s.send('HeapProfiler.startSampling',{'samplingInterval':4096,'includeObjectsCollectedByMajorGC':True,'includeObjectsCollectedByMinorGC':True})
         if 'gc' in O: b.start_tracing(page=g,categories=['devtools.timeline','v8','disabled-by-default-v8.gc'])

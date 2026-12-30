@@ -18,6 +18,8 @@ export const NUM = {
   jam: [58, 72, 80], // m around the jammer
   guns: [32, 38, 48], // m the machine guns reach
   foot: [7, 8, 11],
+  see: [40, 60, 70], // m the men on foot fire at the drone from, and how many of them do
+  nerve: [0.15, 0.35, 0.5],
 };
 // where each of them comes, west to east, and what it is. The first ones are far apart, so that there is time to see how it is done
 const LANE = [['tank', 4], ['ifv', 62], ['tank', -46], ['ifv', -12], ['tank', 84]];
@@ -178,7 +180,7 @@ export const ATTACK = {
         const x = -52 + (i * 140) / k + rr(-5, 5),
           a = s.man(x, 226 + rr(-14, 14), { yaw: 0 }),
           X = clamp(x + rr(-14, 14), -60, 90);
-        attack(a, { to: [X, tz(X) - 1], line: () => tz(X) - 7, mates: () => S.ours.map((q) => q.m), reach: 28, sp: 3.3, nerve: 0.1, far: 130, cover: [2.5, 6], in: (q) => ((q.idle = null), (q.m.alive = false), (q.m.by = 'own')) });
+        attack(a, { to: [X, tz(X) - 1], line: () => tz(X) - 7, mates: () => S.ours.map((q) => q.m), reach: num(S, NUM.see), sp: 3.3, nerve: num(S, NUM.nerve), far: 130, cover: [2.5, 6], in: (q) => ((q.idle = null), (q.m.alive = false), (q.m.by = 'own')) });
         S.foes.push(a);
       }
     };

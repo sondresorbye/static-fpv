@@ -577,7 +577,7 @@ class Game {
     }
     const far = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z),
       safe = this.m.live ?? this.m.safe ?? 25, // metres from the people who sent it. Shorter where the way is short
-      ok = far > safe && !(this.story && (this.story.safe || this.story.bare)); // safe: the last drone of all has nothing on it
+      ok = far > safe && !(this.story && (this.story.safe || this.story.empty)); // safe: the last drone of all has nothing on it
     this.loadLive = !!q.f.payload && ok && (c.load === null ? far > (this.m.live ?? Math.min(40, safe * 1.6)) : c.load);
     this.loadSw = c.load;
     this.dropSw = c.drop;
@@ -1019,7 +1019,7 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !this.fibre.on && !(this.m.story && (this.m.bare || this.m.hushed || this.loadLive || this.story.safe || this.story.bare || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !this.fibre.on && !(this.m.story && (this.m.bare || this.m.hushed || this.story.safe || this.story.empty || this.loadLive || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);
