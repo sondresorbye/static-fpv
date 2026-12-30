@@ -1,4 +1,4 @@
-// The Long Wire: every number one tunes by, the places and the observer's clips. The rival's name is only said in the line lw.nightjar. How the fiber works and what it stands is
+// The Long Wire: every number one tunes by, the places and the observer's clips. The rival's name is only said in the line lw.yours. How the fiber works and what it stands is
 // in the table FIBRE in fibre.js, and only there. The buildings are in wiresite.js.
 import { BARN, FENCE, HOUSE, WAY, BIG, rack, FIELD, FIELDGATE, SMOKED, SMOKER, THREAD } from './wiresite.js';
 // by level of danger: calm, normal, hard

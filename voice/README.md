@@ -122,7 +122,7 @@ All three: calls for help are clear and loud over noise. When it is over the noi
 **Direction:** an older man, low and unhurried, close to the microphone in a noisy bus. "Thirty years on this line" is said to himself. Shares the voice Darian with Kemp and the carrier driver, who are never in the same mission. The owner has not heard him yet.
 
 ## The files
-- One file for each line, named after its id: `voice/<id>.mp3`, for example `voice/ll.picture.mp3`. `.ogg` and `.wav` work too. Use only one of them for a line. The files lie directly in `voice/`, not in folders.
+- One file for each line, named after its id: `voice/<id>.mp3`, for example `voice/ll.gotyou.mp3`. `.ogg` and `.wav` work too. Use only one of them for a line. The files lie directly in `voice/`, not in folders.
 - An id never changes. A recording belongs to it. If a line is rewritten so that the old recording is wrong, it must be recorded again under the same id, or get a new one.
 - `node build.mjs` packs every clip into the HTML file, so the game is still one file. It prints how many lines are recorded, and warns about a file with a name that is not in the catalogue and leaves it out. The recording of a line marked `unused` in lines.js is left out too: the 227 `fr.*` lines of the old battle. Clips from another folder: `VOICE=some/folder node build.mjs`.
 - A clip is read when it is needed, so the clips cost nothing at start-up, but they make the file a third bigger than they are themselves. Keep them small. The tool makes mono mp3 at 24 kbps and 22,050 Hz, about 3 kB a second.
@@ -191,9 +191,9 @@ All of them start with `node voice/tool/generate.mjs`.
 | `sample` | The sample scene: who says what, and how many characters. Sends nothing |
 | `sample --go` | **Spends credits.** Makes the clips that are missing and mixes the scene with the radio sound to `voice/tool/sample/sample-<set>.mp3` |
 | `--go` | **Spends credits.** Makes everything that is missing or changed, then cuts and levels it |
-| `--only Odell,ll.picture,db.*` | Only these speakers, ids or patterns |
+| `--only Odell,ll.gotyou,db.*` | Only these speakers, ids or patterns |
 | `--takes 3` | Versions 1 to 3 of each line, in `takes/`. At most 5 |
-| `--pick ll.picture=2` | Use version 2 from now on, and cut its clip. Free |
+| `--pick ll.gotyou=2` | Use version 2 from now on, and cut its clip. Free |
 | `--voice Odell=ID` | Try another voice on that speaker's lines, result in `auditions/`. Add `--only` for a few of them |
 | `--set default` | The other column of voices |
 | `--max 8000` | How many characters this run may use. Without it 5,000 |
@@ -244,3 +244,4 @@ The radio sound in the file is worked out in `voice/tool/radio.mjs`, the same wa
 - In The Long Wire, 41 lines, "flown" in `lw.rule` sounded like "flum". Its second version is clear and is the one in use. The recogniser writes "wine" for "whine" (`lw.nightjar`, `lw.out`) and "real" for "reel" (`lw.again`), which only sound alike. `lw.listen` is the same recording as `bt.end.1`: same man, same word, same tag, so the tool did not pay for it twice. No direction was read aloud and nothing was said twice. Nobody has listened to them.
 - In The Front Line and the red light, 45 lines, the names in the roll call were the hard part. "slowly" in a tag made the voice say a short line twice (`fr2.en.bram`, `fr2.hu.waits`), and "quietly" turned a single word into a pure whisper. `calm` is right for a name on its own. In use: `fr2.en.bram` version 1 of 3, `fr2.en.joss` and `fr2.en.magpie` version 2, `fr2.en.here` version 1 of 2. "Sabine" on its own came out as "Sabina", so `fr2.en.sabine` has `"say": "Sabeen."` in cast.json: only the voice gets that spelling. Tully's `db.name.sabine` sounded like "Sabina" too, and is made again in the same way. `br.relief` is recorded with both "Three more days." and "Four more days.": the tool takes the one that lines.js has, for free. Nobody has listened to them.
 - In Dead Water, 16 lines, the voice read "Relieved" out loud in `dw.home` with the tag "laughs, relieved". With "laughing" it is right. `dw.end` is a pure whisper: with more voice in it "Magpie" or "Wind's" got unclear. In `dw.hatch` "aft" sounded like "off" in every version, so the text was changed to "at the back", and that is heard right. Nobody has listened to them.
+- Sixteen lines were written again after the new opening film (docs/story-intro.md). They have new ids, so an old recording is never played under new words. The old lines are marked `unused` in lines.js: the recordings stay here and are left out of the page.

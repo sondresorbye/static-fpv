@@ -12,6 +12,7 @@ import { clamp, Geo } from '../util.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rr, R } from './stage.js';
 import { hand, glass } from './hands.js';
+import { nameplate } from './magpie.js';
 const BOARD = [0, 1.6, -1.78], // on the truck: across the bed, behind him. x is to the left of the truck
   FEET = 0.07, // from the board to the middle of the drone
   NOSE = 0.38, // radians: it stands with its tail up, so that the camera sees the field and not the sky
@@ -66,7 +67,7 @@ export class Bed {
       r = hand(-1);
     for (const m of [gog, l, r]) (m.receiveShadow = false), this.hands.add(m);
     this.gog = gog;
-    gog.add(glass(this.G));
+    gog.add(glass(this.G), nameplate());
   }
   // a point on the truck, in the world
   at(x, y, z) {

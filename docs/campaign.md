@@ -66,7 +66,7 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **13. The Front Line** (the night to day 18, and dawn). It comes right after The Night Drive. The relief was due on day 12 and is six days late. The last attack, the trench, the duel with Nightjar in three passes, and the end: the last drone is put down in the trench, and those who are left of the nine stand dark against the dawn while Odell reads the names.
 
-**The red light.** The whole week somebody watches us: Nightjar, the best pilot on the other side. A dark drone with a red lamp that looks and never attacks. It stands in the last gap in the woods (3), hangs past the corner of Block 9 and shows the tank the way (4), sits on the crane (5), flies once round Bram's mast (6), stays in during the storm (7), counts the wagons (8), and at the end of The Last Bus it goes to the farm, where Bram is (9). Fly at it and it leaves. The code is `src/story/redlight.js`, the test is `test/red.py`. The dates on the cards follow the table in docs/story.md.
+**The red light.** The whole week somebody watches us: Nightjar, the best pilot on the other side. A dark drone with a red lamp that looks and never attacks. It hangs far off over Colver while Odell counts (1), stands in the last gap in the woods (3), hangs past the corner of Block 9 and shows the tank the way (4), sits on the crane (5), flies once round Bram's mast, stops at the green lamp and goes a little way down the cable (6), stays in during the storm (7), counts the wagons (8), and at the end of The Last Bus it goes to the farm, where Bram is (9). Fly at it and it leaves. The code is `src/story/redlight.js`, the test is `test/red.py`. The dates on the cards follow the table in docs/story.md.
 
 What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, and that the messengers were stopped. The number of vehicles in mission 2 is worked out from mission 1.
 
@@ -403,8 +403,7 @@ Balance, scripted pilots on Normal, the whole mission on one set of drones for e
 | lw.near | Bram | I can hear their boots. | whispers, and then he does not breathe | 23 |
 | lw.again | Bram | New reel, new spot. They'll find the glass again. Go. | quick, low | 53 |
 | lw.small | Bram | That's the small one. The big one's in the trees out back. | dry, a little out of breath | 58 |
-| lw.red | Bram | There's a red light up there. That's not ours. | low, slower | 46 |
-| lw.nightjar | Bram | I know that whine. Nightjar. He doesn't shoot. He cuts. | low, with a kind of respect | 55 |
+| lw.yours | Bram | That's Nightjar. He followed her cable. Now he's got yours. | low, a warning, eyes on the sky | 60 |
 | lw.dive.1 | Bram | He's going for the fiber! | quick | 25 |
 | lw.dive.2 | Bram | He's coming down on it! | quick, louder | 23 |
 | lw.cut | Bram | He cut it. New reel. Keep him off the line. | angry, quiet | 43 |

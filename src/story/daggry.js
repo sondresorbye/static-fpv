@@ -1,5 +1,6 @@
 // 2. Daybreak. Dawn in thick fog, six minutes. The script is in docs/campaign.md. What people say is in lines.js (db.).
 // The internal names (daggry, lytteposten, krateret, the keys of the people) are older than the English text. Saved games use them.
+import { herPlace } from './magpie.js';
 import { roadX } from '../world.js';
 import { clamp, Geo } from '../util.js';
 import { word, SQUAD, CREW } from './crew.js';
@@ -482,6 +483,7 @@ export const DAGGRY = {
     S.sand = S.caged = false;
     S.mine = null;
     S.sq = new Squad(S);
+    herPlace(S);
     S.go(war(S), true);
   },
   tick(S, dt) {

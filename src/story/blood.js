@@ -147,7 +147,7 @@ export const BLOOD = {
   id: 'blood',
   name: 'Blood Run',
   line: 'Four degrees when it leaves. Ten, and it is no use to anybody.',
-  brief: 'Evening, day seventeen. The hospital in Tarn is surrounded, and half of it has fallen in. Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her, but a drone does. It carries blood, and the blood gets warmer for every second it is in the air.',
+  brief: 'Evening, day seventeen. The hospital in Tarn is surrounded, and half of it has fallen in. Sabine is in the cellar with the ones who cannot be moved. Nobody gets in to her, but a drone does. It carries blood, and the blood gets warmer for every second it is in the air. You have left the farm. The red light knows it now.',
   base: { x: -1010, z: 1150, yaw: 0 }, // far enough away that the charge is live wherever he starts
   range: 60,
   hit: 0.8,
@@ -482,7 +482,7 @@ export const BLOOD = {
         yield 4.6;
         const e = h.w(66, 24.2, 1);
         S.shot({ len: 30, min: 3, fov: 0.42, from: (t) => [e[0] + t * 0.2, e[1] + t * 0.05, e[2]], to: () => c });
-        S.say('bd.eye', { gap: 1 });
+        S.say('bd.waits', { gap: 1 });
         yield 3.4;
         w.go();
         yield S.said;

@@ -625,7 +625,7 @@ export const PARTS = {
         S.handed = 0;
         if (!cut) S.say('ll.up', { now: 1 });
         yield* S.bed.intro(cut);
-        S.say('ll.picture', { old: 3 });
+        S.say('ll.gotyou', { old: 3 });
       } else yield up(S);
       S.goal('Stop the jeep behind you');
       mark(S, 'Jeep');
@@ -769,7 +769,7 @@ export const PARTS = {
       S.m.krok = S.harm.n > 2 ? 1 : 0;
       S.fly && S.fly(); // the next one starts elsewhere, see kvern in tur.js
       yield 1.3;
-      S.say(S.m.krok ? ['ll.hand'] : 'll.goodday', { old: 4 });
+      S.say(S.m.krok ? ['ll.hand'] : 'll.wehave', { old: 4 });
       if (S.m.krok) S.say('ll.coffee', { old: 7 });
       yield [S.said, 6];
       S.wait = false;

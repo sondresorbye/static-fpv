@@ -34,6 +34,7 @@ import { TITLE } from './title.js';
 import { CARDS } from './cards.js';
 import { cards, when, ready } from './blocks.js';
 import { Campaign, tail } from './campaign.js';
+import { opening } from './story/film.js';
 import { keepAwake } from './awake.js';
 import { Gaps } from './gaps.js';
 import * as jamT from './jam.js';
@@ -261,6 +262,7 @@ class Game {
   // ---- mission flow ----
   start(id, frame) {
     this.tune.stop();
+    opening.begins(id, this.camp.from);
     this.career.begin(id);
     this.snd.start();
     this.mid = id;
@@ -441,12 +443,14 @@ class Game {
     this.state = 'pause';
     this.ops.radio.clear();
     this.snd.quiet();
+    this.story?.film?.hold?.(true);
     $('#hud').hidden = true;
     ui.show('pause');
   }
   resume() {
     this.state = 'fly';
     this.input.edge = {};
+    this.story?.film?.hold?.(false);
     $('#hud').hidden = false;
     ui.show(null);
     this.last = performance.now();
@@ -508,6 +512,7 @@ class Game {
       }
     }
     if (this.state === 'menu') {
+      opening.look(this, ui);
       // Last Light is next: its trees are made ready meanwhile
       if (dt && this.camp.bare(ui)) this.world.veg.prep(this.r);
       this.quiet.step(ui);
@@ -516,6 +521,7 @@ class Game {
     for (let i = 0, n = Math.ceil(dt / 0.034); i < n; i++) if (this.state === 'fly' || (this.state === 'end' && !this.final_)) this.fly(dt / n);
     ui.tick(dt);
     if (still && this.state === 'fly') return;
+    if (this.covered) return;
     if (this.state === 'menu') CALM && (dt = 0); // a still picture. The map is not seen from the menus, so it stands still
     else if (this.state !== 'pause') {
       const k = dt * (this.story || this.ops.stake).rate;
@@ -619,6 +625,10 @@ class Game {
       this.camp.hint('');
       this.lose('reset');
     }
+  }
+  // a finished film lies over the whole picture, see story/film.js
+  get covered() {
+    return !!(this.story && this.story.film && this.story.film.covers);
   }
   // who shows clips from the observer drone: the story, or The Front Line
   get reel() {
@@ -1105,7 +1115,7 @@ class Game {
       this.perf.frame(raw, performance.now() - t);
     } else this.frameStep(dt);
     // keep the frame rate by trading resolution
-    if (raw < 200 && !slow && this.pace.add(raw)) this.post.scale = this.pace.scale;
+    if (raw < 200 && !slow && !this.covered && this.pace.add(raw)) this.post.scale = this.pace.scale;
   }
 }
 
