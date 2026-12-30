@@ -660,7 +660,7 @@ export class Campaign {
     $('#c-next').onclick = () => (this.back ? this.play(this.after, true) : this.photo.show(() => this.play(this.after), 'Next: ' + this.nameOf(this.after)));
     $('#b-start').insertAdjacentHTML('beforebegin', '<button id="b-cp" hidden></button>');
     $('#b-cp').onclick = () => {
-      window.ui.mid === 'front' ? this.front.resume(G) : this.play(this.at.id, true);
+      window.ui.mid === 'front' ? this.goOn() : this.play(this.at.id, true);
     };
     $('#b-start').insertAdjacentHTML('afterend', '<button id="b-film" hidden>Watch the opening</button>');
     $('#b-film').onclick = () => {
@@ -772,10 +772,15 @@ export class Campaign {
   get front() {
     return window.ui.missions().find((m) => m[0] === 'front')[1];
   }
+  goOn() {
+    window.ui.ready('front', () => this.front.resume(this.G));
+  }
   play(id, from) {
-    this.from = from ? this.at : null;
     if (id === 'front') return window.ui.brief('front');
-    this.G.start(id);
+    window.ui.ready(id, () => {
+      this.from = from ? this.at : null;
+      this.G.start(id);
+    });
   }
   end(win) {
     const S = this.G.story,
@@ -807,7 +812,7 @@ export class Campaign {
     box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : cp ? `From ${cp.name}.` : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
 <p class="more up" aria-hidden="true"></p><ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !this.did('front') && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol><p class="more down" aria-hidden="true"></p>
 <div class="foot"><h3>Practice</h3><span><button id="c-nine">The nine</button>${old ? '<button id="c-open">Unlock all</button>' : ''}</span></div><div class="cols" id="c-free"></div></div>`;
-    $('#c-now').onclick = () => (cp ? this.front.resume(this.G) : this.play(n.id, !!at));
+    $('#c-now').onclick = () => (cp ? this.goOn() : this.play(n.id, !!at));
     this.title(n, at, begun, cp);
     for (const b of box.querySelectorAll('li button')) b.onclick = () => window.ui.brief(b.dataset.id);
     // the fiber test is a tool, only for developer mode
@@ -907,7 +912,7 @@ export class Campaign {
       .join('')}</ul>`;
     const on = (s, f) => ($('#m-title ' + s).onclick = f),
       ui = window.ui;
-    on('#c-go', () => (cp ? this.front.resume(G) : at ? this.play(at.id, true) : ui.brief(n.id)));
+    on('#c-go', () => (cp ? this.goOn() : at ? this.play(at.id, true) : ui.brief(n.id)));
     on('#m-ms', () => ui.turn('missions'));
     on('[data-id]', () => ui.brief('free'));
     on('#m-sh', () => G.pages.open());

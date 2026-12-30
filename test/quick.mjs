@@ -23,6 +23,7 @@ try {
       { name: 'language', cmd: ['python3', 'english.py', 'static'] },
       { name: 'physics', cmd: [node, 'physics.mjs'] },
       { name: 'numbers in the shaders', cmd: [node, 'glsl.mjs'] },
+      { name: 'the order of the page', cmd: [node, 'blocks.mjs'] },
       { name: 'build', cmd: [node, 'build.mjs'], cwd: ROOT, env: { OUT: tmp } },
     );
   if (!only.length) jobs.push({ name: 'recorded flights fly again the same', cmd: [node, 'rec.mjs'], cores: 2, env: { SIMPACK: pack } }); // the longest, so it starts first

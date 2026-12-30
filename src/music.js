@@ -1,15 +1,16 @@
 // The music of the menu, and the sound of the opening. How they are made: music/README.md.
 // The files are packed into the page as text (build.mjs) and are not decoded before they are to be heard.
 import { SOUNDS, play } from './hitsound.js';
+import { tunes, when, all } from './blocks.js';
 const HEAD = 0.5, // the loop has half a second of its own end before it, and of its own start after it, so that the codec makes no seam
   LOOP = 80,
   R = Math.random;
 // How loud, from Volume and Music in the settings. 0 in either is silence, and nothing is decoded
 export const loud = (set, vol) => 2.7 * vol * ((set.music ?? 55) / 100) ** 1.2;
-const has = (id) => document.querySelector(`script[data-m="${id}"]`);
-const load = (X, id) => {
-  const e = has(id);
-  if (!e) return Promise.reject(new Error('no ' + id));
+const has = (id) => (all(), tunes.has(id));
+// it may still be on its way: the menu is shown before its music has come
+const load = async (X, id) => {
+  const e = await when(tunes, id);
   const s = atob(e.textContent),
     a = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i);

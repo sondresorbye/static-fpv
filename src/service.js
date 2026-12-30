@@ -34,7 +34,7 @@ export class Pages {
     $('#sh-fly').onclick = () => {
       ui.frame = this.id;
       $$('#b-pick button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.f === this.id));
-      G.start(this.again || 'free', this.id);
+      ui.ready(this.again || 'free', () => G.start(this.again || 'free', this.id));
     };
     $('#sh-std').onclick = () => {
       this.c.standard(this.id);
