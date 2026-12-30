@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""STATIC opening film, full score with the sound of sketch B2. 67.8 s, 124.444 bpm.
+"""STATIC opening film, full score with the sound of sketch B3. 67.8 s, 124.444 bpm.
 Usage: python3 score2.py out.wav      also writes out_drums/_bass/_metal/_air.wav
-Needs b2.py, music.py and samples/ beside it, python3 + numpy, ffmpeg.
+Needs b3.py, b2.py, music.py and samples/ beside it, python3 + numpy, ffmpeg.
 
 To change it: PART holds where each part starts (in beats after the drop at 6.0 s),
 BLOWS the film hits in exact seconds, HOLES the silences, VOICES where to make room.
@@ -11,6 +11,7 @@ import subprocess, sys
 from multiprocessing import Pool
 import numpy as np
 import b2
+import b3
 import music as M
 from b2 import RNG, bass_low, bass_middle, comp, concrete, decay, eq, follow, jit, kick, put2, pump, reverb, sat, scream, smp, vary
 from music import SR, TAU, bell, chain, curve, db, fgain, hp, hz, lp, n_, put, shape, smooth_noise
@@ -24,6 +25,7 @@ PART = dict(drop=0, wide=8, hands=14, one=16, burn=22, face=26, two=28, hits=34,
 # seconds, size
 BLOWS = [(6.0, 1.05), (6.96, .9), (7.93, 1.35), (13.90, .5), (14.49, .5), (15.06, .55), (15.64, .55), (16.61, 1.1), (17.57, 1.1),
          (19.64, .55), (20.08, .55), (20.95, .6), (21.62, .6), (22.39, 1.1), (23.36, 1.3), (25.43, .6), (25.96, .6), (26.49, .65), (27.21, 1.6), (28.18, .95)]
+GONG = (0, 18)                                   # gong and crash only on these blows: the drop and 27.21
 HOLES = [(8.6, 9.5), (CUT, DUR)]
 VOICES = [(10.4, 12.1), (35.6, 38.5), (39.7, 41.0)]        # the riff steps back here
 FULL = [(13.71, 16.6), (19.5, 22.38), (25.29, 27.2), (41.1, 42.6)]       # loudness is set here
@@ -121,9 +123,10 @@ def blow(size, i):
     k = kick(i); f = hz(26) * (1 + 2.6 * np.exp(-t / .03)); boom = np.sin(TAU * np.cumsum(f) / SR) * np.exp(-t / (.10 + .26 * size ** 2)) * np.minimum(1, t / .003)
     put2(low, 0, np.array([k, k]), 1.25); put2(low, 0, np.array([shape(1.5 * boom, np.tanh)] * 2), .62 * size)
     put2(low, 0, decay(eq(smp('bd1', .72), hp(60, 2), lp(3500, 1)), .12 + .1 * size), .8); put2(low, .001, decay(eq(smp('slap3', .7), hp(300, 1), lp(7000, 1)), .08), .7 * size)
-    x = np.zeros((2, n)); put2(x, 0, smp(('brakeA', 'brakeC', 'brakeB')[i % 3], (.377, .448, .564)[i % 3]), .8); put2(x, .003, smp('anvil3', .55), .35); put2(x, 0, decay(smp('clash1', .66), .12 + .2 * size), .5)
-    x = eq(sat(x, 2.4), hp(150, 2), bell(280, 3, .6), bell(1500, -5, .8), bell(3500, -3, .5), lp(8500, 1)); put2(iron, 0, decay(x, .10 + .28 * size, .02), .75)
-    if size > .8:
+    put2(iron, 0, b3.thud(40 + i, 1.2 + size), .75)                                   # the slam, no struck iron
+    rng = np.random.default_rng(500 + i); z = np.array([rng.standard_normal(n) for _ in range(2)]); z = z.mean(0) + .5 * z      # dirt and rubble
+    put2(iron, .002, eq(sat(eq(z, hp(140, 1), lp(1500, 1)) * np.exp(-t / (.05 + .16 * size)) * (1 + .5 * smooth_noise(rng, n, 40)), 2), lp(3200, 1)), .30 * min(size, 1.3))
+    if i in GONG:
         put2(iron, 0, decay(eq(smp('crash', .82), hp(2400, 1), lp(9500, 1), bell(3600, -4, .5)), .2 + .3 * size), .34 * size); put2(iron, 0, decay(eq(smp('clash2', .72), hp(220, 1), bell(1500, -4, .8)), .2 + .2 * size), .4 * size)
         put2(iron, 0, decay(eq(smp('gong', .63), hp(80, 2), bell(1200, -4, 1)), .3 + .5 * size), .42 * size)
     g = .42 + .58 * min(size, 1.35); f = n_(.06)
@@ -133,30 +136,19 @@ def blow(size, i):
 def drums_and_iron(K):
     kb = np.zeros(N); dry = np.zeros((2, N)); hats = np.zeros((2, N)); bl = np.zeros((2, N)); me = np.zeros((2, N)); ms = np.zeros((2, N)); far = np.zeros((2, N))
     for i, (t, v) in enumerate(K): put(kb, t, kick(i, v * vary(.5)))
-    def slam(t, v, i):
-        x = np.zeros((2, n_(.8))); put2(x, 0, smp(('brakeA', 'brakeC', 'brakeB', 'brakeD')[i % 4], (.564, .377, .448, .5)[i % 4] * RNG.uniform(.985, 1.015)), .9)
-        put2(x, .002, smp(('anvil3', 'anvil1', 'anvil2')[i % 3], .62 * RNG.uniform(.95, 1.05)), .38); put2(x, 0, decay(smp('clash1', .7), .06), .35)
-        x = decay(eq(sat(x, 2.2), hp(170, 2), bell(280, 3, .6), bell(1500, -5, .8), bell(3500, -3, .5), lp(8500, 1)), .075 + .03 * (i % 3), .02); put2(me, snap(t), x, v); put2(ms, t, x, v * .8)
-    def clap(t, v, i): put2(dry, snap(t) + .004, decay(eq(smp(('slap1', 'slap2', 'slap3')[i % 3], RNG.uniform(.78, .84)), hp(320, 2), lp(8000, 1), bell(2600, -3, .7)), .06), v * vary(1), .06 * (-1) ** i)
+    def slam(t, v, i): x = b3.thud(i, .8 + .4 * v); put2(me, snap(t), x, .62 * v); put2(ms, t, x, .10 * v)
     def hat(t, v, i, long=0):
         x = eq(smp((('hatA', 'hatC', 'hatB', 'hatD')[i % 4], ('openA', 'openB')[i % 2])[bool(long)], RNG.uniform(.96, 1.06)), hp(3800 if long else 5200, 2), lp(12500, 1), bell(4200, -3, .4))
         put2(hats, t + jit(4), decay(x, long or .02 + .02 * RNG.random()), v * vary(2), (.12, .3, -.35)[0 if long else 1 + i % 2])
-    def ping(t, p, v, pan): 
-        x = decay(eq(smp(('brakeE', 'anvil1', 'brakeC')[int(p * 100) % 3], p), hp(2800, 2), lp(9000, 1)), .05); put2(me, t, x, v, pan); put2(far, t, x, v, -pan)
-    j = 0
     for part, beats, dense in (('one', 6, 0), ('two', 6, 1), ('dive', 4, 2), ('home', 8, 1)):
         for b in range(beats):
-            if b % 2 or dense == 2: slam(T(part, 4 * b + (0 if b % 2 else 2)), .52 + .08 * dense, j); clap(T(part, 4 * b), .42 + .06 * dense, j); j += 1
             hat(T(part, 4 * b + 2), .34 + .05 * dense, b, .055 + .02 * dense)
             for s in ((1, 3) if dense < 2 else (0, 1, 3)):
                 if dense or s == 3: hat(T(part, 4 * b + s) + .07 * STEP, .13 + .04 * dense + (.07 if s == 3 else 0), b + s)
-    for i, s in enumerate((8, 20)): slam(T('wide', s), .34, i)                              # wide: far iron only
-    for s, p, v, q in ((3, 1.4, .1, .6), (11, 1.7, .1, -.6), (18, 1.25, .12, .5)): ping(T('wide', s), p, v, q)
+    # dark thuds in uneven places, never on every two and four
+    for i, (part, st, v) in enumerate((('wide', 9, .7), ('wide', 20, .8), ('one', 7, .8), ('one', 18, .95), ('one', 21, .7), ('two', 10, .95), ('two', 15, .7), ('two', 21, .9), ('dive', 6, .9), ('dive', 9, .8), ('dive', 14, 1.0),
+                                       ('hunter', 8, .6), ('hunter', 27, .7), ('hunter', 41, .75), ('home', 7, .85), ('home', 12, .8), ('home', 21, .95), ('home', 29, 1.0), ('broken', 5, .9), ('broken', 8, .8), ('broken', 14, 1.0), ('broken', 17, .9))): slam(T(part, st), v, i)
     for s in range(7): hat(T('hands', s), .06 + .022 * s, s)                                # hands: a dry tick
-    ping(T('face', 3), 1.2, .1, -.5)
-    for i, s in enumerate((8, 24, 40)): slam(T('hunter', s), .30 + .05 * i, i + 1)
-    for s, p, v, q in ((5, 1.5, .09, -.6), (15, 1.3, .1, .6), (29, 1.7, .11, -.5), (37, 1.4, .12, .5), (45, 1.6, .15, -.4)): ping(T('hunter', s), p, v, q)
-    for i, s in enumerate((2, 5, 8, 11, 13, 15, 16, 17, 18)): slam(T('broken', s), .42 + .03 * i, i); clap(T('broken', s), .34, i)
     for i in range(19): hat(T('broken', i), .16 + .008 * i, i)
     for t, v, p in ((T('one', 23), .6, 1.4), (T('hits', 14), .5, 1.5), (T('hits', 15), .62, 1.25), (T('home', 15), .5, 1.5), (T('broken', 5), .6, 1.3), (T('broken', 12), .6, 1.5)): put2(dry, t, decay(eq(smp('bd1', p), hp(110, 2), lp(5000, 1)), .09), v)
     for i, (t, size) in enumerate(BLOWS):
@@ -165,8 +157,10 @@ def drums_and_iron(K):
             f = n_(.04); a = a[:, :n_(nx)]; a[:, -f:] *= np.linspace(1, 0, f)
         put2(bl, t, a); put2(me, t, b, .8); put2(ms, t, b, .35 * size); put2(far, t, b, .45 * size ** 1.5)
     # reversed iron leading into the big moments
-    for t, d, nme, p, v in ((5.86, 1.7, 'gong', .8, .34), (5.86, .9, 'crash', .9, .24), (13.6, .7, 'clash2', .9, .3), (19.45, .6, 'crash', .95, .22), (25.2, .7, 'clash2', .8, .36), (27.17, .8, 'crash', 1, .22), (T('home') - .05, .9, 'gong', .9, .4), (CUT, 1.2, 'crash', .9, .25)):
+    for t, d, nme, p, v in ((5.86, 1.7, 'gong', .8, .34), (5.86, .9, 'crash', .9, .24), (27.17, .8, 'crash', 1, .22), (T('home') - .05, .9, 'gong', .9, .4)):
         x = eq(decay(smp(nme, p, d), d / 3.2)[:, ::-1], hp(300, 1), lp(8000, 1), bell(1500, -3, .8)); put2(me, t - x.shape[1] / SR, x, v)
+    for t, d, v in ((13.6, .7, .3), (19.45, .6, .24), (25.2, .7, .34), (CUT, 1.2, .3)):         # the others: a breath of dirt sucked in
+        n = n_(d); u = np.arange(n) / n; z = np.random.default_rng(int(t * 10)).standard_normal((2, n)); put2(me, t - d, eq(sat(z * u ** 3, 1.5), hp(250, 1), lp(3500, 1)), v * .5)
     kk = np.array([kb, kb]); clean = kk * 1.2 + dry * 1.5 + hats * 2.6 + bl
     dirty = eq(sat(comp(eq(kk * .7 + dry * 1.6 + 1.6 * hats + .5 * bl, hp(90, 2)), -26, 8, .002, .09) * 3, 1.6), lp(7500, 1), bell(2800, -3, .7), bell(190, 2, .5))
     return clean + .22 * dirty, dry * .8 + hats * .16 + kk * .05 + bl * .12, me, ms, far
