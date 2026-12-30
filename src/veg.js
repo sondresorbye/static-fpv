@@ -860,7 +860,7 @@ void RE_IndVeg( const in vec3 irr, const in vec3 p, const in vec3 n, const in ve
 #define RE_IndirectDiffuse RE_IndVeg
 `;
 // A spray of leaves becomes the bare twigs of the same size, in the same picture. Many fall away altogether (that corner of the picture is empty). Pines stay. A few keep brown leaves
-const TWIGS = `bool toTwigs(inout vec2 uv,float r){ vec2 q=uv*${GRID}., c=floor(q); if((c.y==1.&&c.x>1.)||(c.y==2.&&c.x<2.)) return false; if(r>.5){ uv=vec2(.004,2.004)/${GRID}.; return true; } uv=(fract(q)+vec2(mod(c.x,2.)+(r<.015?2.:0.),2.))/${GRID}.; return true; }
+const TWIGS = `bool toTwigs(inout vec2 uv,float r){ vec2 q=uv*${GRID}., c=floor(q); if((c.y==1.&&c.x>1.)||(c.y==2.&&c.x<2.)) return false; if(r>.5){ uv=vec2(.004,2.004)/${GRID}.; return true; } uv=(fract(q)+vec2(mod(c.x,2.)+(r<.003?2.:0.),2.))/${GRID}.; return true; }
 `;
 const IGN = 'float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }';
 const SWAY = /* glsl */ `
@@ -1050,7 +1050,7 @@ export class Veg {
       s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n bool fell=false; if(aV.y>2.5){ fell=toTwigs(vMapUv,aV.w); }').replace('#include <common>', '#include <common>\n' + TWIGS + ' varying float vFell;')
         .replace('#include <fog_vertex>', '#include <fog_vertex>\n if(fell&&aV.w>.5) gl_Position=vec4(2.,2.,2.,1.);') // what has fallen is not painted at all
         .replace('vA=aV;', 'vA=aV; vFell=fell?1.:0.; if(fell){ vColor.rgb=vec3(dot(instanceColor.rgb,vec3(.3,.6,.1)))*vec3(.42,.4,.4)*(.7+.4*aV.w); vA.x=mix(vA.x,1.,.35); }');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFell;').replace('vec4(vec3(bv),1.);', 'vec4(vec3(bv),1.); if(vFell>.5) gLeaf=.12;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vFell;').replace('vec4(vec3(bv),1.);', 'vec4(vec3(bv),1.); if(vFell>.5){ gLeaf=.12; diffuseColor.a=min(1.,diffuseColor.a*1.35); }'); // thin twigs hold together from further off
       bare(s);
       clouds(s);
     };
@@ -1086,7 +1086,7 @@ export class Veg {
       uniforms: { map: { value: this.leafTex }, uBark: { value: this.barkTex } },
       vertexShader: (bare ? TWIGS : '') + 'in vec3 color; in vec4 aV; out vec2 u; out vec3 c,n; out vec4 a; void main(){ u=uv; c=color; n=normal; a=aV; ' + (bare ? 'if(aV.y>2.5&&toTwigs(u,aV.w)){ c=vec3(.7+.4*aV.w); a.x=mix(a.x,1.,.35); } ' : '') + 'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader:
-        'layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; uniform sampler2D map,uBark; in vec2 u; in vec3 c,n; in vec4 a; void main(){ vec4 lf=texture(map,u,-1.); vec3 bk=texture(uBark,u).rgb; float L=step(2.5,a.y); float bv=a.y<.5?bk.r*1.75:a.y<1.5?bk.g*1.15:bk.b*1.9; vec4 d=L>.5?lf:vec4(vec3(bv),1.); if(d.a<.4) discard; o0=vec4(pow(clamp(d.rgb*c,0.,1.),vec3(1./2.2)),1.); o1=vec4(normalize(n)*.5+.5,a.x); }',
+        'layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; uniform sampler2D map,uBark; in vec2 u; in vec3 c,n; in vec4 a; void main(){ vec4 lf=texture(map,u,-1.); vec3 bk=texture(uBark,u).rgb; float L=step(2.5,a.y); float bv=a.y<.5?bk.r*1.75:a.y<1.5?bk.g*1.15:bk.b*1.9; vec4 d=L>.5?lf:vec4(vec3(bv),1.); if(d.a<' + (bare ? '.36' : '.4') + ') discard; o0=vec4(pow(clamp(d.rgb*c,0.,1.),vec3(1./2.2)),1.); o1=vec4(normalize(n)*.5+.5,a.x); }',
     });
     const keep = [r.getRenderTarget(), r.autoClear, r.getClearAlpha(), r.shadowMap.enabled],
       cc = r.getClearColor(new T.Color());

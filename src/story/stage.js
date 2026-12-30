@@ -662,8 +662,8 @@ export function lamps(S, u) {
     // full strength from 30 metres away. Close up it is a small lamp in daylight, and the one who drives is seen behind it
     const k = far(S, l),
       n = 0.28 + 0.72 * k;
-    S.sky.glow.add(...l, 0.22 * n, [5 * n, 4.2 * n, 3 * n], 0.4);
-    const w = S.wet ? 1 + 0.8 * k * k : 1; // wet air: a wider ring
+    const w = S.wet ? 0.7 + 1.1 * k * k : 1; // wet air: a wider ring
+    S.sky.glow.add(...l, 0.22 * n * (S.wet ? 1 + 0.4 * k : 1), [5 * n, 4.2 * n, 3 * n], 0.4);
     if (k > 0.05) S.sky.glow.add(...l, 0.8 * n * w, [0.3 * k * w, 0.24 * k * w, 0.15 * k * w], 0.3);
   }
 }

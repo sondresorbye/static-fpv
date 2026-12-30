@@ -6,7 +6,7 @@ import * as T from 'three';
 import { clamp } from '../util.js';
 import { SKY_LOW, clouds } from '../look.js';
 import { sharedNoise } from '../util.js';
-import { MUD, PALE } from '../armor.js';
+import { MUD, PALE, SOAK } from '../armor.js';
 // the light. WEATHER is what the sky is painted from, LIGHT what sky.js moves
 export const WEATHER = { top: [0.07, 0.076, 0.086], hor: [0.15, 0.154, 0.163], air: [0.165, 0.17, 0.18], sun: [1, 0.6, 0.33], sky: [0.78, 0.89, 1], i: 2.7, h: 0.72, fog: 0.0019, cov: 1, cum: 0, wisp: 0, slit: 1, cl: [0.12, 0.3], az: 3.72, el: 0.115, wind: 2.2, turb: 0.2, exp: 1, sat: 0.86 },
   LIGHT = { sun: WEATHER.sun, i: WEATHER.i, sky: WEATHER.sky, h: WEATHER.h, fog: WEATHER.air, d: WEATHER.fog, mist: 0, exp: WEATHER.exp, murk: 1e9 };
@@ -70,7 +70,9 @@ const soaked = (u) => (s) => {
   // water stands where it is low and level
   float low1=t1.b*.5+t0.b*.24+t2.b*.26+(.5-t2.r)*.22+(.5-t3.r)*.07*near+mud*.05;
   gPud=max(smoothstep(.665,.705,low1),rut*smoothstep(.4,.52,t1.r*.35+t2.b*.45+t0.b*.25))*even*(1.-smoothstep(.35,.8,lush)*.85);
-  g*=mix(1.,.42,open1); gDamp=(.35+.65*smoothstep(.5,.66,low1))*open1*(1.-gPud); C*=1.-.35*smoothstep(.56,.66,low1); g*=1.-gPud; }
+  // close to the drone: water in every hollow between the clods
+  float cl2=1.-smoothstep(14.,60.,vd); gPud=max(gPud,cl2*open1*even*.9*smoothstep(.535,.575,t2.b*.5+t1.b*.2+t0.b*.12+(.5-t3.r)*.3+.09));
+  g*=mix(1.,.42,open1); gDamp=(.35+.3*cl2+.65*smoothstep(.5,.66,low1))*open1*(1.-gPud); C*=1.-.35*smoothstep(.56,.66,low1); g*=1.-gPud; }
  gH=g; vec2 sd=`,
     )
     .replace('#include <lights_fragment_begin>', 'normal=normalize(mix(normal,viewMatrix[1].xyz,gPud*.98));\n#include <lights_fragment_begin>')
@@ -79,7 +81,7 @@ const soaked = (u) => (s) => {
       `vec3 V4=cameraPosition-vW; float wd=length(V4); V4/=wd;
  if(gPud>.01){
   vec2 rp=(texture2D(uD,vW.xz*.31+uWt*vec2(.021,.013)).rb-texture2D(uD,vW.xz*.31-uWt*vec2(.017,.024)+.37).rb)*.05*exp(-wd*.05); vec3 wn=normalize(vec3(rp.x,1.,rp.y));
-  float nv=max(0.,dot(wn,V4)), fr=.03+.97*pow(max(0.,1.-nv),4.6); vec3 rr=reflect(-V4,wn); rr.y=abs(rr.y);
+  float nv=max(0.,dot(wn,V4)), fr=.075+.925*pow(max(0.,1.-nv),4.); vec3 rr=reflect(-V4,wn); rr.y=abs(rr.y);
   // trees and banks on the other side lie in it as well, as shapes
   float ta=atan(rr.z,rr.x), tl=.045+.075*texture2D(uD,vec2(ta*.9,.31)).b+.03*texture2D(uD,vec2(ta*4.7,.77)).r; vec3 sk=skyAt(rr), re=mix(mix(fogColor*.33,sk,.12),sk,smoothstep(tl-.012,tl+.012,rr.y));
   re+=uSunC*(pow(max(0.,dot(rr,uFs)),900.)*2.5);
@@ -133,10 +135,13 @@ vec3 drops(vec2 p,float s,float many){ p*=s; vec2 i=floor(p), f=fract(p)-.5; flo
 }
 // Water and mud off the wheels. Each drop knows where and when it left, and the graphics card works out the rest: only the new ones are sent.
 // It has dice of its own, so that nothing in the mission is changed by it
-const MANY = 1100;
+const MANY = 1500,
+  PRINTS = 900; // tyre marks: pieces of a metre
 class Spray {
-  constructor(S) {
+  constructor(S, u) {
     this.S = S;
+    this.at = new Map();
+    this.prints(S, u);
     this.n = 0;
     this.seed = 7;
     this.owed = new Map();
@@ -155,7 +160,7 @@ class Spray {
         // p0: where, when. v0: how fast, and the kind: under 1 water, over 1 earth
         vertexShader: `attribute vec4 p0,v0; uniform float t; varying vec2 q; varying float k,a,d;
 void main(){ float T=t-p0.w; k=v0.w; float e=exp(-T*.9); vec3 v=v0.xyz*e+vec3(0.,-9.8*T,0.), p=p0.xyz+v0.xyz*(1.-e)/.9+vec3(0.,-4.9*T*T,0.); q=position.xy;
- vec4 A=viewMatrix*vec4(p,1.), B=viewMatrix*vec4(p-v*.03,1.); vec2 s=A.xy-B.xy; float l=length(s); s=l>1e-4?s/l:vec2(0.,1.); d=-A.z; float earth=step(1.,k), r=(earth>.5?.014+.026*fract(k*7.):.003+.007*fract(k*13.))+d*.0005;
+ vec4 A=viewMatrix*vec4(p,1.), B=viewMatrix*vec4(p-v*.03,1.); vec2 s=A.xy-B.xy; float l=length(s); s=l>1e-4?s/l:vec2(0.,1.); d=-A.z; float earth=step(1.,k), r=(earth>.5?.014+.026*fract(k*7.):k<0.?.008+.02*fract(k*13.):.003+.007*fract(k*13.))+d*.0005;
  a=step(0.,T)*(1.-smoothstep(.7,1.1,T))*(earth>.5?.9:.55); A.xy+=s*position.y*(r+l*.45)+vec2(s.y,-s.x)*position.x*r; gl_Position=a>.0?projectionMatrix*A:vec4(2.,2.,2.,1.); }`,
         fragmentShader: `uniform vec3 c,fogC; varying vec2 q; varying float k,a,d; void main(){ float r=dot(q,q); if(r>1.) discard; vec3 o=k>=1.?vec3(.028,.022,.016):c*(.55+.6*max(0.,q.y)); gl_FragColor=vec4(mix(o,fogC,1.-exp(-d*.004)),a*(1.-r*r)); }`,
       }),
@@ -168,9 +173,81 @@ void main(){ float T=t-p0.w; k=v0.w; float e=exp(-T*.9); vec3 v=v0.xyz*e+vec3(0.
     this.seed = (this.seed * 16807) % 2147483647;
     return a + ((b - a) * this.seed) / 2147483647;
   }
+  // the marks they leave: dark and pressed flat, with water shining in them. The oldest are used again
+  prints(S, u) {
+    const g = (this.pg = new T.InstancedBufferGeometry());
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    for (const k of ['a0', 'b0']) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(PRINTS * 4).fill(-999), 4).setUsage(T.DynamicDrawUsage));
+    g.instanceCount = PRINTS;
+    this.pn = 0;
+    this.pu = { uSky: u.uSky, last: { value: 0 }, fogC: { value: new T.Color(...WEATHER.air) } };
+    const m = new T.Mesh(
+      g,
+      new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: T.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -6,
+        uniforms: this.pu,
+        // a0: from, and its number. b0: to, and how many metres it had driven
+        vertexShader: `attribute vec4 a0,b0; uniform float last; varying vec3 w; varying vec2 q; varying float a; void main(){ vec3 d=b0.xyz-a0.xyz; vec2 s=normalize(vec2(d.z,-d.x)+1e-5); w=mix(a0.xyz-d*.03,b0.xyz+d*.03,position.y); w.xz+=s*position.x*.15; q=vec2(position.x,b0.w+position.y); a=1.-smoothstep(.7,1.,(last-a0.w)/${f(PRINTS)}); gl_Position=a>0.&&a0.y>-900.?projectionMatrix*viewMatrix*vec4(w,1.):vec4(2.,2.,2.,1.); }`,
+        fragmentShader: `uniform vec3 fogC; varying vec3 w; varying vec2 q; varying float a; ${SKY.replace('uniform vec3 uSunC,uHz;', '')}
+void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; float x=abs(q.x), near=1.-smoothstep(8.,24.,d), bar=smoothstep(.3,.5,abs(fract(q.y*7.+x*.8)-.5))*near, edge=1.-smoothstep(.72,1.,x), lip=smoothstep(.62,.8,x)*edge*near;
+ float fr=.03+.97*pow(max(0.,1.-max(0.,v.y)),4.6); vec3 r=reflect(-v,normalize(vec3((bar-.5)*.12,1.,0.))); r.y=abs(r.y); vec3 c=vec3(.0085,.007,.0055)*(1.+1.6*bar+2.*lip)+skyAt(r)*fr*(.5-.3*bar)*(1.-lip);
+ gl_FragColor=vec4(mix(c,fogC,1.-exp(-d*.004)),a*edge*.86); }`,
+      }),
+    );
+    m.frustumCulled = false;
+    m.renderOrder = 1;
+    S.stage.g.add(m);
+  }
+  // is there water here? The same sum as in soaked(), from the same picture
+  pool(x, z) {
+    const D = this.S.G.world.detail.image,
+      N = D.width,
+      t = (u, v, k) => D.data[((((Math.floor(v * N) % N) + N) % N) * N + (((Math.floor(u * N) % N) + N) % N)) * 4 + k] / 255;
+    const b0 = t((0.8 * x - 0.6 * z) * 0.0019 + 0.37, (0.6 * x + 0.8 * z) * 0.0019 + 0.37, 2),
+      u1 = [(0.96 * x + 0.28 * z) * 0.0113, (-0.28 * x + 0.96 * z) * 0.0113],
+      b2 = t((0.6 * x - 0.8 * z) * 0.067 + 0.2, (0.8 * x + 0.6 * z) * 0.067 + 0.2, 2);
+    return t(...u1, 0) * 0.35 + b2 * 0.45 + b0 * 0.25 > 0.47 || t(...u1, 2) * 0.5 + b0 * 0.24 + b2 * 0.26 > 0.68;
+  }
+  // a mark for each wheel at the back, one for a motorcycle
+  mark(v) {
+    const s = Math.sin(v.yaw),
+      c = Math.cos(v.yaw),
+      L = v.d.size[2] * 0.36,
+      W = v.d.size[0] < 1.3 ? [0] : [-v.d.size[0] * 0.42, v.d.size[0] * 0.42],
+      G = this.S.G.world,
+      now = W.map((e) => {
+        const x = v.x - s * L + c * e,
+          z = v.z - c * L - s * e;
+        return [x, G.height(x, z) + 0.03, z];
+      }),
+      l = this.at.get(v),
+      d = l ? Math.hypot(now[0][0] - l.p[0][0], now[0][2] - l.p[0][2]) : 99;
+    if (d < 1) return;
+    const [A, B] = [this.pg.attributes.a0, this.pg.attributes.b0],
+      far = (l?.far || 0) + 1;
+    if (d < 4)
+      now.forEach((p, i) => {
+        const k = this.pn++;
+        A.setXYZW(k % PRINTS, ...l.p[i], k);
+        B.setXYZW(k % PRINTS, ...p, far % 64);
+      }),
+        (A.needsUpdate = B.needsUpdate = true),
+        (this.pu.last.value = this.pn);
+    this.at.set(v, { p: now, far, wet: W.map((e) => this.pool(v.x + s * L + c * e, v.z + c * L - s * e)), hit: 1 });
+  }
   // called for each vehicle in each step
   wheels(v, sp, dt) {
-    if (sp < 3 || !dt) return;
+    if (!dt) return;
+    this.mark(v);
+    if (sp < 3) return;
+    const at = this.at.get(v);
+    if (at?.hit) (at.hit = 0), at.wet.forEach((w, i) => w && this.splash(v, sp, at.wet.length > 1 ? i * 2 - 1 : 0));
     let n = (this.owed.get(v) || 0) + dt * Math.min(260, sp * 16);
     const s = Math.sin(v.yaw),
       c = Math.cos(v.yaw),
@@ -189,6 +266,23 @@ void main(){ float T=t-p0.w; k=v0.w; float e=exp(-T*.9); vec3 v=v0.xyz*e+vec3(0.
       P.needsUpdate = V.needsUpdate = true;
     }
     this.owed.set(v, n);
+  }
+  // a wheel goes through a puddle: a sheet of water out to the side
+  splash(v, sp, e) {
+    const s = Math.sin(v.yaw),
+      c = Math.cos(v.yaw),
+      [P, V] = [this.g.attributes.p0, this.g.attributes.v0],
+      L = v.d.size[2] * 0.36,
+      W = v.d.size[0] * 0.42 * e;
+    for (let j = Math.min(26, sp * 1.8); j > 0; j--) {
+      const i = this.n++ % MANY,
+        o = (e || (this.r(0, 1) < 0.5 ? -1 : 1)) * this.r(0.8, 1) * Math.min(5, sp * 0.32),
+        go = sp * this.r(0.35, 0.8),
+        b = L + this.r(-0.6, 0.3);
+      P.setXYZW(i, v.x + s * b + c * W, v.y + 0.08, v.z + c * b - s * W, this.S.G.t);
+      V.setXYZW(i, s * go + c * o, this.r(0.5, 1) * Math.min(4.6, sp * 0.3), c * go - s * o, this.r(-0.99, -0.01));
+    }
+    P.needsUpdate = V.needsUpdate = true;
   }
 }
 let kept = null; // made once, for as long as the page is open
@@ -236,9 +330,10 @@ export class WetDay {
     const d = MUD.value.clone(),
       steel = st.steel.color.toArray();
     MUD.value.set(0.085, 0.07, 0.055);
-    PALE.value = 5;
-    st.steel.color.multiplyScalar(1.4); // the fuel tanks shine
-    off.push(() => (MUD.value.copy(d), (PALE.value = 1), st.steel.color.setRGB(...steel)));
+    PALE.value = 6;
+    SOAK.value = 1;
+    st.steel.color.multiplyScalar(1.9); // the fuel tanks shine
+    off.push(() => (MUD.value.copy(d), (PALE.value = 1), (SOAK.value = 0), st.steel.color.setRGB(...steel)));
     // and those who walk here must not be lost against the mud
     const cloth = new Set();
     G.scene.traverse((o) => o.material?.customProgramCacheKey?.().startsWith('soldier') && cloth.add(o.material));
@@ -250,12 +345,12 @@ export class WetDay {
       let k = mist.get(c);
       if (!k) {
         const l = c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1;
-        mist.set(c, (k = [l * 0.62 + c[0] * 0.06, l * 0.62 + c[1] * 0.05, l * 0.66]));
+        mist.set(c, (k = [l * 0.4, l * 0.46, l * 0.55]));
       }
       return k;
     };
     off.push(() => (G.fx.damp = null));
-    const sp = (st.spray = new Spray(S));
+    const sp = (st.spray = new Spray(S, u));
     st.moves.push(() => ((sp.u.t.value = G.t), false));
     st.undo.push(() => off.reverse().forEach((f) => f()));
   }

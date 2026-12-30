@@ -1623,7 +1623,7 @@ vec3 vehN; float vehK; vec3 veh(){ vec3 p=position; vehK=1.; vehN=normal; float 
  if(jo){ p=vec3(p.x*uT.w+p.z*uT.z,p.y+uT.x,p.z*uT.w-p.x*uT.z+uT.y); vehN=vec3(vehN.x*uT.w+vehN.z*uT.z,vehN.y,vehN.z*uT.w-vehN.x*uT.z); }
  return p; }
 `;
-const FRAG = `varying vec3 vP,vEye; varying vec4 vC,vE,vF; varying vec2 vS; uniform sampler2D uN,uSt; uniform vec4 uM,uV; uniform float uDead; uniform vec3 uMud; uniform float uPale; float gl0,wet0;
+const FRAG = `varying vec3 vP,vEye; varying vec4 vC,vE,vF; varying vec2 vS; uniform sampler2D uN,uSt; uniform vec4 uM,uV; uniform float uDead; uniform vec3 uMud; uniform float uPale,uSoak; float gl0,wet0;
 // the inside of a cabin through its glass: the man at the wheel, the seats, and light from the other side
 vec3 cab(vec3 p,vec3 d,vec3 sky){ vec3 c=vec3(.006,.007,.007)+sky*.01*smoothstep(.2,.03,abs(d.y+.06)); vec3 m=uM.xyz-p; float a=length(cross(d,m)); vec3 s=m-vec3(0.,.42,.02); s.y-=clamp(s.y,-.16,.16); float b=length(cross(d,s));
  vec3 n=vec3(-uM.x,uM.y-.1,uM.z-.05)-p; n.y-=clamp(n.y,-.3,.05); float e=length(cross(d,n));
@@ -1652,6 +1652,11 @@ const BODY = `vec3 col=vC.rgb*vC.rgb; float K=floor(vE.z*9.107+.5), h=vF.x*4., a
  col=mix(col,uMud*(1.7+.9*fine),keep*(1.-gla*.6)*clamp(low*.62+up*up*(.2+.34*smoothstep(.3,.6,mid))+.05,0.,.8)*(1.-.4*lam));
  float mud=smoothstep(.5,.6,smoothstep(1.35,.1,h)*.5+mid*.45+(fine-.5)*.5+(1.-ao)*.06-.08); col=mix(col,uMud*(.42+.6*fine),mud*.9*keep); 
  wet0=max(oil,core*paint*.6); gl0=(paint*.1+clo*0.+met*(.12+.35*edge)+rub*.03+gla+lam*.7)*(1.-mud)*(1.-low*.6)+oil*.35+core*paint*.3; gl0*=1.-.85*up*(1.-gla)*(1.-lam);
+ if(uSoak>0.){ // out in the rain and through every puddle: a dark wet coat, mud up the sides that has started to run
+  float run=texture2D(uN,vec2(q.x*.85,q.y*.1)).g, body=(1.-gla)*(1.-lam)*keep*(1.-.65*clamp((uPale-1.)*.25,0.,1.)); // less from far away: there it has to be found
+  col*=1.-.26*body*uSoak;
+  float sm=smoothstep(.4,.56,(1.-smoothstep(.25,1.95,h-uV.z*.3))*.55+(run-.5)*.7+(mid-.5)*.45+(big-.5)*.4+.03)*(1.-.75*up); col=mix(col,uMud*(.45+.75*fine),sm*body*uSoak*.88);
+  gl0+=body*uSoak*(.22+.5*up)*(1.-.5*sm); }
  gEmb=0.; if(uDead>.5){ float old=step(1.5,uDead), hot=(1.-old)*(1.-clamp((uDead-1.)*2.5,0.,1.)); // burnt steel. Just now: soot, ash and bare metal, edges that still glow. Weeks ago:: rust orange and ash, black over the openings, some paint left low down
   float s1=smoothstep(.46,.62,big+(fine-.5)*.5+(mid-.5)*.3); vec3 b=mix(mix(vec3(.05,.049,.048),vec3(.05,.043,.038),old),mix(vec3(.085,.05,.032),vec3(.15,.062,.027),old)*(.55+.9*fine),mix(.35*s1*smoothstep(.48,.6,fine+(mid-.5)*.6),s1*.85+.08,old)); b=mix(b,vec3(.2,.185,.165)*(.6+.7*fine),smoothstep(.47,.66,mid+(fine-.5)*.5)*mix(.35+.65*up,.25+.75*up,old)*mix(.8,.6,old));
   b=mix(b,vec3(.17,.17,.168),(1.-old)*edge*.8*smoothstep(.4,.55,mid));
@@ -1678,7 +1683,7 @@ export function vehicleMat() {
       uPale: { value: 1 },
     });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { uN: { value: sharedNoise() }, uSt: { value: stencils() }, uMud: MUD });
+    Object.assign(s.uniforms, u, { uN: { value: sharedNoise() }, uSt: { value: stencils() }, uMud: MUD, uSoak: SOAK });
     s.vertexShader = pass(s.vertexShader)
       .replace('void main() {', 'varying vec3 vP,vEye,vNl; varying vec4 vC,vE,vF; varying vec2 vS;\nvoid main() { vec3 vq=veh(); vP=vec3(position.x,aF.x*4.,position.z); vC=vec4(aC.rgb*vehK,aC.a); vE=aE; vF=aF; vS=aS; vNl=normal; vEye=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz)-vq;')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal=vehN;')
@@ -1743,6 +1748,8 @@ export function shaded(o) {
 }
 // how much of the light from the sky the paint gives back, from 30 metres away: close up it is as it is. More than 1 where the land is so dark that they would be lost in it (story/wetday.js)
 export const PALE = { value: 1 };
+// 1: wet through and muddy, the same place
+export const SOAK = { value: 0 };
 export const MUD = { value: new T.Vector3(0.1, 0.075, 0.05) };
 
 // ---- for the campaign: call these from make(h, t) of a type in src/story ----
