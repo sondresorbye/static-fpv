@@ -1652,7 +1652,7 @@ export function instead(b, f) {
   b.dt = dt;
 }
 // into: the walls, or the small things that are only drawn nearby. Burnt: rust in patches, soot from below the windows up
-export function shape(b, into, name, x, y, z, yaw, col, pitch = 0, soot = 0.5, rust = 0.75) {
+export function shape(b, into, name, x, y, z, yaw, col, pitch = 0, soot = 0.5, rust = 0.75, dust = 0) {
   const { p, n, c, e } = husk(name),
     C = rgb(col),
     t = b.yaw + yaw,
@@ -1674,11 +1674,13 @@ export function shape(b, into, name, x, y, z, yaw, col, pitch = 0, soot = 0.5, r
       d = 1 - soot * clamp((p[i + 1] - 0.55) * 1.3, 0, 1) * (0.5 + 0.5 * r),
       w = 1 + e[v] * 0.25;
     for (let j = 0; j < 3; j++) q[j] = (own ? lerp(C[j], EATEN[j], k * rust) * d * w : c[i + j]) * 1.05;
+    if (dust) for (let j = 0; j < 3; j++) q[j] = lerp(q[j], DUST[j], dust * (0.3 + 0.7 * clamp(ny, 0, 1)) * (0.6 + 0.4 * r)); // most of it on what faces up
     into.v(X + p[i] * co + pz * si, Y + py, Z - p[i] * si + pz * co, n[i] * co + nz * si, ny, -n[i] * si + nz * co, q, 1, p[i] + p[i + 2], p[i + 1] + p[i] * 0.3, 0, 0.35 + 0.65 * e[v + 1]);
     if (i % 9 === 6) into.t(into.k - 3, into.k - 2, into.k - 1);
   }
 }
-const EATEN = [0.115, 0.058, 0.034];
+const EATEN = [0.115, 0.058, 0.034],
+  DUST = [0.27, 0.25, 0.21];
 function car(b, x, z, yaw, col = null) {
   const y = b.gy(x, z),
     c = col || b.pick(['#5a3a2a', '#3a332e', '#6b4a35', '#4a4440']),
