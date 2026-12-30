@@ -266,6 +266,22 @@ def field(p):
           ui.show('menu');ui.turn('title');o.once=all();W.shadeKey='';W.shadeMem.length=0;W.lush.fill(0);W.dirty=true;for(let i=0;i<4000&&!q.half;i++)go();o.half=q.half;while(q.half)go();o.bites=sum();
           W.shadeKey='';W.shadeMem.length=0;W.dirty=true;q.job=null;while(!q.half)go();G.start('free','five');o.stopped=q.done&&!q.job;G.frameStep(.033);o.whole=!W.dirty&&!!W.shadeKey;return o}""")
         ok('a mission stops it, and what was half done is done whole',r['half'] and r['once']==r['bites'] and r['once']!=0 and r['stopped'] and r['whole'],r);b.close()
+        # the menu has a picture of its own, so nothing of the last mission may wait on the map: free flight afterwards is as on a fresh page.
+        # The menu's own shaders go with field.close(), what is left then has been built for the map. The light is counted, not looked at. z of the sun in the lens and w of the mist are how much there is of them
+        LOOK="""()=>{const W=G.world,n=v=>+v.toPrecision(5),a=v=>(Array.isArray(v)?v:v.toArray()).map(n).join(),o={fog:n(W.scene.fog.density),colour:a(W.scene.fog.color),sun:a(W.sun.color),strength:n(W.sun.intensity),from:a(W.sunDir),sky:a(W.hemi.color),high:n(W.hemi.intensity),ground:a(W.hemi.groundColor),exposure:n(W.exposure),sat:n(W.sat),wind:a(W.wind),turb:n(W.turb),murk:W.murk,mist:n(W.skyU.mist.value.w),tint:a(W.skyU.tint.value),lit:a(W.uni.uSd.value),mute:n(W.veg.mute?.value??W.veg.mute??0),dirty:W.dirty,id:W.weatherId,cam:G.cam.position.toArray().map(v=>v.toFixed(1)).join(),lights:G.scene.children.filter(c=>c.isLight&&c.visible).length};
+          for(const k in W.skyB.u){const v=W.skyB.u[k].value;if(typeof v==='number')o['sky '+k]=n(v);else if(v&&v.toArray)o['sky '+k]=a(v)}let h=0;for(let i=3;i<W.lush.length;i+=4)h=(h*31+W.lush[i])|0;o.shade=h;return o}"""
+        FREE="G.start('free','five');for(let i=0;i<3;i++)G.frameStep(.033);0"
+        def fresh(*do):
+            b,g=page(p,640,400);g.evaluate("ui.show('menu');G.draw(.03);0");r=[g.evaluate(x) for x in do];g.evaluate(FREE);v=g.evaluate(LOOK);b.close();return v,r
+        FLY="(()=>{G.start('%s');for(let i=0;i<20;i++)G.frameStep(.033);const f=G.world.scene.fog.density;let k=0;const W=G.world,w=W.weather,d=W.bake;W.weather=function(...a){k++;return w.apply(this,a)};let m=0;W.bake=function(...a){if(this.dirty)m++;return d.apply(this,a)};const was=new Set(G.r.info.programs);%s;for(let i=0;i<5;i++)G.frameStep(.033);W.weather=w;W.bake=d;G.field.close();const made=G.r.info.programs.filter(q=>!was.has(q)).length;return {f,k,m,made,own:G.world.weatherId===G.set.weather}})()"
+        SET="(()=>{ui.settings();const e=document.querySelector('[data-set=weather]');e.value='wind';e.dispatchEvent(new Event('input',{bubbles:true})); return G.set.weather})()"
+        A,_=fresh()
+        for m in ('nightdrive','bro'):
+            B,(r,)=fresh(FLY%(m,'G.toMenu()'));d={k:(A[k],B[k]) for k in A if A[k]!=B[k]}
+            ok(f'free flight after {m} is as on a fresh page, and the way to the menu draws no sky for it',not d and r['f']!=A['fog'] and r['own'] and r['k']==1 and r['m']==0 and r['made']==0,(d,r))
+        # another weather chosen in Settings on the way, and a mission that is tried again and then left straight for another
+        C,(w,)=fresh(SET);B,(r,w2)=fresh(FLY%('nightdrive','G.toMenu()'),SET);d={k:(C[k],B[k]) for k in C if C[k]!=B[k]};ok('  also with another weather chosen in Settings after it',w==w2=='wind' and not d and C['fog']!=A['fog'],d)
+        B,(r,)=fresh(FLY%('nightdrive',"G.start('nightdrive');for(let i=0;i<5;i++)G.frameStep(.033)"));d={k:(A[k],B[k]) for k in A if A[k]!=B[k]};ok('  and when it is tried again and never goes by the menu',not d,d)
 if __name__=='__main__':
     with sync_playwright() as p:
         for a in sys.argv[1:]:

@@ -8,7 +8,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, rng, Geo, sharedNoise } from '../util.js';
-import { geom, TYPES } from '../units.js';
+import { geom, forming, TYPES } from '../units.js';
 import { LIT } from '../soldier.js';
 import { WetDay, readyWet } from './wetday.js';
 import { RIM } from '../armor.js';
@@ -230,6 +230,7 @@ function* wrecking(W) {
     Q = new T.Quaternion(),
     n = new T.Vector3();
   for (const [t, x, z, yaw, fire] of WRECKS) {
+    yield* forming(t);
     const s = geom(t)[fire > 0.75 && z > 200 ? 'near' : 'far'], // those he comes close to, and the rest in the simple shape
       d = TYPES[t],
       y = W.height(x, z);
