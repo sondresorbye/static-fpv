@@ -66,7 +66,7 @@ export function dim(sw) {
    if(abs(vW.x)>7.2){ float off=.3/max(.4,7.6-abs(o.x)*sign(vW.x*o.x))*(o.z-vW.z); sh*=1.-.85*min(1.,abs(floor((vW.z-z0)/st)-floor((vW.z+off-z0)/st))); }
    if(vW.y>${(ROOF - 0.06).toFixed(2)}){ float off=.4/(${ROOF.toFixed(2)}-o.y)*(o.z-vW.z); sh*=1.-.85*min(1.,abs(floor((vW.z-b0)/sb)-floor((vW.z+off-b0)/sb))); }
    vec3 up=lUp[k], e=normalize(cross(up,vec3(0.,0.,1.))), h=cross(e,up); float c=dot(-L,up), az=atan(dot(L,e),dot(L,h))*.95493; // the shade over it, and six wires
-   sh*=(1.-.93*smoothstep(.12,.42,c))*(1.-.6*smoothstep(.16,.05,abs(fract(az)-.5))*(1.-smoothstep(.8,.97,abs(c))));
+   sh*=(1.-.93*smoothstep(.12,.42,c))*(1.-.6*(1.-smoothstep(.05,.16,abs(fract(az)-.5)))*(1.-smoothstep(.8,.97,abs(c))));
    D+=lCol[k].rgb*f*sh*(.08+.92*max(0.,dot(N,L))); }
   outgoingLight+=vAl*gk*D; }
 #include <opaque_fragment>`,
@@ -86,7 +86,7 @@ export function wet(sky) {
       '#include <opaque_fragment>',
       `{ vec3 e=normalize(vViewPosition); float nv=max(0.,dot(normal,e)), up=smoothstep(.55,.9,vWN.y);
  float pool=smoothstep(.38,.62,texture2D(uN,vW.xz*.09+.2).r), run=smoothstep(.45,.75,texture2D(uN,vec2((vW.x+vW.z)*.9,vW.y*.06)).g);
- float w=mix(.35+.65*run,.3+.7*pool,up); outgoingLight*=1.-.3*w; outgoingLight+=wSky*w*(.03+.97*pow(1.-nv,5.))*mix(.55,.95,up); }
+ float w=mix(.35+.65*run,.3+.7*pool,up); outgoingLight*=1.-.3*w; outgoingLight+=wSky*w*(.03+.97*pow(max(0.,1.-nv),5.))*mix(.55,.95,up); }
 #include <opaque_fragment>`,
     );
   };
