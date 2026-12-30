@@ -1,5 +1,12 @@
 # The Long Wire: films
 
+## `long-wire-smoke.mp4` (step 3, newest)
+42 seconds of real flight at real speed with the sound of the game, flown by a scripted pilot in ACRO, on 0.10.0 with Blood Run merged in. Three parts from three flights. Drawn without a graphics card, so the edges are rougher than on a Mac.
+
+1. 0 to 17 s: INSIDE. The clock is new (15 s on Normal, counted from when the drone moves). The man upstairs is by the hole in the roof at about 11 s, bottom right, and only for a moment at this speed. At 13 s the jammer comes apart.
+2. 17 to 31 s: BLIND. He lines up, the picture dies on the way in, and he touches nothing until it hits.
+3. 31 to 42 s: SMOKE. Only the old glass thread to follow, between the trees, to the smoke machine. Then the smoke lifts.
+
 ## `long-wire-inside.mp4` (step 2)
 31 seconds of real flight at real speed with the sound of the game, flown by a scripted pilot in ACRO.
 
