@@ -237,18 +237,29 @@ def field(p):
         ok('in a mission nothing of it is drawn or kept, and it is there again afterwards',r['n']==0 and r['k']==0 and r['gone'] and r['clock'] and r['shown']=='fly' and r['back'],r);b.close()
         # what a mission needs is made ready while the title stands (src/quiet.js): in bites, only when nobody touches anything, only what a mission
         # uses, and after that no shader is built any more
-        b,g=page(p,1280,720)
+        # a program is known by its source: this one page makes nothing ready, and says which ones the missions themselves build
+        SRC="(()=>{const P=WebGL2RenderingContext.prototype,s=P.shaderSource,a=P.attachShader,M=new Map(),N=new Map();P.shaderSource=function(x,t){M.set(x,t);return s.call(this,x,t)};P.attachShader=function(p,x){N.set(p,(N.get(p)||'')+M.get(x));return a.call(this,p,x)};window.sources=()=>[...new Set(G.r.info.programs.map(p=>N.get(p.program)))]})()"
+        b,g=page(p,1280,720,init=SRC);used=set()
+        for a in ("'free','five'","'tur'","'front'","'blokk'"): used|=set(g.evaluate(f"(()=>{{G.quiet.stop();G.start({a});for(let i=0;i<2;i++)G.frameStep(.033);const l=sources();G.toMenu();return l}})()"))
+        b.close();b,g=page(p,1280,720,init=SRC)
         r=g.evaluate("""()=>{const R=G.r,q=G.quiet,keys=()=>new Set(R.info.programs.map(x=>x.cacheKey)),flags=()=>{G.scene.onBeforeRender(R,G.scene,G.cam);const l=[];G.scene.traverse(o=>l.push([o.visible,o.frustumCulled,o.layers.mask,o.count,o.parent&&o.parent.id].join()));return l.join('|')},o={};
           ui.show('menu');ui.turn('title');G.draw(.03);while(!G.world.veg.bared)G.world.veg.prep(R);
-          const A=keys(),F=flags(),step=()=>{const t=performance.now();q.step(ui);return performance.now()-t};step();o.early=!!q.job;
+          const A=keys(),Z=new Set(sources()),F=flags(),step=()=>{const t=performance.now();q.step(ui);return performance.now()-t};step();o.early=!!q.job;
           q.at=-1e9;step();o.begun=!!q.job;dispatchEvent(new KeyboardEvent('keydown',{key:'x'}));const n=JSON.stringify([...keys()].length),w=q.job;let k=0;for(let i=0;i<20;i++){const f=w.next;w.next=(...a)=>(k++,f.apply(w,a));step();w.next=f}o.pressed=k;
           ui.turn('missions');q.at=-1e9;for(let i=0;i<5;i++)step();o.elsewhere=performance.now()-q.at<1000;ui.turn('title');q.was=document.activeElement;
           let worst=0,i=0;for(;i<4000&&!q.done;i++){q.at=-1e9;worst=Math.max(worst,step())}o.done=q.done;o.pictures=i;o.worst=Math.round(worst);o.same=flags()===F;
-          const B=keys();o.made=B.size-A.size;for(let j=0;j<6;j++)G.frameStep(.033);o.later=keys().size-B.size;
-          G.start('tur');for(let j=0;j<2;j++)G.frameStep(.033);const C=keys();o.wasted=[...B].filter(x=>!A.has(x)&&!C.has(x)).length;return o}""")
+          const B=keys();o.made=B.size-A.size;o.src=sources().filter(x=>!Z.has(x));for(let j=0;j<6;j++)G.frameStep(.033);o.later=keys().size-B.size;
+          return o}""");r['wasted']=len([x for x in r.pop('src') if x not in used])
         ok('nothing is made ready before the title has stood, nor when a key is pressed, nor on another page',not r['early'] and r['begun'] and r['pressed']==0 and r['elsewhere'],r)
         ok('then what a mission needs is there, in bites, and everything on the map is as it was',r['done'] and r['made']>=25 and r['wasted']==0 and r['same'] and r['pictures']>20,r)
         ok('no bite stops the menu for long, and no shader is built after it',r['worst']<200 and r['later']==0,r);b.close()
+        # the next mission's own needs come first (prep() in campaign.js), never in the same picture as the rest, and in bites as well
+        b,g=page(p,1280,720)
+        r=g.evaluate("""()=>{const q=G.quiet,c=G.camp,V=G.world.veg,o={both:0,own:0,rest:0,worst:0};ui.show('menu');ui.turn('title');Object.defineProperty(c,'next',{get:()=>({id:'front'})});while(!V.bared)V.prep(G.r);q.step(ui,true);
+          for(let i=0;i<4000&&!q.done;i++){q.at=-1e9;const j=q.job,t=performance.now(),b=c.prep(ui);let n=0;if(j){const f=j.next;j.next=(...a)=>(n++,f.apply(j,a));q.step(ui,b);j.next=f}else{q.step(ui,b);n=!!q.job}o.worst=Math.max(o.worst,b?performance.now()-t:0);if(b){o.own++;if(n)o.both++}else o.rest++}
+          o.worst=Math.round(o.worst);o.over=!c.prep(ui);const n=G.r.info.programs.length;for(let i=0;i<5;i++)c.prep(ui);o.again=G.r.info.programs.length-n;G.start('front');G.frameStep(.033);o.state=G.state;return o}""")
+        ok('The Front Line next: its mud first, then the rest, never both at once and nothing twice',r['own']>5 and r['rest']>20 and r['both']==0 and r['over'] and r['again']==0 and r['state']=='fly',r)
+        ok('and no bite of that stops the menu for long either',r['worst']<200,r);b.close()
         # a mission in the middle of it: it stops, and the long shadows on the ground are the ones they would have been
         b,g=page(p,1280,720)
         r=g.evaluate("""()=>{const q=G.quiet,W=G.world,sum=()=>{let h=0;const L=W.lush;for(let i=3;i<L.length;i+=4)h=(h*31+L[i])|0;return h},all=()=>{W.shadeKey='';W.shadeMem.length=0;W.dirty=true;W.bake(G.r);return sum()},o={},go=()=>{q.was=document.activeElement;q.at=-1e9;q.step(ui)};

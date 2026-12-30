@@ -5,8 +5,8 @@
 //   then one of each kind of thing on the map: its shader is asked for (the browser builds it beside the game when it can), its pictures are
 //   sent one by one, and it is drawn once into a picture of a few points, with the light, fog and shadows it has in a mission
 // So these are the same shaders, shapes and pictures the mission uses, and nothing is there twice. warm.js does the rest when the mission starts.
-//   G.quiet.step(ui)   every picture in the menus. Does nothing most of the time
-//   G.quiet.stop()     a mission starts: never again, for then everything is there
+//   G.quiet.step(ui, busy)   every picture in the menus. Does nothing most of the time. What only the next mission needs comes first (prep() in campaign.js)
+//   G.quiet.stop()           a mission starts: never again, for then everything is there
 import * as T from 'three';
 import { surfacing } from './surface.js';
 const REST = 1.5, // seconds without a key, a click or a stick before a bite is taken
@@ -30,7 +30,8 @@ export class Quiet {
     this.rt?.dispose();
     this.rt = this.cam = this.job = this.lights = null;
   }
-  step(ui) {
+  // busy: something else has worked in this picture already, see prep() in campaign.js
+  step(ui, busy) {
     if (this.done) return;
     const I = this.G.input,
       a = document.activeElement,
@@ -38,7 +39,7 @@ export class Quiet {
     // the sticks move what is chosen, and that is seen here
     if (ui.cur !== 'menu' || ui.page !== 'title' || I.yes || I.no || a !== this.was) this.touch();
     this.was = a;
-    if (t - this.at < REST * 1000) return;
+    if (busy || t - this.at < REST * 1000) return;
     this.job ||= this.bites();
     // a bite that says 'wait' has nothing to do before the next picture
     for (let s; performance.now() - t < BITE; ) if ((s = this.job.next()).done) return this.stop();

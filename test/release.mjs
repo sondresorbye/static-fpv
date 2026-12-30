@@ -60,6 +60,7 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     n('the cards and words after a hit', ['hitwords.mjs'], 8),
     n('the picture after a hit shows it', ['hitview.mjs', 'v', 'max=12'], 40),
     n('Last Light to its end, also slowly', ['lastlight.mjs', 'n=10'], 45),
+    n('nothing stands in anything on The Front Line', ['frontroom.mjs'], 12),
     n('the first drone of Last Light leaves the board', ['firstdrone.mjs'], 27),
     n('the opening film, and all that can go wrong with it', ['openingcases.mjs'], 32),
     n('publishing, with the film and without', ['publish.mjs'], 6),

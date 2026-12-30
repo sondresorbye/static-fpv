@@ -37,6 +37,7 @@ try {
   if (!only.length) jobs.push({ name: 'the cards and words after a hit', cmd: [node, 'hitwords.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'the picture after a hit shows it', cmd: [node, 'hitview.mjs', 'v', 'max=12'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'Last Light to its end, also slowly', cmd: [node, 'lastlight.mjs', 'n=4'], env: { SIMPACK: pack } });
+  if (!only.length) jobs.push({ name: 'nothing stands in anything on The Front Line', cmd: [node, 'frontroom.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'the first drone of Last Light leaves the board', cmd: [node, 'firstdrone.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'the opening film, and all that can go wrong with it', cmd: [node, 'openingcases.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'publishing, with the film and without', cmd: [node, 'publish.mjs'] });

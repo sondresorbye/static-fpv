@@ -532,12 +532,12 @@ export class World {
       }
   }
   // wet: see groundShader()
-  groundMat(wet) {
+  groundMat(wet, key = '') {
     const m = new T.MeshLambertMaterial({ map: this.gtex });
     this.detail ||= groundDetail();
     this.uni.uSd ||= { value: new T.Vector3(0, 1, 0) };
     groundShader(m, { uD: { value: this.detail }, uM: { value: this.ltex }, uSd: this.uni.uSd }, this.summer, wet);
-    if (wet) m.customProgramCacheKey = () => 'ground-wet';
+    if (wet) m.customProgramCacheKey = () => 'ground-wet' + key;
     m.userData.cl = 1;
     return m;
   }
@@ -1321,6 +1321,7 @@ export class World {
     B.cov.value = W.cov || 0;
     B.wisp.value = W.wisp || 0;
     B.slit.value = W.slit || 0;
+    B.strip.value.setRGB(...(W.strip || [0, 0, 0]));
     this.skyU.sunC.value.setRGB(...W.sun).multiplyScalar(W.i * 0.2 * (1 - (W.cov || 0)));
     this.sat = (W.sat || 0.9) * (this.summer ? 1 : 0.8);
     this.scene.fog.color.setRGB(...(W.air || W.hor));

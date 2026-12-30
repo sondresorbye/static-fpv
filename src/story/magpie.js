@@ -126,7 +126,7 @@ export function herPlace(S) {
     c = Math.cos(yaw),
     steel = '#3b3d3a';
   // the box she sat on, and a plank over it
-  g.at(bx, by + 0.21, bz, yaw + 0.25).box(0, 0, 0, 0.72, 0.4, 0.42, '#4b5136').box(0, 0.215, 0, 0.78, 0.03, 0.46, '#5b5030').box(0, 0.02, 0.215, 0.2, 0.05, 0.02, '#23251c');
+  g.at(bx, by + 0.21, bz, yaw + 0.25).box(0, 0, 0, 0.72, 0.4, 0.42, '#7c865b').box(0, 0.215, 0, 0.78, 0.03, 0.46, '#a3905e').box(0, 0.02, 0.215, 0.2, 0.05, 0.02, '#23251c');
   // the mast stands on the edge, broken off, and the top hangs down over the trench
   g.at(mx, my + 1.05, mz, yaw).cyl(0, 0, 0, 0.05, 2.1, steel, 7).box(0, -1, 0, 0.7, 0.16, 0.7, '#4a3c2b');
   const top = [mx + s * 0.72, my + 1.5, mz + c * 0.72];

@@ -767,11 +767,19 @@ export class Campaign {
     const f = this.G.career && this.G.career.r.per.front;
     return !!this.mem.d.done[id] || (id === 'front' && !!f && f.w > 0);
   }
-  // the first one that is made, open and not finished. When all that exist are done: the last.
-  // is the mission with the bare trees the one he is about to start?
-  bare(ui) {
-    return (ui.cur === 'brief' ? ui.mid : ui.cur === 'menu' && this.next?.id) === 'tur';
+  // In the menu: makes ready what the mission he is about to start needs more than the others, a step for each picture.
+  // True as long as there was something to do, and then quiet.js waits
+  prep(ui) {
+    const id = ui.cur === 'brief' ? ui.mid : ui.cur === 'menu' && this.next?.id;
+    if (id === 'tur') {
+      const v = this.G.world.veg;
+      if (v.bared || !v.farMesh) return false;
+      v.prep(this.G.r);
+      return true;
+    }
+    return !!PARTS[id]?.ready && !PARTS[id].ready(this.G);
   }
+  // the first one that is made, open and not finished. When all that exist are done: the last.
   get next() {
     const a = this.at;
     if (a) return LIST.find((m) => m.id === a.id);
