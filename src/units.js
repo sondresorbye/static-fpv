@@ -123,7 +123,7 @@ export class Vehicle {
     if (g.near.t) {
       this.tur = new T.Mesh(g.near.t, this.mat);
       A.shaded(this.tur);
-      this.tur.castShadow = true;
+      this.tur.receiveShadow = true;
       this.tur.position.set(0, this.d.ty, this.d.tz || 0);
       this.o.add(this.tur);
     }
