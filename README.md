@@ -3,6 +3,7 @@ Top row is 0.9.0, bottom row is the new look. Same camera, same light.
 Columns: 5 m, 12 m from the side, 30 m, 12 m from behind driving, 12 m destroyed.
 
 Ours: `pickup.jpg`, `ownifv.jpg`. Theirs: `tank.jpg`, `ifv.jpg`, `truck.jpg`, `flatbed.jpg`, `uaz.jpg`, `gun.jpg`, `jammer.jpg`, `crates.jpg`.
+`bus_back.jpg`: the bus from behind. `parked.jpg`: parked cars in the missions (new only).
 `tank_highrise.jpg`: from close behind and above. `marks_80m.jpg`: our mark at 80 m.
 `street.jpg`: old wrecks in the towns.
 `bus.jpg`, `moto.jpg`, `lorry.jpg`: parts for the campaign to call. NOT in the missions yet, they need a change in src/story.
