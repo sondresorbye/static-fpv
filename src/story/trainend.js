@@ -497,7 +497,7 @@ export const ENDING = [
       yield () => T.crash.t > 14.6 || done();
       // three seconds of nothing, and then somebody has to say something
       S.snd.music('dawn');
-      S.say('tn.end.1', { gap: 1.2 });
+      S.say('tn.tomorrow', { gap: 1.2 });
       S.say('tn.end.2', { gap: 1.1 });
       S.say('tn.end.3', { gap: 1.4 });
       yield S.said;
@@ -511,7 +511,7 @@ export const ENDING = [
         yield 0.8;
         S.red.fly((t) => on(-14 + 4.6 * Math.min(t, 9) - Math.max(0, 2 - t) ** 2 * 5));
         yield [() => !S.view, 5];
-        S.say('tn.counting', { gap: 0.4 });
+        S.say('tn.foryou', { gap: 0.4 });
         yield [() => !S.view, 7.4];
         yield [S.said, 3];
       }

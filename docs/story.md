@@ -6,9 +6,9 @@ The whole campaign on one page, then the endings, then what has to change. Secon
 
 **Tarnistan** has a river along its northern edge. **Voskarya** is on the other side and wants the one bridge that will take a tank. It lasts eight days, on ground you could walk across in an hour.
 
-**You are Magpie.** It is a call sign, not a person. The first one, Teague, was the best pilot on the line, and she always went left. On the tenth night another drone was there. It let her drone be and followed the signal home to where she sat. You get her goggles and her name.
+**You are Magpie.** It is a call sign, not a person. The first one, Teague, was the best pilot on the line. On the tenth night she was winning. Then a drone with a red light found the green lamp on her mast, went down along the cable from it, and at the end of the cable she sat. You get her goggles, with MAGPIE painted over the crack, and her name. This is what the opening film shows, and the film is right where anything else says otherwise.
 
-**Nightjar** is a pilot like you. Bram names it after a bird that you only know by its eyes in the headlights. You hear its motor first, a little out of tune with yours, and then you see a small red light. First it takes your drone. Then it follows your picture back to where you sit, as it did with her. Lamp and motor are the only face it has.
+**Nightjar** is a pilot like you. Bram names it after a bird that you only know by its eyes in the headlights. You hear its motor first, a little out of tune with yours, and then you see a small red light. It does not hunt drones, it hunts pilots: it finds the mast your picture comes in on, and follows the cable from there to you, as it did with her. Along the way it learns how you fly. Lamp and motor are the only face it has.
 
 **The nine** hold a trench dug for thirty. Between missions you see them in one photograph, with a line through those who are dead. Teague took it. Her shadow is in it.
 
@@ -50,15 +50,15 @@ This table is the one that counts. Cards, briefings and places on the screen fol
 Day 13 is long, and it is meant to be: it is the day everything goes wrong at once. The Train cannot be at dawn, because it gets dark while it runs, and Blood Run needs low sun on a day after The Last Bus. Bram is alive until The Night Drive, so nobody hears him after it. Sabine cannot be lost before The Front Line.
 
 ### Ten missions
-1. **Last Light.** *Day 11, evening.* You fly Bram home and burn the vehicles that broke through last night. **Ends:** Odell's count is short, and fog is coming in.
+1. **Last Light.** *Day 11, evening.* You fly Bram home and burn the vehicles that broke through last night. **Ends:** Odell's count is short, and fog is coming in. Far off over Colver hangs a small red light. Nobody mentions it.
 2. **Daybreak.** *Day 12, before sunrise.* The missing ones come through the fog, at nine people who can only hear them. **Ends:** the roll call, and a motorcycle track in the trees behind us.
 3. **Under the Canopy.** *Day 12, midday.* You stop three messengers and leave a hunter in a tree. Then a second one stands in the last gap, looks at you, and goes: it could have taken you. **Ends:** their map has a ring round the house where the squad sleeps tonight.
 4. **Block 9.** *Day 13, morning.* You take the squad down through a house full of enemies, and when the wall falls, a red light shows the tank where they are. **Ends:** the relief is late, and Hollis knew.
 5. **High Rise.** *Day 13, late morning.* Tully's radio mast is shot away under him, while a drone with its lamp on sits on the crane and watches you dive. **Ends:** the relief has heard us. The crane is empty.
-6. **Blind Them.** *Day 13, afternoon.* You take Voskarya's eyes out of the air, and Nightjar is waiting on your usual side. **Ends:** it flies one circle round Bram's mast and goes home. The wind turns.
+6. **Blind Them.** *Day 13, afternoon.* You take Voskarya's eyes out of the air, and Nightjar is waiting on your usual side. **Ends:** it flies one circle round Bram's mast, stops at the green lamp, sinks a little way down along the cable to where you sit, and goes home. The wind turns.
 7. **The Bridge.** *Day 14, storm.* Everything Voskarya has left tries to cross, and you break the bridge. No red light can fly in this. **Ends:** the storm took the relief's road too. Three more days.
 8. **The Train.** *Day 15, dusk.* You stop the shells for the attack, with our own people in one of the wagons. **Ends:** a red light goes slowly along the burning wagons, stops, and turns towards you.
-9. **The Last Bus.** *Day 16, evening.* Ostrey falls, and you lead eleven wounded out. The last drone in Gate Road does not want the bus, it wants you. **Ends:** the lamps go out, and Odell sees where the red light is going. "Bram. It's coming to you."
+9. **The Last Bus.** *Day 16, evening.* Ostrey falls, and you lead eleven wounded out. The last drone in Gate Road does not want the bus, it wants you. **Ends:** the lamps go out, and Odell sees where the red light is going. "Bram, get Magpie out of there. It's coming."
 10. **The Front Line.** *The night to day 18, and dawn.* Bram drives you to the trench without lights, with Nightjar after the antenna on his roof. He lets you off, turns the lights on and drives the other way. Then the last attack, and at the end two drones left over the field.
 
 ### The duel

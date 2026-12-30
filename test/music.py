@@ -66,7 +66,7 @@ with sync_playwright() as p:
     q=json.loads(e.value.text[5:]);ok('a key starts it, softly',q[0] and q[1]==1 and q[2][0]<q[2][5]-3,q);print('context',g.evaluate("TX.state"))
     g.evaluate("G.set.music=0;G.tune.look()");W(2.5);ok('Music 0: gone',g.evaluate(R)<-85 and not g.evaluate("G.tune.on"),g.evaluate(R))
     g.evaluate("window.dec=0;G.tune.buf=null");g.keyboard.press('ArrowDown');W(1);ok('and nothing is decoded',g.evaluate("dec===0&&!G.tune.on&&!G.tune.buf"))
-    g.evaluate("G.set.music=55;G.tune.look()");W(6);g.evaluate("G.ops.radio.voice.say(['ll.picture']);window.V=G.tune.out.gain;0");W(1.2);print('speech is at',g.evaluate(R));ok('steps back when somebody speaks',g.evaluate("V.value")<.005,g.evaluate("V.value"));W(8);ok('and comes back',g.evaluate("V.value")>.2,g.evaluate("V.value"))
+    g.evaluate("G.set.music=55;G.tune.look()");W(6);g.evaluate("G.ops.radio.voice.say(['ll.gotyou']);window.V=G.tune.out.gain;0");W(1.2);print('speech is at',g.evaluate(R));ok('steps back when somebody speaks',g.evaluate("V.value")<.005,g.evaluate("V.value"));W(8);ok('and comes back',g.evaluate("V.value")>.2,g.evaluate("V.value"))
     g.evaluate("Object.defineProperty(document,'hidden',{get:()=>!!window.HID,configurable:true});window.HID=1;document.dispatchEvent(new Event('visibilitychange'))");W(1.5);ok('hidden: silent',g.evaluate(R)<-85,[g.evaluate(R),g.evaluate("G.tune.pos")])
     g.evaluate("window.HID=0;document.dispatchEvent(new Event('visibilitychange'))");W(4);ok('seen again: goes on',g.evaluate(R)>-60,g.evaluate(R))
     g.evaluate("G.start('free','five')");W(2.2);ok('a mission: gone',g.evaluate("!G.tune.on&&!G.tune.buf"),g.evaluate(R))

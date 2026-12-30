@@ -14,12 +14,12 @@ def ok(n,c,x=''):
 DEAD="G.input.keys={};if(!G.q.dead&&G.flown>.3)G.lose('hit');"
 # mission: part, what it remembers, what is done every step, seconds after it came to take a picture, words that have to be said
 M={
- 'kroner':('hunter','{stop:2,wreck:null,told:0}',"if(G.flown>1){const p=S.stage.props.find(p=>p.name==='Launch crew');if(p&&p.live&&S.t>5){p.live=false;p.hit(1,0);G.lose('hit')}}",[1,5,9,11],['cn.another','cn.doing','cn.looking','cn.motor','cn.name']),
- 'blokk':('wall','{lost:{},hurt:{},own:0,tank:0}',"if(!G.q.dead&&!S.red.on)stand([S.h.w(3,8,31)[0],8,S.h.w(3,8,31)[2]],(l=>[l[0],l[2]])(S.h.w(3,6,8)));",[1,4],['bl.red','bl.notus']),
+ 'kroner':('hunter','{stop:2,wreck:null,told:0}',"if(G.flown>1){const p=S.stage.props.find(p=>p.name==='Launch crew');if(p&&p.live&&S.t>5){p.live=false;p.hit(1,0);G.lose('hit')}}",[1,5,9,11],['cn.another','cn.killer','cn.name']),
+ 'blokk':('wall','{lost:{},hurt:{},own:0,tank:0}',"if(!G.q.dead&&!S.red.on)stand([S.h.w(3,8,31)[0],8,S.h.w(3,8,31)[2]],(l=>[l[0],l[2]])(S.h.w(3,6,8)));",[1,4],['bl.red','bl.forpilot']),
  'tower':('fall','{legs:1}',"if(S.truck&&S.t>6&&S.truck.alive)S.truck.damage(1e4,[S.truck.x,S.truck.y,S.truck.z]);"+DEAD,[.3,'hr.empty'],['hr.empty']),
- 'blind':('quiet','{}',DEAD,[2.5,5,7.5,'bt.mast'],['bt.end.3','bt.mast','bt.where','bt.end.4','bt.end.6']),
- 'train':('end','{freed:5,dead:["front","rear"]}',DEAD,[2,6,11,14],['tn.end.3','tn.counting']),
- 'lastbus':('gate','{}',"const E=S.gate&&S.gate.v;if(E&&E.alive&&S.t>4)E.damage(1e4,[E.x,E.y,E.z+E.d.size[2]]);",[1,5,7.5,9],['lb.dark','lb.last','lb.coming']),
+ 'blind':('quiet','{}',DEAD,[2.5,5,8,10.5,'bt.mast'],['bt.end.3','bt.mast','bt.cable','bt.end.4','bt.end.6']),
+ 'train':('end','{freed:5,dead:["front","rear"]}',DEAD,[2,6,11,14],['tn.end.3','tn.foryou']),
+ 'lastbus':('gate','{}',"const E=S.gate&&S.gate.v;if(E&&E.alive&&S.t>4)E.damage(1e4,[E.x,E.y,E.z+E.d.size[2]]);",[1,5,7.5,9],['lb.dark','lb.last','lb.getout']),
 }
 JS=r"""window.bef=null;window.adv=(f,n,h)=>{for(let i=0;i<n*60&&G.state==='fly';i++){const S=G.story;window.lastS=S;h(S);G.left=Math.max(G.left,3);G.ops.launch.hold=0;G.input.poll();G.fly(1/60);G.world.time+=1/60;if(S.red&&S.red.on&&bef===null)bef=S.t;if(f(S))return true}return false};
 0"""
@@ -49,8 +49,9 @@ with sync_playwright() as p:
             ok(m+': said in this order',[w for w in s if w in words]==words,s[-14:]);ok(m+': the part ends',e or g.evaluate("G.state")!='fly',g.evaluate("G.state"))
             # here the part ends while it is still flying away. It has to do the rest by itself, further off all the time, in the next part and with him in the air
             if m=='kroner':
+                # nine seconds of the mission: its clock stands still while the clip that opens the part is shown, and so does the light
                 ok(m+': on its way when the next part begins',g.evaluate("G.story.beat.id==='bridge'&&G.story.red.mode==='go'"),g.evaluate("[G.story.beat.id,G.story.red.mode]"))
-                r=g.evaluate("(()=>{const S=G.story,r=S.red,at=r.p.slice(),d=()=>Math.hypot(...r.p.map((v,i)=>v-at[i])),t0=S.t;let far=0,back=0,air=0,gone=null;adv(()=>false,9,()=>{if(r.on){const n=d();if(n<far-.01)back++;far=n}else gone??=S.t-t0;if(!G.q.dead)air++});return {same:S===G.story,beat:S.beat.id,gone,far,back,air:air/60}})()")
+                r=g.evaluate("(()=>{const S=G.story,r=S.red,at=r.p.slice(),d=()=>Math.hypot(...r.p.map((v,i)=>v-at[i])),t0=S.t;let far=0,back=0,air=0,gone=null;adv(()=>S.t>t0+9,25,()=>{if(r.on){const n=d();if(n<far-.01)back++;far=n}else gone??=S.t-t0;if(!G.q.dead)air++});return {same:S===G.story,beat:S.beat.id,gone,far,back,air:air/60}})()")
                 ok(m+': it leaves by itself in the next part',r['same'] and r['beat']=='bridge' and r['gone'] is not None and r['far']>60 and not r['back'] and r['air']>1,r)
             if m!='train': ok(m+': it is gone',g.evaluate("!G.story||!G.story.red.on"))
     b.close()

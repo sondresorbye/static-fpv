@@ -376,7 +376,7 @@ export const DUEL = {
     S.mark(...holes(S));
     G.obj = [['Shake it off', () => `<b>${Math.min(need, J.hits)}</b> of ${need}`]];
     if (!S.tries) {
-      S.say('fr2.hu.here');
+      S.say('fr2.hu.killer');
       S.go(
         (function* () {
           yield () => J.s === 'tail';

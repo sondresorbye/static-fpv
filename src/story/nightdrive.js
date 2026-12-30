@@ -332,7 +332,7 @@ const LIGHTS = {
       S.lamps.on = true;
       S.snd.clank(p.x, p.y + 1, p.z, 0.5);
       yield 0.8;
-      S.say('nd.lights');
+      S.say('nd.think');
       S.pace = 14;
       yield () => !S.view;
     } else {

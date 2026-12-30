@@ -1438,7 +1438,7 @@ function* collapse(S, v) {
   S.say('bl.see', { gap: 0.4 });
   over(S);
   S.say('bl.red', { gap: 0.3 });
-  S.say('bl.notus', { gap: 0.2 });
+  S.say('bl.forpilot', { gap: 0.2 });
   yield S.said;
 }
 
