@@ -43,6 +43,7 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     n('the grenade drone, how it flies', ['bomber.mjs'], 3),
     n('best times and medals', ['medals.mjs'], 8),
     n('controllers', ['controllers.mjs'], 5),
+    n('what a drone hits on a vehicle', ['hits.mjs'], 13),
     // it waits for the page with a clock, and has failed beside others on a full machine. So it has all the cores, and comes when the rest is done
     { name: 'how fast the page opens', cmd: [node, 'load.mjs'], cores: slots, sec: 180 },
     n('career numbers', ['career.mjs', 'quick'], 5),
@@ -86,6 +87,14 @@ for (const [t, more] of Object.entries(PARTS)) {
   const l = JSON.parse(r.stdout);
   for (const a of l.logic) TESTS.push(p(`${t} ${a}`, [t + '.py', a, ...more], 1, 10));
   for (const a of l.pictures) TESTS.push(p(`${t} ${a}`, [t + '.py', a, ...more], 2, 60));
+}
+// what quick.mjs runs must be here too. Its scripts are read from its text. build.mjs is run further down
+const ran = new Set(['build.mjs', ...TESTS.flatMap((t) => t.cmd)]),
+  quick = [...fs.readFileSync(path.join(here, 'quick.mjs'), 'utf8').matchAll(/'(\w[\w/-]*\.(?:mjs|py))'/g)].map((m) => m[1]),
+  missing = [...new Set(quick)].filter((f) => !ran.has(f));
+if (missing.length || !quick.length) {
+  console.log(quick.length ? 'FAIL in quick.mjs but not in release.mjs: ' + missing.join(', ') : 'FAIL no tests found in quick.mjs');
+  process.exit(1);
 }
 const jobs = TESTS.filter((t) => !only.length || only.some((w) => t.name.includes(w))).sort((a, b) => b.sec - a.sec);
 if (list) {
