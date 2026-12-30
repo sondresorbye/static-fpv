@@ -137,7 +137,7 @@ export const BLIND = {
         if (!S.tries) S.place('Blind Them', 'Early afternoon, day thirteen. Above the farm.');
         lost(S, H);
         if (S.tilt) {
-          S.say('bt.farm');
+          S.say('bt.three');
           yield () => H.live || S.G.flown > 0.6;
           yield 3.4;
           S.launch = { x: 150, z: 985, yaw: 0, v: 16, h: 14 };
@@ -304,7 +304,7 @@ function* quiet(S) {
     S.red.go([0.25, 0.22, -1]);
     yield 2;
     S.say('bt.mast', { gap: 0.8 });
-    S.say('bt.where', { gap: 1.6 });
+    S.say('bt.cable', { gap: 1.6 });
     yield S.said;
   }
   S.say('bt.end.4', { gap: 0.9 });

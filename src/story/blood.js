@@ -482,7 +482,7 @@ export const BLOOD = {
         yield 4.6;
         const e = h.w(66, 24.2, 1);
         S.shot({ len: 30, min: 3, fov: 0.42, from: (t) => [e[0] + t * 0.2, e[1] + t * 0.05, e[2]], to: () => c });
-        S.say('bd.eye', { gap: 1 });
+        S.say('bd.waits', { gap: 1 });
         yield 3.4;
         w.go();
         yield S.said;

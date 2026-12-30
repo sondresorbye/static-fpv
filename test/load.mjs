@@ -52,7 +52,7 @@ const seen = () => {
     s('menu', window.ready);
     s('music', has('script[data-m="menu"]'));
     s('opening', has('script[data-m="hit"]') && has('script[data-m="static"]') && has('script[data-m="pickup-sound"]') && has('script[data-m="night-music"]'));
-    s('first', has('script[data-v="ll.trucks"]') && has('script[data-v="ll.picture"]') && has('script[data-v="hit.1"]'));
+    s('first', has('script[data-v="ll.trucks"]') && has('script[data-v="ll.up"]') && has('script[data-v="hit.1"]'));
     s('all', document.readyState === 'complete');
     W.all || setTimeout(f, 15);
   };

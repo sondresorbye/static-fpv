@@ -965,7 +965,7 @@ function* another(S) {
   if (S.view) yield [() => !S.view, 1.6];
   S.view = null;
   // the rest is said while the next drone is on its way: nobody holds sticks that do nothing longer than this
-  S.say('cn.motor', { gap: 0.4 });
+  S.say('cn.killer', { gap: 0.4 });
   S.say('cn.name', { gap: 0.4 });
 }
 function launchers(S) {

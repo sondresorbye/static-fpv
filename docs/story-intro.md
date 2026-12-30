@@ -1,6 +1,6 @@
 # The missions after the new film
 
-Step 1, a proposal. Nothing in the game is changed yet. Read from main e2e471f (0.14.0) and `rough-film-5.mp4`. I read every line and where it is said, and looked at pictures of the red light scenes, the start and the end of Last Light and the messenger's map. I have not listened to the recordings.
+The proposal, approved on 30 December 2026 with a new line 13. Read from main e2e471f (0.14.0) and `rough-film-5.mp4`. I read every line and where it is said, and looked at pictures of the red light scenes, the start and the end of Last Light and the messenger's map. I have not listened to the recordings.
 
 ## What the film tells, and what the missions have to carry on
 1. Magpie was the best. You wear her goggles and her name.
@@ -60,7 +60,7 @@ Fourteen stand exactly where the old one stood. Number 4 moves a few seconds for
 | 10 | The Train, the end | Odell | It's counting them. | **It's not here for the train. It's looking for you.** |
 | 11 | The Last Bus, the end | Odell | Bram. It's coming to you. | **Bram, get Magpie out of there. It's coming.** |
 | 12 | Blood Run, the end, it leaves the chimney | Odell | Something sat on that chimney the whole time. Not ours. | **The red light. It let all of them go. It's waiting for you.** |
-| 13 | The Night Drive, Bram turns the lights on | Bram | There's something out there you can't see. I'll show you. | **It's you they want. So I'll put the lights on. Hit what you see.** |
+| 13 | The Night Drive, Bram turns the lights on | Bram | There's something out there you can't see. I'll show you. | **It's you they want. Let them think you're in here. Hit what you see.** |
 | 14 | The Front Line, the duel begins | Odell | One left. It's that one. | **One left. The one that killed Magpie.** |
 | 15 | The Front Line, the landing at dawn (if Tully is alive) | Tully | Put it down here, Magpie. There's room. | **Put it down here, Magpie. This is where she sat.** |
 
@@ -68,7 +68,7 @@ Fourteen stand exactly where the old one stood. Number 4 moves a few seconds for
 
 **What I would leave alone:** Daybreak, The Bridge, Dead Water, Whiteout, and the last "Magpie." in the roll call. In the film nobody answers her. Here you do. It needs no help.
 
-**Hard to understand, but not about this story.** Not in the 15, your choice: Bram in The Train, "That was their Wednesday." I would say: "No shells tomorrow, then."
+**Hard to understand, but not about this story.** Not in the 15, but approved with them: Bram in The Train, "That was their Wednesday." becomes "No shells tomorrow, then."
 
 ### Text on the screen, nothing to record
 - Last Light, mission card: "Last night eighteen vehicles from Voskarya drove straight through our line" becomes "Last night Magpie died, and eighteen vehicles from Voskarya drove straight through our line".

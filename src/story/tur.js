@@ -346,7 +346,7 @@ export const TUR = {
         yield () => !S.view || S.said();
         yield 1.6;
         S.say('ll.numbers');
-        S.say(['ll.wrecks.n' + n, 'll.counted']);
+        S.say(['ll.wrecks.n' + n, 'll.cameback']);
         S.say('ll.missing.n' + (CAME - n));
         S.say('ll.yes', { gap: 1 });
         S.say('ll.eaten');
