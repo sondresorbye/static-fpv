@@ -1674,6 +1674,8 @@ export function vehicleMat() {
       .replace('#include <begin_vertex>', 'vec3 transformed=vq;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vNl; float gAo,gLam,gGla,gDust,gEmb;\n' + FRAG)
+      // where a thin tube twists, the ways its corners look can cancel out
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if(dot(vNormal,vNormal)<1e-10) normal=vec3(0.,0.,1.);')
       .replace('#include <color_fragment>', 'vec2 dSx=dFdx(vS), dSy=dFdy(vS);\n' + BODY)
       .replace(
         '#include <lights_fragment_end>',
@@ -1681,14 +1683,14 @@ export function vehicleMat() {
  reflectedLight.indirectDiffuse*=gAo; reflectedLight.directDiffuse*=mix(1.,gAo,.25);
  { vec3 ve=normalize(vViewPosition), sun=vec3(0.); float sp=0.;
  #if NUM_DIR_LIGHTS > 0
-  sun=directLight.color; sp=max(0.,dot(normal,normalize(directLight.direction+ve)));
+  sun=directLight.color; vec3 hv=directLight.direction+ve; sp=max(0.,dot(normal,hv/max(1e-5,length(hv)))); // looking straight into the sun there is no way between
  #endif
   vec3 sky=ambientLightColor;
  #if NUM_HEMI_LIGHTS > 0
   sky+=hemisphereLights[0].skyColor;
  #endif
   sky*=.5;
-  float fr=pow(1.-max(0.,dot(ve,normal)),4.6);
+  float fr=pow(max(0.,1.-max(0.,dot(ve,normal))),4.6);
   totalEmissiveRadiance+=gl0*(1.-gGla)*(sun*(pow(sp,22.)*.2+pow(sp,90.)*wet0)+sky*fr*.4*gAo);
   if(gGla>.5){ vec3 r=(vec4(reflect(-ve,normal),0.)*viewMatrix).xyz; float hz=smoothstep(-.05,.07,r.y+(texture2D(uN,vec2(atan(r.x,r.z)*.35,.3)).r-.5)*.16);
    vec3 rf=mix(sky*vec3(.1,.11,.07),sky*mix(1.1,.45,clamp(r.y*1.6,0.,1.))*(.72+.7*smoothstep(.45,.62,texture2D(uN,r.xz/(abs(r.y)+.3)*.09).r)),hz);
