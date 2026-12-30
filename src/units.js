@@ -199,7 +199,7 @@ export class Vehicle {
     const g = this.g,
       t = this.tur;
     if (on) {
-      this.was = this.hull.geometry;
+      this.geo0 = this.hull.geometry;
       this.hull.geometry = g.far.h;
       if (!t) return;
       const one = this.whole();
@@ -209,9 +209,9 @@ export class Vehicle {
       t.visible = !one;
       this.u.uV.value.w = one ? 1 : 0;
     } else {
-      this.hull.geometry = this.was;
+      this.hull.geometry = this.geo0;
       if (!t) return;
-      t.geometry = this.was === g.far.h ? g.far.t : g.near.t;
+      t.geometry = this.geo0 === g.far.h ? g.far.t : g.near.t;
       t.visible = this.wasV;
       this.u.uV.value.w = this.wasW;
     }
