@@ -7,7 +7,8 @@
 //   dir     direction for the actor. tag: audio tag for the voice service. ctx: what is going on
 // Lines that differ only in a last number (hit.1, hit.2) are a pool: pool('hit') is the list, and the radio never picks the
 // same one twice in a row. Several ids in a row (['hit.1', 'down.3']) are played one after another as one message.
-// This file has no imports but the names of the places, so that node can read it (voice/csv.mjs, build.mjs).
+// This file has no imports but the names of the places and of the two countries, so that node can read it (voice/csv.mjs, build.mjs).
+import { THEM, US } from './names.js';
 import { LANES, place } from './frontpos.js';
 
 // name: what the campaign calls them. role: what the other missions call them, where nobody has been introduced.
@@ -30,6 +31,7 @@ export const SPEAKERS = {
   east: { name: 'East', role: 'East' },
   driver: { name: 'Carrier', role: 'Carrier' },
   marlow: { name: 'Marlow', role: 'Bus driver' },
+  teague: { name: 'Teague', role: 'Pilot' }, // the Magpie before you
 };
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
   TEN = { 20: 'twenty', 30: 'thirty', 40: 'forty', 50: 'fifty', 60: 'sixty', 70: 'seventy', 80: 'eighty', 90: 'ninety' };
@@ -52,6 +54,29 @@ const add = (by, ctx, rows) => {
 const many = (by, ctx, key, dir, texts, o) => add(by, ctx, texts.map((t, i) => [`${key}.${i + 1}`, t, dir, o]));
 export const pool = (k) => POOL[k] || [];
 export const textOf = (ids) => [].concat(ids).map((i) => LINES[i].text).join(' ');
+
+// ==== 0. THE OPENING ====
+// story/intro.js. The night the line broke, and the morning after somebody has to take over. New lines, not recorded.
+add('odell', 'The opening. A map on a table, a lamp. She tells the new pilot where we are, in as few words as she can.', [
+  ['in.river', 'One river. One bridge that will take a tank.', 'low, dry, close. She draws while she talks', { ctx: 'A pencil follows the river on the map and stops at the bridge.' }],
+  ['in.wants', `${THEM} wants it. We're ${US}. We're in the way.`, 'the same tone. The last sentence is as near to a joke as she gets', { ctx: 'Their column on the road.' }],
+  ['in.ostrey', 'Ten days ago nine thousand people lived here.', 'no weight on it. The number does that', { ctx: 'A street, first with lights in the windows, then empty.' }],
+  ['in.nine', 'Nine people, in a trench dug for thirty.', 'slower. She knows all nine', { ctx: 'She counts them on the map.' }],
+]);
+add('odell', 'The opening. Night, the attack. She sees it from above and talks to Teague, the pilot before you, a friend.', [
+  ['in.twenty', 'Magpie. I count twenty.', 'low and even. She has already counted twice', { ctx: 'The attack is on its way to the trench.' }],
+  ['in.magpie', 'Magpie.', 'quiet. She knows. It is hardly a question', { ctx: 'The picture is gone, and so is the one who flew it. Nobody answers.' }],
+]);
+add('teague', 'The opening. She flies her last three drones. Tired, quick, at home in this. Never a hero.', [
+  ['in.three', "I've got three.", 'dry, almost a joke. Three drones against twenty vehicles', { ctx: 'She answers Odell, who has counted twenty.' }],
+  ['in.behind', "They're through. Coming round behind.", 'short, busy with her hands', { ctx: 'The vehicles have driven over the trench.' }],
+  ['in.alone', 'Odell. Are we alone up here?', 'slower. She has heard a motor that is not hers', { ctx: 'Something red shines behind the wreck.' }],
+]);
+add('bram', 'The opening. In the pickup the evening after. He drives, and talks through the open window behind him.', [
+  ['in.hers', 'Those were hers.', 'gruff, eyes on the road. He means the goggles with the crack', { ctx: 'The new pilot turns them round in his hands.' }],
+  ['in.left', 'She always went left. So it waited there.', 'has thought about it all day. No drama', { ctx: 'What killed Teague.' }],
+  ['in.now', "You're Magpie now.", 'plain. Not a gift', { ctx: 'The name goes on to the next one.' }],
+]);
 
 // ==== 1. LAST LIGHT ====
 add('odell', 'Last Light. Evening. The pilot follows a pickup over the fields.', [
@@ -130,6 +155,21 @@ add('odell', 'Last Light. It went wrong, and the pilot is back at the checkpoint
   ['ll.again.tank', "Again. The net first. They won't wait for us.", 'low, even', { ctx: 'The tank drove away from Colver before the fuel burned.' }],
   ['ll.net', "They've hung a net over our side of it. One drone to open it, one to burn it. Or go all the way around.", 'practical, reads what she sees', { ctx: 'The fuel tanks at Colver.' }],
   ['ll.again.own', 'Again. Green roof is ours.', 'low, even', { ctx: 'The pilot hit the pickup himself.' }],
+]);
+// Last Light, the way home in the back of the pickup (29 December). New lines, not recorded.
+add('bram', 'Last Light. He drives, and shouts to the pilot who sits in the back. Somebody is right behind them.', [
+  ['ll.up', "Get one up, Magpie! He's right behind us!", 'shouts over his shoulder, engine and wind. Pressed, not afraid', { ctx: 'The first line of the mission. Rounds hit the bodywork.' }],
+  ['ll.two', 'Two more! One each side!', 'shouts, eyes on the mirrors'],
+  ['ll.bikes', 'Motorcycles! Both sides!', 'shouts, engine and wind', { ctx: 'They come right up to the bed and throw charges into it.' }],
+  ['ll.loop', "I'm not leading them home. Going round.", 'has made up his mind, dry again', { ctx: 'He drives past his own house and out on the field again.' }],
+]);
+add('odell', 'Last Light. She sees it all from above, and says who is coming.', [
+  ['ll.gun', 'Gun truck, behind the wall!', 'quick, a warning that comes just in time', { ctx: 'They have just come out of the barn, and it waits on the other side.' }],
+  ['ll.carrier', "Carrier behind you. It's only thin at the back and sides.", 'level, a little slower than usual'],
+  ['ll.notfront', 'Not the front. Get round it.', 'short, quick', { ctx: 'The drone went off against steel, and it drives on.' }],
+  ['ll.again.rocket', 'Again. The launcher first.', 'low, even', { ctx: 'A rocket took the pickup.' }],
+  ['ll.again.bikes', 'Again. Stop them before they reach the truck.', 'low, even', { ctx: 'The motorcycles blew up the pickup.' }],
+  ['ll.again.side', 'Again. From the side this time.', 'low, even', { ctx: 'The carrier took the pickup.' }],
 ]);
 
 // ==== 2. DAYBREAK ====
@@ -561,6 +601,27 @@ add('marlow', 'The Last Bus. He has driven this line for thirty years. The bus i
   ['lb.open', "It's open. Hold on to something.", 'loud, over the engine'],
   ['lb.out', "We're out.", 'quiet, does not believe it yet'],
   ['lb.last', "Thirty years on this line. That was the last bus.", 'slow, to himself'],
+]);
+// ==== BLOOD RUN ====
+add('odell', 'Blood Run. The drone carries blood through a ruined hospital.', [
+  ['bd.in', "Two bags, four degrees. Ward, chimney, long wing.", 'quick, quiet, she has counted the seconds'],
+  ['bd.line', "They've strung a wire. Fly over it and it takes the bag.", 'practical, no time to repeat it'],
+  ['bd.out', "They see you out there! Get back inside!", 'sharp, sudden'],
+  ['bd.down', "One left. Down through the floors, and don't stop. It's coming apart.", 'urgent, low'],
+  ['bd.gun', "Gun in the porter's lodge. Put one through the slit.", 'hard, exact'],
+  ['bd.edge', "That was the wall. There's a window round the north side, if you have the time.", 'flat, no blame'],
+  ['bd.quiet', "He's quiet. Sabine, go. Go!", 'fast'],
+  ['bd.ward', "Machine gun, up in the ward! Come at him from behind.", 'sudden, sharp'],
+  ['bd.car', "Car between the wings! Out through the cellar door!", 'sudden, sharp'],
+  ['bd.run', "One on foot with a charge, in the covered way. Catch him!", 'sudden, sharp'],
+  ['bd.eye', "Something sat on that chimney the whole time. Not ours.", 'quiet, uneasy'],
+]);
+add('sabine', 'Blood Run. In the cellar under the hospital with the wounded.', [
+  ['bd.got', "Upstairs has theirs. The other one's for me.", 'hoarse, short of breath, working while she talks'],
+  ['bd.have', "Got it. It's cold. It's still cold.", 'relief that nearly breaks, then straight back to work'],
+  ['bd.door', "That door won't take much more.", 'low, splinters in the background'],
+  ['bd.out1', "We're out. Three stretchers. Keep them off us.", 'running, out of breath'],
+  ['bd.safe', "That's all of them. All of them are out.", 'cannot quite believe it'],
 ]);
 add('sabine', 'The Last Bus. She sits on the floor of the bus with the wounded.', [
   ['lb.eleven', 'Eleven on board, and none of them can walk.', 'quick, hands busy'],

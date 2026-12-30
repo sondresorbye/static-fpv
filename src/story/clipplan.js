@@ -4,6 +4,7 @@
 // happens to the wreck on the bridge, nor how large the last plane over the farm is.
 import * as T from 'three';
 import { pin } from './clip.js';
+import { Intro } from './intro.js';
 const line = (at, to, ...p) => Object.assign(p, { at, to }),
   // the same as a soft curve through the points
   bend = (at, to, ...p) => line(at, to, ...new T.CatmullRomCurve3(p.map((q) => new T.Vector3(...q)), false, 'centripetal').getPoints(40).map((q) => [q.x, q.y, q.z]));
@@ -12,67 +13,12 @@ const up = (G, x, z, h) => [x, G.world.height(x, z) + h, z];
 
 // ---- Last Light ----
 export const EVENING = {
+  // The opening of the game: by itself the first time only, later from the page of the mission. It ends in S.bed.eye(0), see story/bed.js
   jordet: (S) => {
-    const p = S.pick,
-      j = S.uaz;
-    // on the line from him to the jeep: s metres past him, h up
-    const l = Math.hypot(j.x - p.x, j.z - p.z),
-      along = (s, h) => up(S.G, p.x + ((j.x - p.x) / l) * s, p.z + ((j.z - p.z) / l) * s, h);
-    return {
-      len: 6,
-      title: 'The fields by the farm',
-      look: 'day',
-      keys: [
-        [0, along(l + 74, 40), along(l * 0.78, 0), 0.47],
-        [6, along(l + 64, 37), along(l * 0.74, 0), 0.47],
-      ],
-      cues: [[0.2, (S) => ((S.told = true), S.say('ll.picture'), S.say('ll.pickup'))]], // the part does not say it again
-      spots: [
-        { u: p, r: 3.4, t: 0.7, col: 'own', text: 'Bram', to: [-46, -30] },
-        { u: j, r: 3.4, t: 1.7, col: 'goal', ink: 'foe', text: 'The jeep', to: [46, -30] },
-      ],
-    };
+    const w = S.G.camp.watch;
+    S.G.camp.watch = false;
+    return w || !S.mem.d.facts.intro ? { film: (S) => new Intro(S) } : null;
   },
-  veien: (S) => {
-    if (!S.l || !S.guns) return false;
-    const B = S.G.world.ruins['Farm'],
-      a = S.l[0].v,
-      b = S.l[1].v,
-      far = [(a.x + b.x) / 2, (a.y + b.y) / 2 + 2, (a.z + b.z) / 2],
-      eye = B.w(-52, 18, 31),
-      // the same camera turns to the hill they come down from
-      l = Math.hypot(far[0] - eye[0], far[2] - eye[2]),
-      t = eye.map((v, i) => v + ((far[i] - v) * 60) / l); // as far away as the barn, or the turn would swing out
-    return {
-      len: 4.4,
-      title: 'The farm',
-      ease: 1,
-      look: 'day',
-      keys: [
-        [0, B.w(-58, 17, 30), B.w(2, 2.5, 0), 0.4],
-        [2.3, B.w(-54, 17, 31), B.w(4, 2.5, 0), 0.38],
-        [3.2, eye, t, Math.min(0.3, 36 / l)],
-        [4.4, eye, t, Math.min(0.28, 33 / l)],
-      ],
-      way: line(0.7, 1.7, B.w(-B.half - 26, 4, 0), B.w(-B.half - 8, 2.4, 0), B.w(-B.half, 1.9, 0), B.w(B.half + 2, 1.9, 0)),
-      open: { in: B, x: -B.half, y: 1.9, z: 0, w: 3.8, h: 3.7, side: 1, t: 0.4 },
-      tags: [{ at: B.w(-B.half, 3.6, 0), text: 'Through the barn', t: 0.7, col: 'goal', to: [-40, -70] }, { at: far, text: 'Two trucks', t: 2.9, col: 'foe', to: [0, -100] }],
-      spots: [{ u: b, r: 4, t: 2.7, col: 'goal' }, { u: a, r: 4, t: 2.7, col: 'goal', up: 1.2 }],
-    };
-  },
-  hill: (S) =>
-    S.l && {
-      h: pin(S.l[1].v),
-      live: 1,
-      corner: 1,
-      len: 3.6,
-      look: 'day',
-      keys: [
-        [0, [12, 9, -20], [0, 1.4, 3], 0.36],
-        [3.6, [9, 8, -17], [0, 1.4, 3], 0.32],
-      ],
-      spots: [{ u: S.l[1].v, r: 3.6, t: 0.3, col: 'goal' }],
-    },
   kvern: (S) => {
     const G = S.G,
       K = S.k,

@@ -1,44 +1,18 @@
-// 1. Last Light. Evening, three minutes. The script is in docs/campaign.md. What people say is in lines.js (ll.).
+// 1. Last Light. Evening, four minutes. The first half, the way home in the pickup, is in pursuit.js and bed.js. The script is in docs/campaign.md. What people say is in lines.js (ll.).
 // The internal names (tur, jordet, tunet, KVELD) are older than the English text. Saved games use them.
 import { EVENING } from './clipplan.js';
 import { roadX } from '../world.js';
-import { RUINS } from '../ruins.js';
 import { clamp, Geo } from '../util.js';
 import { word, Word } from './crew.js';
 import { rr, R } from './stage.js';
-import { JeepFront } from './closeup.js';
-import { poles, fuelTank, drums, shed, waterTower, bags, boxes, hose, hulk } from './sets.js';
+import { PARTS } from './pursuit.js';
+import { fuelTank, drums, shed, waterTower, bags, boxes, hose, hulk } from './sets.js';
 const KVELD = { top: [0.05, 0.1, 0.25], hor: [0.8, 0.4, 0.18], air: [0.42, 0.26, 0.17], sun: [1, 0.56, 0.27], sky: [0.66, 0.76, 1], i: 5.6, h: 0.72, fog: 0.00095, cov: 0, cum: 0.3, wisp: 1, cl: [0.3, 0.24], az: 3.72, el: 0.15, wind: 1.6, turb: 0.2, exp: 1.12, sat: 1.12 },
   LIGHT = { sun: KVELD.sun, i: KVELD.i, sky: KVELD.sky, h: KVELD.h, fog: KVELD.air, d: KVELD.fog, mist: 0, exp: KVELD.exp, murk: 1e9 },
   CAME = 18; // vehicles that came through in the night
-// the track over the field, through the barn, round the house
-const TRACK = [[-206, 1085.5], [-166, 1088], [-104, 1096], [-48, 1101], [2, 1104], [66, 1081], [103, 1065.3], [140, 1049.6], [166, 1038.4], [184, 1029], [203, 1031], [207, 1046]],
-  AFTER = [[-139, 1024], [-137, 1056], [-119, 1083], [-82, 1097.5], [-40, 1101.5], [2, 1103.5], [66, 1081], [103, 1065.3], [140, 1049.6], [150, 1045]],
-  HOUSE = [190, 1041],
-  DOWN = [[132, 742], [190, 748], [262, 766], [322, 812], [349, 852], [351, 892], [322, 945], [276, 984], [238, 1003], [212, 1012], [196, 1019]], // from Colver, around the end of the trees, to the house from the east
-  TOP = [100, 742];
+const TOP = [100, 742];
 // Every number that decides how hard it is, for Low, Normal and High. The times are the same each time it is flown.
 const NUM = {
-  fields: {
-    life: [28, 22, 19.5], // seconds from the first shot until Bram's pickup blows up
-    gap: [46, 11], // metres between the two cars, at the first shot and at the end
-    hand: 0.72, // saved later than this part of its life: his hand is hurt
-    drones: [5, 4, 4],
-  },
-  // Every time here is in seconds from the start of the part
-  barn: {
-    house: [74, 67, 55], // the first truck is at the house
-    between: 32, // metres from the first truck to the second
-    drones: [5, 4, 4],
-  },
-  hill: {
-    top: [54, 43, 36], // the truck is at Colver
-    weave: [1.5, 2.8, 3.4], // metres to each side, always in the same rhythm
-    start: 85, // metres behind it
-    fire: [1.8, 2.2, 2.6], // the men at the back fire for so long, then duck to load, always in the same rhythm
-    load: [3.4, 2.8, 2.4],
-    drones: [5, 4, 3],
-  },
   colver: {
     away: [105, 76, 64], // the tank is over the hill. The others leave before it, at these parts of that time:
     order: { truck: 0.42, ifv: 0.55, load: 0.67, tank: 0.8 },
@@ -54,8 +28,6 @@ const dist = (a, b) => Math.hypot(a.x - (b.x ?? b[0]), a.z - (b.z ?? b[2]));
 
 function farm(S) {
   const s = S.stage;
-  S.guns = null;
-  S.thru = -1;
   S.G.world.ruins['Farm'].half = 13.6; // from the middle of the barn to its doors
   // things that make it a place where somebody lives and works
   const g = boxes(s, [[199, 1040, 0.2, 1.1, 0.5, 0.8, '#5f5b3b'], [199.3, 1040.2, 0.4, 1, 0.45, 0.7, '#6e6140', 0.5], [201, 1038.6, -0.3, 0.9, 0.5, 0.9, '#5f5b3b']]);
@@ -248,7 +220,6 @@ function* fire(S) {
   yield 0.5;
   K.drums[1].go();
   if (near(K.v.truck, 63, 730, 26)) gone(K.v.truck);
-  if (S.l) for (const l of S.l) if (near(l.v, 71, 742, 30)) gone(l.v);
   men(60, 735, 26);
   // those who can, run
   for (const a of K.men) if (a.alive) a.stop().then(() => (a.idle = null)).go(a.m.x + (a.m.x > 80 ? 60 : -30), a.m.z + rr(25, 60), rr(4.4, 5.6));
@@ -275,224 +246,51 @@ function* fire(S) {
 
 export const TUR = {
   id: 'tur',
-  pulse: { veien: 'on', hill: 'on', kvern: 'on' }, // not in the fields: there is one jeep, and you are behind it
+  pulse: { kvern: 'on' }, // not on the way home: those who are after you are marked
   name: 'Last Light',
+  glare: 0.4, // he flies straight at the sun, and has to see who comes out of it
+  brisk: true, // a line leaves the screen when it has been said: the next thing happens at once
   clips: EVENING,
-  line: 'A pickup coming home over the fields, and somebody behind it.',
-  brief: 'Evening, day eleven. Last night eighteen vehicles drove straight through our line, and nobody knows where they went. The mechanic is on his way home across the fields with the last drones in the back, and he is not alone.',
+  line: 'You are in the back of a pickup, and somebody is right behind you.',
+  brief: 'Evening, day eleven. Last night eighteen vehicles drove straight through our line, and nobody knows where they went. You are on the way home across the fields in the back of the mechanic\'s pickup, with the last drones, and you are not alone.',
   base: { x: 246, z: 1112, yaw: 0 }, // far enough from the yard that the load is live there
   range: 110,
   hit: 0.62,
   grain: 0.75,
   empty: 'll.empty',
-  was: { tunet: 'jordet', bakken: 'hill' },
+  live: 6, // the drone starts from the bed, and whoever is after you may be close
+  was: { tunet: 'jordet', bakken: 'heavy', hill: 'heavy', veien: 'farm' },
   fails: {
-    jeep: { text: "You failed to protect Bram's truck.", hint: 'Hit the jeep before it gets close to him.', say: 'll.again.jeep' },
-    own: { text: "You hit Bram's truck.", hint: 'His has the green roof. Come in on the jeep from the side.', say: 'll.again.own' },
-    house: { text: 'The trucks reached the house.', hint: 'Go through the barn at once, and hit the first truck.', say: 'll.again.house' },
-    warned: { text: 'The truck got back to Colver.', hint: 'The men in the back all load at once. Close in then.', say: 'll.again.warned' },
+    jeep: { text: 'The jeep shot your truck to pieces.', hint: 'Aim a little ahead of it. It turns away when it hears you.', say: 'll.again.jeep' },
+    own: { text: 'You hit your own truck.', hint: 'It has the green mark. Turn away from it before you dive.', say: 'll.again.own' },
+    rocket: { text: 'The launcher got your truck.', hint: 'The jeep on the left has the launcher. Take it first.', say: 'll.again.rocket' },
+    rifle: { text: 'The second jeep shot your truck to pieces.', hint: 'When the launcher is gone, go straight for the other one.', say: 'll.again.jeep' },
+    gun: { text: 'The gun truck shot your truck to pieces.', hint: 'It waits behind the wall after the barn. Follow your truck through, and hit the side as it comes out.' },
+    bikes: { text: 'The motorcycles blew up your truck.', hint: 'Hit them on the way in. Beside the truck, your own blast hurts it too.', say: 'll.again.bikes' },
+    cannon: { text: "The carrier's gun got your truck.", hint: 'Steel in front. Fly past it, turn, and hit the side or the back.', say: 'll.again.side' },
     tank: { text: 'The tank got away from Colver.', hint: 'Nobody watches the north. Or open the net with one drone first.', say: 'll.again.tank' },
     empty: { text: 'You ran out of drones.', hint: 'Fly slower the last thirty meters.', say: 'll.empty' },
   },
-  start: () => ({ krok: 0, harm: 0, barn: 0, fled: 0 }),
+  start: () => ({ krok: 0, harm: 0, barn: 0, fled: 0, down: 0 }),
   build(S, id) {
     S.G.base = this.base;
+    S.riding = false;
+    // from here on the drones start by the road below Colver
+    S.fly = () => {
+      S.G.base = this.base;
+      S.launch = { x: roadX(966) - 1, z: 966, yaw: -0.17, v: 19, h: 5 }; // through the opening in the trees, and up
+    };
     S.sky.start(KVELD, LIGHT);
     S.snd.ambience({ birds: 0.25, wind: 0.35, muffle: 0 });
     kvern(S);
     farm(S);
-    S.l = null;
   },
   beats: [
-    {
-      id: 'jordet',
-      name: 'the fields',
-      cp: true,
-      drones: 8,
-      set(S) {
-        const U = S.U,
-          s = S.stage,
-          G = S.G;
-        // behind the two cars while they drive, then from the field north of the yard
-        S.launch = () => {
-          const p = S.pick;
-          if (S.t < 0.1) return { x: -231, z: 1086, yaw: -Math.PI / 2, v: 17.5, h: 3.6 };
-          if (S.pd.done) return { x: 96, z: 1068, yaw: -Math.PI / 2, v: 15, h: 4 };
-          const x = Math.min(p.x, S.uaz.alive ? S.uaz.x : 1e9) - 52;
-          return { x: Math.min(84, Math.max(-196, x)), z: 1090 - 0.0016 * Math.max(0, x) ** 2, yaw: -Math.PI / 2, v: 17.5, h: 4 };
-        };
-        pickup(S);
-        const u = (S.uaz = U.vehicle('uaz', -139, 1024, 0));
-        S.ud = s.drive(u, AFTER, { sp: 0, want: 0, acc: 9, flip: 1, bounce: 1.3 });
-        const man = (S.gunner = s.man(-139, 1024, {}));
-        man.ride(u, 0, 0.95, -0.7, 'idle');
-        S.close = new JeepFront(S, u, man);
-        S.poles = poles(s, [[-128, 1083], [-88, 1087], [-47, 1090.5], [-8, 1092], [34, 1082], [70, 1068]]);
-      },
-      *run(S) {
-        const G = S.G,
-          N = NUM.fields;
-        G.left = num(S, N.drones);
-        S.told = false;
-        S.place('Last Light', 'Evening, day eleven. The fields by the farm.');
-        S.go(shells(S));
-        S.go(hesitate(S));
-        S.go(barn(S), true);
-        yield 0.35;
-        if (!S.told) S.say('ll.picture'), S.say('ll.pickup'); // or the clip has it
-        S.mark({ u: S.pick, label: 'Bram', own: true });
-        yield 0.75;
-        S.go(chase(S));
-        S.go(pole(S));
-        yield 2.4;
-        if (S.uaz.alive) {
-          S.say('ll.notus', { old: 4 });
-          S.goal('Stop the jeep before it stops Bram');
-          S.mark({ u: S.uaz, label: 'Jeep' }, { u: S.pick, label: '', own: true, side: 1 });
-        }
-        yield () => !S.uaz.alive;
-        // saved. He drives home through the barn, and there is time to go with him
-        const h = S.harm;
-        S.m.krok = h.k > N.hand ? 1 : 0;
-        S.pace = h.n > 2 ? 11.5 : 16;
-        S.goal('Follow Bram home');
-        S.mark({ u: S.pick, label: 'Bram', own: true });
-        yield 0.8;
-        S.say(S.m.krok ? ['ll.hand'] : 'll.goodday', { old: 4 });
-        if (S.m.krok) S.say('ll.coffee', { old: 7 });
-        S.m.harm = h.n;
-        yield [S.said, 5];
-        yield () => S.pick.x > 60;
-        return 'veien';
-      },
-    },
-    {
-      id: 'veien',
-      name: 'the barn',
-      cp: true,
-      drones: 3,
-      set(S) {
-        pickup(S, 262);
-        S.harm.to(S.m.harm || 0);
-        S.pace = 19;
-      },
-      *run(S) {
-        const G = S.G,
-          N = NUM.barn;
-        S.pace = 19; // well ahead of the drone, so that nobody flies into him in the dark
-        G.left = num(S, N.drones);
-        lorries(S);
-        guns(S);
-        const [a, b] = S.l,
-          B = G.world.ruins['Farm'],
-          T = num(S, N.house),
-          t0 = S.t;
-        a.d.at = Math.max(N.between + 6, a.d.len - T * 9);
-        b.d.at = a.d.at - N.between;
-        a.d.want = () => clamp((a.d.len - a.d.at) / Math.max(0.5, T - (S.t - t0)), 4, 14);
-        b.d.want = () => (a.v.alive ? clamp(a.d.sp + (a.d.at - b.d.at - N.between) * 0.5, 3, 14) : a.d.want());
-        for (const l of S.l) l.d.move(0);
-        S.launch = { x: 40, z: 1089, yaw: -1.2, v: 17, h: 4 };
-        if (S.pd.at < 400) S.go(barn(S), true);
-        S.goal('Through the barn');
-        const yaw = B.yaw - Math.PI / 2, // the heading through it
-          door = (id, u) => {
-            const p = B.w(u, 1.9, 0);
-            return { id, x: p[0], y: p[1], z: p[2], yaw, w: 3.8, h: 3.7, kind: 'door' };
-          };
-        S.gate = S.gaps ? S.gaps([door('in', -B.half), door('out', B.half)], { deny: { from: S.guns, half: 130 }, line: 'll.covered' }) : null;
-        S.mark(
-          () => (S.thru === G.sent ? null : { x: door('in', -B.half).x, y: door('in', -B.half).y, z: door('in', -B.half).z, label: 'Barn' }),
-          () => near(S, S.l.filter((l) => l.v.alive).map((l) => l.v), 'Troop truck'),
-        );
-        S.snd.music('pulse');
-        if (!S.gate) S.say('ll.covered', { now: 1 });
-        S.say('ll.trucks');
-        S.say('ll.atfarm');
-        S.say('ll.why');
-        S.go(through(S, B));
-        while (a.v.alive && b.v.alive) {
-          yield 0;
-          const l = S.l.find((l) => l.v.alive && l.d.done);
-          if (l) return void house(S, l);
-        }
-        const l = a.v.alive ? a : b;
-        S.snd.music('tense');
-        if (l === a) {
-          // the wrong one: the first is still on its way
-          S.goal('Stop the other truck');
-          while (l.v.alive) {
-            yield 0;
-            if (l.d.done) return void house(S, l);
-          }
-          yield 2;
-          return 'kvern';
-        }
-        turn(S, l);
-        yield 0.9;
-        S.say('ll.turning', { now: 1 });
-        S.goal('');
-        yield [S.said, 3];
-        return l.v.alive ? 'hill' : 'kvern';
-      },
-    },
-    {
-      id: 'hill',
-      name: 'the hill',
-      cp: true,
-      drones: 3,
-      set(S) {
-        S.pick = S.U.vehicle('pickup', 207, 1046, 0);
-        S.pick.own = 1;
-        S.pick.damage = () => false;
-        lorries(S);
-        const [a, b] = S.l;
-        for (const m of a.men) (m.m.alive = false), (m.m.gone = true);
-        a.v.alive = false;
-        a.v.o.visible = false;
-        a.v.quiet = a.v.old = true;
-        a.v.x = 5000;
-        a.v.driver = null;
-        hulk(S.stage, 'truck', 222, 1009, -1.2, 0.7);
-        b.d.at = b.d.len - 70;
-        b.d.move(0);
-        turn(S, b);
-      },
-      *run(S) {
-        const G = S.G,
-          l = S.l[1],
-          N = NUM.hill,
-          T = num(S, N.top),
-          t0 = S.t;
-        G.left = num(S, N.drones);
-        for (const n of S.guns || []) rest(n); // nobody is coming that way any more
-        S.go(reload(S, l));
-        l.d.want = () => clamp((l.d.len - l.d.at) / Math.max(0.5, T - (S.t - t0)), 5, 21);
-        const set = l.v.place;
-        l.v.place = () => {
-          const k = Math.sin((S.t - t0) * 1.7) * num(S, N.weave) * clamp((l.d.sp - 6) / 6, 0, 1);
-          if (l.v.alive) (l.v.x += Math.cos(l.v.yaw) * k), (l.v.z -= Math.sin(l.v.yaw) * k);
-          set();
-        };
-        S.launch = () => {
-          // some way behind it, where it has just been
-          const p = l.d.at > N.start + 10 ? l.d.c.getPointAt((l.d.at - N.start) / l.d.len) : { x: 200, z: 1006 };
-          return { x: p.x, z: p.z, yaw: Math.atan2(p.x - l.v.x, p.z - l.v.z), v: 20, h: 6 };
-        };
-        S.goal('Stop it before it gets home');
-        S.mark({ u: l.v, label: 'Troop truck' }, () => S.k.east.alive && l.v.z < 850 && { u: S.k.east, label: '', side: 1, up: 1.4 });
-        S.snd.music('pulse');
-        S.say('ll.behind');
-        S.say('ll.fewer');
-        S.go(outback(S, l));
-        while (l.v.alive) {
-          yield 0;
-          if (l.home) return void S.fail('warned', { at: l.v, bang: null });
-        }
-        yield 1.6;
-        return 'kvern';
-      },
-    },
+    { id: 'jordet', name: 'the fields', cp: true, drones: 5, ...PARTS.jordet },
+    { id: 'pair', name: 'two behind you', cp: true, drones: 5, ...PARTS.pair },
+    { id: 'bikes', name: 'the motorcycles', cp: true, drones: 6, ...PARTS.bikes },
+    { id: 'farm', name: 'the farm', cp: true, drones: 4, ...PARTS.farm },
+    { id: 'heavy', name: 'the last one', cp: true, drones: 4, ...PARTS.heavy },
     {
       id: 'kvern',
       name: 'Colver',
@@ -505,7 +303,7 @@ export const TUR = {
         const G = S.G,
           K = S.k;
         G.left = num(S, NUM.colver.drones);
-        S.launch = { x: roadX(966) - 1, z: 966, yaw: -0.17, v: 19, h: 5 }; // through the opening in the trees, and up
+        S.fly();
         S.goal('Set fire to the fuel tanks');
         S.mark({ x: TOP[0], y: G.world.height(...TOP) + 5.5, z: TOP[1], label: 'Fuel tanks' }, () => K.nest.alive && { u: K.nest, label: '', side: 1, up: 1.4 }, () => K.east.alive && { u: K.east, label: '', side: 1, up: 1.4 });
         S.snd.music('tense');
@@ -531,7 +329,7 @@ export const TUR = {
       id: 'tallet',
       *run(S) {
         const G = S.G,
-          n = (S.m.wrecks = Math.min(10, wrecks(S))), // recorded up to ten, and there are not more than eight to hit
+          n = (S.m.wrecks = Math.min(10, (S.m.down || 0) + wrecks(S))), // recorded up to ten, and there are not more than eight to hit
           y = G.world.height(74, 735);
         S.wait = true;
         S.say('ll.water');
@@ -552,7 +350,7 @@ export const TUR = {
     },
   ],
   finish(S, D) {
-    D.facts.missing = CAME - (S.m.wrecks || wrecks(S));
+    D.facts.missing = CAME - (S.m.wrecks || (S.m.down || 0) + wrecks(S));
     D.facts.krok = S.m.krok;
   },
   report(S) {
@@ -567,366 +365,6 @@ export const TUR = {
     };
   },
 };
-const near = (S, l, label) => {
-  const q = S.G.q.p,
-    v = l.sort((a, b) => dist(a, q) - dist(b, q))[0];
-  return v && { u: v, label };
-};
-// mortar rounds around the two cars, never close enough to take the drone
-function* shells(S) {
-  const G = S.G;
-  yield 0.9;
-  for (let i = 0; i < 7; i++) {
-    const p = S.pick,
-      side = i % 2 ? 1 : -1,
-      x = p.x + rr(10, 26),
-      z = p.z + side * rr(17, 27),
-      q = G.q.p;
-    if (Math.hypot(x - q[0], z - q[2]) > 32) G.fx.blast(x, G.world.height(x, z), z, rr(0.7, 1));
-    yield rr(1.6, 2.6);
-    if (S.pick.x > 60) return;
-  }
-}
-// one line about the keys, for somebody who has not touched them
-function* hesitate(S) {
-  const G = S.G;
-  yield 3.5;
-  if (G.input.hasRadio) return;
-  const K = G.input.keys || {};
-  if (!Object.values(K).some(Boolean)) S.hint('<kbd>W</kbd> <kbd>S</kbd> up and down &nbsp; <kbd>↑</kbd> speed &nbsp; <kbd>A</kbd> <kbd>D</kbd> turn', 7);
-}
-// did you follow him through?
-function* barn(S) {
-  const b = S.G.world.ruins['Farm'],
-    c = Math.cos(b.yaw),
-    n = Math.sin(b.yaw);
-  let far = false;
-  while (true) {
-    yield 0.05;
-    const q = S.G.q;
-    if (S.pd.done && S.pdT === undefined) S.pdT = S.t;
-    if (S.pdT !== undefined && S.t - S.pdT > 6) return;
-    if (q.dead) continue;
-    const x = q.p[0] - b.x,
-      z = q.p[2] - b.z,
-      u = x * c - z * n,
-      v = x * n + z * c;
-    if (Math.abs(v) < 5 && q.p[1] < b.w(0, 4.6, 0)[1]) {
-      if (u < 0 && u > -14) far = true;
-      if (far && u > 14.5 && u < 24) {
-        S.m.barn = 1;
-        S.note('barn');
-        S.aside('ll.door', 1);
-        return;
-      }
-    } else if (Math.abs(u) > 20) far = false;
-  }
-}
-// What the pickup looks like as it goes: glass, smoke, a burning tire. k: 0 untouched to 1 gone.
-function harm(S, p) {
-  const F = S.G.fx,
-    s = S.stage,
-    h = { k: 0, n: 0, sway: 0, want: 0, calm: false },
-    marks = [
-      // holes with bare metal round them, and glass that has gone white
-      [[0.6, 1.44, -2.55], [-0.35, 1.22, -2.55], [0.1, 1.38, -2.55], [0.45, 1.66, -0.64], [-0.4, 1.7, -0.64], [0.05, 1.62, -0.64]],
-      [[0.94, 1.1, -1.9], [-0.94, 0.95, -1.2], [0.94, 1.0, 1.4], [-0.72, 1.62, -0.66], [0.7, 1.5, -0.66], [-0.75, 1.3, -2.55]],
-      [[-0.94, 1.0, 1.7], [0.94, 0.8, 0.5], [0.3, 1.1, -2.55], [-0.94, 1.15, -2.1], [-0.15, 1.05, -2.55]],
-    ];
-  h.to = (n) => {
-    while (h.n < n) {
-      const g = new Geo().at(0, 0, 0);
-      for (const [x, y, z] of marks[h.n]) {
-        const w = Math.abs(x) > 0.9 ? 0.02 : 0.08,
-          d = Math.abs(x) > 0.9 ? 0.08 : 0.02;
-        g.box(x, y, z, w, 0.07, d, '#8f8c80').box(x, y, z, w + 0.012 - (w > 0.05 ? 0.035 : 0), 0.045, d + 0.012 - (d > 0.05 ? 0.035 : 0), '#0d0d0c');
-      }
-      if (!h.n) g.box(0, 1.6, -0.69, 1.3, 0.4, 0.02, '#c9d2d0'); // the window behind his head
-      s.mesh(g, [0, 0, 0], { to: p.o });
-      h.n++;
-      const a = Math.sin(p.yaw),
-        b = Math.cos(p.yaw);
-      for (let i = 0; i < 26; i++) F.emit(p.x - a * 0.7, p.y + 1.7, p.z - b * 0.7, rr(-3, 3) + a * 8, rr(0.5, 4), rr(-3, 3) + b * 8, 0.07, 0.03, rr(0.4, 0.9), [2.2, 2.3, 2.2], [0.8, 0.8, 0.8], 1, { g: 9, drag: 0.8, wind: 0 });
-      S.snd.clank(p.x, p.y + 1, p.z, 1.3);
-    }
-  };
-  let e = 0;
-  s.moves.push((dt) => {
-    if (!p.alive) return true;
-    h.sway += ((h.n > 2 ? 0.7 : h.n > 1 ? 0.22 : 0) * clamp(S.pd.sp / 8, 0, 1) - h.sway) * Math.min(1, dt * 1.5);
-    e += dt;
-    if (h.n < 2 || e < 0.045) return false;
-    e = 0;
-    const a = Math.sin(p.yaw),
-      b = Math.cos(p.yaw),
-      at = (x, y, z) => [p.x + b * x + a * z, p.y + y, p.z - a * x + b * z],
-      k = h.calm ? 0.5 : 1; // he is home, and somebody has thrown sand on it
-    // out of the hood, and it blows back over the bed. In front of a camera there it keeps to one side
-    const c = at(S.failed ? 0.9 : rr(-0.5, 0.5), 1.35, 2.2);
-    F.emit(...c, a * 3 + (S.failed ? b * 2.5 : 0), rr(1.2, 2.4), b * 3 - (S.failed ? a * 2.5 : 0), 0.35, rr(1.6, 2.8) * k, rr(1.2, 2.6), [0.16, 0.15, 0.14], [0.3, 0.29, 0.28], (S.failed ? 0.22 : 0.5) * k, { drag: 0.9, wind: 0.8 });
-    if (h.n > 2 && !h.calm) {
-      const w = at(-0.95, 0.45, -1.55);
-      F.emit(...w, a * 3, rr(1, 2.6), b * 3, 0.3, rr(0.5, 0.95), rr(0.18, 0.4), [6, 2.6, 0.6], [1.6, 0.35, 0.05], 0.9, { add: 0.9, drag: 1 });
-      if (R() < 0.7) F.emit(...w, a * 2 - b * 0.6, rr(1.4, 2.8), b * 2 + a * 0.6, 0.4, rr(1.4, 2.6), rr(1.4, 2.6), [0.03, 0.028, 0.025], [0.1, 0.095, 0.09], 0.7, { drag: 0.8, wind: 0.8, g: -0.4 });
-    }
-    return false;
-  });
-  return h;
-}
-// The jeep comes closer and its gunner takes the pickup apart. The clock is the same every time.
-function* chase(S) {
-  const N = NUM.fields,
-    life = num(S, N.life),
-    p = S.pick,
-    u = S.uaz,
-    h = S.harm,
-    from = 58, // where on the track he is at the first shot, and at the last
-    to = 338,
-    mean = (to - from) / life;
-  let t = -2.3, // seconds before the first shot
-    last = S.t;
-  S.ud.want = () => {
-    if (p.x < u.x) return 9;
-    if (S.failed) return clamp(S.pd.sp + (Math.hypot(p.x - u.x, p.z - u.z) - 6.6) * 1.6, 5, 25); // the last meters, right up to the camera
-    const g = N.gap[0] + (N.gap[1] - N.gap[0]) * clamp(h.k * 1.15, 0, 1) ** 0.75;
-    return clamp(S.pd.sp + (Math.hypot(p.x - u.x, p.z - u.z) - g) * 0.7, 5, 25);
-  };
-  S.go(shootAt(S), true);
-  while (u.alive) {
-    yield 0;
-    t += S.t - last;
-    last = S.t;
-    if (t < 0) continue;
-    h.k = clamp(t / life, 0, 1);
-    // he slows down as it comes apart, and is always at the same place at the same time
-    S.pace = clamp(((to - S.pd.at) / Math.max(0.6, life - t)) * (1.24 - 0.34 * h.k), 5, 19);
-    if (h.k > 0.26 && h.n < 1) h.to(1), S.say('ll.glass', { old: 3 });
-    if (h.k > 0.52 && h.n < 2) h.to(2), S.say('ll.smoking', { old: 3 });
-    if (h.k > N.hand && h.n < 3) h.to(3), S.say('ll.tire', { old: 3, now: 1 });
-    if (t >= life) return void lost(S);
-  }
-}
-// It goes. The picture is from the camera on the bed, and it does not live through it.
-function lost(S) {
-  const p = S.pick,
-    u = S.uaz,
-    G = S.G;
-  S.pace = 10.5;
-  S.pd.du = -1e9; // no dust between the camera and the jeep
-  S.fail('jeep', {
-    at: p,
-    live() {
-      // his headlights, and what the bed throws up
-      const a = Math.sin(u.yaw),
-        b = Math.cos(u.yaw);
-      for (const e of [-0.68, 0.68]) {
-        const l = [u.x + a * 2.06 + b * e, u.y + 1.04, u.z + b * 2.06 - a * e];
-        S.sky.glow.add(...l, 0.2, [3.4, 2.9, 2.1], 0.4);
-        S.sky.glow.add(...l, 0.7, [0.16, 0.13, 0.08], 0.3);
-      }
-      if (R() < 0.25) G.fx.emit(p.x - Math.sin(p.yaw) * 2.4 + rr(-0.8, 0.8), p.y + 1.2, p.z - Math.cos(p.yaw) * 2.4 + rr(-0.8, 0.8), rr(-1, 1), rr(1, 3), rr(-1, 1), 0.05, 0.05, rr(0.3, 0.7), [0.2, 0.16, 0.1], [0.2, 0.16, 0.1], 1, { g: 9, wind: 0 });
-    },
-    cam: { on: p, offset: [0.12, 2.25, -0.5], look: () => (S.uaz.alive ? [S.uaz.x, S.uaz.y + 1.35, S.uaz.z] : [p.x - Math.sin(p.yaw) * 12, p.y + 0.6, p.z - Math.cos(p.yaw) * 12]), shake: 0.06, fov: 0.62 },
-  });
-}
-// the man in the hatch fires at the pickup in front of him
-function* shootAt(S) {
-  const g = S.gunner,
-    m = g.m,
-    s = S.stage;
-  let n = 0,
-    turn = S.t + 5.5; // he has eyes only for the pickup at first. Then he notices who is behind him
-  yield 2.3;
-  while (g.alive && S.uaz.alive && S.pick.alive) {
-    const p = S.pick,
-      lens = S.failed, // then he fires right into the camera
-      w = lens ? 0.55 : 1.3,
-      q = S.G.q;
-    if (g.on && !lens && S.t > turn && !q.dead && S.G.flown > 2 && Math.hypot(q.p[0] - m.x, q.p[2] - m.z) < 80) {
-      // seat() lets him fire at the drone while he stands like this
-      g.on.pose = 'aim';
-      g.on.reach = 85;
-      yield [() => S.failed, 2.4];
-      turn = S.t + 2.1;
-      continue;
-    }
-    if (g.on) {
-      g.on.pose = 'kneel';
-      g.on.yaw = Math.atan2(p.x - m.x, p.z - m.z) - S.uaz.yaw;
-      m.tgt = { x: p.x, y: p.y, z: p.z };
-      m.burst++;
-      const y = p.y + (lens ? 2.1 : 1.1),
-        c = S.close.g.visible ? S.close.fire() : null;
-      if (c) s.shot(...c, p.x + rr(-w, w), y + rr(-w, w) * 0.6, p.z + rr(-w, w), 0), s.flash(...c, 0.24);
-      else s.shot(m.x, m.y + 1.5, m.z, p.x + rr(-w, w), y + rr(-w, w) * 0.6, p.z + rr(-w, w), 0);
-      if (!c) s.flash(m.x + Math.sin(g.on.yaw + S.uaz.yaw), m.y + 1.5, m.z + Math.cos(g.on.yaw + S.uaz.yaw), lens ? 0.55 : 0.3);
-      if (R() < (lens ? 0.5 : 0.12 + 0.3 * S.harm.k)) {
-        const a = Math.sin(p.yaw),
-          b = Math.cos(p.yaw),
-          x = rr(-0.8, 0.8);
-        S.G.threats.fx.sparks(p.x - a * 2.6 + b * x, p.y + rr(0.8, 1.5), p.z - b * 2.6 - a * x, lens ? 9 : 4);
-      }
-    }
-    yield ++n % (lens ? 9 : 5) ? (lens ? 0.075 : 0.1) : lens ? 0.16 : rr(0.35, 0.8);
-  }
-}
-// the pole comes down between him and you
-function* pole(S) {
-  const G = S.G,
-    px = -47;
-  yield () => (S.uaz.alive ? S.uaz.x : S.pick.x) > px - 5;
-  G.fx.blast(px + 1, G.world.height(px, 1086), 1086, 0.34);
-  S.poles[2].fall(0.12, {
-    from: 0.2,
-    h: 5.2,
-    snap: 0.5,
-    onsnap: (p) => {
-      S.snd.snap(...p);
-      G.threats.fx.sparks(...p, 26);
-      S.note('snap');
-    },
-    onland: (p) => {
-      G.threats.fx.sparks(...p, 14);
-      S.snd.clank(...p);
-    },
-  });
-  yield 1.4;
-  S.say('ll.power', { old: 3 });
-}
-// he is home: he carries what he can into the cellar
-function* home(S) {
-  const s = S.stage,
-    k = s.man(204.5, 1044, { own: 1, yaw: -1.2 });
-  S.krok = k;
-  const box = () => new Geo().at(0, 0, 0).box(0, 0, 0, 0.62, 0.34, 0.46, '#5f5b3b').box(0, 0.18, 0, 0.64, 0.03, 0.48, '#4a5136');
-  k.hold(box()).go(192, 1038.5, 3.2, 'carry').put().go(204.5, 1044, 4).then(() => k.hold(box())).go(192, 1039, 3.4, 'carry').put().wait(0.4, 'call').go(189.2, 1043, 3).gone();
-  yield 0;
-}
-// two lorries down the road, five men on each
-function lorries(S) {
-  const s = S.stage;
-  if (S.l) return;
-  S.l = [0, 1].map((i) => {
-    const v = S.U.vehicle('lorry', DOWN[0][0], DOWN[0][1], 0),
-      d = s.drive(v, DOWN, { sp: 11, want: 11, acc: 2.6, flip: i ? 1 : -1, bounce: 1.1 });
-    d.at = 34 - i * 30;
-    d.move(0);
-    v.y = undefined;
-    v.place();
-    const l = { v, d, i, men: [] };
-    for (let k = 0; k < 5; k++) {
-      const a = s.man(v.x, v.z, {});
-      a.ride(v, k === 4 ? 0 : k % 2 ? 0.62 : -0.62, 1.24, k === 4 ? 0.3 : -0.4 - ((k / 2) | 0) * 1.6, k === 4 ? 'aim' : 'sit', k === 4 ? 0 : k % 2 ? -1.57 : 1.57);
-      l.men.push(a);
-    }
-    return l;
-  });
-}
-// Bram's pickup, somewhere on the track
-function pickup(S, at = 0) {
-  const s = S.stage,
-    p = (S.pick = S.U.vehicle('pickup', -206, 1085.5, 1.5));
-  p.own = 1;
-  // a graze is nothing. A drone right in the back of it is the end of it
-  p.damage = (n) => {
-    if (n > 30) S.fail('own', { at: p });
-    else S.aside('ll.wasme', 12);
-    return false;
-  };
-  S.harm = harm(S, p);
-  S.pace = 16.5;
-  S.pd = s.drive(p, TRACK, { sp: 16.5, want: () => S.pace, acc: 5, bounce: 1.25, end: () => ((S.harm.calm = true), S.go(home(S), true)) });
-  S.pd.at = at;
-  const set = p.place;
-  p.place = () => {
-    // a tire that burns pulls him to the side, but not into the barn door
-    const k = S.harm.sway * (p.x > 100 ? 0 : 1),
-      a = Math.sin(S.t * 2.1) * k;
-    p.x += Math.cos(p.yaw) * a * 1.3;
-    p.z -= Math.sin(p.yaw) * a * 1.3;
-    p.yaw += Math.cos(S.t * 2.1) * k * 0.2;
-    set();
-  };
-  S.pd.move(0);
-}
-// The two machine guns that cover the field on both sides of the barn. The yard behind it is out of their sight
-function guns(S) {
-  if (S.guns) return;
-  S.guns = [[122, 946, -0.15], [112, 1122, 2.3]].map(([x, z, yaw]) => {
-    const n = S.U.vehicle('nest', x, z, yaw);
-    n.d = { ...n.d, range: 150, arc: 0.95 };
-    n.crew = S.U.man(x, z - 0.6 * Math.cos(yaw), { nest: n });
-    return n;
-  });
-}
-// the goal changes when this drone is through
-function* through(S, B) {
-  while (true) {
-    yield 0;
-    const q = S.G.q;
-    if (q.dead || S.thru === S.G.sent) {
-      if (S.thru !== S.G.sent) S.goal('Through the barn');
-      continue;
-    }
-    const x = q.p[0] - B.x,
-      z = q.p[2] - B.z;
-    if (x * Math.cos(B.yaw) - z * Math.sin(B.yaw) > B.half) {
-      S.thru = S.G.sent;
-      S.goal('Stop the first truck before the house');
-    }
-  }
-}
-// they jump off at the house, and the camera there goes
-function house(S, l) {
-  const [x, z] = HOUSE,
-    W = S.G.world;
-  for (const a of l.men) if (a.alive) a.off().go(x + rr(-3, 1), z - 4 + rr(-2, 2), 4.6);
-  S.fail('house', {
-    at: [x, W.height(x, z), z],
-    hit: 2.3,
-    cam: { on: [x + 1, W.height(x, z), z - 7.5], offset: [0, 3.1, 0], look: () => [l.v.x, l.v.y + 1.2, l.v.z], shake: 0.01, fov: 0.72 },
-    bang: () => S.stage.fireball(x, W.height(x, z) + 1.6, z - 8, 1.3),
-  });
-}
-// They load at the same time, down behind the tailgate. That is when to close in.
-function* reload(S, l) {
-  const N = NUM.hill,
-    all = (pose) => l.men.forEach((a, i) => i > 1 && a.on && (a.on.pose = pose));
-  while (l.v.alive) {
-    all('kneel');
-    yield num(S, N.load);
-    all('aim');
-    yield num(S, N.fire);
-  }
-}
-function* outback(S, l) {
-  yield () => !l.v.alive || (!S.G.q.dead && dist(l.v, S.G.q.p) < 70 && S.G.flown > 1);
-  if (l.v.alive) S.say('ll.outback', { old: 3 });
-}
-// a wide turn over the field, back on the road, and home as fast as it goes
-function turn(S, l) {
-  const v = l.v,
-    d = l.d,
-    a = Math.sin(v.yaw),
-    b = Math.cos(v.yaw),
-    q = [v.x, v.z];
-  l.turned = true;
-  // round to the side of the open field, and back the way it came
-  const p = [[q[0] + a * 8 - b * 3, q[1] + b * 8 + a * 3], [q[0] + a * 11 - b * 13, q[1] + b * 11 + a * 13], [q[0] - b * 20, q[1] + a * 20], [q[0] - a * 16 - b * 14, q[1] - b * 16 + a * 14]],
-    i = DOWN.findIndex((k) => (k[0] - q[0]) * a + (k[1] - q[1]) * b > -34);
-  for (let k = Math.max(0, i - 1); k >= 0; k--) p.push(DOWN[k]);
-  d.route(p);
-  d.want = 11;
-  d.acc = 4.5;
-  d.end = () => {
-    l.home = true;
-    v.off = true;
-  };
-  l.men.forEach((a, i) => {
-    if (!a.alive || !a.on || i > 3) return;
-    if (i > 1) Object.assign(a.on, { pose: 'aim', yaw: Math.PI, reach: 105, x: a.on.x * 0.8 }); // two of them stand up at the back
-  });
-}
 // While you try, they get ready to go. The tank is the last one out, and when it is over the hill it is too late.
 function* leave(S) {
   const K = S.k,

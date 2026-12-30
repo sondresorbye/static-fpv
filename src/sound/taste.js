@@ -17,5 +17,6 @@ export const TASTE = {
   front: 1, // the war behind the horizon, and the thunder
   frontOften: 1, // how often it is heard
   shouts: 1, // the enemy's voices, when they are recorded
+  radio: 0.6, // how loud the radio is, set after everything that gives it its character. At 1 its peaks went half over full at normal volume
   radioDuck: 0.42, // what is left of everything else while the radio talks. 1 is all of it
 };

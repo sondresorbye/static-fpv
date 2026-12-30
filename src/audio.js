@@ -21,17 +21,21 @@ export class Sound {
     }
     this.x = X;
     this.on = true;
+    // everything that sounds goes in here, and through one ceiling to the loudspeaker. A film puts a limiter in between, see film()
+    X.exit = X.createGain();
+    this.top = ceiling(X);
+    (this.pass = X.createGain()).connect(this.top);
+    X.exit.connect(this.pass);
     const M = (this.m = X.createGain());
     M.gain.value = this.vol * this.fx;
     const own = X.createGain(); // his own motors and the wind
-    this.out = ceiling(X); // everything the game plays ends here
     const lim = X.createDynamicsCompressor();
     lim.threshold.value = -14;
     lim.ratio.value = 8;
     const dull = (this.dull = X.createBiquadFilter());
     dull.type = 'lowpass';
     dull.frequency.value = 20000;
-    dull.connect(lim).connect(this.out);
+    dull.connect(lim).connect(X.exit);
     const n = X.sampleRate * 3,
       B = (this.nb = X.createBuffer(1, n, X.sampleRate)),
       d = B.getChannelData(0);
@@ -124,6 +128,28 @@ export class Sound {
     for (const m of this.mo) m.g.gain.setTargetAtTime(0, t, 0.04);
     for (const k of [this.air, this.prop, this.hiss]) k.g.gain.setTargetAtTime(0, t, 0.05);
     this.c.quiet();
+  }
+  // In a film music, words and guns are loud at the same time, and together they are more than a computer can play. While it runs a limiter
+  // holds them down before the ceiling. In play everything goes straight to it
+  film(on) {
+    const X = this.x;
+    if (!X || !!on === !!this.tight) return;
+    if (on) {
+      const l = X.createDynamicsCompressor(),
+        g = (this.tight = X.createGain());
+      l.threshold.value = -4;
+      l.knee.value = 0;
+      l.ratio.value = 20;
+      l.attack.value = 0.001;
+      l.release.value = 0.12;
+      g.gain.value = 0;
+      X.exit.connect(l).connect(g).connect(this.top);
+      this.untie = () => (X.exit.disconnect(l), g.disconnect());
+    }
+    const t = X.currentTime;
+    this.pass.gain.setTargetAtTime(on ? 0 : 1, t, 0.02);
+    this.tight.gain.setTargetAtTime(on ? 0.77 : 0, t, 0.02); // the limiter lifts the level afterwards by this much
+    if (!on) setTimeout(this.untie, 400), (this.tight = null);
   }
   mute(on) {
     if (this.on) this.m.gain.setTargetAtTime(on ? 0 : this.vol * this.fx, this.x.currentTime, on ? 0.004 : 0.06);

@@ -90,7 +90,7 @@ export class StorySound {
     M.gain.value = 0;
     const lim = X.createDynamicsCompressor();
     lim.threshold.value = -20;
-    M.connect(lim).connect(this.s.out);
+    M.connect(lim).connect(X.exit);
     const lp = (this.mlp = X.createBiquadFilter());
     lp.type = 'lowpass';
     lp.frequency.value = 200;

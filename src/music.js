@@ -30,14 +30,14 @@ const filter = (X, type, f, q = 0.7) => {
 };
 
 // nothing gets louder than full, also with everything at 100
-const limiter = (X, to) => {
+const limiter = (X) => {
   const c = X.createDynamicsCompressor();
   c.threshold.value = -4;
   c.knee.value = 3;
   c.ratio.value = 14;
   c.attack.value = 0.002;
   c.release.value = 0.2;
-  c.connect(to || X.destination); // the game's own ceiling, so that music and a blast together do not go over full either
+  c.connect(X.exit);
   return c;
 };
 
@@ -96,7 +96,7 @@ export class MenuMusic {
     this.v = loud(G.set, G.snd.vol);
     this.talk = false;
     this.next = null;
-    const lim = (this.lim = limiter(X, G.snd.out)),
+    const lim = (this.lim = limiter(X)),
       o = (this.out = gain(X, 0, lim));
     o.gain.setValueAtTime(0, X.currentTime);
     o.gain.setTargetAtTime(this.v, X.currentTime + 0.05, 0.9); // softly
@@ -324,7 +324,7 @@ export class Score {
     const X = this.G.snd.x,
       t0 = X.currentTime + 0.01,
       job = this.job,
-      out = (this.out = gain(X, 1, (this.lim ||= limiter(X, this.G.snd.out)))),
+      out = (this.out = gain(X, 1, (this.lim ||= limiter(X)))),
       go = () => {
         if (job !== this.job) return;
         for (const [id, at, o = {}] of CUES[scene]) if (this.bufs[id]) this.cue(this.bufs[id], t0 + at, o, out);

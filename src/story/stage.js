@@ -540,7 +540,11 @@ export class Driver {
     this.lean += (clamp(t * this.sp * 0.013, -0.16, 0.16) - this.lean) * Math.min(1, dt * 5);
     if (this.sp > 0.4) v.place();
     else if (!dt || v.y === undefined) v.place();
-    // dust from the wheels
+    this.dusty(dt);
+  }
+  // dust from the wheels
+  dusty(dt) {
+    const v = this.v;
     this.du = (this.du || 0) + dt * this.sp;
     if (this.du > 2.1 && this.sp > 3) {
       this.du = 0;
@@ -629,3 +633,15 @@ export class Driver {
 }
 const E = new T.Euler(),
   Q = new T.Quaternion();
+// It is evening, and they drive with their lights on: two points to find against the sun
+export function lamps(S, u) {
+  const a = Math.sin(u.yaw),
+    b = Math.cos(u.yaw),
+    f = u.box.hz + 0.06,
+    w = u.box.hx * 0.74;
+  for (const e of [-w, w]) {
+    const l = [u.x + a * f + b * e, u.y + 1.04, u.z + b * f - a * e];
+    S.sky.glow.add(...l, 0.22, [5, 4.2, 3], 0.4);
+    S.sky.glow.add(...l, 0.8, [0.3, 0.24, 0.15], 0.3);
+  }
+}

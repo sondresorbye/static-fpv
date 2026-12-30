@@ -40,6 +40,7 @@ function watch(f, was) {
   r.t = +t.toFixed(2);
   return r;
 }
+if (!only.length || only.includes('tur')) opening();
 for (const id of Object.keys(MISSIONS)) {
   if (only.length && !only.includes(id)) continue;
   G.camp.from = null;
@@ -52,7 +53,7 @@ for (const id of Object.keys(MISSIONS)) {
   if (S) {
     // again in the middle of the first one: at once, and without it
     for (let k = 0; k < 60; k++) step();
-    const on = !!S.film;
+    const on = !!S.film || !S.def.clips[S.beat.id] || (id === 'tur' && G.camp.mem.d.facts.intro); // Last Light begins without one when the opening has been seen
     S.retry();
     let t = 0;
     while (S.again && t < 9) step(), (t += 1 / 60);
@@ -64,6 +65,95 @@ for (const id of Object.keys(MISSIONS)) {
   }
   const S1 = G.story;
   run(id, S1);
+}
+// The opening of the game: by itself the first time, whole, skipped, and left in the middle. It ends in the first picture of Last Light
+function opening() {
+  const facts = () => G.camp.mem.d.facts,
+    kids = document.body.childElementCount,
+    mute = G.snd.mute,
+    begin = (watch) => {
+      G.camp.from = null;
+      G.camp.watch = watch;
+      G.start('tur');
+      for (let i = 0; i < 20 && !G.story.film; i++) step();
+      return G.story.film;
+    },
+    clean = (s) => {
+      ok(s + ': nothing of it is left', document.body.childElementCount === kids && !muted && !G.scene.children.some((o) => o.name === 'opening'), [document.body.childElementCount, kids, muted]);
+    };
+  let muted = false;
+  G.snd.mute = function (on) {
+    muted = on;
+    mute.call(this, on);
+  };
+  let f = begin();
+  ok('opening: it comes by itself the first time', f && f.scenes);
+  const S = G.story,
+    low = [];
+  let t = 0,
+    seen = 0,
+    a = null;
+  while (S.film === f && t < 120) {
+    step();
+    t += 1 / 60;
+    if (S.film !== f) break;
+    if (f.shoot(cam)) {
+      a = cam.position.toArray();
+      seen = Math.max(seen, f.i + 1);
+      if (a[1] < G.world.height(a[0], a[2]) + 0.02 && f.s.shoot) low.push([f.i, +f.t.toFixed(1)]);
+    }
+  }
+  ok('opening: 60 to 90 seconds, all four parts', t > 60 && t < 90 && seen === 4, [t, seen]);
+  ok('opening: the camera is over the ground', !low.length, low.slice(0, 5));
+  const b = S.view && S.view.shoot(cam, 0) && cam.position.toArray();
+  ok('opening: it ends where the mission begins', b && Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < 0.6, [a, b]);
+  ok('opening: the mission is at its start', S.beat.id === S.def.beats[0].id && S.pick && S.pick.alive && S.hunters.length && !S.failed && G.t < 0.2, [S.beat.id, G.t]);
+  clean('opening, whole');
+  for (let i = 0; i < 600; i++) step();
+  ok('opening: and then he flies', !S.film && !S.failed && G.state === 'fly', [!!S.film, !!S.failed]);
+  ok('opening: not the next time', facts().intro && !begin());
+  // what leaves it, and what does not: [name, what happens, whether it leaves]
+  const I = G.input,
+    kind = [I.kind, I.cal, I.axes, I.buttons],
+    radio = () => ((I.kind = 'pad'), (I.cal = { r: { i: 0, min: -1, mid: 0, max: 1 }, p: { i: 1, min: -1, mid: 0, max: 1 }, t: { i: 2, min: -1, max: 1 }, y: { i: 3, min: -1, mid: 0, max: 1 } }), (I.axes = [0, 0, -1, 0, -1]), (I.buttons = [0, 0]));
+  for (const [name, act, leaves] of [
+    ['a letter', () => (I.edge.KeyJ = 1), true],
+    ['Space', () => (I.edge.Space = 1), true],
+    ['Shift', () => (I.edge.ShiftLeft = 1), false],
+    ['Escape', () => (I.edge.Escape = 1), false],
+    ['a button on the radio', () => (I.buttons = [0, 1]), true],
+    ['a switch that comes as a channel', () => (I.axes = [0, 0, -1, 0, 1]), true],
+    ['yes on the sticks', () => (I.axes = [1, 0, -1, 0, -1]), true],
+    ['sticks that are only moved', () => (I.axes = [0.6, 0.5, 0.4, -1, -1]), false],
+  ]) {
+    f = begin(true);
+    const look = I.hasRadio;
+    Object.defineProperty(I, 'hasRadio', { value: true, configurable: true });
+    radio();
+    f.pressed();
+    f.pressed();
+    act();
+    let out = false;
+    for (let k = 0; k < 40; k++) out = f.pressed() || out;
+    ok(`opening: ${name} ${leaves ? 'leaves it' : 'does not leave it'}`, out === leaves, [out, look]);
+    delete I.hasRadio;
+    [I.kind, I.cal, I.axes, I.buttons] = kind;
+    G.toMenu();
+  }
+  // in the middle of every part: skipped, and out to the menu
+  for (const [i, sec] of [5, 11, 30, 48, 53].entries())
+    for (const how of ['skipped', 'left']) {
+      f = begin(true);
+      ok(`opening: asked for on the page of the mission, ${sec} s, ${how}`, f && f.scenes);
+      for (let k = 0; k < sec * 60; k++) step();
+      if (how === 'skipped') {
+        f.finish();
+        for (let k = 0; k < 30; k++) step();
+        ok(`opening, ${sec} s, skipped: the mission runs`, !G.story.film && G.story.view && !G.story.failed);
+      } else G.toMenu();
+      clean(`opening, ${sec} s, ${how}`);
+    }
+  G.toMenu();
 }
 function run(id, S) {
   const seen = new Set();

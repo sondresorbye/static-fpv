@@ -4,7 +4,7 @@ All of it is made for Static, note by note, by the programs in `tool/`. Nothing 
 | File | What | Size |
 |---|---|---|
 | `menu.ogg` | The menu: 24 bars at 72, exactly 80 s, D minor with a low second. Half a second of its own end lies before it and half a second of its start after it, so the loop has no seam | 301 kB |
-| `intro/*.ogg` | The opening in parts, 357 kB. **Not in the page until the film is there** | see below |
+| `intro/*.ogg` | The opening in parts, 357 kB. | see below |
 
 The rhythm in the low strings is Morse for MAGPIE. The theme is D, A, B flat, E flat, D.
 
@@ -16,13 +16,13 @@ The rhythm in the low strings is Morse for MAGPIE. The theme is D, A, B flat, E 
 - Wind, far guns and a drone that passes are made on the spot, so they never repeat.
 
 ## The opening
-`Score` in `src/music.js` is made to take the place of the sketch in `src/story/score.js` on the branch `play/intro`: the same `play('map' | 'night' | 'hit' | 'pickup')` and `stop(s)`. In `src/story/intro.js`, change the import to `import { Score } from '../music.js'`, and delete `score.js`. In `build.mjs`, take away the condition `INTRO`, so that the parts come into the page. `CUES` says what sounds when in each scene.
+`Score` in `src/music.js` plays it for `src/story/intro.js`: `play('map' | 'night' | 'hit' | 'pickup')` and `stop(s)`. `CUES` says what sounds when in each scene.
 - The night stops dead where the signal is lost, 24.2 s in. The blow is for the title. The last note in the pickup falls 11.4 s in, where Last Light begins.
 - The music is note for note the approved draft. It is cut at other places, since the film got other lengths. The parts for the map and the pickup are mono, the night and the blow are stereo.
 - Pencil, lamp, shots, engines and motors are the game's own. That is also why the motors match when the player takes over.
 - Music at 0 takes away the music here too, but not the sound of radio, wind and guns, which follows Volume.
 
-`INTRO=1 OUT=/tmp/film node build.mjs` builds a page with the parts in it. Menu and opening take 0.88 MB of the page, the menu alone 0.40 MB.
+Menu and opening take 0.88 MB of the page, the menu alone 0.40 MB.
 
 ## Making it again
 `MUSIC=<folder> python3 tool/loop.py`, then `tool/film.py`. It needs numpy and ffmpeg, and in `<folder>/fx/` the seven sounds bought from ElevenLabs (guns, metal, radio, cab, column, bullets, breath; 500 credits). Those are not in git, only what is made of them is. The Ogg file of the menu is Opus, 32 kbit/s, stereo, from `loop.npy` with the half seconds round it.
