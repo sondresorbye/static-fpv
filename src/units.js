@@ -493,6 +493,7 @@ export class Units {
     this.men = [];
     this.range = 130;
     this.front = null; // the battle in front.js, when that mission runs
+    this.shelve(geom('uaz')); // Blood Run starts with no vehicle at all, and its jeep comes in the middle of a flight
   }
   vehicle(type, x, z, yaw, o) {
     const v = new Vehicle(this, type, x, z, yaw, o);
