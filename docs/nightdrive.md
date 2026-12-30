@@ -31,4 +31,4 @@ Nothing you do changes it, and no text says it is your fault. A drone falls on t
 
 `node test/night.mjs [passengers eyes way home lights | whole] [first | knows] n=25`. The pilot is test/nightpilot.js, with the hands from chasepilot.js. Pictures: `NIGHT=1 node test/chaselook.mjs out.jpg way knows 1 2 5 9`. Film: `NIGHT=1 node test/chasefilm.mjs out.mp4 way:0:14`.
 
-The whole mission without failing, Normal: one who has never seen it 1 of 50, one who knows it 30 of 50. About two minutes.
+The whole mission without failing, Normal: one who has never seen it 3 of 50, one who knows it 52 of 100. High, knows it: 5 of 20. Low: 19 of 20, and never seen it 14 of 20 (before the rockets got more time there). About two minutes. The rockets are counted from when his lamps find them, not from the film before it, so that nobody loses time by flying on.

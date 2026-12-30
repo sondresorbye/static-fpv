@@ -14,11 +14,11 @@ import { Passenger, Divers, Guard, relay, shells } from './nightfoes.js';
 import { Feed } from './feed.js';
 // Low, Normal, High. at: metres along the road where the part begins, end and sec: where the truck is then
 export const NUM = {
-  passengers: { at: 6, end: 530, sec: 38, life: [46, 29, 25], every: [6, 4.4, 3.8], hard: [6, 4.4, 3.8], drones: [6, 5, 4] },
-  eyes: { at: 556, end: 1010, sec: 36, first: [13, 9, 8], every: [9, 5.6, 4.8], hit: [0.2, 0.3, 0.34], seen: [0.9, 0.6, 0.45], drones: [7, 6, 5] },
-  way: { at: 1012, end: 1440, sec: 31, close: [13, 7, 6.2], every: [8, 4.6, 4.2], hit: [0.12, 0.3, 0.33], arm: [2.6, 4, 4.4], drones: [7, 6, 5] },
-  home: { at: 1446, end: 1862, sec: 28, look: 1600, high: [6.5, 4, 3.7], seen: [1.3, 0.6, 0.5], speed: [3, 1.35, 1.15], hold: [0.16, 0.4, 0.45], drones: 1 },
-  lights: { at: 1862, fire: [38, 27.5, 25], drones: [4, 3, 3] },
+  passengers: { at: 6, end: 530, sec: 38, life: [46, 32, 27], every: [6, 4.4, 3.8], hard: [6, 4.4, 3.8], drones: [6, 5, 4] },
+  eyes: { at: 556, end: 1010, sec: 36, first: [13, 9, 8], every: [9, 5.45, 4.75], hit: [0.2, 0.34, 0.375], seen: [0.9, 0.6, 0.45], drones: [7, 6, 5] },
+  way: { at: 1012, end: 1440, sec: 31, close: [13, 6.6, 6], every: [8, 3.7, 3.5], hit: [0.12, 0.36, 0.38], arm: [2.6, 4, 4.4], drones: [7, 6, 5] },
+  home: { at: 1446, end: 1862, sec: 28, look: 1600, high: [6.5, 4, 3.7], seen: [1.3, 0.6, 0.5], speed: [3, 1.25, 1.1], hold: [0.16, 0.4, 0.45], drones: 1 },
+  lights: { at: 1862, fire: [25, 8.8, 8.2], drones: [4, 3, 3] },
 };
 const num = (S, a) => (Array.isArray(a) ? a[lv(S)] : a),
   up = (S) => () => !S.G.ops.launch.ride && !S.G.q.dead && S.G.ops.launch.t > 0.05,
@@ -316,16 +316,16 @@ const LIGHTS = {
     S.mute = S.wait = false;
     S.goal('Hit what he lights up');
     S.mark();
-    const t0 = S.t,
-      T = num(S, N.fire);
+    const T = num(S, N.fire);
     // everything they have goes for the lights. It is what he wants
     S.go(fire(S, K), true);
     S.stage.moves.push(() => {
       S.pace = clamp((S.pd.len - S.pd.at) * 0.9, 0, 14);
       if (S.failed || !K.v.alive) return true;
-      const t = S.t - t0;
+      // counted from when his lamps find it, so that it is the same for one who saw the little film and one who flew on
+      const t = K.lit ? S.t - K.litAt : 0;
       K.up((t - T + 9) / 7);
-      if (t > T - 9 && !K.told) (K.told = 1), S.say('nd.raise', { now: 1 });
+      if (t > T - 7 && t > 1.6 && !K.told) (K.told = 1), S.say('nd.raise', { now: 1 });
       if (t > T) {
         for (let i = 0; i < 5; i++) S.stage.flash(K.x + rr(-1, 1), K.y + 3.4, K.z + rr(-1, 1), 1.6);
         S.fail('rack', { at: { x: K.x, y: K.y + 2, z: K.z } });
@@ -365,6 +365,7 @@ function* lit(S, K) {
     return d < 105 && (x * Math.sin(p.yaw) + z * Math.cos(p.yaw)) / d > 0.8;
   };
   K.lit = true;
+  K.litAt = S.t;
   S.note('lit');
   S.stage.moves.push(() => {
     if (!K.v.alive) return true;
@@ -446,9 +447,10 @@ export const NIGHTDRIVE = {
     village: { text: 'They caught the truck in the village.', hint: 'It waits where you went last time. Take the other opening.', say: 'nd.again.way' },
     late: { text: 'The truck came to the trench without its last battery.', hint: 'Come from behind and match its speed first. Then go down.', say: 'nd.again.land' },
     rack: { text: 'The rockets hit the trench.', hint: 'It stands under a roof. Go in from the front or from behind.', say: 'nd.again.rack' },
-    battery: { text: 'That was the last battery.', hint: 'Stay low to the crossroads. Then come from behind, at the speed of the truck.', say: 'nd.again.land' },
     empty: { text: 'You ran out of drones.', hint: 'Fly slower where it is narrow.' },
   },
+  // the last battery is one drone only: it has its own words
+  noDrones: (S) => (S.beat.id === 'home' ? { text: 'That was the last battery.', hint: 'Stay low to the crossroads. Then come from behind, at the speed of the truck.', say: 'nd.again.land' } : {}),
   start: () => ({ harm: 0 }),
   build(S) {
     S.G.base = { ...this.base };
