@@ -1,5 +1,6 @@
 # Whiteout
 
-Film of the storm and the fence in real flight at real speed, with the sound of the game. New radio lines are text only. Flown by the scripted pilot.
+Films in real flight at real speed, with the sound of the game, flown by the scripted pilot.
 
-storm-and-fence.mp4 is from before the shot of the base going dark. hangar-works-and-ending.mp4 is flown without errors by the scripted pilot, and still shows the clock running after he is through and "0 of 1" hits on the end page: both are fixed since.
+- hangar-works-and-ending.mp4: new, with the recorded lines, the racks, the batteries, the fire and the end page.
+- storm-and-fence.mp4: older. Text only, and from before the shot of the base going dark, the breath and "BATTERY COLD".
