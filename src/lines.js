@@ -4,6 +4,7 @@
 //   by      who says it, a key in SPEAKERS
 //   text    the subtitle
 //   say     what is spoken, when that is written differently
+//   unused  nothing says it now. The line and its recording are kept, but the recording is not put in the page (build.mjs)
 //   dir     direction for the actor. tag: audio tag for the voice service. ctx: what is going on
 // Lines that differ only in a last number (hit.1, hit.2) are a pool: pool('hit') is the list, and the radio never picks the
 // same one twice in a row. Several ids in a row (['hit.1', 'down.3']) are played one after another as one message.
@@ -1053,6 +1054,8 @@ add('driver', 'The Front Line. Our armored carrier drives up the road.', [
   ['fr.ca.ask.b', "We're rolling. Somebody up ahead has a rocket with our name on it. Clear the road.", 'loud, engine noise, gallows humor'],
   ['fr.ca.ok', "Road's clear. We're coming up to support.", 'loud, engine noise'],
 ]);
+// The old battle with three lanes is gone, and all of these with it. The Front Line says fr2. now
+for (const id in LINES) if (id.startsWith('fr.')) LINES[id].unused = true;
 
 // ==== HOW IT IS GOING ====
 // Said when the state changes, see stake.js: press (worse), brk (about to fall), turn (a strike changed it), ease (safe again), win, lost.

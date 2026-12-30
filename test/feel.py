@@ -195,8 +195,8 @@ def cost(p):
 def again(p):
     # the ordinary game loop, keyboard only: start, fly, lose one, next one, report, Enter
     b,g=page(p,480,300,test=False);g.click('#m-ms');g.click("#missions [data-id=free]");g.click('#b-start');g.wait_for_function("G.state==='fly'&&G.t>1")
-    g.evaluate("G.ops.launch.t=9;const m=G.units.man(G.q.p[0],G.q.p[2]-9,{goal:[20,430]});G.q.p[1]=m.y+1;G.loadLive=true;G.q.p[2]=m.z+1;G.lose('crash');0");g.wait_for_function("G.sent>=2",timeout=200000)
-    r=g.evaluate("[G.state,G.sent,!!G.lost,G.q.armed,G.ops.launch.hold,G.ops.st.hit]");ok('vanlig løkke',r[1]>=2 and r[5]==1,r)
+    g.evaluate("G.ops.launch.t=9;G.lose('crash');0");g.wait_for_function("G.sent>=2",timeout=200000)
+    r=g.evaluate("[G.state,G.sent,!!G.lost,G.q.armed,G.ops.launch.hold,G.q.dead]");ok('vanlig løkke',r[0]=='fly' and r[1]>=2 and not r[2] and not r[5],r) # the drone in free flight carries no load, so nobody is hit
     g.evaluate("G.end(false,'Prøve.');0");g.wait_for_selector('#debrief:not([hidden])');n=g.evaluate("document.activeElement.id");g.keyboard.press('Enter');g.wait_for_function("G.state==='fly'")
     r=g.evaluate("[G.state,G.sent,ui.cur,G.score]");ok('Enter starter igjen',r[0]=='fly' and r[1]==1 and n=='d-again',r);b.close()
 def views(p):

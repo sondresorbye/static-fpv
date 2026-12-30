@@ -28,11 +28,21 @@ export class Crash {
     this.me = M;
     this.met = false;
     this.bits = [];
-    // on the side where there is room for the camera
-    const T1 = this.G.threats,
-      side = (s) => T1.cast(this.o[0], this.o[1], this.o[2], -this.d[2] * s, 0.05, this.d[0] * s, 4);
-    this.side = side(1) >= side(-1) ? 1 : -1;
-    this.room = Math.min(2.7, Math.max(1.1, side(this.side) - 0.4));
+    // the camera stands beside them and a little ahead, where nothing is in the way: before they meet, as they meet, and as it falls
+    const o = this.o,
+      see = [-BEFORE * 0.8, -BEFORE * 0.4, 0, 0.12, 0.3].map((t) => [o[0] + v[0] * t * (t > 0 ? 0.55 : 1), o[1] + Math.max(0, t) * 1.5, o[2] + v[2] * t * (t > 0 ? 0.55 : 1)]);
+    let best = -1;
+    for (const ahead of [1.1, 2, 3, 4.2])
+      for (const room of [2.7, 2.1, 1.5, 0.9])
+        for (const side of [1, -1]) {
+          const x = o[0] - this.d[2] * side * room + this.d[0] * ahead,
+            z = o[2] + this.d[0] * side * room + this.d[2] * ahead,
+            y = Math.max(W.height(x, z) + 0.35, o[1] - 0.25);
+          if (W.collide([x, y, z], [0, 0, 0], 0.3)) continue;
+          const n = see.reduce((a, p) => a + (W.sees(x, y, z, ...p) ? 1 : 0), 0) - ahead * 0.12 - Math.abs(room - 2.7) * 0.15;
+          if (n > best) (best = n), (this.side = side), (this.room = room), (this.ahead = ahead);
+        }
+    if (best < 0) (this.side = 1), (this.room = 1.5), (this.ahead = 1.1);
     J.m.clear();
     J.m.geometry = S.pieces.whole;
     if (M) M.scale.setScalar(2.1); // Nightjar is drawn that much larger too
@@ -158,8 +168,8 @@ export class Crash {
       d = this.d,
       s = this.side,
       f = Math.max(0, this.t) * 1.1,
-      x = o[0] - d[2] * s * this.room + d[0] * (1.1 + f),
-      z = o[2] + d[0] * s * this.room + d[2] * (1.1 + f),
+      x = o[0] - d[2] * s * this.room + d[0] * (this.ahead + f),
+      z = o[2] + d[0] * s * this.room + d[2] * (this.ahead + f),
       y = this.G.world.height(x, z) + 0.35,
       l = this.look0 || o,
       k = this.t > 0 ? Math.exp(-this.t * 7) * 0.07 : 0;

@@ -5,7 +5,7 @@ Everything that is said over the radio is in `src/lines.js`: 1164 lines, 17 spea
 This file has the cast and the direction first, then how the files work, then the tool that makes them. The story behind the people is in `docs/campaign.md`.
 
 **The owner has approved the cast, Dylan as East included.** He has approved each round of recording: ask him before the next. Not recorded, with the reason:
-- New lines of The Front Line (`fr.*`, and `st.hollis.*`, which are said there), which is being rewritten.
+- The old lines of The Front Line (`fr.*`, unused now). The new ones are `fr2.*`.
 - Lines that may be rewritten: `ll.net` and `ll.again.tank` (how to come in at Colver), `br.wait`, `bl.closer`. `ll.sign`, about the same thing, was recorded in the first round.
 
 ## For every voice
@@ -124,7 +124,7 @@ All three: calls for help are clear and loud over noise. When it is over the noi
 ## The files
 - One file for each line, named after its id: `voice/<id>.mp3`, for example `voice/ll.picture.mp3`. `.ogg` and `.wav` work too. Use only one of them for a line. The files lie directly in `voice/`, not in folders.
 - An id never changes. A recording belongs to it. If a line is rewritten so that the old recording is wrong, it must be recorded again under the same id, or get a new one.
-- `node build.mjs` packs every clip into the HTML file, so the game is still one file. It prints how many lines are recorded, and warns about a file with a name that is not in the catalogue and leaves it out. Clips from another folder: `VOICE=some/folder node build.mjs`.
+- `node build.mjs` packs every clip into the HTML file, so the game is still one file. It prints how many lines are recorded, and warns about a file with a name that is not in the catalogue and leaves it out. The recording of a line marked `unused` in lines.js is left out too: the 227 `fr.*` lines of the old battle. Clips from another folder: `VOICE=some/folder node build.mjs`.
 - A clip is read when it is needed, so the clips cost nothing at start-up, but they make the file a third bigger than they are themselves. Keep them small. The tool makes mono mp3 at 24 kbps and 22,050 Hz, about 3 kB a second.
 - **It was 32 kbps until 29 December 2026.** To go back: `"kbps": 32` under `clip` in `voice/tool/cast.json`, then `node voice/tool/generate.mjs --post` (free, about six minutes, needs `voice/tool/raw`). The page gets about 3.5 MB bigger. Measured on 48 clips through the game's radio, against the originals: the bands from 400 to 2700 Hz are off by 1.1 dB on average at 24 and 0.9 at 32, and a recogniser gets 20 of 281 words wrong at both. 16 kbps was clearly worse (1.7 dB). Whispers lose some treble and are lifted a little for it, at most 1.2 dB after the radio in the 15 clips that changed most. The one line that got harder to make out is `bt.return`. No person has compared them.
 - If one part of a joined message has no recording, the whole message is text only (or the browser's voice, if the player has chosen that).
