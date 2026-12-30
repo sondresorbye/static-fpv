@@ -294,6 +294,7 @@ export const TUR = {
     kvern(S);
     farm(S);
     stock(S);
+    S.red = new RedLight(S);
   },
   beats: [
     { id: 'jordet', name: 'the fields', cp: true, drones: 5, ...PARTS.jordet },
@@ -347,8 +348,7 @@ export const TUR = {
         yield () => !S.view || S.said();
         yield 1.6;
         // far behind the smoke, where nobody but you looks. Nobody says a word about it
-        const red = new RedLight(S);
-        red.show([192, y + 15, 640], { dim: 0.45 });
+        S.red.show([192, y + 15, 640], { dim: 0.45 });
         S.say('ll.numbers');
         S.say(['ll.wrecks.n' + n, 'll.cameback']);
         S.say('ll.missing.n' + (CAME - n));
@@ -356,7 +356,7 @@ export const TUR = {
         S.say('ll.eaten');
         S.say('ll.asleep', { gap: 0.9 });
         yield () => !S.view || S.said();
-        red.hide();
+        S.red.hide();
         S.say('ll.fog', { gap: 1.2 });
         yield () => !S.view || S.said();
         S.over = true;

@@ -94,7 +94,7 @@ const open = async (r, c = 1, quiet = false) => {
   await g.waitForFunction('window.ready', null, { timeout: 120000, polling: 100 });
   return g;
 };
-const S = (g) => g.evaluate("({state:G.state,mid:G.mid,line:document.querySelector('#wait').hidden?'':document.querySelector('#wait').textContent,loading:document.readyState==='loading',cur:ui.cur,ids:[G.ops.radio.voice.length('sn.start'),G.ops.radio.voice.length('ll.picture')]})"),
+const S = (g) => g.evaluate("({state:G.state,mid:G.mid,line:document.querySelector('#wait').hidden?'':document.querySelector('#wait').textContent,loading:document.readyState==='loading',cur:ui.cur,ids:[G.ops.radio.voice.length('sn.start'),G.ops.radio.voice.length('ll.gotyou')]})"),
   until = (g, f, sec) => g.waitForFunction(f, null, { timeout: sec * 1000, polling: 100 }).then(() => true, () => false);
 let g = await open(4);
 await g.evaluate("ui.brief('snow');document.querySelector('#b-start').click();0");
