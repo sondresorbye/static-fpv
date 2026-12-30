@@ -2,4 +2,4 @@
 // THEM: the army that attacks. US: the land it wants, called after the town of Tarn.
 export const THEM = 'Voskarya',
   US = 'Tarnistan',
-  PRINTED = 'ТАРНИСТАН'; // on the corner of the map
+  PRINTED = 'TARNISTAN'; // on the corner of the map

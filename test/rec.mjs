@@ -50,12 +50,16 @@ if (!a.length) {
     r = spawnSync(process.execPath, [here('analyse.mjs'), f, 'blokk', 'here', 'nopilots', 'out=' + o], { encoding: 'utf8' });
   ok('the analysis', r.status === 0 && /Block 9: 1 flight/.test(r.stdout) && !/not fly again/.test(r.stdout) && /class="map"/.test(fs.readFileSync(o, 'utf8')), r.status ? r.stdout + r.stderr : '');
 }
-// it must be able to say no: the sticks, a little, for half a second in the middle
+// it must be able to say no: the sticks, a little, for half a second. As near the middle as the sticks fly the drone: in the opening, on the
+// truck bed or in a clip they do nothing, and there a change of the sticks is no change of the flight
 {
   const rec = l[0],
+    A = rec.meta.air,
+    from = A.filter((n, i) => A[i + 60] === n + 60).sort((a, b) => Math.abs(a - rec.meta.n / 2) - Math.abs(b - rec.meta.n / 2))[0],
     w = new Writer();
+  ok('the sticks fly the drone in it', from > 0, from ? `from picture ${from} of ${rec.meta.n}` : 'never for a second');
   let n = 0;
-  for (const q of frames(rec.bytes)) w.frame(q.us, q.axes.map((v, i) => (n > rec.meta.n / 2 && n < rec.meta.n / 2 + 30 && i < 4 ? v + 900 : v)), q.buttons, q.raw, q.notes), n++;
+  for (const q of frames(rec.bytes)) w.frame(q.us, q.axes.map((v, i) => (n > from && n < from + 30 && i < 4 ? v + 900 : v)), q.buttons, q.raw, q.notes), n++;
   const { file, pack, json } = await import('../src/rec/pack.js'),
     g = f + '.changed';
   fs.writeFileSync(g, Buffer.concat(file([{ meta: rec.meta, parts: [await pack(json(rec.start)), await pack(w.take())] }])));
