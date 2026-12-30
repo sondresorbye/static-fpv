@@ -650,7 +650,8 @@ function setup(S, id) {
     m.col = null;
     for (let i = 0; i < m.n; i++) col.add(i === m.n - 1 ? 'truck' : TYPES[i], 0, { i, first: !i });
     col.l.forEach((c) => {
-      c.d.at = Math.max(4, col.s(16) - c.i * 21);
+      // all but three are out on it already. The next two take ten seconds, and that is as long as a drone needs to get there
+      c.d.at = Math.max(4, col.s(Z0 + (m.n - 4) * 21 + 5) - c.i * 21);
       c.v.y = undefined;
       c.d.move(0);
     });
@@ -729,7 +730,7 @@ function struck(S, L) {
   if (!heavyPart(S)) return;
   if (big) {
     S.m.big = Math.max(0, S.m.big - 1);
-    S.readyAt = S.m.big ? S.t + (hurt(S) ? 15 : 11) : 1e9;
+    S.readyAt = S.m.big ? S.t + (hurt(S) ? 10 : 7) : 1e9;
     S.ready = false;
   }
   if (!L.boom) return big && S.say('br.wasted', { old: 5 });
@@ -897,11 +898,12 @@ export const BRIDGE = {
           n = S.m.n;
         S.told = false;
         S.cap = LIMIT;
-        c.v = level(S, 4, 4.1, 3.7);
+        c.v = level(S, 3.3, 3.4, 3.3); // they start further out than they used to, so they drive slower: as much time as before from the moment it is time
         S.snd.music('tense');
         S.place('The Bridge', 'Day fourteen, 16:20.');
         S.mark(() => c.front && !c.stopped && { u: c.front.v, label: 'First', up: 3.4 });
-        goal(S, () => (c.on < n - 1 ? `Wait. ${c.on} of ${n} on the bridge` : 'Stop the first one'));
+        let out = false; // once it is time it stays that way, whatever is hit after that
+        goal(S, () => ((out ||= c.on >= n - 1 || c.wrecks.length > 0) ? 'Stop the first one' : `Wait. ${c.on} of ${n} on the bridge`));
         S.say('br.there', { gap: 0.1 });
         yield 1.1;
         // the first thing you see of it, unless the clip has shown it already
@@ -912,13 +914,10 @@ export const BRIDGE = {
         }
         S.go(
           (function* () {
-            yield 13;
-            S.aside('br.under', 5);
-            yield [() => S.said() || c.on >= n - 2, 9];
-            yield [() => c.on >= n - 2, 1.5];
-            if (!S.tries && !c.stopped && c.on < n - 2) S.say('br.nolight', { old: 1 });
             yield () => c.on >= n - 1;
-            if (!c.stopped) S.say('br.now', { old: 5 });
+            if (!c.stopped) S.say('br.now', { now: 1 });
+            yield 5;
+            S.aside('br.under', 5);
             while (!c.stopped) {
               if (c.front && c.front.v.z > Z1 - 55) S.aside('br.close', 12);
               else if (c.wrecks.length) S.aside('br.notfirst', 12);
@@ -928,6 +927,8 @@ export const BRIDGE = {
         );
         yield () => c.stopped;
         S.note('first stopped');
+        goal(S, '');
+        S.marks = [];
         // those who were not out on it yet turn round, and they are gone
         const off = c.living.filter((q) => q.v.z < Z0 - 4);
         for (const q of off) {
@@ -962,6 +963,8 @@ export const BRIDGE = {
           (function* () {
             yield 10;
             S.aside('br.low', 8);
+            yield 9;
+            if (!S.tries) S.aside('br.nolight', 5);
           })(),
         );
         while (!c.shut && c.living.length) {
@@ -1098,7 +1101,7 @@ export const BRIDGE = {
         S.snd.music('pulse');
         S.mark(...S.B.ring.slice(0, 2).map((r) => () => r.hp > 0 && { x: r.at[0], y: r.at[1], z: r.at[2], label: 'Ring ' + (r.n + 1), side: r.n === 1 && S.B.ring[0].hp > 0 }));
         goal(S, () => bigline(S, 'Break both piers at the rings'));
-        S.readyAt = S.t + 5;
+        S.readyAt = S.t + 1;
         S.say('br.itself', { gap: 0.2 });
         S.say('br.three', { old: 9 });
         S.say('br.rest', { old: 14 });
@@ -1154,7 +1157,7 @@ export const BRIDGE = {
         const r = S.B.ring[2];
         S.mark(() => r.hp > 0 && { x: r.at[0], y: r.at[1], z: r.at[2], label: 'Last ring' });
         goal(S, () => bigline(S, 'Break the last ring'));
-        S.readyAt = S.t + 3;
+        S.readyAt = S.t + 1;
         S.say('br.far', { old: 8 });
         // the arch that still stands. The other one lies in the river
 gap(S, open(S, 3, 6), 'br.gap', [[X - 34, 252], [X + 30, 246], [X - 34, 18]]);
