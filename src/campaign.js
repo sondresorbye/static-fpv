@@ -564,6 +564,7 @@ export const story = (def) => ({
   uav: {},
   sortie: def.sortie, // the mission may choose the drone
   fleet: def.fleet, // and says which there are
+  bigbox: def.bigbox, // 1: its vehicles are struck as one big box each, as before hitshape.js, and none has a frame (units.js)
   stake: (G) => (G.story && def.stake ? def.stake(G.story) : null),
   setup(G) {
     const S = (G.story = new Story(G, def)),

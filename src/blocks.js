@@ -59,7 +59,8 @@ export function all() {
   if (whole) return true;
   if (document.readyState === 'loading') return false;
   whole = true;
-  for (const e of document.querySelectorAll('script[data-v],script[data-m],script[data-c]')) take(e);
+  // Something always stands after a block. If nothing does, the line broke in the middle of it: half a file cannot be decoded, so it never came
+  for (const e of document.querySelectorAll('script[data-v],script[data-m],script[data-c]')) if (e.nextSibling) take(e);
   answer();
   return true;
 }

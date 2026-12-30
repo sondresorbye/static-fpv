@@ -540,16 +540,22 @@ function tank(S, i = 0) {
   if (S.ph !== 'cross') v.d.range = 1; // it has other things to look at until they run
   v.keep = 1;
   const D = S.stage.drive(v, P, { sp: 0, want: 0, acc: 1.2, dec: 3, bounce: 0.5 });
-  // steel all round the turret and thick in front. The engine is what gives
+  // a frame over the turret, and thick in front. The engine is what gives, and the deck over it lies open behind the frame
+  v.fence().tip = 'Hit the frame. Come in from behind.'; // the front does not count here, so do not send him there
+  const tear = v.tear;
+  v.tear = (at) => {
+    if (v.alive) S.tankHit = 'net';
+    return tear.call(v, at);
+  };
   const dmg = v.damage;
   v.damage = (n, p) => {
     const dx = p[0] - v.x,
       dz = p[2] - v.z,
       l = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw),
-      rear = l < -2.1;
-    v.hitOn = rear ? 'rear' : l > 2.4 || p[1] > v.y + 2.1 ? 'cage' : 'side';
+      rear = l < -2.1 || (v.struck === 'rear' && l < 0);
+    v.hitOn = rear ? 'rear' : l > 2.4 || p[1] > v.y + 2.1 ? 'armour' : 'side';
     if (n > 25 && v.alive) S.tankHit = v.hitOn;
-    return dmg.call(v, n * (rear ? 1.1 : v.hitOn === 'side' ? 0.8 : 0.3), p);
+    return dmg.call(v, n * (rear ? 1.2 : v.hitOn === 'side' ? 0.8 : 0.3), p);
   };
   // when it does not look at the drone it looks for the squad
   const up = v.update;
@@ -1481,6 +1487,10 @@ function* crossing(S) {
       d = [6, 6.6, 9.5, 10.4][i];
     sentry(S, a, { reach: 30, ear: 24 });
     a.lag = 0.7;
+    a.wary = 9;
+    a.nerve = 0.5;
+    a.stay = 1;
+    a.far = 30;
     const stand = a.idle;
     a.m.x = v.x - Math.sin(v.yaw) * d + Math.cos(v.yaw) * s;
     a.m.z = v.z - Math.cos(v.yaw) * d - Math.sin(v.yaw) * s;
@@ -1535,7 +1545,8 @@ function* crossing(S) {
     if (S.tankHit) {
       const z = S.tankHit;
       S.tankHit = null;
-      if (v.alive) S.say(z === 'side' ? 'bl.again' : 'bl.cageheld', { old: 3 });
+      // struck in the right place and still alive: the picture says DAMAGED, and there is nothing to correct
+      if (v.alive && z !== 'rear') S.say(z === 'net' ? 'bl.cageheld' : z === 'side' ? 'bl.again' : 'br.armour', { old: 3 });
     }
     if (!v.alive && !S.m.tank) {
       S.m.tank = 1;

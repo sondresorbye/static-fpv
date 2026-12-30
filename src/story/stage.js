@@ -214,7 +214,8 @@ export class Actor {
     const f = this.q[0];
     if (f) {
       if (f(dt, drone)) this.q.shift();
-    } else if (this.idle) this.idle(dt, drone);
+    } else if (this.st.U.wits.act(this, dt, drone));
+    else if (this.idle) this.idle(dt, drone);
     else m.pose = m.s = this.rest;
     if (this.box) this.lift();
   }
@@ -519,7 +520,8 @@ export class Driver {
       return;
     }
     if (!this.st.held) {
-      const w = (typeof this.want === 'function' ? this.want(this) : this.want) * (v.hp < v.d.hp * 0.99 ? 0.7 : 1),
+      if (this.wary) this.st.U.wits.drive(this, v, dt, this.wary);
+      const w = (typeof this.want === 'function' ? this.want(this) : this.want) * (v.hp < v.d.hp * 0.99 ? 0.7 : 1) * (this.rush ?? 1),
         left = this.len - this.at,
         stop = this.loose ? w : Math.min(w, Math.sqrt(2 * this.dec * 0.7 * Math.max(0, left - 0.3))),
         a = clamp(stop - this.sp, -this.dec * dt, this.acc * dt);
@@ -537,8 +539,17 @@ export class Driver {
     v.x = V.x;
     v.z = V.z;
     this.c.getTangentAt(Math.min(u, 0.9999), V);
-    const y = Math.atan2(V.x, V.z),
-      t = dt ? wrap(y - v.yaw) / dt : 0;
+    let y = Math.atan2(V.x, V.z);
+    if (this.off) {
+      // he has thrown it to the side, away from a drone
+      const o = this.off,
+        go = dt ? (o - (this.off0 ?? o)) / dt : 0;
+      v.x += Math.cos(y) * o;
+      v.z -= Math.sin(y) * o;
+      y += Math.atan2(go, Math.max(4, this.sp));
+      this.off0 = o;
+    }
+    const t = dt ? wrap(y - v.yaw) / dt : 0;
     v.yaw = y;
     this.lean += (clamp(t * this.sp * 0.013, -0.16, 0.16) - this.lean) * Math.min(1, dt * 5);
     if (this.sp > 0.4) v.place();

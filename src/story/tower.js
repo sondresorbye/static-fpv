@@ -242,7 +242,7 @@ function tank(S, way) {
   // Skirts and bricks on the front and the sides. The grille over the engine, at the back, and the roof are thin
   v.damage = (n, p) => {
     const back = (p[0] - v.x) * Math.sin(v.yaw) + (p[2] - v.z) * Math.cos(v.yaw) < (S.way2[0] * Math.sin(v.yaw) + S.way2[1] * Math.cos(v.yaw) > 0.35 ? 1.6 : -1.2), // flown at from behind, the whole engine deck and the turret count
-      top = back || (p[1] > v.y + 1.75 && S.steep > 0.55);
+      top = back || ((v.struck === 'top' || p[1] > v.y + 1.75) && S.steep > 0.55);
     if (n > 18 && v.alive) S.tankHit = top ? 'top' : 'skirt';
     return dmg.call(v, top ? n * 3 : n * 0.06, p);
   };

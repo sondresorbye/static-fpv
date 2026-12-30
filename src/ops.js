@@ -98,6 +98,7 @@ export class Ops {
     this.stake.reset();
   }
   stop() {
+    this.told = undefined;
     this.radio.clear();
     this.tv.reset();
     this.cut.stop();
@@ -243,7 +244,10 @@ export class Ops {
     // where the observer drone stands. Nobody looks for the place where a drone was lost
     if (V.hit !== 'lost') this.eye(V, L);
     // the words on the radio follow the same verdict as the words on the picture
-    if (V.held && V.hit === 'hurt') play(G.snd, 'hurt', 0, 0.03); // the story says the rest
+    if (V.net) this.framed(V.net);
+    if (V.hit === 'hurt' && V.net && V.net === V.hurt) {
+      // the picture and the text say it
+    } else if (V.held && V.hit === 'hurt') play(G.snd, 'hurt', 0, 0.03); // the story says the rest
     else if (V.hit === 'hurt') {
       play(G.snd, 'hurt', 0, 0.03);
       R.say(this.hurt(V.hurt, e.zone));
@@ -271,6 +275,14 @@ export class Ops {
     return l[(Math.random() * l.length) | 0];
   }
   // Damaged and not destroyed. No line about moving when it stands still.
+  // It went off against the frame round a tank: steel that rings, and what to do about it, the first time and not again at once
+  framed(u) {
+    const G = this.G;
+    play(G.snd, 'vehicle', 0, 0.02);
+    if (this.told !== undefined && Math.abs(G.t - this.told) < 20) return;
+    this.told = G.t;
+    G.camp.hint(u.tip || 'Hit the frame. Come in under it, or from behind.', 7);
+  }
   hurt(u, zone) {
     const l = pool('hurt.' + (zone || 'side')).filter((id) => u.v > 0.4 || !/moving|running/.test(LINES[id].text));
     return l[(Math.random() * l.length) | 0];

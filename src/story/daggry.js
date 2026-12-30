@@ -430,6 +430,10 @@ function regroup(S, a) {
   a.stop().wait(rr(6, 15), 'kneel');
   a.m.trench = undefined;
   attack(a, { to: [X, BACK + 1], line: () => BACK - 1.4, mates: () => S.sq.targets(), reach: 60, sp: 4.6, nerve: 0.4, far: 50, in: into(S) });
+  a.wary = 9; // some of them get behind something when it comes, see wits.js
+  a.nerve = 0.35;
+  a.m.keen = 0.95;
+  a.stay = 1;
 }
 const north = (x, z = 496, v = 16, h = 5.5) => ({ x, z, yaw: 0, v, h });
 const lead = (S) => (S.m.line === 2 ? 46 : 0);
@@ -611,6 +615,7 @@ export function cage(S, v) {
   S.stage.mesh(g, [0, 0, 0], { to: v.o });
   S.stage.mesh(w, [0, 0, 0], { to: v.tur });
   // Low, and from a side where the wall is not, and it is over. Everything else goes off in the scrap
+  v.plain = 1; // the scrap stands round it: a drone goes off against the whole of it, as it always did (hitshape.js)
   const hurt = v.damage;
   v.damage = (n, p) => {
     if (n < 20) return false;

@@ -2,6 +2,7 @@ import * as T from 'three';
 import { clamp, rng, Geo, sharedNoise } from './util.js';
 import { clouds } from './look.js';
 import { C } from './brand.js';
+import { NET } from './hitshape.js';
 // The look of the vehicles: a builder that rounds edges and remembers wear, dirt and shade in each corner, the parts they are put
 // together from, and the one material they are all drawn with. Everything is made here in code. Invented designs, game sizes.
 
@@ -333,7 +334,7 @@ export class Kit extends Geo {
       E[e + 3] = clamp(this.e[e + 3], 0, 1) * 255;
       F[e] = clamp(this.f[e] / 4, 0, 1) * 255;
       F[e + 1] = clamp(this.f[e + 1], 0, 1) * 255;
-      F[e + 2] = this.f[e + 2] * 50;
+      F[e + 2] = this.f[e + 2] * 40; // 6 is the most
       F[e + 3] = clamp(this.f[e + 3], 0, 1) * 255;
       S[i * 2] = this.s[i * 2] * 65535;
       S[i * 2 + 1] = this.s[i * 2 + 1] * 65535;
@@ -1059,18 +1060,44 @@ export function tank(h, t) {
     whip(t, -0.85, 0.58, -0.8, 1.4);
     t.at(1.3, 0.36, -0.42, 1.88, -0.32).text('217', [0, 0.02, 0.1], [1, 0, 0], [0, 1, 0], 0.26, c).at(0, 0, 0);
     t.at(-1.3, 0.36, -0.42, -1.88, -0.32).text('217', [0, 0.02, 0.1], [1, 0, 0], [0, 1, 0], 0.26, c).at(0, 0, 0);
-    // the cage against drones: angle iron, welded in a hurry, with wire netting
-    const I = '#5b4c3c';
-    t.with({ thin: 1, kind: METAL, bevel: 0 }, () => {
-      for (const s of [-1, 1]) for (const z of [-1.4, 1.1]) t.tube([[s * 1.02, 0.5, z * 0.8], [s * 1.15, 0.9, z], [s * 1.17, 1.98, z * 1.03]], 0.026, I, 4);
-      for (const s of [-1, 1]) t.box(s * 1.42, 1.98, -0.15, 0.05, 0.05, 3.4, I).box(0, 1.98, -0.15 + s * 1.68, 2.84, 0.05, 0.05, I).tube([[s * 1.17, 1.35, 1.12], [s * 0.4, 1.96, 1.2]], 0.018, I, 3);
-      for (let i = 0; i < 7; i++) t.box((i - 3) * 0.38, 2.0, -0.15, 0.025, 0.02, 3.34, I);
-      const n = t.far ? 7 : 14;
-      for (let i = 0; i < n; i++) t.box(0, 2.015, ((i + 0.5) / n - 0.5) * 3.3 - 0.15, 2.8, 0.018, 0.018, I);
-      // curtain of short chains and rods on three sides
-      if (!t.far) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) t.box(s * 1.42, 1.83 - (i % 3) * 0.015, -1.6 + i * 0.36, 0.016, 0.3, 0.016, I);
-    });
+    fence(t);
     t.with({ show: 2 }, () => t.at(-0.5, 0.98, -0.42, 0, -1.1).lathe(0, 0, 0, 'y', [[0, -0.04], [0.28, -0.04], [0.28, 0.04], [0, 0.04]], d, 12).at(0, 0, 0).with({ kind: RUBBER, hot: 1 }, () => t.cyl(-0.5, 0.82, -0.12, 0.27, 0.05, '#050505', 12)));
+  });
+}
+// The frame against drones: wire netting on angle iron, over the turret and down both sides. Seen only on those who have one (uL.w, units.js),
+// and in short pieces: each knows its own middle (aW), and those in a hole are not drawn. The numbers are those of the hits, hitshape.js
+function fence(t) {
+  const I = '#968b78',
+    W = ['#8d887c', '#7d7566', '#8a6a4c', '#77543a'], // galvanised once, and rusty now
+    R = [I, '#7f6a4e', '#8a7d68', '#6f5239', '#83745c'], // the angle iron round the edge: pale so that it is seen in time, and rusty close by
+    dent = (a, k) => 0.02 * Math.sin(a[0] * 7.1 + a[2] * 5.3 + k) + (Math.abs(a[0] - 0.62) < 0.2 && Math.abs(a[2] + 0.4) < 0.5 ? 0.05 : 0), // nobody measured it
+    bend = (a) => (Math.abs(a[0]) > NET.x - 0.01 ? [a[0] + dent(a, 1), a[1], a[2] + dent(a, 3)] : [a[0] + dent(a, 2), a[1] - Math.abs(dent(a, 1)) * 1.4, a[2] + dent(a, 4)]),
+    tint = (a) => W[Math.floor(Math.abs(Math.sin(a[0] * 12.9 + a[1] * 37.7 + a[2] * 78.2) * 437)) % 4],
+    { x, y0, y1, z0, z1 } = NET,
+    row = (a, b, step) => {
+      const n = Math.max(1, Math.round((b - a) / step));
+      return [...Array(n + 1)].map((_, i) => a + ((b - a) * i) / n);
+    },
+    piece = (a, b, r, c) => t.with({ wheel: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 5] }, () => (c ? t.tube([a, b], r, t.far ? c : R[Math.floor(Math.abs(Math.sin(a[0] * 3.1 + a[1] * 7.7 + a[2] * 5.2) * 91)) % 5], 3) : t.tube([bend(a), bend(b)], r, tint(a), 3))),
+    G = t.far ? 0.56 : 0.28,
+    // a net between two edges, given as points; rim: the outer ones are angle iron
+    mesh = (at, U, V, rimU, rimV) => {
+      U.forEach((u, i) => V.forEach((v, j) => {
+        const eu = i === 0 || i === U.length - 1,
+          ev = j === 0 || j === V.length - 1;
+        if (j < V.length - 1 && !(eu && rimU === 0)) piece(at(u, v), at(u, V[j + 1]), eu ? (t.far ? 0.065 : 0.05) : t.far ? 0.028 : 0.016, eu ? I : 0);
+        if (i < U.length - 1 && !(ev && rimV === 0)) piece(at(u, v), at(U[i + 1], v), ev ? (t.far ? 0.065 : 0.05) : t.far ? 0.028 : 0.016, ev ? I : 0);
+      }));
+    };
+  t.with({ thin: 1, kind: METAL, bevel: 0, show: 6 }, () => {
+    const Z = row(z0, z1, G),
+      Y = row(y0, y1, G);
+    mesh((u, v) => [u, y1, v], row(-x, x, G), Z);
+    for (const s of [-1, 1]) {
+      mesh((u, v) => [s * x, u, v], Y, Z);
+      // the feet, welded to the turret under the edge of the net
+      for (const [a, b] of [[z0 * 0.55, z0], [z1 * 0.4, z1]]) t.with({ wheel: [s * x, y0, b, 5] }, () => t.tube([[s * 1.12, 0.36, a], [s * x, y0, b]], 0.04, I, 4));
+    }
   });
 }
 export function ifv(h, t) {
@@ -1121,13 +1148,6 @@ export function ifv(h, t) {
       lamp(h, s * 1.2, 1.2, -3.06, 0.055, false, true);
       if (!h.far) h.with({ kind: GLASS, bevel: 0 }, () => h.quad([s * 0.5 + 0.09, 1.3, -3.178], [s * 0.5 - 0.09, 1.3, -3.178], [s * 0.5 - 0.09, 1.37, -3.165], [s * 0.5 + 0.09, 1.37, -3.165], '#15191b'));
     }
-    // slats along the sides on some, on brackets
-    h.with({ show: 5, thin: 1, bevel: 0, kind: METAL }, () => {
-      for (const s of [-1, 1]) {
-        for (let i = 0; i < (h.far ? 3 : 6); i++) h.box(s * 1.545, 0.98 + i * (h.far ? 0.2 : 0.085), -0.7, 0.016, 0.035, 4.1, '#54503f');
-        for (let i = 0; i < 5; i++) h.box(s * 1.53, 1.19, -2.7 + i, 0.03, 0.5, 0.04, '#4a4638');
-      }
-    });
     h.text('НЕ СТОЯТЬ СЗАДИ', [0, 0.82, -3.186], [-1, 0, 0], [0, 1, 0.05], 0.07, d);
     roll(h, [1.19, 1.72, -1.1], [1.19, 1.72, -2.6], 0.12, '#6d6a50');
     can(h, -1.19, 1.61, -1.25, 0.05);
@@ -1157,21 +1177,6 @@ export function ifv(h, t) {
     t.with({ show: 2 }, () => t.at(-0.12, 0.82, -0.42, 0, -1.2).lathe(0, 0, 0, 'y', [[0, -0.04], [0.26, -0.04], [0.26, 0.04], [0, 0.04]], d, 12).at(0, 0, 0));
   });
 }
-// a net on four posts over a roof, welded together in the field. Only every other vehicle has one
-function cage(k, w, y, z0, z1, y0) {
-  const I = '#5b4c3c',
-    m = (z0 + z1) / 2,
-    L = z1 - z0;
-  k.with({ show: 5, thin: 1, kind: METAL, bevel: 0 }, () => {
-    for (const s of [-1, 1]) {
-      for (const z of [z0, z1]) k.box(s * w * 0.92, (y0 + y) / 2, z, 0.035, y - y0, 0.035, I).box(0, y, z, w * 2, 0.035, 0.035, I);
-      k.box(s * w, y, m, 0.035, 0.035, L, I);
-    }
-    if (k.far) return;
-    for (let i = 1; i < 9; i++) k.box(0, y + 0.012, z0 + (L * i) / 9, w * 2, 0.012, 0.012, I);
-    for (let i = 1; i < 11; i++) k.box(w * (i / 5.5 - 1), y + 0.018, m, 0.012, 0.012, L, I);
-  });
-}
 export function truck(h) {
   const c = GREEN;
   h.with({ sag: 0.56 }, () => {
@@ -1187,7 +1192,6 @@ export function truck(h) {
       if (!h.far) for (const z of [0.45, -0.75, -1.95]) h.with({ kind: CLOTH }, () => h.tube([[-1.24, 1.68, z], [-1.14, 2.6, z], [-1.03, 2.86 + z * 0.012, z], [1.03, 2.86 + z * 0.012, z], [1.14, 2.6, z], [1.24, 1.68, z]], 0.018, '#8b7f5c', 4));
       for (const y of [1.3, 1.68, 2.06, 2.44]) for (const x of [-0.56, 0.56]) crate(h, x + (y * 7 % 1) * 0.04, y, -3.24, 1.08, 0.37, 0.72, y > 2 ? '#6c6644' : '#77704c', (y * 3 % 1 - 0.5) * 0.05, 'БОЕПРИПАСЫ');
     });
-    cage(h, 0.95, 3.1, 1.35, 2.72, 2.6);
     // what is under it shows when the canvas has burnt
     for (const [x, z, w] of [[-0.55, 0.3, 1], [0.6, 0.2, 0.9], [0.1, -1.2, 1.1], [-0.6, -2.4, 0.9], [0.55, -2.6, 0.9]]) h.with({ kind: WOOD }, () => h.box(x, 1.5, z, w, 0.5, 0.8, '#5c5638'));
     spare(h, 0, 1.75, 1.22);
@@ -1591,18 +1595,23 @@ export function ownifv(h, t) {
 
 // ---- the material ----
 // One for each vehicle, all with the same program: what turns, leans or burns is a number in it. So a wreck costs nothing new.
-const HEAD = `attribute vec4 aC,aE,aF,aW; attribute vec2 aS; uniform vec4 uD,uL,uT,uV; uniform float uDead;
+const HEAD = `attribute vec4 aC,aE,aF,aW; attribute vec2 aS; uniform vec4 uD,uL,uT,uV,uH[4]; uniform float uDead;
 // uD: way driven on the right and on the left side, steering. uL: nose down, lean, sink. uT: where the turret sits, and which way it looks
+// uL.w: 1 for one with a frame. uH: the holes in it, middle and size
 // uV: which kit this one has (0 to 3), its row of numbers, how pale it is, and 1 when the turret is drawn together with the hull (far away)
-vec3 vehN; vec3 veh(){ vec3 p=position; vehN=normal; float S=floor(aF.z*5.1+.5); bool jo=aW.w>5.5;
+vec3 vehN; float vehK; vec3 veh(){ vec3 p=position; vehK=1.; vehN=normal; float S=floor(aF.z*6.375+.5); bool jo=aW.w>5.5;
  if(jo&&uV.w<.5) return vec3(0.,.5,0.);
- if(S>2.5&&(S<3.5?mod(uV.x,2.)>.5:S<4.5?mod(uV.x,2.)<.5:uV.x<1.5)) return vec3(0.,.5,0.); float side=aW.w>0.?uD.x:uD.y;
+ if(S>2.5&&(S<3.5?mod(uV.x,2.)>.5:S<4.5?mod(uV.x,2.)<.5:S<5.5?uV.x<1.5:uL.w<.5)) return vec3(0.,.5,0.); vec3 W=aW.xyz;
+ if(S>5.5){ for(int i=0;i<4;i++) { if(distance(W,uH[i].xyz)<uH[i].w) return vec3(0.,.5,0.);
+   float e=uH[i].w>0.?1.-smoothstep(.75,1.35,distance(p,uH[i].xyz)/uH[i].w):0.; p-=normalize(p-vec3(0.,.5,0.))*e*.2; vehK=min(vehK,1.-.75*e); } // the ends round a hole are bent in and black
+  float k=clamp(1.-distance(position.xz,vec2(mod(uV.x,2.)>.5?${NET.x}:-${NET.x},uV.x>1.5?${NET.z0}:${NET.z1}))/1.5,0.,1.); p.y-=.24*k*k*clamp((position.y-${NET.y0.toFixed(2)})/${(NET.y1 - NET.y0).toFixed(2)},0.,1.); W=vec3(0.); } // the frame, and the holes in it: here aW is the middle of the piece. One corner hangs, as in hitshape.js
+ float side=aW.w>0.?uD.x:uD.y;
  if(uDead<.5){
-  if(aW.z>0.){ float st=step(10.,aW.z), r=aW.z-10.*st, a=side/r, c=cos(a), s=sin(a); vec2 q=p.yz-aW.xy; p.yz=aW.xy+vec2(q.x*c-q.y*s,q.x*s+q.y*c); vehN.yz=vec2(vehN.y*c-vehN.z*s,vehN.y*s+vehN.z*c);
+  if(W.z>0.){ float st=step(10.,W.z), r=W.z-10.*st, a=side/r, c=cos(a), s=sin(a); vec2 q=p.yz-W.xy; p.yz=W.xy+vec2(q.x*c-q.y*s,q.x*s+q.y*c); vehN.yz=vec2(vehN.y*c-vehN.z*s,vehN.y*s+vehN.z*c);
    if(st>.5){ c=cos(uD.z); s=sin(uD.z); q=vec2(p.x-aW.w,p.z-aW.y); p.xz=vec2(aW.w,aW.y)+vec2(q.x*c+q.y*s,q.y*c-q.x*s); vehN.xz=vec2(vehN.x*c+vehN.z*s,vehN.z*c-vehN.x*s); } }
-  else if(aW.z<-5.) p.yz+=aW.xy*mod(side,${PITCH});
-  else if(aW.z<0.){ float a=mod(side,${PITCH})/-aW.z, c=cos(a), s=sin(a); vec2 q=p.yz-aW.xy; p.yz=aW.xy+vec2(q.x*c-q.y*s,q.x*s+q.y*c); vehN.yz=vec2(vehN.y*c-vehN.z*s,vehN.y*s+vehN.z*c); }
-  if(aF.y>0.&&aW.z==0.){ bool tu=aW.w>4.; vec3 w=tu?vec3(p.x*uT.w+p.z*uT.z,p.y+uT.x,p.z*uT.w-p.x*uT.z+uT.y):p; float e=w.y-.5;
+  else if(W.z<-5.) p.yz+=W.xy*mod(side,${PITCH});
+  else if(W.z<0.){ float a=mod(side,${PITCH})/-W.z, c=cos(a), s=sin(a); vec2 q=p.yz-W.xy; p.yz=W.xy+vec2(q.x*c-q.y*s,q.x*s+q.y*c); vehN.yz=vec2(vehN.y*c-vehN.z*s,vehN.y*s+vehN.z*c); }
+  if(aF.y>0.&&W.z==0.){ bool tu=aW.w>4.; vec3 w=tu?vec3(p.x*uT.w+p.z*uT.z,p.y+uT.x,p.z*uT.w-p.x*uT.z+uT.y):p; float e=w.y-.5;
    vec2 o=vec2(-e*uL.y,e*uL.x); p.y+=uL.z-w.z*uL.x+w.x*uL.y; p.xz+=tu?vec2(o.x*uT.w-o.y*uT.z,o.x*uT.z+o.y*uT.w):o; }
   if(S>1.5&&S<2.5) p=vec3(0.,.5,0.);
  } else {
@@ -1664,12 +1673,13 @@ export function vehicleMat() {
       uT: { value: new T.Vector4(0, 0, 0, 1) },
       uM: { value: new T.Vector4(0, -9, 0, 0) },
       uV: { value: new T.Vector4() },
+      uH: { value: [0, 1, 2, 3].map(() => new T.Vector4()) },
       uDead: { value: 0 },
     });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { uN: { value: sharedNoise() }, uSt: { value: stencils() }, uMud: MUD });
     s.vertexShader = pass(s.vertexShader)
-      .replace('void main() {', 'varying vec3 vP,vEye,vNl; varying vec4 vC,vE,vF; varying vec2 vS;\nvoid main() { vec3 vq=veh(); vP=vec3(position.x,aF.x*4.,position.z); vC=aC; vE=aE; vF=aF; vS=aS; vNl=normal; vEye=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz)-vq;')
+      .replace('void main() {', 'varying vec3 vP,vEye,vNl; varying vec4 vC,vE,vF; varying vec2 vS;\nvoid main() { vec3 vq=veh(); vP=vec3(position.x,aF.x*4.,position.z); vC=vec4(aC.rgb*vehK,aC.a); vE=aE; vF=aF; vS=aS; vNl=normal; vEye=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz)-vq;')
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n objectNormal=vehN;')
       .replace('#include <begin_vertex>', 'vec3 transformed=vq;');
     s.fragmentShader = s.fragmentShader
@@ -1708,7 +1718,7 @@ export function vehicleMat() {
 // The same shape in the shadow map: it reads the same numbers, so what is not there throws no shadow either. One material for all of them,
 // told whose numbers to use just before each is drawn: a new one for a vehicle that drives in later would be a new shader in the middle of a flight.
 // A little further back too: the shape that throws the shadow is simpler than the one it falls on
-const SHADE = ['uD', 'uL', 'uT', 'uV', 'uDead'];
+const SHADE = ['uD', 'uL', 'uT', 'uV', 'uH', 'uDead'];
 let dark = null;
 function whose(r, o, cam, sun, g, d) {
   const u = o.material.userData.u;
@@ -1720,7 +1730,7 @@ export function shaded(o) {
   if (!dark) {
     const L = T.ShaderLib.depth,
       un = T.UniformsUtils.clone(L.uniforms);
-    for (const k of SHADE) un[k] = { value: k === 'uDead' ? 0 : new T.Vector4() };
+    for (const k of SHADE) un[k] = { value: k === 'uDead' ? 0 : k === 'uH' ? [0, 1, 2, 3].map(() => new T.Vector4()) : new T.Vector4() };
     dark = new T.ShaderMaterial({ uniforms: un, vertexShader: pass(L.vertexShader).replace('#include <begin_vertex>', 'vec3 transformed=veh();'), fragmentShader: L.fragmentShader, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 6 });
     dark.depthPacking = T.BasicDepthPacking;
     dark.customProgramCacheKey = () => 'vehicleShadow';
