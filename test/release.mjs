@@ -49,6 +49,7 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     p('campaign, how hard', ['hard.py', 'tur', 'daggry', 'A', 'n=4'], half, 40),
     p('Block 9, how hard', ['b9_rate.py', 'A', 'n=4'], half, 15),
     p('ways through Block 9', ['b9_routes.py'], 1, 6),
+    p('the red light', ['red.py'], 1, 20),
     { name: 'what the missions share', cmd: [node, 'seams.mjs'], sec: 10 },
     { name: 'clips from the observer drone', cmd: [node, 'sim/clips.mjs'], sec: 10 },
     ...[0, 1, 2].map((i) => n(`not won by only being there, part ${i + 1} of 3`, ['sim/pass.mjs', `heap=${i}/3`], 35)),

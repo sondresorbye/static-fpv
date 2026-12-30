@@ -20,7 +20,7 @@ export class RedLight {
     this.o.castShadow = true;
     this.o.visible = false;
     // the glass of the lamp. The glow alone turns pink against a pale sky
-    this.lamp = new T.Mesh(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ color: new T.Color(1.6, 0.03, 0.015) }));
+    this.lamp = new T.Mesh(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ color: new T.Color(1.1, 0.008, 0.004), fog: false }));
     this.o.add(this.lamp);
     S.stage.g.add(this.o);
     this.mode = '';
@@ -88,9 +88,9 @@ export class RedLight {
     } else {
       const to = this.mode === 'fly' ? this.path(this.t) : this.at,
         t = S.t,
-        w = this.sit ? [0, 0, 0] : [Math.sin(t * 0.9) * 0.16, Math.sin(t * 1.7) * 0.1, Math.cos(t * 0.7) * 0.16];
+        sway = this.sit ? [0, 0, 0] : [Math.sin(t * 0.9) * 0.16, Math.sin(t * 1.7) * 0.1, Math.cos(t * 0.7) * 0.16];
       for (let i = 0; i < 3; i++) {
-        const n = to[i] + w[i];
+        const n = to[i] + sway[i];
         v[i] = (n - p[i]) / dt;
         p[i] = n;
       }
@@ -121,11 +121,12 @@ export class RedLight {
     // the lamp: small, but never smaller in the picture than a point one can find
     D.set(p[0], p[1], p[2]);
     const d = D.distanceTo(c),
+      w = S.view ? 1 : 3.4, // the camera of the drone sees wide, and everything in it is small
       k = 0.86 + 0.14 * Math.sin(S.t * 6.1);
     this.lamp.position.set(0, 0.12, -0.3).divide(o.scale);
-    this.lamp.scale.setScalar(clamp(d * 0.0024, 0.05, 0.55) / o.scale.x);
+    this.lamp.scale.setScalar(clamp(d * 0.0024 * w, 0.05, 1.2) / o.scale.x);
     D.set(0, 0.12, -0.3).applyQuaternion(o.quaternion).add(o.position);
-    S.sky.glow.add(D.x, D.y, D.z, clamp(d * 0.0075, 0.16, 1.7), [2.6 * k, 0.07 * k, 0.03 * k], 0.25);
+    S.sky.glow.add(D.x, D.y, D.z, clamp(d * 0.0075 * w, 0.16, 4), [(w > 1 ? 1.5 : 2.6) * k, 0.07 * k, 0.03 * k], 0.25);
     this.sound(this.sit ? 0 : clamp(0.8 - d / 130, 0, 0.8), 0.72 + sp / 60);
   }
 }

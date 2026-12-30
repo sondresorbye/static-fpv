@@ -907,8 +907,8 @@ export const BRIDGE = {
           (function* () {
             yield 13;
             S.aside('br.under', 5);
-            yield S.said;
-            yield 1.5;
+            yield [() => S.said() || c.on >= n - 2, 9];
+            yield [() => c.on >= n - 2, 1.5];
             if (!S.tries && !c.stopped && c.on < n - 2) S.say('br.nolight', { old: 1 });
             yield () => c.on >= n - 1;
             if (!c.stopped) S.say('br.now', { old: 5 });

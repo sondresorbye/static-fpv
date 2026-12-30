@@ -15,7 +15,7 @@ DEAD="G.input.keys={};if(!G.q.dead&&G.flown>.3)G.lose('hit');"
 # mission: part, what it remembers, what is done every step, seconds after it came to take a picture, words that have to be said
 M={
  'kroner':('hunter','{stop:2,wreck:null,told:0}',"if(G.flown>1){const p=S.stage.props.find(p=>p.name==='Launch crew');if(p&&p.live&&S.t>5){p.live=false;p.hit(1,0);G.lose('hit')}}",[1,5,9,11],['cn.another','cn.doing','cn.looking','cn.motor','cn.name']),
- 'blokk':('wall','{lost:{},hurt:{},own:0,tank:0}',"if(!G.q.dead&&!S.red.on)stand([S.h.w(3,8,31)[0],8,S.h.w(3,8,31)[2]],S.h.w(3,6,8));",[1,4],['bl.red','bl.notus']),
+ 'blokk':('wall','{lost:{},hurt:{},own:0,tank:0}',"if(!G.q.dead&&!S.red.on)stand([S.h.w(3,8,31)[0],8,S.h.w(3,8,31)[2]],(l=>[l[0],l[2]])(S.h.w(3,6,8)));",[1,4],['bl.red','bl.notus']),
  'tower':('fall','{legs:1}',"if(S.truck&&S.t>6&&S.truck.alive)S.truck.damage(1e4,[S.truck.x,S.truck.y,S.truck.z]);"+DEAD,[.3,'hr.empty'],['hr.empty']),
  'blind':('quiet','{}',DEAD,[2.5,5,7.5,'bt.mast'],['bt.end.3','bt.mast','bt.where','bt.end.4','bt.end.6']),
  'train':('end','{freed:5,dead:["front","rear"]}',DEAD,[2,6,11,14],['tn.end.3','tn.counting']),
@@ -41,7 +41,7 @@ with sync_playwright() as p:
             print('    ',m,w,r,g.evaluate("G.story?[G.story.red.mode,G.story.red.p.map(v=>+v.toFixed(1)),!!G.story.view]:G.state"),flush=True)
         if m=='blokk':
             ok(m+': said',all(w in g.evaluate('said') for w in words))
-            g.evaluate("(()=>{const r=G.story.red;stand([r.p[0]+10,r.p[1]-G.world.height(r.p[0]+10,r.p[2]),r.p[2]],r.p)})()");g.evaluate("adv(()=>false,.3,()=>{})")
+            g.evaluate("(()=>{const r=G.story.red;stand([r.p[0]+10,r.p[1]-G.world.height(r.p[0]+10,r.p[2]),r.p[2]],[r.p[0],r.p[2]])})()");g.evaluate("adv(()=>false,.3,()=>{})")
             ok(m+': it leaves when he comes close',g.evaluate("G.story.red.mode==='go'&&G.story.red.met"));g.evaluate("adv(()=>false,9,()=>{})");ok(m+': and it is gone',g.evaluate("!G.story.red.on"))
         else:
             e=g.evaluate(f"adv(S=>S.beat.id!=='{beat}'||S.over,150,{h})")
