@@ -206,6 +206,8 @@ class Hunter extends Driver {
     this.S.snd.noise(v.x, v.y, v.z, 900, 420, 0.7, 0.6, 'bandpass', 2.5, 90);
   }
 }
+// 1 from 30 metres away, 0 right in front of it: how much a lamp shines around itself
+const far = (S, l) => clamp((Math.hypot(l[0] - S.G.cam.position.x, l[1] - S.G.cam.position.y, l[2] - S.G.cam.position.z) - 4) / 26, 0, 1);
 // It is evening, and they drive with their lights on: two points to find against the sun
 function lamps(S, u) {
   const a = Math.sin(u.yaw),
@@ -214,8 +216,11 @@ function lamps(S, u) {
     w = u.box.hx * 0.74;
   for (const e of [-w, w]) {
     const l = [u.x + a * f + b * e, u.y + 1.04, u.z + b * f - a * e];
-    S.sky.glow.add(...l, 0.22, [5, 4.2, 3], 0.4);
-    S.sky.glow.add(...l, 0.8, [0.3, 0.24, 0.15], 0.3);
+    // full strength from 30 metres away. Close up it is a small lamp in daylight, and the one who drives is seen behind it
+    const k = far(S, l),
+      n = 0.28 + 0.72 * k;
+    S.sky.glow.add(...l, 0.22 * n, [5 * n, 4.2 * n, 3 * n], 0.4);
+    if (k > 0.05) S.sky.glow.add(...l, 0.8 * n, [0.3 * k, 0.24 * k, 0.15 * k], 0.3);
   }
 }
 const ground = (S, x, z) => {
@@ -903,8 +908,10 @@ class Moto extends Hunter {
     const g = this.S.sky.glow,
       s = Math.sin(v.yaw),
       c = Math.cos(v.yaw);
-    g.add(v.x + s * 0.98, v.y + 1, v.z + c * 0.98, 0.42, [7, 6, 4.4], 0.5);
-    g.add(v.x + s * 1.05, v.y + 1, v.z + c * 1.05, 1.5, [0.9, 0.75, 0.5], 0.35);
+    const k = far(this.S, [v.x, v.y + 1, v.z]),
+      n = 0.2 + 0.8 * k;
+    g.add(v.x + s * 0.98, v.y + 1, v.z + c * 0.98, 0.42 * n, [7 * n, 6 * n, 4.4 * n], 0.5);
+    if (k > 0.05) g.add(v.x + s * 1.05, v.y + 1, v.z + c * 1.05, 1.5 * n, [0.9 * k * k, 0.75 * k * k, 0.5 * k * k], 0.35);
     g.add(v.x - s * 1.02, v.y + 0.78, v.z - c * 1.02, 0.24, [6, 0.5, 0.25], 0.5); // and a red one behind, for the one who comes after them
   }
   move(dt) {
