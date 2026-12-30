@@ -38,10 +38,11 @@ export class Lines {
     }
   }
 }
-// The board on the bed. He has landed when he is over it, slowly enough, for a moment. o: speed in m/s against the truck, hold in seconds
+// The board on the bed. It catches a drone within a metre and a half that is slow enough against the truck, for a moment. One that has just left
+// it must have been 12 metres away first: a new drone does not land by itself. o: speed in m/s against the truck, hold in seconds
 export function landing(S, o) {
   const G = S.G,
-    X = { ok: false, t: 0 };
+    X = { ok: false, t: 0, sent: -1, out: false };
   S.stage.moves.push((dt) => {
     const q = G.q,
       c = S.bed.at(0, 1.72, -1.6);
@@ -61,7 +62,9 @@ export function landing(S, o) {
       for (let i = 0; i < 4; i++) q.q[i] = n[i] / m;
       return false;
     }
-    if (q.dead || G.ops.launch.ride || G.flown < 2.5 || !S.home) return void (X.t = 0), false;
+    if (X.sent !== G.sent) (X.sent = G.sent), (X.out = false);
+    if (!q.dead && Math.hypot(q.p[0] - c[0], q.p[2] - c[2]) > 12) X.out = true;
+    if (q.dead || G.ops.launch.ride || !X.out || !S.home) return void (X.t = 0), false;
     const y = S.pick.yaw,
       dx = q.p[0] - c[0],
       dz = q.p[2] - c[2],
@@ -72,7 +75,8 @@ export function landing(S, o) {
       rel = Math.hypot(...q.v.map((a, i) => a - v[i]));
     X.rel = rel;
     X.near = Math.hypot(dx, h, dz);
-    if (Math.abs(l) < 0.95 && Math.abs(f) < 1.1 && h > -0.45 && h < 0.75 && rel < o.speed) X.t += dt;
+    const over = Math.abs(l) < 0.95 && Math.abs(f) < 1.1; // inside the sides of the bed. Beside it he must be above them
+    if (X.near < 1.5 && h > (over ? -0.45 : 0.1) && rel < o.speed) X.t += dt;
     else X.t = Math.max(0, X.t - dt * 2);
     if (X.t > o.hold) {
       X.ok = true;

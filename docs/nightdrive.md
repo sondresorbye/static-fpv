@@ -11,7 +11,7 @@ What no other mission has: you **push** something off your own truck with the fr
 | The passengers | Two drones hold on to the truck and tell the guns where it is. No load. Touch them at the truck's speed. The first touch makes each jump to another place, the second throws it off. Harder than about 4 m/s breaks your drone and hurts the truck | Both are off | The shells have walked in on the truck |
 | Their eyes | Their picture of the truck lies over yours. It gets clearer the nearer the sender is, and the straighter you fly at it. The sender stands behind one of three openings in a railway bank, a new one each try. Over the bank you are shot | The relay truck is hit, and every drone it led falls down | Their drones have hit the truck too often |
 | The other way | Walls across the village street, an opening on each side. One hunts you, one goes for the truck, and Nightjar sits dark in the opening you took last. Take the other one, and the one behind you hits the wall | Both have hit a wall. Nightjar puts its lamp on, looks, and leaves | The truck is hit too often, or leaves the village first |
-| The last battery | One drone. Look at the crossroads under two lines of tracers, come back, land on the board | The drone stands on the board | You lose the drone, or the truck arrives first |
+| The last battery | Two drones, the first with the rest of an old battery. Look at the crossroads under two lines of tracers, come back, land on the board. It catches within 1.5 metres and about 2 m/s against the truck | A drone stands on the board | You lose both, or the truck arrives first |
 | The lights | He lets you off, puts the lights on and drives the other way. Where they shine stands a truck with rockets, under a roof that is open in front and behind | The rockets are hit | They are fired |
 
 ## Bram
@@ -27,8 +27,10 @@ Nothing you do changes it, and no text says it is your fault. A drone falls on t
 - `S.bare(true)`: no load. The words PAYLOAD SAFE are not shown then.
 - `S.feed.mix`: their picture over all of his own, see `leak` in nightdrive.js.
 
+- Their picture, how much of it is clear: straight at the sender 6 % from 237 metres, 35 % from about 120, 61 % from about 80. Flying away from it, a third of that within a second.
+
 ## Tests
 
-`node test/night.mjs [passengers eyes way home lights | whole] [first | knows] n=25`. The pilot is test/nightpilot.js, with the hands from chasepilot.js. Pictures: `NIGHT=1 node test/chaselook.mjs out.jpg way knows 1 2 5 9`. Film: `NIGHT=1 node test/chasefilm.mjs out.mp4 way:0:14`.
+`node test/night.mjs [passengers eyes way home lights | whole] [first | knows] [acro] n=25`. The pilot is test/nightpilot.js, with the hands from chasepilot.js. Pictures: `NIGHT=1 node test/chaselook.mjs out.jpg way knows 1 2 5 9`. Film: `NIGHT=1 node test/chasefilm.mjs out.mp4 way:0:14`.
 
-The whole mission without failing, Normal: one who has never seen it 3 of 50, one who knows it 52 of 100. High, knows it: 5 of 20. Low: 19 of 20, and never seen it 14 of 20 (before the rockets got more time there). About two minutes. The rockets are counted from when his lamps find them, not from the film before it, so that nobody loses time by flying on.
+The whole mission without failing, Normal: one who has never seen it 4 of 50, one who knows it 29 of 50. In ACRO (`acro`): 5 of 25 and 14 of 25. High, knows it: 5 of 20. Low: 19 of 20, and never seen it 14 of 20 (before the rockets got more time there). About two minutes. The rockets are counted from when his lamps find them, not from the film before it, so that nobody loses time by flying on.

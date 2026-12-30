@@ -17,8 +17,8 @@ export const NUM = {
   passengers: { at: 6, end: 530, sec: 38, life: [46, 32, 27], every: [6, 4.4, 3.8], hard: [6, 4.4, 3.8], drones: [6, 5, 4] },
   eyes: { at: 556, end: 1010, sec: 36, first: [13, 9, 8], every: [9, 5.45, 4.75], hit: [0.2, 0.34, 0.375], seen: [0.9, 0.6, 0.45], drones: [7, 6, 5] },
   way: { at: 1012, end: 1440, sec: 31, close: [13, 6.6, 6], every: [8, 3.7, 3.5], hit: [0.12, 0.36, 0.38], arm: [2.6, 4, 4.4], drones: [7, 6, 5] },
-  home: { at: 1446, end: 1862, sec: 28, look: 1600, high: [6.5, 4, 3.7], seen: [1.3, 0.6, 0.5], speed: [3, 1.25, 1.1], hold: [0.16, 0.4, 0.45], drones: 1 },
-  lights: { at: 1862, fire: [25, 8.8, 8.2], drones: [4, 3, 3] },
+  home: { at: 1446, end: 1758, sec: 25, look: 1600, high: [6.5, 4, 3.7], seen: [1.3, 0.6, 0.5], speed: [3.2, 2, 1.8], hold: [0.1, 0.2, 0.25], drones: [3, 2, 2] },
+  lights: { at: 1760, fire: [25, 8.8, 8.2], drones: [4, 3, 3] },
 };
 const num = (S, a) => (Array.isArray(a) ? a[lv(S)] : a),
   up = (S) => () => !S.G.ops.launch.ride && !S.G.q.dead && S.G.ops.launch.t > 0.05,
@@ -251,7 +251,17 @@ const HOME = {
     yield () => !q.dead && !S.G.ops.launch.ride && Math.hypot(q.p[0] - x, q.p[2] - z) < 16;
     S.home = true;
     S.note('looked');
-    S.say('nd.clear', { now: 1 });
+    // the one he flies first has the rest of an old battery. What he says about the last one is said when it is the last one
+    const last = () => S.say('nd.clear', { now: 1 });
+    if (S.G.left > 0) {
+      S.say('db.good', { now: 1 });
+      S.go(
+        (function* () {
+          yield () => L.ok || S.failed || (S.G.left <= 0 && !q.dead && !S.G.ops.launch.ride);
+          if (!L.ok && !S.failed) last();
+        })(),
+      );
+    } else last();
     S.goal('Land on the truck');
     S.hint('Come from behind, at its speed. The green lamp is on the board.', 7);
     S.mark(() => {
@@ -485,7 +495,7 @@ export const NIGHTDRIVE = {
     { id: 'passengers', name: 'the passengers', cp: true, drones: 5, ...PASSENGERS },
     { id: 'eyes', name: 'their eyes', cp: true, drones: 6, ...EYES },
     { id: 'way', name: 'the other way', cp: true, drones: 6, ...WAY },
-    { id: 'home', name: 'the last battery', cp: true, drones: 1, ...HOME },
+    { id: 'home', name: 'the last battery', cp: true, drones: 2, ...HOME },
     { id: 'lights', name: 'the lights', cp: true, drones: 3, ...LIGHTS },
   ],
   report: () => ({ text: 'The batteries are in the trench.' }),

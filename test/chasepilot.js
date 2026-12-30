@@ -14,6 +14,9 @@
     sub = (a, b) => a.map((v, i) => v - b[i]),
     dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
     st = { r: 0, p: 0, y: 0, t: 0 };
+  const inv = (w) => cl((Math.sign(w) * (-70 + Math.sqrt(4900 + 2400 * Math.abs(w)))) / 1200, -1, 1), // degrees a second to stick
+    cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // window.chaseAcro: the same pilot in a drone that does not level itself
   window.chasePilot = (skill, seed) => {
     K = SK[skill];
     s2 = seed * 7919 + 11;
@@ -23,7 +26,7 @@
     P = { sent: -1 };
     let g = seed * 31 + 7;
     Math.random = () => (g = (g * 48271) % 2147483647) / 2147483647; // the game's own dice, so that what is drawn does not move his hands
-    G.set.mode = 'angle';
+    G.set.mode = window.chaseAcro ? 'acro' : 'angle';
     G.input.read = () => ({ ...st, tFull: st.t, arm: null, load: null, reset: null, drop: null, reward: null });
   };
   const see = () => {
@@ -31,7 +34,7 @@
     old.push({ p: [...q.p], v: [...q.v], f: q.rotate(0, 0, -1, []), u: q.rotate(0, 1, 0, []) });
     if (old.length > 60) old.shift();
     const o = old[Math.max(0, old.length - 1 - Math.round(K.lag * 60))];
-    me = { p: o.p.map((v, i) => v + q.v[i] * K.lag * 0.85), v: o.v, f: q.rotate(0, 0, -1, []), u: q.rotate(0, 1, 0, []) };
+    me = { p: o.p.map((v, i) => v + q.v[i] * K.lag * 0.85), v: o.v, f: q.rotate(0, 0, -1, []), u: q.rotate(0, 1, 0, []), r: q.rotate(1, 0, 0, []) };
   };
   // the velocity he wants and the way he looks, with a drone that levels itself
   const fly = (want, look) => {
@@ -51,6 +54,16 @@
     st.r = cl((Math.atan2(a[0] * c - a[2] * s, a[1]) * 57.3) / 55, -1, 1);
     st.y = cl(-Math.atan2(Math.sin(d), Math.cos(d)) * 1.3, -0.8, 0.8);
     st.t = cl(q.hover * Math.pow(Math.hypot(...a) / 9.81, 0.6) , 0, 1);
+    if (window.chaseAcro) {
+      // the stick is how fast it turns: he turns the thrust to where he wants it, and stops it there
+      const L = Math.hypot(...a),
+        n = a.map((v) => v / L),
+        e = cross(me.u, n);
+      st.p = -inv(cl(dot(e, me.r) * 560, -500, 500));
+      st.r = inv(cl(dot(e, me.f) * 560, -500, 500));
+      st.y = -inv(cl(Math.atan2(Math.sin(d), Math.cos(d)) * 190, -260, 260));
+      st.t = cl(q.hover * Math.pow((L * Math.max(0.1, dot(me.u, n))) / 9.81, 0.6), 0, 1);
+    }
     if (R() < K.slips / 60) (slip.t = 0.3), (slip.r = gauss() * 0.6), (slip.p = gauss() * 0.6);
     if ((slip.t -= 1 / 60) > 0) (st.r += slip.r), (st.p += slip.p);
     for (const k in drift) drift[k] += -drift[k] * 0.05 + gauss() * K.hand * 0.19;
