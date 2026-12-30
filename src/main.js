@@ -19,7 +19,6 @@ import { Bus } from './bus.js';
 import { Bomber, BOMBERS, CHOICE } from './bomber.js';
 import { Threats } from './threats.js';
 import { Ops, combat, supply } from './ops.js';
-import { NEAR, nearDefault } from './launch.js';
 import { settle, report, bestKey } from './report.js';
 import { clamp, lerp, rng } from './util.js';
 import { Career } from './career.js';
@@ -30,6 +29,7 @@ import { X0 } from './parts.js';
 import { C, setHead, dress, liveLogo } from './brand.js';
 import { TITLE } from './title.js';
 import { CARDS } from './cards.js';
+import { cards, when, ready } from './blocks.js';
 import { Campaign, tail } from './campaign.js';
 import { keepAwake } from './awake.js';
 import { Gaps } from './gaps.js';
@@ -314,7 +314,7 @@ class Game {
     this.fibre.off();
     if (this.m && this.m.close) this.m.close(this);
     if (this.wx) this.world.weather(set.weather);
-    this.wx = this.front = null;
+    this.wx = null;
   }
   // The light behind the menus. The next mission puts the player's own weather back, see leave().
   dusk() {
@@ -449,7 +449,6 @@ class Game {
     this.state = 'menu';
     this.snd.quiet();
     if (this.m && this.m.close) this.m.close(this);
-    this.front = null;
     this.dusk();
     this.units.clear();
     this.gaps.clear();
@@ -579,7 +578,7 @@ class Game {
     }
     const far = Math.hypot(q.p[0] - this.base.x, q.p[2] - this.base.z),
       safe = this.m.live ?? this.m.safe ?? 25, // metres from the people who sent it. Shorter where the way is short
-      ok = far > safe;
+      ok = far > safe && !(this.story && (this.story.safe || this.story.empty)); // safe: the last drone of all has nothing on it
     this.loadLive = !!q.f.payload && ok && (c.load === null ? far > (this.m.live ?? Math.min(40, safe * 1.6)) : c.load);
     this.loadSw = c.load;
     this.dropSw = c.drop;
@@ -618,7 +617,7 @@ class Game {
   }
   // who shows clips from the observer drone: the story, or The Front Line
   get reel() {
-    return this.story || (this.front && this.front.reel);
+    return this.story;
   }
   fly(dt) {
     dt *= (this.story || this.ops.stake).rate; // slow only while a failure is shown, and then nobody flies
@@ -1012,7 +1011,7 @@ class Game {
       if (this.ops.launch.hold) W.push([this.ops.launch.hold === 'arm' ? 'FLIP THE ARM SWITCH' : 'THROTTLE UP TO START', 1]);
       else {
         if (this.link.failsafe) W.push(['FAILSAFE', 1]);
-        else if (!q.armed)
+        else if (!q.armed && !(this.story && this.story.landed))
           W.push([
             this.input.cal && this.input.cal.arm && !this.wantArm && this.input.hasRadio
               ? 'FLIP THE ARM SWITCH'
@@ -1021,7 +1020,7 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !this.fibre.on && !(this.m.story && (this.loadLive || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !this.fibre.on && !(this.m.story && (this.m.bare || this.m.hushed || this.story.safe || this.story.empty || this.loadLive || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);
@@ -1247,6 +1246,11 @@ const ui = {
     best.q.focus({ preventScroll: !!best.q.closest('#camp ol') });
     G.camp.went(a, best.q, d[1]);
   },
+  // does go when the voices of the mission are here, see blocks.js. A test has the whole page
+  ready(id, go) {
+    G.snd.start(); // while it is still his press that asks for sound
+    ready(id, go, this, TEST);
+  },
   brief(id, from) {
     this.from.brief = from || (this.cur === 'brief' ? this.from.brief : 'menu');
     this.mid = id;
@@ -1269,14 +1273,15 @@ const ui = {
           ' Throttle down and roll right is yes everywhere, and roll left is back, or pause when no drone is flying.'
         : 'The radio is connected with the standard setup. It is a good idea to calibrate it first.'
       : 'No radio found, so you fly with the keyboard: <kbd>W</kbd> <kbd>S</kbd> altitude, <kbd>A</kbd> <kbd>D</kbd> turn, arrow keys for speed and sideways.';
-    $('#b-launch').hidden = set.tempo === 'real' || !NEAR[id];
-    this.launch();
     $('#b-map').hidden = !m.map;
     if (m.map) briefMap($('#b-map'), G.world, { ...m.map, start: m.base });
     // the picture on top. Without one the map is the picture, and with both the map stands beside the text
-    const pic = CARDS[id];
-    $('#b-pic').hidden = !pic;
-    if (pic) $('#b-img').src = pic;
+    const show = (pic) => {
+      $('#b-pic').hidden = !pic;
+      if (pic) $('#b-img').src = pic;
+    };
+    show(CARDS[id] || cards.get(id)?.textContent);
+    if ($('#b-pic').hidden) when(cards, id).then((e) => this.mid === id && show(e.textContent), () => {}); // it has not come yet, or there is none
     $('#brief').classList.toggle('map', !!m.map);
     G.camp.brief(id);
     this.show('brief');
@@ -1311,11 +1316,6 @@ const ui = {
       };
     });
     $('#b-altt').textContent = CHOICE[a](a ? m.bombers : supply(this.mid, m, set.tempo));
-  },
-  // where the drones start: close to the front, or at the base
-  launch() {
-    const s = (set.launch || {})[this.mid] || (nearDefault(this.mid) ? 'near' : 'base');
-    $$('#b-launch button').forEach((x) => x.setAttribute('aria-pressed', x.dataset.l === s));
   },
   // difficulty, for missions that have it
   levels(m) {
@@ -1464,7 +1464,7 @@ const ui = {
     if (this.ht < 0 && !$('#hud').hidden) {
       this.ht = 0.2;
       $('#h-name').textContent = G.m.bare ? '' : G.m.name;
-      $('#h-left').textContent = G.left === Infinity ? '' : 'Drones left: ' + Math.max(0, G.left);
+      $('#h-left').textContent = G.left === Infinity || (G.story && G.story.safe) ? '' : 'Drones left: ' + Math.max(0, G.left);
       $('#h-obj').innerHTML = G.obj.map((o) => `<li class="${o[2] && o[2]() ? 'ok' : ''}"><span>${o[0]}</span> ${o[1]()}</li>`).join('');
       $('#h-obs').hidden = !G.obsOn || !!(G.story && G.story.view && G.story.view.eyes);
     }
@@ -1559,15 +1559,7 @@ const ui = {
           d === 'back' ? this.back() : this.go(d);
         }),
     );
-    on('#b-start', () => G.start(this.mid, MISSIONS[this.mid].pick ? this.frame : this.kind));
-    $$('#b-launch button').forEach(
-      (b) =>
-        (b.onclick = () => {
-          set.launch = { ...set.launch, [this.mid]: b.dataset.l };
-          saveSet();
-          this.launch();
-        }),
-    );
+    on('#b-start', () => this.ready(this.mid, () => G.start(this.mid, MISSIONS[this.mid].pick ? this.frame : this.kind)));
     $$('#b-pick button').forEach(
       (b) =>
         (b.onclick = () => {

@@ -10,7 +10,7 @@ DASHES=re.compile(r'\\u\{?2014|&mdash;|&#8212;|&#x2014;',re.I)
 
 # (literals, the files where they may stand, why the player never sees them)
 ALLOW=[
- (('tur','daggry','kroner','blokk','tower','blood'),('src/campaign.js','src/nine.js','src/story/*.js'),'mission ids. Saved games use them, the menu shows LIST[].name'),
+ (('tur','daggry','kroner','blokk','tower','blood'),('src/campaign.js','src/blocks.js','src/nine.js','src/story/*.js'),'mission ids. Saved games use them, the menu shows LIST[].name'),
  (('jordet','kvern','brannen','tallet'),('src/story/tur.js','src/story/pursuit.js','src/story/clipplan.js'),'ids of the parts of a story, saved at a checkpoint. The menu shows name, and a part without a name has no checkpoint'),
  (('lytteposten','royken','krateret','lettingen','siste','opprop'),('src/story/daggry.js','src/story/dawn.js','src/story/post.js','src/story/gun.js','src/story/chase.js','src/story/dawnplan.js'),'the same'),
  (('kart',),('src/story/block9.js',),'id of the caretaker in Block 9, on the screen he is The caretaker'),
@@ -211,7 +211,7 @@ HOOK=r"""
  window.catchUp=()=>got(O.takeRecords());
  window.scan=()=>{catchUp();walk(document);add('document.title',()=>'head',document.title)}})();
 """%json.dumps(ATTR)
-STORIES=['tur','daggry','kroner','blokk','tower','blind','wire','bro','train','lastbus','blood','snow']
+STORIES=['tur','daggry','kroner','blokk','tower','blind','wire','bro','ship','train','lastbus','blood','nightdrive','snow']
 DRIVE=f'window.STORIES={STORIES};'+r"""
 G.snd.start=()=>{};G.post.render=()=>{};G.r.render=()=>{}; // the canvases are drawn as usual, the 3D picture is not needed
 window.$=s=>document.querySelector(s);window.$$=s=>[...document.querySelectorAll(s)];window.FN=0;window.CRASH=[]; // CRASH: the game itself stopped in flight. No fault of the language, so it is told and the tour goes on
@@ -239,7 +239,7 @@ window.conditions=()=>{const T=G.threats,A=T.air,q=G.q,L=G.link,I=G.input,shot=(
 window.lossesOf=(id,frame)=>{for(const why of ['crash','tree','shot','link','reset','batt']){for(const live of [false,true]){G.start(id,frame);step(40);if(G.state!=='fly')continue;G.ops.launch.guard=0;G.ops.launch.hold='';G.loadLive=live;G.lose(why);paint();step(130)}}};
 // everything that can stand in a report
 window.earn=()=>{for(const k of ['first','two','three','four','long','inside','dug','fast','late','back'])try{G.ops.bonus(k)}catch{}for(const [e,o] of [['ownkill',{n:2}],['nearmiss',{kind:'bullet',d:1}],['dodged',{kind:'missile'}],['home',{}]])G.bus.emit(e,o)};
-window.finish=(win)=>{if(G.state==='fly'){earn();if(!win&&G.trucks){G.trucks.forEach(t=>(t.arrived=true));step(4)}if(!win&&G.front){G.front.lostT=99;for(let i=0;i<3;i++)G.front.F.f[i]=-1;step(3)}}if(G.state==='fly'){if(G.m.limit&&!win){G.t=G.m.limit+200;step(200)}else if(G.m.drones<99&&!win&&!G.m.story&&!G.front){G.left=0;G.q.dead||G.lose('crash');step(500)}}if(G.state==='fly')G.end(win,'')};
+window.finish=(win)=>{if(G.state==='fly'){earn();if(!win&&G.trucks){G.trucks.forEach(t=>(t.arrived=true));step(4)}}if(G.state==='fly'){if(G.m.limit&&!win){G.t=G.m.limit+200;step(200)}else if(G.m.drones<99&&!win&&!G.m.story){G.left=0;G.q.dead||G.lose('crash');step(500)}}if(G.state==='fly')G.end(win,'')};
 0"""
 
 def live(SRC,unseen):
@@ -297,8 +297,6 @@ def pages(stage,g):
       for(const f of ['five','seven'])for(const t of ['betaflight','actual']){const a=$('#s-rframe'),b=$('#s-rtype');a.value=f;a.onchange({target:a});b.value=t;b.onchange({target:b});catchUp()}}""")
     stage('briefings',"""()=>{const T=G.set.tempo;for(const id in MISSIONS)for(const tempo of ['high','real'])for(const alt of ['','bomber']){G.set.tempo=tempo;localStorage.setItem('frontlinje.alt',JSON.stringify(alt));ui.brief(id);catchUp();const n=$$('#b-level button').length;for(let i=0;i<n;i++){$$('#b-level button')[i].click();catchUp()}if(n>1)$$('#b-level button')[1].click()}
       G.set.tempo=T;localStorage.removeItem('frontlinje.alt')}""",least=40)
-    # the front starts from a random plan, and its text follows it
-    stage('the front, different plans',"()=>{for(let i=0;i<14;i++){G.start('front');catchUp();G.toMenu();ui.brief('front');catchUp()}G.toMenu()}")
     stage('checkpoints in the menu',"""()=>{const D=G.camp.mem.d,keep=JSON.stringify(D);for(const id of STORIES){G.start(id);const B=G.story.def.beats.map(b=>b.id);G.toMenu();for(const beat of B)for(const done of [{},{tur:{n:1,t:200}},{tur:{n:1,t:200},daggry:{n:1,t:400}}]){D.done=done;D.at={id,beat,m:{}};D.open=false;ui.show('menu');catchUp();ui.brief(id);catchUp()}D.at=null;ui.show('menu');catchUp()}Object.assign(D,JSON.parse(keep));ui.show('menu')}""")
     stage('service record, new',"()=>{G.career.wipe();ui.show('menu');ui.show('service')}",least=0)
     SHOP="""()=>{ui.show('shop');const T=$$('#sh-t button').length;for(let i=0;i<T;i++){$$('#sh-t button')[i].click();for(let k=0,n=$$('#sh-o .op button').length;k<n;k++){const b=$$('#sh-o .op button')[k];b.onmouseenter();catchUp();b.onmouseleave()}catchUp()}
@@ -333,9 +331,6 @@ def flights(stage,g,IDS):
       for(const beat of B)for(const hit of [0,1]){G.camp.from={id,beat,m:{line:1,lost:{},hurt:{},own:0,tank:hit,krater:1,krok:hit,barn:1,fled:0}};G.start(id);for(let i=0;i<(beat==='lettingen'?150:60)&&G.state==='fly';i++){step(60);if(hit&&i%4===3)strike(i%8===3?1:0)}
         if(G.state==='fly'){G.story.tries=3;G.pause();catchUp();G.resume()}G.toMenu()}
       for(const m of [{wrecks:7,fled:0,krok:0,lost:{},far:3},{wrecks:1,fled:2,krok:1,lost:{lo:1,siv:1,berg:1},far:0,krater:1},{wrecks:12,fled:1,krok:0,lost:{eik:1,myr:1,rim:1,tinde:1,ask:1,vik:1},far:1}]){G.start(id);step(30);Object.assign(G.story.m,m);G.end(true,'');ui.debrief();scan();G.toMenu()}}}""",least=10)
-    stage('the front, every request and result',"""()=>{const T=['mg','assault','armour','mortar','trucks','wounded','carrier'];for(const good of [true,false])for(let l=0;l<3;l++){G.start('front');step(120);const d=G.front;for(const t of T){for(let i=0;i<3;i++)d.F.f[i]=1;const r=d.start(t,l,{});if(!r)continue;r.wait=0;step(20);conditions.n=0;r.test=()=>null;for(let i=0;i<3;i++)step(60);if(G.state!=='fly')break;ui.ht=0;ui.tick(.02);paint();catchUp();r.test=()=>good;step(30);G.msgs.length=0}
-      const F=d.F;if(G.state==='fly'){for(let i=0;i<3;i++)F.f[i]=good?2:-1;const g=F.gained;for(const v of [90,0,-90]){F.gained=()=>v;G.result=null;G.state='fly';G.end(v>-90||good,v<0?'The trench is lost.':'');ui.debrief();scan()}F.gained=g}G.toMenu()}}""",least=10)
-    stage('the front, to the end',"()=>{const T=G.ops.stake.table.front,L=T.lost;T.lost=1e9;G.start('front');let k=0;for(let i=0;i<900&&G.state==='fly';i++){G.front.stock.strike=6;step(60);if(i%5===4)strike(k++)}if(G.state==='fly')G.end(true,'');T.lost=L;ui.debrief();scan();G.toMenu()}",least=5)
     stage('laps through the gates',"""()=>{for(const m of ['free','course']){G.start(m,'five');step(30);if(m==='free'){G.threats.air.call();catchUp()}const L=G.m.gates?G.m.gates(G):G.world.gates;for(let r=0;r<2;r++)for(const q of [...L,L[0]]){if(G.q.dead)break;for(const s of [-.6,.6]){G.lap.pp=[q.x-q.nx*.6,q.y,q.z-q.nz*.6];G.q.p=[q.x+q.nx*s,q.y,q.z+q.nz*s];G.q.v=[0,0,0];G.gates()}G.t+=2;paint();ui.ht=0;ui.tick(.02);catchUp()}G.lose('crash');step(200);G.toMenu()}}""",least=0)
 
 if __name__=='__main__':

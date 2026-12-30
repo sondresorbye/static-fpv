@@ -621,7 +621,7 @@ export const SNOW = {
   hit: 0.8,
   grain: 0.45,
   up: 24,
-  bare: 1,
+  away: 1,
   plan: { high: 1 },
   fails: FAILS,
   tune: TUNE,
@@ -635,6 +635,8 @@ export const SNOW = {
     S.sky.start(BASE, SKY[id]);
     S.snd.ambience({ birds: 0, wind: 0.8, muffle: 0.3, rain: 0 });
     winter(S);
+    // never seen: warm.js draws it before take-off, so that the shader of what burns is not built when the first thing blows up
+    S.stage.mesh(made().gen, [0, -50, 0, 0], { mat: S.stage.burnt, shadow: false }).visible = false;
     for (const f of G.fx.fires) if (f.far) f.life = 0; // the far fires belong to the other war
     S.fires = [];
     S.tickers = [];

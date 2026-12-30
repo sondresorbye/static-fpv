@@ -23,6 +23,7 @@ try {
       { name: 'language', cmd: ['python3', 'english.py', 'static'] },
       { name: 'physics', cmd: [node, 'physics.mjs'] },
       { name: 'numbers in the shaders', cmd: [node, 'glsl.mjs'] },
+      { name: 'the order of the page', cmd: [node, 'blocks.mjs'] },
       { name: 'build', cmd: [node, 'build.mjs'], cwd: ROOT, env: { OUT: tmp } },
     );
   if (!only.length) jobs.push({ name: 'recorded flights fly again the same', cmd: [node, 'rec.mjs'], cores: 2, env: { SIMPACK: pack } }); // the longest, so it starts first
@@ -30,9 +31,10 @@ try {
   for (let i = 0; i < N; i++) jobs.push(sim(only.length ? only.filter((m, j) => j % N === i).join(' ') : `missions, part ${i + 1} of ${N}`, ...only, `heap=${i}/${N}`));
   if (!only.length) jobs.push({ name: 'clips from the observer drone', cmd: [node, 'sim/clips.mjs'], env: { SIMPACK: pack } });
   if (!only.length)
-    for (const [name, ...k] of [['sticks only: the stories', 'words', 'stories'], ['sticks only: The Front Line', 'front']]) jobs.push({ name, cmd: [node, 'radioonly.mjs', ...k], env: { SIMPACK: pack } });
+    for (const [name, ...k] of [['sticks only: the stories', 'words', 'stories'], ['sticks only: on the ground and in the air', 'air']]) jobs.push({ name, cmd: [node, 'radioonly.mjs', ...k], env: { SIMPACK: pack } });
   // no part is won by flying through a gap and arriving: see sim/pass.mjs, also for the missions that are left out for now
   if (!only.length) for (let i = 0; i < 3; i++) jobs.push({ name: `not won by only being there, part ${i + 1} of 3`, cmd: [node, 'sim/pass.mjs', `heap=${i}/3`], env: { SIMPACK: pack } });
+  if (!only.length) jobs.push({ name: 'Last Light to its end, also slowly', cmd: [node, 'lastlight.mjs', 'n=4'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'what the missions share', cmd: [node, 'seams.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'what a drone hits on a vehicle', cmd: [node, 'hits.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'best times and medals', cmd: [node, 'medals.mjs'], env: { SIMPACK: pack } });

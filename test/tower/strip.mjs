@@ -3,6 +3,7 @@ import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
+import { watch } from '../sim/watch.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.resolve(new URL('../..', import.meta.url).pathname),
   src = fs.readFileSync(ROOT + '/test/tower/pilot.mjs', 'utf8'),
@@ -17,7 +18,7 @@ await Promise.all(
     fs.mkdirSync(dir, { recursive: true });
     const g = await (await b.newContext({ viewport: { width: 800, height: 450 } })).newPage();
     g.setDefaultTimeout(280000);
-    g.on('pageerror', (e) => console.log('ERR', e.message));
+    watch(g);
     await g.goto('file://' + ROOT + '/dist/' + file + '#test');
     await g.waitForFunction('window.ready');
     await g.evaluate(`{const skill='${skill}',seed=${seed};${PILOT};window.step=step}0`);

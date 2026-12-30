@@ -93,7 +93,7 @@
         M.cur = null;
         return;
       }
-      const id = S ? (S.beat ? S.beat.id : null) : G.front ? 'part ' + G.front.part : 'all';
+      const id = S ? (S.beat ? S.beat.id : null) : 'all';
       if (!id) return;
       const F = S ? S.failed : null;
       if (F && F !== M.F) (M.F = F), M.close('failed: ' + why(S));

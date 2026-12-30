@@ -9,8 +9,7 @@ import { play } from './hitsound.js';
 import { Strike } from './strike.js';
 import { clamp } from './util.js';
 // The course of an operation: who was hit and how, what the observer says about it, what comes next, and the numbers for the report.
-const COMBAT = ['front'],
-  WEIGHT = { uaz: 2, truck: 2, crates: 2, gun: 3, ifv: 3, jammer: 3, tank: 4 }; // a vehicle counts as this many hits in a row
+const WEIGHT = { uaz: 2, truck: 2, crates: 2, gun: 3, ifv: 3, jammer: 3, tank: 4 }; // a vehicle counts as this many hits in a row
 export const BONUS = {
   first: ['First hit', 50],
   two: ['Two in one hit', 50],
@@ -23,7 +22,7 @@ export const BONUS = {
   late: ['Stopped right at the trench', 100],
   back: ['Hit right after being shot down', 50],
 };
-export const combat = (id, m) => m.ops ?? COMBAT.includes(id);
+export const combat = (id, m) => !!m.ops;
 // The quick missions use more drones at high tempo, since the next one is always on its way.
 export const supply = (id, m, tempo) => (tempo !== 'real' && m.quick && combat(id, m) ? m.fast ?? Math.ceil(m.drones * 1.25) : m.drones);
 const NEARMISS = { bullet: 5, missile: 40, hunter: 25 },
@@ -251,7 +250,7 @@ export class Ops {
     } else if (V.hit === 'own') {
       play(G.snd, 'own', 0, 0.03);
       if (!e.own) R.say(R.pick('own')); // otherwise it is said already, in tally()
-    } else if (V.hit === 'lost') R.say([V.why === 'link' ? this.link() : R.pick(V.why), ...(this.fast && G.left > 0 && e.why !== 'reset' ? [R.pick('next')] : [])], { wait: 0.12 });
+    } else if (V.hit === 'lost') R.say([V.why === 'link' ? this.link() : (G.story && G.story.def.words && G.story.def.words[V.why]) || R.pick(V.why), ...(this.fast && G.left > 0 && e.why !== 'reset' ? [R.pick('next')] : [])], { wait: 0.12 });
     else if (!e.hit) {
       // something that is no soldier and no vehicle, like a fuel tank
       play(G.snd, 'vehicle', 0, 0.03);
@@ -331,6 +330,7 @@ export class Ops {
   get next() {
     const G = this.G,
       L = G.lost;
+    if (G.story && G.story.wait) return 1e9; // the part has been won, also with the last drone
     if (G.left > 0 || G.story) return this.tv.out ? 0 : 1e9;
     if (!this.fast) return G.m.quick ? (L.boom ? 2.7 : 1.6) : L.boom ? 5.2 : 2.6;
     return this.support.busy ? 1e9 : 2.4;

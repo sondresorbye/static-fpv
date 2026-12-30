@@ -18,8 +18,8 @@ def ok(n,c,x=''):
 FIT="(()=>{const m=document.querySelector('.panel:not([hidden])');return [m.scrollHeight<=m.clientHeight+1&&m.scrollWidth<=m.clientWidth+1,m.id,m.scrollHeight,m.clientHeight]})()"
 AT="document.activeElement.id||document.activeElement.dataset.id||document.activeElement.textContent"
 WHERE="ui.cur+' '+ui.page"
-# every piece of text that is seen on the page: where it is and what colour it has
-TEXTS="""(()=>{const o=[],p=document.querySelector('.panel:not([hidden])'),w=document.createTreeWalker(p,4);for(let n=w.nextNode();n;n=w.nextNode()){const e=n.parentElement;if(!n.data.trim()||e.closest('.sr,option,canvas')||!e.offsetParent)continue;const r=document.createRange();r.selectNodeContents(n);const b=r.getBoundingClientRect();if(b.width<2||b.bottom>innerHeight||b.right>innerWidth||b.top<0)continue;const c=getComputedStyle(e);o.push([n.data.trim().slice(0,40),b.x,b.y,b.width,b.height,c.color.match(/[\\d.]+/g).slice(0,3).map(Number),!!e.closest('.osd')])}return o})()"""
+# every piece of text that is seen on the page (not the missions that are scrolled out of the list): where it is and what colour it has
+TEXTS="""(()=>{const o=[],p=document.querySelector('.panel:not([hidden])'),w=document.createTreeWalker(p,4);for(let n=w.nextNode();n;n=w.nextNode()){const e=n.parentElement;if(!n.data.trim()||e.closest('.sr,option,canvas')||!e.offsetParent)continue;const r=document.createRange();r.selectNodeContents(n);const b=r.getBoundingClientRect();if(b.width<2||b.bottom>innerHeight||b.right>innerWidth||b.top<0)continue;const l=e.closest('#camp ol');if(l){const q=l.getBoundingClientRect();if(b.top<q.top||b.bottom>q.bottom)continue}const c=getComputedStyle(e);o.push([n.data.trim().slice(0,40),b.x,b.y,b.width,b.height,c.color.match(/[\\d.]+/g).slice(0,3).map(Number),!!e.closest('.osd')])}return o})()"""
 lum=lambda c:sum(k*((v/255/12.92) if v/255<=.04045 else ((v/255+.055)/1.055)**2.4) for k,v in zip((.2126,.7152,.0722),c))
 def contrast(g,name):
     """the text is hidden for one picture, so that what is behind it can be measured. The camera's letters have a black edge and are left out"""
@@ -45,7 +45,7 @@ def version(p):
         v=g.evaluate("['tube','deck','panel','held','snow','soft','dim','off','sky'].map(k=>[k,getComputedStyle(document.documentElement).getPropertyValue('--'+k).trim()])");odd=[x for x in v if len(x[1])!=7 or max(int(x[1][i:i+2],16) for i in(1,3,5))-min(int(x[1][i:i+2],16) for i in(1,3,5))>2];ok('no tint in the menus',not odd and g.evaluate("G.post.u.mono.value")==1,odd)
         g.evaluate("ui.turn('missions')");ok('and only on the title',not g.evaluate("document.querySelector('#m-ver').offsetWidth"))
     b.close()
-PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",**{'card_'+m:f"ui.brief('{m}')" for m in ('kroner','blokk','tower','blind','wire','bro','train','lastbus','blood','snow')},'card_front':"ui.brief('front')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"G.m=MISSIONS.free;ui.show('pause')",'settings':"ui.show('settings')"}
+PAGES={'title':"ui.turn('title')",'missions':"ui.turn('missions')",'card_tur':"ui.brief('tur')",'card_daggry':"ui.brief('daggry')",**{'card_'+m:f"ui.brief('{m}')" for m in ('kroner','blokk','tower','blind','wire','bro','train','lastbus','blood','nightdrive','snow')},'card_front':"ui.brief('front')",'card_course':"ui.brief('course')",'card_free':"ui.brief('free')",'radio':"ui.show('radio')",'keys':"ui.show('keys')",'pause':"G.m=MISSIONS.free;ui.show('pause')",'settings':"ui.show('settings')"}
 def pages(p):
         b,g=page(p,1280,745)
         for w,h in ((1280,745),(1440,780),(1440,900)) if ALL else ((1280,745),):

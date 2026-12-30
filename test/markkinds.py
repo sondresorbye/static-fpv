@@ -10,9 +10,9 @@ window.put=(L)=>{const c=G.cam,V=G.view,F=Math.hypot(innerWidth,innerHeight)/2/(
  for(const [k,x,y,d,l] of L){const p=at(x,y,d);if(k==='foe'){p.y-=.9;const m={...p,alive:true};K.push({m,...p,t:.5,v:false,b:null,room:null,weak:false})}else if(k==='goal'){p.y-=.9;T.push({...p,label:l,kind:k,u:p,main:true})}else T.push({...p,label:l,kind:k,main:true})}
  G.m.targets=()=>T;G.uav.pings=K;G.uav.r=-1;G.msgs.length=0;G.gaps.draw=()=>{};G.say=()=>{};document.querySelectorAll('#hud>*:not(#map)').forEach(e=>e.style.visibility='hidden');G.nav.k=-1};0"""
 KINDS="[['place',.14,.62,60,'Place'],['foe',.25,.6,38],['foe',.32,.6,60],['goal',.44,.62,30,'Mission enemy'],['gap',.58,.62,40,'Gap'],['own',.7,.62,40,'Ours']]"
-SCENES=[('Sky',"G.start('front');G.world.weather('summer');hang([20,30,500],[20,75,440])"),
- ('Field',"G.start('front');G.world.weather('summer');hang([20,14,500],[20,0,455])"),
- ('Grey day',"G.start('front');G.world.weather('gray');hang([20,20,500],[20,30,440])"),
+SCENES=[('Sky',"G.start('storm');G.world.weather('summer');hang([20,30,500],[20,75,440])"),
+ ('Field',"G.start('storm');G.world.weather('summer');hang([20,14,500],[20,0,455])"),
+ ('Grey day',"G.start('storm');G.world.weather('gray');hang([20,20,500],[20,30,440])"),
  ('Wood',"G.camp.mem.d.at=null;G.start('kroner');{const v=G.story.r.v,y=v.yaw;hang([v.x-Math.sin(y)*24,3.2,v.z-Math.cos(y)*24],[v.x,1,v.z])}"),
  ('Brook',"{const c=G.story.span?G.story.span.box:{x:0,z:0};hang([c.x-4,5,c.z+16],[c.x-7,0,c.z])}"),
  ('Indoors',"G.camp.mem.d.at=null;G.start('blokk');{const h=G.story.h,r=h.rf[3].find(r=>r.k==='corr'),a=h.w(r.x1>r.x0+6?r.x0+2:r.x,r.y+1.5,r.z),b=h.w(r.x1-2,r.y+1.3,r.z);hang(a,b,{abs:1})}")]

@@ -242,7 +242,7 @@ export class Recorder {
       longest: O.raw,
       won: F ? (F.win ? 1 : 0) : null,
       why: F ? F.why || '' : O.why || '',
-      part: G.story ? G.story.beat && G.story.beat.id : G.front ? G.front.part : '',
+      part: G.story ? G.story.beat && G.story.beat.id : '',
       tries: G.story ? Object.values(G.story.fails).reduce((a, b) => a + b, 0) : 0,
       danger: G.set.danger,
       controller: G.input.hasRadio ? G.input.id : 'Keyboard',
