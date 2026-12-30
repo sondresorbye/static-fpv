@@ -110,7 +110,7 @@ export const SHIP = {
   id: 'ship',
   name: 'Dead Water',
   line: 'The openings move when she rolls. Learn the beat.',
-  brief: 'Dusk, day thirteen, and the storm is not done. They have no bridge now, so what they lost today is coming by sea: one freighter, two kilometres from the harbor. Bram has taken a small boat out to get you close enough. Everything loose on that ship moves when she rolls, and she always rolls at the same pace.',
+  brief: 'Dusk, day fourteen, and the storm is not done. They have no bridge now, so what they lost today is coming by sea: one freighter, two kilometres from the harbor. Bram has taken a small boat out to get you close enough. Everything loose on that ship moves when she rolls, and she always rolls at the same pace.',
   base: { x: -70, z: -640, yaw: 0 },
   range: 60,
   hit: 0.8,
@@ -223,7 +223,7 @@ export const SHIP = {
       *run(S) {
         S.tilt = 30; // degrees the camera looks up
         const F = S.ship;
-        S.place('Dead Water', 'Day thirteen, 17:20. The mouth of the river.');
+        S.place('Dead Water', 'Day fourteen, 17:20. The mouth of the river.');
         S.snd.music('tense');
         // the drone comes to him in the bottom of a trough
         S.launch = () => {
@@ -352,7 +352,7 @@ export const SHIP = {
       id: 'fast',
       name: 'the fast boat',
       cp: true,
-      drones: 3,
+      drones: 4,
       *run(S) {
         S.tilt = 30; // degrees the camera looks up
         const B = S.fastB,
@@ -430,7 +430,7 @@ export const SHIP = {
             who.z = B.z;
             who.y = B.y;
             // he holds on when she leaves the water, and for a moment after she has hit it
-            const n = S.G.threats.engage(who, 'mg', B.x, B.y + 3, B.z - 1.2, calm > 1.4 && sees(S, [B.x, B.y + 3.2, B.z], q), dt);
+            const n = S.G.threats.engage(who, 'mg', B.x, B.y + 3, B.z - 1.2, calm > 1.2 && sees(S, [B.x, B.y + 3.2, B.z], q), dt);
             if (n) S.stage.flash(B.x, B.y + 3, B.z - 1.4, 0.8);
           }
           if (m <= 0) (S.pin = null), S.fail('wall', { at: [B.x, B.y + 1, B.z], bang: null });

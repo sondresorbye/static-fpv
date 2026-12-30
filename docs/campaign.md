@@ -52,7 +52,7 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **7. The Bridge** (day 13, storm). The map showed the time. The whole column is going to cross the Viaduct in one go. Odell has measured the bridge and knows where it is weakest, and she can see her house from there. Stop the first one and the last one, and the rest are stuck. Missiles from both sides. Bram uses up what he has been saving.
 
-**Dead Water** (day 13, dusk, between The Bridge and The Train). They have no bridge now, so what they lost comes by sea: one Voskarya freighter in a storm. The radar between the waves, the lanes between loose containers, the hatch and the engine, the fast boat, and the last drone home to a small boat in the swell. See the end of this page.
+**Dead Water** (day 14, dusk, between The Bridge and The Train). They have no bridge now, so what they lost comes by sea: one Voskarya freighter in a storm. The radar between the waves, the lanes between loose containers, the hatch and the engine, the fast boat, and the last drone home to a small boat in the swell. See the end of this page.
 
 **8. The Train** (day 13, dusk). The river stopped their vehicles, so the shells come by rail, on their way to the guns that will fire at our trench in the morning. The train never stops. You fly low beside it and in through the one open wagon to see what it carries, and in the next wagon sit seven of our people. Then the two gun wagons, which have to be still where the line runs through the lattice bridge, the wood and the gallery. Then the coupling: one hit in the curve, not before and not after, and the wagon with our people rolls free. After dark a rail car hunts you with a searchlight, from shadow to shadow along the wagons. At last the engine, through the one door that is open, in the last curve before the station. Five or seven of them get home. The script and the numbers are in `docs/train.md`.
 
@@ -405,14 +405,14 @@ The line is in `src/story/bloodplan.js` (openings and starts), the numbers in TU
 
 ## Dead Water
 
-Day thirteen, dusk. About two and a half minutes of flying. The openings move with the sea, and the player has to learn the beat of the roll: 8.6 seconds, everything loose on board keeps the same time.
+Day fourteen, dusk. About two and a half minutes of flying. The openings move with the sea, and the player has to learn the beat of the roll: 8.6 seconds, everything loose on board keeps the same time.
 
 | Part | Verb | Task | What ends it | Failed when |
 |---|---|---|---|---|
 | **The radar** (3 drones) | Hide | Come in ahead of her in a trough. The deck gun fires only when it can really see the drone over the waves | The mast falls | No drones left |
 | **The lanes** (3) | Time | From astern, a tunnel between containers, then a loose stack and a crate in a sling that swing from side to side | The deck gun is gone | The same |
 | **The hatch** (2) | Fall | Down through a hatch that is closing, past crates and nets, a sliding door, pipes, a ladder and a catwalk | The engine stops | The hatch is shut, 42 seconds |
-| **The fast boat** (3) | Chase | It runs for the harbor and leaves the water on every crest. The gunner aft fires only while it lies steady | The boat is hit | It is inside the wall |
+| **The fast boat** (4) | Chase | It runs for the harbor and leaves the water on every crest. The gunner aft fires only while it lies steady | The boat is hit | It is inside the wall |
 | **The way home** (1) | Land | Bram's boat in the swell, less than 3.4 m/s against the deck | It lies on the deck | It is lost |
 
 **The ship and the walls.** story/hull.js turns the drone into the ship's own frame, tests it against still boxes, and turns the answer back, with the speed of the wall at that point. test/ship/walls.mjs compares it with the drawn ship. The ship stands still in the world and the sea runs past her.
