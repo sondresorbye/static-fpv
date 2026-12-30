@@ -373,6 +373,39 @@ add('duggan', 'Daybreak. He feeds the machine gun.', [['db.lastbox', 'Last box.'
 const HERE = { duggan: 'deep, slow', sabine: 'short, tired', kemp: 'weak, but it is him', rafferty: 'almost cheerful', pike: 'sour', linden: 'low', vance: 'quick', joss: 'his voice breaks a little. First time we hear him speak out loud' };
 for (const m of ['duggan', 'sabine', 'kemp', 'rafferty', 'pike', 'linden', 'vance', 'joss']) add(m, 'Daybreak. Roll call after the battle.', [['db.present.' + m, 'Here.', HERE[m]]]);
 
+add('odell', 'The Front Line. The last night. Everything they have left comes over the field.', [
+  ['fr2.at.all', "That's everything they have left. All of it, and all of it's moving.", 'quiet, she has counted them'],
+  ['fr2.at.top', "There's no roof on the carriers. Come down on them.", 'quick, she has just seen it'],
+  ['fr2.at.last', 'One left. It has to stop here.', 'low, very clear'],
+  ['fr2.di.in', "They're in the trench. Three groups, coming along it from the left.", 'fast. She has never sounded like this'],
+  ['fr2.di.under', "I can't see them under the covers. You have to go in there.", 'quick, honest'],
+  ['fr2.di.two', 'Two groups left.', 'short'],
+  ['fr2.di.one', 'One left. They can hear them now.', 'short, tight'],
+  ['fr2.di.quiet', "It's quiet. Wait. There's something else in the air.", 'the first half lets go, the second half does not'],
+]);
+add('odell', 'The Front Line. Two drones left over the empty field: ours, and the one that has hunted us for a week.', [
+  ['fr2.hu.here', "One left. It's that one.", 'low, she has known it all night'],
+  ['fr2.hu.shake', "It's right behind you. Go through something tight, and turn the moment you're out.", 'fast, but every word is clear'],
+  ['fr2.hu.hurt', "It's hurt, and it's running. Go through after it.", 'quick, low. Now it is the other way round'],
+  ['fr2.hu.left', 'You always go left. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
+  ['fr2.hu.right', 'You always go right. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
+  ['fr2.hu.same', 'You come in the same way every time. It knows that.', 'quiet and exact, a warning'],
+  ['fr2.hu.waits', "It's waiting. So make it wait.", 'slowly, she has just seen how it can be done'],
+  ['fr2.hu.alone', "You're alone up there, Magpie. I've looked twice.", 'after a long silence. Relief, and she hardly dares to say it'],
+]);
+add('hollis', 'The Front Line. Dawn, day eighteen. The relief, six days late.', [['fr2.en.road', "That's the relief. They're on the farm road.", 'quiet. He has waited for this longer than he has said']]);
+add('tully', 'The Front Line. Dawn, and it is over. One drone is left in the air with nothing to do.', [
+  ['fr2.en.land', "Put it down here, Magpie. There's room.", 'worn out and warm, almost a smile'],
+  ['fr2.en.here', 'Here.', 'plain, tired. He stands in front of the others'],
+]);
+// She reads them slowly, and she waits just as long after the ones who do not answer
+for (const n of ['Tully', 'Joss', 'Sabine', 'Duggan', 'Kemp', 'Rafferty', 'Pike', 'Linden', 'Vance'])
+  add('odell', 'The last roll call. Odell reads the names of the squad, one by one. Some of them may not answer.', [['fr2.en.' + n.toLowerCase(), n + '.', 'even and unhurried, reads it from a list']]);
+add('odell', 'The end of the roll call, after the nine.', [
+  ['fr2.en.bram', 'Bram.', 'a little slower than the others'],
+  ['fr2.en.magpie', 'Magpie.', 'a question, almost. She has never asked it before'],
+]);
+
 // ==== 3. UNDER THE CANOPY ====
 // Midday, day 12. Three messengers on motorcycles on their way home through the woods behind our line. Tully's squad is on the road to Tarn.
 add('odell', 'Under the Canopy. She sees the wood from above, and the riders only when they cross a gap in the crowns.', [
@@ -411,6 +444,9 @@ add('odell', 'Under the Canopy. She sees the wood from above, and the riders onl
   ['uc.tarn', "It's Tarn. Every street. Every cellar.", 'a professional. It is a good map, and that is what is wrong with it'],
   ['uc.ring', "Somebody's put a ring around one of the blocks. Twice.", 'careful'],
   ['uc.nine', 'Number nine. And a time.', 'two short facts'],
+  ['cn.another', "There's another one. It isn't coming.", 'low, puzzled', { ctx: 'A second enemy drone hangs still in the last gap and looks at the pilot. It does not attack.' }],
+  ['cn.looking', 'Looking.', 'one word, after a while'],
+  ['cn.motor', 'I know that motor. It was on her picture.', 'quiet. It has just left. Her is Teague, the pilot before you'],
 ]);
 add('tully', 'Under the Canopy. On the road to Tarn with the squad, in the back of a truck. The engine is heard under the voice.', [
   ['uc.hear', 'Are those motorcycles? In our wood?', 'talks over the engine, half a laugh that stops'],
@@ -427,6 +463,8 @@ add('bram', 'Under the Canopy. He built the drone that is being hunted.', [
   ['uc.barn', "It's faster than you, and it turns like a barn.", 'a mechanic about somebody else\'s work'],
   ['uc.gap', "Go under the fallen trees, where the motorcycles go. It's too wide for that.", 'quick, for him'],
   ['uc.wide', "Told you. That one's kindling.", 'dry, pleased'],
+  ['cn.doing', "What's it doing?", 'low'],
+  ['cn.name', 'We had a bird like that at home. Nightjar. All you ever saw was the eyes.', 'unhurried, dry. The only time anybody explains the name'],
 ]);
 add('joss', 'Under the Canopy. He is with Odell now, with the headphones on.', [
   ['uc.ticks', "A hot engine ticks. I can hear it. By the path, where it bends.", 'whispers. This is what he is good at'],
@@ -449,6 +487,7 @@ add('odell', 'Block 9. Low sun, she looks at the front of the apartment block.',
   ['bl.again', 'Same side again.', 'level', { ctx: 'The tank has been hit in the side and is still moving.' }],
   ['bl.burns', "It's burning. The yard is open.", 'she lets go of a breath'],
   ['bl.column', "There's a column forming up east of town. I count fourteen. They're heading for the Viaduct.", 'level, tired. This is the next mission, and she knows it'],
+  ['bl.notus', "No. It's showing them where you are.", 'level, and quicker than she meant', { ctx: 'Tully asks if the red light over the yard is the pilot.' }],
 ]);
 add('tully', 'Block 9. He and his squad are shut in on the fourth floor.', [
   ['bl.door', "They're right outside. There's a cupboard in front of the door and nothing else.", 'fast, low, over the noise of the door'],
@@ -479,6 +518,7 @@ add('tully', 'Block 9. He and his squad are shut in on the fourth floor.', [
   ['bl.away', 'Away from the wall. Away from the wall.', 'shouts, his voice breaks'],
   ['bl.wall', "The wall's gone.", 'stunned, too quiet', { ctx: 'The whole front of the building has just fallen into the yard. Dust and sunlight.' }],
   ['bl.see', 'We can see you, Magpie.', 'softly. He has never seen the drone from the front before'],
+  ['bl.red', "There's a red light out there. Magpie, is that you?", 'softly, still half stunned. The wall has just gone'],
   ['bl.above.t', "They're above us. And below us.", 'fast, he looks up and down'],
   ['bl.stairs', 'The stairs are gone. The only way out is the way the wall went.', 'fast, it is decided already'],
   ['bl.climb', 'Now. Down the rubble. Watch your feet.', 'fast'],
@@ -569,6 +609,7 @@ add('hollis', 'The Bridge.', [
   ['br.back', 'Good. Now they can only go back. Close that too.', 'short, a door closing'],
   ['br.itself', 'Odell. Can you take the bridge itself?', 'she already knows what she is asking for'],
   ['br.howmany', 'Odell. How many got away?', 'low'],
+  ['br.relief', "The storm took the relief's road as well. Three more days.", 'tired, no drama. She says it at once this time'],
   ['br.tomorrow', "Then that's what we meet tomorrow.", 'tired, no drama'],
 ]);
 add('bram', 'The Bridge. At the bench, with some big drones he has told nobody about.', [
@@ -580,6 +621,7 @@ add('bram', 'The Bridge. At the bench, with some big drones he has told nobody a
   ['br.wide', "That was wide. I don't have many of those.", 'no blame, he only says how it is'],
   ['br.wide2', 'Not close enough. Slow down before you turn in.', 'patient'],
   ['br.wasted', 'Lost it on the way in. Next one takes a little time.', 'exhales'],
+  ['br.nolight', 'No red light today. Even that one has the sense to stay in.', 'dry, rain on the roof over the bench', { ctx: 'He means Nightjar, the enemy pilot who has watched them all week.' }],
   ['br.lastbig', "That's the last one I have. Take your time.", 'quiet. He means it', { ctx: 'The last of the big drones. If it misses, the bridge stands.' }],
   ['br.house', 'That house up there, Odell. The white one.', 'careful. He knows the answer', { ctx: 'The bridge is down, and the rain has eased.' }],
   ['br.yours', "Isn't that yours?", 'gentle'],
@@ -663,6 +705,7 @@ add('odell', 'The Last Bus. She sees the town from the trench in the north.', [
   ['lb.gate', "Carrier in the gate. The front is caged. Go in over it, turn, and hit its back.", 'exact, every word counts'],
   ['lb.one', "That's the last drone we have.", 'flat'],
   ['lb.dark', "That was the last light in Ostrey.", 'quiet, watches it from the trench'],
+  ['lb.coming', "Bram. It's coming to you.", 'sudden, low. Last line of the mission', { ctx: 'The red light has turned away from the town and flies towards the farm.' }],
 ]);
 
 // ==== HIGH RISE (story/tower.js) ====
@@ -708,6 +751,8 @@ add('odell', 'High Rise. She sees the square and the tower from the observer dro
   ['hr.truck', "Truck with a gun on it, coming along the square. It's going straight for them.", 'fast'],
   ['hr.stopped', "It's stopped. The square is empty.", 'level'],
   ['hr.gone', 'I had that one on every map I ever drew.', 'quiet. She surveyed this town'],
+  ['hr.crane', "There's one sitting on the crane. It's been there the whole time.", 'low, does not like it', { ctx: 'An enemy drone with a red lamp. It has done nothing but look.' }],
+  ['hr.empty', "The crane's empty.", 'quiet. Last line of the mission'],
 ]);
 add('bram', 'High Rise. He sits in the loading deck under the market with a box of drones.', [
   ['hr.roof', "Skirts all round it. The roof is thin as a biscuit tin. Come from above.", 'dry, exact'],
@@ -768,6 +813,7 @@ add('odell', 'Blind Them. Day, high sun. She stands in the farmyard and looks up
   ['bt.end.2', "I don't hear anything.", 'tired, honest'],
   ['bt.end.4', "Wind's turning.", 'looks north, quiet'],
   ['bt.end.6', "Then that's when they'll move. All of them.", 'low, she has seen it before', { ctx: 'She means the enemy vehicles, which will use the storm as cover. The next mission is The Bridge.' }],
+  ['bt.where', 'It wanted to know where your picture lands.', 'level, she has understood it'],
   ['bt.closer', 'Every lap is closer to us.', 'level, does not like it'],
   ['bt.again.found', "We've moved everything ten meters. They'll look again.", 'dry, out of breath'],
   ['bt.again.away', "There's another one up already. Don't let it see you coming.", 'level'],
@@ -780,6 +826,7 @@ add('bram', 'Blind Them. He sits by a screen in the farmyard, with batteries on 
   ['bt.end.1', 'Listen.', 'whispers almost'],
   ['bt.end.3', "No. That's what I mean.", 'warm, dry', { ctx: 'No more shells are falling. It is quiet for the first time that day.' }],
   ['bt.end.5', "That's not wind. That's weather. Nothing flies in that.", 'dry, a little worried'],
+  ['bt.mast', 'It went once round my mast. Then it left.', 'low, slower than usual'],
   ['bt.road', "That's the road up to us.", 'low'],
   ['bt.roof', "That's our roof. I can see our roof.", 'low, quicker than he usually talks'],
   ['bt.hears', 'It hears your video. When you get close, it turns.', 'matter of fact, a mechanic explaining a machine'],
@@ -872,6 +919,7 @@ add('odell', 'The Train. Dusk. An armoured train at 60 km/h, seen from her own d
   ['tn.e.armor', "That's only armor. The open door, on her left side.", 'short'],
   ['tn.e.now', "Here's the curve. Now.", 'the loudest she gets'],
   ['tn.end.2', "It's quiet over there. Nobody is loading anything.", 'slow. She listens'],
+  ['tn.counting', "It's counting them.", 'very quiet. Last line of the mission', { ctx: 'A red light flies slowly along the burning wagons.' }],
   ['tn.f.early', "It stopped below their post. Again, and wait for the curve.", 'no blame'],
   ['tn.f.late', "The points are behind us. Again.", 'no blame'],
   ['tn.f.ours', "That was our people's wagon. Again.", 'very quiet'],
