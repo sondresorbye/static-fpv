@@ -967,7 +967,7 @@ function skinMaterial(U, detail) {
    float g=dot(tc,vec3(.3,.6,.1)); vec3 o=mix(vec3(g),tc,mix(.66,.55,own))*mix(.72,.42,own)*(.8+.35*t); vC1=mix(o,tc,fb)*sh; vC2=mix(mix(o,vec3(.085,.068,.045),.72),tc,fb)*sh; vC3=mix(mix(o,vec3(g),.3)*.9,tc,fb)*sh;
   } else { tc*=mix(1.,sh,.5); vC1=mix(vC1,tc,sp); vC2=mix(vC2,tc,sp); if(mt!=${SKIN}) vC3=mix(vC3,tc,sp); }
   // mud: boots and shins, knees and elbows, and some men have been lying down
-  float mu=smoothstep(.75,.1,y); if(leg) mu=max(mu,exp2(-pow((y-.5)*10.,2.))*smoothstep(-.03,.05,position.z)); else if(abs(position.x)>.14&&y<1.3) mu=max(mu,.9*exp2(-pow((y-1.1)*12.,2.))); mu=max(mu*(.6+.6*fract(aI.y*6.7)),.3*step(.7,fract(aI.y*8.9)));
+  float mu=smoothstep(.75,.1,y), kn=(y-.5)*10., el=(y-1.1)*12.; if(leg) mu=max(mu,exp2(-kn*kn)*smoothstep(-.03,.05,position.z)); else if(abs(position.x)>.14&&y<1.3) mu=max(mu,.9*exp2(-el*el)); mu=max(mu*(.6+.6*fract(aI.y*6.7)),.3*step(.7,fract(aI.y*8.9)));
   vS=vec4(mt==${TAPE}?.1+.5*fb+1.1*fd: sp*.9, mask?.7:aC.z, mt==${LENS}?1.: mt==${DARK}?.35: mt==${SOLE}?.3: mt==${BOOT}?.12: 0., cam?1.: mt==${SKIN}?-1.: mt==${EYE}?0.: mt==${VEST}?.6: mt==${TAPE}?.95: .35);
   vU=aC.z<-.5?aU:aU+vec2(aI.y*3.7,aI.y*9.1); vR=vec4(position,aA.x>${GUN}.-.5?0.:mu*max(0.,1.-vS.z*2.)); }`,
       )
