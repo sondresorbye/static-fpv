@@ -6,7 +6,6 @@ export function close(nr, C) {
   trench(scene, M, { seed: 23, x0: -30, x1: -11, all: false });
   bm.visible = bw.visible = dr.visible = tank.g.visible = false; for (const m of more) m.g.visible = false; men.length = 0;
   const her = new T.Group(); her.position.set(X, FL, Z); her.rotation.y = -Math.PI / 2; scene.add(her); // she looks along -x
-  if (day) M.poncho = M.cloth;
   const arms = nr === 20 ? 'pull' : nr === 23 || day ? 'low' : 'hold', bd = body(M, { arms, crack: day }), hd = head(M, { gog: nr === 23 ? 'off' : 'on' }); hd.visible = !day; if (nr === 24) bd.visible = hd.visible = false;
   const lost = nr === 24 ? goggles(M, { crack: true }) : null; if (lost) { her.add(lost); lost.position.set(0.02, 0.03, 0.5); lost.rotation.set(-0.42, 0.28, 0.16); }
   her.add(bd, hd); hd.position.set(...NECK); hd.rotation.order = 'YXZ';

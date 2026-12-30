@@ -60,7 +60,7 @@ const back = new T.DirectionalLight(0x8fa6c8, 0.2); back.position.set(-6, 1.8, 4
 scene.add(lantern, back, back.target);
 
 // --- things
-const M = Object.fromEntries(['mud', 'paint', 'rubber', 'steel', 'track', 'wood', 'cloth', 'poncho', 'skin', 'glove', 'white', 'shell'].map((k) => [k, surf(k, U)]));
+const M = Object.fromEntries(['mud', 'paint', 'rubber', 'steel', 'track', 'wood', 'cloth', 'poncho', 'skin', 'glove', 'white', 'shell', 'scarf', 'web', 'knit'].map((k) => [k, surf(k, U)]));
 M.rubber.side = T.DoubleSide;
 M.glass = new T.MeshPhysicalMaterial({ color: 0x050608, roughness: 0.09, clearcoat: 1, clearcoatRoughness: 0.05 }); M.eye = new T.MeshPhysicalMaterial({ color: 0x6b625a, roughness: 0.08, clearcoat: 1 }); M.hair = new T.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.7 }); M.screen = new T.MeshBasicMaterial({ color: new T.Color(0.25, 0.5, 0.9) });
 M.lamp = new T.MeshBasicMaterial({ color: new T.Color(26, 19, 11) });
