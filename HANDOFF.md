@@ -2,7 +2,7 @@
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Where it stands
-0.13.0 is live (main ad89429, 30 December 2026). `play/next15` is 0.13.1, on its way. The version number is set by the one who publishes.
+0.13.1 is live (main 04448a9, 30 December 2026). `play/next16` has the small things after it. The version number is set by the one who publishes.
 **In 0.13.0:**
 - play/faster: the page opens faster: the game first, then music, pictures and voices in the order of the missions, src/blocks.js.
 - play/controllers: more controllers known by name, a guided setup with pictures, a flight that goes on when the cable is back, medal limits from whole flights.
@@ -20,7 +20,7 @@ The work moved here from a Claude chat. This is everything the next session need
 **How hard it is, with test pilots, 0.12.0 to 0.13.0:** Front attack 161 to 159 of 180, Block 9 293 to 303 of 480, Daybreak 253 to 239 of 450. The second part of Daybreak, `royken`, went from 52 to 42 of 90, which may be chance.
 The Train, pilot B, 0.12.0 to 0.13.0: all parts together 50 to 46 % of 360. The two parts that looked worse, last and cut, were flown 300 times more on each version: 42 to 41 % and 44 to 42 %. No change, 60 flights were too few.
 **Not checked in 0.13.0:** no person has flown it, no real controller and no real Mac has been tried.
-**In 0.13.1 (`play/next15`):**
+**In 0.13.1:**
 - The rest of fix/hits (34f7448): after a hit indoors the camera is in the room, the fallen lie on their own floor, no rain below deck.
 - A turret in the shade is as dark as its hull (2f26252). Close up it took no shadow, in every mission, and looked yellow at the gate in The Last Bus.
 - fix/missions 7ee4d70, eight points from the critic's second look (critic/REPORT2.md on media/critic): goals that say what to do in Block 9 and The Bridge, The Train's first lines in order and no number that stands still, a main engine that is a wreck, a shorter map in Under the Canopy. Three recorded lines are not played there any more: uc.tarn, uc.which, uc.stopthem.
