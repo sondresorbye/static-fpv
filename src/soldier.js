@@ -2293,7 +2293,8 @@ export class Soldiers {
       const l = this.lod ?? (d < l0 ? 0 : d < l1 ? 1 : 2),
         o = this.mesh[l],
         i = cnt[l]++;
-      const y = A.ox || A.oz ? this.world.height(x, z) : m.y;
+      // where he lies: the ground there, but upstairs it is the floor he stood on
+      const y = A.ox || A.oz ? m.y + this.world.height(x, z) - this.world.height(m.x, m.z) : m.y;
       solve(A.P, { gx: A.gx / A.h, gz: A.gz / A.h, lie: A.lie, yaw: A.yawR, pitch: A.pitch, kick: A.kick });
       this.data.set(B, row * N * 12);
       this.Q.setFromAxisAngle(UP, A.yaw + (A.oy || 0));

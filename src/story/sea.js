@@ -261,6 +261,8 @@ export class Gale extends Storm {
   }
   update(dt) {
     super.update(dt);
+    // below deck: no rain falls there, and the lens dries
+    if (this.dry) (this.fallen.visible = false), (this.k *= Math.exp(-dt * 2));
     this.wet = (this.wet || 0) * Math.exp(-dt * 0.9);
     this.G.post.u.rain.value.x += this.wet;
     // the sea dries on the glass: slowly from the air, fast after a splash. A new drone has a clean one

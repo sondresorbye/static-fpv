@@ -222,12 +222,11 @@ export const SHIP = {
     S.bram.rotation.set(-0.45 * S.own.o.rotation.x, 0, -0.45 * S.own.o.rotation.z);
     S.wave += ((S.landed ? 0 : 1) - S.wave) * Math.min(1, dt * 2.5);
     S.arm.rotation.set(0, 0, S.wave * (-0.25 + 0.3 * Math.sin(S.t * 5.2)) + (1 - S.wave) * 1.75);
-    // the camera would make the rooms below deck as bright as the day by itself
+    // below deck it does not rain
     {
-      const l = F.local(G.cam.position),
+      const l = F.local(G.cam.position.toArray()),
         below = Math.abs(l[0]) < 8 && l[1] < DECK && l[2] < 22 && l[2] > -52 ? 1 : 0;
-      S.deep = (S.deep || 0) + (below - (S.deep || 0)) * Math.min(1, dt * 3);
-      G.world.exposure *= 1 - 0.42 * S.deep;
+      S.storm.dry = below;
     }
     steam(S, dt);
     if (S.failed || S.over) return;
@@ -609,7 +608,7 @@ function stop(S) {
 // two pipes that leak in the engine room. It takes the sight for a moment and nothing else
 function steam(S, dt) {
   const F = S.ship,
-    q = F.local(S.G.cam.position);
+    q = F.local(S.G.cam.position.toArray());
   if (!F.engine || q[1] > DECK || q[2] > 4 || Math.abs(q[0]) > 9) return;
   if ((S.st = (S.st || 0) - dt) > 0) return;
   S.st = 0.035;
