@@ -83,7 +83,7 @@ function made() {
       blending: T.AdditiveBlending,
       uniforms: { uN: { value: sharedNoise() }, uSn: LU.uSn, g: { value: 0.4 } },
       vertexShader: 'attribute vec3 d; varying vec3 n,e,w; varying float k; void main(){ k=d.z; vec4 q=modelMatrix*vec4(position,1.); w=q.xyz; n=mat3(modelMatrix)*vec3(d.xy,0.); e=cameraPosition-w; gl_Position=projectionMatrix*viewMatrix*q; }',
-      fragmentShader: 'uniform sampler2D uN; uniform vec4 uSn; uniform float g; varying vec3 n,e,w; varying float k; void main(){ float r=length(e), f=abs(dot(normalize(n),e/r)), m=texture2D(uN,vec2(w.x-w.z-uSn.x*1.4,w.y*1.4+uSn.z*2.)*.07).r; gl_FragColor=vec4(vec3(1.,.93,.78)*g*pow(1.-k,1.2)*f*f*(.3+1.2*m)*smoothstep(.6,5.,r),1.); }',
+      fragmentShader: 'uniform sampler2D uN; uniform vec4 uSn; uniform float g; varying vec3 n,e,w; varying float k; void main(){ float r=length(e), f=abs(dot(normalize(n),e/r)), m=texture2D(uN,vec2(w.x-w.z-uSn.x*1.4,w.y*1.4+uSn.z*2.)*.07).r; gl_FragColor=vec4(vec3(1.,.93,.78)*g*pow(max(0.,1.-k),1.2)*f*f*(.3+1.2*m)*smoothstep(.6,5.,r),1.); }',
     }),
     blade: new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.55, side: T.DoubleSide }),
     prop: geo((g) => {

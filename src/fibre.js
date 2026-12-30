@@ -257,7 +257,7 @@ void main(){ vec4 c=viewMatrix*vec4(position,1.); vec3 d=mat3(viewMatrix)*dir, e
  vS=at.y; vH=at.z; vD=length(c.xyz); float one=2.*vD/(projectionMatrix[1][1]*px.y);
  vX=at.x; c.xyz+=e*at.x*clamp(.002,.8*one,1.5*one)*(1.+1.1*at.z*k.y); gl_Position=projectionMatrix*c; }`,
   FRAG = `varying float vS,vH,vD,vG,vX; uniform vec4 k; uniform vec3 lit; float h1(float x){ return fract(sin(x*12.9898)*43758.5453); }
-void main(){ float c=floor(vS*3.),t=fract(vS*3.); float g=h1(c),q=smoothstep(.72,1.,.5+.5*sin(k.x*(1.5+3.*g)+g*40.))*smoothstep(.5,.0,abs(t-.5))*step(.45,g);
+void main(){ float c=floor(vS*3.),t=fract(vS*3.); float g=h1(c),q=smoothstep(.72,1.,.5+.5*sin(k.x*(1.5+3.*g)+g*40.))*(1.-smoothstep(.0,.5,abs(t-.5)))*step(.45,g);
  vec3 a=lit*(.55+1.9*vG+2.6*q)*(1.1-.6*vX*vX); a*=1.+.9*k.w; float al=(.4+.5*vG+.6*q+.35*k.w)*(1.-mix(.75,1.,k.w)*smoothstep(mix(25.,9.,k.w),mix(110.,24.,k.w),vD))*smoothstep(.08,.5,vD);
  float p=.75+.25*sin(k.x*(9.+20.*k.y)+vS*3.); vec3 hot=mix(vec3(1.7,1.55,1.2),vec3(2.1,1.3,.7),k.y)*(.9+.7*k.y)*p; // light that leaks out of glass: white, and warmer the tighter it is
  float hh=vH*smoothstep(.15,.6,k.y);

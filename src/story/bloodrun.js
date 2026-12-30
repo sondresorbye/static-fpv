@@ -271,7 +271,7 @@ export function wet(S) {
         vertexShader: 'varying vec3 w; void main(){ vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }',
         fragmentShader: `varying vec3 w; uniform vec4 L[6]; uniform float t;
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec4 a=fract(sin(vec4(dot(i,vec2(12.9,78.2)),dot(i+vec2(1.,0.),vec2(12.9,78.2)),dot(i+vec2(0.,1.),vec2(12.9,78.2)),dot(i+1.,vec2(12.9,78.2))))*4375.5); return mix(mix(a.x,a.y,f.x),mix(a.z,a.w,f.x),f.y); }
-void main(){ float a=smoothstep(.36,.5,n(w.xz*.42)*.7+n(w.xz*1.3)*.3); if(a<.01) discard; vec3 v=normalize(w-cameraPosition); float fr=.06+.94*pow(1.-abs(v.y),5.);
+void main(){ float a=smoothstep(.36,.5,n(w.xz*.42)*.7+n(w.xz*1.3)*.3); if(a<.01) discard; vec3 v=normalize(w-cameraPosition); float fr=.06+.94*pow(max(0.,1.-abs(v.y)),5.);
  vec2 r=vec2(n(w.xz*3.+t*.6),n(w.xz*3.+9.-t*.5))-.5; vec3 q=normalize(vec3(v.x+r.x*.05,-v.y,v.z+r.y*.05)); vec3 c=vec3(0.);
  for(int i=0;i<6;i++){ vec3 d=L[i].xyz-w; float k=length(d); d/=k; float e=max(0.,1.-length((q-d)*vec3(1.,.28,1.))*3.2); c+=vec3(3.2,1.9,.8)*e*e*e*L[i].w/(1.+k*k*.02); }
  vec3 o=vec3(.012,.014,.013)+vec3(.09,.1,.095)*fr+c*(.18+fr); gl_FragColor=vec4(o,a*(.62+.3*fr)); }`,

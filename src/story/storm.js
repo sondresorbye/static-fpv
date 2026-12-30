@@ -81,7 +81,7 @@ float s(vec2 p){ return n(p*vec2(.16,.42)+vec2(-time*.42,0.))*1.6+n(p*vec2(.5,1.
 float ring(vec2 p){ vec2 i=floor(p),f=fract(p)-.5; float k=h(i),t=fract(time*1.7+k*9.); f-=(vec2(h(i+3.),h(i+7.))-.5)*.5; float d=length(f); return smoothstep(.05,.0,abs(d-t*.34))*(1.-t); }
 void main(){ vec2 p=w.xz; vec3 V=normalize(cameraPosition-w); float D=length(cameraPosition-w), e=.12+D*.004, a=s(p); vec3 N=normalize(vec3((a-s(p+vec2(e,0.)))*.34/e*.32,1.,(a-s(p+vec2(0.,e)))*.34/e*.32));
  float near=1.-smoothstep(8.,26.,D); if(near>0.) N.xz+=(ring(p*1.7)-ring(p*1.7+.09))*near*.5; N=normalize(N);
- float F=.03+.97*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N); float up=max(R.y,0.);
+ float F=.03+.97*pow(max(0.,1.-max(dot(N,V),0.)),5.); vec3 R=reflect(-V,N); float up=max(R.y,0.);
  float foam=smoothstep(.62,.86,n(p*vec2(.07,.5)+vec2(-time*.5,0.)))*smoothstep(.45,.75,n(p*vec2(.6,2.4)+vec2(-time*2.,0.)));
  foam+=smoothstep(6.4,3.4,length((p-vec2(${X.toFixed(1)},0.))*vec2(.55,0.)+vec2(0.,mod(p.y+8.+13.82,27.64)-13.82)*1.5))*.8*n(p*2.+vec2(-time*3.,0.));
  vec3 c=col*(sky*1.1+.02)*(.8+.35*a)+sky*(1.15-.55*up)*F+sc*pow(max(dot(R,sun),0.),70.)*1.2; c=mix(c,sky*.62,clamp(foam,0.,1.)*.55); gl_FragColor=vec4(c,1.);\n#include <fog_fragment>\n}`,

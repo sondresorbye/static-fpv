@@ -806,10 +806,10 @@ function material(map, land) {
  if(!in_){ float r1=texture2D(uN,(vW.xz-uSn.xy)*vec2(.05,.017)).r, r2=texture2D(uN,(vW.xz-uSn.xy*1.5)*vec2(.13,.03)).g; snow=mix(snow,vec3(.86,.92,1.),smoothstep(.5,.75,r1*.6+r2*.45)*.7*uSn.w); }
  float gl=texture2D(uN,vW.xz*3.7+cameraPosition.xz*.013).g; snow+=in_?0.:smoothstep(.8,.9,gl)*(1.-smoothstep(4.,22.,D))*.8*(1.-bare);
  diffuseColor.rgb=snow;`
-     : `if(!in_){ white=max(smoothstep(.5,.8,wn.y+(g1-.5)*.5),smoothstep(.75,.0,vW.y-g1*.9)*.75*step(-.5,wn.y)); white=max(white,smoothstep(.62,.7,g1*.6+g2*.4)*.35*step(.0,wn.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.83,.93)*(.82+.25*g2),white); }`
+     : `if(!in_){ white=max(smoothstep(.5,.8,wn.y+(g1-.5)*.5),(1.-smoothstep(.0,.75,vW.y-g1*.9))*.75*step(-.5,wn.y)); white=max(white,smoothstep(.62,.7,g1*.6+g2*.4)*.35*step(.0,wn.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.83,.93)*(.82+.25*g2),white); }`
  }
  totalEmissiveRadiance+=diffuseColor.rgb*pools(vW,wn);${land ? `totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.58,.24)*town*${POWERED};` : `if(vColor.r>.97&&vColor.g>.5&&vColor.b>.12&&vColor.b<.5){ totalEmissiveRadiance+=vColor.rgb*${POWERED}*.95; diffuseColor.rgb=vColor.rgb*.12; }
- else if(vColor.r>.97&&vColor.g<.2){ float f=uFi.y*smoothstep(0.,3.,uFi.x-vW.z)*(.7+.3*sin(uSn.z*9.+floor(vW.z/4.4)*2.1)*sin(uSn.z*5.3+vW.z)); totalEmissiveRadiance+=mix(vec3(2.6,.62,.09),vec3(4.,2.1,.7),smoothstep(5.,3.2,vW.y+g1))*f; diffuseColor.rgb=vec3(.02,.025,.032); }
+ else if(vColor.r>.97&&vColor.g<.2){ float f=uFi.y*smoothstep(0.,3.,uFi.x-vW.z)*(.7+.3*sin(uSn.z*9.+floor(vW.z/4.4)*2.1)*sin(uSn.z*5.3+vW.z)); totalEmissiveRadiance+=mix(vec3(2.6,.62,.09),vec3(4.,2.1,.7),(1.-smoothstep(3.2,5.,vW.y+g1)))*f; diffuseColor.rgb=vec3(.02,.025,.032); }
  if(uFi.y>0.&&vW.z<uFi.x&&vW.z>-473.&&abs(vW.x)<13.2&&vW.y>7.4){ float q=g1*.65+g2*.35; diffuseColor.rgb*=mix(1.,.1,smoothstep(.36,.5,q)*uFi.y); totalEmissiveRadiance+=vec3(2.8,.7,.1)*smoothstep(.56,.7,q)*uFi.y*step(.5,wn.y); }`}`,
       );
     // totalEmissiveRadiance is made before the colour is known in some versions, after in others: here it always exists first
@@ -871,7 +871,7 @@ function cones() {
 }
 export const CONE = {
   vs: 'attribute vec3 d,a; varying vec3 n,e,w,c; varying float k; void main(){ k=d.y; c=a; vec4 q=modelMatrix*vec4(position,1.); w=q.xyz; n=normalize(vec3(d.x,.5,d.z)); e=cameraPosition-w; gl_Position=projectionMatrix*viewMatrix*q; }',
-  fs: 'uniform sampler2D uN; uniform vec4 uSn; uniform float g,D; varying vec3 n,e,w,c; varying float k; void main(){ float r=length(e), f=abs(dot(normalize(n),e/r)), m=texture2D(uN,vec2(w.x+w.z-uSn.x*1.3,w.y*1.6+uSn.z*2.)*.09).r; gl_FragColor=vec4(c*g*pow(1.-k,1.35)*f*f*(.35+1.1*m)*smoothstep(.4,3.,r)*exp(-r*D*.55),1.); }',
+  fs: 'uniform sampler2D uN; uniform vec4 uSn; uniform float g,D; varying vec3 n,e,w,c; varying float k; void main(){ float r=length(e), f=abs(dot(normalize(n),e/r)), m=texture2D(uN,vec2(w.x+w.z-uSn.x*1.3,w.y*1.6+uSn.z*2.)*.09).r; gl_FragColor=vec4(c*g*pow(max(0.,1.-k),1.35)*f*f*(.35+1.1*m)*smoothstep(.4,3.,r)*exp(-r*D*.55),1.); }',
 };
 // ---- signs ----
 // Painted in the letters of the country it stands in. Nothing the player has to read
@@ -997,7 +997,7 @@ vertexShader: 'attribute vec3 a,b; varying vec2 u; varying float n,f; void main(
       uniforms: { uW: K.wake, H: { value: 540 } },
       // each blinks in its own time. c: 0 a drone, red. 1 and 2 a battery that charges, green or amber, and smaller
       vertexShader: 'attribute float r,c; uniform vec3 uW; uniform float H; varying float k; varying vec3 col; void main(){ vec4 q=viewMatrix*vec4(position,1.); float d=position.z-uW.x-r*5.; col=c<.5?vec3(1.,.05,.02):c<1.5?vec3(.1,1.,.25):vec3(1.,.42,.04); k=step(0.,d)*(d<2.?.35+.65*step(.5,fract(d*2.5)):1.)*(.3+.7*step(c<.5?.42:.25,fract(uW.y*(.55+.6*r)+r*17.)))*uW.z; gl_Position=k>0.?projectionMatrix*q:vec4(2.,2.,2.,1.); gl_PointSize=clamp(H*(c<.5?.15:.085)/max(.3,-q.z),2.5,46.); k*=clamp(9./-q.z,.35,1.); }',
-      fragmentShader: 'varying float k; varying vec3 col; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4((col*3.2*exp(-r*r*7.)+(col*1.5+1.)*smoothstep(.3,.1,r))*k*step(r,1.),1.); }',
+      fragmentShader: 'varying float k; varying vec3 col; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4((col*3.2*exp(-r*r*7.)+(col*1.5+1.)*(1.-smoothstep(.1,.3,r)))*k*step(r,1.),1.); }',
     }),
   );
   l.frustumCulled = false;

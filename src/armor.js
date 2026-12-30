@@ -1688,7 +1688,7 @@ export function vehicleMat() {
   sky+=hemisphereLights[0].skyColor;
  #endif
   sky*=.5;
-  float fr=pow(1.-max(0.,dot(ve,normal)),4.6);
+  float fr=pow(max(0.,1.-max(0.,dot(ve,normal))),4.6);
   totalEmissiveRadiance+=gl0*(1.-gGla)*(sun*(pow(sp,22.)*.2+pow(sp,90.)*wet0)+sky*fr*.4*gAo);
   if(gGla>.5){ vec3 r=(vec4(reflect(-ve,normal),0.)*viewMatrix).xyz; float hz=smoothstep(-.05,.07,r.y+(texture2D(uN,vec2(atan(r.x,r.z)*.35,.3)).r-.5)*.16);
    vec3 rf=mix(sky*vec3(.1,.11,.07),sky*mix(1.1,.45,clamp(r.y*1.6,0.,1.))*(.72+.7*smoothstep(.45,.62,texture2D(uN,r.xz/(abs(r.y)+.3)*.09).r)),hz);
