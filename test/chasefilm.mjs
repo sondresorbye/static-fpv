@@ -1,15 +1,17 @@
 // A film of the way home in Last Light with the sound of the game: the pilot from chasepilot.js, picture by picture.
 // node test/chasefilm.mjs out.mp4 part:from:seconds[:skill[:seed]] ...     The pictures stay in /tmp/chase/film/<n>/. All parts are made at the same time.
+// NIGHT=1: The Night Drive instead, with nightpilot.js. Its pictures are in /tmp/chase/night/.
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.resolve(new URL('..', import.meta.url).pathname),
-  D = '/tmp/chase/film/',
+  NIGHT = process.env.NIGHT,
+  D = NIGHT ? '/tmp/chase/night/' : '/tmp/chase/film/',
   FPS = 30,
   [out, ...want] = process.argv.slice(2);
-const PILOT = fs.readFileSync(ROOT + '/test/chasepilot.js', 'utf8');
+const PILOT = fs.readFileSync(ROOT + '/test/chasepilot.js', 'utf8') + (NIGHT ? fs.readFileSync(ROOT + '/test/nightpilot.js', 'utf8') : '');
 const AUDIO = `window.LEN=40;const OA=window.OfflineAudioContext;window.AudioContext=window.webkitAudioContext=function(){const c=new OA(2,48000*LEN,48000);window.AC=c;c.realResume=c.resume.bind(c);c.resume=()=>Promise.resolve();return c};`;
 const NEXT = `window.FR=0;window.sound=()=>{delete G.snd.start;G.snd.start();FR=0};
 window.next=async()=>{step();step();pic();FR++;const p=AC.suspend(FR/30);if(FR===1)window.DONE=AC.startRendering();else AC.realResume();await p};
@@ -35,8 +37,9 @@ await Promise.all(
     await g.evaluate(NEXT);
     await g.evaluate(
       ([part, from]) => {
-        G.camp.from = part === 'jordet' ? null : { id: 'tur', beat: part, m: { krok: 0, harm: 1, barn: 0, fled: 0, down: 0 } };
-        G.start('tur');
+        const night = !!window.chaseMind;
+        G.camp.from = night ? { id: 'nightdrive', beat: part, m: { harm: 0 } } : part === 'jordet' ? null : { id: 'tur', beat: part, m: { krok: 0, harm: 1, barn: 0, fled: 0, down: 0 } };
+        G.start(night ? 'nightdrive' : 'tur');
         for (let i = 0; i < from * 60; i++) step();
         pic();
         pic();

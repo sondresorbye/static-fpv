@@ -33,7 +33,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)),
 const NARROW = [[268, 312, -2.4, 2.6], [664, 706, -8, 8], [962, 990, 16, 28], [990, 1040, 14.5, 18]];
 
 // The track, metre by metre
-class Way {
+export class Way {
   constructor(d) {
     this.len = d.len;
     this.p = [];
@@ -298,9 +298,10 @@ function ridge(S, a, b, l) {
 export const RIDGE = [78, 150, 6.2]; // the first jeep drives behind it, and cannot be hit from the front there
 
 // ---- the pickup we sit in ----
-export function ours(S, at) {
+// o: another road than the way home in Last Light (nightdrive.js): {track, narrow, banks: []}, and no ridge and no poles
+export function ours(S, at, o = {}) {
   const s = S.stage,
-    p = (S.pick = S.U.vehicle('pickup', -850, 1060, 1.57));
+    p = (S.pick = S.U.vehicle('pickup', ...(o.track || TRACK)[0], 1.57));
   p.own = 1;
   // a drone that goes off beside us takes some of it, and one that hits us takes all
   p.damage = (n) => {
@@ -317,17 +318,17 @@ export function ours(S, at) {
   S.swerve = S.jolt = 0;
   S.hunters = [];
   S.banks = [];
-  S.pd = s.drive(p, TRACK, { sp: 16.5, want: () => S.pace, acc: 5, bounce: 1.25 });
+  S.pd = s.drive(p, o.track || TRACK, { sp: 16.5, want: () => S.pace, acc: 5, bounce: 1.25 });
   S.pd.floor = (x, z) => ground(S, x, z);
   S.way = new Way(S.pd);
-  for (const b of BANKS) bank(S, b);
-  ridge(S, ...RIDGE);
+  if (!o.track) for (const b of BANKS) bank(S, b);
+  if (!o.track) ridge(S, ...RIDGE);
   S.pd.at = at;
   const set = p.place;
   let l = 0;
   p.place = () => {
     // he throws it about, and a tire that burns pulls him to the side. Not in the barn, and not between the trees
-    const c = NARROW.reduce((k, n) => Math.min(k, clamp(Math.max(n[0] - S.pd.at, S.pd.at - n[1]) / 14, 0, 1)), 1),
+    const c = (o.narrow || NARROW).reduce((k, n) => Math.min(k, clamp(Math.max(n[0] - S.pd.at, S.pd.at - n[1]) / 14, 0, 1)), 1),
       w = (S.swerve + Math.sin(S.t * 0.8) * 1.2 + Math.sin(S.t * 2.1) * S.harm.sway * 1.3) * c;
     const d = (w - l) * 0.06;
     l += d;
@@ -363,26 +364,27 @@ export function ours(S, at) {
     S.bed.next((S.nr = ((S.nr || 0) % 8) + 1)); // eight of them in the back, and the next box after that
     return S.bed.launch(() => first(S));
   };
-  S.poles = poles(s, [[-128, 1083], [-88, 1087], [-47, 1090.5], [-8, 1092], [34, 1082], [70, 1068]]);
+  if (!o.track) S.poles = poles(s, [[-128, 1083], [-88, 1087], [-47, 1090.5], [-8, 1092], [34, 1082], [70, 1068]]);
 }
 const alive = (S) => S.hunters.filter((h) => h.v.alive);
 const first = (S) => {
   const l = alive(S);
   return l.length ? l[0].v : null;
 };
-const bedcam = (S, u) => {
+export const bedcam = (S, u) => {
   const p = S.pick;
   if (S.bed) S.bed.me.m.hide = true; // it stands where his head is
   return { on: p, offset: [0.12, 2.25, -0.5], look: () => (u && u.alive ? [u.x, u.y + 1.35, u.z] : [p.x - Math.sin(p.yaw) * 12, p.y + 0.6, p.z - Math.cos(p.yaw) * 12]), shake: 0.06, fov: 0.62 };
 };
 // It takes k of what it can stand, 0 to 1. by: the hunter
-function hurt(S, k, by) {
+export function hurt(S, k, by) {
   const h = S.harm;
   if (S.failed || S.over || h.safe) return;
   h.k += k;
-  if (h.k > 0.26 && h.n < 1) h.to(1), S.say('ll.glass', { old: 3 });
-  if (h.k > 0.52 && h.n < 2) h.to(2), S.say('ll.smoking', { old: 3 });
-  if (h.k > 0.76 && h.n < 3) h.to(3), S.say('ll.tire', { old: 3, now: 1 });
+  const say = h.lines || ['ll.glass', 'll.smoking', 'll.tire'];
+  if (h.k > 0.26 && h.n < 1) h.to(1), S.say(say[0], { old: 3 });
+  if (h.k > 0.52 && h.n < 2) h.to(2), S.say(say[1], { old: 3 });
+  if (h.k > 0.76 && h.n < 3) h.to(3), S.say(say[2], { old: 3, now: 1 });
   if (h.k >= 1) lost(S, by);
 }
 // It goes, and we with it. The picture is from the camera on the bed
@@ -465,7 +467,7 @@ function* gunner(S, h, o = {}) {
   }
 }
 // a round in the bodywork
-function ping(S, n = 4) {
+export function ping(S, n = 4) {
   const p = S.pick,
     a = Math.sin(p.yaw),
     b = Math.cos(p.yaw),

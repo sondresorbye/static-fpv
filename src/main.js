@@ -947,7 +947,7 @@ class Game {
                 : 'THROTTLE DOWN TO ARM',
             1,
           ]);
-        if (q.f.payload && q.armed && !(this.m.story && (this.loadLive || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
+        if (q.f.payload && q.armed && !(this.m.story && (this.m.bare || this.loadLive || this.ops.launch.ride || (this.ops.launch.clear && this.ops.launch.t < 2)))) W.push([this.loadLive ? 'PAYLOAD LIVE' : 'PAYLOAD SAFE', 0]);
         this.bomb.warn(W);
         if (cell < 3.42) W.push(['LAND NOW', 1]);
         else if (cell < 3.55) W.push(['LOW BATTERY', 1]);

@@ -15,10 +15,12 @@ await g.goto('file://' + (process.env.DIST || ROOT + '/dist') + '/static.html#te
 await g.waitForFunction('window.ready');
 await g.evaluate('G.snd.start=()=>{};G.post.rt.samples=0;G.post.rt.dispose();0');
 await g.evaluate(fs.readFileSync(ROOT + '/test/chasepilot.js', 'utf8'));
+if (process.env.NIGHT) await g.evaluate(fs.readFileSync(ROOT + '/test/nightpilot.js', 'utf8')); // The Night Drive instead
 await g.evaluate(([part, skill, seed]) => {
+  const night = !!window.chaseMind;
   chasePilot(skill, seed);
-  G.camp.from = part === 'jordet' ? null : { id: 'tur', beat: part, m: { krok: 0, harm: 1, barn: 0, fled: 0, down: 0 } };
-  G.start('tur');
+  G.camp.from = night ? { id: 'nightdrive', beat: part, m: { harm: 0 } } : part === 'jordet' ? null : { id: 'tur', beat: part, m: { krok: 0, harm: 1, barn: 0, fled: 0, down: 0 } };
+  G.start(night ? 'nightdrive' : 'tur');
   window.pic = () => (G.world.update(1 / 30, G.cam.position), G.fx.update(1 / 30, G.cam.position), G.draw(1 / 30), ui.tick(1 / 30));
 }, [part, skill, +seed]);
 const F = [];

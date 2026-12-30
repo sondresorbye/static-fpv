@@ -77,6 +77,24 @@ add('hollis', 'Last Light.', [
   ['ll.numbers', 'Odell. Numbers.', 'low, tired, straight to it'],
 ]);
 add('hollis', 'Last Light. The end. What is missing will come back in the next mission.', [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((n) => ['ll.missing.n' + n, `So we're missing ${word(n)}.`, 'does the sum aloud, does not like it']));
+add('bram', 'The Night Drive. The night to day eighteen. He drives without lights, with the pilot in the back. It is the last time they hear him.', [
+  ['nd.dark', "No lights from here on. You're my eyes.", 'low, close to the microphone, the engine under him'],
+  ['nd.two', 'Something landed on us. Two of them. Push them off.', 'not afraid, annoyed. It is his truck'],
+  ['nd.moved', 'It jumped. Other side.', 'quick, he hears it on the metal'],
+  ['nd.off1', "One's gone.", 'short'],
+  ['nd.off2', "That's both. Mind the paint next time.", 'dry, relieved'],
+  ['nd.hit1', 'That was the window. Still here.', 'dry'],
+  ['nd.hit2', 'It pulls to the left now.', 'he holds the wheel hard'],
+  ['nd.hit3', 'One more and we walk, Magpie.', 'short of breath'],
+  ['nd.fine', "I'm fine. Keep flying.", 'too quick, one breath too few. He is hurt, and does not say so', { ctx: 'The window beside him has just been broken.' }],
+  ['nd.again.push', 'Again. Softly.', 'calm'],
+]);
+add('odell', 'The Night Drive. She follows the truck on the net.', [
+  ['nd.leak', "That isn't your picture, Magpie. It's theirs.", 'level, she has just understood it'],
+  ['nd.near', 'It gets clearer the closer you are to whoever sends it.', 'thinks while she talks'],
+  ['nd.fell', "They're dropping. All of them.", 'quiet surprise'],
+  ['nd.again.eyes', 'Again. Follow the picture.', 'level'],
+]);
 add('bram', 'Last Light. Bram drives home with the last drones, and somebody shoots at him.', [
   ['ll.pickup', "That's me in the pickup. Stay close.", 'dry, engine noise, bouncing over a field. Not frightened, annoyed'],
   ['ll.notus', "The one behind me isn't one of ours.", 'dry, as if he mentions the weather'],

@@ -143,7 +143,7 @@
   window.chaseStep = () => {
     see();
     if (G.q.dead || G.ops.launch.ride || K.idle || G.story.failed) (st.r = st.p = st.y = 0), (st.t = K.idle ? G.q.hover : 0);
-    else think();
+    else window.chaseMind ? window.chaseMind({ S: G.story, q: G.q.p, v: G.q.v, fly, K, P, cl, gauss }) : think();
     if (G.q.dead) old.length = 0;
     G.input.poll();
     G.fly(1 / 60);
