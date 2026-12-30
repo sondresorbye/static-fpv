@@ -1,4 +1,4 @@
-// ACRO=1 python3 hard.py ..., b9_rate.py, front.py, dodge.py: the scripted pilots that say how far they want to lean fly a drone that does not level itself.
+// ACRO=1 python3 hard.py ..., b9_rate.py: the scripted pilots that say how far they want to lean fly a drone that does not level itself.
 // What they wish for is turned into what a hand does with the stick in ACRO: turn towards it, slower the nearer it is, and stop there.
 // The game is really in ACRO, so the guns are too (threats.ease), and nothing in the drone helps him.
 {

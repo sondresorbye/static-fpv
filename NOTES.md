@@ -101,10 +101,10 @@ Static (a working title, see src/title.js): a single-file FPV drone war game (th
 - `ready()` is asked by `threats.engage()`: one who has not had you in sight for 0.6 s must first turn to where you came out. `quick()`: one who heard you coming fires sooner.
 - `show()` only changes `m.pose`, what is seen: on his knee with a new magazine (`reload` in soldier.js), small when you come straight at him, searching to both sides of where you were.
 - `act()` lets a man on the stage leave his place, only one with `a.wary` (metres), and only when he has no order waiting. `cover()` finds a vehicle, a wall or a trunk that is really there, on the side away from the drone, with free way to it. No cover near: he lies down.
-- `drive()` is for a `Driver` with `d.wary`: to the side when a drone comes at him, and every third time he brakes. The chase in Last Light has a driver of its own (pursuit.js).
+- `drive()` is for a `Driver` with `d.wary`: to the side when a drone comes at him, and every third time he brakes. The chase in Last Light has a driver of its own (pursuit.js). In The Front Line the armor swings its open side away (attack.js).
 - It never asks for a number from `R()`, and costs about 0.03 ms a step. **One man who leaves his post can move a mission by ten points**: in the fog in Daybreak it was the guard to the right, so he stays. Measure with at least 240 flights (SEED=1 to 4), 60 are too few: the same part gave 32 and 45 of 60 with two seeds.
 - `turn` makes a mission easier (he needs time to find you again) and `keen` harder (he heard you coming and fires sooner). Tune them against each other. A man can have his own `m.keen`: Daybreak needed three different ones.
-- `ACRO=1` before hard.py, b9_rate.py and front.py lets the same scripted pilots fly a drone that does not level itself (acro.js). It gives other numbers than ANGLE: Daybreak did not move in ANGLE and moved ten points in ACRO. `python3 wits_cost.py` measures the time in Chrome.
+- `ACRO=1` before hard.py and b9_rate.py lets the same scripted pilots fly a drone that does not level itself (acro.js). It gives other numbers than ANGLE: Daybreak did not move in ANGLE and moved ten points in ACRO. `python3 wits_cost.py` measures the time in Chrome. The Front Line: `python3 front_rate.py attack n=60`, always ACRO.
 - `python3 wits_log.py daggry royken` says who does what and when, `wits_film.py` films it from the ground.
 
 ## Gaps

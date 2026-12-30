@@ -17,7 +17,7 @@ export const ON = {
   daggry: { ear: 55, turn: 0.3, keen: 0.7, duck: 9, swerve: 1.1, haste: 1 },
   blokk: { ear: 34, turn: 0.35, keen: 0.45, duck: 6 },
   blood: { ear: 60, turn: 1, duck: 9, swerve: 0.6, haste: 1 },
-  front: { ear: 65, turn: 1, duck: 11, swerve: 1.4, haste: 1.25 },
+  front: { ear: 60, turn: 1, duck: 9, swerve: 1.4, haste: 1.05 },
 };
 const TICK = 0.15, // s between two thoughts of one man
   KEEP = 3.4, // s he goes on looking after the last sound
