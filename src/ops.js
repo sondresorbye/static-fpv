@@ -142,7 +142,7 @@ export class Ops {
     s[man ? 'man' : 'veh'][0] += e.n;
     s[man ? 'man' : 'veh'][1] += e.points;
     s.far = Math.max(s.far, own ? e.dist : 0);
-    this.note(man ? e.n + (e.n > 1 ? ' soldiers' : ' soldier') : (e.n > 1 ? e.n + ' ' : '') + (e.name || e.what), false, own ? '' : e.how);
+    this.note(man ? e.n + (e.n > 1 ? ' soldiers' : ' soldier') : (e.n > 1 ? `${e.n} ${e.name || e.what}s` : e.name || e.what), false, own ? '' : e.how);
     if (!own) return play(this.G.snd, man ? 'man' : 'vehicle', 0, 0.05);
     s.row += e.n * (WEIGHT[e.what] || 1);
     s.best = Math.max(s.best, s.row);

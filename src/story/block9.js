@@ -1099,12 +1099,12 @@ export const BLOCK9 = {
         // They wait for it to be quiet, and go one at a time. If somebody mans it again they are caught in the corridor.
         yield () => gun.out || !gun.on.alive;
         S.say('bl.across', { now: 1 });
-        // whoever can still shoot at them has the mark. With nobody left it is on the ones who run
+        // all who can still shoot at them have a mark. With nobody left it is on the ones who run
         const guard = () => S.foes.filter((a) => a.alive && a.f === f && !a.m.gone);
         S.goal({ toString: () => (gun.out ? 'Cover them while they cross' : 'Keep the gun silent while they cross') });
         S.mark(
           () => !gun.out && spot(S, 15.4, f * FH + 1.4, 0, 'Machine gun', { kind: 'goal' }),
-          () => gun.out && guard()[0] && { u: guard()[0].m, up: 0.8, label: '', kind: 'foe' },
+          ...[0, 1, 2].map((i) => () => gun.out && guard()[i] && { u: guard()[i].m, up: 0.8, label: '', side: i, kind: 'goal' }),
           () => gun.out && !guard()[0] && S.sq.men[0] && { u: S.sq.men[0].a.m, up: 0.8, own: true, label: 'The squad' },
         );
         S.sq.move('hall', [...DOWN(2), [2.1, f * FH, 0.2], [2.1, f * FH, 2.6]], 3.5, 1.1);
