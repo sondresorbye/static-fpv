@@ -27,6 +27,14 @@ const LV = (S) => (S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 || !S.G.set.dan
 export const num = (S, a) => a[LV(S)];
 
 // ---- what it knows about you ----
+// How it reads his habits, for whoever builds with it (The Night Drive, The Long Wire):
+//   const H = new Habit(S); each step: H.update(dt); when the part is won: H.end()
+// For every drone Habit notes where it was, five times a second. When the drone is spent it looks at the way flown: more than 1.5 m on
+// average to the left or right of the straight line counts for that side. The answer lives in S.m.way = { left, right, up, down }, so a
+// checkpoint keeps it. learn(way, 'left', k) counts a choice, and what was known before fades by almost half, so the newest counts most.
+// expects(way) is the side it lays its attack on. Nightjar also learns from every turn he makes when it dives (over, miss).
+//   new Nightjar(S, { habit: S.m.way, at, home }) then uses all of it. Go the way you always go and it hits, go the other and it misses.
+// Kept stable for others: NUM, num, fresh, learn, expects, Habit, Nightjar (to, update, meet, take, kill, mark, light, free).
 // w: left, right, up, down, how often lately. Plain numbers, so that they can be kept in S.m. A new choice counts most.
 export const fresh = () => ({ left: 0, right: 0, up: 0, down: 0 });
 export const learn = (h, way, k = 1) => {

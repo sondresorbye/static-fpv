@@ -355,7 +355,6 @@ add('odell', 'The end of the roll call, after the nine.', [
   ['fr2.en.bram', 'Bram.', 'a little slower than the others'],
   ['fr2.en.magpie', 'Magpie.', 'a question, almost. She has never asked it before'],
 ]);
-add('bram', 'The end of the roll call. He is by the bench, and he is alive.', [['fr2.en.bramhere', 'Here.', 'gruff, a little surprised to be asked']]);
 
 // ==== 3. UNDER THE CANOPY ====
 // Midday, day 12. Three messengers on motorcycles on their way home through the woods behind our line. Tully's squad is on the road to Tarn.

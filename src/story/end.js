@@ -9,6 +9,10 @@ import { CREW } from './crew.js';
 import { whiteHouse } from './bridge.js';
 import { field } from './duelend.js';
 const MORNING = { sun: [1, 0.72, 0.46], i: 3.4, sky: [0.72, 0.8, 1], h: 0.72, fog: [0.42, 0.33, 0.27], d: 0.0017, mist: 0.05, exp: 1.25, murk: 1e9, wind: 1, turb: 0.06 },
+  // before the sun is over the edge: the sky is bright and everybody in the trench is dark against it. The game has no faces for the nine,
+  // so they are known by outline, by how they stand and by what they hold. Never light on a face here
+  BEFORE = { ...MORNING, i: 0.22, h: 0.3, mist: 0, tint: [1.12, 1.02, 0.96] },
+  DARK = { i: 0, h: 0.15, tint: [1.45, 1.2, 1.02], exp: 1.2 },
   ORDER = ['eik', 'lo', 'siv', 'myr', 'berg', 'rim', 'tinde', 'ask', 'vik'], // the way she reads them
   // what they have on their heads in the photograph. Pike and Joss wear their helmets there too
   HEAD = { ask: BARE | HAIR(2), myr: BARE | BEARD, rim: BARE | HAIR(1), tinde: 0, lo: 0, eik: BARE, siv: BARE | HAIR(3), vik: BARE | HAIR(2), berg: BARE | HAIR(3) },
@@ -222,6 +226,7 @@ class Last {
     this.q1 = o.quaternion.clone();
     this.g = this.script();
     this.w = 0;
+    S.sky.to(DARK, carried ? 0.1 : 1.6); // the lens gets used to the sky
     this.box = document.createElement('div');
     this.box.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:1';
     document.body.append(this.box);
@@ -262,12 +267,10 @@ class Last {
       yield said;
       yield 1.6;
     }
+    // Bram is dead: he fell at the end of the night drive, whatever was done. She says his name, waits as long as for the others, and goes on
     S.say('fr2.en.bram', { stay: 0.9 });
     yield said;
-    yield 0.5;
-    // until the night drive is there he is alive, and answers
-    if (!S.mem.d.lost.krok) S.say('fr2.en.bramhere', { stay: 0.8 }), yield said;
-    yield 2;
+    yield 2.6;
     S.say('fr2.en.magpie', { stay: 0.9 });
     yield said;
     // nobody can answer this one for him
@@ -287,6 +290,7 @@ class Last {
     yield 1.3;
     if (S.mem.d.facts.bridge) {
       this.house();
+      S.sky.to({ ...MORNING, tint: [1, 1, 1] }, 0.1); // and now the sun is up
       this.to = 0;
       yield 5.5;
       this.to = 1;
@@ -407,7 +411,7 @@ export const END = {
     S.tilt = -6; // he looks down at where he is going
     S.wait = false;
     S.launch = APPROACH;
-    S.sky.to(MORNING, again ? 0.1 : 26);
+    S.sky.to(BEFORE, again ? 0.1 : 7);
     S.snd.ambience({ birds: 0.8, wind: 0.2, muffle: 0 });
     S.snd.music('dawn');
     G.threats.quiet = 1e9;
