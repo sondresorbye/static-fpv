@@ -58,6 +58,7 @@ scene.add(flare, flare.target, boom, boom.target, fill, head, head.target);
 // a lamp down in the trench, and a little light back from our side, so that what is black is not empty
 const lantern = new T.PointLight(0xffa862, 5, 0, 2); lantern.position.set(-2.6, -0.45, -2.5);
 const back = new T.DirectionalLight(0x8fa6c8, 0.2); back.position.set(-6, 1.8, 4.2);
+const low = new T.SpotLight(0xffd0a8, 0, 0, 0.42, 0.75, 2); low.position.set(-2.3, 0.75, 1.7); low.target.position.set(1.7, 1.25, -3.4); scene.add(low, low.target); // a fire in the trench on our side: the nose and the belly can be read as it tips over
 scene.add(lantern, back, back.target);
 
 // --- things
@@ -149,6 +150,10 @@ for (let t = -0.8; t < 7; t += 0.0062) { // the bands throw it up, all the time
   const [z, y] = PATH.at(t), s = rnd() < 0.5 ? -1 : 1, front = rnd() < 0.35;
   if (z > -9 || rnd() < 0.4) fly(t, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.6), y + (front ? 0.75 : 0.25), z + (front ? 3.3 : -3.2)), V3(gauss() * 1.4 + s * 0.6, 1.4 + rnd() * 3, front ? 3.6 + rnd() * 2.2 : -2 - rnd() * 4), 0.007 + Math.pow(rnd(), 4) * 0.045);
 }
+for (let i = 0; i < 900; i++) { // the edge breaks under the bands as they climb it: earth is pushed out in front, and falls from the nose
+  const at = i < 420, t = at ? POP - 0.04 + rnd() * 0.12 : 2.3 + rnd() * 1.6, [z, y] = PATH.at(t), s = rnd() < 0.62 ? -1 : 1, drop = !at && rnd() < 0.35, big = Math.pow(rnd(), 6);
+  if (drop) fly(t, V3(TX + (rnd() - 0.5) * 3.2, y + 0.55, z + 3.0), V3(gauss() * 0.3, -0.2, 0.4 * rnd()), 0.006 + big * 0.03);
+  else fly(t, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.62), Math.max(H(TX + s * TRACK.x, z + 2.6), y) + 0.05, z + 2.6 + rnd() * 0.7), V3(gauss() * 1.5 + s * 0.4, 0.9 + rnd() * (at ? 4.4 : 2.6), 0.8 + rnd() * (at ? 3.4 : 1.6)), 0.005 + big * 0.05); }
 { const [z] = PATH.at(SLAM); // the nose comes down on our edge
   for (let i = 0; i < 1150; i++) { const s = rnd() < 0.6 ? -1 : 1, w = rnd() < 0.55, a = (rnd() - 0.5) * 2.4, sp = 1.5 + Math.pow(rnd(), 1.6) * 6.5; fly(SLAM + rnd() * 0.07, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.7), 0.05, Math.min(0.4, z + 2.5 + rnd() * 1.2)), V3(s * Math.cos(a) * sp * 0.75, 1 + rnd() * 4.6, Math.sin(a) * sp * 0.6 + 1.4), w ? 0.004 + rnd() * 0.006 : 0.006 + Math.pow(rnd(), 4) * 0.05, w ? 1 : 0); } }
 for (let i = 0; i < 2400; i++) { const a = rnd() * 6.283, u = Math.pow(rnd(), 0.7), sp = 7 + rnd() * 19, up = 0.35 + 0.65 * u; fly(SHELL.t + rnd() * 0.03, SHELL.p.clone(), V3(Math.cos(a) * sp * Math.sqrt(1 - up * up) + 0.8, sp * up, Math.sin(a) * sp * Math.sqrt(1 - up * up) + 1.6), 0.008 + Math.pow(rnd(), 6) * 0.085); }
@@ -242,6 +247,7 @@ function world(t, dt, j1, j2) {
   flare.color.setRGB(1, 0.965, 0.88); flare.intensity = 5.2 * I;
   U.uFc.value.copy(flare.color).multiplyScalar(5.2 * I);
   U.uHor.value = 0.05 * Math.pow(Math.max(0, noise(t * 5.3, 8) - 0.45) * 1.8, 2) + (t > -1.2 ? 0.1 * Math.exp(-(t + 1.2) * 7) : 0) + (t > 0.7 ? 0.1 * Math.exp(-(t - 0.7) * 8) : 0) + (t > 2.2 ? 0.12 * Math.exp(-(t - 2.2) * 9) : 0) + (t > 3.35 ? 0.1 * Math.exp(-(t - 3.35) * 9) : 0);
+  low.intensity = 170 * (0.8 + 0.5 * (noise(t * 7, 21) - 0.5) + 0.35 * (noise(t * 19, 23) - 0.5)) * smooth(POP - 0.9, POP - 0.1, t) * (1 - 0.7 * smooth(4.2, 5, t));
   back.intensity = 0.06 + 1.7 * I; lantern.intensity = 5 * (0.9 + 0.25 * (noise(t * 6, 5) - 0.5)); fill.intensity = 0.4 + 0.5 * I; scene.environmentIntensity = 0.04 + 0.16 * I;
   // the shell
   const b = boomI(t), u = t - SHELL.t;
