@@ -27,10 +27,10 @@ Nothing you do changes it, and no text says it is your fault. A drone falls on t
 - `S.bare(true)`: no load. The words PAYLOAD SAFE are not shown then.
 - `S.feed.mix`: their picture over all of his own, see `leak` in nightdrive.js.
 
-- Their picture, how much of it is clear: straight at the sender 6 % from 237 metres, 35 % from about 120, 61 % from about 80. Flying away from it, a third of that within a second.
+- Their picture, how much of it is clear: straight at the sender 20 % from 237 metres, 36 % from 126, 61 % from 84. Flying away from it, a third of that within a second.
 
 ## Tests
 
 `node test/night.mjs [passengers eyes way home lights | whole] [first | knows] [acro] n=25`. The pilot is test/nightpilot.js, with the hands from chasepilot.js. Pictures: `NIGHT=1 node test/chaselook.mjs out.jpg way knows 1 2 5 9`. Film: `NIGHT=1 node test/chasefilm.mjs out.mp4 way:0:14`.
 
-The whole mission without failing, Normal: one who has never seen it 4 of 50, one who knows it 29 of 50. In ACRO (`acro`): 5 of 25 and 14 of 25. High, knows it: 5 of 20. Low: 19 of 20, and never seen it 14 of 20 (before the rockets got more time there). About two minutes. The rockets are counted from when his lamps find them, not from the film before it, so that nobody loses time by flying on.
+The whole mission without failing, Normal: in ACRO (`acro`, how the owner flies) one who has never seen it 11 of 100, one who knows it 58 of 100. In ANGLE 1 of 25 and 8 of 25. High, ACRO, knows it: 4 of 25. The strongest number is `close` in the village, the seconds before the one behind has him: 4.2. At 3.6 nobody new gets through, at 3.1 nobody at all. Low: 19 of 20, and never seen it 14 of 20 (before the rockets got more time there). About two minutes. The rockets are counted from when his lamps find them, not from the film before it, so that nobody loses time by flying on.

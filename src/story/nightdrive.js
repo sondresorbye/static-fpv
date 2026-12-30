@@ -16,7 +16,7 @@ import { Feed } from './feed.js';
 export const NUM = {
   passengers: { at: 6, end: 530, sec: 38, life: [46, 32, 27], every: [6, 4.4, 3.8], hard: [6, 4.4, 3.8], drones: [6, 5, 4] },
   eyes: { at: 556, end: 1010, sec: 36, first: [13, 9, 8], every: [9, 5.45, 4.75], hit: [0.2, 0.34, 0.375], seen: [0.9, 0.6, 0.45], drones: [7, 6, 5] },
-  way: { at: 1012, end: 1440, sec: 31, close: [13, 6.6, 6], every: [8, 3.7, 3.5], hit: [0.12, 0.36, 0.38], arm: [2.6, 4, 4.4], drones: [7, 6, 5] },
+  way: { at: 1012, end: 1440, sec: 31, close: [13, 4.2, 3.9], every: [8, 3.7, 3.5], hit: [0.12, 0.36, 0.38], arm: [2.6, 4, 4.4], drones: [7, 6, 5] },
   home: { at: 1446, end: 1758, sec: 25, look: 1600, high: [6.5, 4, 3.7], seen: [1.3, 0.6, 0.5], speed: [3.2, 2, 1.8], hold: [0.1, 0.2, 0.25], drones: [3, 2, 2] },
   lights: { at: 1760, fire: [25, 8.8, 8.2], drones: [4, 3, 3] },
 };
@@ -422,7 +422,8 @@ function leak(S, dt) {
       d = Math.hypot(x, z) || 1,
       f = q.rotate(0, 0, -1, []),
       on = (x * f[0] + z * f[2]) / d / (Math.hypot(f[0], f[2]) || 1),
-      near = clamp(1.12 - d / 165, 0.06, 1),
+      // far away it is mostly static, but not only: a fifth of it is there when he flies straight at it
+      near = clamp(Math.max(1.12 - d / 165, 0.2 + (237 - d) * 0.0012), 0.14, 1),
       dir = 0.35 + 0.65 * clamp((on - 0.3) / 0.62, 0, 1);
     F.mix = F.mix || { a: 0, gone: 1 };
     F.mix.to = 0.12 + 0.24 * near * dir;
