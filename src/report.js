@@ -120,7 +120,7 @@ export function report(G) {
     R = G.sheet,
     pay = !!G.q.f.payload,
     f = [
-      ['Time', clock(G.t)],
+      ['Time', clock(G.medals.time)],
       ['Drones used', G.sent],
     ];
   if (pay) {

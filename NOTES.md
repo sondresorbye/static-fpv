@@ -180,3 +180,10 @@ Settings, Developer mode. Off by default; turning it on or off loads the page ag
 - Random numbers and the clock are known in Node (sim/clock.js): `simSeed(n)` starts them over, SEED=2 for another set, performance.now() follows the flight. Timers run between two calls, or in `wait_for_timeout`, which takes no time.
 - `same.py [missions]` proves that a flight in Node is the same, bit for bit, as in Chrome with and without pictures. Run it when something in drawing begins to change what flies, or after a new version of three.js. Node and Chrome have different versions of sin and pow, so it gives both the same ones. In daily use the two therefore fly slightly different flights from the same seed, as two versions of Chrome do.
 - What drawing does that flying reads: the camera's matrix (the side a round passed on, leaves, banks of fog), which clock.js keeps up to date, and random numbers, which drawing gets from a row of its own there. Nothing that decides a flight may be worked out in `draw()`.
+
+## Best times and medals
+`src/medals.js`, and only there: it reads the game after each step and never changes it.
+- `LIMITS` is the one table with the limits: change it when there are real flights. The numbers beside each line are what the scripted pilot who knows the mission does. `python3 test/medals.py n=10 [mission ...]` flies the missions that camp.py has a whole pilot for; `TALLY=1` in front of any scripted pilot (train.mjs, bus.mjs, tower/pilot.mjs, blind.py) prints the same count for it.
+- Time is the clock of the story, so clips and pauses are out and failed attempts are in. A drone is lost when it hit nothing. Both go on from a checkpoint (`career.r.tally`). The best is `career.r.best`: time, drones lost, hits, medal, and the best time of each part.
+- Bronze only: enemy accuracy below Normal. Nothing at all: a part was skipped.
+- The outline of the best flight (Settings, off by default) is a place each 0.1 s in `ghost.<mission>`, saved for the fastest attempt that got through a part. It is drawn, never flown: `test/medals.mjs` flies the same second with and without it and compares.

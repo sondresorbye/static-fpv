@@ -23,6 +23,7 @@ export async function boot(o = {}) {
   timers.wait(60); // the page gives the loading text a moment before it calls boot()
   if (!globalThis.ready) throw new Error('the game did not start');
   if (!o.steady) globalThis.simWatch(globalThis.G);
+  tally();
   return globalThis.G;
 }
 // As in Playwright: an expression or a program. If it gives a function, that is called with arg
@@ -38,4 +39,24 @@ export async function evaluate(code, arg) {
   v = await v;
   timers.run();
   return v;
+}
+
+// TALLY=1: what the medals counted for every mission or part flown, on stderr. Works with every scripted pilot, see medals.py
+export function tally() {
+  const M = globalThis.G && G.medals;
+  if (!process.env.TALLY || !M) return;
+  const say = (r) => r && r.t && process.stderr.write('TALLY ' + r.id + ' ' + Object.keys(r.spent).map((k) => `${k}:${r.spent[k].toFixed(1)}:${r.gone[k] || 0}:${r.parts[k] ? 'done' : 'not'}`).join(' ') + '\n'),
+    old = M.begin,
+    won = M.won;
+  G.career.r.tally = null;
+  M.begin = function (S) {
+    say(this.run);
+    G.career.r.tally = null;
+    return old.call(this, S);
+  };
+  M.won = function () {
+    won.call(this);
+    say(this.done);
+  };
+  process.on('exit', () => say(M.run));
 }
