@@ -23,6 +23,7 @@ import { NEAR, nearDefault } from './launch.js';
 import { settle, report, bestKey } from './report.js';
 import { clamp, lerp, rng } from './util.js';
 import { Career } from './career.js';
+import { Medals } from './medals.js';
 import { Pages } from './service.js';
 import { droneModel, droneMaterial, paintMaterial, noseMesh, leanNose } from './drone3d.js';
 import { X0 } from './parts.js';
@@ -66,6 +67,7 @@ const DEF = {
   launch: {}, // start point per mission, near or base
   season: 'summer',
   perf: 0, // the Performance readout, see perf.js
+  ghost: 0, // the best flight of the part as a faint outline, see medals.js
   dev: 0, // developer mode: every mission is recorded, see rec/dev.js
   thrMid: 25, // percent, about where it hovers. No expo: a straight line, as on a real drone out of the box
   thrExpo: 0,
@@ -113,6 +115,7 @@ class Game {
     this.input = new Input();
     this.bus = new Bus();
     this.career = new Career(this);
+    this.medals = new Medals(this);
     this.snd = new Sound();
     this.snd.vol = set.vol / 100;
     this.snd.fx = set.fx / 100;
@@ -760,6 +763,7 @@ class Game {
     if (this.m.pick && !this.m.race) this.gates();
     this.career.tick(dt);
     this.ops.launch.after();
+    this.medals.tick();
     this.camera(dt);
     this.bomb.camera();
     this.snd.drone(q, this.link, !q.dead && !this.obsOn);
@@ -1051,6 +1055,7 @@ class Game {
     this.fibre.draw();
     const F = this.story ? this.story.failed : this.ops.stake.seq;
     if (F) diag = F.look(u);
+    this.medals.draw(this.scene);
     if (!F || !F.full) p.render(this.scene, this.cam, diag, curve);
     if (!this.story) this.ops.stake.over();
     else if (F) F.draw();
@@ -1370,6 +1375,7 @@ const ui = {
     $('#hud').hidden = true;
     G.pages.report();
     G.camp.report();
+    G.medals.report();
     this.show('debrief');
     this.next().focus({ preventScroll: true });
     this.dsw = null;

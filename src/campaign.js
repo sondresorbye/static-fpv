@@ -722,6 +722,7 @@ export class Campaign {
     const S = this.G.story;
     if (!S) return;
     // on to the next beat with a checkpoint, set up from nothing, with what a decent run would have given
+    this.G.medals.skipped();
     const n = S.def.beats.slice(S.i + 1).find((b) => b.cp);
     if (!n) return S.jump();
     if (S.def.skip) S.def.skip(S, n.id);
@@ -797,7 +798,7 @@ export class Campaign {
       at = this.at,
       cp = n.id === 'front' && this.front.checkpoint(),
       begun = Object.keys(D.done).length || at || cp;
-    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? 'Done ' + clock(D.done[m.id].t) : this.did(m.id) ? 'Done' : m === n ? (at || cp ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
+    const state = (m, i) => (m.soon ? 'Coming' : D.done[m.id] ? this.G.medals.short(m.id, 1) : this.did(m.id) ? 'Done' : m === n ? (at || cp ? 'In progress' : 'Next') : this.open(i) ? 'Open' : 'Locked');
     const old = LIST.some((m, i) => !m.soon && !this.open(i));
     box.innerHTML = `<div id="camp"><div class="now"><b>${headline(n.name)}</b><span>${at && n.id === at.id ? 'From ' + STORIES_NAMES[at.id][at.beat] + '.' : cp ? `From ${cp.name}.` : n.id === 'front' ? 'Both sides want the ground between the trenches, and everybody calls for help at the same time. Hold out until the relief gets here.' : STORIES[n.id].brief}</span><button class="go" id="c-now">${begun ? 'Continue' : 'Start'}</button></div>
 <p class="more up" aria-hidden="true"></p><ol>${LIST.map((m, i) => `<li class="${m === n ? 'next' : m.soon ? 'soon' : this.open(i) ? '' : 'lock'}"><button data-id="${m.id}" ${m.soon || !this.open(i) ? 'disabled' : ''}><i>${i + 1}</i><b>${m.name}</b><span>${m.line}</span><em>${m.id === 'front' && !this.did('front') && !cp ? 'Open' : state(m, i)}</em></button></li>`).join('')}</ol><p class="more down" aria-hidden="true"></p>
@@ -912,7 +913,7 @@ export class Campaign {
   facts(id) {
     const m = LIST.find((l) => l.id === id),
       d = this.mem.d.done[id];
-    return STORIES[id] ? { sky: m.sky, cap: m.cap, drones: STORIES[id].first, best: d ? clock(d.t) : '' } : null;
+    return STORIES[id] ? { sky: m.sky, cap: m.cap, drones: STORIES[id].first, best: this.G.medals.short(id) || (d ? clock(d.t) : '') } : null;
   }
   // the page before a mission
   brief(id) {
