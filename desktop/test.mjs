@@ -18,6 +18,7 @@ const here = fileURLToPath(new URL('.', import.meta.url)),
   soft = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']; // no graphics card here
 fs.mkdirSync(dir + '/Downloads');
 for (const d of ['', '/Downloads']) fs.chmodSync(dir + d, 0o777);
+const electron = bin || createRequire(import.meta.url)('electron'); // downloads it the first time
 let bad = 0;
 const ok = (n, c, x = '') => (console.log((c ? 'OK   ' : 'FAIL ') + n, x), c || bad++),
   wait = (ms) => new Promise((f) => setTimeout(f, ms));
@@ -35,7 +36,7 @@ const up = async (g) => {
 };
 async function open(...more) {
   port++;
-  const cmd = [...who, 'xvfb-run', '-a', '-s', '-screen 0 1280x800x24', bin || here + 'node_modules/electron/dist/electron', ...(bin ? [] : [here + 'app']), ...soft, `--remote-debugging-port=${port}`, ...more],
+  const cmd = [...who, 'xvfb-run', '-a', '-s', '-screen 0 1280x800x24', electron, ...(bin ? [] : [here + 'app']), ...soft, `--remote-debugging-port=${port}`, ...more],
     p = spawn(cmd[0], cmd.slice(1), {
     cwd: os.tmpdir(),
     detached: true, // a group of its own, so that all of it can be stopped
