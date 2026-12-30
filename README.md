@@ -19,3 +19,6 @@ The same blasts moment by moment, without the video effect: `strip_before.jpg` a
 `faces.jpg`: after the last fixes, bare faces picked out in the bottom row.
 
 `SHOTS.md`: list of shots for a promo video.
+
+## Small fixes
+`small/`: height, target marks up close, tracers near the camera, the search pulse. Left before, right after.
