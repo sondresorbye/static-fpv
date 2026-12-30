@@ -1,7 +1,6 @@
-// Shots 2 to 9 of the opening, for judging story and rhythm. The same ground, light, rain and smoke as shot 1. t is counted from the start of the shot.
+// Shots 2 to 9 of the opening (12 and 13 are the second and third flight), for judging story and rhythm. The same ground, light, rain and smoke as shot 1. t is counted from the start of the shot.
 // She sits at X in the trench, under the antenna with the green lamp. Red is the hunter, and nothing else is red.
 import { STD } from '../src/parts.js';
-export const LENGTH = { 1: 7.5, 2: 7.5, 3: 3, 4: 2.5, 5: 5.5, 6: 6, 7: 3.5, 8: 6.5, 9: 5.5 };
 export function film(nr, C) {
   const { T, V3, scene, cam, U, VU, M, tank, more, men, man, soldiers, dr, blob, binf, flare, boom, back, fill, lantern, head, bm, bw, H, noise, smooth, lerp, clamp, rng } = C;
   void STD;
@@ -40,19 +39,38 @@ export function film(nr, C) {
   const help = { alive: true, own: true, x: X - 1.0, z: -0.85, yaw: Math.PI, pose: 'kneel', s: 'kneel', y: 0, burst: 0 };
   men.push(she);
   if (nr === 5) men.push(help);
-  if ([2, 4].includes(nr)) for (let i = 0; i < (nr === 2 ? 46 : 14); i++) { const x = nr === 2 ? -62 + i * 2.1 + r() * 2 : -14 + i * 2.6, z = nr === 2 ? -36 - r() * 40 : -46 - r() * 12; man({ own: false, f: C.line([[0, x, z], [8, x + 1, z + 11]]), pose: 'walk', s: 'walk' }); }
+  if ([2, 3, 4, 12, 13].includes(nr)) for (let i = 0; i < (nr === 4 ? 14 : 46); i++) { const x = nr === 2 ? -62 + i * 2.1 + r() * 2 : nr === 4 ? -14 + i * 2.6 : -34 + i * 1.5 + r() * 2, z = nr === 4 ? -46 - r() * 12 : -30 - r() * 50; man({ own: false, f: C.line([[0, x, z], [8, x + 1, z + 11]]), pose: 'walk', s: 'walk' }); }
   // --- the army, far away: a simple shape, many times
   const N = 57, L = [], q = new T.Matrix4(), S1 = V3(1, 1, 1), Q0 = new T.Quaternion();
   const parts = [[3.5, 0.75, 6.6, 0, 1.15, 0], [3.3, 0.55, 5.8, 0, 0.55, 0], [2.3, 0.62, 2.7, 0, 1.85, -0.1], [0.2, 0.2, 4.6, 0, 1.95, 3.2], [2.5, 0.06, 2.6, 0, 3.0, -0.2], [0.06, 0.9, 0.06, 1.1, 2.6, 0.9], [0.06, 0.9, 0.06, -1.1, 2.6, 0.9]].map(([w, h, d, x, y, z]) => { const g = new T.BoxGeometry(w, h, d); g.translate(x, y, z); const m = new T.InstancedMesh(g, M.paint, N); m.frustumCulled = false; scene.add(m); return m; });
   { const g = new T.PlaneGeometry(0.16, 0.16); g.translate(0, 1.3, 3.4); const m = new T.InstancedMesh(g, new T.MeshBasicMaterial({ color: new T.Color(16, 12, 7) }), N); m.frustumCulled = false; scene.add(m); parts.push(m); }
   for (let k = 0; k < 3; k++) for (let i = 0; i < 19; i++) L.push([-85 + i * 8.2 + r() * 3 + k * 3, [-44, -66, -94][k] - r() * 9]);
   const TK = V3(14, 0, -53);
-  if (nr === 3 || nr === 4) for (const l of L) if (Math.abs(l[0] - TK.x + 7) < 22 && l[1] > -63) l[1] -= 70;
-  const army = [3, 4, 6, 7, 9].includes(nr) ? 0 : 2.4;
-  tank.g.visible = [2, 3, 4].includes(nr); for (const m of more) m.g.visible = nr === 4;
+  if (nr === 4) for (const l of L) if (Math.abs(l[0] - TK.x + 7) < 22 && l[1] > -63) l[1] -= 70;
+  // the flights. A path (even speed along it), the tanks that stand by it, the blows on the beat, and which tank is hit at the end
+  const BEAT = 60 / 128, FLY = {
+    3: { D: 3.75, P: [[-13, 5, -3], [-10, 1.5, -17], [-6.2, 1.15, -30], [-3.4, 1.2, -42], [0.2, 1.0, -51.2], [6.5, 1.25, -55.2], [12.5, 3.4, -62], [15.6, 4.4, -72], [15, 1.7, -86]], K: [[-6.9, -41, 0.05], [0.6, -43, -0.06], [4.6, -60.5, 0], [22, -64, -0.1], [-14, -58, 0.1], [15, -89, 0]], B: [[-15, -30, 1], [5.5, -38, 2.5], [-6, -57, 4], [21, -76, 6]] },
+    12: { D: 3.75, P: [[14, 1.35, -5.2], [-2, 1.25, -5.4], [-13, 1.6, -7.5], [-19, 2.4, -17], [-13.5, 1.4, -31], [-5, 2.0, -42], [1.5, 2.9, -50], [7, 1.1, -61], [11, 1.05, -70], [13, 1.9, -82]], K: [[1.5, -50.5, 0.1], [7.6, -67, 0], [-20, -44, 0.2], [18, -58, -0.2], [-9, -62, 0], [13.2, -85, 0]], B: [[-6, -14, 0.6], [-22, -30, 2], [1.5, -50.5, 3], [16, -68, 6]] },
+    13: { D: 2.8125, P: [[-36, 13, -24], [-27, 9, -36], [-18, 2.2, -47], [-11, 1.0, -55.4], [-3, 1.1, -61], [4, 3.2, -68], [9, 2.0, -80]], K: [[-12.5, -60.6, 0], [-22, -56, 0.1], [0.5, -66, -0.1], [11, -62, 0], [-4, -84, 0], [9.2, -83, 0]], B: [[-30, -48, 0.6], [-5, -52, 2], [14, -70, 3.5], [0, -76, 4.6]] },
+  }[nr];
+  if (FLY) for (const l of L) { for (const k of FLY.K) if (Math.hypot(l[0] - k[0], l[1] - k[1]) < 7.5) l[1] = -190; for (let i = 0; i < 60; i++) { const p = new T.CatmullRomCurve3(FLY.P.map((p) => V3(...p))).getPoint(i / 59); if (Math.hypot(l[0] - p.x, l[1] - p.z) < 5) l[1] = -190; } }
+  const curve = FLY && new T.CatmullRomCurve3(FLY.P.map((p) => V3(...p)), false, 'centripetal'); if (curve) curve.arcLengthDivisions = 600;
+  const mud = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), M.mud, 1400); mud.frustumCulled = false; scene.add(mud); mud.visible = !!FLY || nr === 4;
+  const MB = Array.from({ length: 350 }, () => { const a = r() * 6.283, u = 0.3 + 0.7 * r(), s = 5 + r() * 15; return [Math.cos(a) * s * Math.sqrt(1 - u * u), s * u, Math.sin(a) * s * Math.sqrt(1 - u * u), 0.02 + Math.pow(r(), 4) * 0.16, r() * 6]; });
+  const army = [3, 4, 6, 7, 9, 12, 13].includes(nr) ? 0 : 2.4;
+  tank.g.visible = [2, 4].includes(nr) || !!FLY; for (const m of more) m.g.visible = nr === 4 || !!FLY;
   // --- light and what blows up
   const fire = (t, p, k = 1) => { const u = t - p[3]; if (u < 0) return; const b = k * (u < 0.02 ? u / 0.02 : Math.exp(-(u - 0.02) * 9) * 0.94 + 0.1 * Math.exp(-u * 1.2)); U.uSp.value.set(p[0], p[1], p[2]); U.uSc.value.setRGB(1, 0.5, 0.19).multiplyScalar(420 * b); boom.position.set(p[0], p[1] + 0.9, p[2]); boom.intensity = 800 * b;
     for (let i = 0; i < 9; i++) { const h = noise(i * 3.7, 2), g = noise(i * 5.1, 9), e = 1 - Math.exp(-u * 3.6), a = i * 2.4, s = p[4] || 1; blob[i].set(p[0] + s * Math.cos(a) * e * (0.9 + 1.5 * h) + u * 0.5, p[1] + s * e * (0.7 + i * 0.95) + u * 0.4, p[2] + s * Math.sin(a) * e * (0.9 + 1.5 * g), s * (0.6 + e * (1.7 + h)) + u * 0.35); binf[i].set(3.4 * Math.exp(-u * 0.7), 21 * Math.exp(-u * (p[5] || 3.2 + 3 * g)), i * 0.137, 0); } };
+  // several blows: the newest gives the light, and the two newest have fire and smoke
+  const fires = (t, list) => { const on = list.filter((b) => b[3] <= t); on.slice(-4).forEach((b, k, all) => { const u = t - b[3], s = b[4] || 1; if (k === all.length - 1) { const e = 1.3 * (u < 0.02 ? u / 0.02 : Math.exp(-(u - 0.02) * 9) * 0.94 + 0.12 * Math.exp(-u * 1.2)); U.uSp.value.set(b[0], b[1], b[2]); U.uSc.value.setRGB(1, 0.5, 0.19).multiplyScalar(420 * e); boom.position.set(b[0], b[1] + 0.9, b[2]); boom.intensity = 900 * e; }
+    const f = all.length - 1 - k; if (f < 2) for (let i = 0; i < 7; i++) { const h = noise(i * 3.7 + b[0], 2), g = noise(i * 5.1, 9), e = 1 - Math.exp(-u * 3.6), a = i * 2.4; blob[f * 7 + i].set(b[0] + s * Math.cos(a) * e * (0.7 + 1.4 * h), b[1] + s * e * (0.4 + i * 1.05) + u * 0.4, b[2] + s * Math.sin(a) * e * (0.7 + 1.4 * g), s * (0.5 + e * (1.5 + h)) + u * 0.35); binf[f * 7 + i].set(2.6 * Math.exp(-u * 0.6), 19 * Math.exp(-u * (b[5] || 1.7 + 1.5 * g)), i * 0.137, 0); }
+    MB.forEach((m, i) => { const e = (1 - Math.exp(-0.35 * u)) / 0.35, y = b[1] + m[1] * e - 4.9 * u * u; q.compose(V3(b[0] + m[0] * e, y, b[2] + m[2] * e), Q0, S1.set(1, 1, 1).multiplyScalar(y < 0 ? 0 : m[3])); mud.setMatrixAt(k * 350 + i, q); }); S1.set(1, 1, 1); mud.count = all.length * 350; mud.instanceMatrix.needsUpdate = true; }); if (!on.length) mud.count = 0; };
+  const fly = (t, no) => { // through her eyes, fast and low
+    const D = FLY.D - 0.12, k = (x) => { const v = clamp(x / D, 0, 1); return v * (0.8 + 0.2 * v); }, a = curve.getPointAt(k(t)), b = curve.getPointAt(Math.min(1, k(t + 0.17))), c = curve.getPointAt(Math.min(1, k(t + 0.36))), d1 = b.clone().sub(a), d2 = c.clone().sub(b), turn = (d1.x * d2.z - d1.z * d2.x) / (d1.length() * d2.length() + 1e-3), end = V3(FLY.K[5][0], 1.7, FLY.K[5][1]);
+    const to = (t < D - 0.45 ? c.clone() : c.clone().lerp(end, sm(D - 0.45, D - 0.15, t))); if (to.distanceTo(a) < 1) to.copy(end);
+    look(a, to, clamp(turn * 2.1, -1.1, 1.1) + 0.05 * Math.sin(t * 8), 80, 0.004 + 0.02 * sm(D - 0.5, D, t), t);
+    fires(t, FLY.B.map(([x, z, n]) => [x, 0.5, z, n * BEAT, 1.7])); put(hers, null); put(hunt, null); gog = 1; lq = 94 - 13 * t / D - 4 * no; kmh = 96 + 40 * t / D + 5 * Math.sin(t * 5); wht = t > D - 0.02 ? 1 : 0; stat = t > D + 0.045 ? 1 : 0.03 + 0.4 * Math.exp(-t * 9); return [0.95, V3(-34, 40, -120), V3(a.x, 0, a.z - 6), 24, 14]; };
   const light = (t, I, fp, c, wide, j1, j2) => { U.uFp.value.copy(fp); const l = U.uFl.value.copy(fp).sub(c).normalize(); l.x += j1 * 0.011; l.y += j2 * 0.011; l.normalize(); flare.position.copy(l).multiplyScalar(90).add(c); flare.target.position.copy(c); flare.target.updateMatrixWorld(); flare.color.setRGB(1, 0.965, 0.88); flare.intensity = 5.2 * I; U.uFc.value.copy(flare.color).multiplyScalar(5.2 * I); Object.assign(flare.shadow.camera, { left: -wide, right: wide, top: wide * 0.8, bottom: -wide * 0.8 }); flare.shadow.camera.updateProjectionMatrix(); fill.intensity = 0.4 + 0.5 * I; back.intensity = 0.05 + 0.34 * I; scene.environmentIntensity = 0.04 + 0.16 * I; C.lampOn(I > 0.02 ? 1 : 0); };
   const at = V3(0, 0, 0), sm = (a, b, t) => smooth(a, b, t), mix = (a, b, k) => V3(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k));
   const look = (p, a, roll = 0, fov = 38, sh = 0.002, t = 0) => { const n = (f, o) => (noise(t * f + o, o * 3.1) - 0.5) * 2; cam.fov = fov; cam.position.copy(p).add(V3(n(9, 4), n(11, 5), n(8, 6)).multiplyScalar(sh)); at.copy(a).add(V3(n(13, 1), n(15, 2), n(12, 7)).multiplyScalar(sh * a.distanceTo(p))); const f = V3(0, 0, 0).copy(at).sub(cam.position).normalize(); cam.up.set(0, 1, 0).applyAxisAngle(f, roll); cam.lookAt(at); cam.updateMatrixWorld(true); };
@@ -66,13 +84,13 @@ export function film(nr, C) {
       const s = t * 11; put(hers, V3(-14 + s * 0.27, 0.6 + s * 0.17, -4 - s * 0.75), -0.3, -0.6, 0.1);
       put(hunt, null); return [1, V3(-34, 40, -120), V3(-14, 0, -12), 34, 16];
     },
-    3(t) { const u = t / 2.55, e = u * u * 0.35 + u * 0.65, p = mix([-13, 17, -19], [TK.x, 2.2, TK.z - 1.0], Math.min(1, e)); look(p, mix([TK.x - 4, 0, TK.z + 6], [TK.x, 1.6, TK.z - 1.6], sm(0, 0.6, u)), 0.55 * (1 - sm(0.1, 0.8, u)) + 0.05 * Math.sin(t * 9), 72, 0.006, t); put(hers, null); put(hunt, null); gog = 1; lq = 92 - 14 * u; kmh = 70 + 65 * u; wht = t > 2.52 ? 1 : 0; stat = t > 2.62 ? 1 : 0.04; return [1, V3(-34, 40, -120), V3(TK.x, 0, TK.z), 20, 14]; },
-    4(t) { look(V3(TK.x - 13, 1.4, TK.z + 9.5), V3(TK.x + 0.8, 2.0 + 0.6 * t, TK.z - 1), 0, 34, 0.003 + 0.02 * Math.exp(-t * 4), t); fire(t, [TK.x, 2.0, TK.z - 0.3, 0.02, 1.35, 1.5], 1.2); put(hers, null); put(hunt, null); wht = Math.max(0, 1 - t * 14); return [0.7, V3(-34, 32, -120), V3(TK.x, 0, TK.z), 22, 15]; },
+    3: (t) => fly(t, 0), 12: (t) => fly(t, 1), 13: (t) => fly(t, 2),
+    4(t) { look(V3(TK.x - 13, 1.4, TK.z + 9.5), V3(TK.x + 0.8, 2.0 + 0.6 * t, TK.z - 1), 0, 34, 0.003 + 0.02 * Math.exp(-t * 4), t); fires(t, [[TK.x, 2.0, TK.z - 0.3, 0.02, 1.5, 1.4], [TK.x + 13, 0.5, TK.z - 9, 2 * BEAT, 1.7]]); put(hers, null); put(hunt, null); wht = Math.max(0, 1 - t * 14); return [0.7, V3(-34, 32, -120), V3(TK.x, 0, TK.z), 22, 15]; },
     5(t) { // she holds them alone
-      const p = mix([X + 3.0, FL + 1.75, Z + 0.3], [X + 1.95, FL + 1.55, Z + 0.26], sm(0, 5.5, t)); look(p, V3(X - 1, FL + 1.0 + 0.05 * t, Z - 0.1), 0, 44, 0.0025, t);
-      const T0 = [0.9, 2.6, 4.2]; let h = null; for (const s of T0) { const u = t - s; if (u > -1.3 && u < 1.6) h = u < 0 ? V3(X - 1.5, 0.28 + 0.1 * sm(-0.35, 0, u), Z + 0.5) : V3(X - 1.5 - 9 * u * u, 0.38 + 1.1 * u + 0.8 * u * u, Z + 0.5 - 4.2 * u * u); }
+      const p = mix([X + 3.0, FL + 1.75, Z + 0.3], [X + 1.95, FL + 1.55, Z + 0.26], sm(0, 3.75, t)); look(p, V3(X - 1, FL + 1.0 + 0.05 * t, Z - 0.1), 0, 44, 0.0025, t);
+      const T0 = [1, 3.5, 6].map((n) => n * BEAT); let h = null; for (const s of T0) { const u = t - s; if (u > -0.6 && u < 0.57) h = u < 0 ? V3(X - 1.5, 0.28 + 0.1 * sm(-0.35, 0, u), Z + 0.5) : V3(X - 1.5 - 9 * u * u, 0.38 + 1.1 * u + 0.8 * u * u, Z + 0.5 - 4.2 * u * u); }
       put(hers, h, 1.1, -0.35); put(hunt, null);
-      const B = [[-52, 1.6, -20, 1.75], [-44, 1.4, -21, 3.4], [-60, 1.6, -17, 4.85]]; let b = B[0]; for (const q of B) if (t > q[3]) b = q; fire(t, [...b, 1.5, 1.6], 1.6); return [0.55, V3(-60, 34, -80), V3(X, 0, -3), 14, 3.2]; },
+      const B = [[-52, 1.6, -20, 2 * BEAT], [-44, 1.4, -21, 4 * BEAT], [-60, 1.6, -17, 5 * BEAT], [-42, 1.4, -19, 7 * BEAT]]; let b = B[0]; for (const q of B) if (t > q[3]) b = q; fire(t, [...b, 1.5, 1.6], 1.6); return [0.55, V3(-60, 34, -80), V3(X, 0, -3), 14, 3.2]; },
     6(t) { // the red light comes, and it only wants her antenna
       const c = V3(X + 3.0, 0.95, 1.1), top = V3(AX - 0.55, AH + 0.35, AZ - 0.35); let p;
       if (t < 3.3) { const k = 1 - Math.pow(1 - t / 3.3, 1.9); p = V3(lerp(-9, top.x, k), lerp(5.4, top.y, k) + 0.15 * Math.sin(t * 2), lerp(-46, top.z, k)); } else if (t < 4.2) p = top.clone().add(V3(0.05 * Math.sin(t * 5), 0.06 * Math.sin(t * 3.1), 0)); else { const k = sm(4.2, 6.2, t); p = cc.getPointAt(k * 0.62).add(V3(-0.5, 0.25, -0.3)); }
@@ -96,7 +114,7 @@ export function film(nr, C) {
   
   const dir = (t, dt, j1, j2) => {
     U.uT.value = t + 20 * nr; for (const b of blob) b.w = 0; U.uSc.value.setRGB(0, 0, 0); boom.intensity = 0; gog = stat = wht = blk = 0; txt = ''; on = 1;
-    const [I, fp, c, wide, focus] = run(t);
+    const [I, fp, c, wide, focus] = run(t * ({ 2: 2, 6: 6 / 5.625, 7: 3.5 / 3.75 }[nr] || 1));
     light(t, I * (0.93 + 0.14 * noise(t * 17, 3)), fp, c, wide, j1, j2);
     boom.target.position.copy(cam.position); boom.target.updateMatrixWorld();
     U.uHor.value = 0.09 * Math.pow(Math.max(0, noise(t * 5.3 + nr * 9, 8) - 0.45) * 1.8, 2);
@@ -105,7 +123,8 @@ export function film(nr, C) {
     rL.position.copy(hunt.position).add(V3(0, -0.12, 0)); wl.scale.setScalar(Math.max(1, cam.position.distanceTo(hers.position) * 0.16)); const dd = cam.position.distanceTo(hunt.position); rl.scale.setScalar(Math.max(1, dd * (0.13 + 0.09 * sm(15, 35, dd)))); gl.scale.setScalar(Math.max(1, cam.position.distanceTo(gl.position) * 0.13)); rL.intensity = hunt.visible ? (nr === 8 ? 2.6 : 5) : 0; VU.uG.value.copy(rL.position); VU.uGc.value.setRGB(1, 0.06, 0.03).multiplyScalar(hunt.visible ? (nr === 8 ? 5 : 26) : 0);
     const up = nr === 8 ? sm(2.3, 3.0, t) : 0; hd.position.set(X - 0.17, FL + 1.27, Z); hd.rotation.set(0, -Math.PI / 2, 0); hd.rotateX(0.1 - 0.35 * up);
     for (let i = 0; i < N; i++) { const [x, z0] = L[i], z = z0 + army * t, y = H(x, z); q.compose(V3(x, y, z), Q0, S1); for (const m of parts) m.setMatrixAt(i, q); } for (const m of parts) (m.instanceMatrix.needsUpdate = true), (m.visible = ![5, 6, 8].includes(nr));
-    if (tank.g.visible) { tank.g.position.set(TK.x, H(TK.x, TK.z), TK.z + (nr === 3 ? 0 : 0)); tank.g.rotation.x = 0; tank.roll(t * 2); }
+    if (tank.g.visible) { tank.g.position.set(TK.x, H(TK.x, TK.z), TK.z + 0); tank.g.rotation.x = 0; tank.roll(t * 2); }
+    if (FLY) [tank, ...more].forEach((m, i) => { const [x, z, a] = FLY.K[i]; m.g.position.set(x, H(x, z) + 0.02, z); m.g.rotation.set(0, a, 0); });
     if (nr === 4) more.forEach((m, i) => { m.g.position.set(TK.x + [11, -9, 20, 6, 29][i], 0.1, TK.z + [-7, -13, -15, -24, -27][i] + 2.2 * Math.min(t, 0.8)); m.g.rotation.y = m.yaw; });
     head.intensity = 0; VU.uHi.value = 0; head.position.set(TK.x - 0.92, 1.4, TK.z + 2.6); VU.uHp.value.copy(head.position); VU.uHd.value.set(0, -0.05, 1).normalize();
     for (const m of men) { if (m === she) { m.y = FL + 0.02; continue; } if (m.f) { const [x, z] = m.f(t), [x2, z2] = m.f(t + 0.05); m.x = x; m.z = z; m.yaw = Math.atan2(x2 - x, z2 - z); } m.y = H(m.x, m.z); if (m.pose === 'aim') m.burst = Math.floor(t * 9) * (Math.sin(t * 3.1 + m.x) > 0 ? 1 : 0); }

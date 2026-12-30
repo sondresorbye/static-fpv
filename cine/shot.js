@@ -14,7 +14,8 @@ import { noiseTex, noise3 } from './glsl.js';
 import { surf } from './photo.js';
 
 const Q = new URLSearchParams(location.search), num = (k, d) => +(Q.get(k) ?? d);
-const W = num('w', 1920), HH = Math.round((W * 804) / 1920 / 2) * 2, FPS = 24, LEN = 7.5, SLAM = 4;
+const W = num('w', 1920), HH = Math.round((W * 804) / 1920 / 2) * 2, FPS = 24, LEN = 7.5, SLAM = 4, OFF = 1.94, POP = 3.06; // shot 1 has its own clock: it is OFF behind the film. At POP the flare opens and the music falls in
+const cup = new T.Group();
 const r = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
 r.setSize(W, HH);
 r.shadowMap.enabled = true;
@@ -29,9 +30,9 @@ const U = { uNz: { value: noiseTex(num('tex', 512)) }, uN3: { value: noise3() },
 // --- the times. Everything that happens is set here
 const SHELL = { t: 4.95, p: V3(-2.3, 0.2, -11) }, DRONE = 5.95;
 const flareUp = (t) => smooth(0.35, 1.5, t);
-const flarePos = (t) => { const u = clamp((t - 0.35) / 1.15, 0, 1), e = 1 - (1 - u) * (1 - u); return V3(lerp(-52, 2, clamp(t / LEN, 0, 1)) + Math.sin(t * 2.1) * 2.2, 3 + e * 37 - Math.max(0, t - 1.5) * 1.25, -104 + Math.cos(t * 1.7) * 1.5); };
+const flarePos = (t) => { const u = clamp((t - POP + 1.15) / 1.15, 0, 1), e = 1 - (1 - u) * (1 - u); return V3(lerp(-52, 2, clamp(t / LEN, 0, 1)) + Math.sin(t * 2.1) * 2.2, 3 + e * 37 - Math.max(0, t - POP) * 1.25, -104 + Math.cos(t * 1.7) * 1.5); };
 const flick = (t) => 0.9 + 0.16 * (noise(t * 17, 3) - 0.5) + 0.12 * Math.sin(t * 31);
-const flareI = (t) => (t < 0.35 ? 0 : (0.05 + 0.95 * smooth(1.1, 1.55, t)) * flick(t));
+const flareI = (t) => (t < POP ? 0.13 + 0.03 * Math.sin(t * 1.7) : (0.13 + 0.87 * smooth(POP, POP + 0.09, t) + 0.5 * Math.exp(-(t - POP) * 5)) * flick(t));
 const boomI = (t) => { const u = t - SHELL.t; return u < 0 ? 0 : (u < 0.02 ? u / 0.02 : Math.exp(-(u - 0.02) * 9) * 0.94 + 0.09 * Math.exp(-u * 1.6)); };
 
 // --- sky
@@ -147,6 +148,8 @@ for (let t = -0.8; t < 7; t += 0.0062) { // the bands throw it up, all the time
   for (let i = 0; i < 1150; i++) { const s = rnd() < 0.6 ? -1 : 1, w = rnd() < 0.55, a = (rnd() - 0.5) * 2.4, sp = 1.5 + Math.pow(rnd(), 1.6) * 6.5; fly(SLAM + rnd() * 0.07, V3(TX + s * (TRACK.x + (rnd() - 0.5) * 0.7), 0.05, Math.min(0.4, z + 2.5 + rnd() * 1.2)), V3(s * Math.cos(a) * sp * 0.75, 1 + rnd() * 4.6, Math.sin(a) * sp * 0.6 + 1.4), w ? 0.004 + rnd() * 0.006 : 0.006 + Math.pow(rnd(), 4) * 0.05, w ? 1 : 0); } }
 for (let i = 0; i < 2400; i++) { const a = rnd() * 6.283, u = Math.pow(rnd(), 0.7), sp = 7 + rnd() * 19, up = 0.35 + 0.65 * u; fly(SHELL.t + rnd() * 0.03, SHELL.p.clone(), V3(Math.cos(a) * sp * Math.sqrt(1 - up * up) + 0.8, sp * up, Math.sin(a) * sp * Math.sqrt(1 - up * up) + 1.6), 0.008 + Math.pow(rnd(), 6) * 0.085); }
 const waterM = new T.MeshPhysicalMaterial({ color: 0x3a3530, roughness: 0.08, transparent: true, opacity: 0.75 });
+for (let i = 0; i < 420; i++) { const u = Math.pow(rnd(), 0.5), x = (rnd() - 0.5) * 5, z = rnd() < 0.6 ? -1.25 - rnd() * 0.25 : -3.6 - rnd() * 0.5; fly(-1.2 + u * 4.6, V3(x, H(x, z) + 0.012, z), V3((rnd() - 0.5) * 0.5, 0.25 + rnd() * 0.8 * u, (rnd() - 0.5) * 0.4), 0.004 + rnd() * rnd() * 0.014); } // loose earth that hops
+{ const c = new T.Mesh(new T.LatheGeometry([[0, 0], [0.036, 0], [0.038, 0.004], [0.04, 0.085], [0.0375, 0.085], [0.0355, 0.006], [0, 0.006]].map((p) => new T.Vector2(...p)), 40), M.steel), h = new T.Mesh(new T.TorusGeometry(0.024, 0.0035, 8, 24, 3.6), M.steel); h.position.set(0.038, 0.045, 0); h.rotation.z = -1.8; for (const o of [c, h]) (o.castShadow = o.receiveShadow = true), cup.add(o); scene.add(cup); }
 const bm = new T.InstancedMesh(clod, M.mud, NB), bw = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), waterM, 1500);
 for (const o of [bm, bw]) (o.frustumCulled = false), (o.castShadow = o === bm), scene.add(o);
 const mm = new T.Matrix4(), mq = new T.Quaternion(), me = new T.Euler(), mp = V3(0, 0, 0), ms = V3(0, 0, 0), mv = V3(0, 0, 0);
@@ -167,11 +170,11 @@ function flyAt(t) {
 const wg = (() => { const a = new T.BufferGeometry(), R = [[-14, 14, -1.15, 2.3], [-90, 90, -150, -5.4]], p = [], ix = []; for (const [x0, x1, z0, z1] of R) { const o = p.length / 3; p.push(x0, -z0, 0, x1, -z0, 0, x1, -z1, 0, x0, -z1, 0); ix.push(o, o + 2, o + 1, o, o + 3, o + 2); } a.setAttribute('position', new T.Float32BufferAttribute(p, 3)); a.setIndex(ix); a.computeVertexNormals(); return a; })();
 const pool = new Reflector(wg, { textureWidth: W >> 1, textureHeight: HH >> 1, clipBias: 0.002, multisample: 0, shader: { name: 'pool', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } },
   vertexShader: 'uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vP; void main(){ vUv=textureMatrix*vec4(position,1.); vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: `uniform sampler2D tDiffuse,uNz; uniform float uT; uniform vec3 uFl,uFc,uSp,uSc; varying vec4 vUv; varying vec3 vP; vec2 h2(vec2 p){ return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453); }
+  fragmentShader: `uniform sampler2D tDiffuse,uNz; uniform float uT,uSk; uniform vec3 uFl,uFc,uSp,uSc; varying vec4 vUv; varying vec3 vP; vec2 h2(vec2 p){ return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453); }
  vec2 rings(vec2 p){ vec2 g=vec2(0.); for(int k=0;k<3;k++){ vec2 q=p*(3.2+float(k)*1.7)+float(k)*9.1, c=floor(q); for(int i=-1;i<2;i++) for(int j=-1;j<2;j++){ vec2 o=c+vec2(i,j), h=h2(o+float(k)*31.); float tt=uT*1.6+h.x*7., n=floor(tt), f=fract(tt); vec2 e=q-o-h2(o+n*17.+float(k)); float d=length(e), w=(d-f*.95)*26.; g+=e/(d+1e-3)*cos(w)*exp(-w*w*.09)*(1.-f)*(1.-f); } } return g; }
- void main(){ vec3 v=cameraPosition-vP; float d=length(v); v/=d; vec2 g=rings(vP.xz)*.05*exp(-d*.09)+(texture2D(uNz,vP.xz*.7+uT*.03).rg-.5)*.02; vec3 n=normalize(vec3(-g.x,1.,-g.y)); vec4 u=vUv; u.xy+=n.xz*u.w*.42; vec3 c=min(texture2DProj(tDiffuse,u).rgb,vec3(30.));
+ void main(){ vec3 v=cameraPosition-vP; float d=length(v); v/=d; vec2 g=rings(vP.xz)*.05*exp(-d*.09)+(texture2D(uNz,vP.xz*.7+uT*.03).rg-.5)*.02; g+=uSk*.075*vec2(sin(vP.x*74.+sin(vP.z*31.)*1.3)*cos(uT*88.),sin(vP.z*81.+sin(vP.x*27.)*1.4)*cos(uT*79.))*exp(-d*.35); vec3 n=normalize(vec3(-g.x,1.,-g.y)); vec4 u=vUv; u.xy+=n.xz*u.w*.42; vec3 c=min(texture2DProj(tDiffuse,u).rgb,vec3(30.));
  float fr=.02+.98*pow(1.-max(dot(n,v),0.),5.); vec3 b=vec3(.05,.036,.024)*(uFc*max(uFl.y,0.)*.3+.006); vec3 hf=normalize(v+uFl), sv=normalize(uSp-vP), hs=normalize(v+sv); c=mix(b,c,clamp(fr*1.1,0.,1.))+uFc*pow(max(dot(n,hf),0.),900.)*2.2*fr; c+=uSc*pow(max(dot(n,hs),0.),500.)*4.*fr/(1.+dot(uSp-vP,uSp-vP)); gl_FragColor=vec4(c,1.); }` } });
-Object.assign(pool.material.uniforms, { uNz: U.uNz, uT: U.uT, uFl: U.uFl, uFc: U.uFc, uSp: U.uSp, uSc: U.uSc });
+Object.assign(pool.material.uniforms, { uSk: { value: 0 }, uNz: U.uNz, uT: U.uT, uFl: U.uFl, uFc: U.uFc, uSp: U.uSp, uSc: U.uSc });
 pool.rotation.x = -Math.PI / 2;
 scene.add(pool);
 { const old = pool.onBeforeRender; pool.onBeforeRender = (a, b, c) => { const v = [rain.visible, bm.castShadow]; rain.visible = false; old.call(pool, a, b, c); rain.visible = v[0]; }; }
@@ -233,7 +236,7 @@ function world(t, dt, j1, j2) {
   flare.position.copy(L).multiplyScalar(90).add(V3(1, 0, -5)); flare.target.position.set(1, 0, -5);
   flare.color.setRGB(1, 0.965, 0.88); flare.intensity = 5.2 * I;
   U.uFc.value.copy(flare.color).multiplyScalar(5.2 * I);
-  U.uHor.value = 0.05 * Math.pow(Math.max(0, noise(t * 5.3, 8) - 0.45) * 1.8, 2) + (t > 0.05 && t < 0.4 ? 0.16 * Math.exp(-(t - 0.05) * 14) : 0) + (t > 2.2 ? 0.12 * Math.exp(-(t - 2.2) * 9) : 0) + (t > 3.35 ? 0.1 * Math.exp(-(t - 3.35) * 9) : 0);
+  U.uHor.value = 0.05 * Math.pow(Math.max(0, noise(t * 5.3, 8) - 0.45) * 1.8, 2) + (t > -1.2 ? 0.1 * Math.exp(-(t + 1.2) * 7) : 0) + (t > 0.7 ? 0.1 * Math.exp(-(t - 0.7) * 8) : 0) + (t > 2.2 ? 0.12 * Math.exp(-(t - 2.2) * 9) : 0) + (t > 3.35 ? 0.1 * Math.exp(-(t - 3.35) * 9) : 0);
   back.intensity = 0.06 + 1.7 * I; lantern.intensity = 5 * (0.9 + 0.25 * (noise(t * 6, 5) - 0.5)); fill.intensity = 0.4 + 0.5 * I; scene.environmentIntensity = 0.04 + 0.16 * I;
   // the shell
   const b = boomI(t), u = t - SHELL.t;
@@ -253,21 +256,24 @@ function world(t, dt, j1, j2) {
   for (let i = 0; i < 3; i++) { const g = t - 0.28 * i, [ez, ey] = PATH.at(g); blob[9 + i].set(TX - 1.9 - 0.3 * i, ey + 1.0 + 0.3 * i, ez - 2.6, 0.5 + 0.45 * i); binf[9 + i].set(0.55 - 0.15 * i, 0, 0.3 + i * 0.21, 0); }
   const sl = t - SLAM; if (sl > 0) for (const i of [0, 1]) { const e = 1 - Math.exp(-sl * 5), sg = i ? 1 : -1; blob[12 + i].set(TX + sg * (1.6 + e * 0.5), 0.15 + e * 0.5, PATH.at(SLAM)[0] + 3.2 + e * 0.3, 0.3 + e * 0.8); binf[12 + i].set(1.5 * Math.exp(-sl * 1.9), 0, 0.6 + i * 0.2, 0); }
   for (const m of more) { const zz = m.z + m.v * t; m.g.position.set(m.x + Math.sin(m.yaw) * m.v * t, (H(m.x, zz + 1.5) + H(m.x, zz - 1.5)) / 2 + 0.02, zz); m.g.rotation.x = -(H(m.x, zz + 2) - H(m.x, zz - 2)) / 4; }
-  // people
-  for (const m of men) { if (m.f) { const [x, zz] = m.f(t), [x2, z2] = m.f(t + 0.05); m.x = x; m.z = zz; m.yaw = Math.atan2(x2 - x, z2 - zz); } let h = -9; for (const q of [-0.22, 0, 0.22]) h = Math.max(h, H(m.x + q, m.z), H(m.x, m.z + q)); m.ys = m.ys === undefined ? h : m.ys + (h - m.ys) * Math.min(1, dt * 14); m.y = m.ys - 0.04; m.hide = m.own && m.x < -12; if (m.pose === 'aim' || m.pose === 'cower') m.pose = m.s = t > SHELL.t + 0.09 ? 'cower' : 'aim'; if (m.pose === 'aim') m.burst = Math.floor(t * 9) * (Math.sin(t * 3.1) > -0.2 ? 1 : 0); }
+  // the ground shakes before anything is seen
+  const sk = Math.min(1, Math.pow(clamp((t + 1.6) / 4.6, 0, 1), 1.7) + (t > SLAM ? 0.6 * Math.exp(-(t - SLAM) * 2) : 0));
+  pool.material.uniforms.uSk.value = sk; cup.position.set(0.02 + 0.004 * sk * Math.sin(t * 91), H(0.02, -1.22) + 0.03 + 0.006 * sk * Math.abs(Math.sin(t * 67)), -1.22); cup.rotation.set(0.12 + 0.05 * sk * Math.sin(t * 83), 0.7, -0.1 + 0.05 * sk * Math.sin(t * 71));
+  // people: they wait. When the light comes they run, and the one at the bags fires, and throws themself down
+  for (const m of men) { const wait = m.own && t < POP + 0.15, tm = m.own ? Math.max(1.1, 1.1 + (t - POP - 0.15) * 1.15) : t; if (m.own && m.f) m.pose = m.s = wait ? 'kneel' : 'run'; if (m.f) { const [x, zz] = m.f(tm), [x2, z2] = m.f(tm + 0.05); m.x = x; m.z = zz; m.yaw = Math.atan2(x2 - x, z2 - zz); } let h = -9; for (const q of [-0.22, 0, 0.22]) h = Math.max(h, H(m.x + q, m.z), H(m.x, m.z + q)); m.ys = m.ys === undefined ? h : m.ys + (h - m.ys) * Math.min(1, dt * 14); m.y = m.ys - 0.04; m.hide = m.own && m.x < -12; if (!m.f) m.pose = m.s = t > SLAM + 0.12 ? 'prone' : 'aim'; if (m.pose === 'aim' && t > POP + 0.2) m.burst = Math.floor(t * 9) * (Math.sin(t * 3.1) > -0.2 ? 1 : 0); }
   if (dt > 0) soldiers.update(men, dt, { active: false });
   flyAt(t);
   // the drone comes over our left shoulder, low, nose down, and goes for the field
-  const v = t - DRONE, q = v * 7.5 + Math.max(0, v) * v * 11;
+  const v = t - DRONE, q = -0.75 + v * 2.6 + Math.max(0, v) * v * 6;
   dr.visible = v > -0.3; dr.scale.setScalar(1.35);
-  dr.position.set(-0.62 - 0.25 * Math.sin(v * 2.2) - q * 0.06, 0.93 + 0.2 * v + Math.max(0, v) * 0.75, 1.3 - q);
-  dr.rotation.set(-0.72 - 0.1 * Math.sin(v * 9), 0.06, 0.32 * Math.cos(v * 4.4), 'YXZ');
+  dr.position.set(-0.4 - q * 0.05 + 0.1 * Math.sin(v * 5), 0.66 + q * 0.1 + Math.max(0, v - 0.45) * 1.9, 0.72 - q);
+  dr.rotation.set(-0.62 - 0.1 * Math.sin(v * 9), 0.06, 0.5 * Math.cos(v * 4.4), 'YXZ');
   if (dr.spin) dr.spin(t, true);
   // the lens. It lies in the mud, and all of this is felt
   const near = Math.exp(-Math.pow((z + 1.5) / 5.5, 2)), kick = (t0, a, d) => (t > t0 ? a * Math.exp(-(t - t0) * d) : 0), A = 0.0014 + 0.0045 * near + kick(SLAM, 0.024, 5) + kick(SHELL.t + 0.045, 0.03, 4), n = (f, o) => (noise(t * f + o, o * 3.1) - 0.5) * 2;
   cam.position.set(-0.35 + n(9, 4) * A * 0.35, 0.52 + n(11, 5) * A * 0.6 - kick(SLAM, 0.02, 9), 0.72 + n(8, 6) * A * 0.3);
   const yaw = lerp(0.62, 1.15, smooth(2.6, 4.4, t)) - 1.5 * smooth(4.95, 6.1, t);
-  tv.set(cam.position.x + yaw + n(13, 1) * A * 7, 1.12 + 0.24 * smooth(2.4, 4.2, t) - 0.2 * smooth(4.9, 5.9, t) + n(15, 2) * A * 6, cam.position.z - 6);
+  tv.set(cam.position.x + yaw + n(13, 1) * A * 7, 1.12 + 0.24 * smooth(2.4, 4.2, t) - 0.2 * smooth(4.9, 5.9, t) + 1.5 * smooth(DRONE + 0.4, DRONE + 0.95, t) + n(15, 2) * A * 6, cam.position.z - 6);
   up.set(0.012 + n(10, 3) * A * 1.5 + 0.02 * smooth(3, 5, t), 1, 0);
   cam.up.copy(up); cam.lookAt(tv); cam.updateMatrixWorld(true);
   U.uTk && 0;
@@ -278,10 +284,10 @@ let clock = -1;
 if (NR > 1) dir = film(NR, { T, V3, scene, cam, U, VU, M, tank, more, men, man, soldiers, dr, blob, binf, flare, boom, back, fill, lantern, head, bm, bw, H, noise, smooth, lerp, clamp, rng, trench, sky, line, lampOn: (v) => (lampK = v) });
 let lampK = 1;
 // people have to live through the time before a picture is asked for
-function live(t) { if (clock < 0 || t < clock) { clock = -0.8; } while (clock < t - 1e-6) { const d = Math.min(1 / 60, t - clock); clock += d; world(clock, d, 0, 0); soldiers.draw(cam); } }
+function live(t) { if (clock < 0 || t < clock) { clock = dir ? -0.8 : -2.7; } while (clock < t - 1e-6) { const d = Math.min(1 / 60, t - clock); clock += d; world(clock, d, 0, 0); soldiers.draw(cam); } }
 const halton = (i, b) => { let f = 1, x = 0; while (i > 0) { f /= b; x += f * (i % b); i = (i / b) | 0; } return x; };
 window.shot = (frame, N, fps = FPS) => {
-  const t0 = frame / fps, sh = 0.24 / fps;
+  const t0 = frame / fps - (dir ? 0 : OFF), sh = 0.24 / fps;
   live(t0);
   U.uLen.value = Math.max(sh, 0.4 / fps); U.uTr.value = t0 + sh / 2; // every streak is drawn whole, in all the part-pictures U.uPx.value = (2 * Math.tan((38 * Math.PI) / 360)) / HH;
   r.setRenderTarget(acc); r.setClearColor(0, 0); r.clear();
@@ -314,5 +320,5 @@ window.shot = (frame, N, fps = FPS) => {
 // the lamp on its parachute: a point that burns, seen itself
 const lampM = new T.Mesh(new T.SphereGeometry(0.42, 16, 12), new T.MeshBasicMaterial({ color: new T.Color(60, 58, 52) }));
 scene.add(lampM);
-scene.onBeforeRender = ((old) => (...a) => { const t = U.uT.value; lampM.visible = dir ? lampK > 0 : t > 0.35; lampM.position.copy(U.uFp.value); lampM.scale.setScalar(dir ? 1 : 0.45 + 0.55 * flareI(t)); old.apply(scene, a); })(scene.onBeforeRender);
+scene.onBeforeRender = ((old) => (...a) => { const t = U.uT.value; lampM.visible = dir ? lampK > 0 : t > POP; lampM.position.copy(U.uFp.value); lampM.scale.setScalar(dir ? 1 : 0.45 + 0.55 * flareI(t)); old.apply(scene, a); })(scene.onBeforeRender);
 window.ready = { slam: PATH.slam, W, HH };
