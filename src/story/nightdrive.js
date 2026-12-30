@@ -41,8 +41,11 @@ function place(S, id) {
   };
 }
 // The next part begins when the next drone gets its picture: see ready() in pursuit.js
-function* ready(S, id, who) {
+// why: he has a drone in the air that cannot do what comes now, and is told why he gets another. Without it he keeps the one he flies: the truck
+// drives on from where it is, and there is a little more time
+function* ready(S, id, who, why) {
   S.G.left = num(S, NUM[id].drones);
+  if (!why && !S.G.q.dead && !S.G.lost && !S.G.ops.launch.ride) return who(), S.note('keeps his drone');
   S.come = () => {
     S.come = null;
     S.pd.at = NUM[id].at;
@@ -54,7 +57,14 @@ function* ready(S, id, who) {
     who();
   };
   if (!S.G.q.dead && S.G.ops.launch.ride) S.come();
-  else if (!S.G.q.dead) S.G.lose('reset'); // he is still in the air from the part before: he gets a new one, or it would wait for ever
+  else if (!S.G.q.dead) {
+    S.hint(why, 5);
+    yield 1.4;
+    S.mute = true; // nobody says it as if he had asked for it
+    if (!S.G.q.dead) S.G.lose('reset');
+    yield 0.1;
+    S.mute = false;
+  }
   yield () => !S.come;
 }
 function drive(S, end, sec) {
@@ -129,7 +139,7 @@ const EYES = {
       D.k = num(S, N.hit);
       S.guard = new Guard(S);
       S.guard.time = num(S, N.seen);
-    });
+    }, 'That one carries no load. Bram takes it in and sends one that does.');
     S.face = () => ({ x: S.pick.x - 60, z: S.pick.z - 30 });
     drive(S, N.end, N.sec);
     S.say('nd.leak', { now: 1 });
@@ -184,7 +194,7 @@ const WAY = {
     S.plain(false);
     yield* ready(S, 'way', () => {
       K = S.pack = new Pack(S, { close: num(S, N.close), every: num(S, N.every), hit: num(S, N.hit), arm: num(S, N.arm) });
-    });
+    }, 'Bram takes that one in. The next battery is full.');
     S.face = null;
     S.ahead = true;
     drive(S, N.end, N.sec);

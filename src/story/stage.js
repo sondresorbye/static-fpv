@@ -22,6 +22,7 @@ export class Stage {
     this.fx = G.fx;
     this.mat = matte();
     this.loc = matte({ local: true });
+    this.steel = matte({ local: true, steel: 1 }); // plates and tanks: { mat: stage.steel }
     this.burnt = matte({ color: 0x2e2a27 });
     this.clear();
     // every blast in the game is offered to the things on the stage

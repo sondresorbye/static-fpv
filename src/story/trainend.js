@@ -130,7 +130,7 @@ export const CLIPS = {
         { u: spot(S, 'slat', 0, 2.4, 0), r: 4.4, up: 1.4, t: 0.5, col: 'own', text: 'Our people', to: [-60, -56] },
         { u: spot(S, 'slat', 0, 1.05, end), r: 0.8, up: 0, t: 2.2, col: 'goal', text: 'Cut it here, in the curve', to: [50, -70] },
       ],
-      cues: [[0.3, () => ((S.told = true), S.say('tn.next'))]],
+      cues: [[0.3, () => S.say('tn.next')]],
     });
   },
   light: (S) => {
@@ -149,7 +149,7 @@ export const CLIPS = {
         S.car.s += 0.13;
       },
       spots: [{ u: S.car.u, r: 3.2, up: 2, t: 0.7, col: 'foe', text: 'Searchlight', to: [46, -60] }],
-      cues: [[0.3, () => ((S.told = true), S.say('tn.l.light'))]],
+      cues: [[0.3, () => S.say('tn.l.light')]],
       s0,
     });
   },
@@ -164,7 +164,7 @@ export const CLIPS = {
         [5, beside(S, 'engine', 6.6, 3.5, -7), beside(S, 'engine', 1.2, 2.4, HATCH.z), 0.27],
       ],
       spots: [{ u: spot(S, 'engine', HATCH.x, HATCH.y, HATCH.z), r: 0.95, up: 0, t: 1.1, col: 'goal', text: 'Open door', to: [54, -64] }],
-      cues: [[0.3, () => ((S.told = true), S.say('tn.e.door'))]],
+      cues: [[0.3, () => S.say('tn.e.door')]],
     }),
 };
 // Our people roll in under the trees. The time until the wagon is there is left out.
@@ -306,8 +306,10 @@ export const ENDING = [
       S.marks = [];
       for (const a of S.guards) if (a.on) a.on.reach = 14; // the middle of our people's wagon is out of sight for both ends
       sentries(S);
-      if (!S.told2) S.told2 = true;
       const state = () => roll(S);
+      // how far it is to the curve depends on how fast the train goes, and that changes. On the screen it only goes down
+      let far = 1e9;
+      const near = () => (far = Math.min(far, state().a));
       let done = null;
       // the two couplings, as things that break
       const front = S.stage.prop({ x: 0, y: -99, z: 0, r: 1.55, name: 'Coupling', hit: () => (done = state().now) }),
@@ -328,10 +330,9 @@ export const ENDING = [
         if (L.boom && L.why !== 'shot' && !done && !S.lostIt && T.on(L.p, 0.7) === T.slat && Math.min(...[1, -1].map((e) => dist(hook(S, e), L.p))) > 1.6) S.lose('ours');
       };
       S.mark(() => !done && { ...xyz(hook(S, 1)), label: state().now === 'now' ? 'Cut here' : 'Coupling' }, () => !done && !T.rear.free && { ...xyz(hook(S, -1)), label: 'Guards', side: 1 });
-      task(S, () => (state().now === 'now' ? 'Cut the coupling now' : 'Stay close, wait for the curve'), [{ toString: () => (state().now === 'now' ? 'Too late in' : 'Curve in') }, () => metres(state().now === 'now' ? state().b : state().a)]);
-      if (!S.told) S.say('tn.next', { gap: 0.4 });
+      task(S, () => (state().now === 'now' ? 'Cut the coupling now' : 'Stay close, wait for the curve'), [{ toString: () => (state().now === 'now' ? 'Too late in' : 'Curve in') }, () => metres(state().now === 'now' ? state().b : near())]);
+      if (!S.due) S.say('tn.next', { gap: 0.4 });
       S.say('tn.c.where', { old: 7 });
-      S.told = false;
       S.go(
         (function* () {
           yield () => state().now === 'now';
@@ -389,8 +390,7 @@ export const ENDING = [
       const gate = () => T.world(T.engine, -5, 2.2, 0);
       S.mark(() => ({ ...xyz(gate()), label: 'Engine' }), () => S.car.alive && { x: S.car.u.x, y: S.car.u.y + 6.2, z: S.car.u.z, u: S.car.u, label: 'Searchlight', side: 1 });
       task(S, () => (S.car.hot ? 'Get out of the light' : 'Get to the engine'), [{ toString: () => 'To the open fields' }, () => metres(DARK - T.s)]);
-      if (!S.told) S.say('tn.l.light', { gap: 0.3 });
-      S.told = false;
+      if (!S.due) S.say('tn.l.light', { gap: 0.3 });
       S.say('tn.l.how', { old: 9 });
       let t = 0;
       yield () => {
@@ -457,8 +457,7 @@ export const ENDING = [
       };
       S.mark(() => !won && { ...xyz(T.world(T.engine, HATCH.x, HATCH.y, HATCH.z)), label: 'Open door' }, () => S.car.alive && { x: S.car.u.x, y: S.car.u.y + 6.2, z: S.car.u.z, u: S.car.u, label: 'Searchlight', side: 1 });
       task(S, () => (bend() ? 'Hit the open door now' : 'Hit the open door in the curve'), [{ toString: () => (bend() ? 'To the station' : 'To the curve') }, () => metres(bend() ? BEND[1] - mid() : BEND[0] - mid())]);
-      if (!S.told) S.say('tn.e.door', { gap: 0.4 });
-      S.told = false;
+      if (!S.due) S.say('tn.e.door', { gap: 0.4 });
       S.say('tn.e.curve', { old: 9 });
       S.go(
         (function* () {

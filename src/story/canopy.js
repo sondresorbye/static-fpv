@@ -955,17 +955,18 @@ function* another(S) {
     f = [k.x - a.x, k.z - a.z];
   yield [() => S.G.q.dead && !S.G.ops.tv.busy, 4];
   S.red.show([k.x, y, k.z]);
-  S.shot({ len: 24, min: 3, fov: 0.5, from: (t) => { const e = Math.min(1, t / 14); return [a.x + (b.x - a.x) * e, S.G.world.height(a.x, a.z) + 1.5, a.z + (b.z - a.z) * e]; }, to: () => [k.x, y + 0.1, k.z] });
+  S.shot({ len: 9, min: 3, fov: 0.5, from: (t) => { const e = Math.min(1, t / 9); return [a.x + (b.x - a.x) * e, S.G.world.height(a.x, a.z) + 1.5, a.z + (b.z - a.z) * e]; }, to: () => [k.x, y + 0.1, k.z] });
   S.snd.music('hush');
-  S.say('cn.another', { gap: 1.2 });
-  S.say('cn.doing', { gap: 0.6 });
-  S.say('cn.looking', { gap: 1.6 });
-  yield [() => S.said() || !S.view, 14];
+  S.say('cn.another', { gap: 0.4 });
+  S.say('cn.doing', { gap: 0.3 });
+  S.say('cn.looking', { gap: 0.5 });
+  yield [() => S.said() || !S.view, 7.4];
   S.red.go([f[0], 9, f[1]]);
-  S.say('cn.motor', { gap: 1.4 });
-  S.say('cn.name', { gap: 0.7 });
-  yield [() => S.said() || !S.view, 14];
+  if (S.view) yield [() => !S.view, 1.6];
   S.view = null;
+  // the rest is said while the next drone is on its way: nobody holds sticks that do nothing longer than this
+  S.say('cn.motor', { gap: 0.4 });
+  S.say('cn.name', { gap: 0.4 });
 }
 function launchers(S) {
   const s = S.stage,
@@ -1527,8 +1528,7 @@ export const CANOPY = {
         S.snd.music('low');
         yield 1.2;
         yield* another(S);
-        S.say('uc.shaken', { now: 1 });
-        yield S.said;
+        S.say('uc.shaken');
         return 'bridge';
       },
     },
@@ -1556,7 +1556,7 @@ export const CANOPY = {
         S.r = r;
         S.live = true;
         const T0 = S.t,
-          WAIT = 17;
+          WAIT = S.said() ? 17 : 20; // they still talk about the one that looked at him
         S.G.obj = [['Stop him at the bridge', () => (r.sit ? 'in ' + Math.max(0, Math.ceil(WAIT - S.t + T0)) + ' s' : '')]];
         S.mark(() => S.span.up && { x: ALONG.x, y: S.top + 1.6, z: ALONG.z, label: 'The bridge' });
         relay(S);
@@ -1606,8 +1606,8 @@ export const CANOPY = {
           return k * k * (3 - 2 * k);
         };
         const end = S.shot({
-          len: 34,
-          min: 13, // the sticks are still moving after the chase, and this is what it was all for
+          len: 28,
+          min: 8, // the sticks are still moving after the chase, and this is what it was all for
           fov: 0.5,
           from: (t) => {
             const k = e(t, 0.5, 10),
@@ -1625,15 +1625,15 @@ export const CANOPY = {
           },
         });
         yield 1.4;
-        S.say('uc.what', { gap: 1 });
-        S.say('uc.map', { gap: 1.4 });
-        S.say('uc.tarn', { gap: 0.6 });
+        S.say('uc.what', { gap: 0.4 });
+        S.say('uc.map', { gap: 0.7 });
+        S.say('uc.tarn', { gap: 0.4 });
         yield S.said;
-        S.say('uc.ring', { gap: 0.7 });
-        S.say('uc.which', { gap: 1.1 });
-        S.say('uc.nine', { gap: 1.8 });
-        S.say('uc.sleep', { gap: 1.6 });
-        S.say('uc.stopthem', { gap: 1.2 });
+        S.say('uc.ring', { gap: 0.4 });
+        S.say('uc.which', { gap: 0.6 });
+        S.say('uc.nine', { gap: 1.1 });
+        S.say('uc.sleep', { gap: 0.9 });
+        S.say('uc.stopthem', { gap: 0.8 });
         yield [() => S.said() || end(), 40];
         yield 1.2;
         S.over = true;

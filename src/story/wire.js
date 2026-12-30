@@ -1,5 +1,5 @@
 // The Long Wire. Day thirteen, two o'clock. A jammer has taken every radio and every drone. Bram has one that is steered through a glass fiber.
-// 1 blind: an ordinary drone, and a truck that has to be hit on the line and the speed one has left. 2 wire: the first flight on the fiber, to the generator that
+// 1 blind: an ordinary drone, a frame, and two trucks behind it that have to be hit on the line and the speed one has left. 2 wire: the first flight on the fiber, to the generator that
 // holds the gate. 3 inside: one line through ten openings and up to the small jammer, while two men follow the old fiber to the reel. 4 nightjar: a rival who cuts fibers. 5 smoke: nothing to see but an
 // old thread of glass, and that shows the way. 6 big: the jammer in the trees. Then it is quiet.
 // The fiber is in fibre.js, the place in wiresite.js, the numbers and the clips in wireplan.js, the rival in wirerival.js, what is said in lines.js (lw.).
@@ -214,12 +214,12 @@ export const WIRE = {
     S.snd.ambience({ birds: id === 'blind' ? 0.3 : 0.12, wind: 0.3, muffle: 0 });
     S.hum = S.hum || new Hum(S.G);
     site(st);
-    // the first truck, in the field. When it has been hit it stands there burnt out
+    // the two trucks behind the frame. When they have been hit they stand there burnt out
     const a = (S.first = U.vehicle('jammer', FIRST.x, FIRST.z, FIRST.yaw, { reach: NUM.blind.reach }));
     a.known = true;
     if (after(id, 'blind')) burnt(S, a);
-    // and the other one, behind the frame. It wakes up when the first is gone
     const c = (S.second = U.vehicle('jammer', SECOND.x, SECOND.z, SECOND.yaw, { reach: 1 }));
+    c.known = true;
     c.name = 'second';
     if (after(id, 'blind')) burnt(S, c);
     // the big one, in the trees behind the house. It is silent until the first is gone
@@ -291,46 +291,36 @@ export const WIRE = {
         S.launch = { ...FAR };
         S.snd.music('tense');
         if (!S.tries) S.place('The Long Wire', "Day thirteen, two o'clock. South of the wood.");
-        S.goal('Hit the jammer at the edge of the wood');
+        S.goal('Hit the jammer behind the frame');
         const F2 = S.second,
-          frame = { x: FIELD[0][0], y: G.world.height(...FIELD[0]) + FIELDGATE.h / 2, z: FIELD[0][1], label: 'Frame', kind: 'gap' };
+          frame = { x: FIELD[0][0], y: G.world.height(...FIELD[0]) + FIELDGATE.h / 2, z: FIELD[0][1], label: 'Frame', kind: 'gap' },
+          both = () => F.alive && F2.alive;
         S.frame = frame; // for the test pilots
         // the mark is a part of the picture: when that goes, only the line he has is left
         S.mark(
-          () => F.alive && G.link.v > 0.42 && { u: F, label: 'Jammer', up: 3.4, kind: 'goal' },
-          () => !F.alive && F2.alive && G.link.v > 0.42 && G.q.p[2] > frame.z && frame,
-          () => !F.alive && F2.alive && G.link.v > 0.42 && { u: F2, label: 'Jammer', up: 3.4, kind: 'goal', mute: G.q.p[2] > frame.z }, // first the frame, and what stands behind it has no name until he is through
+          () => both() && G.link.v > 0.42 && G.q.p[2] > frame.z && frame,
+          () => both() && G.link.v > 0.42 && { x: (F.x + F2.x) / 2, y: F.y + 3.4, z: F.z, label: 'Jammer', kind: 'goal', mute: G.q.p[2] > frame.z }, // first the frame, and what stands behind it has no name until he is through
         );
         S.chat = 1e9; // the usual reports are silent here: she says herself what was hit, and what was not
-        if (!S.tries) S.say('lw.fall'), S.say('lw.where', { old: 12 });
+        if (!S.tries) S.say('lw.fall'), S.say('lw.where', { old: 12 }), S.say('lw.frame', { old: 17 });
         let n = 0;
-        let gone = 0; // a drone that took one of them with it did not go past
-        S.onLost = () => {
-          const k = (F.alive ? 0 : 1) + (F2.alive ? 0 : 1);
-          if (k === gone) S.say(['lw.miss.1', 'lw.miss.2'][n++ % 2], { old: 4 });
-          gone = k;
-        };
+        S.onLost = () => both() && S.say(['lw.miss.1', 'lw.miss.2'][n++ % 2], { old: 4 });
         let told = 0;
         S.each = () => {
-          if (told < 3 && !G.q.dead && F2.alive && G.link.jam > 88 && S.heard !== G.sent) (S.heard = G.sent), told++, S.say('lw.hold', { now: 1 });
+          if (told < 3 && !G.q.dead && both() && G.link.jam > 88 && S.heard !== G.sent) (S.heard = G.sent), told++, S.say('lw.hold', { now: 1 });
         };
-        yield () => !F.alive;
-        // the other one wakes up. The drone that hit the first is spent, so this is a new one, from the same place
-        S.note('first jammer');
-        S.goal('Hit the second jammer, behind the frame');
-        F2.reach = NUM.blind.second;
-        F2.known = true;
-        yield 1.2;
-        S.say('lw.two', { now: 1 });
-        S.say('lw.frame', { old: 14 });
-        yield () => !F2.alive;
+        yield () => !both();
+        // they stand side by side and hang on the same generator: one takes the other with it
+        yield 0.35;
+        for (const v of [F, F2]) if (v.alive) v.damage(1e4, [v.x, v.y + 1, v.z]);
+        S.note('both jammers');
         S.each = null;
         S.onLost = null;
         S.wait = true;
         S.goal('');
         S.marks = [];
         S.snd.music('off');
-        yield 1.5;
+        yield 0.7;
         // and in the middle of her sentence the big one comes on
         S.say('lw.hit', { now: 1 });
         yield [() => !S.q.length && S.talk < 0.64, 9]; // while she is still saying it
@@ -339,10 +329,10 @@ export const WIRE = {
         S.G.ops.radio.voice.stop();
         reign(S, true);
         S.G.snd.burst && S.G.snd.burst(0, 0.5, 2600, 0.5, 1.2, 'bandpass');
-        yield 1.4;
+        yield 0.8;
+        // Bram talks on over the picture of the way and the first metres of the next flight
         S.say('lw.dead');
         S.say('lw.glass', { old: 14 });
-        yield [S.said, 9];
         crew(S, 'wire'); // now, so that they are in the clip too
         return 'wire';
       },
@@ -364,11 +354,11 @@ export const WIRE = {
         lose(S);
         if (!S.tries) {
           S.say('lw.gen');
-          S.say('lw.rule', { old: 9 });
+          S.say('lw.rule', { old: 16 });
         }
         S.go(teach(S));
         yield () => !G.q.dead && !G.lost && G.fibre.on && G.q.p[2] < PATH[1][1] + 6;
-        if (!S.tries) S.say('lw.turn', { now: 1 });
+        if (!S.tries) S.say('lw.turn', { old: 6 });
         yield () => !G.q.dead && !G.lost && G.q.p[2] < PATH[2][1] - 4;
         if (!S.tries) S.say('lw.patrol', { old: 4 });
         yield () => !S.genOn.live;
@@ -641,9 +631,9 @@ function* silence(S) {
   reign(S, false);
   S.hush = true;
   yield 1.4;
-  S.shot({ len: 7, min: 3, fov: 0.62, from: (t) => [-262.4, y(-262, -1014) + 2.1 + t * 0.1, -1013 + t * 0.25], to: () => [BIG.x - 1.4, y(BIG.x, BIG.z) + 3.2, BIG.z] });
-  S.say('lw.listen', { gap: 1.8 });
-  S.say('lw.any', { gap: 0.5 });
+  S.shot({ len: 6, min: 2, fov: 0.62, from: (t) => [-262.4, y(-262, -1014) + 2.1 + t * 0.1, -1013 + t * 0.25], to: () => [BIG.x - 1.4, y(BIG.x, BIG.z) + 3.2, BIG.z] });
+  S.say('lw.listen', { gap: 1.2 });
+  S.say('lw.any', { gap: 0.3 });
   S.say('lw.back', { gap: 0.4 });
   yield S.said;
   S.view = null;
@@ -653,7 +643,7 @@ function* silence(S) {
     Z = -752,
     g = y(X, Z);
   for (const f of S.fleet) f.visible = true;
-  S.shot({ len: 15, min: 6, fov: 0.6, from: (t) => [X + 4 + t * 0.3, g + 1.7 + t * 0.12, Z + 6], to: (t) => [X - 1, g + 4 + Math.min(22, Math.max(0, t - 3.2) * 4.2), Z - 34 - Math.max(0, t - 5) * 3] });
+  S.shot({ len: 11, min: 3, fov: 0.6, from: (t) => [X + 4 + t * 0.3, g + 1.7 + t * 0.12, Z + 6], to: (t) => [X - 1, g + 4 + Math.min(22, Math.max(0, t - 3.2) * 4.2), Z - 34 - Math.max(0, t - 5) * 3] });
   S.say('lw.all', { gap: 0.6 });
   yield 3.1;
   S.fleet.forEach((f, i) => {
@@ -670,10 +660,10 @@ function* silence(S) {
     });
   });
   rotors(S);
-  yield 5.4;
+  yield 3.6;
   S.say('lw.end', { gap: 1 });
   yield [() => S.said() || !S.view, 12];
-  yield [() => !S.view, 3.4];
+  yield [() => !S.view, 1.6];
   S.over = true;
   yield 99;
 }

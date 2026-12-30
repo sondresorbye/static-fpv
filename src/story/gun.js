@@ -254,9 +254,11 @@ export const GUNPART = {
     G.obj = [];
     S.goal('');
     S.snd.music('hush');
-    yield 0.7;
     if (siv && siv.a.alive) {
       const two = kemp();
+      S.goal(two ? 'Watch over Sabine and Kemp on the way home' : 'Watch over Sabine on the way home');
+      S.mark(() => siv.a.alive && { u: siv.a.m, own: true, up: 0.8, label: 'Sabine' });
+      yield 0.7;
       S.say(two ? 'db.going' : 'db.alone');
       for (const [q, x, v] of [[siv, -34, 4.4], [berg, -36, 4.2]]) {
         if (!q || !q.a.alive || q.state === 'dead') continue;
