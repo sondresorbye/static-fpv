@@ -7,8 +7,12 @@ import { SHOUTS } from './src/sound/shouts.js';
 import { seconds } from './voice/length.mjs';
 import { version } from './version.mjs';
 import { steady, names, options } from './steady.mjs';
+import { GROUPS, groupOf } from './src/blocks.js';
+import { CARDS } from './src/cards.js';
 const LINES = { ...RADIO, ...SHOUTS }; // everything that can be recorded
 const v = version();
+// the pictures on the cards come after the game, see src/blocks.js
+const apart = { name: 'apart', setup: (b) => b.onLoad({ filter: /src[\\/]cards\.js$/ }, () => ({ contents: 'export const CARDS = {};' })) };
 const r = await build({
   entryPoints: ['src/main.js'],
   bundle: true,
@@ -17,7 +21,7 @@ const r = await build({
   format: 'iife',
   target: 'chrome110',
   legalComments: 'none',
-  plugins: [steady],
+  plugins: [steady, apart],
   ...options,
 });
 const js = names(r.outputFiles[0].text).replace(/<\/script/gi, '<\\/script');
@@ -28,6 +32,7 @@ const dir = process.env.VOICE || 'voice',
 let size = 0,
   sec = 0;
 const unused = [];
+const block = (type, k, id, text, more = '') => `<script type="text/${type}" data-${k}="${id}"${more}>${text}</script>`;
 let kept = 0; // bytes of recordings whose line nobody says now (unused in lines.js)
 const clips = files.map((f) => {
   const id = f.replace(/\.\w+$/, ''),
@@ -35,13 +40,23 @@ const clips = files.map((f) => {
     d = seconds(b);
   if (!LINES[id]) unused.push(id); // the line is gone from the game. The recording stays in voice/, but not in the page
   if (LINES[id] && LINES[id].unused) kept += b.length;
-  if (!LINES[id] || LINES[id].unused || !d) return '';
+  if (!LINES[id] || LINES[id].unused || !d) return null;
   size += b.length;
   sec += d;
-  return `<script type="text/voice" data-v="${id}" data-d="${d.toFixed(2)}">${b.toString('base64')}</script>`;
-});
+  return [groupOf(id), block('voice', 'v', id, b.toString('base64'), ` data-d="${d.toFixed(2)}"`)];
+}).filter(Boolean);
 // the music, from music/: the menu, and the parts of the opening
-const tunes = ['music', 'music/intro'].flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.ogg')).map((f) => [f.slice(0, -4), fs.readFileSync(`${d}/${f}`)]) : []));
+const music = (d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.ogg')).map((f) => [f.slice(0, -4), fs.readFileSync(`${d}/${f}`)]) : []),
+  tunes = [music('music'), music('music/intro')],
+  song = ([id, b]) => block('music', 'm', id, b.toString('base64'));
+// Everything that is not the game, in the order it is wanted. Count: how many blocks there are up to the end of each group
+const groups = [
+  ['music', tunes[0].map(song)],
+  ['cards', Object.entries(CARDS).map(([id, p]) => block('card', 'c', id, p))],
+  ...GROUPS.map(([k], i) => [k, [...(i ? [] : tunes[1].map(song)), ...clips.filter((c) => c[0] === k).map((c) => c[1])]]),
+];
+let n = 0;
+const count = groups.map(([k, l]) => `${k}:${(n += l.length)}`).join();
 const out = process.env.OUT || 'dist';
 fs.mkdirSync(out, { recursive: true });
 if (out === 'dist') for (const f of fs.readdirSync(out)) if (f.endsWith('.html')) fs.rmSync(`${out}/${f}`); // the name follows the title
@@ -54,9 +69,10 @@ fs.writeFileSync(
     .replace('{{ICON}}', favicon)
     .replace('{{LOGO}}', () => logo({ title: TITLE }))
     .replace('/*CSS*/', () => css)
-    .replace('<!--VOICE-->', () => [...clips, ...tunes.map(([id, b]) => `<script type="text/music" data-m="${id}">${b.toString('base64')}</script>`)].join('\n'))
+    .replace('/*COUNT*/', count)
+    .replace('<!--BLOCKS-->', () => groups.map(([k, l]) => [...l, `<script>self.got&&got("${k}")</script>`].join('\n')).join('\n'))
     .replace('/*BUNDLE*/', () => js),
 );
-console.log(`${out}/${SLUG}.html: ${v}, ${(js.length / 1024) | 0} kB code, ${clips.filter(Boolean).length} of ${Object.values(LINES).filter((l) => !l.unused).length} lines recorded (${sec.toFixed(0)} s, ${(size / 1024) | 0} kB), music ${(tunes.reduce((n, t) => n + t[1].length, 0) / 1024) | 0} kB`);
+console.log(`${out}/${SLUG}.html: ${v}, ${(js.length / 1024) | 0} kB code, ${clips.length} of ${Object.values(LINES).filter((l) => !l.unused).length} lines recorded (${sec.toFixed(0)} s, ${(size / 1024) | 0} kB), music ${(tunes.flat().reduce((n, t) => n + t[1].length, 0) / 1024) | 0} kB`);
 if (kept) console.log(`${(kept / 1024) | 0} kB of recordings left out: nothing says those lines now`);
 if (unused.length) console.log(`${unused.length} recordings without a line, left out: ${unused.join(' ')}`);

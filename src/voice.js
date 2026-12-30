@@ -1,8 +1,9 @@
 import { SOUNDS, play } from './hitsound.js';
 import { LINES, textOf } from './lines.js';
 import { TASTE } from './sound/taste.js';
+import { clips, all } from './blocks.js';
 // Plays recorded lines through a field radio. build.mjs packs voice/*.mp3 (or .ogg, .wav) into the page, one
-// <script type="text/voice" data-v="id" data-d="seconds"> each, after the game itself, so they cost nothing at start-up.
+// <script type="text/voice" data-v="id" data-d="seconds"> each, after the game itself, so they cost nothing at start-up: see blocks.js.
 // A clip is decoded when it is needed. If a line has no clip it is text only,
 // unless the player has chosen the computer voice: the browser's own English voice, without the radio.
 
@@ -102,7 +103,6 @@ export function weather(level, q, rnd) {
 export class Voice {
   constructor(G) {
     this.G = G;
-    this.clips = new Map();
     this.cache = new Map();
     this.job = 0;
     this.end = 0; // audio time when the clip now playing is over
@@ -118,13 +118,13 @@ export class Voice {
     find();
     if (this.S && this.S.addEventListener) this.S.addEventListener('voiceschanged', find);
   }
+  get clips() {
+    return clips;
+  }
   // the clips may still be on their way in from the file when the game starts
   clip(id) {
-    if (!this.whole) {
-      this.whole = document.readyState !== 'loading';
-      for (const e of document.querySelectorAll('script[data-v]')) this.clips.set(e.dataset.v, { e, d: +e.dataset.d });
-    }
-    return this.clips.get(id);
+    all();
+    return clips.get(id);
   }
   get mode() {
     return this.G.set.voice; // on: recorded, or only text. synth: the browser's voice where there is no recording. off

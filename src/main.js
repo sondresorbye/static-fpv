@@ -29,6 +29,7 @@ import { X0 } from './parts.js';
 import { C, setHead, dress, liveLogo } from './brand.js';
 import { TITLE } from './title.js';
 import { CARDS } from './cards.js';
+import { cards, when, ready } from './blocks.js';
 import { Campaign, tail } from './campaign.js';
 import { keepAwake } from './awake.js';
 import { Gaps } from './gaps.js';
@@ -1245,6 +1246,11 @@ const ui = {
     best.q.focus({ preventScroll: !!best.q.closest('#camp ol') });
     G.camp.went(a, best.q, d[1]);
   },
+  // does go when the voices of the mission are here, see blocks.js. A test has the whole page
+  ready(id, go) {
+    G.snd.start(); // while it is still his press that asks for sound
+    ready(id, go, this, TEST);
+  },
   brief(id, from) {
     this.from.brief = from || (this.cur === 'brief' ? this.from.brief : 'menu');
     this.mid = id;
@@ -1270,9 +1276,12 @@ const ui = {
     $('#b-map').hidden = !m.map;
     if (m.map) briefMap($('#b-map'), G.world, { ...m.map, start: m.base });
     // the picture on top. Without one the map is the picture, and with both the map stands beside the text
-    const pic = CARDS[id];
-    $('#b-pic').hidden = !pic;
-    if (pic) $('#b-img').src = pic;
+    const show = (pic) => {
+      $('#b-pic').hidden = !pic;
+      if (pic) $('#b-img').src = pic;
+    };
+    show(CARDS[id] || cards.get(id)?.textContent);
+    if ($('#b-pic').hidden) when(cards, id).then((e) => this.mid === id && show(e.textContent), () => {}); // it has not come yet, or there is none
     $('#brief').classList.toggle('map', !!m.map);
     G.camp.brief(id);
     this.show('brief');
@@ -1550,7 +1559,7 @@ const ui = {
           d === 'back' ? this.back() : this.go(d);
         }),
     );
-    on('#b-start', () => G.start(this.mid, MISSIONS[this.mid].pick ? this.frame : this.kind));
+    on('#b-start', () => this.ready(this.mid, () => G.start(this.mid, MISSIONS[this.mid].pick ? this.frame : this.kind)));
     $$('#b-pick button').forEach(
       (b) =>
         (b.onclick = () => {

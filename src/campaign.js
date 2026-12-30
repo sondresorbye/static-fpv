@@ -773,8 +773,10 @@ export class Campaign {
     return LIST.find((m, i) => !m.soon && !this.mem.d.done[m.id] && this.open(i)) || LIST.filter((m) => !m.soon).pop();
   }
   play(id, from) {
-    this.from = from ? this.at : null;
-    this.G.start(id);
+    window.ui.ready(id, () => {
+      this.from = from ? this.at : null;
+      this.G.start(id);
+    });
   }
   end(win) {
     const S = this.G.story,
