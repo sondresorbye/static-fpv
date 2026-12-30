@@ -52,7 +52,7 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     { name: 'what the missions share', cmd: [node, 'seams.mjs'], sec: 10 },
     { name: 'clips from the observer drone', cmd: [node, 'sim/clips.mjs'], sec: 10 },
     ...[0, 1, 2].map((i) => n(`not won by only being there, part ${i + 1} of 3`, ['sim/pass.mjs', `heap=${i}/3`], 35)),
-    ...[['blokk:30', 'front:110', 'train:30', 'front:25'], ['tur:50', 'lastbus:60', 'daggry:45', 'tower:50'], ['kroner:50', 'bro:45', 'blind:45', 'blood:50'], ['blokk:15', 'tur:20', 'kroner:5', 'tur:20']].map((l, i) => ({ name: `recorded flights fly again the same, part ${i + 1} of 4`, cmd: [node, 'rec.mjs', ...l], cores: 2, sec: 60 })),
+    ...[['blokk:30', 'front:110', 'train:30', 'front:25'], ['tur:50', 'lastbus:60', 'daggry:45', 'tower:50'], ['kroner:50', 'bro:45', 'blind:45', 'blood:50'], ['blokk:25', 'tur:20', 'kroner:5', 'tur:20']].map((l, i) => ({ name: `recorded flights fly again the same, part ${i + 1} of 4`, cmd: [node, 'rec.mjs', ...l], cores: 2, sec: 60 })),
     n('sticks only: the stories', ['radioonly.mjs', 'words', 'stories'], 22),
     n('sticks only: The Front Line', ['radioonly.mjs', 'front'], 50),
     { name: 'every start, nobody on the sticks', cmd: [node, 'sim/nostick.mjs'], sec: 15 },
