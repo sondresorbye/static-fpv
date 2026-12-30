@@ -24,6 +24,7 @@ try {
       { name: 'physics', cmd: [node, 'physics.mjs'] },
       { name: 'numbers in the shaders', cmd: [node, 'glsl.mjs'] },
       { name: 'the order of the page', cmd: [node, 'blocks.mjs'] },
+      { name: 'no method is written over by a field', cmd: [node, 'names.mjs'] },
       { name: 'build', cmd: [node, 'build.mjs'], cwd: ROOT, env: { OUT: tmp } },
     );
   if (!only.length) jobs.push({ name: 'recorded flights fly again the same', cmd: [node, 'rec.mjs'], cores: 2, env: { SIMPACK: pack } }); // the longest, so it starts first
@@ -39,6 +40,7 @@ try {
   if (!only.length) jobs.push({ name: 'Last Light to its end, also slowly', cmd: [node, 'lastlight.mjs', 'n=4'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'nothing stands in anything on The Front Line', cmd: [node, 'frontroom.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'the first drone of Last Light leaves the board', cmd: [node, 'firstdrone.mjs'], env: { SIMPACK: pack } });
+  if (!only.length) jobs.push({ name: 'the camera angle, the menu, and the next mission', cmd: [node, 'onward.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'the opening film, and all that can go wrong with it', cmd: [node, 'openingcases.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'publishing, with the film and without', cmd: [node, 'publish.mjs'] });
   if (!only.length) jobs.push({ name: 'what the missions share', cmd: [node, 'seams.mjs'], env: { SIMPACK: pack } });
