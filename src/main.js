@@ -273,9 +273,9 @@ class Game {
     this.result = null;
     this.frame = frame === 'bomber' && (m.bomber || m.pick) ? frame : m.frame || frame || 'five';
     if (this.frame === 'bomber' && !m.pick && m.frame !== 'bomber') this.left = m.bombers || BOMBERS;
+    this.base = { ...m.base }; // its own copy: in Last Light it follows the pickup, and the mission must not remember where that ended
     m.setup(this);
     this.threats.start();
-    this.base = m.base;
     this.heard = 1;
     this.equip();
     this.bomb.start();
