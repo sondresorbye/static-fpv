@@ -1,9 +1,8 @@
 # The pages around the game: python3 menu.py [version pages rows keys still loop air field] [all] [pics]
 # One size of window, the tightest one, or with all: every size. pics: pictures of the pages in /tmp/menu. Exit code 1 if something is wrong.
 # Fits without scrolling, everything can be reached, arrows, Enter and Esc, contrast of the text against the real picture, what the
-# logo does and does not do, and the picture behind (src/field.js): when something happens there, that it is gone in a mission, what is made ready for a mission meanwhile
-# (src/quiet.js), that no text
-# lies on the goggles, and that it stands still for people who want less motion.
+# logo does and does not do, and the picture behind (src/field.js): when something happens there, that it is gone in a mission, that no text
+# lies on the goggles, what is made ready for a mission meanwhile (src/quiet.js), and that it stands still for people who want less motion.
 import simlib;simlib.parts(pictures='version pages rows keys still loop air field')
 from lib import *
 import io,json,subprocess
@@ -174,8 +173,8 @@ def still(p):
         b,g=page(p,1280,745);g.emulate_media(reduced_motion='reduce');g.reload();g.wait_for_function('window.ready');g.evaluate(FLAT)
         g.evaluate("for(let i=0;i<4;i++)G.frameStep(.033)");a=g.screenshot();g.evaluate("flat(28);for(let i=0;i<2;i++)G.frameStep(.033);ui.logo.slip&&0");c=g.screenshot();ok('reduced motion: a still picture',Image.open(io.BytesIO(a)).tobytes()==Image.open(io.BytesIO(c)).tobytes());b.close()
 def loop(p):
-        # the real loop does not draw more than about thirty pictures a second behind the menus
-        b,g=page(p,480,300,test=False);n=g.evaluate("(async()=>{G.post.render=()=>{};let n=0;const d=G.draw.bind(G);G.draw=t=>{n++;d(t)};await new Promise(r=>setTimeout(r,3000));return n/3})()");ok('at most about thirty pictures a second',4<n<36,round(n,1));
+        # the real loop does not draw more than about thirty pictures a second behind the menus, when what a mission needs has been made ready (src/quiet.js)
+        b,g=page(p,480,300,test=False);g.wait_for_function('G.quiet.done');n=g.evaluate("(async()=>{G.post.render=()=>{};let n=0;const d=G.draw.bind(G);G.draw=t=>{n++;d(t)};await new Promise(r=>setTimeout(r,3000));return n/3})()");ok('at most about thirty pictures a second',4<n<36,round(n,1));
         # and the logo draws in the same ones, so that Chrome is not asked for more than those
         n=g.evaluate("(async()=>{const A=ui.logo.air,d=G.draw.bind(G),p0=A.pics;let p=A.pics,own=0;G.draw=t=>{p=A.pics;d(t)};const go=()=>{if(A.pics!==p)own++;p=A.pics;requestAnimationFrame(go)};await new Promise(r=>setTimeout(r,200));own=0;go();await new Promise(r=>setTimeout(r,3000));return [A.pics-p0,own]})()");ok('the logo draws in the same pictures, and in none of its own',n[0]>5 and n[1]==0,n);b.close()
 def air(p):
