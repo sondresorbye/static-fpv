@@ -179,7 +179,8 @@ export class Pages {
     E.innerHTML =
       `<div class="bar" style="justify-content:space-between"><h2>${headline('Service record')}</h2><div class="bar" id="s-end" style="gap:.6rem 1rem">${this.status()}<button id="sv-shop">Workshop</button><button id="sv-back">Back</button></div></div>` +
       `<div class="sv"><div><h3>Total</h3>${dl([
-        ['Missions completed', `${r.won} of ${r.missions}`],
+        ['Missions completed', this.G.camp.tallied()],
+        ['Times flown and won', r.missions ? `${r.won} of ${r.missions}` : 'none yet'],
         ['Time in the air', t < 3600 ? `${(t / 60) | 0} min` : `${(t / 3600) | 0} h ${((t % 3600) / 60) | 0} min`],
         ['Distance flown', dec(r.dist / 1000, r.dist < 1e5 ? 1 : 0) + ' km'],
         ['Drones sent', Math.round(r.sent)],

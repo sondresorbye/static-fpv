@@ -40,6 +40,7 @@ export const FRONTLINE = {
       hunt: { text: 'It followed your picture home.', hint: 'Follow the way it flies through the openings.' },
     })[S.beat.id] || {},
   start: () => ({}),
+  look: (S, V) => (S.beat.id === 'dig' && S.low ? S.low(V) : null),
   dawn: GREY,
   sky: { attack: [DARK, NIGHT], dig: [SKYS, GREY], duel: [SKYS, LIGHT] },
   build(S, id) {

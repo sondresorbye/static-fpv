@@ -1129,7 +1129,7 @@ function dive(S, row, dt) {
     T.stat.ram = (T.stat.ram || 0) + 1;
     S.note('taken');
     S.G.bus.emit('hurt', { part: 'frame', fatal: true, kind: 'hunter' });
-    S.G.lose('shot');
+    S.G.lose('shot', null, 'hunter');
     S.dive = null;
   } else if (D.left < t + 0.2) {
     D.left = t + 0.2;
@@ -1239,7 +1239,7 @@ export const CANOPY = {
   stake(S) {
     const r = S.r,
       q = S.G.q;
-    if (r && r.sit && !r.down && r.n === 2) return { name: 'He hears you', hold: 1 - S.heard, trend: q.speed > 8.5 ? -1 : 0, near: 'Slow down', left: null };
+    if (r && r.sit && !r.down && r.n === 2) return { name: 'His ears', words: ['QUIET', 'LISTENING', 'HEARD YOU'], hold: 1 - S.heard, trend: q.speed > 8.5 ? -1 : 0, near: 'Slow down', left: null };
     if (r && !r.down && !r.sit) {
       const d = Math.hypot(q.p[0] - r.v.x, q.p[2] - r.v.z);
       S.gain = lerp(S.gain ?? 0, q.dead ? -6 : clamp((S.dw ?? d) - d, -0.6, 0.6) * 60, 0.05);

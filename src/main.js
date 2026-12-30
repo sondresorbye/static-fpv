@@ -275,6 +275,7 @@ class Game {
     this.input.edge = {};
     this.units.range = m.range || 130;
     this.world.veg.borders(...(m.trees || []));
+    this.world.training(!!m.pick);
     this.ownLost = 0;
     this.jam = null;
     this.lap = null;
@@ -394,7 +395,8 @@ class Game {
     ui.msgs(this.msgs);
   }
   // The drone is gone. boom: the payload went off.
-  lose(why, direct) {
+  // by: what took it when no gun did: nightjar or hunter, see strike.js
+  lose(why, direct, by) {
     const q = this.q;
     if (q.dead || this.ops.launch.saves(why, direct)) return;
     q.dead = true;
@@ -402,7 +404,7 @@ class Game {
     const p = q.p.slice(),
       sp = q.speed || 1,
       dir = q.v.map((v) => v / sp);
-    this.lost = { why, t: 0, p, dir, boom: false };
+    this.lost = { why, by, t: 0, p, dir, boom: false };
     if (this.state === 'fly') this.input.fresh(); // behind the report it is nobody's question
     this.lain = 0;
     if (this.msgs.some((m) => m.fly)) {
@@ -897,7 +899,9 @@ class Game {
       this.obsOn = true;
       this.ops.cut.at = L.at;
       this.fx.u.thin.value = this.ops.tv.haze; // or the smoke would hide what he wants to know
-      this.ops.cut.aim(c, this.ops.tv.seen(this.ops.tv.V), L.t);
+      const l = this.ops.tv.seen(this.ops.tv.V);
+      if (l.eye) L.at.set(...l.eye); // a camera on something that moves, like the ship
+      this.ops.cut.aim(c, l, L.t);
       return;
     }
     if (this.chase) {

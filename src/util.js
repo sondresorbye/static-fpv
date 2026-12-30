@@ -198,11 +198,25 @@ export function noiseTexture(size = 256) {
 }
 let NT;
 export const sharedNoise = () => NT || (NT = noiseTexture());
-// Vertex coloured matte material with world space grime and a fine relief.
+// Painted steel: flat paint on plates with weld lines between them, and rust that runs down from the welds in a few places. No grain in it, that
+// reads as wood
+const STEEL = `#include <color_fragment>
+ vec2 pq = vWN.y>.7? vW.xz : vWN.x>vWN.z? vW.zy : vW.xy; float g1 = texture2D(uN,pq*.11).r, g2=texture2D(uN,pq*.43).g, nf=1.-smoothstep(9.,20.,vViewPosition.z);
+ vec4 S1=texture2D(uS,pq*.47+g1*.3); vec2 pw=fwidth(pq); float px=max(pw.x,pw.y)+1e-5;
+ float ry=pq.y/1.38+.09, row=floor(ry), cx=pq.x/3.1+fract(row*.618)+.13, ph=hash(vec2(row,floor(cx))), ex=(.5-abs(fract(cx)-.5))*3.1, ey=(.5-abs(fract(ry)-.5))*1.38, em=min(ex,ey), jn=line(em,.011,px);
+ float wd=smoothstep(.42,.72,g1*.6+g2*.4), wl=dot(diffuseColor.rgb,vec3(.3,.6,.1)); diffuseColor.rgb=mix(vec3(wl),diffuseColor.rgb,.86)*(.9+.2*g1+.06*g2)*(.95+.1*ph)*(1.-.1*S1.g*nf);
+ gH=(S1.r-.5)*.0012*nf+jn*.004+.011*smoothstep(0.,.42,em);
+ if(vWN.y>.7) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.13,.105)*(.7+.6*g2),.12+.26*wd);
+ else { // where it runs: from one weld and down, in some places and not in others
+  float dn=(1.-fract(ry))*1.38, c1=texture2D(uN,vec2(pq.x*.31+ph,row*.213)).g, c0=texture2D(uN,vec2(pq.x*.047,row*.31+.2)).r, gt=smoothstep(.5,.6,c0), ln=1.9*smoothstep(.5,.66,c1)*gt, ru=(1.-smoothstep(0.,ln+.01,dn))*smoothstep(.1,.5,ln);
+  diffuseColor.rgb*=1.-.13*smoothstep(.42,.7,c0)*(1.-smoothstep(.1,1.2,dn)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.082,.042)*(.7+.6*g2),ru*.8); }
+ diffuseColor.rgb*=1.-.3*jn; float ch=smoothstep(.66,.74,g2*.55+S1.a*.3+g1*.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.125,.062,.036)*(.7+.7*S1.r),ch*.75);`;
+// Vertex coloured matte material with world space grime and a fine relief. steel: painted steel instead of wood, stone and cloth.
 export function matte(opts = {}) {
-  const local = opts.local;
+  const { local, steel } = opts;
   const o = { ...opts };
   delete o.local;
+  delete o.steel;
   const m = new T.MeshLambertMaterial({ vertexColors: true, ...o });
   m.onBeforeCompile = (s) => {
     s.uniforms.uN = { value: sharedNoise() };
@@ -217,7 +231,9 @@ export function matte(opts = {}) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN;\n' + SURF_HEAD)
       .replace(
         '#include <color_fragment>',
-        `#include <color_fragment>\n vec2 pq = vWN.y>.7? vW.xz : vWN.x>vWN.z? vW.zy : vW.xy; float g1 = texture2D(uN,pq*.11).r, nf=1.-smoothstep(9.,20.,vViewPosition.z);
+        steel
+          ? STEEL
+          : `#include <color_fragment>\n vec2 pq = vWN.y>.7? vW.xz : vWN.x>vWN.z? vW.zy : vW.xy; float g1 = texture2D(uN,pq*.11).r, nf=1.-smoothstep(9.,20.,vViewPosition.z);
  vec4 S1=texture2D(uS,pq*.47+g1*.3), S2=vec4(.5,0.,.5,.5); if(nf>0.) S2=mix(S2,texture2D(uS,mat2(.8,.6,-.6,.8)*pq*2.1),nf);
  // grain, pits and scratches, now and then a crack. g2 is spread like the noise it stands in for
  float gr=(S1.r-.5)*.5+(S2.r-.5)*.6, g2=.492+(S1.a-.5)*.3+gr*.55; diffuseColor.rgb*=(.5+.62*g1+.5*g2)*(1.-.4*S1.g*smoothstep(.45,.6,g1)-.25*S2.g);
@@ -229,10 +245,12 @@ export function matte(opts = {}) {
       )
       .replace('#include <normal_fragment_maps>', SURF_NORMAL)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse*=clamp(1.+gR*.9,.5,1.5);');
+    // paint has a little shine where one looks along it
+    if (steel) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{ float fr=1.-max(0.,dot(normal,normalize(vViewPosition))); fr=max(0.,fr); fr*=fr; outgoingLight+=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.04))*fr*fr*fr*.12; }\n#include <opaque_fragment>');
     clouds(s);
   };
   // or three.js takes the two for the same shader, and the one that is drawn first decides for both
-  m.customProgramCacheKey = () => 'matte' + !!local;
+  m.customProgramCacheKey = () => 'matte' + !!local + (steel ? 'steel' : '');
   return m;
 }
 // Many of the same thing in one draw call. It never shares a material with a single thing, not even the one for its shadow: three.js

@@ -3,7 +3,8 @@ import { CALM } from './strike.js';
 // The observer drone's picture: where it stands, and a small copy of its feed in the corner when the pilot skips the large one.
 const W = 288,
   H = 180,
-  FPS = 9;
+  FPS = 9,
+  SPOTS = [[0, 0], [-1, 0], [1, 0], [0, 1]]; // of what it looks at, in widths
 export class CutIn {
   constructor(G) {
     this.G = G;
@@ -59,37 +60,85 @@ c+=(h(floor(u*vec2(288.,180.))+floor(time*24.)*7.)-.5)*.09; c*=.93+.07*sin(u.y*1
       H1 = Math.min(180, 0.237 * h);
     return { x: Math.round((46 / 500) * h), y: Math.round(y), w: Math.round((H1 * W) / H), h: Math.round(H1) };
   }
-  // Finds a place 20 to 34 m away with a clear view of the point, with the light behind it if possible.
-  stand(p, base, inside) {
+  // How much of the thing at p is seen from here, 0 to 1: the middle, both sides and a little above. w: metres to each side.
+  // skin: metres from the middle to its own outside, which is what one sees
+  open(x, y, z, p, y1, w, skin, steep) {
+    const W = this.G.world,
+      d = Math.hypot(p[0] - x, p[2] - z) || 1,
+      sx = ((p[2] - z) / d) * w,
+      sz = (-(p[0] - x) / d) * w;
+    let n = 0;
+    for (const [a, h] of SPOTS) {
+      const X = p[0] + sx * a,
+        Z = p[2] + sz * a,
+        Y = Math.max(y1 + h * w, steep ? W.base(X, Z) + 0.1 : -1e9); // the world knows no trench: over it, and from above
+      const f = Math.min(0.5, skin / (Math.hypot(X - x, Y - y, Z - z) || 1));
+      if (!W.sees(x, y, z, X + (x - X) * f, Y + (y - Y) * f, Z + (z - Z) * f)) continue;
+      let ok = true;
+      for (let k = 1; k < 13 && ok; k++) {
+        const q = k / 14;
+        ok = !W.tree([x + (X - x) * q, y + (Y - y) * q, z + (Z - z) * q], 0.12);
+      }
+      if (ok) n += a || h ? 1 : 2;
+    }
+    return n / 5;
+  }
+  // Finds a place with the light behind it if possible, 20 to 34 m away. The clear view is a demand: when nobody sees it from there, it goes
+  // closer, into the room, and then straight above. What comes back has .clear: does it see the point at all?
+  // steep: it lies in a trench, and is only seen from nearly above
+  stand(p, base, inside, skin = 0, steep = false) {
     const w = this.G.world,
       out = new T.Vector3(),
       a0 = Math.atan2(base.x - p[0], base.z - p[2]),
       sun = Math.atan2(w.sunDir.x, w.sunDir.z),
-      y1 = p[1] + (inside ? 0 : 0.8);
-    let best = -1e9;
-    for (const r of inside ? [9, 15, 24] : w.murk < 100 ? [11, 15] : [25, 33]) // closer in fog
-      for (const h of inside ? [0.3, 3, 9] : [8, 14])
-        for (let i = 0; i < 12; i++) {
-          const a = a0 + i * 0.5236,
-            x = p[0] + Math.sin(a) * r,
-            z = p[2] + Math.cos(a) * r,
-            y = Math.max(p[1] + h, w.height(x, z) + 2.5);
-          let s = Math.cos(a - a0) * 1.2 + Math.cos(a - sun) * 1.1 - Math.abs(y - p[1] - 11) * 0.05;
-          if (w.collide([x, y, z], [0, 0, 0], 1.2)) continue;
-          if (w.sees(x, y, z, p[0], y1, p[2])) s += 9;
-          // from here on it only gets worse, so a place that is behind already is not looked at further
-          for (let k = 0; k < 16 && s > best; k++) {
-            const q = k / 16,
-              t = w.tree([x + (p[0] - x) * q, y + (y1 - y) * q, z + (p[2] - z) * q], k ? 0.25 : 1.5);
-            if (t) s -= t.trunk ? 1.6 : 0.9;
-            // poles and wires in front of the lens
-            if (k < 13 && w.collide([x + (p[0] - x) * q, y + (y1 - y) * q, z + (p[2] - z) * q], [0, 0, 0], 0.8)) s -= 0.8;
+      far = w.murk < 100 ? [11, 15] : [25, 33], // closer in fog
+      y1 = p[1] + (inside || steep ? 0 : 0.8),
+      // metres off, metres up, and how much room the camera itself needs
+      TRY = [
+        inside ? [[9, 15, 24], [0.3, 3, 9], 1.2] : [far, [8, 14], 1.2],
+        inside ? [far, [2, 8, 14], 1.2] : [[9, 15, 20], [3, 6, 12], 1.2],
+        [[3.4, 4.6, 6.5], [0.5, 1.4, 2.6, 4], 0.4],
+        [[2, 2.7], [0.3, 1, 1.8], 0.3],
+        [[1.5, 5, 10], [9, 16, 26], 0.8],
+      ];
+    if (steep) TRY.unshift([[3, 6], [16, 22], 0.8]);
+    let least = 0; // if everything is covered, the place that was least so
+    out.clear = false;
+    if (steep) TRY.length = 1; // from anywhere else only the edge of it is seen
+    for (const [R, U, room] of TRY) {
+      let best = -1e9;
+      for (const r of R)
+        for (const h of U)
+          for (let i = 0; i < 12; i++) {
+            const a = a0 + i * 0.5236,
+              x = p[0] + Math.sin(a) * r,
+              z = p[2] + Math.cos(a) * r,
+              y = Math.max(p[1] + h, w.height(x, z) + Math.min(2.5, r * 0.4));
+            let s = Math.cos(a - a0) * 1.2 + Math.cos(a - sun) * 1.1 - Math.abs(y - p[1] - 11) * 0.05;
+            if (s + 9 <= best || w.collide([x, y, z], [0, 0, 0], room)) continue;
+            const see = this.open(x, y, z, p, y1, r < 7 ? 0.4 : 0.8, skin, steep);
+            if (see < 0.6) {
+              if (!out.clear && see >= least && (see > least || !out.any)) (least = see), (out.any = true), out.set(x, y, z);
+              continue;
+            }
+            s += see * 9;
+            // from here on it only gets worse, so a place that is behind already is not looked at further
+            for (let k = 0; k < 16 && s > best; k++) {
+              const q = k / 16,
+                t = w.tree([x + (p[0] - x) * q, y + (y1 - y) * q, z + (p[2] - z) * q], k ? 0.25 : 1.5);
+              if (t) s -= t.trunk ? 1.6 : 0.9;
+              // poles and wires in front of the lens
+              if (r > 7 && k < 13 && w.collide([x + (p[0] - x) * q, y + (y1 - y) * q, z + (p[2] - z) * q], [0, 0, 0], 0.8)) s -= 0.8;
+            }
+            if (s > best) {
+              best = s;
+              out.clear = true;
+              out.set(x, y, z);
+            }
           }
-          if (s > best) {
-            best = s;
-            out.set(x, y, z);
-          }
-        }
+      if (out.clear) return out;
+    }
+    if (!out.any) out.set(p[0] + 1, p[1] + 14, p[2] + 1);
     return out;
   }
   aim(c, p, t) {

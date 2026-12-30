@@ -822,7 +822,7 @@ export class Big extends Hunt {
       flat = Math.abs(r[0] * a.v[0] + r[1] * a.v[1] + r[2] * a.v[2]) / ((Math.hypot(...r) || 1) * (Math.hypot(...a.v) || 1)) > 0.8 && soft(S) < 0.5,
       eng = h.zone === 'engine' && !flat;
     for (let i = 0; i < 3; i++) G.q.p[i] = h.p[i];
-    S.stage.prop({ name: eng ? 'engine' : a.K.name, x: h.p[0], y: h.p[1], z: h.p[2], r: 5, need: 0, hit() {} });
+    S.stage.prop({ name: eng ? 'engine' : a.K.name, x: h.p[0], y: h.p[1], z: h.p[2], r: 5, need: 0, stands: true, held: { title: (eng ? 'ENGINE OUT' : 'DAMAGED') + ', STILL FLYING', sub: a.K.name.toUpperCase() }, hit() {} });
     G.lose('crash');
     a.strike(h.zone === 'engine' && flat ? 'body' : h.zone, true);
     G.ops.tv.follow = () => [a.p[0], a.p[1], a.p[2], 13];

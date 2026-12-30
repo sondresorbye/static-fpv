@@ -436,7 +436,7 @@ export const LASTBUS = {
         f.pace = level(S, 4, 4.6, 5.2);
         const L = f.goal,
           go = r.s;
-        S.place('Ostrey', 'Day sixteen, 18:40.');
+        S.place('The Last Bus', 'Day sixteen, 18:40. Ostrey.');
         S.snd.music('tense');
         goal(S, 'Clear the road ahead of the bus', ['Wounded on board', () => aboard(S)]);
         S.mark(...threats(S), bus(S));
