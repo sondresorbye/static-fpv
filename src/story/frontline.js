@@ -7,13 +7,18 @@ import { DIG } from './dig.js';
 import { DUEL, WAITS, HUNT } from './passes.js';
 import { farm } from './farm.js';
 import { END } from './end.js';
-// just before the sun: the sky is light, the ground is not
-const SKYS = { top: [0.012, 0.024, 0.062], hor: [0.46, 0.2, 0.09], air: [0.075, 0.078, 0.1], sun: [1, 0.56, 0.3], sky: [0.55, 0.7, 1], i: 0.5, h: 0.34, fog: 0.0016, cov: 0.35, cum: 0.1, wisp: 1, cl: [0.22, 0.15], az: 0.35, el: 0.035, wind: 1.6, turb: 0.2, exp: 1.3, sat: 1 },
-  LIGHT = { sun: SKYS.sun, i: SKYS.i, sky: SKYS.sky, h: SKYS.h, fog: SKYS.air, d: 0.0026, mist: 0.1, exp: SKYS.exp, murk: 1e9, wind: 1.6, turb: 0.2 };
+import { WetFront } from './wetfront.js';
+// It rains, as in the opening film: heavy cloud with a cold light under it, in the north where they are. What is baked into the sky (`slit`), and the
+// light that moves. flare: a white flare instead of a yellow one
+const SKYS = { top: [0.05, 0.055, 0.066], hor: [0.15, 0.158, 0.172], air: [0.115, 0.122, 0.135], sun: [0.86, 0.9, 1], sky: [0.74, 0.85, 1], i: 1.3, h: 0.6, fog: 0.0022, cov: 1, cum: 0, wisp: 0, slit: 1, cl: [0.12, 0.3], az: 4.55, el: 0.13, wind: 1.6, turb: 0.2, exp: 1, sat: 0.74 },
+  LIGHT = { sun: SKYS.sun, i: SKYS.i, sky: SKYS.sky, h: SKYS.h, fog: SKYS.air, d: 0.0026, mist: 0, exp: SKYS.exp, murk: 1e9, wind: 1.6, turb: 0.2, flare: [0.86, 0.94, 1], haze: [0.95, 1.05, 1.18] };
 // the attack begins in the last of the night, and while it lasts the sky comes
-const NIGHT = { ...LIGHT, i: 0.12, sky: [0.42, 0.55, 1], h: 0.15, fog: [0.018, 0.022, 0.037], d: 0.0034, mist: 0.12, exp: 0.62 },
-  GREY = { ...LIGHT, i: 0.3, h: 0.26, fog: [0.055, 0.06, 0.082], d: 0.003 };
-const DARK = { ...SKYS, top: [0.006, 0.011, 0.03], hor: [0.05, 0.03, 0.03], air: [0.016, 0.02, 0.034], cl: [0.03, 0.025] };
+const NIGHT = { ...LIGHT, i: 0.34, h: 0.2, fog: [0.034, 0.038, 0.045], d: 0.0034, mist: 0.04, exp: 0.8 },
+  GREY = { ...LIGHT, i: 0.6, h: 0.34, fog: [0.062, 0.067, 0.076], d: 0.003, exp: 0.9 };
+const DARK = { ...SKYS, top: [0.011, 0.013, 0.017], hor: [0.052, 0.057, 0.066], air: [0.03, 0.034, 0.04], sun: [0.8, 0.88, 1], i: 0.55, el: 0.13 };
+// and in the morning the sun comes up under the cloud, in the east
+const DAWN = { ...SKYS, top: [0.05, 0.054, 0.066], hor: [0.17, 0.15, 0.145], air: [0.125, 0.12, 0.122], sun: [1, 0.68, 0.42], i: 1.1, az: 0.35, el: 0.05 },
+  DAY = { ...LIGHT, sun: DAWN.sun, i: DAWN.i, fog: DAWN.air };
 export const FRONTLINE = {
   id: 'front',
   name: 'The Front Line',
@@ -42,15 +47,23 @@ export const FRONTLINE = {
   start: () => ({}),
   look: (S, V) => (S.beat.id === 'dig' && S.low ? S.low(V) : null),
   dawn: GREY,
-  sky: { attack: [DARK, NIGHT], dig: [SKYS, GREY], duel: [SKYS, LIGHT] },
+  sky: { attack: [DARK, NIGHT], dig: [SKYS, GREY], duel: [DAWN, DAY] },
   build(S, id) {
     S.G.base = this.base;
     S.sky.start(...(this.sky[id] || this.sky.duel));
     farm(S);
     S.habit = new Habit(S);
+    S.front = new WetFront(S, (this.sky[id] || this.sky.duel)[0]);
+    this.air(S, id);
+  },
+  // the light and the rain of each part. It is over when the relief comes
+  air(S, id) {
+    S.front.now = id;
+    S.front.part((this.sky[id] || this.sky.duel)[0], { rain: id === 'end' ? 0 : id === 'attack' ? 1 : 0.7, war: id === 'attack' ? 1 : id === 'end' ? 0 : 0.4, mist: id === 'end' ? 0.7 : 1 });
   },
   tick(S, dt) {
     if (S.jar) S.jar.update(dt);
+    if (S.front.now !== S.beat.id) this.air(S, S.beat.id);
     if (S.beat.id === 'attack' || S.beat.id === 'dig') S.habit.update(dt);
   },
   close(S) {

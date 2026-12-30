@@ -2,6 +2,8 @@
 // the sun, the light from the sky, the colour and density of the fog, and how much of the sky the fog hides.
 import * as T from 'three';
 import { clamp, lerp } from '../util.js';
+const FLARE = [1, 0.83, 0.6], // the light of a flare, and how much of it the fog takes. A state can have others: flare, haze
+  HAZE = [1.5, 1.18, 0.75];
 const mix = (a, b, t) => (Array.isArray(a) ? a.map((v, i) => lerp(v, b[i], t)) : typeof a === 'number' ? lerp(a, b, t) : b),
   ease = (t) => t * t * (3 - 2 * t);
 // One state: sun [r,g,b], i strength, sky [r,g,b], h strength, fog [r,g,b], d density (3 / metres you can see), mist 0..1 how much
@@ -86,11 +88,11 @@ export class Sky {
     this.S.copy(this.sun0);
     if (f && own) this.S.set(f.x - c.x, Math.max(14, f.y - c.y), f.z - c.z).normalize();
     W.sunDir.copy(this.S);
-    W.sun.color.setRGB(...(own ? [1, 0.83, 0.6] : n.sun));
+    W.sun.color.setRGB(...(own ? n.flare || FLARE : n.sun));
     W.sun.intensity = own ? 3.1 * k : n.i;
     W.hemi.color.setRGB(...n.sky);
     W.hemi.intensity = n.h * (1 + 0.55 * lit);
-    const g = [0, 1, 2].map((i) => n.fog[i] * (1 + lit * [1.5, 1.18, 0.75][i]));
+    const g = [0, 1, 2].map((i) => n.fog[i] * (1 + lit * (n.haze || HAZE)[i]));
     W.scene.fog.color.setRGB(...g);
     W.scene.fog.density = n.d * this.thin; // less of it for the observer's camera, see dawnplan.js
     W.skyU.mist.value.set(g[0], g[1], g[2], n.mist);
@@ -110,7 +112,7 @@ export class Sky {
         // burning drops fall from it
         if (R() < 0.35) this.G.fx.emit(q.x, q.y - 0.3, q.z, R() - 0.5, -1.5, R() - 0.5, 0.09, 0.03, 0.9, [9, 7.5, 5], [5, 2, 0.6], 1, { add: 1, g: 5, fade: 0 });
       }
-    for (const q of this.flares) if (!q.core && q.a > 0.01) this.glow.add(q.x, q.y, q.z, 2.4, [9 * q.a, 7.4 * q.a, 5 * q.a], 1), this.glow.add(q.x, q.y, q.z, 24, [0.5 * q.a, 0.4 * q.a, 0.26 * q.a], 0.35);
+    for (const q of this.flares) if (!q.core && q.a > 0.01) n.flare ? (this.glow.add(q.x, q.y, q.z, 1.5, [13 * q.a, 14 * q.a, 15 * q.a], 0.5), this.glow.add(q.x, q.y, q.z, 30, [0.5 * q.a, 0.56 * q.a, 0.64 * q.a], 0.35)) : (this.glow.add(q.x, q.y, q.z, 2.4, [9 * q.a, 7.4 * q.a, 5 * q.a], 1), this.glow.add(q.x, q.y, q.z, 24, [0.5 * q.a, 0.4 * q.a, 0.26 * q.a], 0.35));
   }
   stop() {
     this.flares.length = 0;

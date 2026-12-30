@@ -532,12 +532,12 @@ export class World {
       }
   }
   // wet: see groundShader()
-  groundMat(wet) {
+  groundMat(wet, key = '') {
     const m = new T.MeshLambertMaterial({ map: this.gtex });
     this.detail ||= groundDetail();
     this.uni.uSd ||= { value: new T.Vector3(0, 1, 0) };
     groundShader(m, { uD: { value: this.detail }, uM: { value: this.ltex }, uSd: this.uni.uSd }, this.summer, wet);
-    if (wet) m.customProgramCacheKey = () => 'ground-wet';
+    if (wet) m.customProgramCacheKey = () => 'ground-wet' + key;
     m.userData.cl = 1;
     return m;
   }

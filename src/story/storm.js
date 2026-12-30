@@ -4,8 +4,9 @@
 import * as T from 'three';
 import { clamp, lerp, rng } from '../util.js';
 import { X, Z0, Z1, WATER } from './span.js';
-const N = 1500, // streaks of rain
-  BOX = [34, 22, 34];
+import { rain, BOX } from './rain.js';
+// dry under the arches
+const ROOF = `step(abs(q.x-(${X.toFixed(1)})),3.3)*step(q.y,-5.2)*step(${Z0.toFixed(1)},q.z)*step(q.z,${Z1.toFixed(1)})`;
 export class Storm {
   // o: base and peak of the wind in m/s, dir: [x, z] where it blows to, rain 0..1
   constructor(S, o = {}) {
@@ -22,7 +23,7 @@ export class Storm {
     this.k = 0;
     this.time = 0;
     this.roll = [];
-    this.fallen = this.makeRain();
+    [this.fallen, this.ru] = rain(S, 1500, ROOF);
     this.river = this.makeWater();
     this.bolt = this.makeBolt();
     // no sun through this cover
@@ -33,36 +34,6 @@ export class Storm {
   }
   stop() {
     this.G.post.u.rain.value.x = 0;
-  }
-  makeRain() {
-    const g = new T.InstancedBufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
-    g.setIndex([0, 1, 2, 0, 2, 3]);
-    const a = new Float32Array(N * 4);
-    for (let i = 0; i < a.length; i++) a[i] = Math.random();
-    g.setAttribute('s', new T.InstancedBufferAttribute(a, 4));
-    g.instanceCount = N;
-    this.ru = { c: { value: new T.Vector3() }, v: { value: new T.Vector3(0, -9, 0) }, e: { value: new T.Vector3() }, p: { value: new T.Vector3() }, k: { value: 1 }, l: { value: new T.Color(0.5, 0.55, 0.6) } };
-    const m = new T.Mesh(
-      g,
-      new T.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: T.DoubleSide,
-        uniforms: this.ru,
-        // p: how far the rain has moved. v: how it moves, seen from the drone, so that it comes at you when you fly fast
-        vertexShader: `attribute vec4 s; uniform vec3 c,v,p,e; varying float a; varying vec2 u; const vec3 B=vec3(${BOX.map((n) => n.toFixed(1)).join()});
-void main(){ vec3 q=mod(s.xyz*B+p-c,B)-B*.5+c; vec3 w=v-e*.55; float n=length(w); vec3 d=w/n; vec3 f=normalize(q-c), r=normalize(cross(d,f)+vec3(1e-4)); float D=length(q-c);
- vec3 P=q+d*(position.y-.5)*(.34+n*.022)+r*position.x*(.0035+D*.00055);
- float roof=step(abs(q.x-(${X.toFixed(1)})),3.3)*step(q.y,-5.2)*step(${Z0.toFixed(1)},q.z)*step(q.z,${Z1.toFixed(1)});
- a=(.55+.45*s.w)*smoothstep(.8,3.,D)*(1.-smoothstep(11.,17.,D))*(1.-roof); u=vec2(position.x,position.y*2.-1.); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`,
-        fragmentShader: 'uniform float k; uniform vec3 l; varying float a; varying vec2 u; void main(){ gl_FragColor=vec4(l,a*k*.34*max(0.,1.-u.x*u.x)*max(0.,1.-u.y*u.y)); }',
-      }),
-    );
-    m.frustumCulled = false;
-    m.renderOrder = 7;
-    this.S.stage.g.add(m);
-    return m;
   }
   makeWater() {
     const g = new T.PlaneGeometry(330, 170, 1, 1).rotateX(-Math.PI / 2),

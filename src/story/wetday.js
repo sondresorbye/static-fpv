@@ -1,6 +1,7 @@
 // Last Light after the rain: low sun under heavy cloud, wet earth with ruts and puddles, bare trees that disappear in the haze.
-//   new WetDay(S, path)      in build(), after the sky has been started. It gives the ground and the trees materials of their own and
-//                            puts the old ones back when the mission is over, so no other mission is changed by it or pays for it
+//   new WetDay(S, path, o)   in build(), after the sky has been started. It gives the ground and the trees materials of their own and
+//                            puts the old ones back when the mission is over, so no other mission is changed by it or pays for it.
+//                            o: another place in another light, see LAND. The Front Line is one (story/wetfront.js)
 // Nothing here is felt by the drone, and nothing asks the dice of the mission: how it is flown is the same as in dry weather.
 import * as T from 'three';
 import { clamp } from '../util.js';
@@ -14,14 +15,16 @@ export const WEATHER = { top: [0.07, 0.076, 0.086], hor: [0.15, 0.154, 0.163], a
 const HAZE = 0.0056, // the ground and the trees are taken by the haze sooner than those who drive on it, from
   FROM = 85; // metres and out
 // a picture of how far it is to the track, so that the shader can draw ruts along it
-const BOX = [-900, 960, 1280, 200], // x, z, width, depth
-  CELL = 1.25,
+const CELL = 1.25,
   REACH = 9;
-function ruts(path) {
+// Last Light. box: x, z, width, depth of the picture of the track. glow: the haze towards the light, over the colour it has elsewhere
+const LAND = { key: '', w: WEATHER, box: [-900, 960, 1280, 200], glow: [0.2, 0.105, 0.045], far: [0.42, 0.4, 0.44], tone: [0.44, 0.4, 0.36, 0.62], pale: 6, lit: [4, 0.3], bed: 1 };
+// paths: one or several ways that are driven, each a row of [x, z]
+function ruts(paths, BOX) {
   const w = BOX[2] / CELL,
     h = BOX[3] / CELL,
     a = new Float32Array(w * h).fill(REACH);
-  for (let i = 1; i < path.length; i++) {
+  for (const path of paths) for (let i = 1; i < path.length; i++) {
     const [ax, az] = path[i - 1],
       [bx, bz] = path[i],
       dx = bx - ax,
@@ -57,13 +60,14 @@ const hazy = (u) => (s) => {
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uFs,uFg;').replace('#include <fog_fragment>', fog('normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz)'));
 };
 // plain: for the lowest quality, the water without waves and without the far bank in it
-const soaked = (u, plain) => (s) => {
+// more: shader code of one place. head: names, top: before the water is found, pool: after it, light: when the light is added up
+const soaked = (u, plain, BOX, more = {}) => (s) => {
   Object.assign(s.uniforms, u);
   s.fragmentShader = s.fragmentShader
-    .replace('#include <common>', `#include <common>\nuniform sampler2D uTk; uniform float uWt; uniform vec3 uFs,uFg; float gPud=0.,gDamp=0.; ${SKY}`)
+    .replace('#include <common>', `#include <common>\nuniform sampler2D uTk; uniform float uWt; uniform vec3 uFs,uFg; float gPud=0.,gDamp=0.; ${SKY}${more.head || ''}`)
     .replace(
       ' gH=g; vec2 sd=',
-      ` { float even=smoothstep(.955,.992,Ng.y), l1=dot(C,vec3(.3,.6,.1)); C=mix(vec3(l1)*vec3(1.06,1.,.93),C,.36);
+      `${more.top || ''} { float even=smoothstep(.955,.992,Ng.y), l1=dot(C,vec3(.3,.6,.1)); C=mix(vec3(l1)*vec3(1.06,1.,.93),C,.36);
   float open1=1.-smoothstep(.25,.75,lush), near=1.-smoothstep(70.,190.,vd); C*=mix(.5,.33,open1);
   // the ruts of those who have driven here before: two wheels, and some have gone a little to the side
   vec2 tk=(P-vec2(${f(BOX[0])},${f(BOX[1])}))/vec2(${f(BOX[2])},${f(BOX[3])}); float rd=99.; if(tk.x>0.&&tk.x<1.&&tk.y>0.&&tk.y<1.) rd=texture2D(uTk,tk).r;
@@ -75,10 +79,10 @@ const soaked = (u, plain) => (s) => {
   gPud=max(smoothstep(.665,.705,low1),rut*smoothstep(.4,.52,t1.r*.35+t2.b*.45+t0.b*.25))*even*(1.-smoothstep(.35,.8,lush)*.85);
   // close to the drone: water in every hollow between the clods
   float cl2=1.-smoothstep(14.,60.,vd); gPud=max(gPud,cl2*open1*even*.9*smoothstep(.535,.575,t2.b*.5+t1.b*.2+t0.b*.12+(.5-t3.r)*.3+.09));
-  g*=mix(1.,.42,open1); gDamp=(.35+.3*cl2+.65*smoothstep(.5,.66,low1))*open1*(1.-gPud); C*=1.-.35*smoothstep(.56,.66,low1); g*=1.-gPud; }
+  g*=mix(1.,.42,open1); gDamp=(.35+.3*cl2+.65*smoothstep(.5,.66,low1))*open1*(1.-gPud); C*=1.-.35*smoothstep(.56,.66,low1); g*=1.-gPud; }${more.pool || ''}
  gH=g; vec2 sd=`,
     )
-    .replace('#include <lights_fragment_begin>', 'normal=normalize(mix(normal,viewMatrix[1].xyz,gPud*.98));\n#include <lights_fragment_begin>')
+    .replace('#include <lights_fragment_begin>', `${more.normal || ''}normal=normalize(mix(normal,viewMatrix[1].xyz,gPud*.98));\n#include <lights_fragment_begin>`)
     .replace(
       '#include <opaque_fragment>',
       `vec3 V4=cameraPosition-vW; float wd=length(V4); V4/=wd;
@@ -89,7 +93,7 @@ const soaked = (u, plain) => (s) => {
   vec3 re=skyAt(rr); if(rr.y<.16${plain ? '*0.' : ''}){ float ta=atan(rr.z,rr.x), tl=.045+.075*texture2D(uD,vec2(ta*.9,.31)).b+.03*texture2D(uD,vec2(ta*4.7,.77)).r; re=mix(mix(fogColor*.33,re,.12),re,smoothstep(tl-.012,tl+.012,rr.y)); }
   float rs=max(0.,dot(rr,uFs)); if(rs>.98) re+=uSunC*(pow(rs,900.)*2.5);
   outgoingLight=mix(outgoingLight,outgoingLight*.3+re*fr,gPud); }
- if(gDamp>.06&&wd<${plain ? 0 : 90}.){ gDamp*=1.-smoothstep(50.,90.,wd); vec3 no=normalize((vec4(normal,0.)*viewMatrix).xyz+vec3(0.,.8,0.)); float dn=1.-max(0.,dot(no,V4)); vec3 r2=reflect(-V4,normalize(no+vec3(0.,.35,0.))); outgoingLight+=gDamp*(uHz*pow(max(0.,dn),4.)*.32+uSunC*pow(max(0.,dot(r2,uFs)),26.)*.075); }
+ if(gDamp>.06&&wd<${plain ? 0 : 90}.){ gDamp*=1.-smoothstep(50.,90.,wd); vec3 no=normalize((vec4(normal,0.)*viewMatrix).xyz+vec3(0.,.8,0.)); float dn=1.-max(0.,dot(no,V4)); vec3 r2=reflect(-V4,normalize(no+vec3(0.,.35,0.))); outgoingLight+=gDamp*(uHz*pow(max(0.,dn),4.)*.32+uSunC*pow(max(0.,dot(r2,uFs)),26.)*.075); }${more.light || ''}
 #include <opaque_fragment>`,
     )
     .replace('#include <fog_fragment>', fog('normalize(vW-cameraPosition)'));
@@ -141,8 +145,9 @@ vec3 drops(vec2 p,float s,float many){ p*=s; vec2 i=floor(p), f=fract(p)-.5; flo
 const MANY = 3200,
   PRINTS = 900; // tyre marks: pieces of a metre
 class Spray {
-  constructor(S, u) {
+  constructor(S, u, air, k = 1) {
     this.S = S;
+    this.air = air;
     this.at = new Map();
     this.prints(S, u);
     this.n = 0;
@@ -153,7 +158,7 @@ class Spray {
     g.setIndex([0, 1, 2, 0, 2, 3]);
     for (const k of ['p0', 'v0']) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(MANY * 4).fill(-99), 4).setUsage(T.DynamicDrawUsage));
     g.instanceCount = MANY;
-    this.u = { t: { value: 0 }, c: { value: new T.Vector3(0.2, 0.2, 0.21) }, fogC: { value: new T.Color(...WEATHER.air) } };
+    this.u = { t: { value: 0 }, c: { value: new T.Vector3(0.2, 0.2, 0.21).multiplyScalar(k) }, fogC: { value: new T.Color(...air) } };
     const m = (this.m = new T.Mesh(
       g,
       new T.ShaderMaterial({
@@ -184,7 +189,7 @@ void main(){ float T=t-p0.w; k=v0.w; float e=exp(-T*.9); vec3 v=v0.xyz*e+vec3(0.
     for (const k of ['a0', 'b0']) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(PRINTS * 4).fill(-999), 4).setUsage(T.DynamicDrawUsage));
     g.instanceCount = PRINTS;
     this.pn = 0;
-    this.pu = { uSky: u.uSky, last: { value: 0 }, fogC: { value: new T.Color(...WEATHER.air) } };
+    this.pu = { uSky: u.uSky, last: { value: 0 }, fogC: { value: new T.Color(...this.air) } };
     const m = new T.Mesh(
       g,
       new T.ShaderMaterial({
@@ -295,40 +300,40 @@ void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; float x=abs(q.x),
     P.needsUpdate = V.needsUpdate = true;
   }
 }
-let kept = null; // made once, for as long as the page is open
+// made once, for as long as the page is open. The trees are the same ones for every wet mission, so the light they ask for is shared
+const kept = {},
+  U = { uSunC: { value: new T.Color() }, uHz: { value: new T.Color() }, uFs: { value: new T.Vector3() }, uFg: { value: new T.Color() } };
 export class WetDay {
   // path: the way the vehicles drive, [x, z]
-  constructor(S, path) {
+  constructor(S, path, o = LAND) {
     const G = S.G,
       W = G.world,
       off = [];
     if (!W.terrainGroup || !G.r) return; // nothing is drawn (the tests in Node)
-    if (!kept) {
-      const u = { uSky: { value: W.skyB.rt.texture }, uSunC: { value: new T.Color() }, uHz: { value: new T.Color() }, uFs: { value: new T.Vector3() }, uFg: { value: new T.Color() }, uTk: { value: ruts(path) }, uWt: W.uni.uTime };
-      kept = { u, ground: W.groundMat(soaked(u, W.q?.msaa === 0)), boards: boards(u) };
+    if (!kept[o.key]) {
+      const u = { uSky: { value: W.skyB.rt.texture }, ...U, uTk: { value: ruts(o.paths || [path], o.box) }, uWt: W.uni.uTime, ...o.u };
+      kept[o.key] = { u, ground: W.groundMat(soaked(u, W.q?.msaa === 0, o.box, o.glsl), o.key), boards: o.bed && boards(u) };
     }
-    const { u, ground } = kept,
+    const { u, ground } = kept[o.key],
       put = (o, k, v) => {
         const w = o[k];
         off.push(() => (o[k] = w));
         o[k] = v;
       };
-    u.uSunC.value.setRGB(...WEATHER.sun).multiplyScalar(WEATHER.i * 0.3);
-    u.uHz.value.setRGB(...WEATHER.hor);
-    u.uFs.value.set(Math.cos(WEATHER.az), 0.03, Math.sin(WEATHER.az)).normalize();
-    u.uFg.value.setRGB(0.2, 0.105, 0.045);
+    this.u = u;
+    this.light(o);
     const far = W.terrainGroup.children.at(-1);
     W.terrainGroup.traverse((o) => o.isMesh && o !== far && (put(o, 'material', ground), put(o, 'renderOrder', -1))); // first of all, as the dry one is: what is made later is drawn later
     const c = far.material.color.clone();
-    far.material.color.setRGB(0.42, 0.4, 0.44);
+    far.material.color.setRGB(...o.far);
     off.push(() => far.material.color.copy(c));
     off.push(W.veg.strip(G.r, hazy(u)));
     const t = W.veg.tone.value,
       t0 = t.clone();
-    t.set(0.44, 0.4, 0.36, 0.62);
+    t.set(...o.tone);
     off.push(() => t.copy(t0));
     // what stands about is wet as well: darker
-    this.boards = kept.boards;
+    this.boards = kept[o.key].boards;
     this.ground = ground;
     const st = S.stage;
     for (const m of new Set([st.mat, st.loc, W.statics?.material].flat())) {
@@ -340,12 +345,12 @@ export class WetDay {
     const d = MUD.value.clone(),
       steel = st.steel.color.toArray();
     MUD.value.set(0.085, 0.07, 0.055);
-    PALE.value = 6;
+    PALE.value = o.pale;
     SOAK.value = 1;
     st.steel.color.multiplyScalar(1.9); // the fuel tanks shine
     off.push(() => (MUD.value.copy(d), (PALE.value = 1), (SOAK.value = 0), st.steel.color.setRGB(...steel)));
     // and those who walk here must not be lost against the mud
-    LIT.value.set(4, 0.3);
+    LIT.value.set(...o.lit);
     off.push(() => LIT.value.set(1, 1));
     // no dust: a grey mist, thinner
     const mist = new WeakMap();
@@ -358,8 +363,15 @@ export class WetDay {
       return k;
     };
     off.push(() => (G.fx.damp = null));
-    const sp = (st.spray = new Spray(S, u));
+    const sp = (st.spray = new Spray(S, u, o.w.air, o.water));
     st.moves.push(() => ((sp.u.t.value = G.t), false));
     st.undo.push(() => off.reverse().forEach((f) => f()));
+  }
+  // where the light comes from under the cloud, for the water and the haze. o.w: a weather
+  light({ w, glow }) {
+    U.uSunC.value.setRGB(...w.sun).multiplyScalar(w.i * 0.3);
+    U.uHz.value.setRGB(...w.hor);
+    U.uFs.value.set(Math.cos(w.az), 0.03, Math.sin(w.az)).normalize();
+    U.uFg.value.setRGB(...glow);
   }
 }
