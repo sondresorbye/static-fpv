@@ -16,6 +16,7 @@ export const LIMITS = {
   tower: { silver: { t: 200, lost: 2 }, gold: { t: 135, lost: 1 } }, // 138 136, 1 1
   blind: { silver: { t: 280, lost: 2 }, gold: { t: 195, lost: 0 } }, // 230 197, 1 0
   wire: { silver: { t: 200, lost: 2 }, gold: { t: 142, lost: 0 } }, // 145 143, 0 0 (test/wire/whole.mjs)
+  ship: { silver: { t: 200, lost: 7 }, gold: { t: 150, lost: 2 } }, // 194 148, 7 2 (test/ship/pilot.mjs whole knows)
   train: { silver: { t: 240, lost: 5 }, gold: { t: 135, lost: 1 } }, // 137 136, 1 0
   lastbus: { silver: { t: 210, lost: 5 }, gold: { t: 178, lost: 2 } }, // 193 179, 4.5 2
   blood: { silver: { t: 105, lost: 3 }, gold: { t: 68, lost: 1 } }, // 69 69, 1 1 (test/blood/pilot.mjs)

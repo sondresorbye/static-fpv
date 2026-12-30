@@ -247,7 +247,7 @@ export class Ops {
     } else if (V.hit === 'own') {
       play(G.snd, 'own', 0, 0.03);
       if (!e.own) R.say(R.pick('own')); // otherwise it is said already, in tally()
-    } else if (V.hit === 'lost') R.say([V.why === 'link' ? this.link() : R.pick(V.why), ...(this.fast && G.left > 0 && e.why !== 'reset' ? [R.pick('next')] : [])], { wait: 0.12 });
+    } else if (V.hit === 'lost') R.say([V.why === 'link' ? this.link() : (G.story && G.story.def.words && G.story.def.words[V.why]) || R.pick(V.why), ...(this.fast && G.left > 0 && e.why !== 'reset' ? [R.pick('next')] : [])], { wait: 0.12 });
     else if (!e.hit) {
       // something that is no soldier and no vehicle, like a fuel tank
       play(G.snd, 'vehicle', 0, 0.03);

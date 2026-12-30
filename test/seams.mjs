@@ -75,7 +75,7 @@ $('#fail .bar').querySelectorAll('button')[1].click();
 st(1, () => G.state === 'menu');
 ok('  back to the menu', G.state === 'menu' && $('#fail').hidden && !K.seq && !K.fin, G.state);
 // ---- Continue ----
-for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'wire', 'bro', 'train', 'lastbus', 'blood', 'nightdrive', 'snow']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
+for (const id of ['tur', 'daggry', 'kroner', 'blokk', 'tower', 'blind', 'wire', 'bro', 'ship', 'train', 'lastbus', 'blood', 'nightdrive', 'snow']) G.camp.mem.d.done[id] = { n: 1, t: 200 };
 ui.show('menu');
 ok('Continue: The Front Line, on the title page', new RegExp('^Continue: The Front Line' + F.checkpoint().name).test($('#c-go').textContent), $('#c-go').textContent);
 const xp = { men: G.career.r.men };
@@ -214,10 +214,11 @@ for (const hunt of [false, true]) {
   ok('  and lost within 6 s', G.q.dead && gone < 6, [gone, G.q.dead]);
   G.toMenu();
 }
-// ---- only Whiteout lies on its own land. The others have the woods and the lines on their map (away, and not bare: that hides the name)
-for (const id of ['front', 'nightdrive', 'snow']) {
+// ---- Whiteout lies on its own land and Dead Water at sea. The others have the woods and the lines on their map (away, and not bare: that hides the name)
+for (const id of ['front', 'nightdrive', 'ship', 'snow']) {
+  const own = id === 'snow' || id === 'ship';
   G.start(id);
-  ok(id + ': ' + (id === 'snow' ? 'its own land' : 'on the common map'), !!G.m.away === (id === 'snow'));
+  ok(id + ': ' + (own ? 'its own land' : 'on the common map'), !!G.m.away === own);
 }
 G.toMenu();
 // ---- the fiber test under Practice is only for developer mode

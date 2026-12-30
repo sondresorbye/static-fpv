@@ -228,7 +228,7 @@ if __name__=='__main__':
                         if st: g.evaluate(f"(S=>stand({st[0]}))(G.story);0")
                         snap(g,m+n)
                 b.close()
-        ok=lambda n,c,x='':print(('OK   ' if c else 'FEIL ')+n,x,flush=True)
+        BAD=[];ok=lambda n,c,x='':(c or BAD.append(n),print(('OK   ' if c else 'FEIL ')+n,x,flush=True))
         if 'cp' in a:
             b,g=boot(p,960,540)
             # the map and what is in the scene, without the drone models: each is built once, before the first mission that needs it, and kept
@@ -307,7 +307,15 @@ if __name__=='__main__':
                 g.evaluate("till(null,3)");seen.append(g.evaluate("G.story.beat.id"));g.evaluate("G.camp.skip();for(let i=0;i<30;i++)go1();0")
                 if g.evaluate("G.state")!='fly':break
             ok('hele The Bridge kan hoppes gjennom','house' in seen,seen);g.evaluate("till(null,90)");g.wait_for_timeout(300);g.screenshot(path=OUT+'side_slutt5.png');ok('ferdig, tallet er husket',g.evaluate("G.state=='end'&&G.camp.mem.d.facts.over>=0&&G.camp.mem.d.facts.bridge==1"),g.evaluate("JSON.stringify(G.camp.mem.d.facts)"))
-            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Bridge',g.evaluate("document.querySelector('#camp .now b').textContent")=='The Train' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
+            g.click('#d-menu');g.wait_for_timeout(100);ok('menyen etter The Bridge',g.evaluate("document.querySelector('#camp .now b').textContent")=='Dead Water' and g.evaluate(W)==w0,(w0,g.evaluate(W)))
+            # Dead Water: skipped through to the last part, and then counted as done
+            g.evaluate("fly.ship=()=>{};SK={v:17,none:1};G.start('ship');0");seen=[]
+            for _ in range(7):
+                g.evaluate("for(let i=0;i<60;i++)go1();0");seen.append(g.evaluate("G.story.beat.id"))
+                if seen[-1]=='home':break
+                g.evaluate("G.camp.skip();0")
+            ok('hele Dead Water kan hoppes gjennom',seen==['mast','lanes','down','fast','home'],seen)
+            g.evaluate("G.toMenu();G.camp.mem.d.at=null;G.camp.mem.d.done.ship={n:1,t:200};G.camp.mem.save();0")
             # The Train: every part skipped, the end seen, and the map as it was
             g.evaluate("fly.train=()=>{};G.start('train');0");seen=[]
             for i in range(12):
@@ -346,14 +354,14 @@ if __name__=='__main__':
             ok('hele Whiteout kan hoppes gjennom',seen==['storm','fence','hangar','works'],seen);g.evaluate("till(null,60)");g.wait_for_timeout(300);ok('ferdig, Whiteout',g.evaluate("G.state=='end'&&!!G.camp.mem.d.done.snow"),g.evaluate("G.state"));ok('siste oppdrag har ikke noe neste',g.evaluate("document.querySelector('#c-next').hidden&&document.querySelector('#d-again').classList.contains('go')"));g.click('#d-menu')
             g.evaluate("G.start('front');for(let i=0;i<120;i++)step();0");ok('Frontlinjen virker etterpå',g.evaluate("G.state+G.mid+!!G.story")=='flyfrontfalse');g.evaluate("G.toMenu()")
             # every checkpoint in the later missions: the page is closed there, and Continue goes to that very part
-            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('wire',('wire','inside','nightjar','smoke','big')),('bro',('banks','marks','ring')),('train',('cut','light')),('lastbus',('bell','hunter','gate')),('blood',('down','slit','out')),('nightdrive',('eyes','way','home','lights')),('snow',('fence','hangar','works'))):
+            for m,l in (('kroner',('still','hunter','bridge')),('blokk',('stairs','gun','cross')),('tower',('drop','loop','fall')),('blind',('wing','escort','big')),('wire',('wire','inside','nightjar','smoke','big')),('bro',('banks','marks','ring')),('ship',('lanes','down','fast','home')),('train',('cut','light')),('lastbus',('bell','hunter','gate')),('blood',('down','slit','out')),('nightdrive',('eyes','way','home','lights')),('snow',('fence','hangar','works'))):
                 g.evaluate(f"G.start('{m}');0")
                 for bt in l:
-                    g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=fly.wire=fly.train=fly.lastbus=fly.blood=fly.nightdrive=fly.snow=()=>{};for(let i=0;i<30;i++)go1()}",bt)
-                    g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);g.evaluate('fly.blind=fly.wire=fly.train=fly.lastbus=fly.blood=fly.nightdrive=fly.snow=()=>{};0');t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
+                    g.evaluate("(b)=>{let n=0;while(G.story.beat.id!==b&&n++<9)G.camp.skip();fly.blind=fly.wire=fly.train=fly.lastbus=fly.blood=fly.ship=fly.nightdrive=fly.snow=()=>{};for(let i=0;i<30;i++)go1()}",bt)
+                    g.reload();g.wait_for_function('window.ready');g.evaluate(BOT);g.evaluate(PILOT);g.evaluate('fly.blind=fly.wire=fly.train=fly.lastbus=fly.blood=fly.ship=fly.nightdrive=fly.snow=()=>{};0');t=g.evaluate("document.querySelector('#c-go').textContent");g.click('#c-go');g.evaluate("SK={v:17,none:1};for(let i=0;i<60;i++)go1();0")
                     r=g.evaluate("[G.state,G.story&&G.story.id,G.story&&G.story.beat.id,G.q.dead]");ok(f'  {m}: husket {bt} etter omlasting',r==['fly',m,bt,False],(t,r))
             g.evaluate("G.toMenu()")
-            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk,blind,wire,tower,bro,train,lastbus,blood,nightdrive,snow');b.close()
+            g.reload();g.wait_for_function('window.ready');ok('husket etter omlasting',g.evaluate("Object.keys(G.camp.mem.d.done).join()")=='tur,daggry,kroner,blokk,blind,wire,tower,bro,ship,train,lastbus,blood,nightdrive,snow');b.close()
         if 'menu' in a:
             for w,h in ((1440,780),(1280,745)):
                 b,g=page(p,w,h,init=MOCK);g.evaluate("ui.turn('missions');G.world.update(.05,G.cam.position);G.draw(.06);G.draw(.06);G.draw(.06)");g.screenshot(path=OUT+f'meny_{h}.png');ok('ingen rulling',g.evaluate("(()=>{const m=document.querySelector('#menu');return m.scrollHeight<=m.clientHeight+1})()"),h)
@@ -370,3 +378,5 @@ if __name__=='__main__':
                 print('  ',m,bt,'spill',max(x[0] for x in L),'scene',[x[1] for x in L][::2],'musikk',[x[2] for x in L][::3],g.evaluate("G.story.t.toFixed(1)+' s, motorer '+G.camp.snd.src.size"))
             g.evaluate("G.pause()");g.wait_for_timeout(900);ok('stille i pausen',max(g.evaluate("lev()")[1:])<.01,g.evaluate("lev()"));g.evaluate("G.resume()");g.wait_for_timeout(2500);ok('lyden kommer tilbake',g.evaluate("lev()")[1]>0 or g.evaluate("lev()")[2]>0,g.evaluate("lev()"))
             g.evaluate("G.toMenu()");g.wait_for_timeout(900);ok('stille i menyen',max(g.evaluate("lev()")[1:])<.01);b.close()
+    import sys
+    sys.exit(bool(globals().get('BAD')))

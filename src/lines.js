@@ -399,6 +399,39 @@ add('duggan', 'Daybreak. He feeds the machine gun.', [['db.lastbox', 'Last box.'
 const HERE = { duggan: 'deep, slow', sabine: 'short, tired', kemp: 'weak, but it is him', rafferty: 'almost cheerful', pike: 'sour', linden: 'low', vance: 'quick', joss: 'his voice breaks a little. First time we hear him speak out loud' };
 for (const m of ['duggan', 'sabine', 'kemp', 'rafferty', 'pike', 'linden', 'vance', 'joss']) add(m, 'Daybreak. Roll call after the battle.', [['db.present.' + m, 'Here.', HERE[m]]]);
 
+add('odell', 'The Front Line. The last night. Everything they have left comes over the field.', [
+  ['fr2.at.all', "That's everything they have left. All of it, and all of it's moving.", 'quiet, she has counted them'],
+  ['fr2.at.top', "There's no roof on the carriers. Come down on them.", 'quick, she has just seen it'],
+  ['fr2.at.last', 'One left. It has to stop here.', 'low, very clear'],
+  ['fr2.di.in', "They're in the trench. Three groups, coming along it from the left.", 'fast. She has never sounded like this'],
+  ['fr2.di.under', "I can't see them under the covers. You have to go in there.", 'quick, honest'],
+  ['fr2.di.two', 'Two groups left.', 'short'],
+  ['fr2.di.one', 'One left. They can hear them now.', 'short, tight'],
+  ['fr2.di.quiet', "It's quiet. Wait. There's something else in the air.", 'the first half lets go, the second half does not'],
+]);
+add('odell', 'The Front Line. Two drones left over the empty field: ours, and the one that has hunted us for a week.', [
+  ['fr2.hu.here', "One left. It's that one.", 'low, she has known it all night'],
+  ['fr2.hu.shake', "It's right behind you. Go through something tight, and turn the moment you're out.", 'fast, but every word is clear'],
+  ['fr2.hu.hurt', "It's hurt, and it's running. Go through after it.", 'quick, low. Now it is the other way round'],
+  ['fr2.hu.left', 'You always go left. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
+  ['fr2.hu.right', 'You always go right. It knows that.', 'quiet and exact, a warning', { ctx: 'The enemy pilot waits where our pilot usually comes from.' }],
+  ['fr2.hu.same', 'You come in the same way every time. It knows that.', 'quiet and exact, a warning'],
+  ['fr2.hu.waits', "It's waiting. So make it wait.", 'slowly, she has just seen how it can be done'],
+  ['fr2.hu.alone', "You're alone up there, Magpie. I've looked twice.", 'after a long silence. Relief, and she hardly dares to say it'],
+]);
+add('hollis', 'The Front Line. Dawn, day eighteen. The relief, six days late.', [['fr2.en.road', "That's the relief. They're on the farm road.", 'quiet. He has waited for this longer than he has said']]);
+add('tully', 'The Front Line. Dawn, and it is over. One drone is left in the air with nothing to do.', [
+  ['fr2.en.land', "Put it down here, Magpie. There's room.", 'worn out and warm, almost a smile'],
+  ['fr2.en.here', 'Here.', 'plain, tired. He stands in front of the others'],
+]);
+// She reads them slowly, and she waits just as long after the ones who do not answer
+for (const n of ['Tully', 'Joss', 'Sabine', 'Duggan', 'Kemp', 'Rafferty', 'Pike', 'Linden', 'Vance'])
+  add('odell', 'The last roll call. Odell reads the names of the squad, one by one. Some of them may not answer.', [['fr2.en.' + n.toLowerCase(), n + '.', 'even and unhurried, reads it from a list']]);
+add('odell', 'The end of the roll call, after the nine.', [
+  ['fr2.en.bram', 'Bram.', 'a little slower than the others'],
+  ['fr2.en.magpie', 'Magpie.', 'a question, almost. She has never asked it before'],
+]);
+
 // ==== 3. UNDER THE CANOPY ====
 // Midday, day 12. Three messengers on motorcycles on their way home through the woods behind our line. Tully's squad is on the road to Tarn.
 add('odell', 'Under the Canopy. She sees the wood from above, and the riders only when they cross a gap in the crowns.', [
@@ -648,6 +681,26 @@ add('marlow', 'The Last Bus. He has driven this line for thirty years. The bus i
   ['lb.last', "Thirty years on this line. That was the last bus.", 'slow, to himself'],
 ]);
 // ==== BLOOD RUN ====
+add('odell', 'Dead Water. A freighter in a storm at dusk. She watches it from the shore, with the wind in the microphone.', [
+  ['dw.in', "That's her. They lost the bridge, so now it comes by sea.", 'cold, tired, the storm has gone on all day'],
+  ['dw.low', "Drop into a trough and ride it in. Over the crests, her radar has you.", 'practical'],
+  ['dw.seen', "They see you! Down, get down between them!", 'sharp, sudden'],
+  ['dw.blind', "Radar's gone. That gun only sees ahead of it now.", 'short, satisfied'],
+  ['dw.lanes', "So come from behind, between the containers. Two of them are loose. They go when she rolls.", 'exact, no hurry'],
+  ['dw.gun', "Gun's gone. And they're closing the hatch.", 'satisfied, then not'],
+  ['dw.hatch', "Down through it, before it shuts. The engine is all the way at the back.", 'fast'],
+  ['dw.door', "That door slides with her. Same beat as everything else.", 'low, quick'],
+  ['dw.stop', "She's stopped. They're going to the lifeboats. Let them.", 'quiet, relief'],
+  ['dw.fast', "Fast boat on her side! They're running for the harbor with the best of it!", 'sudden, sharp'],
+  ['dw.half', "Halfway to the wall.", 'tense'],
+  ['dw.sunk', "That's all of it. None of it gets ashore.", 'breathes out'],
+  ['dw.end', "Wind's going down, Magpie.", 'very quiet, almost to herself'],
+]);
+add('bram', 'Dead Water. Bram is alone in a small open boat in high waves, and shouts over the wind.', [
+  ['dw.boat', "Last drone we have. Bring it home. I'm the light that keeps going under.", 'dry, out of breath, holding on with one hand'],
+  ['dw.deck', "Come down when I come up!", 'shouts over the wind'],
+  ['dw.home', "Got it. I've got it. Wet, but it's ours.", 'laughs, surprised that it worked'],
+]);
 add('odell', 'Blood Run. The drone carries blood through a ruined hospital.', [
   ['bd.in', "Two bags, four degrees. Ward, chimney, long wing.", 'quick, quiet, she has counted the seconds'],
   ['bd.line', "They've strung a wire. Fly over it and it takes the bag.", 'practical, no time to repeat it'],
