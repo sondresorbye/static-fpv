@@ -6,7 +6,7 @@ export const LV = 0; // height of the water that stands in the holes
 const TZ = [-1.55, -3.35]; // the trench: near edge, far edge
 export const TX = 2.55; // where the tank comes
 const ridge = (x, z) => 1 - Math.abs(2 * noise(x, z) - 1);
-const craters = [];
+const craters = [], WILD = new URLSearchParams(location.search).get('shot') === '2'; // from high up the edges of the holes must not look like rings: there they are broken and uneven
 {
   const r = rng(5);
   for (let i = 0; i < 90; i++) craters.push([(r() - 0.5) * 130, -8 - r() * 120, 1 + r() * r() * 4]);
@@ -20,7 +20,7 @@ export function H(x, z) {
   let h = 0.1 + (fbm(x * 0.09 + 3, z * 0.09, 3) - 0.5) * 0.9 * smooth(-4, -14, z) - Math.max(0, -z - 30) * 0.012;
   for (const [cx, cz, r] of craters) {
     const d = (Math.hypot(x - cx, z - cz) / r) * (0.78 + 0.44 * noise(cx + Math.atan2(z - cz, x - cx) * 1.3 + 9, cz)) + (noise(x * 0.8, z * 0.8) - 0.5) * 0.14;
-    if (d < 1.7) h += (d < 1 ? -0.42 * r * (1 - d * d) * 0.8 : 0) + 0.17 * r * Math.exp(-Math.pow((d - 1.08) * 4, 2));
+    if (d < 1.7) h += (d < 1 ? -0.42 * r * (1 - d * d) * 0.8 : 0) + 0.17 * r * Math.exp(-Math.pow((d - 1.08) * (WILD ? 3.2 : 4), 2)) * (WILD ? 1.05 * smooth(0.3, 0.8, noise(x * 0.9 + 5, z * 0.9)) : 1);
   }
   // parapet in front of the trench, lower where the tank has come through before
   h += 0.5 * Math.exp(-Math.pow((z - zf + 1.15) / 0.8, 2)) * (0.78 + 0.5 * noise(x * 0.8, 1.1));

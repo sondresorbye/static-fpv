@@ -116,11 +116,11 @@ export function film(nr, C) {
   let rush = 0, gog = 0, stat = 0, wht = 0, hot = null, blk = 0, lq = 99, kmh = 0, txt = '', on = 1;
   const HP = V3(X - 0.8, 0.42, Z); // where the hunter hangs over her
   const run = {
-    2(t) { // out over the field: first back at the few, then forward at the many
-      const k = sm(1.6, 4.6, t), a = lerp(0.2, Math.PI, k), p = mix([-10.5, 3.4, -11], [-8, 15, -20], sm(0, 6.5, t)), d = 14;
-      look(p, V3(p.x - Math.sin(a) * d * 0.6 - (1 - k) * 2.2, lerp(0.4, p.y - 4.4, k) + 1.4 * Math.sin(k * Math.PI), p.z + Math.cos(a) * d), 0.1 * Math.sin(k * Math.PI), lerp(38, 46, k), 0.004, t);
-      const s = t * 11; put(hers, V3(-14 + s * 0.27, 1.05 + s * 0.17, -4 - s * 0.75), -0.3, -0.6, 0.1);
-      put(hunt, null); fires(t, [[-31, 0.4, -30, 0.35, 1.5], [6, 0.4, -46, 1.2, 1.8], [-24, 0.4, -52, 2.05, 1.7]]); for (let i = 0; i < 7; i++) if (!blob[7 + i].w) { blob[7 + i].set([-24, -7, 3, -30, -15, -2, 12][i] + 0.5 * t, 0.9, [-22, -17, -33, -44, -58, -66, -52][i], [8, 7, 10, 12, 13, 14, 12][i]); binf[7 + i].set(0.05, 0, i * 0.17, 0); } return [1, V3(-95, 40, -80), V3(-14, 0, -12), 34, 16];
+    2(t) { // from behind our few men, low in the rain, up over their heads, until all of them can be seen
+      const k = sm(1.3, 7.6, t), p = mix([-12.2, 1.75, 2.6], [-11.5, 7.2, -10], k);
+      look(p, V3(p.x + lerp(0.6, 2.2, k), lerp(2.1, p.y - 2.7, k), p.z - 16), 0, lerp(40, 42, k), 0.004, t); U.uRo.value.set(p.x, p.y - 3.5, p.z - 1);
+      const s = t * 11; put(hers, V3(-12.6 + s * 0.2, 2.75 + s * 0.12, -3 - s * 0.95), 0, -0.6, 0.1);
+      put(hunt, null); fires(t, [[-26, 0.4, -34, 0.7, 1.6], [7, 0.4, -50, 3.0, 1.9], [-25, 0.4, -58, 5.3, 1.8]]); for (let i = 0; i < 7; i++) if (!blob[7 + i].w) { blob[7 + i].set([-24, -7, 3, -30, -15, -2, 12][i] + 0.5 * t, 0.4, [-22, -17, -33, -44, -58, -66, -52][i], [8, 7, 10, 12, 13, 14, 12][i]); binf[7 + i].set(0.03, 0, i * 0.17, 0); } return [0.9, V3(-46, 36, -115), V3(-12, 0, -14), 34, 16];
     },
     3: (t) => fly(t, 0), 12: (t) => fly(t, 1), 13: (t) => fly(t, 2),
     4(t) { look(V3(TK.x - 13, 1.4, TK.z + 9.5), V3(TK.x + 0.8, 2.6 + 0.9 * t, TK.z - 1), 0, 34, 0.003 + 0.03 * Math.exp(-t * 4), t); const u = Math.max(0, t - 0.03); tank.turret.position.y = TY + Math.max(0, 7.6 * u - 4.9 * u * u); tank.turret.rotation.set(-0.7 * u, 0.5 * u, 0.9 * u); fires(t, [[TK.x, 2.0, TK.z - 1.6, -0.02, 1.7, 4.2], [TK.x + 13, 0.5, TK.z - 9, 2 * BEAT, 1.7]]); put(hers, null); put(hunt, null);  return [0.7, V3(-34, 32, -120), V3(TK.x, 0, TK.z), 22, 15]; },
