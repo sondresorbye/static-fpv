@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { surf as plain } from './glsl.js';
 const SETS = ['brown_mud_02', 'brown_mud_rocks_01', 'excavated_soil_wall', 'green_metal_rust', 'rusty_metal_02', 'metal_plate_02', 'raw_plank_wall'];
+const WILD = new URLSearchParams(location.search).get('shot') === '2'; // seen from above, see ground.js
 const blank = () => { const t = new T.DataTexture(new Uint8Array([128, 128, 128, 128]), 1, 1); t.needsUpdate = true; return t; };
 export const PH = Object.fromEntries(SETS.map((n) => [n, { a: { value: blank() }, b: { value: blank() }, h: null, n: 0 }]));
 const px = async (url, n) => {
@@ -112,8 +113,8 @@ void look(sampler2D A, sampler2D B, vec3 p, float k, vec3 w, out vec4 c, out vec
  if(w.z>.03){ c+=texture2D(A,p.xy)*w.z; vec4 x=texture2D(B,p.xy); n+=x*w.z; x.xy=(x.xy*2.-1.)*w.z; o.xy+=x.xy; } }
 #define LIFT ${lift.toFixed(2)}
 vec3 off=vec3(0.); float amt=1.,hgt=0.,spc=1.;`)
-      .replace('#include <color_fragment>', `vec3 q=${K.world ? 'vP' : 'vL+floor(vI*31.)*.37'}, w=abs(normalize(${K.world ? 'vNw' : 'vNl'})), col=vec3(.1); w=w*w*w*w; w*=w; w/=w.x+w.y+w.z; w*=step(.03,w); w/=w.x+w.y+w.z; gx=dFdx(q); gy=dFdy(q); float rough=.6, metal=0.; ${read}\n ${K.body} diffuseColor.rgb*=col;`)
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=spc; material.specularF90*=spc;')
+      .replace('#include <color_fragment>', `vec3 q=${K.world ? 'vP' : 'vL+floor(vI*31.)*.37'}, w=abs(normalize(${K.world ? 'vNw' : 'vNl'})), col=vec3(.1); w=w*w*w*w; w*=w; w/=w.x+w.y+w.z; w*=step(.03,w); w/=w.x+w.y+w.z; ${WILD && kind === 'mud' ? 'q.xz=mat2(.83,.56,-.56,.83)*q.xz+5.*(texture2D(uNz,q.xz*.013).rg-.5)+1.3*(texture2D(uNz,q.zx*.05).rg-.5);' : ''} gx=dFdx(q); gy=dFdy(q); float rough=.6, metal=0.; ${read}\n ${K.body} ${WILD && kind === 'mud' ? 'col*=vec3(.42,.35,.28); rough=max(rough,.45); spc*=.14+.8*smoothstep(.70,.80,texture2D(uNz,vP.xz*.09+.4).r)*wet;' : ''} diffuseColor.rgb*=col;`)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor*=spc; material.specularF90*=spc;' + (WILD && kind === 'mud' ? ' material.specularColorBlended*=spc;' : ''))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(rough,.16,1.);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metal;')
       // where the slopes are finer than the picture can show, the shine is spread out and does not glitter
       .replace('#include <normal_fragment_maps>', `normal=normalize(normal+(vX*off.x+vY*off.y+vZ*off.z)*amt); normal=bumpN(normal,-vViewPosition,hgt,1.); { vec3 dx=dFdx(normal), dy=dFdy(normal); float v=min(.45,1.1*(dot(dx,dx)+dot(dy,dy))); roughnessFactor=min(1.,sqrt(sqrt(pow(roughnessFactor,4.)+v))); }`);

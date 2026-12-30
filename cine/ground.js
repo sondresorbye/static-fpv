@@ -31,7 +31,10 @@ export function H(x, z) {
   // clods, prints of boots, ruts
   const big = smooth(9, 3, Math.hypot(x, z));
   h += (ridge(x * 2.3, z * 2.3) - 0.62) * 0.06 + (ridge(x * 5.7 + 3, z * 5.7) - 0.6) * 0.022 * (0.35 + 0.65 * big);
-  if (z > -14) h += (hp('brown_mud_rocks_01', x, z, 1.7) - 0.5) * 0.085 + (hp('brown_mud_02', x + 0.33, z + 0.33, 0.9) - 0.5) * 0.045 * big;
+  if (WILD) { // from above the pictures' own repeat would show as a waffle: two sizes, each lying its own way, and bent
+    const bx = x + 2.4 * (noise(x * 0.21, z * 0.21 + 40) - 0.5), bz = z + 2.4 * (noise(x * 0.21 + 70, z * 0.21) - 0.5);
+    if (z > -30) h += (hp('brown_mud_rocks_01', bx * 0.83 + bz * 0.56, bz * 0.83 - bx * 0.56, 2.3) - 0.5) * 0.05 + (hp('brown_mud_02', bx * 0.36 - bz * 0.93, bz * 0.36 + bx * 0.93, 5.1) - 0.5) * 0.09;
+  } else if (z > -14) h += (hp('brown_mud_rocks_01', x, z, 1.7) - 0.5) * 0.085 + (hp('brown_mud_02', x + 0.33, z + 0.33, 0.9) - 0.5) * 0.045 * big;
   for (const s of [-1, 1]) {
     const d = (x - TX - s * 1.42 + (noise(z * 0.3, 2) - 0.5) * 0.3) / 0.3;
     if (z < -5) h -= 0.13 * Math.exp(-d * d * d * d) * (0.75 + 0.25 * Math.sign(Math.sin(z * 23))) * smooth(-5, -8, z);
@@ -155,7 +158,7 @@ export function trench(scene, mats, { seed = 11, x0 = -11, x1 = 11, all = true }
   inst(new T.CylinderGeometry(0.05, 0.05, 1, 8), mats.steel, pk);
   // stumps of trees
   const tr = [];
-  for (const [x, z, h] of [[-7.5, -19, 4.6], [-12, -27, 6.5], [9.5, -24, 5.2], [16, -31, 7], [-22, -40, 8], [-3.5, -46, 6], [25, -44, 8], [-30, -52, 8]]) tr.push([x, H(x, z) + h / 2 - 0.2, z, (r() - 0.5) * 0.16, r() * 6, (r() - 0.5) * 0.2, 1, h, 1]);
+  for (const [x, z, h] of [[-7.5, -19, 4.6], [-12, -27, 6.5], [9.5, -24, 5.2], [16, -31, 7], [-22, -40, 8], [-3.5, -46, 6], [25, -44, 8], [-30, -52, 8]]) if (!WILD || x !== -22) tr.push([x, H(x, z) + h / 2 - 0.2, z, (r() - 0.5) * 0.16, r() * 6, (r() - 0.5) * 0.2, 1, h, 1]);
   const tk = new T.CylinderGeometry(0.1, 0.24, 1, 14, 20), k = tk.attributes.position;
   for (let i = 0; i < k.count; i++) { const y = k.getY(i), a = Math.atan2(k.getZ(i), k.getX(i)), w = 1 + (noise(a * 2 + 9, y * 6) - 0.5) * 0.5; k.setXYZ(i, k.getX(i) * w + Math.sin(y * 5) * 0.06, y > 0.45 ? y - noise(a * 3, 1) * 0.16 : y, k.getZ(i) * w); }
   tk.computeVertexNormals();
