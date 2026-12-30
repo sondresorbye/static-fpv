@@ -1,42 +1,57 @@
-# STATIC, the promo video: cut list
+# STATIC, the promo video
 
-Lying film, 1920x1080, 62.4 seconds. The music goes at 100 beats a minute, one beat is 0.6 s, one bar 2.4 s. Every cut stands on a beat, and what happens in the shot lands on it too.
+- `static-promo.mp4`: lying, 1920x1080, 30 pictures a second, 60.0 s
+- `static-promo-standing.mp4`: standing, 1080x1920, 30 pictures a second, 19.2 s. Drawn standing, not cut out of the lying one
 
-**The idea.** You are a pilot, and you only see what the drone sees. The link is perfect at the start and gets a little worse with every shot, until it is gone. Silence. Then somebody hands you another drone.
+All shots are flown in the game, version 0.12.0 (df14847). The tools are in `promo/` on the branch `play/promo`.
 
-Cameras: D = the goggles, O = the observer drone. Nothing else.
+**The idea.** You are a pilot, and you only see what the drone sees. The link gets a little worse with every shot, until it is gone. Silence. Then somebody hands you another drone.
+The music goes at 100 beats a minute, one beat is 0.6 s. Every cut stands on a beat. The noise comes in short bursts between what happens, not over it.
 
-| # | From | Length | Shot | Cam | What lands on the cut | Link | Sound |
-|---|---|---|---|---|---|---|---|
-| 1 | 0.0 | 2.4 | Black. Noise that searches | - | The picture finds its signal | - | Static in short bursts. **Bram: "You're Magpie now."** |
-| 2 | 2.4 | 3.6 | Last Light. Low over the field, up behind the jeep, into its dust | D | The jeep brakes, he goes over it | 100 % | Motors, wind, first low note |
-| 3 | 6.0 | 2.4 | Block 9. In through the hole in the wall, down the corridor | D | Through the last door | 97 | The sound closes round him. Low strings begin, in Morse for MAGPIE |
-| 4 | 8.4 | 3.0 | The Train. In at the back of the open wagon, out at the front | D | Out in the light again | 95 | Wheels, iron, a bang of air |
-| 5 | 11.4 | 3.6 | Dead Water. Down between the waves, tracers in the tops, under the bow | D | The bow comes down where he just was | 92 | Sea, deck gun, drums in |
-| 6 | 15.0 | 3.0 | Our men run, the shells land in front of them | D | Earth over the lens | 90 | Shells on the beats |
-| 7 | 18.0 | 2.4 | High Rise. Straight down on the tank | D | The hit | 88 | Air that rises, no music in the last beat |
-| 8 | 20.4 | 1.8 | The same hit from outside | O | The turret | - | The blow, the first theme note |
-| 9 | 22.2 | 3.0 | Blood Run. Through the ward and the curtains, under the wire | D | Out of the window | 84 | Motors in a hard room |
-| 10 | 25.2 | 3.0 | The Last Bus. Behind the bus, a drone comes for it, he goes to meet it | D | They meet | 80 | The other drone, the brake of the bus |
-| 11 | 28.2 | 3.6 | Dead Water, dusk. Down on Bram's boat as the wave lifts it | D | Touch down | 78 | The music lets go. Wind, water |
-| 12 | 31.8 | 3.6 | The Long Wire. White smoke, and only the glass thread to follow | D | The frame comes out of the white | - (wire) | Almost nothing: one thin note, his own motors |
-| 13 | 35.4 | 2.4 | Whiteout. The hangar doors close | D | Between them, with a hand's width | 70 | Music back at once, siren, steel |
-| 14 | 37.8 | 3.6 | Whiteout. Along the shelves: seven hundred drones, all blinking | D | All of them are lit | 64 | **Odell: "There are hundreds. All of them numbered."** |
-| 15 | 41.4 | 1.8 | Colver. Into the first fuel tank | D | The hit | 60 | Half a beat of nothing before it |
-| 16 | 43.2 | 1.8 | Colver. The whole row goes | O | The last tank | - | Blow on blow |
-| 17 | 45.0 | 4.2 | The duel. Nightjar's red light, close, through the wreck | D | It turns round and comes | 45 | **Odell: "It's right behind you."** |
-| 18 | 49.2 | 4.2 | The Bridge. Missile lock, the numbers count down, he turns too late | D | The hit | 30 to 0 | Lock tone faster and faster, all of the music, cut dead |
-| 19 | 53.4 | 2.4 | Static, half a second. Black | - | - | 0 | **Silence. Nothing at all** |
-| 20 | 55.8 | 2.4 | A new picture finds its signal: off the back of the pickup, the jeep right behind | D | He lifts | 100 % | **Bram: "Get one up, Magpie!"** Motors start |
-| 21 | 58.2 | 4.2 | **STATIC.** After 1.8 s: Play it in your browser, sondresorbye.github.io/static-fpv | - | The title on the blow | - | The blow from the opening, the last note of the theme |
+## The lying film
+| # | From | Length | Name | Shot | What lands on the beat | Link |
+|---|---|---|---|---|---|---|
+| 1 | 0 | 2.4 | `search` | Black. Static that searches | The picture finds its signal. **Bram: "You're Magpie now."** | - |
+| 2 | 2.4 | 3.6 | `jeep` | Last Light. Low over the field, up beside the jeep in its dust |  | 100 % |
+| 3 | 6.0 | 2.4 | `block` | Block 9. In through the wall, down the corridor | The squad at the end | 98 % |
+| 4 | 8.4 | 3.0 | `train` | The Train. In at the back of the open wagon, out at the front | Out in the light | 96 % |
+| 5 | 11.4 | 3.6 | `bow` | Dead Water. Down between the waves, past the bow | The bow stands up over him | 93 % |
+| 6 | 15.0 | 2.4 | `assault` | The Front Line, before dawn. Under a flare, low between the tank and the men beside it | Shells on both sides | 88 % |
+| 7 | 17.4 | 4.2 | `dive` | High Rise. Straight down on the tank, then from outside | The hit, at 19.7 s | 84 % |
+| 8 | 21.6 | 3.0 | `ward` | Blood Run. Through the rooms, out of the hole in the wall | Out in the light | 81 % |
+| 9 | 24.6 | 3.0 | `bus` | The Last Bus. Behind the drone that flies at the bus | He takes it, at 27.0 s. The picture dies | 77 % |
+| 10 | 27.6 | 3.0 | `boat` | Dead Water, dusk. Down on Bram's boat | Touch down | 74 % |
+| 11 | 30.6 | 2.4 | `glass` | The Long Wire. Smoke, a glass thread and two frames | Through the second frame | wire |
+| 12 | 33.0 | 1.8 | `doors` | Whiteout. In between the hangar doors | The hall opens | 69 % |
+| 13 | 34.8 | 4.2 | `rows` | Whiteout. Along the shelves, all of them blinking | **Odell: "There are hundreds. All of them numbered."** | 62 % |
+| 14 | 39.0 | 3.6 | `fuel` | Colver. Over the truck, past the pumps and the house, into the fuel | The hit, at 41.4 s | 55 % |
+| 15 | 42.6 | 4.2 | `duel` | The duel. Nightjar crosses close in front of the lens, turns round out there and comes back | **Odell: "It's right behind you."** It fills the picture at 43.8 s | 49 % |
+| 16 | 46.8 | 4.2 | `missile` | The Bridge. Missile lock, the numbers count down | The hit, at 50.4 s. SHOT DOWN for a blink | 48 to 0 % |
+| 17 | 51.0 | 2.4 | `silence` | Black | Nothing at all | - |
+| 18 | 53.4 | 2.4 | `again` | A new picture finds its signal: off the back of the pickup | **Bram: "Get one up, Magpie!"** | - |
+| 19 | 55.8 | 4.2 | `title` | **STATIC.** A little later: Play it in your browser, sondresorbye.github.io/static-fpv | The title on the blow | - |
 
-Four lines of voice, two by Bram and two by Odell. The radio carries nothing else, the subtitles are off for everything but these four.
-Not shown: how Bram's story ends, the roll call, the wreck of Nightjar, the last light over the snow.
-Blood Run is shown as a flight through a building. The sign on the house and the wounded are kept out of the picture, so that nothing looks like the news.
+## The standing film
+| # | From | Length | Name | Shot | What lands on the beat | Link |
+|---|---|---|---|---|---|---|
+| 1 | 0 | 2.4 | `jeep` | Last Light. Low over the field, up beside the jeep in its dust |  | 100 % |
+| 2 | 2.4 | 1.8 | `train` | The Train. In at the back of the open wagon, out at the front |  | 92 % |
+| 3 | 4.2 | 1.8 | `block` | Block 9. In through the wall, down the corridor |  | 86 % |
+| 4 | 6.0 | 3.0 | `fuel` | Colver. Over the truck, past the pumps and the house, into the fuel |  | 74 % |
+| 5 | 9.0 | 1.8 | `rows` | Whiteout. Along the shelves, all of them blinking |  | 68 % |
+| 6 | 10.8 | 1.8 | `duel` | The duel. Nightjar crosses close in front of the lens, turns round out there and comes back | **Odell: "It's right behind you."** It fills the picture | 56 % |
+| 7 | 12.6 | 2.4 | `missile` | The Bridge. Missile lock, the numbers count down | The hit. SHOT DOWN for a blink | 48 to 0 % |
+| 8 | 15.0 | 1.2 | `silence` | Black | Nothing at all | - |
+| 9 | 16.2 | 3.0 | `title` | **STATIC.** A little later: Play it in your browser, sondresorbye.github.io/static-fpv | The title on the blow | - |
 
-## The standing film, 1080x1920, 18 seconds
-Drawn standing, not cut out of the lying one. 
-Signal found (0.6), jeep (2.4), under the bow (1.8), dive (1.8) and hit from outside (1.2), the shelves (2.4), Nightjar (1.8), missile (1.8), black and silence (1.2), STATIC with the address (3.0). One line: "It's right behind you."
+## Three shots the owner should fly himself
+`jeep`, `dive` and `duel`: there a hand on the stick is seen best. Developer mode, fly, "Save all", then make a film of the flight and give it the name of the cut. How: `promo/README.md` on `play/promo`. The rest of the film stays as it is.
 
-## Shots the owner should fly himself
-Shot **2** (behind the jeep), **7** (the dive) and **17** (the duel). They are where a hand on the stick is seen best. Developer mode, fly, "Save all", and the file is put in by the name of the shot: `own/jeep.rec`, `own/dive.rec`, `own/duel.rec`, with the second it starts at. The cut uses it instead of the test pilot's flight, the rest stays the same.
+## What is arranged for the film
+- The flying is done by test pilots and along lines laid out for the film, with the game's own physics in acro. Rounds do not take the drone except where the film needs it.
+- In `duel` the way Nightjar flies is laid out. In the game it chooses for itself.
+- In `assault` the men, the flare and the shells are placed for the camera. In `bus` the smoke behind the enemy drone is taken away, because it hid it.
+- How good the link is, is chosen for each cut. The game's messages are taken away. The instruments in the goggles are the game's own.
+- Signs with Cyrillic letters are blank in the film. **They are still in the game**: the fuel drums at Colver and the sign over the hangar in Whiteout.
+
+Not shown: how Bram's story ends, the roll call, the wreck of Nightjar.
