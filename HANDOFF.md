@@ -2,8 +2,8 @@
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Where it stands
-0.10.0 is live. `play/next12` is the next release, 0.11.0, made from it. In it so far: play/voice-blood (the car chase in Last Light in five parts, Blood Run, their voices), play/intro (the opening film, about a minute, before Last Light). `node test/quick.mjs` passes.
-Still to come, each when the one who publishes says so: vehicles from play/look and look/story, play/sound, play/photo, play/recorder, perhaps play/wire. Quick after each, the full release run once at the end.
+0.10.0 is live. `play/next12` is the next release, 0.11.0, made from it. In it so far: play/voice-blood (the car chase in Last Light in five parts, Blood Run, their voices), play/intro (the opening film, about a minute, before Last Light), play/recorder (flights recorded, flown again, filmed and measured). `node test/quick.mjs` passes.
+Still to come, each when the one who publishes says so: vehicles from play/look and look/story, play/sound, play/photo, perhaps play/wire. Quick after each, the full release run once at the end.
 Also to do in 0.11.0:
 - The mission list must hold 16 missions. At 1440x780 number 10 falls below the edge. It should scroll with the sticks so that the chosen one is always fully seen, with a clear sign that there is more below. Check it at the three window sizes.
 - The Train at the searchlight has 228 of 230 draw calls: join a few cheap ones, without a visible change.

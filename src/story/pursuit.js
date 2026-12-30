@@ -335,8 +335,7 @@ export function ours(S, at) {
     else if (!S.failed) S.bed.me.m.hide = !!S.view;
     if (S.beat.id === 'bikes') S.pd.du -= dt * S.pd.sp * 0.65; // thin dust, or it hides them
     if (S.view || S.G.ops.launch.ride) S.pd.du = -4; // nothing between his eyes and those behind
-    S.G.base.x = p.x;
-    S.G.base.z = p.z;
+    S.G.base = { ...S.G.base, x: p.x, z: p.z }; // a new one: this may be the place in the mission itself, which must stay
     return false;
   });
   S.riding = true;
@@ -549,8 +548,7 @@ function* ready(S, id, who) {
     S.pd.sp = S.pace = 16;
     S.pick.y = undefined;
     S.pd.move(0);
-    S.G.base.x = S.pick.x;
-    S.G.base.z = S.pick.z;
+    S.G.base = { ...S.G.base, x: S.pick.x, z: S.pick.z };
     who();
   };
   if (!S.G.q.dead && S.G.ops.launch.ride) S.come();

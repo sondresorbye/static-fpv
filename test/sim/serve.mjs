@@ -2,7 +2,17 @@
 import fs from 'fs';
 import readline from 'readline';
 import { boot, evaluate, timers, real } from './sim.mjs';
-const send = (o) => fs.writeSync(1, JSON.stringify(o) + '\n'),
+// A pipe takes 64 kB at a time: writeSync() may write only a part, or say EAGAIN until the other end has read
+const send = (o) => {
+    const b = Buffer.from(JSON.stringify(o) + '\n');
+    for (let i = 0; i < b.length; )
+      try {
+        i += fs.writeSync(1, b, i);
+      } catch (e) {
+        if (e.code !== 'EAGAIN') throw e;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2);
+      }
+  },
   text = (a) => a.map((x) => (typeof x === 'string' ? x : x instanceof Error ? x.stack : JSON.stringify(x))).join(' ');
 for (const k of ['log', 'info', 'warn', 'error']) console[k] = (...a) => send({ con: k, text: text(a) });
 process.on('uncaughtException', (e) => send({ err: e.message, stack: e.stack }));

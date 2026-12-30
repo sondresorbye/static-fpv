@@ -44,6 +44,12 @@ const run = (n) =>
   });
 const left = l.map((_, i) => i + 1);
 await Promise.all([1, 2].map(async () => { while (left.length) await run(left.shift()); }));
+// and what the flights say: measuring must not change them
+if (!a.length) {
+  const o = f + '.html',
+    r = spawnSync(process.execPath, [here('analyse.mjs'), f, 'blokk', 'here', 'nopilots', 'out=' + o], { encoding: 'utf8' });
+  ok('the analysis', r.status === 0 && /Block 9: 1 flight/.test(r.stdout) && !/not fly again/.test(r.stdout) && /class="map"/.test(fs.readFileSync(o, 'utf8')), r.status ? r.stdout + r.stderr : '');
+}
 // it must be able to say no: the sticks, a little, for half a second in the middle
 {
   const rec = l[0],
