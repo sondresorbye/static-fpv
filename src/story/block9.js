@@ -544,9 +544,9 @@ function tank(S, i = 0) {
       dz = p[2] - v.z,
       l = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw),
       rear = l < -2.1;
-    v.was = rear ? 'rear' : l > 2.4 || p[1] > v.y + 2.1 ? 'cage' : 'side';
-    if (n > 25 && v.alive) S.tankHit = v.was;
-    return dmg.call(v, n * (rear ? 1.1 : v.was === 'side' ? 0.8 : 0.3), p);
+    v.hitOn = rear ? 'rear' : l > 2.4 || p[1] > v.y + 2.1 ? 'cage' : 'side';
+    if (n > 25 && v.alive) S.tankHit = v.hitOn;
+    return dmg.call(v, n * (rear ? 1.1 : v.hitOn === 'side' ? 0.8 : 0.3), p);
   };
   // when it does not look at the drone it looks for the squad
   const up = v.update;

@@ -196,21 +196,21 @@ export class Vehicle {
     const g = this.g,
       t = this.tur;
     if (on) {
-      this.was = this.hull.geometry;
+      this.shapeWas = this.hull.geometry;
       this.hull.geometry = g.far.h;
       if (!t) return;
       const one = this.whole();
-      this.wasV = t.visible;
-      this.wasW = this.u.uV.value.w;
+      this.shapeTur = t.visible;
+      this.shapeOne = this.u.uV.value.w;
       t.geometry = g.far.t;
       t.visible = !one;
       this.u.uV.value.w = one ? 1 : 0;
     } else {
-      this.hull.geometry = this.was;
+      this.hull.geometry = this.shapeWas;
       if (!t) return;
-      t.geometry = this.was === g.far.h ? g.far.t : g.near.t;
-      t.visible = this.wasV;
-      this.u.uV.value.w = this.wasW;
+      t.geometry = this.shapeWas === g.far.h ? g.far.t : g.near.t;
+      t.visible = this.shapeTur;
+      this.u.uV.value.w = this.shapeOne;
     }
   }
   // can hull and turret be one call? Not when it has been blown off, tips up and down or carries something
