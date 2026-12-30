@@ -14,7 +14,7 @@ const len = (a) => Math.hypot(a[0], a[1], a[2]),
   };
 // Low, Normal and High. Metres and seconds
 export const NUM = {
-  tell: [1.35, 1.05, 0.88], // before it is there: its motor goes up a tone, and from now on it hardly turns any more except where it expects you
+  tell: [1.6, 1.4, 1.1], // before it is there: its motor goes up a tone, and from now on it hardly turns any more except where it expects you
   open: [3.8, 3, 2.4], // it has shot past, and has to come round
   reach: [1.25, 0.95, 0.75], // how near your nose has to come
   touch: [0.55, 0.65, 0.75], // and how near it has to come
@@ -129,7 +129,7 @@ export class Nightjar {
     const q0 = this.q0 || q.p.slice();
     if (this.sent !== G.sent && !q.dead) {
       // a new drone: it is back where it waits, before that one is over the field
-      if (this.sent !== undefined) this.lurk();
+      if (this.sent !== undefined || this.s === 'gone') this.lurk();
       this.sent = G.sent;
       for (let i = 0; i < 3; i++) q0[i] = q.p[i];
     }
@@ -463,10 +463,12 @@ export class Nightjar {
     this.G.threats.snd.hunter(clamp((this.s === 'wait' ? 0.86 : 1.1) - r / (this.s === 'wait' ? 150 : 120), 0, 1), this.f, this.pan);
   }
   // one red light in front, one behind
-  light(k, r = 1) {
+  // one: only the one behind, when the front of it is gone
+  // one: 1 only the lamp at the back, -1 only the one in front
+  light(k, r = 1, one = 0) {
     const g = this.S.sky.glow,
       V = new T.Vector3();
-    for (const [x, y, z, s] of [[0, 0.02, -0.44, 1], [0, 0.07, 0.4, 0.8]]) {
+    for (const [x, y, z, s] of [[0, 0.02, -0.44, 1], [0, 0.07, 0.4, 0.8]].slice(...(one < 0 ? [0, 1] : [one]))) {
       V.set(x, y, z).applyEuler(this.m.rotation).add(this.m.position);
       g.add(V.x, V.y, V.z, 0.09 * r, [9 * k * s, 0.45 * k * s, 0.16 * k * s], 0.12);
       g.add(V.x, V.y, V.z, 0.75 * r, [0.55 * k * s, 0.014 * k * s, 0.007 * k * s], 0.12);

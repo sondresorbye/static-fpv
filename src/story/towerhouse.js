@@ -62,7 +62,7 @@ export function doors(f, s) {
   if (s === 'l' || s === 'r') return f && f < 23 && (f % 2 === 0) === (s === 'l') && front(f) > 8 ? [[5.6, 7.8, y, y + 2.7]] : [];
   return s % 2 && f && f < 23 && (f + s) % 4 === 1 ? [[-1.8, 1.8, y, y + 2.9]] : [];
 }
-class Kept extends Bld {
+export class Kept extends Bld {
   constructor(W, o) {
     super(W, PLACE, o);
     this.cols = [];

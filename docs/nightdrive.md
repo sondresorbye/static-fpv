@@ -21,7 +21,7 @@ Nothing you do changes it, and no text says it is your fault. A drone falls on t
 ## How it is made
 
 - `nightdrive.js` the parts and every number (NUM: Low, Normal, High). `nightroad.js` the road, the forest, the bank, the light. `nightvillage.js` the walls, `Pack` and where Nightjar waits. `nightfoes.js` passengers, divers, relay. `nightend.js` tracers, landing, headlights, rockets. The truck, its damage and the bed are those of Last Light: `ours(S, at, {track})` in pursuit.js.
-- What Nightjar believes is `S.m.way`, kept by `Habit`, `learn` and `expects` in `nightjar.js`. That file is the one from The Front Line, unchanged.
+- What Nightjar believes is `S.m.way`, kept by `Habit`, `learn` and `expects` in `nightjar.js`. That file is the one from The Front Line, unchanged: change it there.
 - The ground is painted once (`paint` in nightroad.js) and put back in `close`. The map ends at 1200 metres.
 - `S.pick.vel` tells units.js how fast the truck goes, so that a touch counts by the speed against it. Other missions do not set it.
 - `S.bare(true)`: no load. The words PAYLOAD SAFE are not shown then.

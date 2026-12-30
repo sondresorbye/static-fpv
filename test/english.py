@@ -10,7 +10,7 @@ DASHES=re.compile(r'\\u\{?2014|&mdash;|&#8212;|&#x2014;',re.I)
 
 # (literals, the files where they may stand, why the player never sees them)
 ALLOW=[
- (('tur','daggry','kroner','blokk','tower'),('src/campaign.js','src/story/*.js'),'mission ids. Saved games use them, the menu shows LIST[].name'),
+ (('tur','daggry','kroner','blokk','tower','blood'),('src/campaign.js','src/story/*.js'),'mission ids. Saved games use them, the menu shows LIST[].name'),
  (('jordet','kvern','brannen','tallet'),('src/story/tur.js','src/story/pursuit.js','src/story/clipplan.js'),'ids of the parts of a story, saved at a checkpoint. The menu shows name, and a part without a name has no checkpoint'),
  (('lytteposten','royken','krateret','lettingen','siste','opprop'),('src/story/daggry.js','src/story/dawn.js','src/story/post.js','src/story/gun.js','src/story/chase.js','src/story/dawnplan.js'),'the same'),
  (('kart',),('src/story/block9.js',),'id of the caretaker in Block 9, on the screen he is The caretaker'),
@@ -211,7 +211,7 @@ HOOK=r"""
  window.catchUp=()=>got(O.takeRecords());
  window.scan=()=>{catchUp();walk(document);add('document.title',()=>'head',document.title)}})();
 """%json.dumps(ATTR)
-STORIES=['tur','daggry','kroner','blokk','tower','blind','bro','train','lastbus','nightdrive']
+STORIES=['tur','daggry','kroner','blokk','tower','blind','bro','train','lastbus','blood','nightdrive']
 DRIVE=f'window.STORIES={STORIES};'+r"""
 G.snd.start=()=>{};G.post.render=()=>{};G.r.render=()=>{}; // the canvases are drawn as usual, the 3D picture is not needed
 window.$=s=>document.querySelector(s);window.$$=s=>[...document.querySelectorAll(s)];window.FN=0;window.CRASH=[]; // CRASH: the game itself stopped in flight. No fault of the language, so it is told and the tour goes on

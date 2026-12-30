@@ -113,6 +113,8 @@ if (want('stories')) {
       for (let i = 0; i < 60 && !G.q.dead; i++) G.lose('crash'), run(0.1);
       run(0.1);
       no();
+      // a mission in a hurry (Blood Run) has the next drone in the air before the answer is over: then it is the button that pauses
+      if (G.state === 'fly' && !G.lost && !G.q.dead) (btn = 5), run(0.1), (btn = -1), run(0.1);
       if (ok(id + ': no pauses when no drone flies', G.state === 'pause' && ui.cur === 'pause', [G.state, !!G.lost, !!S.failed])) {
         run(0.3);
         yes();

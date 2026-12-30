@@ -1,4 +1,4 @@
-# The campaign: ten missions, one squad
+# The campaign: twelve missions, one squad
 
 This is the script and the direction. The code is in `src/campaign.js` (the framework) and `src/story/` (the missions). Everything that is said over the radio is in `src/lines.js`. How to make a new mission: the comment at the top of `src/campaign.js` explains the building blocks, and `src/story/tur.js` is a complete example.
 
@@ -56,9 +56,11 @@ The country has no name. The others are "they". The places: the Farm, Colver (th
 
 **9. The Last Bus** (day 13, evening). Ostrey falls tonight, and one bus is still in there with eleven wounded and Sabine. Marlow drives by himself, and you clear the road ahead of him: gun trucks and a launcher on the way in, the marksman in the belfry, enemy drones that come for the bus on Gate Road, the last two at once, and one hit from behind on the carrier in the gate. Then the windows of the town go dark, one by one. The script, the map and the numbers are in docs/town.md.
 
-**The Night Drive** (the night to day 18). Bram drives the last batteries to the trench without lights, and he does not come back. The script and the numbers are in docs/nightdrive.md.
+**10. Blood Run** (day 14, evening). The hospital in Tarn is surrounded, and Sabine is in the cellar with the ones who cannot be moved. Two bags of blood go in under a drone, through the wards and down through the floors. Then the gun on the way out, through a slit, and three stretchers across the yard. See the end of this page.
 
-**10. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 6.)
+**11. The Night Drive** (the night to day 18). Bram drives the last batteries to the trench without lights, and he does not come back. The script and the numbers are in docs/nightdrive.md.
+
+**12. The Front Line** (day 14). The living battle that exists today. The relief gets here in ten minutes. Those who are left of the squad are on the net. When the last drone lands in the trench, you see their faces for the first time. (The ending is made together with missions 3 to 6.)
 
 What the campaign remembers: which of the nine are alive, whether Joss got in, whether Bram was hurt, how many vehicles are still out there after Colver, which position the squad held at daybreak, and that the messengers were stopped. The number of vehicles in mission 2 is worked out from mission 1.
 
@@ -386,3 +388,30 @@ A pilot who knows it needs four and a half to five minutes. With the tries it ta
 When it is lost, the picture comes from a camera that stands where it was lost: low on the road in the south, and the one that got over drives across it. For those who backed out, on the ramp in the north.
 
 What is used from before: how many vehicles were missing after Colver (the column is nine to twelve), Bram's hand, and who is alive. What is passed on: how many got over (`facts.over`), for The Front Line.
+
+## 10. Blood Run
+
+Day fourteen, evening. Low sun through broken windows. A minute and a half of flying. Precision at speed: one tight opening after another through a ruin, and no time.
+
+| Part | Verb | Task | What ends it | Failed when |
+|---|---|---|---|---|
+| **The way in** (17 s, 3 drones) | Thread | Two bags at four degrees. The ward window, beds, a swing door, the corridor, the operating room, out round the chimney and back through the long wing | A wire between two drip stands takes the first bag as he flies over it. No opening gives anything | The blood is warm. The bags broke. Out of drones |
+| **The way down** (9 s, 2 drones) | Fall | Over the edge, between hanging slabs, the lift door, under a beam, pipes, an iron door, while the ceiling comes down just behind | The second wire, at Sabine | The same |
+| **The slit** (9 s, 3 drones) | Hit | The covered way: between two ambulances, through a burned out minibus, planks, the garden gate, and a charge through a firing slit 1.15 m wide and 0.64 m high | The gun is gone. A hit on the wall counts for nothing. The window on the north side is wide open: over the fence and round, about three seconds slower | The gun shot the cellar door to pieces (40 s) |
+| **The way out** (30 s, 3 drones) | Chain | Three stretchers cross the yard and never stop. A gunner in the window he came in by, a gun car between the wings, a man on foot with a charge under the covered way. The next one is on its way in the moment the last one is hit | All three are gone, one clean hit each | They walked into his fire. The car or the man reached them. What is left is ground, in metres, never a clock |
+
+**The blood.** The temperature is the clock, on the cooler in the lower edge of the picture and nowhere else. A red frame round it says that one bag has split. Ten degrees, and it is no use. A knock above 2.5 m/s splits a bag, the next one breaks the other, a brush is forgiven. The second bag always starts at 5.6 degrees, so a slow first leg never makes the second one impossible.
+
+**The rhythm.** About 40 km/h and tight as far as the operating room. Then it opens: up to 50 round the chimney and into the long wing, where seconds can be won, and tight again at the wire.
+
+**Finding the way down.** The hospital's own things show it: the orange line on the floor to the cellar, warning stripes on the edges that hang low, white door frames, and lamps that still burn in the next room. The ceiling comes down beside the line in view, and dust is pushed out through each opening.
+
+**How hard.** test/blood/pilot.mjs, whole mission without one failure: somebody who sees it for the first time 1 of 48, somebody who knows it 24 of 48. With four drones in the way out instead of three: 5 of 48 and 38 of 48. How much he errs is a guess.
+
+**More than one line.** The middle of the row is the fastest and the tightest. Beside it there are wider doors that cost a second or two.
+
+**Too far out.** Outside the walls for more than a moment, and the guns in the houses find him.
+
+The end: on the chimney sat something with one red light. It has seen all of it, and it leaves.
+
+The line is in `src/story/bloodplan.js` (openings and starts), the numbers in TUNE in `src/story/blood.js`.
