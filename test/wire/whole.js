@@ -74,6 +74,9 @@ function pilotAll() {
   const S = G.story;
   if (!S || S.film || S.view || G.q.dead || G.ops.launch.hold || G.fibre.gone >= 0) return void (st.r = st.p = st.y = 0, (st.t = G.q.hover));
   const id = S.beat.id;
+  // a new drone can be in the air a step before the part has laid out the old thread: he holds his place, and plans when it is there. What else he reads
+  // (genOn, smokerOn, first, second) is there from build(), and the frame is only used when the first jammer is gone
+  if (id === 'smoke' && !S.thread) return see(), fly([0, 0, 0], null, {}), hands();
   if (G.sent !== globalThis.mySent || (id !== mode && !S.done)) (globalThis.mySent = G.sent), plan(id);
   if (S.done || id === 'silence') return see(), fly([0, 0, 0], null, {}), hands();
   if (id === 'blind') return blindly(), blindT || hands();
