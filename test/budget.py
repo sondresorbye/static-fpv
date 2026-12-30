@@ -1,5 +1,5 @@
 # What a mission may cost. Fails when one of them goes over: about a minute, Chrome with nothing painted (cost.py).
-# python3 budget.py [moments, default all] [sec=15] [jobs=2: only so many Chromes at once]     The numbers are a good fifth over what the missions use now.
+# python3 budget.py [moments, default all] [sec=15] [jobs=2: only so many Chromes at once] [seed=1: another flight]     The numbers are a good fifth over what the missions use now.
 import sys,os,json,subprocess,tempfile
 from concurrent.futures import ThreadPoolExecutor
 CALLS=230   # draw calls in any picture, with the corner picture and all shadows
@@ -16,7 +16,7 @@ NEAR=15     # metres from those it is after, at least once
 A=[a for a in sys.argv[1:] if '=' not in a];jobs=next((int(a[5:]) for a in sys.argv if a.startswith('jobs=')),99);sec=next((a[4:] for a in sys.argv if a.startswith('sec=')),'15')
 G=[[a] for a in A] or [['tur'],['daggry','kroner'],['blokk','bro','fall'],['tower'],['blind'],['blood','slit','out'],['course','free','front6'],['train','tcut','tlight','tend'],['lastbus','gateroad','gate']];A=[m for g in G for m in g] # each group in one Chrome
 D=tempfile.mkdtemp();here=os.path.dirname(os.path.abspath(__file__));bad=0
-def run(i): return subprocess.run([sys.executable,'cost.py','+'.join(G[i]),f"sec={360 if 'tur' in G[i] else sec}",f'out={D}'],cwd=here,stdout=open(f'{D}/{i}.log','w'),stderr=subprocess.STDOUT)
+def run(i): return subprocess.run([sys.executable,'cost.py','+'.join(G[i]),f"sec={360 if 'tur' in G[i] else sec}",f'out={D}',*[a for a in sys.argv if a.startswith('seed=')]],cwd=here,stdout=open(f'{D}/{i}.log','w'),stderr=subprocess.STDOUT)
 with ThreadPoolExecutor(min(jobs,len(G))) as p:list(p.map(run,range(len(G))))
 def judge(m,R,e):
     global bad

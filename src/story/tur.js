@@ -5,7 +5,7 @@ import { roadX } from '../world.js';
 import { clamp, Geo } from '../util.js';
 import { word, Word } from './crew.js';
 import { rr, R } from './stage.js';
-import { PARTS } from './pursuit.js';
+import { PARTS, stock } from './pursuit.js';
 import { fuelTank, drums, shed, waterTower, bags, boxes, hose, hulk } from './sets.js';
 const KVELD = { top: [0.05, 0.1, 0.25], hor: [0.8, 0.4, 0.18], air: [0.42, 0.26, 0.17], sun: [1, 0.56, 0.27], sky: [0.66, 0.76, 1], i: 5.6, h: 0.72, fog: 0.00095, cov: 0, cum: 0.3, wisp: 1, cl: [0.3, 0.24], az: 3.72, el: 0.15, wind: 1.6, turb: 0.2, exp: 1.12, sat: 1.12 },
   LIGHT = { sun: KVELD.sun, i: KVELD.i, sky: KVELD.sky, h: KVELD.h, fog: KVELD.air, d: KVELD.fog, mist: 0, exp: KVELD.exp, murk: 1e9 },
@@ -284,6 +284,7 @@ export const TUR = {
     S.snd.ambience({ birds: 0.25, wind: 0.35, muffle: 0 });
     kvern(S);
     farm(S);
+    stock(S);
   },
   beats: [
     { id: 'jordet', name: 'the fields', cp: true, drones: 5, ...PARTS.jordet },
