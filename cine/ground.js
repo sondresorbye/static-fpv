@@ -18,7 +18,7 @@ export function H(x, z) {
   // field
   let h = 0.1 + (fbm(x * 0.09 + 3, z * 0.09, 3) - 0.5) * 0.9 * smooth(-4, -14, z) - Math.max(0, -z - 30) * 0.012;
   for (const [cx, cz, r] of craters) {
-    const d = Math.hypot(x - cx, z - cz) / r;
+    const d = (Math.hypot(x - cx, z - cz) / r) * (0.78 + 0.44 * noise(cx + Math.atan2(z - cz, x - cx) * 1.3 + 9, cz)) + (noise(x * 1.9, z * 1.9) - 0.5) * 0.22;
     if (d < 1.7) h += (d < 1 ? -0.42 * r * (1 - d * d) * 0.8 : 0) + 0.17 * r * Math.exp(-Math.pow((d - 1.08) * 4, 2));
   }
   // parapet in front of the trench, lower where the tank has come through before
@@ -38,12 +38,12 @@ export function H(x, z) {
   const t = smooth(zf - 0.12, zf + 0.12, z) * smooth(zn + 0.1, zn - 0.14, z);
   return lerp(h, -1.62 + (noise(x * 2, z * 2) - 0.5) * 0.16, t);
 }
-export function groundMesh(mat, fine = 1) {
+export function groundMesh(mat, fine = 1, cx = 0) {
   // rows and columns that are close together near the lens and far apart out there
   const X = [], Z = [];
   const step = (d) => Math.max(0.028, Math.min(2.2, 0.0105 * d + 0.004 * Math.max(0, d - 8))) / fine;
   for (let x = 0; x < 95; x += step(Math.max(1.4, x * 0.95))) X.push(x);
-  const xs = [...X.slice(1).reverse().map((v) => -v), ...X];
+  const xs = [...X.slice(1).reverse().map((v) => cx - v), ...X.map((v) => cx + v)];
   for (let z = 2.2; z > -150; z -= step(Math.max(1, Math.abs(z)))) Z.push(z);
   const nx = xs.length, nz = Z.length,
     p = new Float32Array(nx * nz * 3), ix = new Uint32Array((nx - 1) * (nz - 1) * 6);
@@ -62,8 +62,8 @@ export function groundMesh(mat, fine = 1) {
   return m;
 }
 // boards, posts and sandbags of the trench
-export function trench(scene, mats) {
-  const r = rng(11), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
+export function trench(scene, mats, { seed = 11, x0 = -11, x1 = 11, all = true } = {}) {
+  const r = rng(seed), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), S = new T.Vector3();
   const inst = (geo, mat, list) => {
     const m = new T.InstancedMesh(geo, mat, list.length);
     list.forEach(([x, y, z, rx, ry, rz, sx, sy, sz], i) => m.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), S.set(sx, sy, sz))));
@@ -80,7 +80,7 @@ export function trench(scene, mats) {
     plank.computeVertexNormals();
   }
   const pl = [], po = [];
-  for (let x = -11; x < 11; x += 1.55) {
+  for (let x = x0; x < x1; x += 1.55) {
     const z = TZ[1] + wob(x) + 0.17;
     for (let k = 0; k < 8; k++) if (r() > 0.08) pl.push([x + 0.75 + (r() - 0.5) * 0.1, -1.5 + k * 0.215, z + r() * 0.03, (r() - 0.5) * 0.1, wob(x + 1) - wob(x), (r() - 0.5) * 0.045, 1.75, 0.19, 0.035]);
     po.push([x, -0.72, z + 0.09, 0.04, r(), (r() - 0.5) * 0.09, 1, 2.0 + r() * 0.2, 1]);
@@ -101,15 +101,16 @@ export function trench(scene, mats) {
   }
   bag.computeVertexNormals();
   const bg = [];
-  for (let l = 0; l < 3; l++) for (let x = -10; x < 10; x += 0.56) {
+  for (let l = 0; l < 3; l++) for (let x = x0 + 1; x < x1 - 1; x += 0.56) {
     if (Math.abs(x - TX) < 2.0 + l * 0.2 && r() < 0.9) continue; // the tank goes through here
     if (l === 2 && r() < 0.45) continue;
     const X = x + (l % 2) * 0.28 + (r() - 0.5) * 0.08, z = TZ[1] + wob(X) - 0.3 - l * 0.05 + (r() - 0.5) * 0.09;
     bg.push([X, H(X, z) + 0.05 + l * 0.15, z, (r() - 0.5) * 0.2, (r() - 0.5) * 0.3, (r() - 0.5) * 0.16, 1, 1 + r() * 0.15, 1]);
   }
-  for (let i = 0; i < 16; i++) { const x = TX + (r() - 0.5) * 5, z = TZ[1] - 0.2 - r() * 1.4; bg.push([x, H(x, z) + 0.05, z, (r() - 0.5) * 0.6, r() * 3, (r() - 0.5) * 0.6, 1, 1, 1]); }
-  bg.push([-0.92, H(-0.92, -0.72) + 0.06, -0.72, 0.05, 0.5, 0.06, 1, 1, 1], [-1.45, H(-1.45, -0.86) + 0.07, -0.86, 0.0, -0.2, -0.05, 1, 1, 1], [-1.2, H(-1.2, -0.8) + 0.2, -0.8, 0.0, 0.1, 0.1, 1, 1, 1]);
+  if (all) for (let i = 0; i < 16; i++) { const x = TX + (r() - 0.5) * 5, z = TZ[1] - 0.2 - r() * 1.4; bg.push([x, H(x, z) + 0.05, z, (r() - 0.5) * 0.6, r() * 3, (r() - 0.5) * 0.6, 1, 1, 1]); }
+  if (all) bg.push([-0.92, H(-0.92, -0.72) + 0.06, -0.72, 0.05, 0.5, 0.06, 1, 1, 1], [-1.45, H(-1.45, -0.86) + 0.07, -0.86, 0.0, -0.2, -0.05, 1, 1, 1], [-1.2, H(-1.2, -0.8) + 0.2, -0.8, 0.0, 0.1, 0.1, 1, 1, 1]);
   inst(bag, mats.cloth, bg);
+  if (!all) return;
   // clods on top of the mud, thousands
   const cl = new T.IcosahedronGeometry(1, 2), c = cl.attributes.position;
   for (let i = 0; i < c.count; i++) { const [x, y, z] = [c.getX(i), c.getY(i), c.getZ(i)], w = 0.72 + 0.55 * noise(x * 1.9 + 7, z * 1.9 + y * 2.7); c.setXYZ(i, x * w, y * w * 0.75, z * w); }

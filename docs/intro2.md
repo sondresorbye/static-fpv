@@ -9,7 +9,7 @@
 **Three things that are always the same, so that nobody gets lost**
 - **She** sits on a box in the trench under a tall antenna with a small GREEN lamp. A cable runs from the antenna down to her box. White band round her hood. Blue light from the goggles.
 - **The hunter** has a RED lamp. Nothing else in the film is red.
-- **Her drones** have a white band, like her hood.
+- **Her drones** have a small WHITE lamp and a white band, like her hood.
 
 ## Shot by shot
 1. **0 to 7.5 s. The edge.** Night, rain. We lie in the mud at the edge of our trench. A flare goes up. Our people run along the trench, few of them. A tank comes straight over the edge, very close, and fills the picture. A shell lands behind it. A small drone with a white band tears past the lens, out towards the enemy. *Sound: rain, one breath, the engine felt before it is seen. No music.*
