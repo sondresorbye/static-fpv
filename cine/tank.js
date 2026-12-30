@@ -217,8 +217,8 @@ export function buildTank(mats, rnd) {
     for (let i = 0; i < 30; i++) C.lump(s * (1.18 + 0.5 * rnd()), 0.6 + 0.35 * rnd(), 3.2 + 0.1 * rnd() - (rnd() < 0.5 ? 6.5 : 0), 0.03 + 0.05 * rnd(), 0.03 + 0.05 * rnd(), 0.03 + 0.04 * rnd(), i + 90);
   }
   // torn earth and roots under the nose and along the belly
-  for (let i = 0; i < 90; i++) { const z = i < 50 ? 2.45 + 0.85 * rnd() : -2.6 + 5 * rnd(), y = z > 2.55 ? 0.44 + ((z - 2.55) / 0.77) * 0.42 : 0.42; C.lump((rnd() - 0.5) * 1.9, y - 0.01, z, 0.03 + 0.09 * rnd(), 0.015 + 0.035 * rnd(), 0.03 + 0.08 * rnd(), i + 130, 2); }
-  for (let i = 0; i < 26; i++) { const x = (rnd() - 0.5) * 1.9, z = 2.5 + 0.75 * rnd(), y = 0.42 + Math.max(0, z - 2.55) * 0.5, l = 0.08 + 0.2 * rnd(), k = rnd() * 6; C.tube([[x, y + 0.02, z], [x + 0.03 * Math.sin(k), y - l * 0.5, z - 0.03], [x + 0.06 * Math.sin(k * 2), y - l, z - 0.02 - 0.07 * rnd()]], 0.003 + 0.004 * rnd(), 8, 4); }
+  for (let i = 0; i < 34; i++) { const z = i < 20 ? 2.45 + 0.85 * rnd() : -2.6 + 5 * rnd(), y = z > 2.55 ? 0.44 + ((z - 2.55) / 0.77) * 0.42 : 0.42; C.lump((rnd() - 0.5) * 1.9, y - 0.01, z, 0.03 + 0.09 * rnd(), 0.015 + 0.035 * rnd(), 0.03 + 0.08 * rnd(), i + 130, 2); }
+  for (let i = 0; i < 6; i++) { const x = (rnd() - 0.5) * 1.9, z = 2.5 + 0.75 * rnd(), y = 0.42 + Math.max(0, z - 2.55) * 0.5, l = 0.08 + 0.2 * rnd(), k = rnd() * 6; C.tube([[x, y + 0.02, z], [x + 0.03 * Math.sin(k), y - l * 0.5, z - 0.03], [x + 0.06 * Math.sin(k * 2), y - l, z - 0.02 - 0.07 * rnd()]], 0.003 + 0.004 * rnd(), 8, 4); }
   small(put(C.done(), cake));
   // --- running gear
   const wheel = () => {
@@ -280,6 +280,7 @@ export function buildTank(mats, rnd) {
       g.add(m);
       return [m, s];
     });
+  const NO = new T.Matrix4().makeScale(0, 0, 0);
   const mudOn = [0, 1, 2].map((j) => { const w = new Bag(); for (let i = 0; i < 6; i++) w.lump((rnd() - 0.5) * 0.5, 0.012 + 0.01 * rnd(), (rnd() - 0.5) * 0.1, 0.035 + 0.05 * rnd(), 0.014 + 0.018 * rnd(), 0.02 + 0.03 * rnd(), i + j * 11); for (const e of [-0.28, 0.28]) w.lump(e, 0, 0.03 * rnd(), 0.02 + 0.02 * rnd(), 0.025, 0.03 + 0.03 * rnd(), j * 5 + e * 9); return w.done(); });
   const caked = links.map(([, s]) => mudOn.map((q, j) => { const m = new T.InstancedMesh(q, cake, Math.floor((n - j + 2) / 3)); m.receiveShadow = true; m.userData.close = true; m.frustumCulled = false; g.add(m); return m; }));
   // the band is looked up often: a table
@@ -354,7 +355,7 @@ export function buildTank(mats, rnd) {
           up.crossVectors(tn, X).negate(); // out of the band
           M.makeBasis(NX, up, tn).setPosition(d * TRACK.x, ps.y, ps.z);
           m.setMatrixAt(i, M);
-          caked[li][i % 3].setMatrixAt((i / 3) | 0, M);
+          { const z0 = (i * 7919) % 11; caked[li][i % 3].setMatrixAt((i / 3) | 0, z0 < 4 ? M : NO); }
         }
         for (const c of caked[li]) c.instanceMatrix.needsUpdate = true;
         m.instanceMatrix.needsUpdate = true;

@@ -40,7 +40,7 @@ const KIND = {
  col=c.rgb*mix(vec3(.62,.56,.50),vec3(.30,.265,.235),wet)*mix(.55,1.,n.a)*(.45+.95*c.a); col*=mix(1.,.62,wall); col=mix(vec3(dot(col,vec3(.3,.6,.1))),col,mix(.48,.50,wall));
  rough=mix(.74,.36,wet*(1.-.35*c.a))+.18*(n.b-.5)+wall*.12; amt=mix(1.,.72,wet); spc=mix(.30,1.,wet*smoothstep(.62,.36,c.a))*(1.-.7*wall);` },
   paint: { t: [['green_metal_rust', 0.9], ['brown_mud_02', 0.62], ['rusty_metal_02', 0.7]], body: `
- vec4 a=tri(q*.41,w), b=tri(q*2.3,w); float low=max(smoothstep(1.45,.5,vL.y+LIFT),smoothstep(-.35,-.8,vNw.y)*.9), up=clamp(vNw.y,0.,1.), side=1.-abs(vNw.y);
+ vec4 a=tri(q*.41,w), b=tri(q*2.3,w); float low=max(smoothstep(1.45,.5,vL.y+LIFT)*(1.-.62*smoothstep(-.05,-.4,vNw.y)),smoothstep(-.35,-.8,vNw.y)*.36), up=clamp(vNw.y,0.,1.), side=1.-abs(vNw.y);
  vec3 grn=vec3(.050,.056,.038)*(.55+1.1*dot(ca.rgb,vec3(.4,.5,.1))*2.2); col=mix(grn,grn*vec3(1.25,1.15,1.),smoothstep(.45,.6,a.r));
  float chip=smoothstep(.70,.80,b.g*.5+a.g*.3+cc.a*.25); col=mix(col,cc.rgb*vec3(.20,.17,.15),chip); metal=chip*.35;
  float st=texture2D(uNz,vec2(dot(q.xz,vec2(1.7,1.9)),q.y*.10+.3)).r, s2=texture2D(uNz,vec2(dot(q.xz,vec2(5.1,4.7)),q.y*.21)).r; float run=smoothstep(.40,.66,st*.6+s2*.4)*side;
@@ -55,8 +55,8 @@ const KIND = {
   steel: { t: [['rusty_metal_02', 0.6], ['brown_mud_02', 0.5]], body: `
  vec4 a=tri(q*1.1,w), b=tri(q*4.,w); float mud=smoothstep(.28,.48,a.r+(cb.a-.5)*.5+.04); col=mix(ca.rgb*vec3(.17,.15,.135)*(.6+.8*b.r),cb.rgb*vec3(.36,.31,.27)*mix(.45,1.,nb.a),mud); metal=.35*(1.-mud); off=mix(oa*.8,ob*1.4,mud); rough=mix(.42,.46,mud)+.26*(b.b-.5); hgt=mud*cb.a*.007;` },
   track: { t: [['rusty_metal_02', 0.5], ['brown_mud_rocks_01', 0.7]], body: `
- vec4 a=tri(q*1.6,w), b=tri(q*5.,w); float worn=smoothstep(.012,.03,vL.y)*smoothstep(.35,.6,b.r), mud=smoothstep(.30,.50,a.r+(cb.a-.5)*.55-worn*.25);
- col=mix(mix(ca.rgb*vec3(.17,.15,.135),vec3(.13,.125,.12),worn*.7),cb.rgb*vec3(.38,.33,.28)*mix(.45,1.,nb.a),mud); metal=mix(.4,.8,worn)*(1.-mud); off=mix(oa*.7,ob*1.5,mud); rough=mix(.42,.44,mud)+.22*(b.b-.5); hgt=mud*cb.a*.010;` },
+ vec4 a=tri(q*1.6,w), b=tri(q*5.,w); float worn=smoothstep(.012,.03,vL.y)*smoothstep(.35,.6,b.r), mud=smoothstep(.47,.62,a.r+(cb.a-.5)*.55-worn*.25);
+ col=mix(mix(mix(vec3(dot(ca.rgb,vec3(.33))),ca.rgb,.28)*vec3(.125,.128,.132),vec3(.17,.172,.175),worn*.8),cb.rgb*vec3(.38,.33,.28)*mix(.45,1.,nb.a),mud); metal=mix(.4,.8,worn)*(1.-mud); off=mix(oa*.7,ob*1.5,mud); rough=mix(.42,.44,mud)+.22*(b.b-.5); hgt=mud*cb.a*.010;` },
   // mud that hangs on what moves: its place follows the thing, not the world
   cake: { t: [['brown_mud_02', 0.45], ['brown_mud_rocks_01', 0.6]], body: `
  float k=smoothstep(.4,.6,tri(q*1.3,w).r); vec4 c=mix(ca,cb,k), n=mix(na,nb,k); col=c.rgb*vec3(.38,.33,.28)*mix(.4,1.,n.a)*(.5+.9*c.a); off=mix(oa,ob,k)*1.5; spc=.22+.6*smoothstep(.55,.3,c.a); rough=.40+.3*(n.b-.5); hgt=c.a*.006;` },
@@ -72,6 +72,7 @@ const KIND = {
   scarf: { t: [['brown_mud_02', 0.5]], body: CLOTH('vec3(.050,.046,.040)', '.85', '.0', '1500.', '.8') },
   white: { t: [['brown_mud_02', 0.35]], body: CLOTH('vec3(.62,.60,.54)', '.78', '.10', '2200.', '.6') },
   glove: { t: [['brown_mud_02', 0.3]], body: CLOTH('vec3(.030,.028,.025)', '.52', '.35', '4200.', '1.') },
+  strap: { t: [['brown_mud_02', 0.4]], body: CLOTH('vec3(.105,.104,.10)', '.72', '.2', '3000.', '1.') },
   knit: { t: [['brown_mud_02', 0.4]], body: CLOTH('vec3(.022,.022,.023)', '.90', '.0', '1700.', '.8') },
   foam: { t: [['brown_mud_02', 0.5]], body: 'vec4 b=tri(q*22.,w); col=vec3(.014)*(.6+.8*b.r); rough=.95; spc=.4; hgt=b.b*.0006;' },
   shell: { t: [['metal_plate_02', 0.35], ['brown_mud_02', 0.3]], body: `vec4 a=tri(q*3.,w), b=tri(q*14.,w), c=tri(q*31.,w); float mud=.55*smoothstep(.62,.85,a.r+(cb.a-.5)*.4), bead=smoothstep(.26,.10,c.a)*(1.-mud); col=mix(vec3(.018,.019,.021)*(.8+.5*b.r),cb.rgb*vec3(.33,.29,.25),mud*.7); col=mix(col,vec3(.10),smoothstep(.80,.9,b.g)*.12); rough=mix(.42+.2*(b.b-.5),.5,mud); rough=mix(rough,.18,bead); hgt=bead*.0005+c.b*.00006;` },
