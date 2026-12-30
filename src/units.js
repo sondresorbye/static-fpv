@@ -1,21 +1,15 @@
 import * as T from 'three';
-import { clamp, lerp, rng, Geo, matte } from './util.js';
+import { clamp, lerp, rng } from './util.js';
 import { boxHit } from './world.js';
 import { Soldiers } from './soldier.js';
 import { standing } from './ruins.js';
 import { eyeAt } from './danger.js';
+import * as A from './armor.js';
+import { Contact } from './contact.js';
 const R = rng(99),
   rr = (a, b) => a + R() * (b - a);
 // Invented vehicles. Forward is +z. Every number here is a game number.
-const wheels = (g, xs, zs, r, w) => {
-  for (const x of xs) for (const z of zs) g.cyl(x, r, z, r, w, '#1d1b19', 12, 'x').cyl(x * 1.02, r, z, r * 0.5, w, '#4b4a40', 8, 'x');
-};
-const tracks = (g, x, L, h, w) => {
-  for (const s of [-1, 1]) {
-    g.box(s * x, h * 0.52, 0, w, h * 0.72, L * 0.86, '#23211e', 1, 1.12).box(s * x, h * 0.95, 0, w * 1.12, 0.09, L * 1.02, '#4a4f38');
-    for (let i = 0; i < 6; i++) g.cyl(s * x * 1.02, h * 0.36, (i / 5 - 0.5) * L * 0.72, h * 0.34, w * 1.06, '#3b3a32', 10, 'x');
-  }
-};
+// What they look like is in armor.js.
 const TYPES = {
   tank: {
     hp: 100,
@@ -24,24 +18,7 @@ const TYPES = {
     pts: 300,
     range: 190,
     gun: 3,
-    make(h, t) {
-      const c = '#515739',
-        d = '#454b32';
-      tracks(h, 1.42, 6.6, 1.15, 0.56);
-      h.box(0, 1.0, 0, 2.2, 0.85, 6.4, c, 1, 0.94).box(0, 1.42, -0.5, 3.3, 0.22, 5.2, d).box(0, 1.28, 2.75, 3.1, 0.5, 1.3, c, 1, 0.15, 0, -0.5);
-      h.box(0, 1.62, -2.3, 2.6, 0.22, 1.5, '#3a3f2b');
-      for (const s of [-1, 1]) h.cyl(s * 0.9, 1.5, -3.35, 0.3, 1.2, '#5a5238', 10, 'x').box(s * 1.72, 0.95, 0.2, 0.06, 0.55, 4.6, '#3c402c');
-      t.cyl(0, 0.36, 0, 1.45, 0.72, c, 12, 'y', 1.05)
-        .box(0, 0.4, 0.85, 2.1, 0.62, 1.1, d, 0.8, 0.5)
-        .box(0, 0.45, -1.35, 2.1, 0.5, 0.8, '#555033')
-        .cyl(0.45, 0.85, -0.15, 0.36, 0.26, d, 10)
-        .cyl(-0.5, 0.82, 0.05, 0.3, 0.2, d, 10);
-      t.cyl(0, 0.42, 3.4, 0.1, 4.6, '#3e4330', 8, 'z').cyl(0, 0.42, 2.9, 0.16, 0.8, '#3e4330', 8, 'z');
-      t.box(0.45, 1.12, 0.35, 0.1, 0.12, 1.2, '#22231d');
-      for (const s of [-1, 1]) for (const z of [-1.4, 1.1]) t.box(s * 1.15, 1.35, z, 0.05, 1.25, 0.05, '#403c33');
-      for (let i = 0; i < 9; i++) t.box((i - 4) * 0.33, 1.98, -0.15, 0.05, 0.05, 3.3, '#4a463b');
-      for (let i = 0; i < 8; i++) t.box(0, 2.0, (i - 3.5) * 0.45 - 0.15, 2.8, 0.05, 0.05, '#4a463b');
-    },
+    make: A.model(A.tank),
     ty: 1.5,
   },
   ifv: {
@@ -51,15 +28,7 @@ const TYPES = {
     pts: 200,
     range: 170,
     gun: 4,
-    make(h, t) {
-      const c = '#596041';
-      tracks(h, 1.25, 6.0, 1.0, 0.44);
-      h.box(0, 1.15, -0.3, 2.9, 0.85, 5.5, c, 0.9, 0.96).box(0, 1.05, 2.75, 2.7, 0.7, 1.5, c, 0.9, 0.1, 0, -0.6);
-      h.box(0.5, 1.63, -2, 0.9, 0.1, 1.1, '#464c33').box(-0.5, 1.63, -2, 0.9, 0.1, 1.1, '#464c33');
-      t.cyl(0, 0.28, 0, 0.85, 0.56, '#4c5337', 10, 'y', 0.6)
-        .cyl(0, 0.32, 1.5, 0.05, 2.2, '#2f3225', 6, 'z')
-        .box(0.3, 0.6, 0.1, 0.18, 0.14, 0.9, '#33362a');
-    },
+    make: A.model(A.ifv),
     ty: 1.58,
   },
   truck: {
@@ -67,71 +36,21 @@ const TYPES = {
     name: 'Supply truck',
     size: [2.6, 3.0, 7.6],
     pts: 120,
-    make(h) {
-      const c = '#5b6242';
-      wheels(h, [-1.05, 1.05], [2.4, -1.2, -2.5], 0.56, 0.4);
-      h.box(0, 0.95, 0, 1.1, 0.3, 7.2, '#2a2a26')
-        .box(0, 1.75, 2.45, 2.35, 1.5, 1.7, c, 0.92, 0.86)
-        .box(0, 1.25, 3.5, 2.1, 0.75, 0.7, c)
-        .box(0, 2.05, 3.28, 2.0, 0.6, 0.1, '#15191b', 0.95)
-        .box(1.17, 2.05, 2.5, 0.06, 0.5, 0.9, '#15191b')
-        .box(-1.17, 2.05, 2.5, 0.06, 0.5, 0.9, '#15191b')
-        .box(0, 1.35, -1.3, 2.5, 0.6, 4.6, '#4c5238')
-        .box(0, 2.35, -1.3, 2.5, 1.45, 4.6, '#66694c', 0.84, 1);
-      for (const s of [-0.8, 0.8]) h.box(s, 1.2, 3.88, 0.25, 0.2, 0.05, '#d9d5b8');
-    },
+    make: A.model(A.truck),
   },
   uaz: {
     hp: 14,
     name: 'Jeep',
     size: [1.9, 1.9, 4.0],
     pts: 80,
-    make(h) {
-      const c = '#6a6c50';
-      wheels(h, [-0.78, 0.78], [1.25, -1.2], 0.4, 0.28);
-      h.box(0, 0.95, 0, 1.75, 0.6, 3.9, c)
-        .box(0, 1.55, -0.55, 1.65, 0.75, 2.5, c, 0.9, 0.86)
-        .box(0, 1.55, 0.72, 1.45, 0.5, 0.06, '#14181a')
-        .box(0.82, 1.58, -0.5, 0.05, 0.42, 1.9, '#14181a')
-        .box(-0.82, 1.58, -0.5, 0.05, 0.42, 1.9, '#14181a');
-    },
+    make: A.model(A.jeep),
   },
   jammer: {
     hp: 12, // thin boxes, cables and a mast: close is enough
     name: 'Jammer',
     size: [2.7, 3.3, 11.2],
     pts: 400,
-    make(h, t) {
-      const c = '#565c42';
-      h.at(0, 0, 1.7); // the trailer behind it is half of its length
-      wheels(h, [-1.05, 1.05], [2.4, -1.2, -2.5], 0.56, 0.4);
-      h.box(0, 0.95, 0, 1.1, 0.3, 7.2, '#2a2a26')
-        .box(0, 1.75, 2.45, 2.35, 1.5, 1.7, c, 0.92, 0.86)
-        .box(0, 2.05, 3.28, 2.0, 0.6, 0.1, '#15191b')
-        .box(0, 2.2, -1.3, 2.6, 2.1, 4.7, '#4f553d')
-        .box(1.32, 2.2, -1.3, 0.05, 1.4, 1.2, '#393e2d')
-        .box(0, 3.36, 0.55, 1.5, 0.22, 0.7, '#3b4030')
-        .box(0, 3.3, -3.0, 2.2, 0.1, 1.1, '#3b4030');
-      // the generator on its own trailer, with the exhaust that smokes, and the cable to it
-      wheels(h, [-0.85, 0.85], [-6.1], 0.42, 0.26);
-      h.box(0, 0.62, -5.0, 0.12, 0.1, 2.6, '#2a2a26')
-        .box(0, 1.25, -6.1, 1.6, 1.15, 2.1, '#5f5f49', 0.96, 0.96)
-        .box(0.81, 1.25, -6.1, 0.04, 0.75, 1.4, '#23241f')
-        .box(-0.81, 1.25, -6.1, 0.04, 0.75, 1.4, '#23241f')
-        .cyl(0.5, 2.05, -6.7, 0.07, 0.6, '#1f1e1b', 6)
-        .cyl(-0.45, 1.5, -4.4, 0.05, 1.9, '#17181a', 5, 'z');
-      // legs that hold it steady, and the mast: tall, pale and full of antennas, so that it is known from far away
-      for (const s of [-1, 1]) for (const z of [0.7, -3.4]) h.box(s * 1.65, 0.75, z, 0.75, 0.12, 0.16, '#3a3f2e').box(s * 1.95, 0.4, z, 0.12, 0.8, 0.12, '#3a3f2e').box(s * 1.95, 0.04, z, 0.5, 0.08, 0.5, '#2a2a26');
-      const P = '#8b8b80',
-        W = '#d2d1c4';
-      t.cyl(0, 1.7, 0, 0.17, 3.4, P, 8).cyl(0, 4.5, 0, 0.11, 2.6, W, 8).cyl(0, 6.6, 0, 0.07, 2.0, P, 8);
-      for (const [y, l] of [[5.7, 3.8], [4.3, 3.0]]) {
-        t.box(0, y, 0, l, 0.13, 0.13, P);
-        for (const x of [-0.5, -0.17, 0.17, 0.5]) t.cyl(x * l, y + 0.75, 0, 0.075, 1.5, W, 6);
-      }
-      for (const [a, x, z] of [[0, 0, 0.36], [Math.PI, 0, -0.36], [Math.PI / 2, 0.36, 0], [-Math.PI / 2, -0.36, 0]]) t.at(x, 3.3, z, a).box(0, 0, 0, 0.62, 1.2, 0.12, W).box(0, 0, 0.07, 0.5, 1.05, 0.03, '#9a998c');
-      t.at(0, 0, 0);
-    },
+    make: A.model(A.jammer),
     ty: 3.2,
     tz: -0.6,
   },
@@ -140,21 +59,7 @@ const TYPES = {
     name: 'Field gun',
     size: [2.6, 1.8, 6.5],
     pts: 150,
-    make(h, t) {
-      const c = '#4f5539';
-      wheels(h, [-1.05, 1.05], [0], 0.62, 0.35);
-      h.box(0, 0.75, 0, 1.7, 0.3, 0.9, c);
-      for (const s of [-1, 1]) {
-        h.at(0, 0, 0, s * 0.32)
-          .box(s * 0.35, 0.35, -2.2, 0.18, 0.2, 4, c)
-          .at(0, 0, 0);
-      }
-      h.box(0, 1.35, 0.35, 2.0, 1.1, 0.07, '#474d34');
-      t.set(new T.Matrix4().makeRotationX(-0.42))
-        .cyl(0, 0.2, 1.9, 0.12, 4.4, '#3e4330', 8, 'z')
-        .cyl(0, 0.2, 4.1, 0.2, 0.5, '#33372a', 8, 'z')
-        .box(0, 0.1, -0.5, 0.42, 0.5, 1.2, c);
-    },
+    make: A.model(A.gun),
     ty: 1.1,
   },
   crates: {
@@ -163,33 +68,25 @@ const TYPES = {
     size: [4.2, 1.7, 3.2],
     pts: 150,
     boom: 2.2,
-    make(h) {
-      for (let i = 0; i < 4; i++)
-        for (let j = 0; j < 3; j++)
-          for (let k = 0; k < 3; k++)
-            if (R() < 0.86 || !k) h.box((i - 1.5) * 1.02, 0.27 + k * 0.54, (j - 1) * 1.02, 0.96, 0.5, 0.94, R() > 0.5 ? '#5f5b3b' : '#6e6140');
-      h.box(0.3, 1.72, 0.2, 3.4, 0.1, 2.4, '#4a5136', 0.9, 0.9);
-    },
+    make: A.model((h) => A.crates(h, (geoCache.pile ||= stack()))),
   },
 };
 export { TYPES };
-let geoCache = {};
-const mats = {};
-// the shapes of a kind, made once and kept
-export function geom(type) {
-  if (geoCache[type]) return geoCache[type];
-  const h = new Geo().at(0, 0, 0),
-    t = new Geo().at(0, 0, 0);
-  TYPES[type].make(h, t);
-  return (geoCache[type] = { h: h.build(), t: t.p.length ? t.build() : null });
+// which boxes there are in the dump and in which colour. Asked for once, when the first dump is made: R is also used by what they do
+function stack() {
+  const L = [];
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) if (R() < 0.86 || !k) L.push([i, j, k, R() > 0.5]);
+  return L;
 }
+let geoCache = {};
+const spare = []; // materials of vehicles that are gone, for the next mission
+// open: the same vehicle with nothing on its bed, for those who sit or stand there (A.OPEN)
+export const geom = (type, open) => (geoCache[open ? type + '+' : type] ||= open && A.OPEN[type] ? A.shapes(type + '+', { ...TYPES[type], make: A.model(A.OPEN[type]) }) : A.shapes(type, TYPES[type]));
+const NEAR = 36, // m, further away the simple shape is drawn
+  LOW = 20; // and with Quality on Low
 
 export class Vehicle {
   constructor(U, type, x, z, yaw, o = {}) {
-    if (!mats.live) {
-      mats.live = matte({ local: true });
-      mats.dead = matte({ local: true, color: 0x2e2a27 });
-    }
     this.U = U;
     this.type = type;
     this.d = TYPES[type];
@@ -205,12 +102,22 @@ export class Vehicle {
     this.alive = true;
     this.tag = o.tag;
     this.o = new T.Group();
-    const g = geom(type);
-    this.hull = new T.Mesh(g.h, mats.live);
-    this.hull.castShadow = this.hull.receiveShadow = true;
+    const g = geom(type, o.open);
+    U.shelve(g);
+    this.g = g;
+    this.mat = spare.pop() || A.vehicleMat();
+    this.u = this.mat.userData.u;
+    this.u.uDead.value = 0;
+    // no two alike: numbers, what it carries, a cage or not, how pale and dusty. From the place, so that no random number is spent on looks
+    const id = Math.abs(Math.floor(Math.sin(x * 12.9 + z * 78.2 + U.vehicles.length * 3.7) * 43758));
+    this.u.uV.value.set(id % 4, (id >> 2) % 4, ((id >> 4) % 9) / 4 - 1, 0);
+    this.hull = new T.Mesh(g.near.h, this.mat);
+    A.shaded(this.hull);
+    this.hull.receiveShadow = true;
     this.o.add(this.hull);
-    if (g.t) {
-      this.tur = new T.Mesh(g.t, mats.live);
+    if (g.near.t) {
+      this.tur = new T.Mesh(g.near.t, this.mat);
+      A.shaded(this.tur);
       this.tur.castShadow = true;
       this.tur.position.set(0, this.d.ty, this.d.tz || 0);
       this.o.add(this.tur);
@@ -224,7 +131,105 @@ export class Vehicle {
     this.place();
     this.sparkle = 0;
   }
+  // What is seen and nothing else: near or far shape, wheels, steering and springs. Once per picture, dt since the last one.
+  // The box, the matrix and the muzzle are left alone, all of this happens in the shader.
+  look(cam, k, dt) {
+    const u = this.u,
+      L = (this.l ||= { x: this.x, z: this.z, yaw: this.yaw, a: 0, b: 0, st: 0, v: 0, p: 0, pv: 0, r: 0, rv: 0, h: 0 });
+    if (this.hull.material !== this.mat) this.burn(!this.burnt); // others put on a burnt material of their own
+    const near = Math.hypot(cam.x - this.o.position.x, cam.y - this.o.position.y, cam.z - this.o.position.z) * k < (this.U.world.veg?.q?.lod < 1 ? LOW : NEAR),
+      g = near ? this.g.near : this.g.far;
+    if (this.hull.geometry !== g.h) {
+      this.hull.geometry = g.h;
+      if (this.tur) this.tur.geometry = g.t;
+    }
+    if (this.tur) {
+      const t = this.tur,
+        one = !near && this.whole(); // far away it is one call
+      t.visible = !one;
+      u.uV.value.w = one ? 1 : 0;
+      u.uT.value.set(t.position.y, t.position.z, Math.sin(t.rotation.y), Math.cos(t.rotation.y));
+    }
+    if (this.fresh !== undefined) u.uDead.value = 1 + 0.4 * Math.min(1, (this.U.clock - this.fresh) / 25); // the edges glow for a while
+    const m = A.MAN[this.type];
+    if (m) u.uM.value.set(m[0], m[1], m[2], this.alive ? 1 : 0);
+    if (!this.alive || !dt) return;
+    const dx = this.x - L.x,
+      dz = this.z - L.z,
+      s = Math.sin(this.yaw),
+      c = Math.cos(this.yaw),
+      d = dx * s + dz * c,
+      w = Math.atan2(Math.sin(this.yaw - L.yaw), Math.cos(this.yaw - L.yaw));
+    L.x = this.x;
+    L.z = this.z;
+    L.yaw = this.yaw;
+    if (Math.abs(d) > 3) return; // was moved, did not drive
+    const half = this.d.size[0] * 0.4,
+      v = d / dt;
+    L.a += d - w * half;
+    L.b += d + w * half;
+    L.st += ((Math.abs(d) > 0.002 ? clamp(Math.atan((w / d) * this.d.size[2] * 0.52), -0.6, 0.6) : L.st) - L.st) * Math.min(1, dt * 7);
+    u.uD.value.set(L.a, L.b, L.st, 0);
+    // springs: down in front when he brakes, over to the outside in a bend, and a little from every bump
+    if (this.sprung) {
+      const n = Math.min(3, Math.ceil(dt * 60)),
+        h = Math.min(dt, 0.05) / n,
+        acc = clamp((v - L.v) / dt, -9, 9),
+        go = Math.min(1, Math.abs(v) / 7),
+        q = L.a + L.b,
+        P = -acc * 0.0065 + go * 0.011 * (Math.sin(q * 0.83) + Math.sin(q * 0.37 + 2)),
+        Q = clamp((-w / dt) * v * 0.009, -0.06, 0.06) + go * 0.01 * (Math.sin(q * 0.61 + 1) + Math.sin(q * 0.29));
+      for (let i = 0; i < n; i++) {
+        L.pv += ((P - L.p) * 90 - L.pv * 7) * h;
+        L.p += L.pv * h;
+        L.rv += ((Q - L.r) * 80 - L.rv * 6) * h;
+        L.r += L.rv * h;
+      }
+      L.h = go * 0.012 * Math.sin(q * 1.1);
+    } else L.p = L.r = L.h = 0; // the story drives this one and rocks it itself
+    this.sprung = false;
+    L.v = v;
+    u.uL.value.set(L.p, L.r, L.h, 0);
+  }
+  // on: for the shadows
+  simple(on) {
+    const g = this.g,
+      t = this.tur;
+    if (on) {
+      this.was = this.hull.geometry;
+      this.hull.geometry = g.far.h;
+      if (!t) return;
+      const one = this.whole();
+      this.wasV = t.visible;
+      this.wasW = this.u.uV.value.w;
+      t.geometry = g.far.t;
+      t.visible = !one;
+      this.u.uV.value.w = one ? 1 : 0;
+    } else {
+      this.hull.geometry = this.was;
+      if (!t) return;
+      t.geometry = this.was === g.far.h ? g.far.t : g.near.t;
+      t.visible = this.wasV;
+      this.u.uV.value.w = this.wasW;
+    }
+  }
+  // can hull and turret be one call? Not when it has been blown off, tips up and down or carries something
+  whole() {
+    const t = this.tur;
+    return t.parent === this.o && !t.children.length && !t.rotation.x && !t.rotation.z;
+  }
+  // the same material and shapes, with one number changed: nothing new for the graphics card
+  // old: has stood here for weeks and rusted
+  burn(old) {
+    if (!this.burnt) this.fresh = old ? undefined : this.U.clock;
+    if (old) this.u.uDead.value = 2;
+    else if (!this.burnt) this.u.uDead.value = 1;
+    this.burnt = true;
+    this.hull.material = this.mat;
+    if (this.tur) this.tur.material = this.mat;
+  }
   place() {
+    this.sprung = true;
     const w = this.U.world,
       y = w.height(this.x, this.z);
     this.y = this.y === undefined ? y : lerp(this.y, y, 0.25);
@@ -301,20 +306,26 @@ export class Vehicle {
       this.dust += dt * this.v;
       if (this.dust > 2.2) {
         this.dust = 0;
+        // off the rear wheels, first one side and then the other, more and higher with speed
+        const k = clamp(this.v / 12, 0.25, 1.2),
+          e = (this.puffs = -(this.puffs || 1)) * this.d.size[0] * 0.4,
+          b = this.d.size[2] * 0.38,
+          s = Math.sin(this.yaw),
+          c = Math.cos(this.yaw);
         this.U.fx.emit(
-          this.x - Math.sin(this.yaw) * 3,
-          this.y + 0.4,
-          this.z - Math.cos(this.yaw) * 3,
-          rr(-0.5, 0.5),
-          0.7,
-          rr(-0.5, 0.5),
-          0.8,
-          3.4,
-          2.6,
-          [0.3, 0.26, 0.19],
-          [0.36, 0.32, 0.25],
-          0.3,
-          { drag: 0.8 },
+          this.x - s * b + c * e,
+          this.y + 0.25,
+          this.z - c * b - s * e,
+          rr(-0.5, 0.5) - s * this.v * 0.12,
+          0.35 + 0.6 * k,
+          rr(-0.5, 0.5) - c * this.v * 0.12,
+          0.5 + 0.4 * k,
+          2.2 + 2.4 * k,
+          1.8 + 1.4 * k,
+          [0.33, 0.285, 0.21],
+          [0.4, 0.355, 0.28],
+          0.16 + 0.2 * k,
+          { drag: 0.9, wind: 0.5 },
         );
       }
     }
@@ -391,8 +402,7 @@ export class Vehicle {
     }
     this.alive = false;
     this.v = 0;
-    this.hull.material = mats.dead;
-    if (this.tur) this.tur.material = mats.dead;
+    this.burn();
     const F = this.U.fx,
       k = this.d.boom || (this.type === 'tank' ? 1.5 : 1.1);
     F.blast(this.x, this.y + 1, this.z, k, { metal: 1 });
@@ -407,11 +417,13 @@ export class Vehicle {
     return true;
   }
   remove() {
+    if (!this.burnt) spare.push(this.mat);
     this.U.scene.remove(this.o);
     if (this.tur) this.U.scene.remove(this.tur);
   }
 }
-const UP = new T.Vector3(0, 1, 0);
+const UP = new T.Vector3(0, 1, 0),
+  EYE = new T.Vector3();
 
 export class Units {
   constructor(scene, world, fx) {
@@ -426,6 +438,53 @@ export class Units {
     this.soldiers = new Soldiers(scene, world); // drawing and animation, see soldier.js
     this.shots = [];
     this.cross = 1;
+    // every shape a mission uses, near and far, and a burnt one: never seen, but drawn once before take-off (warm.js)
+    this.shelf = new T.Group();
+    scene.add(this.shelf);
+    this.contact = new Contact(scene, world);
+    this.clock = this.drawn = 0;
+    const old = scene.onBeforeRender;
+    scene.onBeforeRender = (r, s, cam, ...a) => {
+      old.call(scene, r, s, cam, ...a);
+      this.look(cam, r);
+    };
+  }
+  // Shadows are always drawn from the simple shape, hull and turret in one call. What the picture shows has been picked already when the
+  // shadows are drawn, so the shapes can be changed for that long.
+  shade(r) {
+    this.shades = r;
+    const M = r.shadowMap,
+      old = M.render;
+    M.render = (...a) => {
+      for (const v of this.vehicles) v.simple(true);
+      old.apply(M, a);
+      for (const v of this.vehicles) v.simple(false);
+    };
+  }
+  // for one that comes in the middle of a flight. Say so before take-off
+  ready(type, open) {
+    this.shelve(geom(type, open));
+  }
+  shelve(g) {
+    if (this.shelf.children.some((o) => o.geometry === g.near.h)) return;
+    this.shelf.userData.m ||= A.vehicleMat();
+    for (const q of [g.near.h, g.near.t, g.far.h, g.far.t])
+      if (q) {
+        const o = new T.Mesh(q, this.shelf.userData.m);
+        o.visible = false;
+        A.shaded(o);
+        this.shelf.add(o);
+      }
+  }
+  look(cam, r) {
+    if (!cam.isPerspectiveCamera) return;
+    if (r && r !== this.shades && r.shadowMap.render) this.shade(r);
+    const dt = this.clock - this.drawn,
+      k = Math.min(1, Math.tan((cam.fov * Math.PI) / 360) / 0.9);
+    this.drawn = this.clock;
+    EYE.setFromMatrixPosition(cam.matrixWorld);
+    for (const v of this.vehicles) v.look(EYE, k, dt);
+    this.contact.draw(this.vehicles, this.men, EYE);
   }
   // how far they notice the drone from the height it has now, see EYES in threats.js
   get eye() {
@@ -434,9 +493,11 @@ export class Units {
   clear() {
     this.vehicles.forEach((v) => v.remove());
     this.vehicles = [];
+    this.contact.clear();
     this.men = [];
     this.range = 130;
     this.front = null; // the battle in front.js, when that mission runs
+    this.ready('uaz'); // Blood Run starts with no vehicle at all, and its jeep comes in the middle of a flight
   }
   vehicle(type, x, z, yaw, o) {
     const v = new Vehicle(this, type, x, z, yaw, o);
@@ -515,6 +576,7 @@ export class Units {
     return u.type ? (u.d.gun ? u.d.range * this.hear * eyeAt(h) : 0) : this.range * eyeAt(h);
   }
   update(dt, drone) {
+    this.clock += dt;
     for (const v of this.vehicles) v.update(dt, drone);
     const w = this.world;
     if (!this.front) this.crossfire(dt);

@@ -4,6 +4,7 @@ import * as T from 'three';
 import { WOOD } from './clipplan.js';
 import { clamp, lerp, rng, Geo } from '../util.js';
 import { TYPES } from '../units.js';
+import { moto, model } from '../armor.js';
 import { WAYS, DASH, BROOK, near } from '../woodway.js';
 import { Driver, rr, R } from './stage.js';
 import { bags, boxes } from './sets.js';
@@ -31,42 +32,7 @@ TYPES.moto = {
   boom: 0.4,
   ty: 1.1, // the steering head: what is on the other side of it is drawn around this point, see steer()
   tz: 0.4,
-  make(h, t) {
-    const c = '#4f5638',
-      k = '#191817',
-      m = '#6c6b64',
-      s = '#2a2623';
-    const wheel = (h, y, z, front) => {
-      // tyre as a ring, spokes so that you see through it, a hub
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * 6.2832;
-        h.at(0, y + Math.cos(a) * 0.29, z + Math.sin(a) * 0.29, 0, a).box(0, 0, 0, front ? 0.085 : 0.12, 0.09, 0.15, k);
-      }
-      for (let i = 0; i < 4; i++) h.at(0, y, z, 0, i * 0.785).box(0, 0, 0, 0.012, 0.5, 0.012, m);
-      h.at(0, y, z).cyl(0, 0, 0, 0.06, 0.16, m, 8, 'x').cyl(front ? -0.075 : 0.075, 0, 0, 0.12, 0.008, '#8d8b83', 10, 'x');
-    };
-    wheel(h, 0.34, -0.68, false);
-    wheel(t, 0.34 - 1.1, 0.72 - 0.4, true);
-    // fork, front mudguard, bars, lamp, plate: turn with the front wheel
-    for (const x of [-0.09, 0.09]) t.at(x, 0.72 - 1.1, 0.555 - 0.4, 0, -0.42).box(0, 0, 0, 0.045, 0.92, 0.05, x < 0 ? '#8d8b83' : '#7d7b74');
-    t.at(0, 0.74 - 1.1, 0.7 - 0.4, 0, -0.12).box(0, 0, 0, 0.13, 0.03, 0.5, c);
-    t.at(0, 0, 0).box(0, 0, 0, 0.74, 0.03, 0.03, k).box(-0.33, 0, -0.03, 0.12, 0.045, 0.05, s).box(0.33, 0, -0.03, 0.12, 0.045, 0.05, s);
-    t.at(0, 0.98 - 1.1, 0.52 - 0.4, 0, -0.3).box(0, 0, 0, 0.2, 0.24, 0.07, c, 0.8).cyl(0, 0, 0.045, 0.07, 0.03, '#cfcab0', 10, 'z');
-    // frame, engine
-    h.at(0, 0, 0)
-      .box(0, 0.42, 0.04, 0.24, 0.3, 0.38, m)
-      .box(0, 0.62, 0.08, 0.17, 0.2, 0.2, '#57564f')
-      .box(0, 0.27, 0.05, 0.3, 0.05, 0.5, s);
-    h.at(0, 0.4, -0.38, 0, 0.12).box(-0.09, 0, 0, 0.04, 0.05, 0.62, '#4b4a44').box(0.09, 0, 0, 0.04, 0.05, 0.62, '#4b4a44'); // swing arm
-    h.at(0, 0.86, 0.2, 0, 0.18).box(0, 0, 0, 0.25, 0.22, 0.46, c, 0.72, 0.86); // tank
-    h.at(0, 0.88, -0.28, 0, -0.05).box(0, 0, 0, 0.22, 0.09, 0.66, s, 0.86, 0.96); // seat
-    h.at(0, 0.88, -0.72, 0, -0.22).box(0, 0, 0, 0.19, 0.035, 0.44, c); // rear mudguard
-    h.at(0, 0, 0).box(0, 0.86, -0.93, 0.13, 0.05, 0.03, '#7a2018');
-    h.at(-0.15, 0.58, -0.42, 0, 0.2).cyl(0, 0, 0, 0.05, 0.62, '#55524b', 8, 'z'); // exhaust
-    // what he carries: a flat case on a strap over the back wheel, and a rolled blanket
-    h.at(0.17, 0.72, -0.5).box(0, 0, 0, 0.1, 0.3, 0.38, '#6d5a3a').box(0.052, 0.06, 0, 0.01, 0.13, 0.34, '#594a30');
-    h.at(0, 0.98, -0.66).cyl(0, 0, 0, 0.085, 0.42, '#6b6a4b', 8, 'x');
-  },
+  make: model(moto),
 };
 // Glades with a machine gun and two rifles each. Together they see nearly everything over the crowns around the ways, and nothing that
 // is under them. Found by measuring, see test/canopy.py. HIGH: metres over the ground, the crowns end at 9 to 13.

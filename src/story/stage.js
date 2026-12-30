@@ -4,6 +4,7 @@ import * as T from 'three';
 import { clamp, lerp, rng, Geo, matte } from '../util.js';
 import { Vehicle } from '../units.js';
 import { FOOT } from '../danger.js';
+import { LAMPS } from '../armor.js';
 let dice = rng(4711);
 export const deal = (n) => void (dice = rng(n)); // the same start each time a part is flown again
 export const R = () => dice(),
@@ -632,21 +633,33 @@ export class Driver {
   after() {}
 }
 const E = new T.Euler(),
-  Q = new T.Quaternion();
+  Q = new T.Quaternion(),
+  L = new T.Vector3(),
+  N = new T.Vector3();
 // 1 from 30 metres away, 0 right in front of it: how much a lamp shines around itself
 export const far = (S, l) => clamp((Math.hypot(l[0] - S.G.cam.position.x, l[1] - S.G.cam.position.y, l[2] - S.G.cam.position.z) - 4) / 26, 0, 1);
+// A glow is drawn up to 1.2 metres nearer than it is (Glow in sky.js), so that what it sits on does not hide it. That also pushes it
+// outwards in the picture: seen from 5 metres a lamp ends up beside the car. This gives the point that is seen where l is
+export function seen(S, l) {
+  const c = S.G.cam,
+    f = N.set(0, 0, -1).applyQuaternion(c.quaternion),
+    p = L.fromArray(l).sub(c.position),
+    d = p.dot(f);
+  if (d <= 0) return l;
+  const m = Math.min(1.2, d * 0.2) / d;
+  return p.addScaledVector(p, -m).addScaledVector(f, d * m).add(c.position).toArray();
+}
 // It is evening, and they drive with their lights on: two points to find against the sun
 export function lamps(S, u) {
-  const a = Math.sin(u.yaw),
-    b = Math.cos(u.yaw),
-    f = u.box.hz + 0.06,
-    w = u.box.hx * 0.74;
+  const [w, h, f] = LAMPS[u.type] || [u.box.hx * 0.74, 1.04, u.box.hz + 0.06];
   for (const e of [-w, w]) {
-    const l = [u.x + a * f + b * e, u.y + 1.04, u.z + b * f - a * e];
+    // on the vehicle as it stands, so that they stay in their places when it leans on a slope
+    const l = L.set(e, h, f).applyQuaternion(u.o.quaternion).add(u.o.position).toArray();
     // full strength from 30 metres away. Close up it is a small lamp in daylight, and the one who drives is seen behind it
     const k = far(S, l),
+      q = seen(S, l),
       n = 0.28 + 0.72 * k;
-    S.sky.glow.add(...l, 0.22 * n, [5 * n, 4.2 * n, 3 * n], 0.4);
-    if (k > 0.05) S.sky.glow.add(...l, 0.8 * n, [0.3 * k, 0.24 * k, 0.15 * k], 0.3);
+    S.sky.glow.add(...q, 0.22 * n, [5 * n, 4.2 * n, 3 * n], 0.4);
+    if (k > 0.05) S.sky.glow.add(...q, 0.8 * n, [0.3 * k, 0.24 * k, 0.15 * k], 0.3);
   }
 }

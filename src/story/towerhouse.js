@@ -7,7 +7,7 @@
 // The market, in its own frame: z is the way the drone flies. A low loading deck under hall B leads into hall A. Hall A ends in a wall and
 //   has a hole in its roof over z = 0. Hall B stands behind it, on top of the deck, with a hole in its roof over z = BACK.
 import * as T from 'three';
-import { Bld, PAT as K } from '../ruins.js';
+import { Bld, PAT as K, shape, instead } from '../ruins.js';
 import { rng, noise, Geo, crowd } from '../util.js';
 export const FH = 3.8,
   N = 27,
@@ -534,9 +534,12 @@ class Market extends Kept {
     for (let i = 0; i < 7; i++) this.box(x + (long ? 0 : ((i + 0.5) / 7 - 0.5) * w), y, z + (long ? ((i + 0.5) / 7 - 0.5) * d : 0), long ? 0.14 : 0.05, h, long ? 0.05 : 0.14, '#2b2a28', { ao: 0.6 });
   }
   car(x, z, c) {
-    this.box(x, 0.62, z, 1.6, 0.6, 4, c, { ao: 0.5, kind: K.metal });
-    this.box(x, 1.12, z - 0.2, 1.44, 0.5, 2, '#22282b', { ao: 0.5, tx: 0.86, tz: 0.7 });
-    for (const a of [-0.7, 0.7]) for (const b of [-1.25, 1.25]) this.cyl(x + a, 0.3, z + b, 0.3, 0.2, '#1a1917', { axis: 'x', det: 1, seg: 10 });
+    instead(this, () => {
+      this.box(x, 0.62, z, 1.6, 0.6, 4, c, { ao: 0.5, kind: K.metal });
+      this.box(x, 1.12, z - 0.2, 1.44, 0.5, 2, '#22282b', { ao: 0.5, tx: 0.86, tz: 0.7 });
+      for (const a of [-0.7, 0.7]) for (const b of [-1.25, 1.25]) this.cyl(x + a, 0.3, z + b, 0.3, 0.2, '#1a1917', { axis: 'x', det: 1, seg: 10 });
+    });
+    shape(this, this.dt, x < 0 ? 'left' : 'sedan', x, 0.05, z, z % 2 ? 0 : Math.PI, c, 0, 0.1, 0.3, 0.9);
     this.solid(x, 0, z, 1.6, 1.35, 4);
   }
   sign(x, y, z, w, h) {

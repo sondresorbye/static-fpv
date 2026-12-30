@@ -9,7 +9,6 @@ import { clamp, Geo } from '../util.js';
 import { Driver, rr, R, lamps, far } from './stage.js';
 import { Bed } from './bed.js';
 import { JeepFront, closeShapes } from './closeup.js';
-import { geom } from '../units.js';
 import { poles } from './sets.js';
 
 export const START = [[-850, 1060], [-780, 1056], [-700, 1050], [-630, 1045], [-560, 1042.6], [-500, 1040], [-430, 1040], [-360, 1046], [-300, 1058], [-240, 1074], [-170, 1088], [-104, 1096], [-48, 1101], [2, 1104], [66, 1081], [103, 1065.3], [140, 1049.6], [166, 1038.4], [184, 1029], [204, 1018]],
@@ -289,9 +288,9 @@ export const RIDGE = [78, 150, 6.2]; // the first jeep drives behind it, and can
 // What comes in the middle of the chase: made once, kept, and drawn once before take-off (stock), so that none of it is a new shape in flight
 const HOLES = [
   // holes with bare metal round them, and glass that has gone white
-  [[0.6, 1.44, -2.55], [-0.35, 1.22, -2.55], [0.1, 1.38, -2.55], [0.45, 1.66, -0.64], [-0.4, 1.7, -0.64], [0.05, 1.62, -0.64]],
-  [[0.94, 1.1, -1.9], [-0.94, 0.95, -1.2], [0.94, 1.0, 1.4], [-0.72, 1.62, -0.66], [0.7, 1.5, -0.66], [-0.75, 1.3, -2.55]],
-  [[-0.94, 1.0, 1.7], [0.94, 0.8, 0.5], [0.3, 1.1, -2.55], [-0.94, 1.15, -2.1], [-0.15, 1.05, -2.55]],
+  [[0.6, 1.44, -2.55], [-0.35, 1.22, -2.55], [0.1, 1.38, -2.55], [0.45, 1.5, -0.7], [-0.4, 1.42, -0.71], [0.05, 1.32, -0.72]],
+  [[0.905, 1.1, -1.9], [-0.905, 0.95, -1.05], [0.905, 1.0, 1.0], [-0.62, 1.3, -0.73], [0.62, 1.5, -0.7], [-0.75, 1.3, -2.55]],
+  [[-0.905, 1.0, 1.0], [0.965, 0.8, 0.5], [0.3, 1.1, -2.55], [-0.905, 1.12, -2.1], [-0.15, 1.05, -2.55]],
 ];
 const hole = (n) => () => {
     const g = new Geo().at(0, 0, 0);
@@ -300,7 +299,7 @@ const hole = (n) => () => {
         d = Math.abs(x) > 0.9 ? 0.08 : 0.02;
       g.box(x, y, z, w, 0.07, d, '#8f8c80').box(x, y, z, w + 0.012 - (w > 0.05 ? 0.035 : 0), 0.045, d + 0.012 - (d > 0.05 ? 0.035 : 0), '#0d0d0c');
     }
-    if (!n) g.box(0, 1.6, -0.69, 1.3, 0.4, 0.02, '#c9d2d0'); // the window behind his head
+    if (!n) g.box(0, 1.37, -0.725, 1.24, 0.33, 0.02, '#c9d2d0'); // the window behind his head
     return g;
   },
   MAKE = {
@@ -313,15 +312,10 @@ const hole = (n) => () => {
   },
   kept = {},
   shape = (k) => (kept[k] ||= Object.assign(MAKE[k]().build(), { keep: true }));
-// one of each, never seen: warm.js finds them
+// one of each, never seen: warm.js finds them. The vehicles themselves are said to S.U.ready() in ours(), and the near front of the old jeep is not drawn
 export function stock(S) {
-  const o = new T.Group(),
-    moto = geom('moto');
-  for (const g of [...Object.keys(MAKE).map(shape), ...closeShapes(), moto.h, moto.t]) {
-    if (!g) continue;
-    g.keep = true; // the stage does not throw it away
-    o.add(new T.Mesh(g, S.stage.loc));
-  }
+  const o = new T.Group();
+  for (const g of [...Object.keys(MAKE).map(shape), closeShapes()[1]]) o.add(new T.Mesh(g, S.stage.loc));
   o.visible = false;
   S.stage.g.add(o);
 }
@@ -329,8 +323,9 @@ export function stock(S) {
 // ---- the pickup we sit in ----
 export function ours(S, at) {
   const s = S.stage,
-    p = (S.pick = S.U.vehicle('pickup', -850, 1060, 1.57));
+    p = (S.pick = S.U.vehicle('pickup', -850, 1060, 1.57, { open: 1 }));
   p.own = 1;
+  for (const t of ['moto', 'truck', 'ifv']) S.U.ready(t, t === 'truck'); // those who come later
   // a drone that goes off beside us takes some of it, and one that hits us takes all
   p.damage = (n) => {
     const own = () => S.fail('own', { at: p, cam: bedcam(S) });
@@ -447,7 +442,10 @@ function jeep(S, o) {
   h.why = o.why || 'jeep';
   h.man = S.stage.man(v.x, v.z, {});
   h.man.ride(v, 0, 0.95, -0.7, 'idle');
-  if (!o.tube) h.front = new JeepFront(S, v, h.man);
+  if (!o.tube) {
+    h.front = new JeepFront(S, v, h.man);
+    h.front.g.remove(h.front.body); // the jeep itself holds up close now. The man behind the gun stays
+  }
   S.hunters.push(h);
   return h;
 }
@@ -487,7 +485,7 @@ function* gunner(S, h, o = {}) {
       a = on.yaw + v.yaw,
       f = c || [m.x + Math.sin(a) * 0.9, m.y + 1.5, m.z + Math.cos(a) * 0.9];
     s.shot(...f, p.x + rr(-w, w), y + rr(-w, w) * 0.6, p.z + rr(-w, w), 0);
-    s.flash(...f, c ? 0.24 : lens ? 0.55 : 0.32);
+    s.flash(...f, c && !h.men ? 0.24 : lens ? 0.55 : 0.32);
     if (R() < (lens ? 0.5 : S.view ? 0.5 : 0.14 + 0.3 * S.harm.k)) ping(S, S.view ? 3 : lens ? 9 : 4);
     yield ++n % (lens ? 9 : 5) ? (lens ? 0.075 : 0.1) : lens ? 0.16 : rr(0.35, 0.8);
   }
@@ -858,7 +856,7 @@ function wall(S) {
   S.stage.solid(x, y, z, 0.55, 3, L, a);
 }
 function guntruck(S, dodge) {
-  const v = S.U.vehicle('truck', 0, 1000, 0),
+  const v = S.U.vehicle('truck', 0, 1000, 0, { open: 1 }),
     s = S.stage,
     h = new Hunter(S, v, {
       from: [S.pd.at - WALL[0] - 5, WALL[2] + 3.4],
@@ -876,6 +874,14 @@ function guntruck(S, dodge) {
   h.man = s.man(v.x, v.z, {});
   h.man.ride(v, 0, 1.24, -1.0, 'kneel');
   s.mesh(shape('gun'), [0, 0, 0], { to: v.o });
+  // the flash belongs at the end of that barrel
+  h.front = {
+    g: { visible: true },
+    fire() {
+      V.set(0, 2.38, 1.02).applyQuaternion(v.o.quaternion).add(v.o.position);
+      return [V.x, V.y, V.z];
+    },
+  };
   h.men = [-0.62, 0.62].map((x, i) => s.man(v.x, v.z, {}).ride(v, x, 1.24, -2.1 - i * 0.7, 'sit', x > 0 ? -1.57 : 1.57));
   S.hunters.push(h);
   return h;
@@ -1050,7 +1056,7 @@ function* cannon(S, h) {
     for (let i = 0; i < 3 && v.alive; i++) {
       const p = S.pick,
         a = Math.atan2(p.x - v.x, p.z - v.z),
-        f = [v.x + Math.sin(a) * 2.6, v.y + 2.3, v.z + Math.cos(a) * 2.6],
+        f = [v.x + Math.sin(a) * 2.6, v.y + 1.9, v.z + Math.cos(a) * 2.6],
         in1 = hit && i === 2,
         side = (i % 2 ? 1 : -1) * rr(2.4, 4),
         to = in1 ? [p.x, p.y + 1, p.z] : [p.x + Math.cos(p.yaw) * side + Math.sin(p.yaw) * rr(-3, 5), 0, p.z - Math.sin(p.yaw) * side + Math.cos(p.yaw) * rr(-3, 5)];
