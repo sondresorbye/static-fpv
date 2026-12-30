@@ -290,6 +290,7 @@ export function ours(S, at) {
   const s = S.stage,
     p = (S.pick = S.U.vehicle('pickup', -850, 1060, 1.57, { open: 1 }));
   p.own = 1;
+  for (const t of ['moto', 'truck', 'ifv']) S.U.ready(t, t === 'truck'); // those who come later
   // a drone that goes off beside us takes some of it, and one that hits us takes all
   p.damage = (n) => {
     const own = () => S.fail('own', { at: p, cam: bedcam(S) });

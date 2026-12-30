@@ -461,6 +461,10 @@ export class Units {
       for (const v of this.vehicles) v.simple(false);
     };
   }
+  // for one that comes in the middle of a flight. Say so before take-off
+  ready(type, open) {
+    this.shelve(geom(type, open));
+  }
   shelve(g) {
     if (this.shelf.children.some((o) => o.geometry === g.near.h)) return;
     this.shelf.userData.m ||= A.vehicleMat();
@@ -493,7 +497,7 @@ export class Units {
     this.men = [];
     this.range = 130;
     this.front = null; // the battle in front.js, when that mission runs
-    this.shelve(geom('uaz')); // Blood Run starts with no vehicle at all, and its jeep comes in the middle of a flight
+    this.ready('uaz'); // Blood Run starts with no vehicle at all, and its jeep comes in the middle of a flight
   }
   vehicle(type, x, z, yaw, o) {
     const v = new Vehicle(this, type, x, z, yaw, o);
