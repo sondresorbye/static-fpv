@@ -206,7 +206,13 @@ void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; float x=abs(q.x),
   }
   // is there water here? The same sum as in soaked(), from the same picture
   pool(x, z) {
-    const D = this.S.G.world.detail.image,
+    const W = this.S.G.world,
+      M = Math.sqrt(W.lush.length / 4),
+      c = (v) => clamp(Math.floor((v / 2400 + 0.5) * M), 0, M - 1),
+      h = W.height(x, z);
+    // none on a slope, and none in the grass
+    if (W.lush[(c(z) * M + c(x)) * 4] > 130 || Math.hypot(W.height(x + 1, z) - h, W.height(x, z + 1) - h) > 0.2) return false;
+    const D = W.detail.image,
       N = D.width,
       t = (u, v, k) => D.data[((((Math.floor(v * N) % N) + N) % N) * N + (((Math.floor(u * N) % N) + N) % N)) * 4 + k] / 255;
     const b0 = t((0.8 * x - 0.6 * z) * 0.0019 + 0.37, (0.6 * x + 0.8 * z) * 0.0019 + 0.37, 2),
@@ -239,7 +245,7 @@ void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; float x=abs(q.x),
       }),
         (A.needsUpdate = B.needsUpdate = true),
         (this.pu.last.value = this.pn);
-    this.at.set(v, { p: now, far, wet: W.map((e) => this.pool(v.x + s * L + c * e, v.z + c * L - s * e)), hit: 1 });
+    this.at.set(v, { p: now, far, wet: W.map((e) => this.pool(v.x + s * L + c * e, v.z + c * L - s * e)), was: l?.wet || [], hit: 1 });
   }
   // called for each vehicle in each step
   wheels(v, sp, dt) {
@@ -247,7 +253,7 @@ void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; float x=abs(q.x),
     this.mark(v);
     if (sp < 3) return;
     const at = this.at.get(v);
-    if (at?.hit) (at.hit = 0), at.wet.forEach((w, i) => w && this.splash(v, sp, at.wet.length > 1 ? i * 2 - 1 : 0));
+    if (at?.hit) (at.hit = 0), at.wet.forEach((w, i) => w && this.splash(v, sp, at.wet.length > 1 ? i * 2 - 1 : 0, at.was[i] ? 0.3 : 1));
     let n = (this.owed.get(v) || 0) + dt * Math.min(260, sp * 16);
     const s = Math.sin(v.yaw),
       c = Math.cos(v.yaw),
@@ -267,14 +273,14 @@ void main(){ vec3 v=cameraPosition-w; float d=length(v); v/=d; float x=abs(q.x),
     }
     this.owed.set(v, n);
   }
-  // a wheel goes through a puddle: a sheet of water out to the side
-  splash(v, sp, e) {
+  // a wheel goes through a puddle: a sheet of water out to the side. k: how much, most when it goes in
+  splash(v, sp, e, k) {
     const s = Math.sin(v.yaw),
       c = Math.cos(v.yaw),
       [P, V] = [this.g.attributes.p0, this.g.attributes.v0],
       L = v.d.size[2] * 0.36,
       W = v.d.size[0] * 0.42 * e;
-    for (let j = Math.min(26, sp * 1.8); j > 0; j--) {
+    for (let j = Math.min(26, sp * 1.8) * k; j > 0; j--) {
       const i = this.n++ % MANY,
         o = (e || (this.r(0, 1) < 0.5 ? -1 : 1)) * this.r(0.8, 1) * Math.min(5, sp * 0.32),
         go = sp * this.r(0.35, 0.8),
