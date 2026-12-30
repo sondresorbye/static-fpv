@@ -83,12 +83,12 @@ def say(f, t, g=1.0, radio=1):
     add(w, t, g)
 say('in.twenty', 1.05, .8); say('br.all', A['2'] + .6); say('db.turning', A['14'] + .1, .85); say('lw.red', A['6'] + 2.6); say('bt.esc.on.1', A['7'] + .95); say('in.magpie', A['24'] + .55, .9); say('in.magpie', A['24'] + 1.85, .6)
 # the title
-n = SR * 4; x = np.arange(n) / SR; add(blow(4, 120, 1.2, 37), A['title'], 1); add(sum(np.sin(2 * np.pi * f * x) / (i + 1) for i, f in enumerate([49, 98, 146.83, 196])) * np.exp(-x * .9), A['title'], .2)
+n = SR * 4; x = np.arange(n) / SR; add(blow(4, 120, 1.2, 37), A["title"], .75); add(sum(np.sin(2 * np.pi * f * x) / (i + 1) for i, f in enumerate([49, 98, 146.83, 196])) * np.exp(-x * .9), A['title'], .2)
 # the truck bed before the old pictures begin: engine and wind
 wv = env([(A['25'] - .02, 0), (A['25'] + .05, 1), (A['truck'], 1), (A['truck'] + .4, 0)]); add((lp(nz(N), 120) * 2.2 * (1 + .5 * np.sin(2 * np.pi * 31 * T)) + hp(lp(nz(N), 1800), 250) * .22) * wv, 0, .45)
 # the truck, from the film that was there
 for ss, d, t in [tuple(map(float, q.split(','))) for q in (sys.argv[4].split(';') if len(sys.argv) > 4 and sys.argv[4] else [])]:
-    o = load(sys.argv[2], ss, d); f = int(.04 * SR); o[:f] *= np.linspace(0, 1, f); o[-f:] *= np.linspace(1, 0, f); add(o, t, 1.0)
+    o = load(sys.argv[2], ss, d); f = int(.04 * SR); o[:f] *= np.linspace(0, 1, f); o[-f:] *= np.linspace(1, 0, f); add(o, t, .62)
 say(sys.argv[6] if len(sys.argv) > 6 else 'in.now', A['25'] + .25, 1.25, 0); say('ll.up', A['truck'] + 1.95, .9, 0) if LL else None
 M = np.tanh(M * 1.05) * .89
 w = wave.open(sys.argv[1], 'wb'); w.setparams((2, 2, SR, 0, 'NONE', '')); w.writeframes((M * 32767).astype('<i2').tobytes()); w.close()
