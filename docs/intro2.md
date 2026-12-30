@@ -1,4 +1,4 @@
-# The opening, version 4 of the rough film: "Magpie"
+# The opening, version 5 of the rough film: "Magpie"
 
 61 seconds. **Six calm seconds with her, then everything at once, then the static.** There is no map, and only one name is said: Magpie.
 
@@ -16,9 +16,9 @@ The music is B3 (`media/intro2` music/): 124.44 beats a minute, drop at 6.0 s. C
 ## Shot by shot
 The number in brackets is the shot in the code (`?shot=N`). The order and the times live in one place: `cine/edit.mjs`.
 1. **0 to 4.2 s. Her (17, 20, 27).** The green lamp on the mast, down along the cable to her. Close: gloves and goggles with MAGPIE in her lap. Then from the side, goggles on, only mouth and chin, breath in the cold. **"Magpie. I count twenty."**
-2. **4.2 to 9.9 s. The edge, and the drop (1).** We lie in the mud. Men wait on the edge. The water trembles. **At 6.0 s** the flare opens, the tank is over the edge and the music falls in, all at once. It slams down, a shell lands, her drone tears past the lens.
+2. **4.2 to 9.9 s. The edge, and the drop (1).** We lie in the mud. Men wait on the edge. The one who kneels where the tank comes springs aside and drops flat; it goes past him, and then he is up and runs. The water trembles. **At 6.0 s** the flare opens, the tank is over the edge and the music falls in, all at once. It slams down, a shell lands, her drone tears past the lens.
 3. **9.9 to 12.8 s. All of them (2).** One short trench with a green lamp, then tanks as far as the light reaches. **"And there's all of them."**
-4. **12.8 to 27.2 s. She kills them.** Her thumbs (21). Flight one: under a gun, round, into the back (3). The turret lifts (4). Her goggles in the light of the blast (26). Flight two: through a burning wreck (12). Two tanks with one drone (15). She from behind (22). Flight three: straight down (13).
+4. **12.8 to 27.2 s. She kills them.** Her thumbs (21). Flight one: under a gun, round, into the back (3). The turret lifts (4). Her goggles in the light of the blast (26). Flight two: through the flames beside a burning wreck and under a gun, never through steel (12). Two tanks with one drone (15). She from behind (22). Flight three: straight down (13).
 5. **27.2 to 30.1 s. The line goes back (16).** From behind three of ours at the edge: two fires, the headlights turn away, the tanks go into the smoke. **"They're turning around."**
 6. **30.1 to 33 s. They think they have won (14).** Two of ours raise an arm, they turn to her. One red light goes on in the smoke where the tanks vanished.
 7. **33 to 39.3 s. It is not after her drone (7).** In her goggles, far out over those who run. The red light grows out of the smoke and tears past her. She throws her drone round and hunts it home. **"There's a red light up there. That's not ours."**
@@ -26,11 +26,22 @@ The number in brackets is the shot in the code (`?shot=N`). The order and the ti
 9. **41.2 to 44.3 s. She sees herself (8, 23).** Her drone comes over the edge: a woman in the rain with MAGPIE on her goggles, and the red one drops down behind her. It stands still for half a second. She tears the goggles off and looks up, it is there already, and it dives.
 10. **44.3 to 46.6 s. The blast (9).** Cut at the very instant to the field: white, earth and planks, the mast tips and the green lamp goes out, men thrown flat, things that rain down. Sound: a blink of nothing, the heaviest blow of the film, ringing ears.
 11. **46.6 to 48.5 s. (24)** Her goggles land in the mud. The light in them dies.
-12. **48.5 to 53.5 s. Static (snow, title).** The picture loses its hold and dies into living static. **"Magpie."** Nobody answers. Then the torn STATIC out of it, with one blow.
-13. **53.5 to 61.1 s. You (25, boot).** Daylight comes out of the static. The same cracked goggles in your hands, on a truck that shakes. **"Magpie was the best we had. You're Magpie now."** You put them on. **"Get one up, Magpie! He's right behind us!"** Static, and out of it the drone's picture: the game.
+12. **48.5 to 54 s. Static (snow, title).** The picture loses its hold and dies into living static. **"Magpie."** Nobody answers. Then the torn STATIC out of it, with one blow.
+13. **54 to 61.2 s. You (25, boot).** Daylight comes out of the static. The same cracked goggles in your hands, on a truck that shakes. **"Magpie was the best we had. You're Magpie now."** You put them on. **"Get one up, Magpie! He's right behind us!"** Static, and out of it the drone's picture: the game.
 
 ## One clock
 Both drones have ONE path, in `cine/clock.js`, in seconds of the whole film. Shots 14, 7, 6, 8 and 23 read it at their own time, so a cut can never go back. `node cine/clockcheck.mjs` prints how far both are from her and stops at a fault. Run it after every change of `edit.mjs` or `clock.js`.
+
+## Nothing goes through anything
+`node cine/check.mjs [shots]` goes through every one of the 1277 pictures and measures: bodies (capsules on their real bones) against vehicles, bags, posts, trees, wire, ground and each other; the lens and both drones (25 cm clear); vehicles against each other, things and the ground; dirt and wreckage against tanks. Run it after every change of a path or a place. A minus in the list is how much is missing. For the lens and the drones that is counted from the 25 cm, so -0.08 means 17 cm away, not inside.
+
+What it lets pass without a line: a body up to 16 cm in the mud (24 cm for one who walks or runs) or 14 cm over it (22 cm), touch of up to 2 to 3.5 cm, men while a blast throws them, and the lens against the ground of the trench when it is down in it.
+
+It found 408 on version 4. What is left are 12, all looked at and kept:
+- **The tank over the edge (1), 5 lines:** it touches wire, bags, wall and a post by 3 to 5 cm. It is driving over them.
+- **The lens, 5 lines (17, 27, 13, 8, 23):** 15 to 21 cm from a wall, a plank or a tank, never inside.
+- **The hunter (6), one picture:** 24 cm from the mast, where it brakes at it.
+- **Dirt (4), one picture:** one piece of 350, out of the picture.
 
 ## The words
 | Where | Who | Line | File |
