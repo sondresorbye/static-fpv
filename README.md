@@ -22,3 +22,6 @@ The same blasts moment by moment, without the video effect: `strip_before.jpg` a
 
 ## Small fixes
 `small/`: height, target marks up close, tracers near the camera, the search pulse. Left before, right after.
+
+## Eight pairs
+`pairs/`: 0.9.0 on the left, new on the right, same place and moment, 1920x1080 each. All are set up in the game with its own picture, not taken from a played mission. The vehicles are the first version (play/look deffc90).
