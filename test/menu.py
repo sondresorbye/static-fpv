@@ -1,8 +1,9 @@
-# The pages around the game: python3 menu.py [version pages rows keys still loop air] [all] [pics]
+# The pages around the game: python3 menu.py [version pages rows keys still loop air field] [all] [pics]
 # One size of window, the tightest one, or with all: every size. pics: pictures of the pages in /tmp/menu. Exit code 1 if something is wrong.
 # Fits without scrolling, everything can be reached, arrows, Enter and Esc, contrast of the text against the real picture, what the
-# logo does and does not do, and the picture behind: how heavy it is, and that it stands still for people who want less motion.
-import simlib;simlib.parts(pictures='version pages rows keys still loop air')
+# logo does and does not do, and the picture behind (src/field.js): when something happens there, that it is gone in a mission, that no text
+# lies on the goggles, and that it stands still for people who want less motion.
+import simlib;simlib.parts(pictures='version pages rows keys still loop air field')
 from lib import *
 import io,json,subprocess
 from PIL import Image
@@ -205,6 +206,31 @@ def air(p):
             worst=max([worst]+[sum(1 for u in turns if t<=u<t+1000) for t in turns])
         v=[l[1] for l in r['L']];ok('never more than three flashes in a second',worst<=6,f'{worst} changes in the worst second, light {min(v):.3f} to {max(v):.3f}')
         b.close()
+def field(p):
+        # the field behind the menus. It has dice of its own, so forty minutes of it are the same forty every time
+        b,g=page(p,1280,720);g.evaluate("window.F=G.field;G.draw(.03);G.draw(.03);0")
+        r=g.evaluate("""()=>{const f=new F.constructor();f.u={uT:{},uGlow:{},uFl:{value:{set(x,y){this.y=y}}},uFa:{value:{w:0,set(x,y,z,w){this.w=w}}},uTr:{value:{set(){}}},uRed:{value:{z:0,set(x,y,z){this.z=z}}}};f.P=F.P;
+          const o={flash:[],up:[],flare:[],red:[],heard:[]};let L=0,A=0,R=0,V=0,was=0,near=-9;f.onflash=(s,side,k)=>o.heard.push([f.t,s,side,k]);
+          for(let i=0;i<40*60*60;i++){f.tick(1/60);const y=f.u.uFl.value.y;if(y>was&&V<=0){o.up.push(f.t);V=1;if(f.t-near>4)o.flash.push(f.t);near=f.t}else if(y<was)V=0;was=y;
+            const a=f.u.uFa.value.w>0,r=f.u.uRed.value.z>0;if(a&&!A)o.flare.push(f.t);if(r&&!R)o.red.push(f.t);A=a;R=r}return o}""")
+        gap=lambda l:[y-x for x,y in zip(l,l[1:])];say=lambda l:f'{len(l)+1} times, {min(l):.1f} to {max(l):.1f} s apart'
+        q=gap(r['flash']);ok('far flashes come every 8 to 25 s',len(q)>90 and min(q)>=7.9 and max(q)<=25.2,say(q))
+        q=max(sum(1 for u in r['up'] if t<=u<t+1) for t in r['up']);ok('and never more than three in a second',q<=3,q)
+        q=gap(r['flare']);ok('a flare every 40 to 70 s',len(q)>30 and min(q)>=39.9 and max(q)<=70.2,say(q));q=gap(r['red']);ok('the red light comes every 40 to 60 s',len(q)>35 and min(q)>=39.9 and max(q)<=60.2,say(q))
+        q=r['heard'];ok('each flash is heard, 2 to 8 seconds later',len(q)>=len(r['flash']) and all(2<=s<=8 and -1<=e<=1 and 0<k<=1 for _,s,e,k in q),[len(q),len(r['up'])])
+        # no text on the goggles
+        for w,h in ((1280,720),(1440,900),(1920,1080)):
+            size(g,w,h);g.evaluate("ui.show('menu');ui.turn('title');G.draw(.03);0");settle(g)
+            x=g.evaluate("""()=>{const o=F.gog,a=o.geometry.attributes.position,v=F.cam.position.clone(),b=[9e9,9e9,-9e9,-9e9];for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrix).project(F.cam);const x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight;b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x);b[3]=Math.max(b[3],y)}return b}""")
+            on=[t for t,a,c,d,e,*_ in g.evaluate(TEXTS) if a<x[2]+12 and a+d>x[0]-12 and c<x[3]+12 and c+e>x[1]-12];ok(f'the goggles are in the picture and no text is on them, {w}x{h}',not on and x[0]>0 and x[2]<w and x[3]<h,[on,[round(v) for v in x]])
+        # everything that can happen, and another size: the shaders are the ones that were there from the beginning
+        n=lambda:g.evaluate("[G.r.info.programs.length,G.r.info.memory.geometries,G.r.info.memory.textures]");size(g,1280,720);g.evaluate("G.draw(.03);G.draw(.03);0");a=n()
+        g.evaluate("F.next={flash:0,flare:0,red:0};for(let i=0;i<4;i++)G.draw(1);0");c=n();size(g,1000,640);g.evaluate("for(let i=0;i<3;i++)G.draw(.05);0");d=n();size(g,1280,720);g.evaluate("for(let i=0;i<3;i++)G.draw(.05);0");e=n()
+        ok('no shader is built and nothing is left behind while the page is open',a[0]==c[0]==d[0]==e[0] and e==a,[a,c,d,e])
+        # a mission: gone, and not drawn. And back again
+        r=g.evaluate("""()=>{let n=0,k=0;const w=F.draw.bind(F),t=F.tick.bind(F);F.draw=(...a)=>{n++;w(...a)};F.tick=d=>{k++;t(d)};const T=[F.A.texture,F.B.texture,F.name,F.grit].map(t=>G.r.properties.has(t));const at=F.t;G.start('free','five');for(let i=0;i<6;i++)G.frameStep(.033);
+          const o={n,k,had:T,gone:[F.scene,F.still,F.A,F.B,F.u,F.name].every(x=>!x),clock:F.t===at,shown:G.state};G.toMenu();G.draw(.03);G.draw(.03);o.back=!!F.scene&&n===2;return o}""")
+        ok('in a mission nothing of it is drawn or kept, and it is there again afterwards',r['n']==0 and r['k']==0 and r['gone'] and r['clock'] and r['shown']=='fly' and r['back'],r);b.close()
 if __name__=='__main__':
     with sync_playwright() as p:
         for a in sys.argv[1:]:

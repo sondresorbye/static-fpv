@@ -117,7 +117,7 @@ export class Field {
     this.name.dispose();
     this.grit.dispose();
     this.drop();
-    this.scene = this.still = this.u = this.name = this.cam = null;
+    this.scene = this.still = this.u = this.name = this.grit = this.gog = this.cam = null;
   }
   drop() {
     for (const k of ['A', 'B']) this[k] && this[k].dispose(), (this[k] = null);
@@ -494,7 +494,7 @@ void main(){ vec3 e=vW-cameraPosition; float l=length(e); e/=l; vec3 n=normalize
     g.setAttribute('kind', new T.Float32BufferAttribute(kd, 1));
     g.setIndex(ix);
     this.u.uNm.value = this.name = handwritten('MAGPIE');
-    const o = this.add(this.still, g, this.mat(`varying float vK; uniform sampler2D uNm;
+    const o = this.gog = this.add(this.still, g, this.mat(`varying float vK; uniform sampler2D uNm;
 // rain that stands on it: xy which way the drop leans, z how much of one is here
 vec3 drop(vec2 p,float s,float many){ p*=s; vec2 i=floor(p), f=fract(p)-.5; float r=hs(i), k=.13+.25*hs(i+7.); vec2 c=(vec2(hs(i+3.),hs(i+5.))-.5)*(1.-2.*k), d=(f-c)/k; d.y*=.8; float l=dot(d,d); return r<many&&l<1.?vec3(d,1.-l):vec3(0.); }
 // mud that was thrown at it
@@ -543,7 +543,7 @@ void main(){ vec4 A=texture2D(uA,q); vec3 d=normalize(vD), eye=vec3(0.,cameraPos
   if(uFa.w>0.){ float a=length(f-d); c+=uFa.w*(.10*exp(-a*20.)*(.4+1.1*k)+.036*exp(-a*4.5)*(.1+1.3*k)+40.*exp(-sq(a*640.))+.8*exp(-a*150.));
    vec2 o=vec2(side(d)-side(f),(d.y-f.y)/max(.05,-d.z)); if(o.y>0.&&o.y<.30){ float u=o.y/.30, wv=.007*sin(o.y*52.-uT*.5)*u+uTr.x*u*u*.9+(texture2D(uN,vec2(o.y*2.,uT*.012)).r-.5)*.05*u, x=(o.x-wv)/(.0012+.012*u); c+=uFa.w*uTr.y*.26*exp(-x*x)*pow(1.-u,2.2)*smoothstep(0.,.012,o.y)*(.25+1.2*smoothstep(.35,.65,texture2D(uN,vec2(o.x*9.,o.y*4.+uT*.01)).g)); } }
   // somebody is out there. The only colour on the page, see mono in post.js
-  if(uRed.z>0.){ vec2 o=vec2(side(d)-uRed.x,d.y/max(.05,-d.z)-uRed.y); red=uRed.z*(1.6*exp(-dot(o,o)*2.6e5)+.22*exp(-dot(o,o)*2.6e4)); } }
+  if(uRed.z>0.){ vec2 o=vec2(side(d)-uRed.x,d.y/max(.05,-d.z)-uRed.y); red=uRed.z*(1.3*exp(-dot(o,o)*5.5e5)+.16*exp(-dot(o,o)*3e4)); } }
  if(A.a>.004){ // the ground and all that stands on it
   vec3 L=A.rgb*A.rgb; float g=L.r+L.g*uGlow+L.b*uFl.y*exp(-sq((uFl.x-uGw-${FAR.toFixed(2)})*3.));
   if(uFa.w>0.||d.y<-.02){ vec4 B=texture2D(uB,q); float k=B.b*B.b;
@@ -602,11 +602,11 @@ void main(){ vec4 A=texture2D(uA,q); vec3 d=normalize(vD), eye=vec3(0.,cameraPos
       u.uTr.value.set(-0.05, smooth(0.5, 3, s));
     } else u.uFa.value.w = 0;
     // a red light far out. It goes slowly to the left, stops, looks, and goes on
-    if (t > N.red) (this.out = t), (N.red = t + from(TIMES.red) + 12);
+    if (t > N.red) (this.out = t), (N.red = t + from(TIMES.red));
     const o = this.out === undefined ? 99 : t - this.out;
     if (o < 13) {
       const go = o < 5 ? o : o < 7.6 ? 5 : o - 2.6;
-      u.uRed.value.set(P.glow + 0.235 - 0.017 * go, 0.034 + 0.0016 * Math.sin(o * 1.1) + 0.0008 * go, smooth(0, 1.2, o) * smooth(13, 11.5, o));
+      u.uRed.value.set(P.glow + 0.36 - 0.017 * go, 0.034 + 0.0016 * Math.sin(o * 1.1) + 0.0008 * go, smooth(0, 1.2, o) * smooth(13, 11.5, o));
     } else u.uRed.value.z = 0;
   }
   draw(post, dt) {
