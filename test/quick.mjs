@@ -34,6 +34,8 @@ try {
     for (const [name, ...k] of [['sticks only: the stories', 'words', 'stories'], ['sticks only: on the ground and in the air', 'air']]) jobs.push({ name, cmd: [node, 'radioonly.mjs', ...k], env: { SIMPACK: pack } });
   // no part is won by flying through a gap and arriving: see sim/pass.mjs, also for the missions that are left out for now
   if (!only.length) for (let i = 0; i < 3; i++) jobs.push({ name: `not won by only being there, part ${i + 1} of 3`, cmd: [node, 'sim/pass.mjs', `heap=${i}/3`], env: { SIMPACK: pack } });
+  if (!only.length) jobs.push({ name: 'the cards and words after a hit', cmd: [node, 'hits.mjs'], env: { SIMPACK: pack } });
+  if (!only.length) jobs.push({ name: 'the picture after a hit shows it', cmd: [node, 'hitview.mjs', 'v', 'max=16'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'Last Light to its end, also slowly', cmd: [node, 'lastlight.mjs', 'n=4'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'what the missions share', cmd: [node, 'seams.mjs'], env: { SIMPACK: pack } });
   if (!only.length) jobs.push({ name: 'best times and medals', cmd: [node, 'medals.mjs'], env: { SIMPACK: pack } });

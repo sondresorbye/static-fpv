@@ -245,7 +245,7 @@ export function fuelTank(st, x, z, yaw, o = {}) {
     st.fireball(x, y + 1.5, z, k);
     st.burn(x, z, 1.7, y + 0.8, 1e9, 13);
   };
-  if (o.hit) st.prop({ name: 'Fuel tank', x, y: t.y, z, r: 5.6, need: 0.6, hit: (k, d) => o.hit(t, k, d) });
+  if (o.hit) st.prop({ name: 'Fuel tank', held: { title: 'THE NET TOOK IT', sub: 'FUEL TANK NOT DESTROYED' }, x, y: t.y, z, r: 5.6, need: 0.6, hit: (k, d) => o.hit(t, k, d) });
   return t;
 }
 // a few drums and cans that go off by themselves

@@ -71,6 +71,8 @@ const TYPES = {
     make: A.model((h) => A.crates(h, (geoCache.pile ||= stack()))),
   },
 };
+// has it got another name in this mission than its type has?
+export const renamed = (u) => !!(u && u.d && TYPES[u.type] && u.d.name !== TYPES[u.type].name);
 export { TYPES };
 // which boxes there are in the dump and in which colour. Asked for once, when the first dump is made: R is also used by what they do
 function stack() {

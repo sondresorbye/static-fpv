@@ -418,7 +418,7 @@ export class Air {
         } else {
           T.stat.hits++;
           T.stat.ram = (T.stat.ram || 0) + 1;
-          G.lose('shot');
+          G.lose('shot', null, 'hunter');
           T.explain({ x: h.p[0], z: h.p[2], by: 'a hunter drone' });
           G.bus.emit('hurt', { part: 'frame', fatal: true, kind: 'hunter' });
         }

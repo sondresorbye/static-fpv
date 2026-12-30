@@ -7,12 +7,14 @@ import { play, hiss } from './hitsound.js';
 const TEAR = 0.1, // seconds the own picture takes to go
   READ = 0.5, // the result can always be read for this long, nothing skips it
   SHOW = [0.95, 1.15], // the observer's picture: a man or a miss, a vehicle or several
+  BLIND = 1.1, // and when no place has a clear view
   SNOW = 0.42,
   QUICK = 0.2, // the static when he is in a hurry
   LOST = 1.3, // static with the reason
   TUNE = 0.36, // how long the next picture takes to settle. Well inside the protected start, see launch.js
   NOTE = 1.5; // the line for a grenade
 const WHY = { shot: 'SHOT DOWN', link: 'LINK LOST', crash: 'CRASHED', tree: 'CRASHED', batt: 'BATTERY EMPTY', reset: 'NEW DRONE' },
+  TOOK = { nightjar: 'NIGHTJAR TOOK IT', hunter: 'A HUNTER DRONE TOOK IT' }, // it was no gun on the ground
   BY = { jam: 'JAMMED', hill: 'HIGH GROUND IN THE WAY', wood: 'TREES IN THE WAY', far: 'OUT OF RANGE', fibre: 'THE FIBER BROKE', cut: 'THE FIBER WAS CUT' };
 // keys that do something else in flight, and so do not skip
 const OTHER = /^(Escape|Key[CFLMPTV]|Digit|Numpad\d|Page|Shift|Control|Alt|Meta|Tab|CapsLock|F\d)/;
@@ -30,7 +32,7 @@ export class Strike {
   reset() {
     this.V = null;
     this.note = null;
-    this.prop = null;
+    this.prop = this.held = null;
     this.tuneT = 99;
     this.view = null;
     this.cut();
@@ -47,6 +49,7 @@ export class Strike {
   // just before the bang: what every vehicle can take now
   open() {
     this.prop = null;
+    this.held = null; // what was hit, and stands: { title, sub }. From stage.js, or from the story that knows
     this.follow = null; // a story sets it when what was hit falls: the camera goes with it. Gives the same as seen()
     return new Map(this.G.units.vehicles.map((v) => [v, v.hp]));
   }
@@ -63,9 +66,11 @@ export class Strike {
       V.u = mine;
     } else if (V.men || V.veh.length) V.hit = 'kill';
     else if (r.hurt) V.hit = 'hurt';
-    else if (this.prop) V.hit = 'kill';
+    else if (this.prop) V.hit = this.held ? 'hurt' : 'kill'; // the white card is only for what is finished
     V.thing = this.prop;
-    this.prop = null;
+    V.held = this.held;
+    V.wide = this.wide; // metres, how large the story says that thing is
+    this.prop = this.held = null;
     if (r.hurt && !r.hurt.own) V.hurt = r.hurt;
     if (!V.hit) {
       V.aim = G.ops.aim(L);
@@ -83,6 +88,7 @@ export class Strike {
     return V;
   }
   words(V) {
+    if (V.held && V.hit === 'hurt' && !V.hurt) return void ((V.what = V.thing), (V.n = 1), (V.title = V.held.title), (V.sub = V.held.sub || ''));
     const n = V.veh.length,
       down = V.men ? V.men + ' DOWN' : '',
       still = (u) => (moves(u) ? 'STILL MOVING' : 'NOT DESTROYED');
@@ -110,7 +116,8 @@ export class Strike {
     if (V.hit === 'lost') {
       V.what = V.why;
       V.n = 0;
-      V.title = WHY[V.why] || 'NO SIGNAL';
+      V.by = V.why === 'shot' ? L.by : null;
+      V.title = TOOK[V.by] || WHY[V.why] || 'NO SIGNAL';
       V.sub = V.why === 'link' ? BY[G.link.goneBy || 'far'] : L.why === 'tree' ? 'HIT A TREE' : '';
       V.phase = 'snow';
       V.hold = V.why === 'reset' ? 0.55 : LOST;
@@ -140,10 +147,10 @@ export class Strike {
   // what the observer looks at: [x, y, z, how many metres of it fill the height of the picture]
   seen(V) {
     if (this.follow) return (V.look = this.follow());
-    const o = this.G.story && this.G.story.def.look && this.G.story.def.look(this.G.story, V); // a story that knows better where to look
+    const o = !V.only && this.G.story && this.G.story.def.look && this.G.story.def.look(this.G.story, V); // a story that knows better where to look. With .eye: from where, too
     if (o) return (V.look = o);
     const p = V.p,
-      l = V.hit === 'own' ? (V.u ? [V.u] : []) : V.veh.length ? V.veh : V.who.length ? V.who : V.hurt ? [V.hurt] : V.aim ? [V.aim.m] : [];
+      l = V.only || (V.hit === 'own' ? (V.u ? [V.u] : []) : V.veh.length ? V.veh : V.who.length ? V.who : V.hurt ? [V.hurt] : V.aim ? [V.aim.m] : []); // only: what the camera has a clear view of, see eye() in ops.js
     let x = p[0],
       y = p[1],
       z = p[2],
@@ -251,7 +258,10 @@ export class Strike {
     let V = this.V;
     if (V && V.L !== L) V = this.V = null;
     const view = (S && S.view && !S.view.eyes && !this.busy && S.view) || null;
-    if (!!view !== !!this.view) this.tune(); // to and from the story's own picture
+    if (!!view !== !!this.view) {
+      this.tune(); // to and from the story's own picture
+      if (V) V.told = true; // the result has been read, and does not come back after a film
+    }
     this.view = view;
     if (!V) return;
     V.t += dt;
@@ -267,6 +277,7 @@ export class Strike {
     } else if (V.phase === 'watch') {
       V.read += dt;
       if (S && S.again && V.read > READ) return this.snow(V, 9);
+      if (V.blind && V.read > BLIND) return this.snow(V, SNOW); // a wall is no picture: only long enough to read the words
       if (end) return;
       if (V.skip && V.read >= READ) {
         // he is off already, so the rest of the picture goes to the corner
@@ -302,11 +313,14 @@ export class Strike {
   }
   get card() {
     const V = this.V;
-    return V && V.L === this.G.lost && !this.view && V.phase !== 'tear' && (V.hit === 'lost' || V.phase === 'watch' || V.s < 0.12) ? V : null;
+    return V && V.L === this.G.lost && !this.view && !V.told && V.phase !== 'tear' && (V.hit === 'lost' || V.phase === 'watch' || V.s < 0.12) ? V : null;
   }
   // The observer's camera sees through some of the smoke: first the bang as it is, then what it left.
   get haze() {
-    return 1 - 0.72 * clamp((this.V.read - 0.15) / 0.35, 0, 1);
+    const l = this.V.look,
+      at = this.G.lost && this.G.lost.at,
+      near = l && at ? clamp((9 - Math.hypot(at.x - l[0], at.y - l[1], at.z - l[2])) / 3, 0, 1) : 0; // in the same room it stands in the smoke itself
+    return 1 - (0.72 + 0.25 * near) * clamp((this.V.read - 0.15) / 0.35, 0, 1);
   }
   // half the diagonal of the observer's view, so that what matters fills the picture
   diag(cam) {

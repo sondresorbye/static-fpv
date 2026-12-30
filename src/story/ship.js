@@ -113,6 +113,7 @@ const spot = (S, at, label, kind, up = 0) => () => {
   const w = S.ship.world(at[0], at[1] + up, at[2]);
   return { x: w[0], y: w[1], z: w[2], label, kind };
 };
+const ENGINE_EYE = [-4.4, 3, -43.4];
 const WORDS = { sea: ['LOST IN THE SEA', ''], seen: ['SHOT DOWN', 'THEY SAW YOU'] };
 
 export const SHIP = {
@@ -135,11 +136,13 @@ export const SHIP = {
     return { hold: 0.55, ...(w ? { title: w[0], sub: w[1] } : {}) };
   },
   words: { crash: 'crash.1' }, // no ground to hit out here
-  // the engine is hit inside her: what can be seen from the air is the funnel
+  // the engine is hit inside her, and is seen from a camera in the engine room
   look(S, V) {
     if (S.beat.id === 'fast' && V.hit !== 'lost') return [S.fastB.x, S.fastB.y + 2, S.fastB.z, 15];
     if (S.beat.id !== 'down' || S.ship.engine) return null;
-    return [...S.ship.world(0, 13, -50), 31];
+    const l = [...S.ship.world(...TARGET.turbo), 9];
+    l.eye = S.ship.world(...ENGINE_EYE);
+    return l;
   },
   build(S, id) {
     const n = ['mast', 'lanes', 'down', 'fast', 'home'].indexOf(id);
