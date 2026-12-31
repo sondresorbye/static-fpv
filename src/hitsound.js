@@ -105,6 +105,10 @@ export const SOUNDS = {
     for (const d of [0, 0.19])
       for (const f of [208, 221]) tone(X, o, t + d, 0.17, 0.2, f, f, 'square');
   },
+  // through an opening in a story: air along the frame, and nothing that sounds like something is done
+  slip(X, o, t) {
+    rush(X, o, t, 0.12, 0.3);
+  },
   // the drone is gone: what was left of its motors runs out
   lost(X, o, t) {
     noise(X, o, t, 0.06, 0.4, 'highpass', 2400);

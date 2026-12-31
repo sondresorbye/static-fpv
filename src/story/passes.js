@@ -348,8 +348,32 @@ const holes = (S) =>
         .map((o) => ({ o, d: hyp(o.x - q.p[0], o.z - q.p[2]), k: ((o.x - q.p[0]) * f[0] + (o.z - q.p[2]) * f[2]) / (hyp(o.x - q.p[0], o.z - q.p[2]) || 1) }))
         .filter((e) => e.k > 0.5 && e.d > 9 && e.d < 90)
         .sort((a, b) => a.d - b.d)[i];
-    return l && { x: l.o.x, y: l.o.y + l.o.h * 0.5, z: l.o.z, label: 'Through', kind: 'goal', side: i };
+    return l && { x: l.o.x, y: l.o.y + l.o.h * 0.5, z: l.o.z, label: 'Lead it in', kind: 'goal', side: i };
   });
+// It happened behind him, so his picture stops and he sees it from outside: it has flown into what it did not see, burns, and only just stays up
+function* seen(S, J) {
+  const G = S.G,
+    W = G.world,
+    p = J.p.slice();
+  S.wait = S.mute = true;
+  if (!G.q.dead && !G.lost) G.lose('reset', null, 'taken');
+  G.fx.blast(...p, 0.7, { metal: 1 });
+  S.stage.fireball(...p, 0.8);
+  let e = [p[0] + 6, p[1] + 1.5, p[2] + 6],
+    b = -1;
+  for (let i = 0; i < 12; i++)
+    for (const r of [5, 8]) {
+      const x = p[0] + Math.cos(i * 0.524) * r,
+        z = p[2] + Math.sin(i * 0.524) * r,
+        y = Math.max(p[1] + 1, W.height(x, z) + 1.3);
+      if (W.collide([x, y, z], [0, 0, 0], 0.4) || !W.sees(x, y, z, ...p)) continue;
+      const k = r + (W.sees(x, y, z, p[0], p[1] + 2.5, p[2]) ? 5 : 0);
+      if (k > b) (b = k), (e = [x, y, z]);
+    }
+  const at = p.slice();
+  yield S.shot({ len: 2.9, min: 1.3, fov: 0.7, shake: 0.15, from: e, to: () => (J.p.forEach((v, i) => (at[i] += (v - at[i]) * 0.05)), at) });
+  S.mute = false;
+}
 const quiet = (S) => {
   S.wait = true;
   S.marks = [];
@@ -399,8 +423,8 @@ export const DUEL = {
     // it drops out of the chase, and the light goes out
     J.lit = false;
     J.s = 'swing';
-    J.swing = () => J.want([-J.v[0], -1, -J.v[2]], 15, 22);
-    yield 1.6;
+    J.swing = () => J.want([-J.v[0], -1, -J.v[2]], 7, 14);
+    yield* seen(S, J);
     S.wait = false;
     return 'waits';
   },
@@ -464,7 +488,7 @@ export const WAITS = {
     quiet(S);
     G.obj = [];
     if (G.left < 1) G.left = 1;
-    yield 1.5;
+    yield* seen(S, J);
     S.wait = false;
     return 'hunt';
   },

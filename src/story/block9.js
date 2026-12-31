@@ -1116,8 +1116,9 @@ export const BLOCK9 = {
       },
     },
     {
-      id: 'wall', // nothing can go wrong here, so the next checkpoint is when the front has come down
+      id: 'wall', // the gun is silent, and that is what the letters are for. Nothing can go wrong here
       name: 'the yard',
+      cp: true,
       drones: 6,
       set: (S) => S.sq.put('hall'),
       *run(S) {
@@ -1167,6 +1168,7 @@ export const BLOCK9 = {
       id: 'open',
       name: 'the open house',
       cp: true,
+      still: true, // the front of the house came down. That is their deed and not his: it is saved, and nothing says so
       drones: 7,
       set: (S) => {
         S.sq.put('hall');

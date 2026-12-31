@@ -94,7 +94,14 @@ function fly(want, look, o = {}) {
 // ---- the way ----
 // From where he is to the next opening, so that he comes through it in its own direction with the speed he wants
 const SPEED = { storm: 16.5, fence: 13.2, hangar: 13.4, works: 8.6 },
-  END = { storm: [-6, 2.6, 112], fence: [-8.2, 1.3, -140], hangar: [-1, 1.9, -324], works: [3.4, 1.4, -466] };
+  END = {
+    storm: () => [-6, 2.6, 112],
+    // first out of the alley, then round the corner
+    fence: (S) => (me.p[2] > -110 ? [-11, 1.7, -117] : ((g) => [g.x, 1.7, g.z])(S.gen.alive ? S.gen : S.spare)),
+    // it drives: aim where it will be
+    hangar: (S) => ((f) => [f.x - f.v * Math.min(1.5, Math.max(0, me.p[2] - f.z) / 14), 1.9, f.z])(S.fuel),
+    works: (S) => (me.p[2] > -458 ? [0, 1.5, -463] : ((b) => [b.x, 1.4, b.z])(S.store.alive ? S.store : S.store2)),
+  };
 let B = null;
 const plan = () => ({ n: G.sent, i: 0, wait: 0, off: null });
 function decide(S) {
@@ -104,7 +111,7 @@ function decide(S) {
   const r = G.gaps.rows[0],
     L = r ? r.list : [],
     v = SPEED[S.beat.id] * K.v,
-    e = END[S.beat.id];
+    e = END[S.beat.id] && END[S.beat.id](S);
   if (!e || S.wait) return fly([0, 0, 0], null);
   const ax = (g) => [-Math.sin(g.yaw), 0, -Math.cos(g.yaw)],
     T0 = (p) => len(sub(p, me.p)) / v;
@@ -189,7 +196,7 @@ if (process.argv[1].endsWith('pilot.mjs')) {
         why = S.beat.id + ':' + (S.failed ? S.failed.o.id : 'lost');
         break;
       }
-      if (G.state !== 'fly' || (S.over && !toEnd) || (part !== 'whole' && S.beat.id !== part) || (!toEnd && S.beat.id === 'works' && !S.store.alive)) {
+      if (G.state !== 'fly' || (S.over && !toEnd) || (part !== 'whole' && S.beat.id !== part) || (!toEnd && S.beat.id === 'works' && !S.store2.alive)) {
         why = 'won';
         break;
       }

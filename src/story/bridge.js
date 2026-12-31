@@ -722,6 +722,7 @@ function struck(S, L) {
       hold = S.beat.id === 'banks' && p.c.type === 'tank',
       back = Math.hypot(L.p[0] - e[0], L.p[1] - e[1], L.p[2] - e[2]) < 3 || (L.p[2] < v.z - 2 && L.p[1] > v.y - 1);
     if (hold) S.note(`tank ${back ? 'engine' : 'armour'}`);
+    if (S.beat.id === 'banks' && (back || !hold)) S.halts = (S.halts || 0) + 1;
     // the front is armour: it only shakes. The engine is at the back, and he has to get it going again
     p.c.stun = Math.max(p.c.stun || 0, !hold ? level(S, 6.5, 7.5, 7) : back ? level(S, 16, 11.5, 16) : level(S, 4, 2.6, 2.2));
     if (hold && !S.still) {
@@ -1011,7 +1012,7 @@ export const BRIDGE = {
       *run(S) {
         const c = S.col,
           G = S.G,
-          until = S.t + level(S, 47, 46, 47);
+          until = S.t + level(S, 42, 41, 42);
         allow(S);
         S.storm.deal();
         S.sky.to(SKY.worse, 14);
@@ -1021,7 +1022,8 @@ export const BRIDGE = {
         team(S, 12);
         const w0 = () => c.p && c.p.w,
           left = () => Math.max(0, 3.05 - (w0() ? w0().e : c.wrecks[0] ? c.wrecks[0].e : 0));
-        goal(S, () => `Hold the wreck for ${Math.max(0, Math.ceil(until - S.t))} s`, ['To the edge', () => left().toFixed(1) + ' m']);
+        let last = false;
+        goal(S, () => (last ? 'They are ready. Hit the engine once more' : `Hold the wreck for ${Math.max(0, Math.ceil(until - S.t))} s`), ['To the edge', () => left().toFixed(1) + ' m']);
         S.mark(
           // where the engine is shows once you have learned it the hard way
           () => {
@@ -1051,13 +1053,24 @@ export const BRIDGE = {
           })(),
         );
         yield () => w() || S.t >= until;
+        // No clock ends this. He is ready, and needs the tank stopped once more, in the engine
+        if (!w()) {
+          const n = S.halts || 0;
+          last = true;
+          S.say('br.isready', { now: 1 });
+          G.left = Math.max(2, G.left);
+          S.knows = true;
+          if (c.p) c.p.c.stun = Math.min(c.p.c.stun || 0, 2);
+          yield () => w() || (S.halts || 0) > n;
+        }
         if (w()) {
           yield 1.2;
           fail(S, 'road');
           yield 1e9;
         }
-        // Bram is ready, and in the same moment the other one puts his weight behind it
-        S.say('br.isready', { now: 1 });
+        // It stands and burns, and he has seen it. Then the other one puts his weight behind it
+        S.note('stopped in time');
+        yield 2.4;
         S.marks = [];
         goal(S, '');
         S.still = true; // nothing is lost from here to the checkpoint

@@ -1,7 +1,7 @@
 // The winter land of Whiteout: snow, a railway, a radar on a hill, and a base with a hangar and a drone works. None of it lies on the map of
 // the other missions. While it stands, the summer is moved to another layer (nothing draws it) and the world answers with this
 // ground and these walls. strike() puts everything back. All of it is built once and kept, so going again costs nothing.
-//   z falls the way you fly: the railway 600 to 130, the fence 60 to -145, the hangar -262 to -334, the works -372 to -470
+//   z falls the way you fly: the railway 600 to 130, the fence 60 to -145, the hangar -262 to -342, the works -372 to -490
 import * as T from 'three';
 import { Geo, clamp, fbm, noise, rng, sharedNoise, smooth } from '../util.js';
 import { cuts } from '../world.js';
@@ -32,11 +32,10 @@ export const OPEN = {
   ],
   fence: [
     o('wire', -5, 1.05, 40, 0.02, 2.2, 1.6, 'Hole in the fence'),
-    o('booth', 3, 1.6, 7, -0.22, 1.8, 2.8, 'Checkpoint'),
+    o('booth', 3, 1.6, 7, -0.22, 1.8, 2.8, 'Guard booth'),
     o('panel', 3, 1.5, -27, 0.05, 2, 2.4, 'Missing panel'),
     o('pipes', -8, 1.6, -61, 0.3, 2.4, 2.2, 'Under the pipes'),
     o('alley', -11, 1.7, -94, 0, 2.3, 3, 'Between the houses'),
-    o('diesel', -9, 1.35, -131, -0.05, 1.6, 2.2, 'Generator house'),
   ],
   hangar: [
     o('plane', -7, 1.25, -190, 0.12, 2.3, 1.9, 'Under the aircraft'),
@@ -53,18 +52,22 @@ export const OPEN = {
     o('r3', -4, 1.4, -420, 0, 1.6, 1.5, 'Shelf 3'),
     o('r4', -1.5, 2.4, -432, 0, 1.5, 1.4, 'Shelf 4'),
     o('s2', 1.5, 1.6, -443, 0, 2.2, 2.4, 'Fire door'),
-    o('r5', 4, 1.4, -455, 0, 1.5, 1.5, 'Shelf 5'),
+    o('r5', 0, 1.4, -455, 0, 1.5, 1.5, 'Shelf 5'),
   ],
 };
 export const by = (part, id) => OPEN[part].find((q) => q.id === id);
 export const RADAR = [-6, 0, 112],
-  GEN = [-8.2, 0, -140],
-  FUEL = [-1, 0, -324],
-  STORE = [3.4, 0, -466],
+  // What is to be hit stands in the open behind the last opening, and never on the line straight out of it: he has to see it, turn and hit it
+  GEN = [-2, 0, -149],
+  SPARE = [14, 0, -141], // the reserve: it starts when the first one is gone
+  FUEL = [-12, 0, -332], // where the fuel truck wants to go. It drives there from FROM when he comes in
+  FROM = 14,
+  STORE = [-6.6, 0, -482],
+  STORE2 = [6.9, 0, -478], // the second one, on the other side
   TOWERS = [[-30, 24], [27, -44]], // the watchtowers, with a searchlight and a gun each
-  HANGAR = { x: 0, z0: -262, z1: -334, w: 50, h: 13 },
-  SHOP = { x: 0, z0: -372, z1: -472, w: 24, h: 7.5 },
-  DIESEL = { x: -9, z0: -131, z1: -146, w: 13, h: 5 };
+  HANGAR = { x: 0, z0: -262, z1: -342, w: 50, h: 13 },
+  SHOP = { x: 0, z0: -372, z1: -490, w: 24, h: 7.5 },
+  SHEDS = [GEN, SPARE].map(([x, , z]) => ({ x, z0: z + 3.6, z1: z - 3.6, w: 10, h: 5 })); // a roof over each of them
 export const BELTS = [-391.5, -414, -437.5]; // where drones ride across the works, over his head
 // the propellers of the aircraft: [x, z, yaw, how much higher it stands]
 export const PLANES = [[-7, -190, 0.12 + Math.PI / 2, 0.75], [-13, -280, 0.35 + Math.PI, 0], [14, -281, -0.35 + Math.PI, 0], [1, -306, -0.18 + Math.PI / 2, 0.65]];
@@ -433,14 +436,15 @@ function fence() {
     for (let i = 0; i < 22; i++) s.b(e * (q.w / 2 - 0.05), 3.2 + 0.4 * R(), -0.4 - i * 0.76, 0.06, 0.8, 0.06, '#bcd6ee', [1.6, 1.6]);
   }
   s.b(0, 3.5, -5, q.w, 0.1, 0.1, STEEL, 0).lamp(0, 3.3, -5, 'base', AMBER, 10, 0.5).lamp(0, 3.3, -13, 'base', AMBER, 10, 0.5);
-  // 6. the house with the generator: thin walls, and light in the door
-  q = by('fence', 'diesel');
-  s.on(q).wall(q, 6.5, 6.5, 4.4, 0.25, BRICK, YEL);
-  s.b(-6.4, 0, -7.6, 0.25, 4.4, 15, BRICK).b(6.4, 0, -7.6, 0.25, 4.4, 15, BRICK).b(0, 0, -15, 13, 4.4, 0.25, BRICK).b(0, 4.4, -7.5, 13.6, 0.3, 15.8, DARK);
-  for (const e of [-3.6, 4.4]) s.cyl(e, 6.2, -11, 0.3, 3.6, RUST, 9);
-  for (const e of [-1, 1]) s.b(e * 4.4, 1.8, 0.16, 1.6, 1.2, 0.08, '#ffc777', 0);
-  s.b(-4.6, 0, -9, 1.4, 1.9, 4, GREEN).b(5.2, 0, -5, 1.2, 2.2, 3, STEEL);
-  s.lamp(0, 3.8, -3, 'base', WARM, 13, 0.6).lamp(0, 3.5, 0.8, 'base', AMBER, 13, 0.8, 1);
+  // 6. the two generators, each under a roof on posts, open to the side he comes from and lit from above. No opening leads to them
+  for (const [x, , z] of [GEN, SPARE]) {
+    s.at(x, z, 0);
+    s.b(0, 0, 0, 9.6, 0.16, 6.8, CON, 0).b(0, 0, -3.3, 9.6, 4.6, 0.25, BRICK).b(0, 4.6, 0, 10.2, 0.3, 7.6, DARK);
+    for (const e of [-4.6, 4.6]) s.b(e, 0, 3.2, 0.24, 4.6, 0.24, STEEL).b(e, 0, 0, 0.24, 4.6, 0.24, STEEL);
+    for (let i = 0; i < 12; i++) s.b(-4.6 + i * 0.836, 4.55, 3.84, 0.836, 0.36, 0.06, i % 2 ? '#15181b' : YEL, 0);
+    s.b(-3.7, 0.16, -2.5, 1.5, 2, 1, GREEN).b(3.7, 0.16, -2.5, 1.3, 2.3, 1, STEEL);
+    s.lamp(-2.6, 4.3, 1.6, 'base', WARM, 12, 0.7).lamp(2.6, 4.3, 1.6, 'base', WARM, 12, 0.7);
+  }
   // what stands around: more houses, tanks, heaps of ploughed snow, bare lamp posts
   const house = (x, z, w, d, h, yaw, col) => {
     s.at(x, z, yaw).b(0, 0, 0, w, h, d, col).b(0, h, 0, w + 0.6, 0.35, d + 0.6, DARK).drifts(-w / 2, w / 2, d / 2 + 0.3, R, 1.3).drifts(-w / 2, w / 2, -d / 2 - 0.3, R, 1.3);
@@ -549,7 +553,7 @@ function works() {
   s.at(q.x, q.z, 0, 0).wall(q, 18, 6, H.h, 0.3, BRICK, YEL);
   s.at(0, (H.z0 + H.z1) / 2, 0, 0);
   s.b(-12, 0, 0, 0.3, H.h, L, BRICK).b(12, 0, 0, 0.3, H.h, L, BRICK).b(0, 0, -L / 2, 24, H.h, 0.3, BRICK).b(0, H.h, 0, 24.6, 0.4, L + 0.6, DARK);
-  for (let i = -8; i <= 8; i++) s.b(0, H.h - 0.7, i * 6, 24, 0.3, 0.2, '#3d464f', 0);
+  for (let i = -9; i <= 9; i++) s.b(0, H.h - 0.7, i * 6, 24, 0.3, 0.2, '#3d464f', 0);
   s.at(q.x, q.z, 0, 0).b(0, 0, 1.4, 3, 0.45, 2.6, CON).lamp(0, 3.4, 0.7, 'shop', AMBER, 11, 0.8).lamp(-9, 5, 0.7, 'shop', REDL, 8, 0.6);
   K.shelf = []; // where a drone is: [x, y, z, yaw, 1 when it leans against the back of the shelf and shows its whole cross]
   K.plates = []; // white numbers: [x, y, z, half the width, height, number]
@@ -629,7 +633,8 @@ function works() {
   }
   for (const z of BELTS) s.at(0, z, 0, 0).b(0, 4.15, 0, 23.6, 0.1, 0.14, YEL, 0).b(0, 4.3, 0, 23.6, 0.06, 0.5, DARK, 0);
   // the battery store at the end, behind netting
-  s.at(STORE[0], STORE[2], 0, 0);
+  for (const [X0, , Z0] of [STORE, STORE2]) {
+  s.at(X0, Z0, 0, 0);
   // where it stops a drone: as large as the racks are
   for (const x of [-3.2, 3.2]) s.hard(x, 0.1, 0, 2, 3, 2.6);
   s.hard(0, 0.1, -1.4, 3.9, 2.4, 1.4);
@@ -660,12 +665,15 @@ function works() {
   s.b(0, 2.9, -5.6, 1.6, 1.7, 0.5, '#7d868d', 0).b(-0.35, 3.1, -5.32, 0.6, 1.3, 0.03, '#5d666d', 0).b(0.4, 3.9, -5.32, 0.4, 0.3, 0.03, YEL, 0);
   for (const [x, z] of [[-3.2, -1], [3.2, -1], [0.6, -1.6], [-0.6, -1.6]]) s.wire(x * 0.15, 3, -5.3, x, z < -1.2 ? 2.7 : 3.3, z, 0.5, '#0f1215', 0.05);
   for (const e of [-1, 1]) for (let i = 0; i < 5; i++) s.b(e * 4.7, 0.02, 2.6 - i * 1.1, 0.16, 0.02, 0.7, i % 2 ? '#15181b' : YEL, 0); // painted on the floor
+  }
   s.lamp(0, 4.8, 1.4, 'shop', REDL, 11, 0.9);
+  // the hall between the last shelf and the store: empty floor and light, so that he sees all of it the moment he is through
+  s.lamp(-3.4, 5.4, 4.5, 'shop', WARM, 14, 0.8, 0.5).lamp(3.6, 5.4, 4.5, 'shop', WARM, 14, 0.8, 0.5);
   // ---- from outside: panes that glow when it burns, pipes, vents, and the snow that hangs over the edge ----
   s.at(0, (H.z0 + H.z1) / 2, 0, 0);
   const Z0 = L / 2;
   for (const e of [-1, 1]) {
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 26; i++) {
       const z = Z0 - 3.4 - i * 4.4;
       s.b(e * 12.16, 3.1, z, 0.05, 2, 2.3, FIRE, 0).b(e * 12.2, 4.05, z, 0.07, 0.08, 2.3, DARK, 0).b(e * 12.24, 2.98, z, 0.26, 0.12, 2.6, CON, 0);
       for (const f of [-1.18, -0.4, 0.4, 1.18]) s.b(e * 12.2, 3.1, z + f, 0.07, 2, 0.08, DARK, 0);
@@ -673,11 +681,11 @@ function works() {
       s.heap(e * 12.5, 3.1, z, 0.5, 0.16, 2.6);
     }
     s.cyl(e * 12.5, 2.35, 0, 0.17, L - 6, '#8d969d', 8, 'z').cyl(e * 12.45, 2.75, 0, 0.09, L - 6, RUST, 6, 'z');
-    for (let i = 0; i < 26; i++) s.heap(e * (11.7 + 0.3 * R()), H.h + 0.34, Z0 - 2 - i * 3.85, 2 + R(), 0.3 + 0.3 * R(), 5.2);
+    for (let i = 0; i < 30; i++) s.heap(e * (11.7 + 0.3 * R()), H.h + 0.34, Z0 - 2 - i * 3.85, 2 + R(), 0.3 + 0.3 * R(), 5.2);
     for (let z = Z0 - 3; z > -Z0; z -= 4.5 + 3 * R()) s.heap(e * 13.7, 0, z, 2.9, 0.35 + 0.8 * R(), 9 + 6 * R()).heap(e * (15 + R()), 0, z + 2, 4, 0.2 + 0.25 * R(), 11);
-    for (let i = 0; i < 40; i++) s.b(e * 12.36, H.h - 0.5 - 0.3 * R(), Z0 - 1.5 - i * 2.45 - R(), 0.05, 0.8, 0.05, '#bcd6ee', [1.6, 1.6]);
+    for (let i = 0; i < 47; i++) s.b(e * 12.36, H.h - 0.5 - 0.3 * R(), Z0 - 1.5 - i * 2.45 - R(), 0.05, 0.8, 0.05, '#bcd6ee', [1.6, 1.6]);
   }
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 10; i++) {
     const z = Z0 - 6 - i * 11,
       x = i % 2 ? 4.5 : -4;
     s.b(x, H.h + 0.4, z, 1.9, 1.1, 1.9, '#77828a', 0).b(x, H.h + 1.5, z, 2.2, 0.16, 2.2, DARK, 0).heap(x, H.h + 1.62, z, 2.1, 0.3, 2.1).heap(x + 1.4, H.h + 0.36, z, 2.6, 0.5, 3.4);
@@ -778,7 +786,7 @@ export const LU = {
   uFi: { value: new T.Vector2(-999, 0) }, // the works burns behind this z, and how much
   uSn: { value: new T.Vector4(0, 0, 0, 0) }, // how far the drift has blown in x and z, the time, and how hard it blows
 };
-const ROOFS = [HANGAR, SHOP, DIESEL].map((h) => `(abs(vW.x-(${h.x.toFixed(1)}))<${(h.w / 2 - 0.05).toFixed(2)}&&vW.z<${(h.z0 - 0.1).toFixed(2)}&&vW.z>${h.z1.toFixed(2)}&&vW.y<${(h.h + 0.2).toFixed(1)})`).join('||');
+const ROOFS = [HANGAR, SHOP, ...SHEDS].map((h) => `(abs(vW.x-(${h.x.toFixed(1)}))<${(h.w / 2 - 0.05).toFixed(2)}&&vW.z<${(h.z0 - 0.1).toFixed(2)}&&vW.z>${h.z1.toFixed(2)}&&vW.y<${(h.h + 0.2).toFixed(1)})`).join('||');
 export const LIGHTGL = `uniform vec4 uLp[10]; uniform vec3 uLc[10]; uniform vec4 uBp[2]; uniform vec3 uBd[2];
 vec3 pools(vec3 p,vec3 n){ vec3 s=vec3(0.); for(int i=0;i<10;i++){ vec3 d=uLp[i].xyz-p; float r=length(d), k=max(0.,1.-r/uLp[i].w); s+=uLc[i]*k*k*(.25+.75*max(0.,dot(n,d)/max(r,.01)))/(1.+r*r*.012); }
  for(int i=0;i<2;i++){ vec3 d=p-uBp[i].xyz; float r=length(d), c=dot(d,uBd[i])/max(r,.01); s+=vec3(1.,.93,.78)*uBp[i].w*smoothstep(.9925,.9965,c)*(.35+.65*max(0.,-dot(n,d)/max(r,.01)))/(1.+r*.012); } return s; }`;
@@ -810,7 +818,7 @@ function material(map, land) {
  }
  totalEmissiveRadiance+=diffuseColor.rgb*pools(vW,wn);${land ? `totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.58,.24)*town*${POWERED};` : `if(vColor.r>.97&&vColor.g>.5&&vColor.b>.12&&vColor.b<.5){ totalEmissiveRadiance+=vColor.rgb*${POWERED}*.95; diffuseColor.rgb=vColor.rgb*.12; }
  else if(vColor.r>.97&&vColor.g<.2){ float f=uFi.y*smoothstep(0.,3.,uFi.x-vW.z)*(.7+.3*sin(uSn.z*9.+floor(vW.z/4.4)*2.1)*sin(uSn.z*5.3+vW.z)); totalEmissiveRadiance+=mix(vec3(2.6,.62,.09),vec3(4.,2.1,.7),(1.-smoothstep(3.2,5.,vW.y+g1)))*f; diffuseColor.rgb=vec3(.02,.025,.032); }
- if(uFi.y>0.&&vW.z<uFi.x&&vW.z>-473.&&abs(vW.x)<13.2&&vW.y>7.4){ float q=g1*.65+g2*.35; diffuseColor.rgb*=mix(1.,.1,smoothstep(.36,.5,q)*uFi.y); totalEmissiveRadiance+=vec3(2.8,.7,.1)*smoothstep(.56,.7,q)*uFi.y*step(.5,wn.y); }`}`,
+ if(uFi.y>0.&&vW.z<uFi.x&&vW.z>${(SHOP.z1 - 1).toFixed(1)}&&abs(vW.x)<13.2&&vW.y>7.4){ float q=g1*.65+g2*.35; diffuseColor.rgb*=mix(1.,.1,smoothstep(.36,.5,q)*uFi.y); totalEmissiveRadiance+=vec3(2.8,.7,.1)*smoothstep(.56,.7,q)*uFi.y*step(.5,wn.y); }`}`,
       );
     // totalEmissiveRadiance is made before the colour is known in some versions, after in others: here it always exists first
     if (!/totalEmissiveRadiance = emissive;[\s\S]*#include <map_fragment>/.test(s.fragmentShader)) console.error('snow: the order in the shader has changed');
@@ -881,13 +889,13 @@ const SIGNS = [
   ['КПП 2', '#23466b', '#f4f1ea', [[5.6, 3.35, 8.6, -0.22, 1.5]]],
   ['ОСТОРОЖНО ТРУБЫ', '#d8a21c', '#15181b', [[-4.6, 2.5, -61.2, 0.3, 2.2]]],
   ['КОРПУС 4', '#e8e4d8', '#2a3036', [[-17, 3.4, -93.4, 0, 2.6], [-5, 3.4, -93.4, 0, 2.6]]],
-  ['ДИЗЕЛЬНАЯ', '#d8a21c', '#15181b', [[-3.9, 3, -130.75, -0.2, 2.4]]],
+  ['ДИЗЕЛЬНАЯ', '#d8a21c', '#15181b', [[GEN[0], 3.7, GEN[2] - 3.1, 0, 3.4], [SPARE[0], 3.7, SPARE[2] - 3.1, 0, 3.4]]],
   ['АНГАР 3', '#e8e4d8', '#2a3036', [[0, 11, -261.6, 0, 11]]],
-  ['НЕ КУРИТЬ', '#a5231c', '#f4f1ea', [[-13, 4.4, -333.6, 0, 4], [12, 4.4, -333.6, 0, 4], [-6, 2.6, -371.8, 0, 2], [8.6, 4.6, -471.7, 0, 3]]],
+  ['НЕ КУРИТЬ', '#a5231c', '#f4f1ea', [[-13, 4.4, -341.6, 0, 4], [12, 4.4, -341.6, 0, 4], [-6, 2.6, -371.8, 0, 2], [8.6, 4.6, -489.7, 0, 3]]],
   ['ЦЕХ 7', '#e8e4d8', '#2a3036', [[-3, 5.6, -371.8, 0, 5]]],
-  ['СКЛАД АКБ', '#d8a21c', '#15181b', [[3.4, 6.1, -471.4, 0, 4.4]]],
-  ['ОГНЕОПАСНО', '#d8a21c', '#a5231c', [[-1, 4.4, -333.6, 0, 5], [-3.2 + 3.4, 3.55, -464.66, 0, 1.9], [6.6, 3.55, -464.66, 0, 1.9]]],
-  ['ВЫСОКОЕ НАПРЯЖЕНИЕ', '#e8e4d8', '#a5231c', [[3.4, 4.95, -471.3, 0, 2.2], [3.4, 2.75, -467.3, 0, 2.6]]],
+  ['СКЛАД АКБ', '#d8a21c', '#15181b', [[STORE[0], 6.1, -489.4, 0, 4.4], [STORE2[0], 6.1, -489.4, 0, 4.4]]],
+  ['ОГНЕОПАСНО', '#d8a21c', '#a5231c', [[-1, 4.4, -341.6, 0, 5], [STORE[0] - 3.2, 3.55, STORE[2] + 1.34, 0, 1.9], [STORE[0] + 3.2, 3.55, STORE[2] + 1.34, 0, 1.9]]],
+  ['ВЫСОКОЕ НАПРЯЖЕНИЕ', '#e8e4d8', '#a5231c', [[STORE[0], 4.95, -489.3, 0, 2.2], [STORE[0], 2.75, STORE[2] - 1.3, 0, 2.6], [STORE2[0], 2.75, STORE2[2] - 1.3, 0, 2.6]]],
 ];
 function signs(g) {
   const c = document.createElement('canvas'),

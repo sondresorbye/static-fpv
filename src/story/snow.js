@@ -1,16 +1,17 @@
 // Whiteout. Three months later, winter, deep inside the other country. The land is in snowbase.js, the weather and the cold in snowfall.js, what
 // people say in lines.js (sn.). Four parts, and every one ends with something you do:
 //   storm   along the lamps through the drift, lower than their radar sees. Ends with the radar
-//   fence   through the fence, the wall and the alley while two searchlights sweep. Ends with the generator, and the base goes dark
-//   hangar  the doors are closing. Under the aircraft and in, and the fuel truck at the back
+//   fence   through the fence, the wall and the alley while two searchlights sweep. Ends with two generators: the reserve starts when the first is gone
+//   hangar  the doors are closing. Under the aircraft and in, and the fuel truck drives away along the back wall. Ends when it is hit
 //   works   the length of the hall where they build them, through the shelves, with fire doors coming down. Ends with the batteries
+// No opening is the end of anything. What is to be hit stands in clear view behind the last one, off the line straight out of it. Flying
+// straight on hits nothing: test/snow/straight.mjs. And every hit is seen from close by before anything else is shown: see bang().
 // and then a picture from above, with one light in it too many.
 import * as T from 'three';
 import { clamp, Geo, sharedNoise } from '../util.js';
 import { rr, R } from './stage.js';
-import { winter, ground, OPEN, RADAR, GEN, FUEL, STORE, TOWERS, HANGAR, PLANES, BELTS, LU, K } from './snowbase.js';
+import { winter, ground, OPEN, RADAR, GEN, SPARE, FUEL, FROM, STORE, STORE2, TOWERS, HANGAR, PLANES, BELTS, LU, K } from './snowbase.js';
 import { THEM as LAND } from '../names.js';
-import { play } from '../hitsound.js';
 import { Snow, indoors } from './snowfall.js';
 const BASE = { top: [0.05, 0.08, 0.16], hor: [0.2, 0.26, 0.36], air: [0.2, 0.26, 0.36], sun: [0.7, 0.8, 1], sky: [0.6, 0.75, 1], i: 0.4, h: 1.2, fog: 0.02, cov: 0.95, cl: [0.1, 0.9], az: 2.417, el: 0.311, wind: 3, turb: 0.3, exp: 1, sat: 1 },
   SKY = {
@@ -27,6 +28,9 @@ export const TUNE = {
   up: [0.35, 1.25], // seconds above it: until they shoot in front of him, and until they hit
   fence: 62, // seconds until the others are at the fence
   lit: 1, // seconds in a searchlight before the tower fires to hit
+  spare: 30, // and then, with the reserve generator running
+  back: 2.6, // seconds of dark before the reserve has started
+  truck: 4.2, // m/s, how fast the fuel truck drives along the back wall
   sweep: 3.1, // seconds for the light from side to side
   doors: 10.4, // seconds until the hangar is shut, from 13 m
   fire: [[6.1, 11.2], [10.7, 16.1]], // the fire doors: when each begins to come down, and when it is shut
@@ -36,7 +40,7 @@ const HASTE = [0.8, 1, 1.12]; // how fast it goes, on Low, Normal and High
 const pace = (S) => HASTE[S.G.set.danger > 1 ? 2 : S.G.set.danger > 0.6 ? 1 : 0];
 const FAILS = {
   seen: { text: 'Their radar saw the others.', hint: 'Follow the lamps, and keep the speed up. Speed also keeps the glass clear.' },
-  fence: { text: 'The others flew into the lights.', hint: 'Straight through, from lamp to lamp. The generator is behind the houses.' },
+  fence: { text: 'The others flew into the lights.', hint: 'Straight through, from lamp to lamp. The generators stand in the yard behind the houses.' },
   shut: { text: 'The hangar doors shut.', hint: 'Do not brake for the aircraft. The gap closes from both sides.' },
   fire: { text: 'The fire doors came down.', hint: 'The next opening is always lit. Look at it before you are through the last one.' },
   empty: { text: 'You ran out of drones.', hint: 'One lamp at a time. The openings are lit in red or amber.' },
@@ -46,6 +50,8 @@ const start = (x, y, z, yaw, v) => ({ exact: 1, x, y: ground(x, z) + y, z, yaw, 
 export const START = {
   storm: () => start(0, 2, 598, 0, 15),
   fence: () => start(-7, 2, 92, -0.04, 13),
+  spare: () => start(-9.4, 1.8, -71, 0.07, 11), // before the alley, so that the second one is a short flight
+  second: () => start(1.4, 1.8, -444.6, 0.12, 8), // behind the last fire door
   hangar: () => start(-5, 2, -160, 0.06, 12),
   works: () => start(6, 1.7, -348, 0, 8),
 };
@@ -107,8 +113,12 @@ function made() {
       for (let i = 0; i < 8; i++) g.box(0, 0.15 + i * 0.3, 0, 2.3, 0.28, 0.12, i ? '#7c8791' : '#d8a21c');
       g.box(0, 0.04, 0, 2.3, 0.08, 0.2, '#a5231c');
     }),
+    // a generator as large as a truck, its long side towards him: x is the length
     gen: geo((g) => {
-      g.box(0, 0.25, 0, 2, 0.5, 3.6, '#2b3138').box(0, 1.15, 0.3, 1.5, 1.3, 2.3, '#b98a1e').box(0, 1.2, -1.3, 1.1, 1.1, 0.9, '#59646e').cyl(0.4, 2.4, 0.5, 0.12, 1.3, '#74452c', 8).box(-0.77, 1.3, 0.3, 0.05, 0.7, 1.2, '#20262c').box(0.6, 1.3, 1.5, 0.3, 0.4, 0.1, '#ff6a30');
+      g.box(0, 0.3, 0, 6.4, 0.5, 2.3, '#2b3138').box(-0.3, 1.65, 0, 4.4, 2.2, 1.9, '#c0901f').box(2.5, 1.5, 0, 1.3, 1.9, 1.7, '#59646e').box(-2.65, 1.6, 0, 0.4, 2.1, 1.8, '#20262c').box(-0.3, 2.83, 0, 4.6, 0.16, 2.1, '#8d6a16');
+      for (let i = 0; i < 9; i++) g.box(-2.88, 0.75 + i * 0.21, 0, 0.06, 0.08, 1.7, '#8d969d');
+      for (const x of [-1.6, -0.3, 1]) g.box(x, 1.6, 0.97, 1.05, 1.6, 0.05, '#20262c').box(x, 1.6, 1.0, 0.85, 1.4, 0.04, '#a87c19').box(x + 0.32, 1.6, 1.04, 0.06, 0.3, 0.05, '#d9dcd8');
+      g.box(2.5, 1.7, 0.88, 0.8, 0.9, 0.05, '#e8e4d8').box(2.5, 1.7, 0.92, 0.5, 0.5, 0.04, '#a5231c').cyl(-1.2, 4.3, -0.4, 0.16, 2.8, '#74452c', 8).cyl(0.6, 4.3, -0.4, 0.16, 2.8, '#74452c', 8);
     }),
     fuel: geo((g) => {
       g.box(0, 0.85, 0, 2.3, 0.35, 8, '#2b3138').cyl(0, 2.05, -1, 1.15, 5.6, '#c8b04a', 14, 'z').box(0, 1.9, 2.9, 2.3, 1.7, 1.7, '#8e2a20').box(0, 2.3, 3.77, 1.9, 0.7, 0.05, '#10161b').box(0, 3.25, -1, 0.6, 0.12, 4, '#39424a');
@@ -124,6 +134,33 @@ function flame(S, p, k, sec = 1e9) {
   S.fires.push({ x: p[0], y: p[1] + 1.5 * k, z: p[2], r: 13 + 9 * k, k, t: R() * 9 });
 }
 const steam = (S, x, y, z, k = 1, v = 1) => S.fx.emit(x, y, z, rr(-0.3, 0.3), rr(0.4, 1) * v, rr(-0.3, 0.3), 0.16 * k, rr(0.7, 1.3) * k, rr(1, 2), [0.42, 0.45, 0.5], [0.3, 0.34, 0.4], 0.28, { drag: 0.9, g: -0.15, wind: 0.6 });
+
+// What he hit, and it is worth it: a white bang, fire that rolls up, and then the rest of it goes, twice. The observer drone stands close, on the
+// side where nothing is in the way, and stays: he sees it before any letters come. eye: from where, size: metres in the height of the picture
+const SEEN = 2.6; // seconds
+function bang(S, x, y, z, eye, size, k = 1) {
+  const l = [x, y + 0.6, z, size];
+  l.eye = eye;
+  S.G.ops.tv.follow = () => l;
+  S.note('bang');
+  S.fx.blast(x, y, z, 1.7 * k, { metal: 1 });
+  S.stage.fireball(x, y, z, 1.7 * k);
+  let t = 0,
+    n = 0;
+  const more = [[0.55, -1.7, 0.7, 1.3], [0.95, 1.9, 0.2, 1.6], [1.5, 0.2, 1.2, 1.1]];
+  S.stage.moves.push((dt) => {
+    t += dt;
+    while (n < more.length && t > more[n][0]) {
+      const [, a, b, q] = more[n++];
+      S.fx.blast(x + a * k, y + b, z, q * k, { metal: 1 });
+      S.stage.fireball(x + a * k, y + b, z, q * k);
+      S.snd.cannon(x, y, z, 0.8);
+    }
+    // burning pieces thrown out of it
+    if (t < 1.7) for (let i = 0; i < 2; i++) S.fx.emit(x + rr(-1.5, 1.5) * k, y + rr(0, 1.5), z + rr(-1, 1), rr(-9, 9), rr(4, 13), rr(-7, 9), 0.11, 0.05, rr(0.8, 1.7), [9, 5, 1.6], [3, 0.7, 0.1], 1, { add: 1, g: 11, drag: 0.3, wind: 0 });
+    return n >= more.length && t > 1.7;
+  });
+}
 
 // ---- the lamps ----
 // The ten nearest light the snow, all of them have a halo. A lamp fades in before it is one of the ten, so nothing jumps
@@ -239,9 +276,8 @@ function radar(S) {
       S.radar.alive = false;
       S.stage.drop(c);
       v.material = d.material = S.stage.burnt;
-      S.G.ops.tv.follow = () => [x, y + 2.2, z, 9];
       S.sky.to({ ...SKY.fence, d: 0.012 }, 0.3); // the storm opens for a moment, and he sees what he did
-      S.stage.fireball(x, y + 2, z, 1.5);
+      bang(S, x, y + 2, z, [x + 9, y + 3.4, z + 15], 9.5);
       flame(S, [x, y + 1, z], 1.6);
       for (const a of guns) a.m.alive = false;
       let t = 0;
@@ -440,33 +476,55 @@ function towers(S) {
     }
   });
 }
-function generator(S) {
-  const [x, , z] = GEN,
-    g = S.stage.mesh(made().gen, [x, 0, z, 0.1], { mat: K.made, shadow: false }),
-    c = S.stage.solid(x, 0, z, 1.8, 1.9, 3.4, 0.1);
-  S.gen = { x, y: 1.2, z, alive: true };
+// Two of them. The second one stands still until the first is gone, see the fence
+function generator(S, [x, , z], name, on, eye) {
+  const g = S.stage.mesh(made().gen, [x, 0.16, z, 0], { mat: K.made, shadow: false }),
+    c = S.stage.solid(x, 0.16, z, 6.2, 2.7, 2),
+    e = { x, y: 1.6, z, alive: true, on };
   let t = 0;
   S.tickers.push((dt) => {
-    if (S.gen.alive && (t -= dt) < 0) {
+    if (!e.alive || !e.on) return;
+    if ((t -= dt) < 0) {
       t = 0.42;
       S.snd.tone(x, 1, z, 74, 70, 0.55, 0.55, 'sawtooth', 21, 13);
-      steam(S, x - 1.6, 8, z - 1.6, 1.6, 2);
+      steam(S, x - 1.2, 5.8, z - 0.4, 1.6, 2);
+      steam(S, x + 0.6, 5.8, z - 0.4, 1.6, 2);
     }
+    if (S.t % 0.9 < 0.45) S.sky.glow.add(x + 2.5, 3.1, z + 0.6, 0.7, [5, 0.4, 0.1], 0.4);
   });
   S.stage.prop({
-    name: 'Generator',
+    name,
     x,
-    y: 1.2,
+    y: 1.6,
     z,
-    r: 3,
+    r: 3.3,
     hit: () => {
-      S.gen.alive = false;
+      e.alive = false;
       S.stage.drop(c);
       g.material = S.stage.burnt;
-      S.stage.fireball(x, 1.4, z, 1.5);
+      g.rotation.set(0.05, 0.12, -0.13);
+      bang(S, x, 1.6, z, eye, 9);
       flame(S, [x, 1, z], 1.7);
     },
   });
+  return e;
+}
+// Every light in the base at once, for as long as it takes to start the reserve
+function* flicker(S) {
+  S.snd.low();
+  power('base', 0);
+  LU.uPw.value = 0.03;
+  for (const w of S.tower) w.on = 0;
+  yield TUNE.back;
+  S.spare.on = true;
+  const { x, z } = S.spare;
+  for (let i = 0; i < 5; i++) S.snd.tone(x, 1, z, 38 + i * 9, 46 + i * 9, 0.34, 1, 'sawtooth', 21, 20, i * 0.2);
+  for (const k of [0.4, 0.05, 0.7, 0.2, 1]) {
+    LU.uPw.value = k;
+    power('base', k > 0.3 ? 1 : 0);
+    yield 0.13;
+  }
+  for (const w of S.tower) w.on = 1;
 }
 // The base goes dark, one row of lamps after the other, from the generator and out
 function* dark(S) {
@@ -509,26 +567,43 @@ function hangar(S) {
   // the walls are looked up by where they were put, so each door is put in all the places it can come to
   for (const d of S.doors) S.W.solids.add(d.c, q.x + d.e * 9, H.z0, 9);
   S.setDoors(13);
-  const [x, , z] = FUEL,
-    f = S.stage.mesh(m.fuel, [x, 0, z, 1.45], { mat: K.made, shadow: false }),
-    c = S.stage.solid(x, 0.3, z, 2.3, 2.9, 8, 1.45);
-  S.fuel = { x, y: 1.9, z, alive: true };
-  S.stage.prop({
-    name: 'Fuel truck',
-    x,
-    y: 1.9,
-    z,
-    r: 4.3,
-    hit: () => {
-      S.fuel.alive = false;
-      S.stage.drop(c);
-      f.material = S.stage.burnt;
-    },
+  // the fuel truck wants to get away from the fire that is coming. It drives along the back wall, towards the way out at the side
+  const [, , z] = FUEL,
+    f = S.stage.mesh(m.fuel, [FROM, 0, z, -Math.PI / 2], { mat: K.made, shadow: false }),
+    c = S.stage.solid(FROM, 0.3, z, 8, 2.9, 2.3);
+  for (let x = FUEL[0]; x < FROM; x += 7) S.W.solids.add(c, x, z, 8);
+  const t = (S.fuel = { x: FROM, y: 1.9, z, alive: true, go: false, v: 0 }),
+    p = S.stage.prop({
+      name: 'Fuel truck',
+      x: FROM,
+      y: 1.9,
+      z,
+      r: 3.6,
+      hit: () => {
+        t.alive = false;
+        S.stage.drop(c);
+        f.material = S.stage.burnt;
+        f.rotation.x = 0.16;
+        bang(S, t.x, 1.9, z, [clamp(t.x + 7, -20, 20), 3.2, z + 14], 10, 1.2);
+        flame(S, [t.x, 1.5, z], 1.8);
+      },
+    });
+  let hum = 0;
+  S.tickers.push((dt) => {
+    if (!t.alive) return;
+    const left = t.x - FUEL[0];
+    t.v += clamp((t.go ? Math.min(TUNE.truck, left * 1.2) : 0) * pace(S) - t.v, -5 * dt, 2.6 * dt);
+    t.x -= t.v * dt;
+    f.position.x = c.x = p.x = t.x;
+    if (!t.go) return;
+    for (const e of [-0.8, 0.8]) S.sky.glow.add(t.x - 3.9, 1.1, z + e, 1.1, [4.4, 4, 3.3], 0.3);
+    if (S.t % 0.5 < 0.25) S.sky.glow.add(t.x - 2.8, 3.1, z, 0.9, [5, 2, 0.2], 0.4);
+    if ((hum -= dt) < 0) (hum = 0.3), S.snd.tone(t.x, 1.5, z, 88 + 6 * t.v, 86 + 6 * t.v, 0.4, 0.8, 'sawtooth', 9, 13);
   });
 }
 function burnt(S) {
   power('hangar', 0);
-  for (const [x, z, k] of [[-13, -280, 2.6], [14, -281, 2.6], [1, -306, 2.4], [FUEL[0], FUEL[2], 3]]) flame(S, [x, 1.5, z], k);
+  for (const [x, z, k] of [[-13, -280, 2.6], [14, -281, 2.6], [1, -306, 2.4], [S.fuel ? S.fuel.x : FUEL[0], FUEL[2], 3]]) flame(S, [x, 1.5, z], k);
 }
 // ---- the works ----
 function fires(S) {
@@ -540,16 +615,20 @@ function fires(S) {
       c = S.stage.solid(q.x, top, q.z, q.w, 2.5, 0.16);
     return { q, g, c, top, i, k: 0 };
   });
-  const [x, , z] = STORE;
-  S.store = { x, y: 1.4, z, alive: true };
+  S.store = batteries(S, STORE, 'Batteries', 1);
+  S.store2 = batteries(S, STORE2, 'Second rack', -1);
+}
+function batteries(S, [x, , z], name, side) {
+  const b = { x, y: 1.4, z, alive: true };
   S.stage.prop({
-    name: 'Batteries',
+    name,
     x,
     y: 1.4,
     z: z - 0.4,
     r: 4,
     hit: () => {
-      S.store.alive = false;
+      b.alive = false;
+      bang(S, x, 1.4, z, [x + side * 6.4, 3.4, z + 12.5], 9.5, 1.25);
       // one pack takes the next: white jets and sparks, first in the middle and then in the racks beside it
       let t = 0,
         n = 0;
@@ -566,6 +645,7 @@ function fires(S) {
       });
     },
   });
+  return b;
 }
 function fall(S, t, dt) {
   for (const d of S.fd) {
@@ -592,14 +672,10 @@ function crowd(S, list) {
     S.crew.push(a);
   }
 }
-function row(S, part) {
+// only: the ids of those that are left to go through, all without
+function row(S, part, only) {
   S.G.gaps.clear(); // the ones from the part before
-  S.gaps(OPEN[part].map((q, i) => ({ ...q, name: i < 2 ? q.name : '' })), {
-    deny: false,
-    line: '',
-    single: true,
-    pass: (g) => play(S.G.snd, 'gap', g.id === OPEN[part][OPEN[part].length - 1].id),
-  });
+  S.gaps(OPEN[part].filter((q) => !only || only.includes(q.id)).map((q, i) => ({ ...q, name: i < 2 && !only ? q.name : '' })), { deny: false, line: '', single: true });
 }
 const again = (S, why) => {
   if (S.again || S.failed || S.over) return;
@@ -646,10 +722,10 @@ export const SNOW = {
     S.sec = 0;
     S.near = '';
     S.high = S.lit = 0;
-    S.tower = S.radar = S.gen = S.fuel = S.store = S.doors = S.fd = null;
+    S.tower = S.radar = S.gen = S.spare = S.fuel = S.store = S.store2 = S.doors = S.fd = null;
     for (const p of LU.uBp.value) p.w = 0;
     S.snow = new Snow(S, { storm: { base: 3, peak: 9, shut: 0.75, open: 0.38, free: 15.5, gap: [2.4, 4] }, fence: { base: 2, peak: 5, fall: 0.8, run: 1, free: 12.5 }, hangar: { base: 1.5, peak: 4, fall: 0.7, run: 1, free: 13 }, works: { base: 1, peak: 2.5, fall: 0.6, run: 0.5, free: 8.5 } }[id]);
-    S.snow.warm.push([-8, 2.7, -61, 4], [GEN[0], 1.5, GEN[2], 5]);
+    S.snow.warm.push([-8, 2.7, -61, 4], [GEN[0], 1.5, GEN[2], 5], [SPARE[0], 1.5, SPARE[2], 5]);
     const n = ['storm', 'fence', 'hangar', 'works'].indexOf(id);
     if (n === 0) {
       radar(S);
@@ -657,12 +733,16 @@ export const SNOW = {
       power('base', 0); // nobody has seen it yet
     }
     if (n > 0) flame(S, [RADAR[0], 1, RADAR[2]], 1.6);
-    if (n <= 1) towers(S), generator(S);
+    if (n <= 1) {
+      towers(S);
+      S.gen = generator(S, GEN, 'Generator', true, [GEN[0] + 5, 3.2, GEN[2] + 14]);
+      S.spare = generator(S, SPARE, 'Reserve generator', false, [SPARE[0] - 6, 3.2, SPARE[2] + 13]);
+    }
     if (n === 0) for (const w of S.tower) w.on = 0;
     LU.uPw.value = n > 1 ? 0.03 : 1;
     LU.uDk.value = 0;
     LU.uFi.value.set(-999, 0);
-    if (n > 1) power('base', 0), flame(S, [GEN[0], 1, GEN[2]], 1.7);
+    if (n > 1) power('base', 0), flame(S, [GEN[0], 1, GEN[2]], 1.7), flame(S, [SPARE[0], 1, SPARE[2]], 1.7);
     if (n <= 2) hangar(S), engines(S);
     if (n > 2) burnt(S);
     fires(S);
@@ -749,7 +829,7 @@ export const SNOW = {
         S.goal('');
         S.say('sn.blind', { now: 1 });
         S.sky.to(SKY.fence, 2.6);
-        yield 1.5;
+        yield SEEN;
         return 'fence';
       },
     },
@@ -771,24 +851,42 @@ export const SNOW = {
         S.clock = S.sec = TUNE.fence;
         S.late = () => S.fail('fence', { at: [TOWERS[0][0], 9, TOWERS[0][1]], bang: null });
         S.snd.music('pulse');
-        S.goal('Get in, and kill the generator');
+        S.goal('Hit the generator in the yard');
         S.mark({ x: GEN[0], y: 2, z: GEN[2], label: 'Generator', kind: 'goal' });
         S.say('sn.fence', { now: 1 });
         crowd(S, [[8, 22, 24, 14], [12, -14, 28, -8], [-16, -40, -26, -50], [4, -72, 18, -80], [10, -120, 24, -112]]);
         yield () => !S.gen.alive;
+        S.note('first generator');
+        S.wait = true;
+        S.marks = [];
+        S.goal('');
+        S.G.gaps.clear();
+        // It is not over. The lights go, and come back: there is a second one, beside the first, and he has to turn towards it out of the alley
+        yield 0.5;
+        yield* flicker(S);
+        yield 0.5;
+        row(S, 'fence', ['alley']);
+        S.launch = START.spare;
+        S.G.left = Math.max(2, S.G.left);
+        S.clock = S.sec = TUNE.spare;
+        S.goal('The reserve is running. Hit that one too');
+        S.mark({ x: SPARE[0], y: 2, z: SPARE[2], label: 'Reserve generator', kind: 'goal' });
+        S.wait = false;
+        S.snd.music('rise');
+        yield () => !S.spare.alive;
         S.wait = true;
         S.marks = [];
         S.goal('');
         S.snd.music('hush');
         S.G.gaps.clear();
-        yield () => !S.G.ops.tv.busy;
+        yield SEEN;
         // from far away and high: the whole base with every lamp burning, then dark in waves, and only then the alarm
         S.eye = { x: -4, y: 6, z: -30 };
         S.sky.to({ ...SKY.hangar, d: 0.0042 }, 0.2);
-        S.shot({ from: (t) => [52 - t * 1.2, 50 + t * 0.5, -196 + t * 1.5], to: [-6, 0, -52], len: 8.2, min: 0.8, fov: 0.62 });
-        yield 1.9;
+        S.shot({ from: (t) => [52 - t * 1.2, 50 + t * 0.5, -196 + t * 1.5], to: [-6, 0, -52], len: 6.6, min: 0.8, fov: 0.62 });
+        yield 0.9;
         S.go(dark(S), true);
-        yield 3.6;
+        yield 3;
         for (let i = 0; i < 3; i++) S.snd.tone(20, 8, -110, 380, 610, 1.1, 0.9, 'square', 0, 90, i * 1.2);
         S.say('sn.dark', { now: 1 });
         yield () => !S.view;
@@ -815,8 +913,8 @@ export const SNOW = {
         S.late = () => 0;
         told(S);
         S.snd.music('rise');
-        S.goal('In before the doors shut. Hit the fuel truck');
-        S.mark({ x: FUEL[0], y: 2.4, z: FUEL[2], label: 'Fuel truck', kind: 'goal' });
+        S.goal('In before the doors shut. Hit the fuel truck, it is driving off');
+        S.mark(() => S.fuel.alive && { x: S.fuel.x, y: 2.4, z: S.fuel.z, label: 'Fuel truck', kind: 'goal' });
         S.say('sn.doors', { now: 1 });
         leaves(S);
         crowd(S, [[-7, -258, -9, -276], [8, -258, 10, -276], [4, -272, 18, -300], [-6, -298, -20, -310]]);
@@ -829,21 +927,20 @@ export const SNOW = {
           S.setDoors(Math.max(0, 13 * (1 - t / TUNE.doors)));
           if ((grind -= dt) < 0 && S.slot > 0) (grind = 0.5), S.snd.noise(0, 1, HANGAR.z0, 240, 170, 0.6, 0.8, 'bandpass', 3, 22), S.snd.creak(R() < 0.5 ? -8 : 8, 4, HANGAR.z0, 0.25);
           const p = S.G.q.p;
-          if (p[2] < HANGAR.z0 - 0.4 && Math.abs(p[0]) < 25) in_ = true;
+          if (p[2] < HANGAR.z0 - 0.4 && Math.abs(p[0]) < 25) in_ = S.fuel.go = true;
           S.near = 'Doors closing';
           if (in_) S.clock = 0; // he made it: nothing counts down any more
           if (!in_ && S.slot < 0.3 && flying(S)) S.fail('shut', { at: [0, 4, HANGAR.z0], bang: null, hit: 0.3, cut: 0.7 });
         });
-        S.onLost = () => S.fuel.alive && again(S, in_ ? 'The fuel truck, at the back. Not the aircraft.' : 'In while the gap is wide. Do not brake.');
+        S.onLost = () => S.fuel.alive && again(S, in_ ? 'It drives. Aim in front of the fuel truck.' : 'In while the gap is wide. Do not brake.');
         yield () => !S.fuel.alive;
         S.onLost = null;
         S.wait = true;
         S.marks = [];
         S.goal('');
         S.snd.music('hush');
-        const z = FUEL[2];
-        S.stage.fireball(FUEL[0], 2, z, 3);
-        yield 0.55;
+        S.stage.fireball(S.fuel.x, 2, S.fuel.z, 3);
+        yield SEEN - 0.4;
         // from outside: it comes out through the gap
         S.shot({ from: (t) => [20 - t, 5 + t * 0.6, -214 + t * 2], to: [0, 5, HANGAR.z0], len: 3.6, min: 1.2, shake: 0.6, fov: 0.62 });
         burnt(S);
@@ -878,7 +975,7 @@ export const SNOW = {
         S.late = () => 0;
         told(S);
         S.snd.music('pulse');
-        S.goal('Through the shelves. Hit the batteries');
+        S.goal('Hit the batteries at the far end');
         S.mark({ x: STORE[0], y: 1.6, z: STORE[2], label: 'Batteries', kind: 'goal' });
         S.say('sn.works', { now: 1 });
         crowd(S, [[2, -377, -9, -376], [-4, -391, -10, -390], [5, -402, 10, -402], [-7, -426, -10, -425], [6, -449, 10, -448], [-3, -461, -10, -460]]);
@@ -900,6 +997,22 @@ export const SNOW = {
         S.onLost = () => S.store.alive && again(S, 'Look at the next opening before you are through this one.');
         yield () => !S.store.alive;
         S.onLost = null;
+        S.note('first rack');
+        S.wait = true;
+        S.clock = 0;
+        S.marks = [];
+        S.goal('');
+        S.G.gaps.clear();
+        // There is one more, on the other side of the room. He comes out of the last shelf with it to his right
+        yield SEEN;
+        row(S, 'shop', ['r5']);
+        S.launch = START.second;
+        S.G.left = Math.max(2, S.G.left);
+        S.goal('Find the second rack, on the other side');
+        S.mark({ x: STORE2[0], y: 1.6, z: STORE2[2], label: 'Second rack', kind: 'goal' });
+        S.wait = false;
+        S.snd.music('rise');
+        yield () => !S.store2.alive;
         S.wait = true;
         S.clock = 0;
         S.marks = [];
@@ -909,7 +1022,7 @@ export const SNOW = {
         out.forEach((a, i) => a.wait(0.1 * i).go(47 + 3 * i, -372 + 4 * i, rr(5.4, 6.6)));
         S.snow.o.dir = [-0.93, 0.36]; // the smoke leans away from where one looks at last
         Object.assign(S.snow.o, { base: 5, peak: 7 });
-        yield 0.4;
+        yield SEEN;
         // The end. The hall goes from the far end to the near one, and then it is quiet
         const far = [46, 24, -352],
           F = LU.uFi.value;
@@ -923,8 +1036,8 @@ export const SNOW = {
         F.set(STORE[2] - 6, 1);
         S.tickers.push((dt) => (F.y = Math.min(1, F.y + dt)));
         yield 1.1;
-        for (let i = 0; i < 9; i++) {
-          const z = STORE[2] + i * 11;
+        for (let i = 0; i < 11; i++) {
+          const z = STORE[2] + i * 11; // from rack to rack, the length of the hall
           F.x = z + 6;
           S.fx.blast(rr(-6, 6), 7.5, z, 2.2);
           S.stage.fireball(rr(-7, 7), 7, z, 2.6);
@@ -939,7 +1052,7 @@ export const SNOW = {
         S.tickers.push((dt) => {
           if ((pop -= dt) > 0 || S.lone >= 0) return;
           pop = rr(0.35, 0.9);
-          S.stage.fireball(rr(-9, 9), 7.6, rr(-462, -380), rr(0.6, 1.1));
+          S.stage.fireball(rr(-9, 9), 7.6, rr(-480, -380), rr(0.6, 1.1));
         });
         yield S.said;
         yield 1.1; // nothing is said, and nothing more blows up

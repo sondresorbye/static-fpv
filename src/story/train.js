@@ -99,8 +99,7 @@ function through(S) {
           },
         },
         pass: (g) => {
-          if (g.id === 'out') S.G.gaps.show('THROUGH');
-          else S.inT = S.t;
+          if (g.id === 'in') S.inT = S.t;
         },
       },
     );
@@ -353,6 +352,47 @@ const FIRST = (S) => {
     ],
   };
 };
+// What is on board: after the radio, and only when he comes straight from it
+function* boards(S) {
+  const T = S.train;
+  // The radio is gone, and that was the checkpoint. What is left is to look, and that costs nobody anything: there is always one more drone,
+  // and it starts beside the boards.
+  // S.wait must stay off here, it would hold that drone back
+  let looking = true;
+  S.stage.moves.push(() => ((S.G.left = Math.max(S.G.left, looking ? 1 : 0)), !looking || S.train !== T));
+  S.launch = () => beside(S, 'slat', 10);
+  S.marks = [];
+  goal(S, '');
+  yield 0.8;
+  S.say('tn.trench', { gap: 0.4 });
+  const up = () => !S.G.q.dead && !S.G.lost && !S.G.ops.launch.hold;
+  yield [up, 12];
+  S.cease = true; // neither gun fires along its own wagons at somebody who hangs beside them
+  yield [S.said, 3];
+  // and the wagon behind it: a moment beside the boards
+  goal(S, 'Look between the boards');
+  S.mark(() => ({ ...xyz(T.world(T.slat, 0, 4.7, 0)), label: 'Boards' }));
+  S.say('tn.boards', { old: 5 });
+  let t = 0;
+  const look = () => {
+    const q = S.G.q,
+      p = q.p,
+      l = T.local(T.slat, p),
+      f = q.rotate(0, 0, -1, []),
+      near = T.world(T.slat, 0, 2.5, clamp(l[2] + 5, -7, 7)), // the boards a little ahead of him
+      dx = near[0] - p[0],
+      dz = near[2] - p[2],
+      see = (dx * f[0] + dz * f[2]) / (Math.hypot(dx, dz) * Math.hypot(f[0], f[2]) + 0.01);
+    // beside it, and with the camera on it
+    if (!q.dead && see > 0.62 && Math.abs(l[2]) < 20 && Math.abs(l[0]) < 14 && l[1] > -5 && l[1] < 7) t += 1 / 60;
+    return t > 0.9;
+  };
+  yield [look, 14];
+  S.say('tn.hands', { now: 1, gap: 0.9 });
+  S.say('tn.ours', { gap: 0.5 });
+  yield S.said;
+  looking = S.cease = false;
+}
 export const TRAIN = {
   id: 'train',
   name: 'The Train',
@@ -480,42 +520,9 @@ export const TRAIN = {
         S.G.left = Math.max(S.G.left, 2);
         S.launch = () => beside(S, 'crates', 14); // the next one starts abreast of him, lower than the guns reach
         yield () => !S.calls;
-        // won. What is left is to look, and that costs nobody anything: there is always one more drone, and it starts beside the boards.
-        // S.wait must stay off here, it would hold that drone back
-        let looking = true;
-        S.stage.moves.push(() => ((S.G.left = Math.max(S.G.left, looking ? 1 : 0)), !looking || S.train !== T));
-        S.launch = () => beside(S, 'slat', 10);
+        S.goal('');
         S.marks = [];
-        goal(S, '');
-        yield 0.8;
-        S.say('tn.trench', { gap: 0.4 });
-        const up = () => !S.G.q.dead && !S.G.lost && !S.G.ops.launch.hold;
-        yield [up, 12];
-        S.cease = true; // neither gun fires along its own wagons at somebody who hangs beside them
-        yield [S.said, 3];
-        // and the wagon behind it: a moment beside the boards
-        goal(S, 'Look between the boards');
-        S.mark(() => ({ ...xyz(T.world(T.slat, 0, 4.7, 0)), label: 'Boards' }));
-        S.say('tn.boards', { old: 5 });
-        let t = 0;
-        const look = () => {
-          const q = S.G.q,
-            p = q.p,
-            l = T.local(T.slat, p),
-            f = q.rotate(0, 0, -1, []),
-            near = T.world(T.slat, 0, 2.5, clamp(l[2] + 5, -7, 7)), // the boards a little ahead of him
-            dx = near[0] - p[0],
-            dz = near[2] - p[2],
-            see = (dx * f[0] + dz * f[2]) / (Math.hypot(dx, dz) * Math.hypot(f[0], f[2]) + 0.01);
-          // beside it, and with the camera on it
-          if (!q.dead && see > 0.62 && Math.abs(l[2]) < 20 && Math.abs(l[0]) < 14 && l[1] > -5 && l[1] < 7) t += 1 / 60;
-          return t > 0.9;
-        };
-        yield [look, 14];
-        S.say('tn.hands', { now: 1, gap: 0.9 });
-        S.say('tn.ours', { gap: 0.5 });
-        yield S.said;
-        looking = S.cease = false;
+        yield 1.8; // he sees it burn
         S.m.s = clamp(T.s, 905, 985);
       },
     },
@@ -532,6 +539,11 @@ export const TRAIN = {
         const T = S.train;
         S.sky.to(SKY.late, 25);
         S.snd.music('pulse');
+        if (S.seen && !S.tries) {
+          yield* boards(S);
+          S.launch = () => beside(S, 'bare', 4);
+          S.marks = [];
+        }
         hunt(S);
         S.say('tn.two', { old: 6, gap: 0.3 });
         S.go(ground(S));

@@ -4,10 +4,10 @@
 // Speed takes it off again, and so does anything warm.
 import * as T from 'three';
 import { clamp, lerp, rng, sharedNoise } from '../util.js';
-import { LU, HANGAR, SHOP, DIESEL } from './snowbase.js';
+import { LU, HANGAR, SHOP } from './snowbase.js';
 const N = 2600,
   BOX = [38, 18, 38],
-  ROOMS = [HANGAR, SHOP, DIESEL];
+  ROOMS = [HANGAR, SHOP];
 export const indoors = (p, e = 0) => ROOMS.some((h) => Math.abs(p[0] - h.x) < h.w / 2 + e && p[2] < h.z0 + e && p[2] > h.z1 - e && p[1] < h.h);
 export const COLD = {
   sag: 0.0045, // of the battery per second, on top of what the motors take

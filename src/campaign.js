@@ -22,6 +22,8 @@ import { CANOPY } from './story/canopy.js';
 import { BLIND } from './story/blind.js';
 import { WIRE } from './story/wire.js';
 import { Failed, tail, chime } from './story/fail.js';
+import { play } from './hitsound.js';
+import { DEEDS } from './story/deeds.js';
 import { Cue } from './story/xray.js';
 import { Clip, hunted } from './story/clip.js';
 import { BRIDGE } from './story/bridge.js';
@@ -112,7 +114,7 @@ export class Story {
       this.tries = 0;
       this.mem.d.at = { id: this.def.id, beat: b.id, m: this.cp.m, left };
       this.mem.save();
-      if (i && !b.still) this.c.reached(b.name); // still: a quiet moment that no letters should break
+      if (i && !b.still) this.c.reached((DEEDS[this.def.id] || {})[this.def.beats[i - 1].id] || b.name); // what was done, not where he is going. still: a quiet moment that no letters should break
     }
     if (b.drones) this.G.left = Math.max(b.drones, this.G.left || 0);
     if (b.run) this.go(b.run(this));
@@ -270,8 +272,10 @@ export class Story {
     this.c.place(a, b);
   }
   // openings he has to go through, see gaps.js. Gone when the scene is set up again
-  gaps(list, o) {
-    return this.G.gaps.add(list, o);
+  // An opening is only the way in. The air is heard along the frame, the same for the last as for the first, and there are no tones and no words: nothing may sound or look as if
+  // something is done before the deed is. test/deeds.mjs
+  gaps(list, o = {}) {
+    return this.G.gaps.add(list, { pass: () => play(this.G.snd, 'slip'), ...o });
   }
 
   // ---- the drones ----

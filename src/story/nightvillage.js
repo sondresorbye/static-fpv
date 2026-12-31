@@ -180,8 +180,13 @@ export class Pack {
         if (n1 < 0.8 || d.w > 2.5) {
           d.up = false;
           this.wins++;
-          G.fx.blast(...d.p, 0.45);
-          G.threats.fx.sparks(...d.p, 14);
+          // it carries a charge, and that goes off against the wall
+          G.fx.blast(...d.p, 1.3, { metal: 1 });
+          S.stage.fireball(...d.p, 1.2);
+          G.threats.fx.sparks(...d.p, 24);
+          const l = Math.hypot(q.p[0] - d.p[0], q.p[2] - d.p[2]) || 1;
+          this.fell = d.p.slice();
+          this.fellBy = [(q.p[0] - d.p[0]) / l, (q.p[2] - d.p[2]) / l];
           tumble(S, d.m, d.p.slice(), [rr(-2, 2), 2, rr(-2, 2)]);
           S.note('hit the wall');
           this.hitwall && this.hitwall(this.wins);
