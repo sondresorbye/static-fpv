@@ -1,4 +1,4 @@
-// Pictures of Whiteout from chosen places. node test/snow/look.mjs name [beat sec "x,y,z" "x,y,z" [t|m] fov] ...   sets are in SETS. Out: /tmp/snow, or OUT=folder/. DIST=folder: another build. CLEAN=1: without the marks and the text
+// Pictures of Whiteout from chosen places. node test/snow/look.mjs name [beat sec "x,y,z" "x,y,z" [t|m] fov] ...   sets are in SETS. Out: /tmp/snow, or OUT=folder/. DIST=folder: another build.
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';

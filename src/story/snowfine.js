@@ -290,7 +290,9 @@ void main(){ vec3 V5=cameraPosition-vW; float D=length(V5); V5/=max(D,.01); vec2
  vec4 a=texture2D(uN,P*.083), b=texture2D(uN,P.yx*.61+a.rg*.1); vec2 j=abs(fract(P/5.)-.5)*5.; float fw=max(fwidth(P.x),fwidth(P.y)), jn=1.-smoothstep(0.,.02+fw,2.5-max(j.x,j.y));
  vec3 c=vec3(.165,.162,.155)*(.62+.5*a.r+.42*b.g); c=mix(c,vec3(.04,.037,.034),smoothstep(.6,.78,a.b*.6+b.r*.4)*.6); c*=1.-.45*jn*min(1.,.03/fw+.25);
  float pt=f.b*smoothstep(.36,.5,b.r*.5+a.g*.5+.12); c=mix(c,vec3(.36,.25,.06)*(.7+.5*b.g),pt*.8);
- float wet=smoothstep(.42,.62,f.g*.62+(a.r-.5)*1.1+(b.b-.5)*.22); c*=1.-.45*wet; vec3 n=normalize(vec3((b.r-.5)*mix(.22,.03,wet),1.,(b.b-.5)*mix(.22,.03,wet)));
+ // wet in patches with dry islands and slush between, and a film of dirt on the water: no large clean mirror
+ float dry=a.g*.55+b.r*.45, wet=smoothstep(.45,.63,f.g*.5+(a.r-.5)*1.25+(b.b-.5)*.4-(dry-.5)*.9+.06), dirt=smoothstep(.4,.7,b.g*.6+a.b*.4); c*=1.-.45*wet; c=mix(c,vec3(.12,.112,.1)*(.6+.8*b.r),wet*dirt*.45);
+ vec3 n=normalize(vec3((b.r-.5)*mix(.24,.1,wet),1.,(b.b-.5)*mix(.24,.1,wet))); wet*=1.-.62*dirt;
  vec3 s=vec3(0.), e=vec3(0.), r=reflect(-V5,n); float k1=1.-max(0.,dot(n,V5)), fr=.05+.95*k1*k1*k1*k1, g1=mix(30.,350.,wet), g2=mix(2.5,7.,wet); vec2 side=normalize(vec2(-V5.z,V5.x)+1e-4);
  // one turn through the lamps: the light on the floor, and the long streak it draws towards the eye
  for(int i=0;i<10;i++){ vec3 q=uLp[i].xyz-vW; float l=length(q), k=max(0.,1.-l/(uLp[i].w*2.2)), m=max(0.,1.-l/uLp[i].w); q/=max(l,.01); float si=dot(q.xz-r.xz,side), up=q.y-r.y, t=1./(1.+si*si*g1+up*up*g2); s+=uLc[i]*(m*m*(.35+.65*max(0.,q.y))/(1.+l*l*.012)); e+=uLc[i]*(k*t*t); }
