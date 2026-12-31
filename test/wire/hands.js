@@ -18,7 +18,7 @@ const ROUTES = {
       [win, back, gap, door, hall, stairs, a, b, c, d] = W,
       f = door.y - door.h / 2,
       m = (o, s, y = o.y) => [o.x, y, o.z, s * v];
-    return [[-266.4, win.y - 0.1, win.z + 6, 7.5 * v], m(win, 6.8), m(back, 7), m(gap, 8.5, gap.y - 0.2), [door.x, door.y + 0.1, door.z + 6, 8 * v], m(door, 7), m(hall, 6.8), [stairs.x, f + 1.3, stairs.z + 5.6, 6.4 * v], [stairs.x, f + 4.35, stairs.z - 1.2, 6.2 * v], m(a, 6.4), m(b, 6.4), m(c, 6.4), m(d, 6.4), [r.x, r.y, r.z, 7 * v]];
+    return [[-266.4, win.y - 0.1, win.z + 6, 7.5 * v], m(win, 6.8), m(back, 7), m(gap, 8.5, gap.y - 0.2), [door.x, door.y + 0.1, door.z + 6, 8 * v], m(door, 7), m(hall, 6.8), [stairs.x, f + 1.3, stairs.z + 5.6, 6.4 * v], [stairs.x, f + 4.35, stairs.z - 1.2, 6.2 * v], m(a, 6.4), m(b, 6.4), m(c, 6.4), m(d, 5), [d.x + 0.9, d.y, d.z - 1.5, 3.6 * v], [r.x, r.y, r.z, 6 * v]]; // through the last door, then round to the right and at it
   },
   best: (v) => [...ROUTES.wood(v), ...ROUTES.house(v)],
   // the wide gate of the barn, round the wall in it and out at the back

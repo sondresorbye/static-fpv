@@ -102,6 +102,28 @@ G.story.stage.blast(G.story.genOn.x, G.story.genOn.y, G.story.genOn.z, 1);
 for (let i = 0; i < 90; i++) G.fly(1 / 60);
 ok('the generator is hit: no gate is left', !G.gaps.rows.length || G.story.beat.id !== 'wire');
 
+// ---- what lies behind the last opening: straight on must not be enough, he has to aim ----
+for (const [beat, name] of [['wire', 'Generator'], ['inside', 'Jammer']]) {
+  begin(beat);
+  const g = row().list.at(-1),
+    t = G.story.stage.props.find((p) => p.name === name),
+    res = [];
+  for (const deg of [-20, -5, 0, 5, 20, 30, 40, 50, 60, 70]) {
+    let n = 0,
+      hit = 0;
+    for (const a of [-0.4, -0.2, 0, 0.2, 0.4])
+      for (const u of [-0.25, 0, 0.25]) {
+        const d = [Math.sin((deg * Math.PI) / 180), 0, -Math.cos((deg * Math.PI) / 180)],
+          p = [g.x + a * g.w + d[0] * 0.4, g.y + u * g.h, g.z + d[2] * 0.4];
+        for (let i = 0; i < 600 && !G.world.collide(p.slice(), [0, 0, 0], 0.2); i++) (p[0] += d[0] * 0.1), (p[2] += d[2] * 0.1);
+        n++;
+        hit += len(sub(p, [t.x, t.y, t.z])) < t.r;
+      }
+    res.push([deg, Math.round((100 * hit) / n)]);
+  }
+  ok(`${beat}: straight on from the last opening hits nothing, ${name.toLowerCase()}: ${res.map((r) => r.join(' deg ') + ' %').join(', ')}`, res.every(([d, p]) => Math.abs(d) > 5 || !p) && res.some((r) => r[1] >= 75));
+}
+
 // ---- the red drone ----
 let balls = 0;
 for (const danger of [0, 1, 2]) {

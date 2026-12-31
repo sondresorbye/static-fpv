@@ -5,7 +5,7 @@ import { BARN, FENCE, HOUSE, WAY, BIG, rack, FIELD, FIELDGATE, SMOKED, SMOKER, T
 export const NUM = {
   blind: { reach: 150, drones: [8, 4, 3] }, // metres to the edge of the bubble in the open. So small that the picture is gone for three seconds at most: it goes as he goes through the frame
   wire: { drones: [5, 3, 3] },
-  inside: { drones: [5, 3, 3], clock: [30, 15, 13.2], angle: 5, hear: [7, 4.5, 4] }, // seconds before the two who follow the old fiber are at the reel, all drones together. angle: so many more for whoever flies in ANGLE. hear: seconds from the front door until the man upstairs is at his door with the rifle up
+  inside: { drones: [5, 3, 3], clock: [32, 17, 15], angle: 5, hear: [7, 4.5, 4] }, // seconds before the two who follow the old fiber are at the reel, all drones together. angle: so many more for whoever flies in ANGLE. hear: seconds from the front door until the man upstairs is at his door with the rifle up
   nightjar: { drones: [5, 4, 3], downs: [1, 2, 2] }, // how many of his drones have to go. Each of them costs one of yours: that many of the drones are spoken for
   smoke: { drones: [4, 2, 2], sight: 0.17 }, // how thick it is: one sees about 3 / sight metres
   big: { drones: [4, 2, 2] },
@@ -34,7 +34,7 @@ export const FIRST = { x: -236.4, z: -816.5, yaw: 0.3 }, // two trucks side by s
   YARD = { x: -266.4, z: -884.5, yaw: 0 }, // in front of the barn: the next flight goes through it,
   GLADE = { x: BIG.x + 1, z: -988, yaw: 0 }, // and behind the house
   TRACK = [[-300, -838], [-286, -853], [-274, -877], [-268.6, -884]], // the way the two come who follow the old fiber
-  GEN = { x: -263.4, z: -918.6, yaw: 0.2 };
+  GEN = { x: -261.2, z: -918.4, yaw: 0.2 }; // to the right of the back door, so that one has to turn on to it
 const up = (S, x, z, h) => [x, S.G.world.height(x, z) + h, z];
 const own = (S, p, text = 'Bram and you') => ({ at: up(S, p.x, p.z, 0.8), r: 1.6, t: 0.5, col: 'own', text, to: [-44, 36] });
 // They show where it is and the way the day before looked. Not the patrol, and not him with the red light
@@ -70,7 +70,7 @@ export const CLIPS = {
     ],
     open: { x: WAY[3].x, y: WAY[3].y, z: WAY[3].z, w: WAY[3].w, h: WAY[3].h, t: 0.6 },
     // the upper floor from the front: the jammer itself cannot be seen from here
-    spots: [{ at: [HOUSE.x + 2.2, rack().y + 0.6, HOUSE.z + HOUSE.d / 2 + 0.3], r: 1.3, t: 1.5, col: 'goal', text: 'The jammer: upstairs, at the back', to: [44, -40] }],
+    spots: [{ at: [rack().x, rack().y + 0.6, HOUSE.z + HOUSE.d / 2 + 0.3], r: 1.3, t: 1.5, col: 'goal', text: 'The jammer: upstairs, far corner', to: [44, -40] }],
   }),
   // what it does, before it does it to him: a drone of ours on its fiber, and the red one goes through the fiber
   nightjar: (S) => ({

@@ -1,7 +1,7 @@
 // Practice: The Long Wire, fiber test. The place of the mission without the war: the fiber (fibre.js), a wood, a barn, a palisade, a house, and a jammer
 // upstairs to end it with. No enemies and no clock. The first drone starts in the field, and when the barn is behind him the next one starts there.
 import { FIBRE } from '../fibre.js';
-import { site, WAY, rack, HOUSE, BARN } from './wiresite.js';
+import { site, WAY, rack, RACK, HOUSE, BARN } from './wiresite.js';
 import { jammer } from './wirekit.js';
 const FIELD = { x: -269, z: -796, yaw: 0 },
   YARD = { x: -266.4, z: -884.5, yaw: 0 };
@@ -32,12 +32,12 @@ export const TEST = {
     this.base = { ...FIELD };
     T.set = () => {
       const p = rack();
-      T.jam = jammer(st, [p.x, p.y - 0.9, p.z, 0.1]);
+      T.jam = jammer(st, [p.x, p.y - 0.9, p.z, RACK.yaw]);
       T.up = true;
       st.props.length = 0;
       st.prop({
         ...p,
-        r: 3.4,
+        r: 2.9,
         name: 'jammer',
         hit: () => {
           T.up = false;

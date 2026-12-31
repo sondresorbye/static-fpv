@@ -23,8 +23,8 @@ const DOORS = [{ x: -4.6, z: 20, w: 2, h: 2.4 }, { x: -4.1, z: 14, w: 2.2, h: 2.
   STAIRS = { x: -4.1, w: 3.2, z0: 9.8, z1: 3.6 },
   SHUT = -2.3; // the wall between the hall and what is shut
 export const LAMPS = [[-4.1, 2.6, 16.6], [-3.8, HOUSE.fh + 2.6, 2.2], [-0.5, HOUSE.fh + 2.6, -7.8], [1.2, HOUSE.fh + 2.6, -17.2]];
-// the jammer upstairs, in the frame of the house
-export const RACK = { x: 1.5, y: HOUSE.fh, z: -18.3 };
+// the jammer upstairs, in the frame of the house: in the far corner to the right of the last door. Whoever only goes straight on hits the wall. yaw: it looks at the door
+export const RACK = { x: 5.4, y: HOUSE.fh, z: -18, yaw: -0.95 };
 export const rack = () => ({ x: HOUSE.x + RACK.x, y: house.y + RACK.y + 0.9, z: HOUSE.z + RACK.z });
 // The openings of the straight way in the order they are flown, world places, y in the middle of what is free. Known when the place has been built
 export const WAY = [];
@@ -257,7 +257,7 @@ class House extends Kept {
     box(-5.2, fh + 0.74, -7.8, 1, 0.06, 2.4, '#8a7658', { solid: 1, kind: K.plank });
     for (const z of [-7.2, -8.3]) box(-5.5, fh + 1.0, z, 0.06, 0.42, 0.6, '#1d211f'), box(-5.46, fh + 1.0, z, 0.02, 0.34, 0.5, '#4f7a6c');
     box(4.6, fh + 0.4, -13.2, 1.4, 0.8, 1.6, '#5d6450', { shell: 1, solid: 1 });
-    box(5.6, fh + 0.7, -17.6, 1.4, 1.4, 1.1, '#55604a', { shell: 1, solid: 1 });
+    box(-5.6, fh + 0.7, -17.6, 1.4, 1.4, 1.1, '#55604a', { shell: 1, solid: 1 });
     // what came down with the roof
     this.heap(3.6, -7.8, 1.2, 0.5, '#6d5f4d', { y: fh });
     this.scrap(1.2, fh, -7.8, 26, 2.2, JUNK);

@@ -4,7 +4,7 @@
 // old thread of glass, and that shows the way. 6 big: the jammer in the trees. Then it is quiet.
 // The fiber is in fibre.js, the place in wiresite.js, the numbers and the clips in wireplan.js, the rival in wirerival.js, what is said in lines.js (lw.).
 // While the big jammer is on the air only Bram is heard: he sits beside the pilot. Everybody else is on the radio.
-import { site, PATH, LAMPS, GATES, GATE } from './wiresite.js';
+import { site, PATH, LAMPS, GATES, GATE, RACK } from './wiresite.js';
 import { jammer, wreck as torn, smoker, generator, Leaf, mast, flight, Hum, Demo } from './wirekit.js';
 import { NUM, CLIPS, at, FIRST, SECOND, FAR, EDGE, YARD, GLADE, GEN, TRACK, BARN, FENCE, HOUSE, WAY, BIG, rack, FIELD, FIELDGATE, SMOKER, THREAD } from './wireplan.js';
 import { Nightjar } from './wirerival.js';
@@ -241,13 +241,13 @@ export const WIRE = {
     S.gen = generator(st, [GEN.x, W.height(GEN.x, GEN.z), GEN.z, GEN.yaw]);
     const gy = W.height(FENCE.x, FENCE.z);
     S.gate = new Leaf(st, { x: FENCE.x - FENCE.gap / 2, y: gy + 0.05, z: FENCE.z, w: FENCE.gap, h: 3.2, col: '#5b5f58', shut: !after(id, 'wire'), sec: 1.6 });
-    if (!after(id, 'wire')) S.genOn = st.prop({ x: GEN.x, y: W.height(GEN.x, GEN.z) + 1, z: GEN.z, r: 3.4, need: 0.3, name: 'Generator', hit: () => genDown(S) });
+    if (!after(id, 'wire')) S.genOn = st.prop({ x: GEN.x, y: W.height(GEN.x, GEN.z) + 1, z: GEN.z, r: 3.1, need: 0.3, name: 'Generator', hit: () => genDown(S) });
     else wreck(S);
     if (!after(id, 'inside')) {
       const r = rack();
-      S.rack = jammer(st, [r.x, r.y - 0.9, r.z, 0.1]);
-      S.torn = torn(st, [r.x, r.y - 0.9, r.z, 0.1]);
-      S.rackOn = st.prop({ ...r, r: 3.4, need: 0.3, name: 'Jammer', hit: () => rackDown(S) });
+      S.rack = jammer(st, [r.x, r.y - 0.9, r.z, RACK.yaw]);
+      S.torn = torn(st, [r.x, r.y - 0.9, r.z, RACK.yaw]);
+      S.rackOn = st.prop({ ...r, r: 2.9, need: 0.3, name: 'Jammer', hit: () => rackDown(S) });
     }
     S.smoker = smoker(st, [SMOKER.x, W.height(SMOKER.x, SMOKER.z), SMOKER.z, SMOKER.yaw]);
     S.smoke = S.lift = 0;
@@ -439,7 +439,7 @@ export const WIRE = {
         S.go(teach(S));
         yield () => !S.rackOn.live;
         // the picture of it is taken in the room. From outside there is only a wall
-        if (G.lost && G.lost.at) G.lost.at.set(p.x + 3.4, p.y + 1, p.z + 2.3);
+        if (G.lost && G.lost.at) G.lost.at.set(p.x - 4.4, p.y + 1, p.z + 1.7);
         S.note('jammer upstairs');
         S.done = true;
         S.wait = true; // the next one starts where the next part does
@@ -482,8 +482,8 @@ export const WIRE = {
           if (i) yield 3;
           yield () => !G.q.dead && !G.lost;
           R.send();
-          if (i) S.say('lw.second', { now: 1 });
-          else if (!S.tries) S.say('lw.yours', { old: 5 });
+          if (i) S.say('lw.ram.hit', { now: 1 });
+          else if (!S.tries) S.say('lw.yours', { old: 5 }), S.say('lw.ram', { old: 9 });
           S.snd.music('rise');
           yield () => R.down > i;
         }
