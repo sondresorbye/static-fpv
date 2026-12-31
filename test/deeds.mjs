@@ -6,7 +6,6 @@ import { DEEDS } from '../src/story/deeds.js';
 await boot({ code: process.env.SIMPACK || undefined, seed: 1, hash: '#test' });
 let bad = 0;
 const ok = (n, c, x = '') => (c || bad++, console.log((c ? 'OK   ' : 'FAIL ') + n, c ? '' : x));
-const LATER = ['wire']; // being worked on elsewhere. Take it out when its deeds are in
 const said = [];
 G.camp.reached = (t) => said.push(t);
 for (const id of Object.keys(MISSIONS)) {
@@ -18,7 +17,7 @@ for (const id of Object.keys(MISSIONS)) {
     G.toMenu();
     continue;
   }
-  if (!LATER.includes(id)) {
+  {
     ok(`${id}: no words for parts that are not there`, Object.keys(DEEDS[id] || {}).every((k) => B.some((b) => b.id === k)), Object.keys(DEEDS[id] || {}));
     const wrong = [];
     for (let i = 1; i < B.length; i++) {

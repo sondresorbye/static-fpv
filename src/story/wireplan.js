@@ -5,8 +5,8 @@ import { BARN, FENCE, HOUSE, WAY, BIG, rack, FIELD, FIELDGATE, SMOKED, SMOKER, T
 export const NUM = {
   blind: { reach: 150, drones: [8, 4, 3] }, // metres to the edge of the bubble in the open. So small that the picture is gone for three seconds at most: it goes as he goes through the frame
   wire: { drones: [5, 3, 3] },
-  inside: { drones: [5, 3, 3], clock: [32, 17, 15], angle: 5, hear: [7, 4.5, 4] }, // seconds before the two who follow the old fiber are at the reel, all drones together. angle: so many more for whoever flies in ANGLE. hear: seconds from the front door until the man upstairs is at his door with the rifle up
-  nightjar: { drones: [5, 4, 3], downs: [1, 2, 2] }, // how many of his drones have to go. Each of them costs one of yours: that many of the drones are spoken for
+  inside: { drones: [5, 3, 3], clock: [32, 17, 16], angle: 5, hear: [7, 4.5, 4] }, // seconds before the two who follow the old fiber are at the reel, all drones together. angle: so many more for whoever flies in ANGLE. hear: seconds from the front door until the man upstairs is at his door with the rifle up
+  nightjar: { drones: [5, 4, 4], downs: [1, 2, 2] }, // how many of his drones have to go. Each of them costs one of yours: that many of the drones are spoken for
   smoke: { drones: [4, 2, 2], sight: 0.17 }, // how thick it is: one sees about 3 / sight metres
   big: { drones: [4, 2, 2] },
   // soldiers. reach: metres at which they see a drone in front of them. near: behind their back. cone: how wide in front is, a cosine. point: seconds they
