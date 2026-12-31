@@ -28,6 +28,7 @@ for (let i = 0; i < 16; i++) for (const k of [1, -1, 2, -2]) SLOTS.push([k, k * 
 // he is the mission), any other enemy, and what is left is a place.
 export const kindOf = (t) => t.kind || (t.gap ? 'gap' : t.own ? 'own' : t.u ? (t.main || t.label ? 'goal' : 'foe') : 'place');
 // Target markers over the video, and a map that turns with the drone.
+const ROOM = 57; // an opening this wide and high, in 500ths of the height of the picture, holds the mark of a target three times over
 export class Nav {
   constructor(G, main, map) {
     this.G = G;
@@ -102,7 +103,8 @@ export class Nav {
         big = t.main;
       let x = p.x * W,
         y = p.y * H;
-      if (G.gaps.covers(x, y)) continue; // the opening comes first
+      // The opening comes first. But what he is to hit is seen through it, and stays marked from when the opening is large enough for both
+      if (G.gaps.covers(x, y) && !(kind === 'goal' && big && Math.min(box[1] - box[0], box[3] - box[2]) > ROOM * u)) continue;
       const mx = 70,
         my = 60,
         out = x < mx || x > W - mx || y < my || y > H - my,
