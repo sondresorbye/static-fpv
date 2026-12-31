@@ -52,7 +52,7 @@ export const OPEN = {
     o('r3', -4, 1.4, -420, 0, 1.6, 1.5, 'Shelf 3'),
     o('r4', -1.5, 2.4, -432, 0, 1.5, 1.4, 'Shelf 4'),
     o('s2', 1.5, 1.6, -443, 0, 2.2, 2.4, 'Fire door'),
-    o('r5', 4, 1.4, -455, 0, 1.5, 1.5, 'Shelf 5'),
+    o('r5', 0, 1.4, -455, 0, 1.5, 1.5, 'Shelf 5'),
   ],
 };
 export const by = (part, id) => OPEN[part].find((q) => q.id === id);
@@ -62,7 +62,8 @@ export const RADAR = [-6, 0, 112],
   SPARE = [14, 0, -141], // the reserve: it starts when the first one is gone
   FUEL = [-12, 0, -332], // where the fuel truck wants to go. It drives there from FROM when he comes in
   FROM = 14,
-  STORE = [-5, 0, -482],
+  STORE = [-6.6, 0, -482],
+  STORE2 = [6.9, 0, -478], // the second one, on the other side
   TOWERS = [[-30, 24], [27, -44]], // the watchtowers, with a searchlight and a gun each
   HANGAR = { x: 0, z0: -262, z1: -342, w: 50, h: 13 },
   SHOP = { x: 0, z0: -372, z1: -490, w: 24, h: 7.5 },
@@ -632,7 +633,8 @@ function works() {
   }
   for (const z of BELTS) s.at(0, z, 0, 0).b(0, 4.15, 0, 23.6, 0.1, 0.14, YEL, 0).b(0, 4.3, 0, 23.6, 0.06, 0.5, DARK, 0);
   // the battery store at the end, behind netting
-  s.at(STORE[0], STORE[2], 0, 0);
+  for (const [X0, , Z0] of [STORE, STORE2]) {
+  s.at(X0, Z0, 0, 0);
   // where it stops a drone: as large as the racks are
   for (const x of [-3.2, 3.2]) s.hard(x, 0.1, 0, 2, 3, 2.6);
   s.hard(0, 0.1, -1.4, 3.9, 2.4, 1.4);
@@ -663,6 +665,7 @@ function works() {
   s.b(0, 2.9, -5.6, 1.6, 1.7, 0.5, '#7d868d', 0).b(-0.35, 3.1, -5.32, 0.6, 1.3, 0.03, '#5d666d', 0).b(0.4, 3.9, -5.32, 0.4, 0.3, 0.03, YEL, 0);
   for (const [x, z] of [[-3.2, -1], [3.2, -1], [0.6, -1.6], [-0.6, -1.6]]) s.wire(x * 0.15, 3, -5.3, x, z < -1.2 ? 2.7 : 3.3, z, 0.5, '#0f1215', 0.05);
   for (const e of [-1, 1]) for (let i = 0; i < 5; i++) s.b(e * 4.7, 0.02, 2.6 - i * 1.1, 0.16, 0.02, 0.7, i % 2 ? '#15181b' : YEL, 0); // painted on the floor
+  }
   s.lamp(0, 4.8, 1.4, 'shop', REDL, 11, 0.9);
   // the hall between the last shelf and the store: empty floor and light, so that he sees all of it the moment he is through
   s.lamp(-3.4, 5.4, 4.5, 'shop', WARM, 14, 0.8, 0.5).lamp(3.6, 5.4, 4.5, 'shop', WARM, 14, 0.8, 0.5);
@@ -890,9 +893,9 @@ const SIGNS = [
   ['АНГАР 3', '#e8e4d8', '#2a3036', [[0, 11, -261.6, 0, 11]]],
   ['НЕ КУРИТЬ', '#a5231c', '#f4f1ea', [[-13, 4.4, -341.6, 0, 4], [12, 4.4, -341.6, 0, 4], [-6, 2.6, -371.8, 0, 2], [8.6, 4.6, -489.7, 0, 3]]],
   ['ЦЕХ 7', '#e8e4d8', '#2a3036', [[-3, 5.6, -371.8, 0, 5]]],
-  ['СКЛАД АКБ', '#d8a21c', '#15181b', [[STORE[0], 6.1, -489.4, 0, 4.4]]],
+  ['СКЛАД АКБ', '#d8a21c', '#15181b', [[STORE[0], 6.1, -489.4, 0, 4.4], [STORE2[0], 6.1, -489.4, 0, 4.4]]],
   ['ОГНЕОПАСНО', '#d8a21c', '#a5231c', [[-1, 4.4, -341.6, 0, 5], [STORE[0] - 3.2, 3.55, STORE[2] + 1.34, 0, 1.9], [STORE[0] + 3.2, 3.55, STORE[2] + 1.34, 0, 1.9]]],
-  ['ВЫСОКОЕ НАПРЯЖЕНИЕ', '#e8e4d8', '#a5231c', [[STORE[0], 4.95, -489.3, 0, 2.2], [STORE[0], 2.75, STORE[2] - 1.3, 0, 2.6]]],
+  ['ВЫСОКОЕ НАПРЯЖЕНИЕ', '#e8e4d8', '#a5231c', [[STORE[0], 4.95, -489.3, 0, 2.2], [STORE[0], 2.75, STORE[2] - 1.3, 0, 2.6], [STORE2[0], 2.75, STORE2[2] - 1.3, 0, 2.6]]],
 ];
 function signs(g) {
   const c = document.createElement('canvas'),

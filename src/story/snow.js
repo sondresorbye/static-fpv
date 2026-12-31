@@ -10,7 +10,7 @@
 import * as T from 'three';
 import { clamp, Geo, sharedNoise } from '../util.js';
 import { rr, R } from './stage.js';
-import { winter, ground, OPEN, RADAR, GEN, SPARE, FUEL, FROM, STORE, TOWERS, HANGAR, PLANES, BELTS, LU, K } from './snowbase.js';
+import { winter, ground, OPEN, RADAR, GEN, SPARE, FUEL, FROM, STORE, STORE2, TOWERS, HANGAR, PLANES, BELTS, LU, K } from './snowbase.js';
 import { THEM as LAND } from '../names.js';
 import { Snow, indoors } from './snowfall.js';
 const BASE = { top: [0.05, 0.08, 0.16], hor: [0.2, 0.26, 0.36], air: [0.2, 0.26, 0.36], sun: [0.7, 0.8, 1], sky: [0.6, 0.75, 1], i: 0.4, h: 1.2, fog: 0.02, cov: 0.95, cl: [0.1, 0.9], az: 2.417, el: 0.311, wind: 3, turb: 0.3, exp: 1, sat: 1 },
@@ -51,6 +51,7 @@ export const START = {
   storm: () => start(0, 2, 598, 0, 15),
   fence: () => start(-7, 2, 92, -0.04, 13),
   spare: () => start(-9.4, 1.8, -71, 0.07, 11), // before the alley, so that the second one is a short flight
+  second: () => start(1.4, 1.8, -444.6, 0.12, 8), // behind the last fire door
   hangar: () => start(-5, 2, -160, 0.06, 12),
   works: () => start(6, 1.7, -348, 0, 8),
 };
@@ -614,17 +615,20 @@ function fires(S) {
       c = S.stage.solid(q.x, top, q.z, q.w, 2.5, 0.16);
     return { q, g, c, top, i, k: 0 };
   });
-  const [x, , z] = STORE;
-  S.store = { x, y: 1.4, z, alive: true };
+  S.store = batteries(S, STORE, 'Batteries', 1);
+  S.store2 = batteries(S, STORE2, 'Second rack', -1);
+}
+function batteries(S, [x, , z], name, side) {
+  const b = { x, y: 1.4, z, alive: true };
   S.stage.prop({
-    name: 'Batteries',
+    name,
     x,
     y: 1.4,
     z: z - 0.4,
     r: 4,
     hit: () => {
-      S.store.alive = false;
-      bang(S, x, 1.4, z, [x + 6.4, 3.4, z + 12.5], 9.5, 1.25);
+      b.alive = false;
+      bang(S, x, 1.4, z, [x + side * 6.4, 3.4, z + 12.5], 9.5, 1.25);
       // one pack takes the next: white jets and sparks, first in the middle and then in the racks beside it
       let t = 0,
         n = 0;
@@ -641,6 +645,7 @@ function fires(S) {
       });
     },
   });
+  return b;
 }
 function fall(S, t, dt) {
   for (const d of S.fd) {
@@ -717,7 +722,7 @@ export const SNOW = {
     S.sec = 0;
     S.near = '';
     S.high = S.lit = 0;
-    S.tower = S.radar = S.gen = S.spare = S.fuel = S.store = S.doors = S.fd = null;
+    S.tower = S.radar = S.gen = S.spare = S.fuel = S.store = S.store2 = S.doors = S.fd = null;
     for (const p of LU.uBp.value) p.w = 0;
     S.snow = new Snow(S, { storm: { base: 3, peak: 9, shut: 0.75, open: 0.38, free: 15.5, gap: [2.4, 4] }, fence: { base: 2, peak: 5, fall: 0.8, run: 1, free: 12.5 }, hangar: { base: 1.5, peak: 4, fall: 0.7, run: 1, free: 13 }, works: { base: 1, peak: 2.5, fall: 0.6, run: 0.5, free: 8.5 } }[id]);
     S.snow.warm.push([-8, 2.7, -61, 4], [GEN[0], 1.5, GEN[2], 5], [SPARE[0], 1.5, SPARE[2], 5]);
@@ -992,6 +997,22 @@ export const SNOW = {
         S.onLost = () => S.store.alive && again(S, 'Look at the next opening before you are through this one.');
         yield () => !S.store.alive;
         S.onLost = null;
+        S.note('first rack');
+        S.wait = true;
+        S.clock = 0;
+        S.marks = [];
+        S.goal('');
+        S.G.gaps.clear();
+        // There is one more, on the other side of the room. He comes out of the last shelf with it to his right
+        yield SEEN;
+        row(S, 'shop', ['r5']);
+        S.launch = START.second;
+        S.G.left = Math.max(2, S.G.left);
+        S.goal('Find the second rack, on the other side');
+        S.mark({ x: STORE2[0], y: 1.6, z: STORE2[2], label: 'Second rack', kind: 'goal' });
+        S.wait = false;
+        S.snd.music('rise');
+        yield () => !S.store2.alive;
         S.wait = true;
         S.clock = 0;
         S.marks = [];
@@ -1016,7 +1037,7 @@ export const SNOW = {
         S.tickers.push((dt) => (F.y = Math.min(1, F.y + dt)));
         yield 1.1;
         for (let i = 0; i < 11; i++) {
-          const z = STORE[2] + i * 11;
+          const z = STORE[2] + i * 11; // from rack to rack, the length of the hall
           F.x = z + 6;
           S.fx.blast(rr(-6, 6), 7.5, z, 2.2);
           S.stage.fireball(rr(-7, 7), 7, z, 2.6);
