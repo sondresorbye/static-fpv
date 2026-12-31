@@ -239,10 +239,10 @@ vec3 shine(vec3 p,vec3 n,vec3 v,float e){ vec3 r=reflect(-v,n), s=vec3(0.); for(
   main: `float kd=floor(vS.z+.5), gloss=0., sharp=24., near5=exp(-D*.09); vec2 uv5=vS.xy; vec3 V5=(cameraPosition-vW)/max(D,.01), alb=vColor.rgb;
  vec4 n5=texture2D(uN,uv5*.31+kd*.17), n6=texture2D(uN,uv5*vec2(1.9,.23)+.4); float low=1.-smoothstep(0.,1.6,vW.y);
  if(kd<1.5&&kd>.5){ // the skin of an aircraft: plates, rivets along them, and what has run down
-  vec2 c5=floor(uv5/vec2(1.15,.62)+.5); float pl=max(seam(uv5.x,1.15,.012),seam(uv5.y,.62,.012)); vec2 rv=vec2(abs(fract(uv5.x/1.15+.5)-.5)*1.15,abs(fract(uv5.y/.62+.5)-.5)*.62);
-  vec2 dt=abs(fract(uv5/.075)-.5)*.075; float dots=(1.-smoothstep(.006,.012,length(dt)))*step(min(rv.x,rv.y),.06)*step(.02,min(rv.x,rv.y))*clamp(1.6-D*.13,0.,1.);
-  alb*=.9+.16*h21(c5)+.22*(n5.r-.5); alb=mix(alb,alb*vec3(.55,.5,.44),smoothstep(.45,.8,n6.g*.6+n5.b*.5)*.6*(1.-abs(wn.y)*.5)); alb*=1.-.55*pl; alb*=1.-.35*dots; alb*=mix(1.,.62,(1.-smoothstep(-.8,.1,wn.y))*.7);
-  gloss=.12+.12*n5.g; sharp=40.; }
+  vec2 q5=uv5/vec2(1.15,.62)+.5, rv=abs(fract(q5)-.5)*vec2(1.15,.62), fw=fwidth(uv5)+1e-5, w5=max(vec2(.012),fw), ln=(1.-smoothstep(w5*.5,w5,rv))*min(vec2(1.),.012/fw)*clamp(2.-fw*vec2(3.5,6.5),0.,1.); float mn=min(rv.x,rv.y), pl=max(ln.x,ln.y);
+  vec2 dt=abs(fract(uv5/.075)-.5)*.075; float dots=(1.-smoothstep(.00004,.00015,dot(dt,dt)))*step(mn,.06)*step(.02,mn)*clamp(1.6-D*.13,0.,1.);
+  alb*=.9+.16*h21(floor(q5))+.22*(n5.r-.5); alb*=mix(vec3(1.),vec3(.55,.5,.44),smoothstep(.45,.8,n6.g*.6+n5.b*.5)*.6*(1.-abs(wn.y)*.5)); alb*=(1.-.55*pl)*(1.-.35*dots)*(1.-.27*(1.-smoothstep(-.8,.1,wn.y)));
+  gloss=.12+.12*n5.g; }
  else if(kd<2.5&&kd>1.5){ // painted steel that has been used: scratches, dirt from below, rust where the paint is gone
   float sc=smoothstep(.66,.74,n5.r*.55+n5.g*.45), run=smoothstep(.5,.8,n6.r)*.5; alb*=.86+.3*n5.b; alb=mix(alb,vec3(.17,.09,.055)*(.6+.8*n5.g),sc*.8); alb=mix(alb,alb*vec3(.6,.53,.46),run); alb=mix(alb,vec3(.085,.078,.07),low*(.25+.6*n5.r)); gloss=.13*(1.-sc)*(1.-low*.6); sharp=26.; }
  else if(kd<3.5&&kd>2.5){ alb*=.8+.5*n5.r; alb=mix(alb,vec3(.13,.125,.12),low*n5.g*.5); gloss=.03; sharp=8.; }
@@ -262,7 +262,7 @@ vec3 shine(vec3 p,vec3 n,vec3 v,float e){ vec3 r=reflect(-v,n), s=vec3(0.); for(
 };
 // Indoors there is no snow, no sky and no sun: a small shader of its own, with one turn through the lamps for both their light and their shine
 // for walls, for aircraft and for all the rest: each kind is a program of its own, or every dot would pay for all of them
-export const PARTS = [[sheet, plaster, plain], [skin], [paint, rubber, glass, wood, bare, lamp]];
+export const PARTS = [[sheet, plaster, plain], [skin], [paint, bare], [rubber, glass, wood, lamp]];
 export const indoor = {
   vs: 'attribute vec3 s; varying vec3 vW,vWN,vS,vC;\n#include <fog_pars_vertex>\nvoid main(){ vS=s; vC=color; vec4 q=modelMatrix*vec4(position,1.); vW=q.xyz; vWN=mat3(modelMatrix)*normal; vec4 mvPosition=viewMatrix*q; gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
   fs: (kinds) => {

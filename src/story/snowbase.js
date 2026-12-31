@@ -1077,7 +1077,7 @@ function drones() {
     l.forEach(([X, Y, Z, yaw, lean], i) => o.setMatrixAt(i, M.makeRotationY(yaw).multiply(L.makeRotationX(lean ? 1.16 : 0)).setPosition(X, Y, Z)));
     o.computeBoundingSphere();
     m.add(o);
-    K.near.push([o, (c) => c.z < -325 && Math.abs(c.z - (k + 0.5) * 12) < 62]);
+    K.near.push([o, (c) => c.z < (k * 12 + 12 > BEHIND ? -325 : SHOP.z0) && Math.abs(c.z - (k + 0.5) * 12) < 62]);
   }
   K.plates.forEach(([X, Y, Z, w, h, v], i) => (a.set([X, Y, Z], i * 3), b.set([w, h, v], i * 3)));
   geo.keep = true;
@@ -1148,6 +1148,7 @@ function floor(at, under, paint, wet) {
     });
   return [g, m];
 }
+const BEHIND = -400; // what stands further in than this is behind the first shelves and the first fire door, for one who is still outside
 function build(W) {
   K = { solids: new W.solids.constructor(), none: new W.solids.constructor(), lamps: [], g: new T.Group() };
   K.map = tracks();
@@ -1181,24 +1182,24 @@ function build(W) {
   K.in = PARTS.map((l) => new T.ShaderMaterial({ fog: true, vertexColors: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...LU, uN: { value: sharedNoise() } }, vertexShader: indoor.vs, fragmentShader: indoor.fs(l) }));
   K.ray = rayMat(sharedNoise());
   // the walls in one piece, all that stands there in pieces of so many metres along the way, each drawn within `far`
-  const within = (site, step, far, open) => {
+  const within = (site, B, step, far, open) => {
     for (const [f, len] of [[site.big, 1e4], [site.small, step]])
       for (const [k, z0, z1] of f.along(len))
         PARTS.forEach((l, i) => {
           const g = f.build(l, len, k);
           if (!g.attributes.position.count) return;
           const o = add({ build: () => g }, K.in[i]);
-          o.renderOrder = 1;
-          see(o, (m) => open(m) && Math.max(m.z - z1, z0 - m.z) < (len === step ? far : 1e4));
+          // from within it hides the plain walls behind it, so it comes before them. From outside it is they that hide it
+          see(o, (m) => ((o.renderOrder = Math.abs(m.x - B.x) < B.w / 2 && m.z < B.z0 && m.z > B.z1 ? -1 : 1), open(m)) && Math.max(m.z - z1, z0 - m.z) < (len === step ? far : 1e4) && (z1 > BEHIND || m.z < SHOP.z0));
         });
   };
   const hangar_ = (m) => m.z > SHOP.z0,
     shop_ = (m) => m.z < -325;
-  within(A, 20, 130, hangar_);
+  within(A, HANGAR, 20, 130, hangar_);
   const B = works(),
     at = [SHOP.x - SHOP.w / 2 + 0.15, SHOP.z1 + 0.15, SHOP.w - 0.3, SHOP.z0 - SHOP.z1 - 0.3],
     way = [[-9.6, -431, 0.05, 57, 0, 0.8, 0], [9.6, -431, 0.05, 57, 0, 0.8, 0]];
-  within(B, 15, 62, shop_);
+  within(B, SHOP, 15, 62, shop_);
   const F = [add(...floor(A.inHangar, A.under, [[0, -262 - 40, 0.09, 36, 0, 0.9, 0], [-9, -300, 0.09, 30, 0, 0.7, 0], [9, -300, 0.09, 30, 0, 0.7, 0]], [[0, -268, 9, 6, 0, 0.9, 3], [1, -290, 5, 16, 0, 0.5, 4], [0, -332, 20, 2.4, 0, 0.55, 2]])), add(...floor(at, B.under, way, [[0, -378, 5, 5, 0, 0.9, 3], [-2, -406, 4, 8, 0, 0.5, 3], [3, -432, 4, 9, 0, 0.5, 3], [0, -470, 7, 9, 0, 0.6, 4]]))];
   F.forEach((o, i) => ((o.renderOrder = 2), see(o, i ? shop_ : hangar_)));
   see((K.shop = add(B.g, K.made)), shop_);
@@ -1214,7 +1215,8 @@ function build(W) {
   K.rows = [D.m, D.k, D.l, D.belt];
   K.belt = D.belt;
   K.cu = { uN: { value: sharedNoise() }, uSn: LU.uSn, g: { value: 1 }, D: { value: 0 } };
-  K.cone = add(cones(), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: K.cu, vertexShader: CONE.vs, fragmentShader: CONE.fs }));
+  // only the far wall of each cone, and stronger: that is half as many dots
+  K.cone = add(cones(), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.FrontSide, blending: T.AdditiveBlending, uniforms: K.cu, vertexShader: CONE.vs, fragmentShader: CONE.fs }));
   K.cone.frustumCulled = false;
   K.cone.renderOrder = 5;
   K.cone.a0 = K.cone.geometry.attributes.a.array.slice();

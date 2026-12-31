@@ -126,7 +126,7 @@ function made() {
     fuel: (() => {
       const f = new Fine();
       tanker(f.on(0, 0, 0));
-      return [0, 2].map((i) => [i, Object.assign(f.build(PARTS[i]), { keep: true })]);
+      return [0, 2, 3].map((i) => [i, Object.assign(f.build(PARTS[i]), { keep: true })]);
     })(),
   };
   return M;
@@ -208,7 +208,7 @@ function lamps(S, dt) {
   }
   const cone = K.cone;
   K.cu.D.value = D;
-  K.cu.g.value = 0.3;
+  K.cu.g.value = 0.55;
   if (cone.was !== K.lamps.reduce((n, l) => n * 2.01 + (l.cone ? l.on : 0), 1) % 1e9) {
     cone.was = K.lamps.reduce((n, l) => n * 2.01 + (l.cone ? l.on : 0), 1) % 1e9;
     const a = cone.geometry.attributes.a;
@@ -576,7 +576,7 @@ function hangar(S) {
   // the fuel truck wants to get away from the fire that is coming. It drives along the back wall, towards the way out at the side
   const [, , z] = FUEL,
     f = S.stage.mesh(m.fuel[0][1], [FROM, 0, z, -Math.PI / 2], { mat: K.in[m.fuel[0][0]], shadow: false }),
-    f2 = S.stage.mesh(m.fuel[1][1], [0, 0, 0], { mat: K.in[m.fuel[1][0]], shadow: false, to: f }),
+    more = m.fuel.slice(1).map(([i, g]) => S.stage.mesh(g, [0, 0, 0], { mat: K.in[i], shadow: false, to: f })),
     ray = S.stage.mesh(m.rays, [0, 0, 0], { mat: K.ray, shadow: false, to: f }),
     c = S.stage.solid(FROM, 0.3, z, 8, 2.9, 2.3);
   ray.visible = false;
@@ -591,7 +591,7 @@ function hangar(S) {
       hit: () => {
         t.alive = false;
         S.stage.drop(c);
-        f.material = f2.material = S.stage.burnt;
+        for (const o of [f, ...more]) o.material = S.stage.burnt;
         ray.visible = false;
         f.rotation.x = 0.16;
         bang(S, t.x, 1.9, z, [clamp(t.x + 7, -20, 20), 3.2, z + 14], 10, 1.2);
