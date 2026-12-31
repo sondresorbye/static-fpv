@@ -2,7 +2,7 @@
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Where it stands
-0.17.1 is live (main 8a9ced8, 30 December 2026). `play/menu-field` has two more tests on top. The version number is set by the one who publishes.
+0.17.1 is live (main 8a9ced8, 30 December 2026). `play/menu-field` has two more tests on top. The whole release run on 1623646, with the game code of 0.17.1, was 128 of 128. No real Mac and no real controller has been tried. The version number is set by the one who publishes.
 **Since 0.13.1:** 0.13.2 (play/next16) and the living logo on the title, 0.14.0 (Last Light after the rain), 0.15.0 (the new opening film and the story that follows on from it), 0.16.0 (The Front Line on the battlefield of the film).
 **A crash that was live for a short while, in 0.17.0:** after the camera angle was changed in a mission, the next start and the way to the menu stopped. A new method on Game, `own()`, had the name of a field. 0.17.1 has it as `ownWeather()`. `test/names.mjs` and `test/onward.mjs`, both in quick, look for this kind now. Lesson: search for a name on Game before it is used, and do not publish before the whole release run is done.
 **In 0.17.0:**
