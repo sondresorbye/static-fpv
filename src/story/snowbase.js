@@ -778,6 +778,7 @@ function works() {
   s.lamp(-3.4, 5.4, 4.5, 'shop', WARM, 14, 0.42, 0.45).lamp(3.6, 5.4, 4.5, 'shop', WARM, 14, 0.42, 0.45);
   for (const x of [-3.4, 3.6]) shadeLamp(s.small, x, 5.52, 4.5, 1.4, 0.36);
   hall(s, H);
+  s.walls = s.g;
   s.g = s.shell = new Geo();
   // ---- from outside: panes that glow when it burns, pipes, vents, and the snow that hangs over the edge ----
   s.at(0, (H.z0 + H.z1) / 2, 0, 0);
@@ -1202,7 +1203,7 @@ function build(W) {
   within(B, SHOP, 15, 62, shop_);
   const F = [add(...floor(A.inHangar, A.under, [[0, -262 - 40, 0.09, 36, 0, 0.9, 0], [-9, -300, 0.09, 30, 0, 0.7, 0], [9, -300, 0.09, 30, 0, 0.7, 0]], [[0, -268, 9, 6, 0, 0.9, 3], [1, -290, 5, 16, 0, 0.5, 4], [0, -332, 20, 2.4, 0, 0.55, 2]])), add(...floor(at, B.under, way, [[0, -378, 5, 5, 0, 0.9, 3], [-2, -406, 4, 8, 0, 0.5, 3], [3, -432, 4, 9, 0, 0.5, 3], [0, -470, 7, 9, 0, 0.6, 4]]))];
   F.forEach((o, i) => ((o.renderOrder = 2), see(o, i ? shop_ : hangar_)));
-  see((K.shop = add(B.g, K.made)), shop_);
+  see((K.shop = add(B.walls, K.made)), shop_);
   see(add(B.shell, K.made), (m) => !works_(m));
   const sg = new T.BufferGeometry(),
     sm = signs(sg);
