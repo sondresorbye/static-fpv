@@ -27,7 +27,10 @@ const PILOT = {
   blood: (r) => { const t = rd(r + '/test/blood/pilot.mjs'), p = rd(r + '/src/story/bloodplan.js'); return 'const opt={},A=[];' + plain(p) + plain(t.slice(t.indexOf('export const SKILL'), t.indexOf('export { step, st }'))) + ';window.xstep=step'; },
   wire: (r) => { const t = rd(r + '/test/tower/pilot.mjs'); return plain(t.slice(t.indexOf('export const SKILL'), t.indexOf('// ---- the four parts'))) + rd(r + '/test/wire/hands.js') + rd(r + '/test/wire/whole.js') + ';window.xstep=()=>{G.input.poll();pilotAll();G.fly(1/60)}'; },
   ship: (r) => { const c = (f) => plain(rd(r + '/' + f)); return c('test/ship/hands.mjs') + '\n' + c('src/story/shipplan.js') + '\n' + c('test/ship/pilot.mjs').replace(/if \(typeof process[\s\S]*$/, '') + ';const P=pilot(skill,seed);window.xstep=P.step'; },
-  chase: (r) => rd(r + '/test/chasepilot.js') + ';chasePilot(skill,seed);window.xstep=chaseStep',
+  chase: (r) => 'window.chaseAcro=1;' + rd(r + '/test/chasepilot.js') + ';chasePilot(skill,seed);window.xstep=chaseStep',
+  tower: (r) => { const t = rd(r + '/test/tower/pilot.mjs'); return plain(t.slice(t.indexOf('export const SKILL'), t.indexOf('export { step, st }'))) + ';window.xstep=step'; },
+  night: (r) => 'window.chaseAcro=1;' + rd(r + '/test/chasepilot.js') + rd(r + '/test/nightpilot.js') + ';chasePilot(skill,seed);window.xstep=chaseStep',
+  train: (r) => { const t = rd(r + '/test/train.mjs'), a = t.indexOf('  const cl = (v, a, b)'); return 'delete G.input.read;G.set.mode="angle";const P={axes:[0,0,-1,0,0,0,0,0],buttons:Array(24).fill(0),ts:1};navigator.getGamepads=()=>[{id:"EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)",index:0,connected:true,mapping:"",timestamp:P.ts++,axes:P.axes.slice(),buttons:P.buttons.map((v)=>({pressed:!!v,value:v}))}];' + t.slice(a, t.indexOf('  process.on', a)) + ';window.xstep=()=>{const S=G.story;if(!G.q.dead)G.ops.launch.hold?(P.axes=[0,0,.1,0,0,0,0,0]):fly(S,s.who||"B");G.input.poll();G.fly(1/60)}'; },
   front: (r) => 'delete G.input.read;window.PI={miss:.25,late:.12};' + rd(r + '/test/frontpilot.js') + ';window.xstep=()=>{pilot();G.input.poll();G.fly(1/60)}',
   bus: (r) => 'delete G.input.read;' + rd(r + '/test/buspilot.js') + ';const P=busPilot(skill,seed);navigator.getGamepads=()=>[{id:"EdgeTX Radiomaster Pocket Joystick (Vendor: 1209 Product: 4f54)",index:0,connected:true,mapping:"",timestamp:simClock.now,axes:P.P.axes,buttons:[]}];P.fresh();window.xstep=()=>{P.fly(G.story);G.input.poll();G.fly(1/60)}',
 };
@@ -86,8 +89,27 @@ if (what === 'scan') {
     console.log(i, r);
   }
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '1', '-i', D + '%02d.jpg', '-vf', `scale=${STAND ? 240 : 480}:-2,tile=${STAND ? 8 : 4}x${Math.ceil(n / (STAND ? 8 : 4))}`, '-frames:v', '1', `${OUT}/look/${name}.jpg`]);
+} else if (what === 'walk') {
+  // a whole part flown by its pilot: a still every so often with the second on it, and what happened. walk <shot>[:seed] [every] [from] [to]
+  const [nm, every = 1, from = 0, to = 0] = A, [name, seed] = nm.split(':'), g = await open(name, 320, seed ? { seed: +seed } : {}), tag = name + (seed || ''), D = OUT + '/walk/' + tag + '/';
+  fs.rmSync(D, { recursive: true, force: true });
+  fs.mkdirSync(D, { recursive: true });
+  await g.evaluate((n) => RIG.begin(SHOTS[n]), name);
+  await settle(g);
+  const end = +to || (await g.evaluate((n) => SHOTS[n].len, name)), step = Math.round(every * 30), say = [];
+  let f = 0, i = 0, beat = '';
+  for (let k = Math.round(from * 30); k <= end * 30; k += step, i++) {
+    const r = await g.evaluate(async (m) => { for (let i = 0; i < m; i++) await RIG.next(i >= m - 3, false); if (!m) RIG.draw(1 / 60); return [RIG.info(), G.story ? G.story.log.splice(0).map((l) => l.join(' ')).join(' | ') : '', G.story && !!G.story.over]; }, k - f);
+    f = k;
+    await g.screenshot({ path: `${D}${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 85 });
+    say.push((k / 30).toFixed(1) + '  ' + r[0] + (r[1] ? '  ## ' + r[1] : ''));
+    fs.writeFileSync(`${OUT}/walk/${tag}.txt`, say.join('\n'));
+    if (/FAILED/.test(r[0]) || r[2] || (await g.evaluate((n) => SHOTS[n].only && G.story.beat.id !== SHOTS[n].beat, name))) break;
+  }
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '1', '-i', D + '%03d.jpg', '-vf', `drawtext=text='%{eif\\:n*${every}+${from}\\:d}':fontsize=26:fontcolor=yellow:x=6:y=h-32:box=1:boxcolor=black@.6,tile=8x${Math.ceil(i / 8) || 1}`, '-frames:v', '1', `${OUT}/walk/${tag}.jpg`]);
+  console.log(tag, i, 'stills');
 } else if (what === 'shot') {
-  const film = JSON.parse(rd(HERE + '/cut.json'))[STAND ? 'stand' : 'lie'];
+  const film = JSON.parse(rd(HERE + '/' + (process.env.CUT || 'cut.json')))[STAND ? 'stand' : 'lie'];
   // one page flies a shot once and gives both the pictures and the sound of the cut
   const one = async (id) => {
     const c = film.find((c) => c.id === id);

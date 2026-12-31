@@ -1,0 +1,238 @@
+{
+ "lie": [
+  {
+   "id": "dark",
+   "at": 0,
+   "len": 0.9,
+   "card": "black"
+  },
+  {
+   "id": "close",
+   "at": 0.9,
+   "len": 1.1333,
+   "film": 2.02,
+   "what": "Opening film: her goggles in her lap, MAGPIE on them"
+  },
+  {
+   "id": "side",
+   "at": 2.0333,
+   "len": 1.0333,
+   "film": 3.18,
+   "what": "Opening film: goggles on, her breath in the cold"
+  },
+  {
+   "id": "thumbs",
+   "at": 3.0667,
+   "len": 0.9333,
+   "film": 12.77,
+   "what": "Opening film: her thumbs on the sticks"
+  },
+  {
+   "id": "shaft",
+   "at": 4.0,
+   "len": 9.7,
+   "shot": "w_drop",
+   "from": 6.9,
+   "what": "High Rise: one take. 24th floor, over the edge of the lift shaft on the drop of the music, 90 m straight down, out at the bottom, into the tank. It burns"
+  },
+  {
+   "id": "mud",
+   "at": 13.7,
+   "len": 1.9333,
+   "shot": "w_attack",
+   "from": 13.8,
+   "what": "The Front Line, night: low over the wet mud, the flare mirrored in it, tracers"
+  },
+  {
+   "id": "burn",
+   "at": 15.6333,
+   "len": 0.9667,
+   "shot": "w_attack",
+   "from": 44.5333,
+   "what": "The Front Line, night: the hit, the wreck burns in its own reflection"
+  },
+  {
+   "id": "chase",
+   "at": 16.6,
+   "len": 2.9,
+   "shot": "w_jordet",
+   "from": 40.2667,
+   "what": "Last Light: after the gun truck at 79 km/h, hit from behind, fire"
+  },
+  {
+   "id": "window",
+   "at": 19.5,
+   "len": 1.4333,
+   "shot": "b9",
+   "from": 0.4,
+   "what": "Block 9: in through the window"
+  },
+  {
+   "id": "barn",
+   "at": 20.9333,
+   "len": 1.4667,
+   "shot": "w_farm",
+   "from": 7.2,
+   "what": "Last Light: in through the barn behind our own pickup"
+  },
+  {
+   "id": "wagon",
+   "at": 22.4,
+   "len": 1.4333,
+   "shot": "w_open",
+   "from": 9.0333,
+   "what": "The train: in through the ammunition wagon"
+  },
+  {
+   "id": "hangar",
+   "at": 23.8333,
+   "len": 4.8333,
+   "shot": "w_hangar",
+   "from": 10.7,
+   "what": "Whiteout: under the plane, between its wheels, into the fuel truck. Biggest blow"
+  },
+  {
+   "id": "light",
+   "at": 28.6667,
+   "len": 1.9333,
+   "film": 31.04,
+   "what": "Opening film: ours think it is over. A red light goes on in the smoke"
+  },
+  {
+   "id": "killed",
+   "at": 30.6,
+   "len": 3.3667,
+   "film": 41.929,
+   "what": "Opening film: it comes down behind her, she looks up, the blast"
+  },
+  {
+   "id": "lap",
+   "at": 33.9667,
+   "len": 1.4333,
+   "film": 46.85,
+   "what": "Opening film: her goggles in the mud, the light in them dies"
+  },
+  {
+   "id": "yours",
+   "at": 35.4,
+   "len": 2.4333,
+   "film": 56.76,
+   "what": "Opening film: the same goggles in your hands. You put them on, static"
+  },
+  {
+   "id": "hunt",
+   "at": 37.8333,
+   "len": 4.8,
+   "shot": "w_hunt",
+   "from": 1.0,
+   "what": "The Front Line, dawn: one take after the red light, through the pylon, past burning tanks mirrored in the mud"
+  },
+  {
+   "id": "shelves",
+   "at": 42.6333,
+   "len": 1.9333,
+   "shot": "w_works",
+   "from": 3.0,
+   "what": "Whiteout: hundreds of red drones on the shelves, through the gap in them"
+  },
+  {
+   "id": "tower",
+   "at": 44.5667,
+   "len": 2.4,
+   "shot": "w_loop",
+   "from": 31.5667,
+   "what": "High Rise: the floor falls down around the drone, out into the open air"
+  },
+  {
+   "id": "bow",
+   "at": 46.9667,
+   "len": 1.4667,
+   "shot": "w_mast",
+   "from": 44.9333,
+   "what": "The ship: up along the hull through the tracers"
+  },
+  {
+   "id": "boat",
+   "at": 48.4333,
+   "len": 1.4333,
+   "shot": "w_fast",
+   "from": 15.6,
+   "what": "The ship: over the waves, into the fast boat"
+  },
+  {
+   "id": "racks",
+   "at": 49.8667,
+   "len": 0.9667,
+   "shot": "w_works",
+   "from": 23.8,
+   "what": "Whiteout: into the battery racks"
+  },
+  {
+   "id": "hall",
+   "at": 50.8333,
+   "len": 1.9333,
+   "shot": "w_works",
+   "from": 28.9333,
+   "what": "Whiteout: the hall burns from end to end"
+  },
+  {
+   "id": "last",
+   "at": 52.7667,
+   "len": 2.9,
+   "shot": "w_waits",
+   "from": 21.8667,
+   "what": "The Front Line, dawn: the music is cut dead. The red drone comes straight at you. Static"
+  },
+  {
+   "id": "title",
+   "at": 55.6667,
+   "len": 3.7333,
+   "card": "title",
+   "what": "STATIC, and where to play it"
+  }
+ ],
+ "voice": [
+  {
+   "at": 0.5,
+   "f": "hr.shaft",
+   "radio": 1
+  },
+  {
+   "at": 23.933,
+   "f": "sn.doors",
+   "radio": 1
+  },
+  {
+   "at": 28.917,
+   "f": "lw.red",
+   "radio": 1
+  },
+  {
+   "at": 37.233,
+   "f": "ll.up",
+   "radio": 0,
+   "to": 1.34
+  },
+  {
+   "at": 38.7,
+   "f": "fr2.hu.killer",
+   "radio": 1
+  },
+  {
+   "at": 42.267,
+   "f": "sn.rows",
+   "radio": 1
+  },
+  {
+   "at": 45.533,
+   "f": "hr.goes",
+   "radio": 1
+  },
+  {
+   "at": 54.867,
+   "f": "lw.any",
+   "radio": 1,
+   "to": 0.74
+  }
+ ]
+}

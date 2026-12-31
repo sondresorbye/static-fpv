@@ -217,7 +217,7 @@ window.RIG = (() => {
       }
       G.set.mode = 'acro';
       if (s.pilot) loadPilot(s);
-      G.set.mode = 'acro';
+      G.set.mode = s.pilot === 'train' ? 'angle' : 'acro';
       RIG.t = -(s.pre || 0);
       if (s.setup) s.setup(S);
       for (let i = 0, n = Math.round((s.pre || 0) * 60); i < n; i++) {

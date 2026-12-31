@@ -184,5 +184,39 @@
         const B = S.own, l = B.local(G.q.p), to = B.world(0, 0, 0), D = Math.max(0, -l[2] - 2.2), d = Math.hypot(l[0], l[2] + 2.2), h = d < .9 ? -1.4 : 1.1 + D * .3 + d * .1;
         R.hands([-(G.q.p[0] - to[0]) * 1.5, (to[1] + 1 + h - G.q.p[1]) * 2.4 + B.vy, 1.6 + Math.min(10, D * 1.15)], [0, 0, 1], { k: 3.2 });
       } },
+    // ---- whole parts, flown by the pilots of the tests, to find the moments in: node film.mjs walk <name>
+    w_attack: { m: 'front', beat: 'attack', pilot: 'front', pre: .5, len: 60, safe: 1 },
+    w_dig: { m: 'front', beat: 'dig', pilot: 'front', pre: .5, len: 50, safe: 1 },
+    w_hunt: { m: 'front', beat: 'hunt', pilot: 'front', pre: .5, len: 60, safe: 1 },
+    w_waits: { m: 'front', beat: 'waits', pilot: 'front', pre: .5, len: 40, safe: 1 },
+    w_works: { m: 'snow', beat: 'works', pilot: 'snow', skill: 'knows', pre: .5, len: 90, safe: 1 },
+    w_hangar: { m: 'snow', beat: 'hangar', pilot: 'snow', skill: 'knows', pre: .5, len: 60, safe: 1 },
+    w_fence: { m: 'snow', beat: 'fence', pilot: 'snow', skill: 'knows', pre: .5, len: 60, safe: 1 },
+    w_floors: { m: 'tower', pilot: 'tower', skill: 'knows', pre: .5, len: 70, safe: 1 },
+    w_drop: { m: 'tower', beat: 'drop', pilot: 'tower', skill: 'knows', pre: .5, len: 40, safe: 1 },
+    w_loop: { m: 'tower', beat: 'loop', pilot: 'tower', skill: 'knows', pre: .5, len: 50, safe: 1 },
+    w_fall: { m: 'tower', beat: 'fall', pilot: 'tower', skill: 'knows', pre: .5, len: 50, safe: 1 },
+    w_open: { m: 'train', beat: 'open', pilot: 'train', pre: .5, len: 60, safe: 1 },
+    w_hunt2: { m: 'train', beat: 'hunt', pilot: 'train', pre: .5, len: 60, safe: 1 },
+    w_last: { m: 'train', beat: 'last', pilot: 'train', pre: .5, len: 90, safe: 1 },
+    w_mast: { m: 'ship', beat: 'mast', pilot: 'ship', skill: 'knows', pre: .5, len: 50, safe: 1 },
+    w_down: { m: 'ship', beat: 'down', pilot: 'ship', skill: 'knows', pre: .5, len: 60, safe: 1 },
+    w_fast: { m: 'ship', beat: 'fast', pilot: 'ship', skill: 'knows', pre: .5, len: 60, safe: 1 },
+    w_jar: { m: 'wire', beat: 'nightjar', pilot: 'wire', skill: 'knows', pre: .5, len: 50, safe: 1 },
+    w_big: { m: 'wire', beat: 'big', pilot: 'wire', skill: 'knows', pre: .5, len: 50, safe: 1 },
+    w_inside: { m: 'wire', beat: 'inside', pilot: 'wire', skill: 'knows', pre: .5, len: 50, safe: 1 },
+    w_jordet: { m: 'tur', beat: 'jordet', pilot: 'chase', skill: 'knows', pre: .5, len: 110, safe: 1 },
+    w_bikes: { m: 'tur', beat: 'bikes', pilot: 'chase', skill: 'knows', pre: .5, len: 60, safe: 1 },
+    w_farm: { m: 'tur', beat: 'farm', pilot: 'chase', skill: 'knows', pre: .5, len: 60, safe: 1 },
+    w_heavy: { m: 'tur', beat: 'heavy', pilot: 'chase', skill: 'knows', pre: .5, len: 60, safe: 1 },
+    w_blood: { m: 'blood', pilot: 'blood', skill: 'knows', pre: .5, len: 60, safe: 1 },
+    w_night: { m: 'nightdrive', pilot: 'night', skill: 'knows', pre: .5, len: 100, safe: 1 },
+    // Under the Canopy: close behind the rider on the forest road
+    canopy: { m: 'kroner', beat: 'road', pre: 3.5, run: 1.5, len: 16, safe: 1, tilt: 28, set: { nav: 0 },
+      each: (S) => { const r = S.r; mem.say = r ? `rider ${R.len(R.sub([r.v.x, r.v.y, r.v.z], G.q.p)).toFixed(1)} m at ${r.at.toFixed(0)}` : 'no rider'; },
+      go: (S) => { const u = S.r.v; R.put([u.x - 13 * Math.sin(u.yaw), 2.4, u.z - 13 * Math.cos(u.yaw)], [Math.sin(u.yaw) * 14, 0, Math.cos(u.yaw) * 14]); },
+      fly: (S) => { const r = S.r, L = r.way.line, q = G.q.p; let i = 0, b = 1e9; L.forEach((p, k) => { const d = Math.hypot(p[0] - q[0], p[1] - q[2]); if (d < b) (b = d), (i = k); });
+        const a = L[Math.min(L.length - 1, i + 3)], n = R.len([a[0] - q[0], 0, a[1] - q[2]]) || 1, d = Math.hypot(r.v.x - q[0], r.v.z - q[2]), v = R.cl((r.sp || 10) + (d - (mem.near || 6)) * .9, 5, 21), h = G.world.height(...a) + 2;
+        R.hands([(a[0] - q[0]) / n * v, (h - q[1]) * 2.4, (a[1] - q[2]) / n * v], [r.v.x - q[0], 0, r.v.z - q[2]], { k: 3.2 }); } },
   };
 }
