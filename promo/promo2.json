@@ -40,8 +40,8 @@
    "at": 13.7,
    "len": 1.9333,
    "shot": "w_attack",
-   "from": 13.8,
-   "what": "The Front Line, night: low over the wet mud, the flare mirrored in it, tracers"
+   "from": 40.3333,
+   "what": "The Front Line, night: a carrier comes at you under a flare, fires on both sides"
   },
   {
    "id": "burn",
@@ -62,34 +62,34 @@
   {
    "id": "window",
    "at": 19.5,
-   "len": 1.4333,
-   "shot": "b9",
-   "from": 0.4,
-   "what": "Block 9: in through the window"
+   "len": 2.4,
+   "shot": "w_b9g",
+   "from": 11.9667,
+   "what": "Block 9: in through the window at the end of the corridor, straight at the machine gun. Cut on the hit"
   },
   {
    "id": "barn",
-   "at": 20.9333,
-   "len": 1.4667,
+   "at": 21.9,
+   "len": 2.4333,
    "shot": "w_farm",
-   "from": 7.2,
-   "what": "Last Light: in through the barn behind our own pickup"
+   "from": 6.9667,
+   "what": "Last Light: in through the barn behind our own pickup, and out again"
   },
   {
    "id": "wagon",
-   "at": 22.4,
-   "len": 1.4333,
+   "at": 24.3333,
+   "len": 2.4,
    "shot": "w_open",
-   "from": 9.0333,
+   "from": 8.7333,
    "what": "The train: in through the ammunition wagon"
   },
   {
    "id": "hangar",
-   "at": 23.8333,
-   "len": 4.8333,
+   "at": 26.7333,
+   "len": 1.9333,
    "shot": "w_hangar",
-   "from": 10.7,
-   "what": "Whiteout: under the plane, between its wheels, into the fuel truck. Biggest blow"
+   "from": 13.6,
+   "what": "Whiteout: half a second before the fuel truck, and the biggest blow"
   },
   {
    "id": "light",
@@ -136,20 +136,12 @@
    "what": "Whiteout: hundreds of red drones on the shelves, through the gap in them"
   },
   {
-   "id": "tower",
-   "at": 44.5667,
-   "len": 2.4,
-   "shot": "w_loop",
-   "from": 31.5667,
-   "what": "High Rise: the floor falls down around the drone, out into the open air"
-  },
-  {
    "id": "bow",
-   "at": 46.9667,
-   "len": 1.4667,
+   "at": 44.5667,
+   "len": 3.8667,
    "shot": "w_mast",
-   "from": 44.9333,
-   "what": "The ship: up along the hull through the tracers"
+   "from": 42.5667,
+   "what": "The ship: over the waves to it, up along the hull through the tracers"
   },
   {
    "id": "boat",
@@ -198,7 +190,7 @@
    "radio": 1
   },
   {
-   "at": 23.933,
+   "at": 24.133,
    "f": "sn.doors",
    "radio": 1
   },
@@ -221,11 +213,6 @@
   {
    "at": 42.267,
    "f": "sn.rows",
-   "radio": 1
-  },
-  {
-   "at": 45.533,
-   "f": "hr.goes",
    "radio": 1
   },
   {

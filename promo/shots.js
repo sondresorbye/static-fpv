@@ -185,6 +185,11 @@
         R.hands([-(G.q.p[0] - to[0]) * 1.5, (to[1] + 1 + h - G.q.p[1]) * 2.4 + B.vy, 1.6 + Math.min(10, D * 1.15)], [0, 0, 1], { k: 3.2 });
       } },
     // ---- whole parts, flown by the pilots of the tests, to find the moments in: node film.mjs walk <name>
+    // Block 9, flown by the pilot of test/camp.py
+    w_b9: { m: 'blokk', beat: 'fourth', pilot: 'camp', pre: .5, len: 60, safe: 1 },
+    w_b9s: { m: 'blokk', beat: 'stairs', pilot: 'camp', pre: .5, len: 60, safe: 1 },
+    w_b9g: { m: 'blokk', beat: 'gun', pilot: 'camp', pre: .5, len: 60, safe: 1 },
+    w_b9t: { m: 'blokk', beat: 'third', pilot: 'camp', pre: .5, len: 60, safe: 1 },
     w_attack: { m: 'front', beat: 'attack', pilot: 'front', pre: .5, len: 60, safe: 1 },
     w_dig: { m: 'front', beat: 'dig', pilot: 'front', pre: .5, len: 50, safe: 1 },
     w_hunt: { m: 'front', beat: 'hunt', pilot: 'front', pre: .5, len: 60, safe: 1 },
