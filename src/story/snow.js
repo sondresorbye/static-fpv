@@ -366,7 +366,7 @@ function leaves(S) {
     if (!v.alive) return;
     const c = Math.cos(v.yaw),
       s = Math.sin(v.yaw);
-    for (const e of [-0.6, 0.6]) S.sky.glow.add(v.x + s * 2.3 + c * e, 0.95, v.z + c * 2.3 - s * e, 0.8, [1.5, 1.3, 1], 0.5);
+    for (const e of [-0.6, 0.6]) S.sky.glow.add(v.x + s * 2.3 + c * e, 0.95, v.z + c * 2.3 - s * e, 0.36, [2.6, 2.3, 1.9], 0.3);
   });
 }
 // The works is awake: the lamp of every drone comes on row by row in front of him, drones ride across under the roof, and somebody welds
@@ -607,8 +607,8 @@ function hangar(S) {
     f.position.x = c.x = p.x = t.x;
     if (!t.go) return;
     ray.visible = true;
-    for (const e of [-0.8, 0.8]) S.sky.glow.add(t.x - 3.95, 1.12, z + e, 0.42, [4.4, 4, 3.3], 0.25);
-    if (S.t % 0.5 < 0.25) S.sky.glow.add(t.x - 2.75, 2.95, z, 0.4, [5, 2, 0.2], 0.3);
+    for (const e of [-0.8, 0.8]) S.sky.glow.add(t.x - 3.95, 1.12, z + e, 0.25, [4.4, 4, 3.3], 0.2);
+    if (S.t % 0.5 < 0.25) S.sky.glow.add(t.x - 2.75, 2.95, z, 0.26, [5, 2, 0.2], 0.3);
     if ((hum -= dt) < 0) (hum = 0.3), S.snd.tone(t.x, 1.5, z, 88 + 6 * t.v, 86 + 6 * t.v, 0.4, 0.8, 'sawtooth', 9, 13);
   });
 }

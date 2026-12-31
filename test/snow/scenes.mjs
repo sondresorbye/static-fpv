@@ -32,6 +32,6 @@ for (let i = 0; i * every < sec; i++) {
     return [G.state, G.story && G.story.beat.id, G.t.toFixed(1), G.r.info.render.calls].join(' ');
   }, every * 60);
   console.log(i, s);
-  await g.screenshot({ path: `/tmp/snow/scene-${part}-${String(i).padStart(2, '0')}.png` });
+  await g.screenshot({ path: `${process.env.OUT || '/tmp/snow/'}scene-${part}-${String(i).padStart(2, '0')}.png` });
 }
 await b.close();

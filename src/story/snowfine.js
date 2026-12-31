@@ -246,7 +246,7 @@ vec3 shine(vec3 p,vec3 n,vec3 v,float e){ vec3 r=reflect(-v,n), s=vec3(0.); for(
  else if(kd<2.5&&kd>1.5){ // painted steel that has been used: scratches, dirt from below, rust where the paint is gone
   float sc=smoothstep(.66,.74,n5.r*.55+n5.g*.45), run=smoothstep(.5,.8,n6.r)*.5; alb*=.86+.3*n5.b; alb=mix(alb,vec3(.17,.09,.055)*(.6+.8*n5.g),sc*.8); alb=mix(alb,alb*vec3(.6,.53,.46),run); alb=mix(alb,vec3(.085,.078,.07),low*(.25+.6*n5.r)); gloss=.13*(1.-sc)*(1.-low*.6); sharp=26.; }
  else if(kd<3.5&&kd>2.5){ alb*=.8+.5*n5.r; alb=mix(alb,vec3(.13,.125,.12),low*n5.g*.5); gloss=.03; sharp=8.; }
- else if(kd<4.5&&kd>3.5){ float fz=smoothstep(.5,.75,n5.r*.6+n5.g*.4); alb=mix(vec3(.018,.024,.03),vec3(.3,.34,.38),fz*.22); gloss=.9*(1.-fz*.7); sharp=90.; }
+ else if(kd<4.5&&kd>3.5){ float fz=smoothstep(.5,.75,n5.r*.6+n5.g*.4); alb=mix(vec3(.018,.024,.03),vec3(.3,.34,.38),fz*.22); gloss=.3*(1.-fz*.7); sharp=90.; }
  else if(kd<5.5&&kd>4.5){ float bd=seam(uv5.y,.14,.012), gr=texture2D(uN,uv5*vec2(.35,4.7)).r; alb*=.62+.7*gr; alb*=.85+.3*h21(vec2(floor(uv5.y/.14+.5),kd)); alb*=1.-.7*bd; }
  else if(kd<6.5&&kd>5.5){ // plaster: oil paint to shoulder height, a line over it, damp from the roof and dirt from below, and patches that have fallen off
   float e5=vW.y-1.62+(n5.r-.5)*.02, lo=1.-smoothstep(-.01,.01+fwidth(vW.y),e5); alb*=.88+.2*n5.r+.12*(n6.g-.5); alb=mix(alb,vec3(.085,.115,.1)*(.8+.4*n5.g),lo); alb=mix(alb,vec3(.11,.035,.025),(1.-smoothstep(.02,.03+fwidth(vW.y),abs(e5-.03)))*.8);
@@ -386,7 +386,7 @@ export function leg(f, x, y, z, h, e = 1, r = 0.5) {
 }
 // The fuel truck, its cab towards +z, on the same 8 metres as the shape it is hit by
 export function tanker(f) {
-  const OCH = '#94875c',
+  const OCH = '#8b8160',
     CAB = '#6a3a30',
     FR = '#24282b';
   f.at();
