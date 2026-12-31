@@ -2,13 +2,14 @@
 The work moved here from a Claude chat. This is everything the next session needs.
 
 ## Where it stands
-0.16.0 is live (main 9528ddb, 30 December 2026). `play/menu-field` has the next one, 0.17.0, all of 0.16.0 included. The version number is set by the one who publishes.
+0.17.1 is live (main 8a9ced8, 30 December 2026). `play/menu-field` has two more tests on top. The whole release run on 1623646, with the game code of 0.17.1, was 128 of 128. No real Mac and no real controller has been tried. The version number is set by the one who publishes.
 **Since 0.13.1:** 0.13.2 (play/next16) and the living logo on the title, 0.14.0 (Last Light after the rain), 0.15.0 (the new opening film and the story that follows on from it), 0.16.0 (The Front Line on the battlefield of the film).
-**On play/menu-field, not live yet:**
+**A crash that was live for a short while, in 0.17.0:** after the camera angle was changed in a mission, the next start and the way to the menu stopped. A new method on Game, `own()`, had the name of a field. 0.17.1 has it as `ownWeather()`. `test/names.mjs` and `test/onward.mjs`, both in quick, look for this kind now. Lesson: search for a name on Game before it is used, and do not publish before the whole release run is done.
+**In 0.17.0:**
 - src/field.js: the battlefield behind the menus in place of the barn. The owner chose composition B and the size of the goggles. The ground is drawn once into two pictures, only light, rain, smoke and water move. The rules are in docs/static.md. A picture costs about half of what the barn did here, without a graphics card.
 - src/quiet.js: when the title has stood for 1.5 s and nobody touches anything, what the first mission needs is made ready in small bites. Whoever presses Start before that waits 1 to 2 s longer here than with the barn.
 - What The Front Line and Last Light need is made ready in the menu in small steps too (`ready` in wetfront.js, `forming` in units.js), and quiet.js waits for it.
-- The player's own weather is put back by `own()` in main.js on the way to the menu. The barn did that before, and `camp cp` found it missing.
+- The player's own weather is put back by `ownWeather()` in main.js on the way to the menu. The barn did that before, and `camp cp` found it missing.
 - src/brand.js is made from brand/tool/brand.src.js: a repair by hand must go in both.
 - The logo costs about half: no empty canvas over the title, one clock for the menu and the logo.
 - Known: back to the menu from a mission takes about 2.5 s here against 1.6, since the field is given back in missions and drawn again. Building shaders side by side (KHR_parallel_shader_compile) is not tried, the Chrome here lacks it. No real Mac has been tried.
