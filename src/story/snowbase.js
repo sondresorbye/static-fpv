@@ -5,7 +5,7 @@
 import * as T from 'three';
 import { Geo, clamp, fbm, noise, rng, sharedNoise, smooth } from '../util.js';
 import { cuts } from '../world.js';
-import { Fine, KIND, aircraft, fill, flooring, leg, shade, shadeLamp, indoor, surface, truss } from './snowfine.js';
+import { Fine, KIND, aircraft, bench, fill, pack, flooring, leg, shade, shadeLamp, PARTS, indoor, rayMat, surface, truss } from './snowfine.js';
 const CON = '#7f868d',
   CON2 = '#6b737c',
   DARK = '#363d45',
@@ -90,6 +90,8 @@ export function wayX(z) {
   return L[L.length - 1].x;
 }
 // ---- building ----
+// colours that were made for flat boxes, as they are on steel that is worn
+const CALM = { [RED]: '#6d2f26', [YEL]: '#8f7634', [GREEN]: '#465046', '#7b3b22': '#6b3f2a', '#69727b': '#5d666b', '#8d979e': '#868e90', '#c9ccc8': '#a3a69f' };
 const DICE = rng(83); // for what is only seen, so that the dice of the place itself fall as before
 class Site {
   constructor() {
@@ -125,6 +127,11 @@ class Site {
     fill((this.f === this.out ? this.f : this.small).at(), what, x, y, z, w, h, d, DICE);
     this.dark(x, z, w / 2, d / 2, 0.85, 0.35);
     return this.hard(x, y, z, w, h, d), this;
+  }
+  // a fine box that stops nothing. y is its foot
+  v(x, y, z, w, h, d, col) {
+    this.small.at().box(x, y + h / 2, z, w, h, d, CALM[col] || col, KIND.paint, Math.min(0.012, w / 5, h / 5, d / 5));
+    return this;
   }
   // it takes the light from the floor
   dark(x, z, a, b, k, r) {
@@ -601,6 +608,38 @@ function apron() {
   s.at(-64, -300).b(0, 0, 0, 44, 11, 54, CON2);
   return s;
 }
+// The works from within: plaster painted to shoulder height, windows, a roof of sheets on beams, pipes and lamps
+function hall(s, H) {
+  const f = s.big.on(0, 0, 0),
+    g = s.small.on(0, 0, 0),
+    [x0, x1, z0, z1, h] = [H.x - H.w / 2 + 0.17, H.x + H.w / 2 - 0.17, H.z0 - 0.17, H.z1 + 0.17, H.h - 0.03],
+    WALL = '#8b8a80',
+    L = z0 - z1,
+    flat = (a, b, c, d, n, w, t, k, col) => f.face([a, n, 0, 0], [b, n, w, 0], [c, n, w, t], [d, n, 0, t], k, col);
+  flat([x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], [1, 0, 0], L, h, KIND.plaster, WALL);
+  flat([x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], [-1, 0, 0], L, h, KIND.plaster, WALL);
+  flat([x0, 0, z1], [x1, 0, z1], [x1, h, z1], [x0, h, z1], [0, 0, 1], x1 - x0, h, KIND.plaster, WALL);
+  flat([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], [0, -1, 0], x1 - x0, L, KIND.sheet, '#474e4e');
+  const zc = (H.z0 + H.z1) / 2;
+  for (let i = -9; i <= 9; i++) f.box(0, H.h - 0.14, zc + i * 6, x1 - x0, 0.03, 0.26, '#4b5354').box(0, H.h - 0.35, zc + i * 6, x1 - x0, 0.42, 0.04, '#4b5354', KIND.paint, 0).box(0, H.h - 0.56, zc + i * 6, x1 - x0, 0.03, 0.26, '#4b5354');
+  for (const e of [-1, 1]) {
+    const x = e < 0 ? x0 : x1;
+    for (let i = 0; i < 26; i++) {
+      // the same windows as from outside, black against the night
+      const z = H.z0 - 3.4 - i * 4.4;
+      if (z < z1 + 1.2) break;
+      f.box(x - e * 0.01, 4.1, z, 0.03, 2, 2.3, '#22262a', KIND.glass, 0).box(x - e * 0.05, 3.06, z, 0.16, 0.06, 2.5, '#77776f', KIND.paint, 0.01);
+      for (const q of [-1.18, -0.4, 0.4, 1.18]) g.box(x - e * 0.03, 4.1, z + q, 0.06, 2, 0.06, '#3d4446', KIND.paint, 0);
+      g.box(x - e * 0.03, 4.1, z, 0.06, 0.06, 2.3, '#3d4446', KIND.paint, 0);
+      // a radiator under every other
+      if (i % 2) for (let q = 0; q < 14; q++) g.box(x - e * 0.13, 0.62, z - 0.78 + q * 0.12, 0.13, 0.66, 0.085, '#8a8a80', KIND.paint, 0.015);
+    }
+    f.pipe([[x - e * 0.28, 6.0, z0 - 0.5], [x - e * 0.28, 6.0, z1 + 0.5]], 0.11, '#7d7d74', KIND.paint, 10).pipe([[x - e * 0.2, 5.72, z0 - 0.5], [x - e * 0.2, 5.72, z1 + 0.5]], 0.05, '#6b3f2a', KIND.paint, 8).pipe([[x - e * 0.1, 0.22, z0 - 0.5], [x - e * 0.1, 0.22, z1 + 0.5]], 0.04, '#7d7d74', KIND.paint, 6);
+    for (let z = z0 - 2; z > z1; z -= 4.4) g.box(x - e * 0.16, 6.0, z, 0.32, 0.05, 0.06, '#33393b', KIND.paint, 0).drum(x - e * 0.28, 6.0, z, 0.135, 0.09, '#33393b', KIND.paint, 'z', 10);
+    // sockets and switches with the pipe that leads down to them
+    for (let z = z0 - 7; z > z1 + 3; z -= 13.2) g.box(x - e * 0.07, 1.6, z, 0.13, 0.5, 0.36, '#6c7577', KIND.paint, 0.02).box(x - e * 0.14, 1.66, z, 0.02, 0.12, 0.08, '#8f7634', KIND.paint, 0.004).pipe([[x - e * 0.06, 1.85, z], [x - e * 0.06, 5.7, z]], 0.02, '#6c7577', KIND.paint, 5);
+  }
+}
 function works() {
   const s = new Site(),
     H = SHOP,
@@ -620,6 +659,11 @@ function works() {
     if (p.id[0] === 's') {
       // a wall with a fire door that comes down. The door is in snow.js
       s.at(p.x, p.z, 0, 0).wall(p, 12 + p.x, 12 - p.x, H.h, 0.35, CON, RED);
+      // plastered on both sides, round the opening
+      const Q = p.w / 2 + 0.12,
+        T = p.y + p.h / 2,
+        U = p.y - p.h / 2;
+      for (const [a, b, c, d] of [[-11.8 - p.x, -Q, 0, H.h - 0.05], [Q, 11.8 - p.x, 0, H.h - 0.05], [-Q, Q, T, H.h - 0.05], [-Q, Q, 0, U]]) if (d - c > 0.12) s.big.at().box((a + b) / 2, (c + d) / 2, 0, b - a, d - c, 0.39, '#8b8a80', KIND.plaster, 0);
       s.lamp(0, p.y + p.h / 2 + 0.7, 0.5, 'shop', REDL, 7, 0.5);
       continue;
     }
@@ -636,48 +680,55 @@ function works() {
     s.hard((b + Q) / 2, 0, 0, b - Q, top, 1.1);
     s.hard(0, 0, 0, p.w, y0, 1.1);
     s.hard(0, y1, 0, p.w, top - y1, 1.1);
-    s.b(0, top, 0, 0.1, H.h - top, 0.1, STEEL, 0).hard(p.x * -1, top, 0, 24, H.h - top, 0.1); // netting up to the roof
-    for (let x = -a + 0.4; x < b; x += 0.9) s.b(x, top, 0, 0.02, H.h - top, 0.02, '#4a545e', 0);
-    for (const e of [-Q - 0.05, Q + 0.05]) for (const z of [-0.5, 0.5]) s.b(e, 0, z, 0.1, top, 0.1, YEL, 0);
-    for (let x = -a + 0.3; x < b; x += 2.4) if (Math.abs(x) > Q + 0.4) for (const z of [-0.5, 0.5]) s.b(x, 0, z, 0.07, top, 0.07, '#7b3b22', 0);
-    for (const y of [y0 - 0.05, y1]) s.b(0, y, 0, p.w, 0.05, 1.1, '#7b3b22', 0);
+    s.v(0, top, 0, 0.1, H.h - top, 0.1, STEEL).hard(p.x * -1, top, 0, 24, H.h - top, 0.1); // netting up to the roof
+    for (let x = -a + 0.4; x < b; x += 0.9) s.v(x, top, 0, 0.02, H.h - top, 0.02, '#4a545e');
+    for (const e of [-Q - 0.05, Q + 0.05]) for (const z of [-0.5, 0.5]) s.v(e, 0, z, 0.1, top, 0.1, YEL);
+    for (let x = -a + 0.3; x < b; x += 2.4) if (Math.abs(x) > Q + 0.4) for (const z of [-0.5, 0.5]) s.v(x, 0, z, 0.07, top, 0.07, '#7b3b22');
+    for (const y of [y0 - 0.05, y1]) s.v(0, y, 0, p.w, 0.05, 1.1, '#7b3b22');
     for (let k = 0; k < 6; k++) {
       const y = 0.2 + k * 0.86;
-      for (const [u, v] of [[-a, -Q], [Q, b]]) s.b((u + v) / 2, y, 0, v - u, 0.05, 1.1, '#69727b', 0);
-      if (y > y1 || y < y0 - 0.3) s.b(0, y, 0, p.w, 0.05, 1.1, '#69727b', 0);
+      for (const [u, v] of [[-a, -Q], [Q, b]]) s.v((u + v) / 2, y, 0, v - u, 0.05, 1.1, '#69727b');
+      if (y > y1 || y < y0 - 0.3) s.v(0, y, 0, p.w, 0.05, 1.1, '#69727b');
       if (k < 6) for (let x = -a + 0.55; x < b - 0.4; x += 0.72) if ((Math.abs(x) > Q + 0.36 || y > y1 - 0.02 || y < y0 - 0.45) && R() < 0.93) K.shelf.push([p.x + x, y + 0.42, p.z + 0.02, (R() - 0.5) * 0.2, 1]);
     }
     // a pale back, so that every drone stands dark against it, and the way through is the only dark hole
-    for (const [u, v, h0, h1] of [[-a, -Q - 0.1, 0.2, 5.1], [Q + 0.1, b, 0.2, 5.1], [-Q - 0.1, Q + 0.1, y1 + 0.05, 5.1], [-Q - 0.1, Q + 0.1, 0.05, y0 - 0.06]]) if (h1 - h0 > 0.15) s.b((u + v) / 2, h0, -0.5, v - u, h1 - h0, 0.04, '#8d979e', 0);
+    for (const [u, v, h0, h1] of [[-a, -Q - 0.1, 0.2, 5.1], [Q + 0.1, b, 0.2, 5.1], [-Q - 0.1, Q + 0.1, y1 + 0.05, 5.1], [-Q - 0.1, Q + 0.1, 0.05, y0 - 0.06]]) if (h1 - h0 > 0.15) s.v((u + v) / 2, h0, -0.5, v - u, h1 - h0, 0.04, '#8d979e');
     nr++;
     // numbers: one on the edge of every shelf in every bay, and a large one on each side of the way through
     for (let x = -a + 1.5, i = 0; x < b - 0.6; x += 2.4, i++)
       for (let k = 0; k < 6; k++) {
         const y = 0.225 + k * 0.86;
         if (Math.abs(x) < Q + 0.4 && y > y0 - 0.3 && y < y1 + 0.1) continue;
-        s.b(x, y - 0.13, 0.57, 0.66, 0.24, 0.03, '#14181c', 0);
+        s.v(x, y - 0.13, 0.57, 0.66, 0.24, 0.03, '#14181c');
         K.plates.push([p.x + x, y - 0.11, p.z + 0.6, 0.3, 0.2, nr * 100 + k * 10 + i]);
       }
     for (const e of [-1, 1]) {
       const x = e * (Q + 1.9);
-      s.b(x, top + 0.02, 0.52, 2.5, 1.02, 0.06, '#14181c', 0);
+      s.v(x, top + 0.02, 0.52, 2.5, 1.02, 0.06, '#14181c');
       K.plates.push([p.x + x, top + 0.09, p.z + 0.57, 1.12, 0.88, nr * 100 + (e > 0 ? 2 : 1)]);
     }
-    s.lamp(0, 6.4, 5, 'shop', COLD, 13, 0.7, 0.45);
+    s.lamp(0, 6.4, 5, 'shop', COLD, 13, 0.4, 0.4);
+    shadeLamp(s.small, 0, 6.52, 5, 0.4, 0.36);
+    s.f.at();
+    s.dark(0, 0, 12, 0.6, 0.7, 0.5);
   }
   // benches between the racks: a lamp on an arm, coils of wire, boxes of parts, and what they were working on
   for (const [x, z] of [[-6, -379], [-7, -391], [8, -403], [7.5, -414], [6, -426], [-8, -438], [-6.5, -449], [-7, -461]]) {
-    s.at(x, z, 0, 0).b(0, 0.85, 0, 5, 0.08, 1.2, WOOD).b(0, 0, 0, 4.6, 0.84, 0.9, STEEL);
+    s.at(x, z, 0, 0);
+    s.hard(0, 0.85, 0, 5, 0.08, 1.2);
+    s.hard(0, 0, 0, 4.6, 0.84, 0.9);
+    bench(s.small, 5, 1.2, DICE);
+    s.dark(0, 0, 2.3, 0.5, 0.75, 0.4);
     for (let i = 0; i < 5; i++) K.shelf.push([x - 2 + i, 1, z, R() * 6, 0]);
-    for (const e of [-1.5, 1.4]) s.b(e, 0.93, -0.45, 0.06, 0.75, 0.06, DARK, 0).b(e + 0.16, 1.66, -0.3, 0.4, 0.05, 0.3, YEL, 0).lamp(e + 0.2, 1.6, -0.28, 'shop', COLD, 5, 0.26);
-    for (let i = 0; i < 6; i++) s.b(-2.2 + i * 0.84 + 0.2 * R(), 0.93, 0.42 - 0.75 * R(), 0.16 + 0.2 * R(), 0.1 + 0.16 * R(), 0.2, [GREEN, RED, '#c9ccc8', YEL, STEEL][(R() * 5) | 0], 0);
+    for (const e of [-1.5, 1.4]) s.v(e, 0.93, -0.45, 0.06, 0.75, 0.06, DARK).v(e + 0.16, 1.66, -0.3, 0.4, 0.05, 0.3, YEL).lamp(e + 0.2, 1.6, -0.28, 'shop', COLD, 5, 0.15);
+    for (let i = 0; i < 6; i++) s.v(-2.2 + i * 0.84 + 0.2 * R(), 0.93, 0.42 - 0.75 * R(), 0.16 + 0.2 * R(), 0.1 + 0.16 * R(), 0.2, [GREEN, RED, '#c9ccc8', YEL, STEEL][(R() * 5) | 0]);
     s.cyl(2.2, 1.06, -0.3, 0.16, 0.2, '#8e4a22', 9, 'x').cyl(-0.4, 1.06, -0.4, 0.13, 0.16, '#2c5a78', 9, 'x');
-    for (let i = 0; i < 4; i++) s.b(-1.8 + i * 1.2, 0.1, 0.5, 0.7, 0.45, 0.12, [GREEN, '#5e6a75', RED, WOOD][i], 0);
+    for (let i = 0; i < 4; i++) s.v(-1.8 + i * 1.2, 0.1, 0.5, 0.7, 0.45, 0.12, [GREEN, '#5e6a75', RED, WOOD][i]);
   }
   for (const l of K.lamps) if (l.grp === 'shop' && l.r === 5) l.dim = 1; // a halo only: the ten lamps that light are for the way through
   // two machines that still run
   for (const [x, z] of [[-7.5, -391], [6.6, -426]]) {
-    s.at(x, z, 0, 0).b(0, 0.93, -0.25, 0.9, 0.22, 0.6, GREEN, 0).b(-0.36, 1.1, -0.35, 0.22, 0.95, 0.3, GREEN, 0).b(-0.05, 1.85, -0.3, 0.75, 0.24, 0.3, GREEN, 0).b(0.2, 1.35, -0.28, 0.12, 0.5, 0.12, '#c9ccc8', 0).b(-0.36, 1.5, -0.18, 0.16, 0.16, 0.03, RED, 0);
+    s.at(x, z, 0, 0).v(0, 0.93, -0.25, 0.9, 0.22, 0.6, GREEN).v(-0.36, 1.1, -0.35, 0.22, 0.95, 0.3, GREEN).v(-0.05, 1.85, -0.3, 0.75, 0.24, 0.3, GREEN).v(0.2, 1.35, -0.28, 0.12, 0.5, 0.12, '#c9ccc8').v(-0.36, 1.5, -0.18, 0.16, 0.16, 0.03, RED);
     s.cyl(0.2, 1.24, -0.28, 0.05, 0.22, '#d9dcd8', 7);
   }
   // cables from the roof down to the benches and across the hall, over his head
@@ -687,7 +738,7 @@ function works() {
     s.wire(x - e, 7.1, -0.4, x + e * 1.4, 1.3, -0.5, 0.5).wire(x + e, 7.1, 0.3, x - e * 1.5, 2, -0.5, 0.35);
     s.wire(-11.6, 6.6, 1.6, 11.6, 6.4, 0.8, 1.3 + R()).wire(-11.6, 6.9, -1.8, 11.6, 6.7, -1.2, 0.9 + R(), '#5a1d17').wire(x * 0.4, 6.9, -3, x * 0.4 + e * 3, 5.2, 3, 0.9);
   }
-  for (const z of BELTS) s.at(0, z, 0, 0).b(0, 4.15, 0, 23.6, 0.1, 0.14, YEL, 0).b(0, 4.3, 0, 23.6, 0.06, 0.5, DARK, 0);
+  for (const z of BELTS) s.at(0, z, 0, 0).v(0, 4.15, 0, 23.6, 0.1, 0.14, YEL).v(0, 4.3, 0, 23.6, 0.06, 0.5, DARK);
   // the battery store at the end, behind netting
   for (const [X0, , Z0] of [STORE, STORE2]) {
   s.at(X0, Z0, 0, 0);
@@ -696,35 +747,38 @@ function works() {
   s.hard(0, 0.1, -1.4, 3.9, 2.4, 1.4);
   // racks of small packs that charge: [middle, front, width, depth, shelves]
   for (const [x, z, w, d, n] of [[-3.2, 1.3, 2, 2.6, 5], [3.2, 1.3, 2, 2.6, 5], [0, -0.7, 3.9, 1.4, 4]]) {
-    for (const e of [-1, 1]) for (const f of [0, -d]) s.b(x + e * (w / 2 - 0.03), 0, z + f, 0.06, 0.2 + n * 0.62, 0.06, STEEL, 0);
-    s.b(x, 0.1, z - d + 0.03, w, n * 0.62, 0.03, '#6d767d', 0);
+    for (const e of [-1, 1]) for (const f of [0, -d]) s.v(x + e * (w / 2 - 0.03), 0, z + f, 0.06, 0.2 + n * 0.62, 0.06, STEEL);
+    s.v(x, 0.1, z - d + 0.03, w, n * 0.62, 0.03, '#6d767d');
     for (let k = 0; k < n; k++) {
       const y = 0.12 + k * 0.62;
-      s.b(x, y, z - d / 2, w, 0.04, d, '#59636c', 0).b(x, y - 0.02, z + 0.01, w, 0.07, 0.02, YEL, 0);
-      const pack = (X, Z, W, D, lit, front) => {
-        const c = ['#23282d', '#1a2a38', '#2f3338', '#54301a'][(R() * 4) | 0],
+      s.v(x, y, z - d / 2, w, 0.04, d, '#59636c').v(x, y - 0.02, z + 0.01, w, 0.07, 0.02, YEL);
+      const cell = (X, Z, W, D, lit, front) => {
+        const c = (R() * 4) | 0,
           h = 0.24 + 0.08 * R();
-        s.b(X, y + 0.04, Z, W, h, D, c, 0).b(X, y + 0.04 + h, Z, W * 0.7, 0.03, D * 0.6, '#c58a1c', 0);
+        pack(s.small.at(), X, y + 0.04, Z, W, h, D, c, front ? 0 : lit);
         if (!lit) return;
         const q = s.w(X, y + 0.19, Z + (front ? D / 2 + 0.02 : 0));
         K.leds.push([q[0] + (front ? 0 : lit * (W / 2 + 0.02)), q[1], q[2], R() < 0.6 ? 1 : 2]);
         // from the pack up to the rail with the chargers
         if (R() < 0.6) s.wire(X, y + 0.05 + h, Z + (front ? D * 0.3 : 0), X + 0.1, y + 0.57, z - 0.05 - (front ? 0 : z - Z), 0.06, R() < 0.5 ? '#a11f16' : '#0f1215', 0.012);
       };
-      for (let X = x - w / 2 + 0.19; X < x + w / 2 - 0.1; X += 0.27) pack(X, z - 0.2, 0.2, 0.32, 1, true);
+      for (let X = x - w / 2 + 0.19; X < x + w / 2 - 0.1; X += 0.27) cell(X, z - 0.2, 0.2, 0.32, 1, true);
       // the sides that turn towards the middle are seen too
-      if (x) for (let Z = z - 0.6; Z > z - d + 0.1; Z -= 0.3) pack(x - Math.sign(x) * (w / 2 - 0.17), Z, 0.28, 0.22, -Math.sign(x), false);
-      s.b(x, y + 0.54, z - 0.06, w - 0.1, 0.06, 0.08, '#c9ccc8', 0);
+      if (x) for (let Z = z - 0.6; Z > z - d + 0.1; Z -= 0.3) cell(x - Math.sign(x) * (w / 2 - 0.17), Z, 0.28, 0.22, -Math.sign(x), false);
+      s.v(x, y + 0.54, z - 0.06, w - 0.1, 0.06, 0.08, '#c9ccc8');
     }
   }
   // thick cables from the cabinet on the wall to all three
-  s.b(0, 2.9, -5.6, 1.6, 1.7, 0.5, '#7d868d', 0).b(-0.35, 3.1, -5.32, 0.6, 1.3, 0.03, '#5d666d', 0).b(0.4, 3.9, -5.32, 0.4, 0.3, 0.03, YEL, 0);
+  s.v(0, 2.9, -5.6, 1.6, 1.7, 0.5, '#7d868d').v(-0.35, 3.1, -5.32, 0.6, 1.3, 0.03, '#5d666d').v(0.4, 3.9, -5.32, 0.4, 0.3, 0.03, YEL);
   for (const [x, z] of [[-3.2, -1], [3.2, -1], [0.6, -1.6], [-0.6, -1.6]]) s.wire(x * 0.15, 3, -5.3, x, z < -1.2 ? 2.7 : 3.3, z, 0.5, '#0f1215', 0.05);
-  for (const e of [-1, 1]) for (let i = 0; i < 5; i++) s.b(e * 4.7, 0.02, 2.6 - i * 1.1, 0.16, 0.02, 0.7, i % 2 ? '#15181b' : YEL, 0); // painted on the floor
+  for (const e of [-1, 1]) for (let i = 0; i < 5; i++) s.v(e * 4.7, 0.02, 2.6 - i * 1.1, 0.16, 0.02, 0.7, i % 2 ? '#15181b' : YEL); // painted on the floor
   }
   s.lamp(0, 4.8, 1.4, 'shop', REDL, 11, 0.9);
   // the hall between the last shelf and the store: empty floor and light, so that he sees all of it the moment he is through
-  s.lamp(-3.4, 5.4, 4.5, 'shop', WARM, 14, 0.8, 0.5).lamp(3.6, 5.4, 4.5, 'shop', WARM, 14, 0.8, 0.5);
+  s.lamp(-3.4, 5.4, 4.5, 'shop', WARM, 14, 0.42, 0.45).lamp(3.6, 5.4, 4.5, 'shop', WARM, 14, 0.42, 0.45);
+  for (const x of [-3.4, 3.6]) shadeLamp(s.small, x, 5.52, 4.5, 1.4, 0.36);
+  hall(s, H);
+  s.g = s.shell = new Geo();
   // ---- from outside: panes that glow when it burns, pipes, vents, and the snow that hangs over the edge ----
   s.at(0, (H.z0 + H.z1) / 2, 0, 0);
   const Z0 = L / 2;
@@ -1001,8 +1055,9 @@ function drones() {
       g.at(x, 0, z, x * 5 + z * 9).box(0, 0.085, 0, 0.055, 0.06, 0.055, '#9aa1a7');
       for (const [u, v, c] of [[-0.145, -0.1, '#c8661a'], [-0.1, 0.1, '#0d0f11'], [0.1, 0.145, '#c8661a']]) g.quad([u, 0.12, 0.02], [v, 0.12, 0.02], [v, 0.12, -0.02], [u, 0.12, -0.02], c);
     }
-  const n = K.shelf.length,
-    m = new T.InstancedMesh(g.build(), new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x20262c }), n),
+  const m = new T.Group(),
+    geo = g.build(),
+    mat = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x20262c }),
     M = new T.Matrix4(),
     c = document.createElement('canvas'),
     x = ((c.width = 640), (c.height = 64), c.getContext('2d')),
@@ -1011,10 +1066,21 @@ function drones() {
     a = new Float32Array(N * 3),
     b = new Float32Array(N * 3),
     L = new T.Matrix4();
-  K.shelf.forEach(([X, Y, Z, yaw, lean], i) => m.setMatrixAt(i, M.makeRotationY(yaw).multiply(L.makeRotationX(lean ? 1.16 : 0)).setPosition(X, Y, Z)));
+  // a piece for every 12 m of the hall
+  const rows = new Map();
+  for (const q of K.shelf) {
+    const k = Math.floor(q[2] / 12);
+    rows.has(k) ? rows.get(k).push(q) : rows.set(k, [q]);
+  }
+  for (const [k, l] of rows) {
+    const o = new T.InstancedMesh(geo, mat, l.length);
+    l.forEach(([X, Y, Z, yaw, lean], i) => o.setMatrixAt(i, M.makeRotationY(yaw).multiply(L.makeRotationX(lean ? 1.16 : 0)).setPosition(X, Y, Z)));
+    o.computeBoundingSphere();
+    m.add(o);
+    K.near.push([o, (c) => c.z < -325 && Math.abs(c.z - (k + 0.5) * 12) < 62]);
+  }
   K.plates.forEach(([X, Y, Z, w, h, v], i) => (a.set([X, Y, Z], i * 3), b.set([w, h, v], i * 3)));
-  m.geometry.keep = true;
-  m.frustumCulled = false;
+  geo.keep = true;
   x.fillStyle = '#fff';
   x.font = '700 62px "Arial Narrow", Arial, "DejaVu Sans", sans-serif';
   x.textAlign = 'center';
@@ -1061,12 +1127,12 @@ vertexShader: 'attribute vec3 a,b; varying vec2 u; varying float n,f; void main(
       uniforms: { uW: K.wake, H: { value: 540 } },
       // each blinks in its own time. c: 0 a drone, red. 1 and 2 a battery that charges, green or amber, and smaller
       vertexShader: 'attribute float r,c; uniform vec3 uW; uniform float H; varying float k; varying vec3 col; void main(){ vec4 q=viewMatrix*vec4(position,1.); float d=position.z-uW.x-r*5.; col=c<.5?vec3(1.,.05,.02):c<1.5?vec3(.1,1.,.25):vec3(1.,.42,.04); k=step(0.,d)*(d<2.?.35+.65*step(.5,fract(d*2.5)):1.)*(.3+.7*step(c<.5?.42:.25,fract(uW.y*(.55+.6*r)+r*17.)))*uW.z; gl_Position=k>0.?projectionMatrix*q:vec4(2.,2.,2.,1.); gl_PointSize=clamp(H*(c<.5?.15:.085)/max(.3,-q.z),2.5,46.); k*=clamp(9./-q.z,.35,1.); }',
-      fragmentShader: 'varying float k; varying vec3 col; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4((col*3.2*exp(-r*r*7.)+(col*1.5+1.)*(1.-smoothstep(.1,.3,r)))*k*step(r,1.),1.); }',
+      fragmentShader: 'varying float k; varying vec3 col; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4((col*1.1*exp(-r*r*9.)+(col*4.+.5)*(1.-smoothstep(.07,.2,r)))*k*step(r,1.),1.); }',
     }),
   );
   l.frustumCulled = false;
   l.renderOrder = 6;
-  const belt = new T.InstancedMesh(m.geometry, m.material, 22);
+  const belt = new T.InstancedMesh(geo, mat, 22);
   belt.frustumCulled = false;
   return { m, k, l, belt };
 }
@@ -1078,7 +1144,7 @@ function floor(at, under, paint, wet) {
       fog: true,
       uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...LU, uN: { value: sharedNoise() }, uFl: { value: shade(at, under, paint, wet) } },
       vertexShader: 'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vW=position; vec4 mvPosition=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
-      fragmentShader: flooring(at, LIGHTGL),
+      fragmentShader: flooring(at),
     });
   return [g, m];
 }
@@ -1098,19 +1164,45 @@ function build(W) {
   const L = add(land(), material(K.map, true));
   L.frustumCulled = false;
   L.renderOrder = 3;
-  add(storm().g, K.made);
-  add(fence().g, K.made);
+  // What is behind walls or deep in the fog is not drawn: [a mesh, when it can be seen from m]. D: how thick the fog is. See lamps() in snow.js
+  K.near = [];
+  const fog = (z0, z1) => (m, D) => {
+      const d = Math.max(m.z - z0, z1 - m.z, 0);
+      return d < 190 || d * D < 2.7;
+    },
+    works_ = (m) => Math.abs(m.x) < SHOP.w / 2 && m.z < SHOP.z0 - 1 && m.z > SHOP.z1 && m.y < SHOP.h, // the camera is in there
+    see = (o, f) => (K.near.push([o, f]), o);
+  see(add(storm().g, K.made), fog(620, 100));
+  see(add(fence().g, K.made), fog(80, -165));
   K.fine = material(K.map, false, true);
   const A = apron();
-  add(A.g, K.made);
-  add(A.out, K.fine);
-  K.in = new T.ShaderMaterial({ fog: true, vertexColors: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...LU, uN: { value: sharedNoise() } }, vertexShader: indoor.vs, fragmentShader: indoor.fs() });
-  add(A.big, K.in).renderOrder = 1;
-  const small = add(A.small, K.in);
-  small.renderOrder = 1;
-  K.near = [[small, (HANGAR.z0 + HANGAR.z1) / 2, 95]]; // a mesh, the middle of it and from how far away it is drawn, see lamps() in snow.js
-  add(...floor(A.inHangar, A.under, [[0, -262 - 40, 0.09, 36, 0, 0.9, 0], [-9, -300, 0.09, 30, 0, 0.7, 0], [9, -300, 0.09, 30, 0, 0.7, 0]], [[0, -268, 9, 6, 0, 0.9, 3], [1, -290, 5, 16, 0, 0.5, 4], [0, -332, 20, 2.4, 0, 0.55, 2]])).renderOrder = 2;
-  K.shop = add(works().g, K.made);
+  see(add(A.g, K.made), (m) => !works_(m));
+  see(add(A.out, K.fine), (m) => !works_(m));
+  K.in = PARTS.map((l) => new T.ShaderMaterial({ fog: true, vertexColors: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...LU, uN: { value: sharedNoise() } }, vertexShader: indoor.vs, fragmentShader: indoor.fs(l) }));
+  K.ray = rayMat(sharedNoise());
+  // the walls in one piece, all that stands there in pieces of so many metres along the way, each drawn within `far`
+  const within = (site, step, far, open) => {
+    for (const [f, len] of [[site.big, 1e4], [site.small, step]])
+      for (const [k, z0, z1] of f.along(len))
+        PARTS.forEach((l, i) => {
+          const g = f.build(l, len, k);
+          if (!g.attributes.position.count) return;
+          const o = add({ build: () => g }, K.in[i]);
+          o.renderOrder = 1;
+          see(o, (m) => open(m) && Math.max(m.z - z1, z0 - m.z) < (len === step ? far : 1e4));
+        });
+  };
+  const hangar_ = (m) => m.z > SHOP.z0,
+    shop_ = (m) => m.z < -325;
+  within(A, 20, 130, hangar_);
+  const B = works(),
+    at = [SHOP.x - SHOP.w / 2 + 0.15, SHOP.z1 + 0.15, SHOP.w - 0.3, SHOP.z0 - SHOP.z1 - 0.3],
+    way = [[-9.6, -431, 0.05, 57, 0, 0.8, 0], [9.6, -431, 0.05, 57, 0, 0.8, 0]];
+  within(B, 15, 62, shop_);
+  const F = [add(...floor(A.inHangar, A.under, [[0, -262 - 40, 0.09, 36, 0, 0.9, 0], [-9, -300, 0.09, 30, 0, 0.7, 0], [9, -300, 0.09, 30, 0, 0.7, 0]], [[0, -268, 9, 6, 0, 0.9, 3], [1, -290, 5, 16, 0, 0.5, 4], [0, -332, 20, 2.4, 0, 0.55, 2]])), add(...floor(at, B.under, way, [[0, -378, 5, 5, 0, 0.9, 3], [-2, -406, 4, 8, 0, 0.5, 3], [3, -432, 4, 9, 0, 0.5, 3], [0, -470, 7, 9, 0, 0.6, 4]]))];
+  F.forEach((o, i) => ((o.renderOrder = 2), see(o, i ? shop_ : hangar_)));
+  see((K.shop = add(B.g, K.made)), shop_);
+  see(add(B.shell, K.made), (m) => !works_(m));
   const sg = new T.BufferGeometry(),
     sm = signs(sg);
   add(sg, sm);

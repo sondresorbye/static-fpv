@@ -13,7 +13,7 @@ import { rr, R } from './stage.js';
 import { winter, ground, OPEN, RADAR, GEN, SPARE, FUEL, FROM, STORE, STORE2, TOWERS, HANGAR, PLANES, BELTS, LU, K } from './snowbase.js';
 import { THEM as LAND } from '../names.js';
 import { Snow, indoors } from './snowfall.js';
-import { Fine, tanker } from './snowfine.js';
+import { Fine, PARTS, rays, tanker } from './snowfine.js';
 const BASE = { top: [0.05, 0.08, 0.16], hor: [0.2, 0.26, 0.36], air: [0.2, 0.26, 0.36], sun: [0.7, 0.8, 1], sky: [0.6, 0.75, 1], i: 0.4, h: 1.2, fog: 0.02, cov: 0.95, cl: [0.1, 0.9], az: 2.417, el: 0.311, wind: 3, turb: 0.3, exp: 1, sat: 1 },
   SKY = {
     storm: { sun: [0.7, 0.82, 1], i: 0.5, sky: [0.66, 0.8, 1], h: 1.3, fog: [0.31, 0.375, 0.46], d: 0.05, mist: 0.98, exp: 1, murk: 120, wind: 3, turb: 0.3 },
@@ -121,12 +121,12 @@ function made() {
       for (const x of [-1.6, -0.3, 1]) g.box(x, 1.6, 0.97, 1.05, 1.6, 0.05, '#20262c').box(x, 1.6, 1.0, 0.85, 1.4, 0.04, '#a87c19').box(x + 0.32, 1.6, 1.04, 0.06, 0.3, 0.05, '#d9dcd8');
       g.box(2.5, 1.7, 0.88, 0.8, 0.9, 0.05, '#e8e4d8').box(2.5, 1.7, 0.92, 0.5, 0.5, 0.04, '#a5231c').cyl(-1.2, 4.3, -0.4, 0.16, 2.8, '#74452c', 8).cyl(0.6, 4.3, -0.4, 0.16, 2.8, '#74452c', 8);
     }),
+    rays: rays([[-0.8, 1.12, 3.95], [0.8, 1.12, 3.95]]),
+    // a part for each of the programs indoors
     fuel: (() => {
       const f = new Fine();
       tanker(f.on(0, 0, 0));
-      const b = f.build();
-      b.keep = true;
-      return b;
+      return [0, 2].map((i) => [i, Object.assign(f.build(PARTS[i]), { keep: true })]);
     })(),
   };
   return M;
@@ -174,7 +174,7 @@ function lamps(S, dt) {
     m = far || c,
     D = S.G.scene.fog.density;
   order.length = 0;
-  for (const [o, z, r] of K.near) o.visible = Math.abs(m.z - z) < r;
+  for (const [o, f] of K.near) o.visible = f(m, D);
   for (const l of K.lamps) {
     l.k += ((l.on ? 1 : 0) - l.k) * Math.min(1, dt * 9);
     if (l.k < 0.01) continue;
@@ -185,6 +185,8 @@ function lamps(S, dt) {
       b = l.k * (l.blink ? (S.t * 1.1 + l.blink) % 1 < 0.5 ? 1 : 0.15 : 1);
     S.sky.glow.add(l.x, l.y, l.z, l.size * f * (far ? 1.7 : 1), [l.col[0] * 1.7 * b, l.col[1] * 1.7 * b, l.col[2] * 1.7 * b], 0.32);
   }
+  // an explosion lights what is indoors for a moment
+  for (const l of S.G.fx.lights) if (l.intensity > 20) order.push([Math.hypot(l.position.x - c.x, l.position.y - c.y, l.position.z - c.z) * 0.3, { x: l.position.x, y: l.position.y, z: l.position.z, r: 26, col: [1, 0.66, 0.36] }, Math.min(2.2, l.intensity / 260)]);
   for (const f of S.fires) {
     f.t += dt;
     const e = Math.hypot(f.x - c.x, f.y - c.y, f.z - c.z);
@@ -573,8 +575,11 @@ function hangar(S) {
   S.setDoors(13);
   // the fuel truck wants to get away from the fire that is coming. It drives along the back wall, towards the way out at the side
   const [, , z] = FUEL,
-    f = S.stage.mesh(m.fuel, [FROM, 0, z, -Math.PI / 2], { mat: K.in, shadow: false }),
+    f = S.stage.mesh(m.fuel[0][1], [FROM, 0, z, -Math.PI / 2], { mat: K.in[m.fuel[0][0]], shadow: false }),
+    f2 = S.stage.mesh(m.fuel[1][1], [0, 0, 0], { mat: K.in[m.fuel[1][0]], shadow: false, to: f }),
+    ray = S.stage.mesh(m.rays, [0, 0, 0], { mat: K.ray, shadow: false, to: f }),
     c = S.stage.solid(FROM, 0.3, z, 8, 2.9, 2.3);
+  ray.visible = false;
   for (let x = FUEL[0]; x < FROM; x += 7) S.W.solids.add(c, x, z, 8);
   const t = (S.fuel = { x: FROM, y: 1.9, z, alive: true, go: false, v: 0 }),
     p = S.stage.prop({
@@ -586,7 +591,8 @@ function hangar(S) {
       hit: () => {
         t.alive = false;
         S.stage.drop(c);
-        f.material = S.stage.burnt;
+        f.material = f2.material = S.stage.burnt;
+        ray.visible = false;
         f.rotation.x = 0.16;
         bang(S, t.x, 1.9, z, [clamp(t.x + 7, -20, 20), 3.2, z + 14], 10, 1.2);
         flame(S, [t.x, 1.5, z], 1.8);
@@ -600,8 +606,9 @@ function hangar(S) {
     t.x -= t.v * dt;
     f.position.x = c.x = p.x = t.x;
     if (!t.go) return;
-    for (const e of [-0.8, 0.8]) S.sky.glow.add(t.x - 3.9, 1.1, z + e, 1.1, [4.4, 4, 3.3], 0.3);
-    if (S.t % 0.5 < 0.25) S.sky.glow.add(t.x - 2.8, 3.1, z, 0.9, [5, 2, 0.2], 0.4);
+    ray.visible = true;
+    for (const e of [-0.8, 0.8]) S.sky.glow.add(t.x - 3.95, 1.12, z + e, 0.42, [4.4, 4, 3.3], 0.25);
+    if (S.t % 0.5 < 0.25) S.sky.glow.add(t.x - 2.75, 2.95, z, 0.4, [5, 2, 0.2], 0.3);
     if ((hum -= dt) < 0) (hum = 0.3), S.snd.tone(t.x, 1.5, z, 88 + 6 * t.v, 86 + 6 * t.v, 0.4, 0.8, 'sawtooth', 9, 13);
   });
 }

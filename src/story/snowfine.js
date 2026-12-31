@@ -4,8 +4,8 @@
 import * as T from 'three';
 import { rng } from '../util.js';
 
-export const KIND = { plain: 0, skin: 1, paint: 2, rubber: 3, glass: 4, wood: 5, cloth: 6, sheet: 7, bare: 8, lamp: 9 };
-const { plain, skin, paint, rubber, glass, wood, cloth, sheet, bare, lamp } = KIND;
+export const KIND = { plain: 0, skin: 1, paint: 2, rubber: 3, glass: 4, wood: 5, plaster: 6, sheet: 7, bare: 8, lamp: 9 };
+const { plain, skin, paint, rubber, glass, wood, plaster, sheet, bare, lamp } = KIND;
 const V = (x, y, z) => new T.Vector3(x, y, z),
   C = new Map(),
   P = V(),
@@ -195,9 +195,28 @@ export class Fine {
     this.m.copy(m);
     return this;
   }
-  build() {
-    const g = new T.BufferGeometry();
-    for (const [k, l] of [['position', this.p], ['normal', this.n], ['color', this.c], ['s', this.s]]) g.setAttribute(k, new T.Float32BufferAttribute(l, 3));
+  // the pieces of so many metres along z that something stands in: [number, from, to]
+  along(len) {
+    const N = new Map();
+    for (let i = 0; i < this.p.length; i += 9) {
+      const z = (this.p[i + 2] + this.p[i + 5] + this.p[i + 8]) / 3,
+        k = Math.floor(z / len),
+        q = N.get(k) || N.set(k, [k, 1e9, -1e9]).get(k);
+      (q[1] = Math.min(q[1], z)), (q[2] = Math.max(q[2], z));
+    }
+    return [...N.values()];
+  }
+  // all of it, or only the triangles of some kinds, and of one piece
+  build(kinds, len, piece) {
+    const g = new T.BufferGeometry(),
+      T3 = [];
+    for (let i = 0; i < this.p.length; i += 9)
+      if ((!kinds || kinds.includes(this.s[i + 2])) && (!len || Math.floor((this.p[i + 2] + this.p[i + 5] + this.p[i + 8]) / 3 / len) === piece)) T3.push(i);
+    for (const [k, l] of [['position', this.p], ['normal', this.n], ['color', this.c], ['s', this.s]]) {
+      const a = new Float32Array(T3.length * 9);
+      T3.forEach((q, i) => { for (let e = 0; e < 9; e++) a[i * 9 + e] = l[q + e]; });
+      g.setAttribute(k, new T.BufferAttribute(a, 3));
+    }
     g.computeBoundingSphere();
     return g;
   }
@@ -227,9 +246,11 @@ vec3 shine(vec3 p,vec3 n,vec3 v,float e){ vec3 r=reflect(-v,n), s=vec3(0.); for(
  else if(kd<2.5&&kd>1.5){ // painted steel that has been used: scratches, dirt from below, rust where the paint is gone
   float sc=smoothstep(.66,.74,n5.r*.55+n5.g*.45), run=smoothstep(.5,.8,n6.r)*.5; alb*=.86+.3*n5.b; alb=mix(alb,vec3(.17,.09,.055)*(.6+.8*n5.g),sc*.8); alb=mix(alb,alb*vec3(.6,.53,.46),run); alb=mix(alb,vec3(.085,.078,.07),low*(.25+.6*n5.r)); gloss=.13*(1.-sc)*(1.-low*.6); sharp=26.; }
  else if(kd<3.5&&kd>2.5){ alb*=.8+.5*n5.r; alb=mix(alb,vec3(.13,.125,.12),low*n5.g*.5); gloss=.03; sharp=8.; }
- else if(kd<4.5&&kd>3.5){ float fz=smoothstep(.5,.75,n5.r*.6+n5.g*.4); alb=mix(vec3(.018,.024,.03),vec3(.3,.34,.38),fz*.35); gloss=.9*(1.-fz*.7); sharp=90.; }
+ else if(kd<4.5&&kd>3.5){ float fz=smoothstep(.5,.75,n5.r*.6+n5.g*.4); alb=mix(vec3(.018,.024,.03),vec3(.3,.34,.38),fz*.22); gloss=.9*(1.-fz*.7); sharp=90.; }
  else if(kd<5.5&&kd>4.5){ float bd=seam(uv5.y,.14,.012), gr=texture2D(uN,uv5*vec2(.35,4.7)).r; alb*=.62+.7*gr; alb*=.85+.3*h21(vec2(floor(uv5.y/.14+.5),kd)); alb*=1.-.7*bd; }
- else if(kd<6.5&&kd>5.5){ alb*=.7+.5*n5.r+.25*(n6.g-.5); wn=normalize(wn+vec3(n5.r-.5,n5.g-.5,n5.b-.5)*.7); }
+ else if(kd<6.5&&kd>5.5){ // plaster: oil paint to shoulder height, a line over it, damp from the roof and dirt from below, and patches that have fallen off
+  float e5=vW.y-1.62+(n5.r-.5)*.02, lo=1.-smoothstep(-.01,.01+fwidth(vW.y),e5); alb*=.88+.2*n5.r+.12*(n6.g-.5); alb=mix(alb,vec3(.085,.115,.1)*(.8+.4*n5.g),lo); alb=mix(alb,vec3(.11,.035,.025),(1.-smoothstep(.02,.03+fwidth(vW.y),abs(e5-.03)))*.8);
+  float dm=smoothstep(.5,.78,n6.r*.6+n5.b*.25+.3*smoothstep(3.,8.,vW.y)); alb=mix(alb,alb*vec3(.5,.44,.36),dm*.7); float of=smoothstep(.655,.68,n5.g*.6+n5.r*.4); alb=mix(alb,vec3(.13,.1,.08)*(.6+.8*n6.g),of*.85); alb*=.55+.45*smoothstep(0.,.7,vW.y+n5.b*.3); gloss=.08*lo*(1.-of); }
  else if(kd<7.5&&kd>6.5){ // sheets of a wall: ribbed, joined every metre, rusty at the foot and frosty up in the corners
   float rb=uv5.x*20.94, wv=clamp(1.7-fwidth(rb)*.6,0.,1.); vec3 al=normalize(cross(vec3(0.,1.,0.),wn+vec3(1e-4,0.,0.))); wn=normalize(wn+al*cos(rb)*.55*wv); alb*=1.-.28*(.5-.5*sin(rb))*wv;
   alb*=.86+.2*h21(floor(vec2(uv5.x/1.2,uv5.y/2.6)+.5))+.2*(n5.r-.5); alb*=1.-.5*max(seam(uv5.y,2.6,.02),seam(uv5.x,1.2,.014)); float rs=smoothstep(.42,.72,n6.r*.55+n5.r*.35+.25*(1.-smoothstep(0.,2.2,vW.y))); alb=mix(alb,vec3(.12,.066,.04)*(.6+n5.g),rs*.55);
@@ -240,29 +261,39 @@ vec3 shine(vec3 p,vec3 n,vec3 v,float e){ vec3 r=reflect(-v,n), s=vec3(0.); for(
   light: 'if(gloss>.02) totalEmissiveRadiance+=shine(vW,wn,V5,sharp)*gloss*(1.-white); if(kd>8.5) totalEmissiveRadiance+=vColor.rgb*3.;',
 };
 // Indoors there is no snow, no sky and no sun: a small shader of its own, with one turn through the lamps for both their light and their shine
+// for walls, for aircraft and for all the rest: each kind is a program of its own, or every dot would pay for all of them
+export const PARTS = [[sheet, plaster, plain], [skin], [paint, rubber, glass, wood, bare, lamp]];
 export const indoor = {
   vs: 'attribute vec3 s; varying vec3 vW,vWN,vS,vC;\n#include <fog_pars_vertex>\nvoid main(){ vS=s; vC=color; vec4 q=modelMatrix*vec4(position,1.); vW=q.xyz; vWN=mat3(modelMatrix)*normal; vec4 mvPosition=viewMatrix*q; gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
-  fs: () => `varying vec3 vW,vWN,vC; uniform sampler2D uN; uniform vec4 uLp[10]; uniform vec3 uLc[10]; uniform vec4 uBp[2]; uniform vec3 uBd[2]; uniform float uPw; ${surface.head.replace(/vec3 shine[^]*$/, '')}
+  fs: (kinds) => {
+    // only the branches for these kinds are kept
+    const [top, ...L] = surface.main.replace('alb=vColor.rgb', 'alb=vC').replace(' diffuseColor.rgb=alb;', '').split(/\n (?:else )?if\(kd<(\d)\.5&&kd>\d\.5\)/),
+      own = kinds.map((k) => [k, L[L.indexOf(String(k)) + 1]]).filter(([k]) => L.includes(String(k))),
+      dull = kinds.includes(sheet),
+      body = own.map(([k, t], i) => `${i ? 'else ' : ''}if(kd<${k}.5&&kd>${k - 1}.5)${t}`).join('\n');
+    return `varying vec3 vW,vWN,vC; uniform sampler2D uN; uniform vec4 uLp[10]; uniform vec3 uLc[10]; uniform float uPw; ${surface.head.replace(/vec3 shine[^]*$/, '')}
 #include <fog_pars_fragment>
-void main(){ vec3 wn=normalize(vWN), way=cameraPosition-vW; float D=length(way); ${surface.main.replace('alb=vColor.rgb', 'alb=vC').replace('diffuseColor.rgb=alb;', '')}
- vec3 s=vec3(0.), e=vec3(0.), r=reflect(-V5,wn);
- for(int i=0;i<10;i++){ vec3 d=uLp[i].xyz-vW; float l=length(d), k=1.-l/(uLp[i].w*1.2); if(k<=0.) continue; d/=max(l,.01); s+=uLc[i]*k*k*(.2+.8*max(0.,dot(wn,d)))/(1.+l*l*.01); e+=uLc[i]*k*k*pow(max(0.,dot(r,d)),sharp); }
- for(int i=0;i<2;i++){ vec3 d=vW-uBp[i].xyz; float l=max(length(d),.01); s+=vec3(1.,.93,.78)*uBp[i].w*smoothstep(.9925,.9965,dot(d,uBd[i])/l)*.7/(1.+l*.012); }
- vec3 o=alb*(mix(vec3(.05,.052,.06),vec3(.085,.1,.14),wn.y*.5+.5)+s)+e*gloss; if(kd>8.5) o+=vC*3.*max(uPw,.15); gl_FragColor=vec4(o,1.);
+void main(){ vec3 wn=normalize(vWN), way=cameraPosition-vW; float D=length(way); ${top}
+${body}
+ vec3 s=vec3(0.), e=vec3(0.)${dull ? '' : ', r=reflect(-V5,wn)'};
+ for(int i=0;i<10;i++){ vec3 d=uLp[i].xyz-vW; float l=length(d), k=max(0.,1.-l/(uLp[i].w*1.2)); k*=k; d/=max(l,.01); s+=uLc[i]*(k*(.2+.8*max(0.,dot(wn,d)))/(1.+l*l*.01));${dull ? '' : ' float g=max(0.,dot(r,d)); g*=g; g*=g; g*=g; g*=g; e+=uLc[i]*(k*g*g);'} }
+ vec3 o=alb*(mix(vec3(.05,.052,.06),vec3(.085,.1,.14),wn.y*.5+.5)+s)+e*gloss;${kinds.includes(lamp) ? ' if(kd>8.5) o+=vC*3.*max(uPw,.15);' : ''} gl_FragColor=vec4(o,1.);
 #include <fog_fragment>
-}`,
+}`;
+  },
 };
 // The floor: concrete in slabs, oil, marks from tyres, and wet where snow has melted off what came in. The lamps lie in it as long streaks.
 // uFl is painted by shade() below: red is how much light gets down there, green is how wet, blue is paint
-export const flooring = ([x, z, w, d], LIGHTGL) => `varying vec3 vW; uniform sampler2D uN,uFl; uniform float uPw; ${LIGHTGL}
+export const flooring = ([x, z, w, d]) => `varying vec3 vW; uniform sampler2D uN,uFl; uniform vec4 uLp[10]; uniform vec3 uLc[10]; uniform float uPw;
 #include <fog_pars_fragment>
 void main(){ vec3 V5=cameraPosition-vW; float D=length(V5); V5/=max(D,.01); vec2 P=vW.xz; vec4 f=texture2D(uFl,vec2((P.x-(${x.toFixed(1)}))/${w.toFixed(1)},(P.y-(${z.toFixed(1)}))/${d.toFixed(1)}));
  vec4 a=texture2D(uN,P*.083), b=texture2D(uN,P.yx*.61+a.rg*.1); vec2 j=abs(fract(P/5.)-.5)*5.; float fw=max(fwidth(P.x),fwidth(P.y)), jn=1.-smoothstep(0.,.02+fw,2.5-max(j.x,j.y));
  vec3 c=vec3(.165,.162,.155)*(.62+.5*a.r+.42*b.g); c=mix(c,vec3(.04,.037,.034),smoothstep(.6,.78,a.b*.6+b.r*.4)*.6); c*=1.-.45*jn*min(1.,.03/fw+.25);
  float pt=f.b*smoothstep(.36,.5,b.r*.5+a.g*.5+.12); c=mix(c,vec3(.36,.25,.06)*(.7+.5*b.g),pt*.8);
  float wet=smoothstep(.42,.62,f.g*.62+(a.r-.5)*1.1+(b.b-.5)*.22); c*=1.-.45*wet; vec3 n=normalize(vec3((b.r-.5)*mix(.22,.03,wet),1.,(b.b-.5)*mix(.22,.03,wet)));
- vec3 s=pools(vW,vec3(0.,1.,0.)), e=vec3(0.), r=reflect(-V5,n); float fr=.05+.95*pow(max(0.,1.-max(0.,dot(n,V5))),4.);
- for(int i=0;i<10;i++){ vec3 q=uLp[i].xyz-vW; float l=length(q), k=max(0.,1.-l/(uLp[i].w*2.2)); q/=max(l,.01); vec2 h=q.xz-r.xz; float up=q.y-r.y; vec2 v2=normalize(V5.xz+1e-4); float si=dot(h,vec2(-v2.y,v2.x)); e+=uLc[i]*k*(exp(-si*si*mix(60.,700.,wet)-up*up*mix(5.,14.,wet))); }
+ vec3 s=vec3(0.), e=vec3(0.), r=reflect(-V5,n); float k1=1.-max(0.,dot(n,V5)), fr=.05+.95*k1*k1*k1*k1, g1=mix(30.,350.,wet), g2=mix(2.5,7.,wet); vec2 side=normalize(vec2(-V5.z,V5.x)+1e-4);
+ // one turn through the lamps: the light on the floor, and the long streak it draws towards the eye
+ for(int i=0;i<10;i++){ vec3 q=uLp[i].xyz-vW; float l=length(q), k=max(0.,1.-l/(uLp[i].w*2.2)), m=max(0.,1.-l/uLp[i].w); q/=max(l,.01); float si=dot(q.xz-r.xz,side), up=q.y-r.y, t=1./(1.+si*si*g1+up*up*g2); s+=uLc[i]*(m*m*(.35+.65*max(0.,q.y))/(1.+l*l*.012)); e+=uLc[i]*(k*t*t); }
  vec3 amb=mix(vec3(.115,.12,.14),vec3(.05,.07,.12),step(.5,1.-uPw)); vec3 o=c*(amb+s)*f.r+e*fr*mix(.3,1.7,wet)*(.35+.65*f.r)+wet*fr*vec3(.05,.052,.06)*f.r; gl_FragColor=vec4(o,1.);
 #include <fog_fragment>
 }`;
@@ -454,7 +485,7 @@ export function fill(f, what, x, y, z, w, h, d, R) {
       for (const e of [-1, 1]) for (const s of [-1, 1]) f.wheel(X + e * (a / 2 - 0.14), y + 0.07, z + s * (d / 2 - 0.16), 0.07, 0.05, e);
       for (const s of [-1, 1]) for (let k = 0; k < n; k++) {
         const Y = y + 0.24 + ((h - 0.36) * (k + 0.5)) / n;
-        f.box(X, Y, z + s * (d / 2 - 0.025), a - 0.14, (h - 0.36) / n - 0.025, 0.03, col, paint, 0.008).box(X, Y + 0.03, z + s * (d / 2 - 0.002), a - 0.3, 0.018, 0.022, '#9ba0a0', bare, 0.005);
+        f.box(X, Y, z + s * (d / 2 - 0.025), a - 0.14, (h - 0.36) / n - 0.025, 0.03, col, paint, 0).box(X, Y + 0.03, z + s * (d / 2 - 0.002), a - 0.3, 0.018, 0.022, '#9ba0a0', bare, 0);
       }
     }
   } else if (what === 'barrels') {
@@ -467,8 +498,8 @@ export function fill(f, what, x, y, z, w, h, d, R) {
         col = ['#46525a', '#5d4038', '#4b5346', '#6a6348'][(R() * 4) | 0];
       for (let q = 0; q < Math.max(1, Math.floor(h / 0.9)); q++) {
         const Y = y + 0.45 + q * 0.92;
-        f.drum(X, Y, Z, r, 0.88, col, paint, 'y', 16);
-        for (const e of [-0.15, 0.15]) f.drum(X, Y + e, Z, r + 0.012, 0.035, col, paint, 'y', 16);
+        f.drum(X, Y, Z, r, 0.88, col, paint, 'y', 14);
+        for (const e of [-0.15, 0.15]) f.drum(X, Y + e, Z, r + 0.012, 0.035, col, paint, 'y', 14, r + 0.012, 0);
         f.drum(X + 0.12, Y + 0.445, Z, 0.035, 0.03, '#9ba0a0', bare, 'y', 8);
       }
     }
@@ -476,7 +507,7 @@ export function fill(f, what, x, y, z, w, h, d, R) {
     f.box(x, y + h * 0.55, z, w - 0.1, h * 0.72, d - 0.16, '#7f7447').box(x, y + h * 0.17, z, w, 0.12, d - 0.3, '#2b3033').box(x, y + h * 0.94, z, w - 0.02, 0.06, d - 0.06, '#5f583a');
     for (const s of [-1, 1]) {
       const q = z + s * (d / 2 - 0.07);
-      for (let i = 0; i < 9; i++) f.box(x - w * 0.2, y + h * (0.36 + i * 0.045), q, w * 0.42, 0.035, 0.03, '#23282a', paint, 0.006);
+      for (let i = 0; i < 9; i++) f.box(x - w * 0.2, y + h * (0.36 + i * 0.045), q, w * 0.42, 0.035, 0.03, '#23282a', paint, 0);
       f.box(x + w * 0.24, y + h * 0.58, q, w * 0.34, h * 0.42, 0.025, '#6d6440', paint, 0.008).box(x + w * 0.24, y + h * 0.68, q + s * 0.012, w * 0.2, h * 0.14, 0.02, INK, glass, 0.005).box(x + w * 0.37, y + h * 0.52, q + s * 0.02, 0.03, 0.14, 0.03, '#9ba0a0', bare, 0.006);
       for (const e of [-1, 1]) f.wheel(x + e * (w / 2 - 0.35), y + 0.2, z + s * (d / 2 - 0.14), 0.2, 0.12, s > 0 ? 1 : -1);
       f.drum(x - w * 0.42, y + h * 0.45, q, 0.03, 0.1, '#8b2c20', paint, 'z', 8);
@@ -516,3 +547,57 @@ export function truss(f, x0, x1, y, z, h, col, step = 1.6) {
     f.pipe([[x, a, z], [Math.min(x1, x + step), 2 * y - h - a, z]], 0.045, col, paint, 4);
   }
 }
+
+const PACK = ['#22262a', '#1f2a33', '#2c3033', '#47301f'];
+// A pack of cells in its sleeve of plastic: a label, a warning, two leads and a plug. front: which way its face looks, 1 is +z, 0 is to the side e
+export function pack(f, x, y, z, w, h, d, i, e = 0) {
+  const c = PACK[i];
+  f.box(x, y + h / 2, z, w, h, d, c, KIND.paint, 0.018, 1.15);
+  if (e) f.box(x + e * (w / 2), y + h * 0.42, z, 0.006, h * 0.4, d * 0.78, '#a9a797', KIND.plain, 0).box(x + e * (w / 2 + 0.002), y + h * 0.5, z, 0.006, h * 0.1, d * 0.6, '#30363a', KIND.plain, 0).box(x + e * (w / 2), y + h * 0.76, z, 0.006, h * 0.07, d * 0.8, '#8f7430', KIND.plain, 0);
+  else f.box(x, y + h * 0.42, z + d / 2, w * 0.78, h * 0.4, 0.006, '#a9a797', KIND.plain, 0).box(x, y + h * 0.5, z + d / 2 + 0.002, w * 0.6, h * 0.1, 0.006, '#30363a', KIND.plain, 0).box(x, y + h * 0.76, z + d / 2, w * 0.8, h * 0.07, 0.006, '#8f7430', KIND.plain, 0);
+  f.box(x, y + h + 0.012, z, w * 0.5, 0.025, d * 0.35, '#16191b', KIND.rubber, 0.006);
+  for (const [o, col] of [[-0.18, '#6d1a14'], [0.18, '#101315']]) f.pipe([[x + o * w, y + h, z], [x + o * w, y + h + 0.05, z + 0.03], [x + o * w * 0.4, y + h + 0.06, z + d * 0.3]], 0.009, col, KIND.rubber, 4);
+  f.box(x, y + h + 0.06, z + d * 0.36, 0.05, 0.025, 0.05, '#8f7430', KIND.plain, 0);
+}
+// a bench to work at: a worn top, legs, drawers and a board with tools behind
+export function bench(f, w, d, R) {
+  f.at().box(0, 0.89, 0, w, 0.07, d, '#6b563c', KIND.wood, 0.012, 1.2);
+  for (const e of [-1, 1]) for (const s of [-1, 1]) f.box(e * (w / 2 - 0.25), 0.43, s * (d / 2 - 0.2), 0.07, 0.86, 0.07, '#454e53', KIND.paint, 0.01);
+  f.box(0, 0.2, 0, w - 0.5, 0.04, d - 0.4, '#4c555a', KIND.paint, 0.01);
+  for (const x of [-1.55, 1.55]) {
+    f.box(x, 0.5, 0.02, 0.62, 0.68, 0.82, '#4d575b', KIND.paint, 0.015);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) f.box(x, 0.24 + i * 0.165, 0.02 + s * 0.415, 0.55, 0.145, 0.02, '#4d575b', KIND.paint, 0).box(x, 0.27 + i * 0.165, 0.02 + s * 0.43, 0.2, 0.014, 0.02, '#8e9393', KIND.bare, 0);
+  }
+  for (let i = 0; i < 5; i++) if (Math.abs(-0.95 + i * 0.46) < 1.1) f.box(-0.95 + i * 0.46, 0.22 + 0.13, -0.05 + 0.3 * (R() - 0.5), 0.34, 0.26, 0.5, CASES[(R() * 4) | 0], KIND.paint, 0.02);
+}
+
+// The light of headlamps in the dust: two cones towards +z, from the places given. rayMat: strongest at the lamp and in the middle of the cone
+export function rays(L, long = 11, wide = 1.5) {
+  const p = [],
+    n = [];
+  for (const [x, y, z] of L)
+    for (let i = 0; i < 16; i++) {
+      const v = (j, e) => {
+        const t = (j / 16) * 6.2832,
+          r = e ? wide : 0.11;
+        p.push(x + Math.cos(t) * r, y - e * 0.45 + Math.sin(t) * r * 0.7, z + e * long);
+        n.push(Math.cos(t), Math.sin(t), e);
+      };
+      v(i, 0), v(i, 1), v(i + 1, 1), v(i, 0), v(i + 1, 1), v(i + 1, 0);
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+  g.setAttribute('d', new T.Float32BufferAttribute(n, 3));
+  g.keep = true;
+  return g;
+}
+export const rayMat = (noise) =>
+  new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    blending: T.AdditiveBlending,
+    uniforms: { uN: { value: noise } },
+    vertexShader: 'attribute vec3 d; varying vec3 vW,vN; varying float e; void main(){ vec4 q=modelMatrix*vec4(position,1.); vW=q.xyz; vN=mat3(modelMatrix)*vec3(d.xy,0.); e=d.z; gl_Position=projectionMatrix*viewMatrix*q; }',
+    fragmentShader: 'varying vec3 vW,vN; varying float e; uniform sampler2D uN; void main(){ vec3 v=normalize(cameraPosition-vW); float f=abs(dot(normalize(vN),v)), a=1.-e; gl_FragColor=vec4(vec3(1.,.94,.8)*(.16*f*f*a*a*(.5+texture2D(uN,vW.xz*.12+vW.y*.2).r)*smoothstep(.3,2.5,distance(cameraPosition,vW))),1.); }',
+  });
