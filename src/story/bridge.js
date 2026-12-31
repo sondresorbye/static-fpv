@@ -723,6 +723,8 @@ function struck(S, L) {
       back = Math.hypot(L.p[0] - e[0], L.p[1] - e[1], L.p[2] - e[2]) < 3 || (L.p[2] < v.z - 2 && L.p[1] > v.y - 1);
     if (hold) S.note(`tank ${back ? 'engine' : 'armour'}`);
     if (S.beat.id === 'banks' && (back || !hold)) S.halts = (S.halts || 0) + 1;
+    // the hit that ends the part. The tank is still whole, but it is stopped, and that is what he was asked to do
+    if (S.decides && (back || !hold) && G.ops.tv.V && G.ops.tv.V.hit === 'hurt') Object.assign(G.ops.tv.V, { title: `${hold ? 'TANK' : 'VEHICLE'} STOPPED IN TIME`, sub: '' });
     // the front is armour: it only shakes. The engine is at the back, and he has to get it going again
     p.c.stun = Math.max(p.c.stun || 0, !hold ? level(S, 6.5, 7.5, 7) : back ? level(S, 16, 11.5, 16) : level(S, 4, 2.6, 2.2));
     if (hold && !S.still) {
@@ -1022,7 +1024,7 @@ export const BRIDGE = {
         team(S, 12);
         const w0 = () => c.p && c.p.w,
           left = () => Math.max(0, 3.05 - (w0() ? w0().e : c.wrecks[0] ? c.wrecks[0].e : 0));
-        let last = false;
+        let last = (S.decides = false);
         goal(S, () => (last ? 'They are ready. Hit the engine once more' : `Hold the wreck for ${Math.max(0, Math.ceil(until - S.t))} s`), ['To the edge', () => left().toFixed(1) + ' m']);
         S.mark(
           // where the engine is shows once you have learned it the hard way
@@ -1056,7 +1058,7 @@ export const BRIDGE = {
         // No clock ends this. He is ready, and needs the tank stopped once more, in the engine
         if (!w()) {
           const n = S.halts || 0;
-          last = true;
+          last = S.decides = true;
           S.say('br.isready', { now: 1 });
           G.left = Math.max(2, G.left);
           S.knows = true;
@@ -1069,6 +1071,7 @@ export const BRIDGE = {
           yield 1e9;
         }
         // It stands and burns, and he has seen it. Then the other one puts his weight behind it
+        S.decides = false;
         S.note('stopped in time');
         yield 2.4;
         S.marks = [];
