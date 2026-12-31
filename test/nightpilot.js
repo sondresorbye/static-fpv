@@ -103,11 +103,12 @@
     if (b === 'home') {
       const g = G.world.height(q[0], q[2]);
       if (!S.home) {
-        const [x, z] = S.way.at(1600),
+        const B = S.block,
+          [x, z] = B ? [B.x + P.e[0] * 0.5, B.z + P.e[2] * 0.5] : S.way.at(1600),
           e = [x - q[0], 0, z - q[2]],
           n = Math.hypot(e[0], e[2]) || 1,
           k = K.know ? 21 : 17;
-        return o.fly([(e[0] / n) * k, cl((Math.max(g, G.world.height(q[0] + (e[0] / n) * 10, q[2] + (e[2] / n) * 10)) + 2.8 + P.e[1] - q[1]) * 1.8, -5, 5), (e[2] / n) * k], e);
+        return o.fly([(e[0] / n) * k, cl((Math.max(g, G.world.height(q[0] + (e[0] / n) * 10, q[2] + (e[2] / n) * 10)) + (n < 25 ? 1.4 : 2.8) + P.e[1] * (n < 25 ? 0.4 : 1) - q[1]) * 1.8, -5, 5), (e[2] / n) * k], e);
       }
       const u = S.bed.speed(),
         back = S.bed.at(P.e[0] * 0.3, 2.9, -5.5),
@@ -115,6 +116,9 @@
         at = S.bed.at(P.e[0] * 0.25, far > 1 ? 2.9 : 1.78, -1.6 + P.e[2] * 0.25),
         d = Math.hypot(back[0] - q[0], back[2] - q[2]),
         look = [u[0], 0, u[2]];
+      // a new drone has to be well away from the board before it takes it back
+      if (far > 13) P.out = 1;
+      if (!P.out) return go({ ...o, u }, S.bed.at(0, 2.6, -22), 14, null, 1.1, 2);
       if (d < 1.6) P.dn = 1;
       if (d > 9) P.dn = 0;
       if (P.dn) return go({ ...o, u }, at, K.know ? 2.2 : 3.2, look, 1.4, 2.6);

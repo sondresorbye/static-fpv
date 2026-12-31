@@ -8,7 +8,7 @@ import { ours, hurt, lv } from './pursuit.js';
 import { rr, R } from './stage.js';
 import { Habit } from './nightjar.js';
 import { Pack } from './nightvillage.js';
-import { Lines, landing, lamps, rack, stands } from './nightend.js';
+import { Lines, landing, lamps, rack, stands, block } from './nightend.js';
 import { road, paint, light, ROAD, SKYN, NIGHT } from './nightroad.js';
 import { Passenger, Divers, Guard, relay, shells } from './nightfoes.js';
 import { Feed } from './feed.js';
@@ -17,7 +17,7 @@ export const NUM = {
   passengers: { at: 6, end: 530, sec: 38, life: [46, 32, 27], every: [6, 4.4, 3.8], hard: [6, 4.4, 3.8], drones: [6, 5, 4] },
   eyes: { at: 556, end: 1010, sec: 36, first: [13, 9, 8], every: [9, 5.45, 4.75], hit: [0.2, 0.34, 0.375], seen: [0.9, 0.6, 0.45], drones: [7, 6, 5] },
   way: { at: 1012, end: 1440, sec: 31, close: [13, 4.2, 3.9], every: [8, 3.7, 3.5], hit: [0.12, 0.36, 0.38], arm: [2.6, 4, 4.4], drones: [7, 6, 5] },
-  home: { at: 1446, end: 1758, sec: 25, look: 1600, high: [6.5, 4, 3.7], seen: [1.3, 0.6, 0.5], speed: [3.2, 2, 1.8], hold: [0.1, 0.2, 0.25], drones: [3, 2, 2] },
+  home: { at: 1446, end: 1758, sec: 37, look: 1600, high: [6.5, 4, 3.7], seen: [1.3, 0.6, 0.5], speed: [3.2, 2, 1.8], hold: [0.1, 0.2, 0.25], drones: [4, 3, 3] },
   lights: { at: 1760, fire: [25, 8.8, 8.2], drones: [4, 3, 3] },
 };
 const num = (S, a) => (Array.isArray(a) ? a[lv(S)] : a),
@@ -68,12 +68,12 @@ function* ready(S, id, who, why) {
   }
   yield () => !S.come;
 }
-function drive(S, end, sec) {
+function drive(S, end, sec, slow = 11) {
   const t0 = S.t;
   S.leg = end;
   S.stage.moves.push(() => {
     if (S.failed || S.leg !== end) return true;
-    S.pace = clamp((end - S.pd.at) / Math.max(1.5, sec - (S.t - t0)), 11, 15);
+    S.pace = clamp((end - S.pd.at) / Math.max(1.5, sec - (S.t - t0)), slow, 15);
     return false;
   });
 }
@@ -254,7 +254,8 @@ function* late(S, end, why, on) {
   yield () => S.pd.at > end - 4 || !on();
   if (on() && !S.failed) hurt(S, 1, by(why, S));
 }
-// 4. The road is open and the batteries are gone. He looks ahead, comes back, and lands on the truck while it drives
+// 4. The batteries are nearly gone. He looks ahead: a truck with a gun and its ammunition stands at the crossroads. The old battery goes into that, and
+// it is heard. Then he lands the last one on the truck while it drives
 const HOME = {
   set(S) {
     place(S, 'home');
@@ -262,29 +263,53 @@ const HOME = {
   *run(S) {
     const N = NUM.home;
     let L;
-    S.plain(true);
+    S.plain(false);
+    let B = null;
     yield* ready(S, 'home', () => {
+      B = S.block = block(S, N.look);
       S.lines = new Lines(S, [[N.look - 25, 62], [N.look + 60, -58]], num(S, N.high));
       S.lines.time = num(S, N.seen);
       L = landing(S, { speed: num(S, N.speed), hold: num(S, N.hold) });
     });
     S.home = false;
     S.ahead = true;
-    drive(S, N.end, N.sec);
+    drive(S, N.end, N.sec, 8);
     const [x, z] = S.way.at(N.look),
       y = S.stage.h(x, z);
-    S.fires.push([x + 4, S.stage.h(x + 4, z + 5), z + 5, 0.9]);
     S.say('nd.look', { now: 1 });
     S.goal('Look at the crossroads');
-    S.mark({ x, y: y + 2.5, z, label: 'Crossroads', kind: 'place' }, truck(S));
+    void y;
+    const seen = () => !S.G.q.dead && Math.hypot(S.G.q.p[0] - B.x, S.G.q.p[2] - B.z) < 75;
+    let told = false;
+    S.mark(() => ({ x: B.x, y: B.y + 1.6, z: B.z, label: told ? 'Gun truck' : 'Crossroads', kind: told ? 'goal' : 'place' }), truck(S));
+    S.go(
+      (function* () {
+        yield () => !B.v.alive || (!S.G.ops.launch.ride && seen());
+        if (B.v.alive) (told = true), S.goal('It is not empty. Hit the gun truck');
+      })(),
+    );
     S.go(late(S, N.end, 'late', () => !L.ok));
     const q = S.G.q;
-    yield () => !q.dead && !S.G.ops.launch.ride && Math.hypot(q.p[0] - x, q.p[2] - z) < 16;
+    yield () => !B.v.alive;
+    S.note('gun truck hit');
+    S.goal('');
+    S.marks = [];
+    S.plain(true); // the last one carries nothing. It is to come home
+    // the boxes of rounds go after it, one by one, and he sees it from the field before he gets the next drone
+    S.wait = true;
+    yield 0.5;
+    S.go(
+      (function* () {
+        yield 0.35;
+        B.burst();
+      })(),
+    );
+    yield S.shot({ len: 2.8, min: 1.4, fov: 0.6, shake: 0.2, from: (t) => [B.x - 15 + t * 0.3, B.y + 3.4, B.z - 11], to: [B.x, B.y + 2.6, B.z] });
+    S.wait = false;
     S.home = true;
-    S.note('looked');
     // the one he flies first has the rest of an old battery. What he says about the last one is said when it is the last one
     const last = () => S.say('nd.clear', { now: 1 });
-    if (S.G.left > 0) {
+    if (S.G.left > 1) {
       S.say('db.good', { now: 1 });
       S.go(
         (function* () {
@@ -514,7 +539,7 @@ export const NIGHTDRIVE = {
   build(S) {
     S.G.base = { ...this.base };
     S.riders = [];
-    S.divers = S.guard = S.relay = S.pack = S.lines = null;
+    S.divers = S.guard = S.relay = S.pack = S.lines = S.block = null;
     S.ahead = S.home = S.quiet = S.hush = false;
     S.habit = new Habit(S);
     S.leak = 0;

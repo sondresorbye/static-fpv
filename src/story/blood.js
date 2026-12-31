@@ -12,7 +12,7 @@ import { walk } from './block9.js';
 import { hospital, LODGE } from './bloodhouse.js';
 import { raise } from './towerhouse.js';
 import { F1, F2, B, HOOK, START } from './bloodplan.js';
-import { local, box, wire, cloth, shafts, wet, fall } from './bloodrun.js';
+import { local, box, wire, cloth, shafts, wet, fall, blanket, PAD } from './bloodrun.js';
 const DAY = { top: [0.05, 0.1, 0.22], hor: [0.84, 0.44, 0.2], air: [0.4, 0.28, 0.2], sun: [1, 0.6, 0.31], sky: [0.66, 0.76, 0.96], i: 5.2, h: 0.95, fog: 0.0014, cov: 0.1, cum: 0.45, wisp: 1, cl: [0.4, 0.28], az: 4.25, el: 0.27, wind: 1.6, turb: 0.15, exp: 1.3, sat: 1 },
   LIGHT = { sun: DAY.sun, i: DAY.i, sky: DAY.sky, h: DAY.h, fog: DAY.air, d: DAY.fog, mist: 0, exp: DAY.exp, murk: 1e9, wind: DAY.wind, turb: DAY.turb };
 // all the numbers one tunes by
@@ -89,6 +89,10 @@ function blood(S, dt) {
     const w = S.wires[k],
       r = w.step(dt, live ? p : null, q.v);
     if (!r || S.ph !== k) continue;
+    if (r === 'fast') {
+      if (!S.slowed) (S.slowed = 1), S.note('too fast over the blanket'), S.hint('Slow down, low over the blanket. It lets go by itself.', 4);
+      continue;
+    }
     if (r === 'missed') {
       S.note('missed the wire');
       S.hint('Over the wire, under the beam.', 3);
@@ -189,7 +193,7 @@ export const BLOOD = {
     S.bags = 2;
     S.whole = 2;
     S.away = 0;
-    S.toldOut = 0;
+    S.toldOut = S.slowed = 0;
     S.near = '';
     S.hold = 1;
     S.crew = S.pin = null;
@@ -197,7 +201,7 @@ export const BLOOD = {
     S.door = plank(S);
     S.kit = kit(S);
     S.show = box(S);
-    S.wires = { in: wire(S, 'in'), down: wire(S, 'down') };
+    S.wires = { in: wire(S, 'in'), down: blanket(S, () => S.med && S.med[1].m) };
     S.hot = fall(S);
     S.cloth = cloth(S);
     S.light = shafts(S);
@@ -255,7 +259,7 @@ export const BLOOD = {
       id: 'down',
       name: 'the way down',
       cp: true,
-      still: true, // one bag is up there, and it is saved so. But he only flew over a wire: no letters before both are in their hands
+      still: true, // one bag is up there, and it is saved so. But he only flew over a wire: no letters before the last one is in her hands
       drones: 2,
       *run(S) {
         S.ph = 'down';
@@ -267,8 +271,8 @@ export const BLOOD = {
         S.deg = Math.min(S.deg, TUNE.second);
         S.whole = 2;
         S.launch = () => from(S, START.down, WEST);
-        S.goal('Take the last bag to Sabine');
-        S.mark(() => (local(S.h, S.G.q.p)[0] < 4 ? at(S, HOOK.down.x, 2.3, HOOK.down.z, 'Sabine', { kind: 'place' }) : null));
+        S.goal('Set the last bag down in front of Sabine');
+        S.mark(() => (local(S.h, S.G.q.p)[0] < 4 ? at(S, PAD.x, 0.7, PAD.z, 'Set it down', { kind: 'place' }) : null));
         S.say('bd.down');
         yield () => S.given === 'down';
         S.wait = true;
@@ -278,8 +282,8 @@ export const BLOOD = {
         yield 1.4;
         lost(S, 'given');
         // and it is seen: she has it. The camera stands in the corridor, on the side the drone came from
-        const m = S.h.w(HOOK.down.x, 1.1, HOOK.down.z + 1),
-          e = S.h.w(HOOK.down.x + 4.2, 1.7, HOOK.down.z - 0.6);
+        const m = S.h.w(PAD.x, 0.6, PAD.z + 1),
+          e = S.h.w(PAD.x + 3.6, 1.5, PAD.z - 1.2);
         yield S.shot({ len: 3.4, min: 1.6, fov: 0.6, from: (t) => [e[0], e[1] - t * 0.05, e[2]], to: m });
         yield S.said;
         yield 0.3;

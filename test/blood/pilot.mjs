@@ -3,6 +3,7 @@
 //   node test/blood/pilot.mjs [part or whole] [skill: first | knows | clean | angle | idle] [n=10] [seed=1] [v: tell what happens]
 import { boot } from '../sim/sim.mjs';
 import { GATES, START, HOOK } from '../../src/story/bloodplan.js';
+import { PAD } from '../../src/story/bloodrun.js';
 const A = process.argv.slice(2),
   opt = Object.fromEntries(A.filter((a) => a.includes('=')).map((a) => a.split('='))),
   [part = 'whole', skill = 'knows'] = A.filter((a) => !a.includes('=') && a !== 'v'),
@@ -132,6 +133,11 @@ function follow(S) {
     void go;
   }
   const C = Z.c;
+  // the last bag: brake from the iron door on, and down over the blanket
+  if (k === 'down') {
+    const e = S.h.w(PAD.x, 0.75, PAD.z);
+    if (me.p[0] - e[0] < 8.5 && Math.abs(me.p[1] - e[1]) < 2.5) return void fly([cl((e[0] - me.p[0]) * 1.1, -7, 3), cl((e[1] - me.p[1]) * 1.6, -2.5, 2.5), cl((e[2] - me.p[2]) * 1.8, -3, 3)], [-1, 0, 0]);
+  }
   // where he is on it
   let b = 1e9,
     at = Z.i;

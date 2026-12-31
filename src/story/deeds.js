@@ -11,8 +11,8 @@ export const DEEDS = {
   ship: { mast: 'radar destroyed', lanes: 'deck gun destroyed', down: 'main engine destroyed', fast: 'fast boat stopped', home: 'drone brought home' },
   train: { open: 'radio destroyed', hunt: 'gun wagon destroyed', last: 'both guns destroyed', cut: 'coupling broken', light: 'searchlight destroyed' },
   lastbus: { way: 'road cleared', bell: 'marksman hit', hunter: 'drones stopped', gate: 'gate opened' },
-  blood: { in: '', down: 'both bags delivered', slit: 'cellar door saved', out: 'Sabine is out' },
+  blood: { in: '', down: 'the blood is in her hands', slit: 'cellar door saved', out: 'Sabine is out' },
   nightdrive: { passengers: 'both riders knocked off', eyes: 'relay destroyed', way: 'both hunters destroyed', home: 'last drone saved', lights: 'truck saved' },
   front: { attack: 'attack stopped', dig: 'trench cleared', duel: 'Nightjar hit', waits: 'Nightjar crippled', hunt: 'Nightjar destroyed', end: '' },
-  snow: { storm: 'radar destroyed', fence: 'both generators destroyed', hangar: 'fuel truck and hangar destroyed', works: 'batteries destroyed' },
+  snow: { storm: 'radar destroyed', fence: 'both generators destroyed', hangar: 'fuel truck and hangar destroyed', works: 'both racks destroyed' },
 };

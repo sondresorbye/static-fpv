@@ -125,6 +125,59 @@ export function wire(S, k) {
   };
 }
 
+// ---- the blanket ----
+// The last bag is not caught by a wire: he sets it down himself, on a blanket on the floor in front of whoever waits. Low and slow over it, and it
+// lets go. Then her hands come and take it. The same three calls as a wire
+export const PAD = { x: HOOK.down.x - 1.6, z: HOOK.down.z + 0.4, r: 1.25, h: 1.35, v: 4.2, sec: 0.12 };
+export function blanket(S, med) {
+  const P = PAD,
+    at = S.h.w(P.x, 0, P.z),
+    g = new Geo().at(0, 0, 0).box(0, 0.03, 0, 2.2, 0.05, 1.9, '#e8e4d8');
+  for (const e of [-1, 1]) g.box(e * 1.02, 0.06, 0, 0.14, 0.02, 1.9, '#d8642a').box(0, 0.06, e * 0.88, 2.2, 0.02, 0.14, '#d8642a');
+  g.box(0, 0.06, 0, 0.7, 0.02, 0.2, RED).box(0, 0.06, 0, 0.2, 0.02, 0.7, RED);
+  S.stage.mesh(g, [...at, 0], { shadow: false });
+  const bag = S.stage.mesh(new Geo().at(0, 0, 0).box(0, 0.12, 0, 0.42, 0.22, 0.3, RED).box(0, 0.24, 0, 0.3, 0.02, 0.18, '#e8e6da'), [...at, 0], { shadow: false });
+  bag.visible = false;
+  let t = 0,
+    taken = -1;
+  return {
+    done: false,
+    step(dt, p, vel) {
+      if (this.done) {
+        if (taken >= 0) {
+          // up from the floor and into her arms
+          taken += dt;
+          const k = Math.min(1, Math.max(0, taken - 0.9) / 0.7),
+            m = med();
+          if (m) bag.position.set(at[0] + (m.x - at[0]) * 0.72 * k, at[1] + 0.06 + 0.62 * k, at[2] + (m.z - at[2]) * 0.72 * k);
+        }
+        return null;
+      }
+      if (!p) return (t = 0), null;
+      const d = Math.hypot(p[0] - P.x, p[2] - P.z),
+        v = Math.hypot(...vel);
+      if (d < P.r && p[1] < P.h && v < P.v) t += dt;
+      else t = 0;
+      if (t > P.sec) {
+        this.done = true;
+        taken = 0;
+        bag.visible = true;
+        bag.position.set(at[0], at[1] + 0.06, at[2]);
+        return 'caught';
+      }
+      return d < 5 && p[0] < P.x + 1 && p[0] > P.x - 4 && v > P.v + 1 ? 'fast' : null;
+    },
+    set() {
+      this.done = true;
+      taken = 9;
+      bag.visible = true;
+    },
+    take() {
+      bag.visible = false;
+    },
+  };
+}
+
 // ---- curtains, sheets and papers ----
 // one mesh and one shader for all of them. They hang from the upper edge and move with the draught and with the drone
 export function cloth(S) {

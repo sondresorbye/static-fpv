@@ -38,6 +38,41 @@ export class Lines {
     }
   }
 }
+// What stands at the crossroads: a truck with a gun, its lamps on, and boxes of rounds beside it. burst: those go too, one after the other
+export function block(S, at) {
+  const [x, z] = S.way.at(at, 5.2),
+    y = S.stage.h(x, z),
+    v = S.U.vehicle('truck', x, z, 1.2);
+  v.place && v.place();
+  v.hp = 14;
+  v.d = { ...v.d, name: 'Gun truck' };
+  S.stage.moves.push(() => {
+    if (!v.alive) return true;
+    for (const e of [-0.8, 0.8]) S.sky.glow.add(x + Math.sin(1.2) * 3 + Math.cos(1.2) * e, y + 1.2, z + Math.cos(1.2) * 3 - Math.sin(1.2) * e, 0.9, [3.4, 3, 2.2], 0.3);
+    return false;
+  });
+  return {
+    v,
+    x,
+    y,
+    z,
+    burst() {
+      S.fires.push([x, y + 1, z, 1.1]);
+      let t = 0,
+        n = 0;
+      S.stage.moves.push((dt) => {
+        t += dt;
+        while (n < 5 && t > n * 0.32) {
+          S.G.fx.blast(x + rr(-2, 2), y + 1.4, z + rr(-2, 2), 1.7 - n * 0.15, { metal: 1 });
+          S.stage.fireball(x + rr(-1.5, 1.5), y + 2, z + rr(-1.5, 1.5), 1.8);
+          S.snd.cannon(x, y + 1, z, 1.2);
+          n++;
+        }
+        return n > 4;
+      });
+    },
+  };
+}
 // The board on the bed. It catches a drone within a metre and a half that is slow enough against the truck, for a moment. One that has just left
 // it must have been 12 metres away first: a new drone does not land by itself. o: speed in m/s against the truck, hold in seconds
 export function landing(S, o) {
