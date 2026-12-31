@@ -404,6 +404,7 @@ export class Air {
         t = clamp(-dot(A, B) / (dot(B, B) || 1), 0, 1),
         c = Math.hypot(A[0] + B[0] * t, A[1] + B[1] * t, A[2] + B[2] * t);
       if (c < 0.3 + q.f.radius * 1.3) {
+        if (h.met) return void h.met(); // a story has its own rule for that
         const e = sub(h.p, q.p),
           el = len(e) || 1,
           mine = dot(q.v, e) / el,
@@ -549,7 +550,7 @@ export class Air {
     if (this.m && this.m.guided) W.push(['MISSILE  ' + Math.round(this.m.d < 1e8 ? this.m.d : 0) + ' m', 0]);
     else if (this.lock) W.push(['MISSILE LOCK', 1]);
     const h = this.h;
-    if (h && h.s !== 'home' && h.s !== 'rise' && h.d < 160) W.push(['HUNTER  ' + Math.round(h.d) + ' m', 0]);
+    if (h && !h.met && h.s !== 'home' && h.s !== 'rise' && h.d < 160) W.push(['HUNTER  ' + Math.round(h.d) + ' m', 0]);
   }
   // things to point at
   show() {
@@ -562,7 +563,8 @@ export class Air {
         p = this.T.G.q.p;
       a.push({ x: s.x, y: s.y, z: s.z, d: Math.hypot(s.x - p[0], s.y - p[1], s.z - p[2]) });
     }
-    if (h && h.s !== 'home' && h.s !== 'rise' && h.d < 160) a.push({ x: h.p[0], y: h.p[1], z: h.p[2], d: h.d, hot: h.d < 14 });
+    // met: a story that has a mark and words of its own for it
+    if (h && !h.met && h.s !== 'home' && h.s !== 'rise' && h.d < 160) a.push({ x: h.p[0], y: h.p[1], z: h.p[2], d: h.d, hot: h.d < 14 });
     return a;
   }
 }

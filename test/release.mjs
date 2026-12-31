@@ -76,6 +76,7 @@ const PARTS = { strike: [], gap: [], feel: size, career: [], camp: [], awake: []
     ...[[], ['tur:50', 'lastbus:60', 'daggry:45', 'tower:50'], ['kroner:50', 'bro:45', 'blind:45', 'blood:50'], ['blokk:25', 'tur:20', 'kroner:5', 'tur:20'], ['wire:50', 'ship:50', 'nightdrive:50', 'snow:50']].map((l, i) => ({ name: `recorded flights fly again the same, part ${i + 1} of 5`, cmd: [node, 'rec.mjs', ...l], cores: 2, sec: 60 })),
     n('sticks only: the stories', ['radioonly.mjs', 'words', 'stories'], 22),
     n('sticks only: on the ground and in the air', ['radioonly.mjs', 'air'], 7),
+    n('The Long Wire: odd ways through the gates, and every touch takes the red drone', ['wire/odd.mjs', 'n=30'], 30),
     n('The Long Wire flown, nobody but Bram on a dead radio', ['wire/whole.mjs', 'knows', 'n=4'], 13),
     { name: 'every start, nobody on the sticks', cmd: [node, 'sim/nostick.mjs'], sec: 15 },
     p('marks and the pulse', ['mark.py'], 1, 15),

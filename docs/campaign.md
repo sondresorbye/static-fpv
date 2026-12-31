@@ -362,10 +362,12 @@ What would I tell a friend? That I flew through a barn, a gate, a front door, up
 | **Blind** | Line up | An ordinary drone, a timber frame in a field, and two jammer trucks side by side right behind it. The picture goes as you go through the frame, for three seconds at most, then the sticks | Line and speed are all you have the last of the way. The mark goes with the picture | Both trucks are hit. One takes the other with it, and Odell is cut off in the middle of a word: the big one comes on. Bram talks on over the next flight |
 | **The reel** (checkpoint) | Thread | Through the wood and the barn on the fiber. Two men walk past the barn | The narrow window is the straight way and the fast one, the wide gate of the barn is easier and slower. Three gates of timber on the way. Wait for the two, or go in front of them | The generator is hit, and the gate has no lock any more |
 | **The gate** (checkpoint) | Flow | Ten openings in one line: barn window, back door, gate, front door, hall, stairs, four doorways. The next one can be seen from the last | A patrol has found the old fiber and follows it to Bram. The clock is theirs, 30, 15 or 13 seconds from when the drone moves, and it runs on from drone to drone: 21 km/h is too slow. A man upstairs hears the drone, gets up and fires at whoever lingers. Fly the line, or spend a drone on the two men and nobody comes | The jammer upstairs is hit. An opening gives nothing |
-| **The red light** (checkpoint) | Turn round | A rival drone that comes down on the fiber, mostly when you look the other way | Meet him and hit him, or pass close in front of him: then he is after you, and he turns badly between trees | His drones are down: one, two, two |
+| **The red light** (checkpoint) | Ram | A red drone comes down on the fiber, mostly when you look the other way. The observer's clip shows it cutting one first | Fly straight into it: any touch takes both, whatever it is doing, and costs one of your drones. Wait, and it cuts the fiber, which costs one too and gives nothing | Its drones are down: one, two, two. You have five, four or three |
 | **The smoke** (checkpoint) | Follow | They have lit smoke in the trees, and there is nothing to see but the old glass Bram lost a drone on this morning. It goes through three timber frames | Close to the glass and slow, or fast and you lose it. Nothing is marked until the machine is 13 m away | The smoke machine is hit, and it lifts |
 | **The trees** (checkpoint) | Straight | Between the trees to the big jammer | Every tree you go round costs | The big one is hit |
 | **The silence** | Listen | | | |
+
+The marks on the way are rows in gaps.js with `skip`: the next opening clear, the one after it faint, and what is to be hit only when one opening is left. One he has flown past is gone, and nothing stands behind him. `test/wire/odd.mjs` flies the odd ways through, and into the red drone.
 
 Lost: by running out of drones, or when the two men reach Bram. The reason says what took the last one: the fiber broke, he cut it, or the jammer took it.
 
@@ -407,7 +409,7 @@ Balance, scripted pilots on Normal, the whole mission on one set of drones for e
 | lw.dive.1 | Bram | He's going for the fiber! | quick | 25 |
 | lw.dive.2 | Bram | He's coming down on it! | quick, louder | 23 |
 | lw.cut | Bram | He cut it. New reel. Keep him off the line. | angry, quiet | 43 |
-| lw.lead | Bram | He's after you now. Take him through the trees. | quick, almost pleased | 47 |
+| lw.lead (not used now) | Bram | He's after you now. Take him through the trees. | quick, almost pleased | 47 |
 | lw.second | Bram | He's got another one up. Of course he has. | dry | 42 |
 | lw.out | Bram | No whine. No light. He went home. | listens, then lets go | 33 |
 | lw.smoke | Bram | They've lit smoke in the trees. You won't see your own nose. | low, he had not counted on that | 60 |

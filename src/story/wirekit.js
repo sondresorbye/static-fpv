@@ -116,6 +116,73 @@ export function mast(st, at, h = 11) {
   m.cols = [st.solid(at[0], at[1], at[2], 0.8, h, 0.8)];
   return m;
 }
+// For the observer's clip: one of ours hangs on its fiber, the red drone comes down and through it, and ours falls. reel, craft: where the two ends are.
+// CUT: when, in seconds. The red one is the hunter of the game (threatfx.js), which nobody uses while the mission stands still
+export class Demo {
+  constructor(S, reel, craft) {
+    const st = S.stage,
+      d = new Geo(),
+      f = new Geo();
+    d.box(0, 0, 0, 0.14, 0.09, 0.36, '#2b2e2c').box(0, -0.1, 0, 0.11, 0.1, 0.34, '#5c6146').box(0, -0.06, 0.26, 0.13, 0.13, 0.13, '#c9c4b0');
+    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) d.box(a * 0.11, 0, b * 0.11, 0.18, 0.03, 0.18, '#1a1b1c').cyl(a * 0.21, 0.05, b * 0.21, 0.13, 0.008, '#6d6f6a', 10);
+    f.box(0, 0, 0.5, 0.035, 0.035, 1, '#f2f4ee');
+    Object.assign(this, { S, a: reel, b: craft, mid: reel.map((c, i) => (c + craft[i]) / 2), craft: st.mesh(d, [...craft, 0]), f: [st.mesh(f, [0, 0, 0, 0]), st.mesh(f, [0, 0, 0, 0])] });
+    this.red = { x: this.mid[0], y: this.mid[1] + 9, z: this.mid[2], alive: true };
+    this.show(false);
+  }
+  show(on) {
+    this.craft.visible = this.f[0].visible = this.f[1].visible = on;
+  }
+  // a piece of fiber from p to q
+  span(m, p, q) {
+    m.position.set(...p);
+    m.lookAt(...q);
+    m.scale.z = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+  }
+  play() {
+    const G = this.S.G,
+      H = G.threats.fx.hunter,
+      CUT = 2.5,
+      { a, b, mid, red } = this,
+      from = [mid[0] - 5, mid[1] + 10, mid[2] + 3],
+      floor = G.world.height(b[0], b[2]) + 0.15;
+    let cut = false,
+      on = true;
+    this.show(true);
+    return {
+      set() {},
+      step: (dt, t) => {
+        const s = (t - CUT) / 1.5, // -1 up there, 0 at the fiber
+          k = Math.max(-1, s),
+          e = k < 0 ? k * k : -k * k * 0.5 - k * 0.2; // steep down, flatter out
+        red.x = mid[0] + (mid[0] - from[0]) * k;
+        red.z = mid[2] + (mid[2] - from[2]) * k;
+        red.y = mid[1] + (k < 0 ? (from[1] - mid[1]) * e : -e * 5);
+        H.visible = on;
+        H.position.set(red.x, red.y, red.z);
+        H.rotation.set(-0.7 * (k < 0 ? -k : 0) - 0.25, Math.atan2(from[0] - mid[0], from[2] - mid[2]), 0, 'YXZ');
+        this.S.sky.glow.add(red.x, red.y + 0.1, red.z, 0.22, [3, 0.2, 0.1], 0.7);
+        this.S.sky.glow.add(red.x, red.y + 0.1, red.z, 0.8, [0.3, 0.016, 0.008], 0.7);
+        const l = Math.max(0, t - CUT);
+        if (l && !cut) {
+          cut = true;
+          for (let i = 0; i < 26; i++) G.fx.emit(...mid, (Math.random() - 0.5) * 7, Math.random() * 4, (Math.random() - 0.5) * 7, 0.05, 0.02, 0.5 + Math.random() * 0.4, [8, 7, 5], [3, 1.4, 0.5], 1, { add: 1, g: 9, drag: 0.6, wind: 0, fade: 0 });
+          this.S.stage.flash(...mid, 1.2);
+        }
+        const c = [b[0], Math.max(floor, b[1] - 4.9 * Math.max(0, l - 0.25) ** 2), b[2] - Math.min(1.2, l)],
+          low = Math.max(G.world.height(mid[0], mid[2]) + 0.05, mid[1] - 3 * l * l);
+        this.craft.position.set(...c);
+        this.craft.rotation.set(Math.min(0.5, l), 0, Math.min(2.4, Math.max(0, l - 0.25) * 3));
+        this.span(this.f[0], a, [mid[0], low, mid[2] + Math.min(1.5, l * 2)]);
+        this.span(this.f[1], c, [mid[0], low, mid[2] - Math.min(1.5, l * 2)]);
+      },
+      end: () => {
+        on = H.visible = false;
+        this.show(false);
+      },
+    };
+  }
+}
 // Six drones of ours in one shape, seen from far away. They go up together
 export function flight(st, at, seed) {
   const g = new Geo();

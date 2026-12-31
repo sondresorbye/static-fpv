@@ -6,7 +6,7 @@ export const NUM = {
   blind: { reach: 150, drones: [8, 4, 3] }, // metres to the edge of the bubble in the open. So small that the picture is gone for three seconds at most: it goes as he goes through the frame
   wire: { drones: [5, 3, 3] },
   inside: { drones: [5, 3, 3], clock: [30, 15, 13.2], angle: 5, hear: [7, 4.5, 4] }, // seconds before the two who follow the old fiber are at the reel, all drones together. angle: so many more for whoever flies in ANGLE. hear: seconds from the front door until the man upstairs is at his door with the rifle up
-  nightjar: { drones: [6, 2, 2], downs: [1, 2, 2] }, // how many of his drones have to go
+  nightjar: { drones: [5, 4, 3], downs: [1, 2, 2] }, // how many of his drones have to go. Each of them costs one of yours: that many of the drones are spoken for
   smoke: { drones: [4, 2, 2], sight: 0.17 }, // how thick it is: one sees about 3 / sight metres
   big: { drones: [4, 2, 2] },
   // soldiers. reach: metres at which they see a drone in front of them. near: behind their back. cone: how wide in front is, a cosine. point: seconds they
@@ -72,15 +72,18 @@ export const CLIPS = {
     // the upper floor from the front: the jammer itself cannot be seen from here
     spots: [{ at: [HOUSE.x + 2.2, rack().y + 0.6, HOUSE.z + HOUSE.d / 2 + 0.3], r: 1.3, t: 1.5, col: 'goal', text: 'The jammer: upstairs, at the back', to: [44, -40] }],
   }),
+  // what it does, before it does it to him: a drone of ours on its fiber, and the red one goes through the fiber
   nightjar: (S) => ({
-    len: 4,
-    title: 'Behind the house',
+    len: 5.4,
+    title: 'What the red drone does',
     look: 'day',
+    moves: 1,
+    see: () => S.demo.play(),
     keys: [
-      [0, up(S, -252.6, -981.6, 6), up(S, -262, -990, 0.8), 0.7],
-      [4, up(S, -253.4, -981.4, 6.4), up(S, -262.6, -992, 1.4), 0.62],
+      [0, up(S, -251.6, -986.6, 5), up(S, -262, -993.4, 2.4), 0.6],
+      [5.4, up(S, -252.4, -987.6, 5.4), up(S, -262, -993.8, 1.8), 0.54],
     ],
-    spots: [own(S, GLADE)],
+    spots: [{ at: S.demo.mid, r: 0.5, t: 0.5, col: 'own', text: 'Your fiber', to: [-50, 44] }, { u: S.demo.red, up: 0, r: 0.9, t: 1.1, col: 'goal', ink: 'foe', text: 'The red drone', to: [46, -34] }],
   }),
   smoke: (S) => ({
     len: 4.4,

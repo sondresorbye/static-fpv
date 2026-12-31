@@ -944,7 +944,7 @@ add('bram', 'The Long Wire. The radio is dead, so he is the only voice. He crouc
   ['lw.dive.1', "He's going for the fiber!", 'quick'],
   ['lw.dive.2', "He's coming down on it!", 'quick, louder'],
   ['lw.cut', 'He cut it. New reel. Keep him off the line.', 'angry, quiet'],
-  ['lw.lead', "He's after you now. Take him through the trees.", 'quick, almost pleased'],
+  ['lw.lead', "He's after you now. Take him through the trees.", 'quick, almost pleased', { unused: true }],
   ['lw.second', "He's got another one up. Of course he has.", 'dry'],
   ['lw.out', 'No whine. No light. He went home.', 'listens, then lets go'],
   ['lw.smoke', "They've lit smoke in the trees. You won't see your own nose.", 'low, he had not counted on that'],

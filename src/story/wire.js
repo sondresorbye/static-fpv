@@ -1,11 +1,11 @@
 // The Long Wire. Day thirteen, two o'clock. A jammer has taken every radio and every drone. Bram has one that is steered through a glass fiber.
 // 1 blind: an ordinary drone, a frame, and two trucks behind it that have to be hit on the line and the speed one has left. 2 wire: the first flight on the fiber, to the generator that
-// holds the gate. 3 inside: one line through ten openings and up to the small jammer, while two men follow the old fiber to the reel. 4 nightjar: a rival who cuts fibers. 5 smoke: nothing to see but an
+// holds the gate. 3 inside: one line through ten openings and up to the small jammer, while two men follow the old fiber to the reel. 4 nightjar: a red drone that cuts fibers, and has to be rammed. 5 smoke: nothing to see but an
 // old thread of glass, and that shows the way. 6 big: the jammer in the trees. Then it is quiet.
 // The fiber is in fibre.js, the place in wiresite.js, the numbers and the clips in wireplan.js, the rival in wirerival.js, what is said in lines.js (lw.).
 // While the big jammer is on the air only Bram is heard: he sits beside the pilot. Everybody else is on the radio.
-import { site, PATH, LAMPS } from './wiresite.js';
-import { jammer, wreck as torn, smoker, generator, Leaf, mast, flight, Hum } from './wirekit.js';
+import { site, PATH, LAMPS, GATES, GATE } from './wiresite.js';
+import { jammer, wreck as torn, smoker, generator, Leaf, mast, flight, Hum, Demo } from './wirekit.js';
 import { NUM, CLIPS, at, FIRST, SECOND, FAR, EDGE, YARD, GLADE, GEN, TRACK, BARN, FENCE, HOUSE, WAY, BIG, rack, FIELD, FIELDGATE, SMOKER, THREAD } from './wireplan.js';
 import { Nightjar } from './wirerival.js';
 import { FIBRE } from '../fibre.js';
@@ -160,6 +160,13 @@ const lose = (S, extra) => {
     extra && extra(L);
   };
 };
+// The openings on the way: the next one clear, the one after it faint, see gaps.js. Without a list there are none
+const line = (S, list, o) => {
+    S.G.gaps.clear();
+    return (S.way = list ? S.gaps(list, { deny: false, line: '', skip: 1, ...o }) : null);
+  },
+  // only one opening is left, or none: then what lies behind it is marked
+  last = (S) => !S.way || S.way.done || S.way.next === S.way.list[S.way.list.length - 1];
 const bearing = (S, u, label) => () => u.alive && { u, label, up: 3.4, kind: 'goal' };
 
 export const WIRE = {
@@ -180,7 +187,8 @@ export const WIRE = {
   noDrones(S) {
     const by = S.G.link.felled && S.G.link.goneBy;
     if (by === 'fibre') return { text: 'The fiber broke, and it was the last one.', hint: 'Fewer corners. Never all the way round anything.' };
-    if (by === 'cut') return { text: 'He cut the last fiber.', hint: 'Turn round when he dives, and meet him before he is there.' };
+    if (S.beat.id === 'nightjar')
+      return { text: by === 'cut' ? 'The red drone cut your last fiber.' : `You ran out of drones. Red drones rammed: ${S.rival ? S.rival.down : 0} of ${at(S, NUM.nightjar.downs)}.`, hint: 'Fly straight into the red drone when it dives. It costs you one drone, and it takes the red one with it.' };
     if (S.beat.id === 'smoke') return { text: 'You lost the glass in the smoke.', hint: 'Keep it close, just under you. It goes through every frame in there.' };
     if (S.beat.id === 'blind') return { text: 'The jammer took the last drone.', hint: 'Line up while you can still see, and come fast enough to be carried in.' };
     return {};
@@ -206,6 +214,8 @@ export const WIRE = {
     S.G.fibre.off();
     if (S.rival) S.rival.stop();
     S.rival = null;
+    S.way = null;
+    S.G.gaps.clear();
     S.done = false;
     S.broke = S.broke || 0;
     S.from1 = null;
@@ -252,6 +262,7 @@ export const WIRE = {
         z = -778 + ((i * 7) % 3) * 9;
       return flight(st, [x, W.height(x, z) + 0.2, z, 0], i + 1);
     });
+    if (!after(id, 'nightjar')) S.demo = new Demo(S, up(S, GLADE.x + 0.5, GLADE.z + 1.6, 0.3), up(S, GLADE.x - 0.6, GLADE.z - 13, 4.2));
     if (after(id, 'blind')) reign(S, id !== 'silence');
     else reign(S, false);
     crew(S, id);
@@ -315,10 +326,9 @@ export const WIRE = {
           };
         }
         // the mark is a part of the picture: when that goes, only the line he has is left
-        S.mark(
-          () => both() && G.link.v > 0.42 && G.q.p[2] > frame.z && frame,
-          () => both() && G.link.v > 0.42 && { x: (F.x + F2.x) / 2, y: F.y + 3.4, z: F.z, label: 'Jammer', kind: 'goal', mute: G.q.p[2] > frame.z }, // first the frame, and what stands behind it has no name until he is through
-        );
+        const seen = () => both() && G.link.v > 0.42;
+        line(S, [{ ...frame, name: 'Frame', w: FIELDGATE.w, h: FIELDGATE.h }], { seen });
+        S.mark(() => seen() && S.way.done && { x: (F.x + F2.x) / 2, y: F.y + 3.4, z: F.z, label: 'Jammer', kind: 'goal' }); // first the frame, then what stands behind it
         S.chat = 1e9; // the usual reports are silent here: she says herself what was hit, and what was not
         if (!S.tries) S.say('lw.fall'), S.say('lw.where', { old: 12 }), S.say('lw.frame', { old: 17 });
         let n = 0;
@@ -335,6 +345,7 @@ export const WIRE = {
         S.wait = true;
         S.goal('');
         S.marks = [];
+        line(S);
         S.snd.music('off');
         yield 0.7;
         // and in the middle of her sentence the big one comes on
@@ -366,7 +377,9 @@ export const WIRE = {
         reign(S, true);
         S.snd.music('low');
         S.goal('Hit the generator behind the barn');
-        S.mark(() => S.genOn && S.genOn.live && { ...WAY[0], y: WAY[0].y, label: 'Window', kind: 'gap', main: G.q.p[2] > WAY[0].z, side: G.q.p[2] < WAY[0].z ? 1 : 0, gone: 0 }, () => S.genOn && S.genOn.live && { x: GEN.x, y: G.world.height(GEN.x, GEN.z) + 1.2, z: GEN.z, label: 'Generator', kind: 'goal' });
+        // three stacks of timber, the window and the door: the next one is marked, the one after it faintly, and then the generator
+        line(S, [...GATES.map(([x, z]) => ({ x, y: G.world.height(x, z) + GATE.h / 2, z, ...GATE, name: 'Timber' })), ...WAY.slice(0, 2).map((g) => ({ ...g, name: g.label }))]);
+        S.mark(() => S.genOn && S.genOn.live && last(S) && { x: GEN.x, y: G.world.height(GEN.x, GEN.z) + 1.2, z: GEN.z, label: 'Generator', kind: 'goal' });
         lose(S);
         if (!S.tries) {
           S.say('lw.gen');
@@ -381,6 +394,7 @@ export const WIRE = {
         S.note('generator');
         S.done = true;
         S.wait = true; // the next one starts where the next part does
+        line(S);
         S.marks = [];
         S.goal('');
         yield 1.2;
@@ -403,16 +417,15 @@ export const WIRE = {
         wired(S, YARD);
         S.snd.music('tense');
         S.goal('Hit the jammer upstairs');
-        // the next opening in the line, and the jammer. An opening is only a place to aim at: it gives nothing
-        let next = 0,
-          sent = -1;
+        // the next opening in the line. An opening is only a place to aim at: it gives nothing
+        const way = line(S, WAY.map((g, i) => ({ ...g, name: i ? '' : g.label })));
         const T = (S.trail = trackers(S));
         G.obj.push(['They reach Bram in', () => (T.dead ? 'nobody left' : Math.ceil(Math.max(0, T.t)) + ' s')]);
-        // Outdoors both are marked, and the jammer has its name. In the house there is one mark at a time and no text: the next opening, and the jammer first when its room is in sight
+        // The jammer has its mark when its door is the next one. No text in the house
         const z = () => (G.q.dead ? 1e9 : G.q.p[2]),
           home = () => z() < WAY[3].z + 5,
           roof = () => home() || (z() < WAY[0].z + 2 && z() > WAY[1].z - 1); // the barn is indoors too
-        S.mark(() => S.rackOn.live && next < WAY.length && { ...WAY[next], kind: 'gap', mute: 1 }, () => S.rackOn.live && (!roof() || next >= WAY.length - 1) && { ...p, label: 'Jammer', kind: 'goal', mute: home() });
+        S.mark(() => S.rackOn.live && last(S) && { ...p, label: 'Jammer', kind: 'goal', mute: home() });
         lose(S);
         if (!S.tries && S.t > 5) S.say('lw.in', { old: 6 }); // whoever goes on from here another day has heard the way, and what matters is the clock
         S.say('lw.track', { old: 12 }); // the one before it takes seven seconds
@@ -420,9 +433,7 @@ export const WIRE = {
         let warned = 0;
         S.each = (dt) => {
           S.bare = roof();
-          if (!warned && next > 3) (warned = 1), S.say('lw.up', { now: 1 });
-          if (sent !== G.sent) (sent = G.sent), (next = 0);
-          while (next < WAY.length && !G.q.dead && G.q.p[2] < WAY[next].z + 1.8) next++; // a quarter of a second before it: then the eyes are on the one after it
+          if (!warned && way.passed > 3) (warned = 1), S.say('lw.up', { now: 1 });
           T.update(dt);
         };
         S.go(teach(S));
@@ -434,6 +445,7 @@ export const WIRE = {
         S.wait = true; // the next one starts where the next part does
         S.each = null;
         S.bare = false;
+        line(S);
         S.marks = [];
         S.goal('');
         yield 1.4;
@@ -449,19 +461,22 @@ export const WIRE = {
       drones: 2,
       *run(S) {
         const G = S.G,
-          R = (S.rival = new Nightjar(S)),
-          need = at(S, NUM.nightjar.downs);
+          need = at(S, NUM.nightjar.downs),
+          R = (S.rival = new Nightjar(S, need));
         S.done = S.wait = false;
         G.left = at(S, NUM.nightjar.drones);
         wired(S, GLADE);
         S.snd.music('low');
-        S.goal('Take down the drone that hunts the fiber');
-        G.obj.push(['His drones', () => R.down + ' of ' + need + ' down'], ['He is', () => (!R.h ? 'not here yet' : R.mode === 'you' ? 'after you' : R.dive ? `going for the fiber, ${Math.round(R.left)} m` : 'waiting')]);
-        S.mark(() => R.h && { x: R.p[0], y: R.p[1], z: R.p[2], label: R.dive ? 'Going for the fiber' : R.mode === 'you' ? 'After you' : 'Red light', kind: R.dive || R.mode === 'you' ? 'threat' : 'goal' });
+        S.goal('Ram the red drone before it cuts your fiber');
+        G.obj.push(['Rammed', () => R.down + ' of ' + need], ['It is', () => (!R.h ? 'not here yet' : R.mode === 'you' ? 'coming at you' : R.dive ? `diving at your fiber, ${Math.round(R.left)} m` : 'circling')]);
+        S.mark(() => R.h && { x: R.p[0], y: R.p[1], z: R.p[2], label: 'Red drone', kind: 'goal' });
         let n = 0;
         R.told = () => S.say(['lw.dive.1', 'lw.dive.2'][n++ % 2], { now: 1 });
-        R.took = () => !S.led && ((S.led = 1), S.say('lw.lead', { now: 1 }));
-        lose(S);
+        // it is about the red one here, not about how far away the nearest man was
+        lose(S, (L) => {
+          const V = G.ops.tv.V;
+          if (V && V.L === L && V.hit === 'miss') V.title = 'MISSED THE RED DRONE';
+        });
         yield () => G.fibre.on && G.flown > 1.5;
         for (let i = 0; i < need; i++) {
           if (i) yield 3;

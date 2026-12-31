@@ -1,16 +1,31 @@
 // The rival of The Long Wire. He flies a dark drone with a red light and a high whine, and he does not want you: he wants the fiber behind you.
-// He waits high up and to the side, then he comes down on the fiber, a good way back from the drone. If he gets there it is cut. You can be faster: hit him.
-// Or fly close in front of him, and he cannot help himself: then he is after you, and he turns badly between trees and walls.
+// He waits high up and to the side, then he comes down on the fiber, a good way back from the drone. If he gets there it is cut. You can be faster: ram him.
+// ONE RULE: whenever you fly into him, both blow up and it counts. Whatever he is doing, from any side, load armed or not, fiber whole or just cut.
+// It is never your drone alone. If you only hang there he does not touch you, he keeps ROUND away.
+// Fly close in front of him and he comes after you instead. Nobody has to know that: it only brings him nearer.
 // The one who flies after you is the hunter of the game (airthreats.js). What he does alone is here. The numbers: NUM.hunt in wireplan.js.
 import { NUM, at } from './wireplan.js';
 import { clamp } from '../util.js';
 const len = (a) => Math.hypot(...a),
   sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const LEAD = 3, // metres you have to fly with him behind you before it is your work that he hits a tree. He is quick to hit one
-  MOVE = 3; // m/s. Slower than that you did not fly into him, he flew into you
+  RAM = 1.9, // metres between the middles of the two: closer than this they have touched. Generous, a pilot sees it as a hit
+  NEAR = 2.6, // and this close to him when your drone breaks on something else: that was him too
+  MOVE = 3, // m/s. Slower than that you did not fly into him, he flew into you
+  ROUND = 2.3; // metres he keeps from somebody who only hangs there: he slides round him and goes for the fiber. Nobody wins by waiting to be hit
+// the shortest way between two points while one of them goes from a to b, seen from the other
+const least = (a, b) => {
+  const d = sub(b, a),
+    t = clamp(-(a[0] * d[0] + a[1] * d[1] + a[2] * d[2]) / (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1), 0, 1);
+  return len(a.map((c, i) => c + d[i] * t));
+};
 export class Nightjar {
-  constructor(S) {
+  // need: how many of them there are
+  constructor(S, need = 1) {
     this.S = S;
+    this.need = need;
+    this.fast = 0; // seconds you still count as flying
+    this.rel = null; // where you were, seen from him, in the step before
     this.mode = ''; // wait: round and round up there. dive: down to the fiber. you: after you. '' he is not here
     this.t = 0;
     this.down = 0;
@@ -19,7 +34,7 @@ export class Nightjar {
     this.won = false;
     this.n = 0;
     this.sent = -1;
-    this.prop = S.stage.prop({ x: 0, y: -99, z: 0, r: 4.4, need: 0.3, name: 'Enemy drone', hit: () => this.A.h && ((this.won = true), this.A.bust()) });
+    this.prop = S.stage.prop({ x: 0, y: -99, z: 0, r: 4.4, need: 0.3, name: 'Red drone', hit: () => this.A.h && ((this.won = true), this.A.bust()) });
   }
   get A() {
     return this.S.G.threats.air;
@@ -49,15 +64,35 @@ export class Nightjar {
   up(mode) {
     this.mode = mode;
     if (!this.A.h) this.A.rise(this.p[0], this.p[2]);
-    Object.assign(this.A.h, { p: this.p.slice(), v: this.v.slice(), s: 'chase', t: 0, tries: 0, min: 1e9, led: mode === 'you' ? null : (h, dt) => this.fly(h, dt) });
+    Object.assign(this.A.h, { p: this.p.slice(), v: this.v.slice(), s: 'chase', t: 0, tries: 0, min: 1e9, led: mode === 'you' ? null : (h, dt) => this.fly(h, dt), met: () => this.ram() });
+  }
+  // The two have touched: a big blast, both are gone, and it counts
+  ram() {
+    const S = this.S,
+      G = S.G,
+      p = this.A.h.p.slice();
+    this.p = p;
+    this.prop.live = true;
+    [this.prop.x, this.prop.y, this.prop.z] = p;
+    G.loadLive = true; // it goes off whatever the fuse says
+    G.lose('crash');
+    if (this.A.h) this.A.bust();
+    if (this.mode) this.over();
   }
   // one of his is gone
   over() {
     this.mode = '';
+    this.rel = null;
     this.down++;
     this.won = false;
     this.prop.live = false;
     this.S.note('nightjar down');
+    this.S.stage.fireball(...this.p, 0.9);
+    this.S.G.fx.blast(...this.p, 1.1);
+    // the picture says so, also when a tree was in it
+    const G = this.S.G,
+      V = G.ops.tv.V;
+    if (V && G.lost && V.L === G.lost) (V.title = 'RED DRONE HIT'), (V.sub = this.down + ' OF ' + this.need);
   }
   update(dt) {
     const S = this.S,
@@ -66,6 +101,20 @@ export class Nightjar {
       A = this.A;
     this.prop.y = -99;
     if (!this.mode || S.failed) return this.whine(0);
+    if (A.h) {
+      const r = sub(q.p, A.h.p),
+        was = this.rel;
+      if (!q.dead) this.fast = len(q.v) > MOVE ? 0.4 : this.fast - dt;
+      if (!q.dead && this.fast <= 0) {
+        const l = len(r) || 1;
+        if (l < ROUND) for (let i = 0; i < 3; i++) A.h.p[i] = q.p[i] - (l < 0.01 ? (i === 1 ? -1 : 0) : r[i] / l) * ROUND;
+        this.rel = null;
+        if (this.mode === 'you') (this.t = 2.5), this.up('wait');
+      } else {
+      this.rel = q.dead ? null : r;
+      if (q.dead ? was && len(was) < NEAR : least(was || r, r) < RAM) return this.ram();
+      }
+    }
     if (!A.h) {
       // a new drone of yours clears the air. He was only waiting
       if (this.sent !== G.sent) {
@@ -101,20 +150,11 @@ export class Nightjar {
       return this.up('wait');
     }
     if (q.dead || G.fibre.gone >= 0 || G.flown < 1) return;
-    if (d < 1.5) {
-      const p = h.p.slice();
-      this.won = len(q.v) > MOVE;
-      A.bust();
-      G.fx.blast(...p, 0.7);
-      if (!q.dead) G.lose('crash');
-      return;
-    }
     // in front of his camera, and close
-    if (this.dive && d < at(S, NUM.hunt.take) && (r[0] * h.v[0] + r[1] * h.v[1] + r[2] * h.v[2]) / (d * (len(h.v) || 1)) > 0.5) {
+    if (this.dive && this.fast > 0 && d < at(S, NUM.hunt.take) && (r[0] * h.v[0] + r[1] * h.v[1] + r[2] * h.v[2]) / (d * (len(h.v) || 1)) > 0.5) {
       this.you = this.led = 0;
       this.up('you');
       S.note('it took you');
-      this.took && this.took();
     }
   }
   fly(h, dt) {

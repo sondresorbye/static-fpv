@@ -11,6 +11,9 @@
 //           deny: false: nobody shoots.
 //           by: function(gap, p, dt), instead of guns: called every step from the line on, until it has taken the drone.
 //   o.single  only the next opening has a frame. An opening with the name '' has no text
+//   o.skip  a line of openings that only show the way (no guns): any of them can be flown through in any order, and one he has gone past is gone
+//           too. A mark never stands behind him. Each new drone begins with all of them again.
+//   o.seen  a function: false hides the marks for now, as when the picture is gone.
 //   o.line  what is said on the radio when the first one comes near. '' for nothing. Left out: a line from the pool gap.only.
 //   o.start {x, z, yaw, v, h} or a function: where the next drone starts after a miss. Left out: in a story the mission's own place
 //           (S.launch), which has to be the start of the run, else 5 seconds before the opening. An opening is never a checkpoint.
@@ -26,6 +29,7 @@ const EDGE = 'rgba(10,10,10,.85)',
   SLACK = 0.35, // m outside the opening that still counts: the walls decide what is possible, and doubt is to his advantage
   HALF = 150,
   DEEP = 120,
+  PAST = 2.5, // m behind an opening: he went past it. Only for o.skip
   AHEAD = 5, // s before the opening where the next drone starts
   hyp = Math.hypot;
 
@@ -208,6 +212,7 @@ export class Row {
     const G = this.G,
       D = this.deny;
     if (this.quietT > 0 && (this.quietT -= dt) <= 0) this.release();
+    if (this.o.skip) return this.lead(a, b, dt);
     if (this.doom) return this.shoot(b, dt);
     let g = this.next;
     if (!g) return;
@@ -238,6 +243,24 @@ export class Row {
       return;
     }
   }
+  // Where along the way from a to b he went through g, 0 to 1, or -1. Which way the drone points or leans is no matter, only which way it went.
+  cross(g, a, b) {
+    const p = this.at(g, a),
+      q = this.at(g, b);
+    if (!(p[2] < 0 && q[2] >= 0)) return -1;
+    const k = p[2] / (p[2] - q[2]);
+    return Math.abs(lerp(p[0], q[0], k)) <= g.w / 2 + SLACK && Math.abs(lerp(p[1], q[1], k)) <= g.h / 2 + SLACK ? k : -1;
+  }
+  // o.skip: the openings only show the way
+  lead(a, b, dt) {
+    this.list.forEach((g, i) => {
+      const k = g.ok ? -1 : this.cross(g, a, b);
+      if (k < 0) return;
+      for (let j = 0; j < i; j++) this.list[j].ok = true;
+      this.through(g, dt * (1 - k));
+    });
+    for (let g; (g = this.next) && this.at(g, b)[2] > PAST; ) g.ok = true;
+  }
   // the first time it comes near
   look(g, b, v) {
     if (this.told || hyp(b[0] - g.x, b[2] - g.z) > Math.max(80, hyp(...v) * AHEAD)) return;
@@ -254,7 +277,7 @@ export class Row {
     if (this.done && this.deny) this.quietT = 4;
     if (this.o.pass) this.o.pass(g, late);
     else {
-      this.M.show(of > 1 ? `THROUGH ${n} OF ${of}` : 'THROUGH');
+      this.M.show(of > 1 && !this.o.skip ? `THROUGH ${n} OF ${of}` : 'THROUGH');
       play(this.G.snd, 'gap', n === of);
     }
     this.M.flash = 0;
@@ -332,6 +355,7 @@ export class Row {
   }
   // the drone is gone
   fell(L) {
+    if (this.o.skip) return this.reset();
     if (this.done && !this.doom) return;
     const g = this.doom && this.doom.gap,
       n = this.next,
@@ -492,7 +516,7 @@ export class Gaps {
     if (G.set.gapmark !== 0 || G.set.danger !== 2 || this.race)
       for (const r of this.rows) {
         const n = r.next;
-        if (!n || r.doom) continue;
+        if (!n || r.doom || (r.o.seen && !r.o.seen())) continue;
         const i = r.list.indexOf(n),
           m = r.list[i + 1] || (r.o.loop && r.list[0]);
         if (m && m !== n && !r.o.single) this.mark(g, r, m, W, H, u, false);
