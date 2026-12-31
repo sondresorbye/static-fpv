@@ -13,6 +13,7 @@ import { rr, R } from './stage.js';
 import { winter, ground, OPEN, RADAR, GEN, SPARE, FUEL, FROM, STORE, STORE2, TOWERS, HANGAR, PLANES, BELTS, LU, K } from './snowbase.js';
 import { THEM as LAND } from '../names.js';
 import { Snow, indoors } from './snowfall.js';
+import { Fine, tanker } from './snowfine.js';
 const BASE = { top: [0.05, 0.08, 0.16], hor: [0.2, 0.26, 0.36], air: [0.2, 0.26, 0.36], sun: [0.7, 0.8, 1], sky: [0.6, 0.75, 1], i: 0.4, h: 1.2, fog: 0.02, cov: 0.95, cl: [0.1, 0.9], az: 2.417, el: 0.311, wind: 3, turb: 0.3, exp: 1, sat: 1 },
   SKY = {
     storm: { sun: [0.7, 0.82, 1], i: 0.5, sky: [0.66, 0.8, 1], h: 1.3, fog: [0.31, 0.375, 0.46], d: 0.05, mist: 0.98, exp: 1, murk: 120, wind: 3, turb: 0.3 },
@@ -120,11 +121,13 @@ function made() {
       for (const x of [-1.6, -0.3, 1]) g.box(x, 1.6, 0.97, 1.05, 1.6, 0.05, '#20262c').box(x, 1.6, 1.0, 0.85, 1.4, 0.04, '#a87c19').box(x + 0.32, 1.6, 1.04, 0.06, 0.3, 0.05, '#d9dcd8');
       g.box(2.5, 1.7, 0.88, 0.8, 0.9, 0.05, '#e8e4d8').box(2.5, 1.7, 0.92, 0.5, 0.5, 0.04, '#a5231c').cyl(-1.2, 4.3, -0.4, 0.16, 2.8, '#74452c', 8).cyl(0.6, 4.3, -0.4, 0.16, 2.8, '#74452c', 8);
     }),
-    fuel: geo((g) => {
-      g.box(0, 0.85, 0, 2.3, 0.35, 8, '#2b3138').cyl(0, 2.05, -1, 1.15, 5.6, '#c8b04a', 14, 'z').box(0, 1.9, 2.9, 2.3, 1.7, 1.7, '#8e2a20').box(0, 2.3, 3.77, 1.9, 0.7, 0.05, '#10161b').box(0, 3.25, -1, 0.6, 0.12, 4, '#39424a');
-      for (const z of [-3, -1.7, 2.8]) for (const x of [-1, 1]) g.cyl(x, 0.5, z, 0.5, 0.4, '#15181b', 10, 'x');
-      for (const x of [-1.16, 1.16]) g.box(x, 2.05, -1, 0.05, 0.4, 5.3, '#a5231c');
-    }),
+    fuel: (() => {
+      const f = new Fine();
+      tanker(f.on(0, 0, 0));
+      const b = f.build();
+      b.keep = true;
+      return b;
+    })(),
   };
   return M;
 }
@@ -171,6 +174,7 @@ function lamps(S, dt) {
     m = far || c,
     D = S.G.scene.fog.density;
   order.length = 0;
+  for (const [o, z, r] of K.near) o.visible = Math.abs(m.z - z) < r;
   for (const l of K.lamps) {
     l.k += ((l.on ? 1 : 0) - l.k) * Math.min(1, dt * 9);
     if (l.k < 0.01) continue;
@@ -569,7 +573,7 @@ function hangar(S) {
   S.setDoors(13);
   // the fuel truck wants to get away from the fire that is coming. It drives along the back wall, towards the way out at the side
   const [, , z] = FUEL,
-    f = S.stage.mesh(m.fuel, [FROM, 0, z, -Math.PI / 2], { mat: K.made, shadow: false }),
+    f = S.stage.mesh(m.fuel, [FROM, 0, z, -Math.PI / 2], { mat: K.in, shadow: false }),
     c = S.stage.solid(FROM, 0.3, z, 8, 2.9, 2.3);
   for (let x = FUEL[0]; x < FROM; x += 7) S.W.solids.add(c, x, z, 8);
   const t = (S.fuel = { x: FROM, y: 1.9, z, alive: true, go: false, v: 0 }),

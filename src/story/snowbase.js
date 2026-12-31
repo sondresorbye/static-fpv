@@ -5,6 +5,7 @@
 import * as T from 'three';
 import { Geo, clamp, fbm, noise, rng, sharedNoise, smooth } from '../util.js';
 import { cuts } from '../world.js';
+import { Fine, KIND, aircraft, fill, flooring, leg, shade, shadeLamp, indoor, surface, truss } from './snowfine.js';
 const CON = '#7f868d',
   CON2 = '#6b737c',
   DARK = '#363d45',
@@ -89,14 +90,19 @@ export function wayX(z) {
   return L[L.length - 1].x;
 }
 // ---- building ----
+const DICE = rng(83); // for what is only seen, so that the dice of the place itself fall as before
 class Site {
   constructor() {
     this.g = new Geo();
+    this.f = this.big = new Fine(); // what is seen from close by indoors, see snowfine.js. small: what is left out from far away. out: what stands outside
+    this.small = new Fine();
+    this.out = new Fine();
     this.lamps = [];
   }
   at(x, z, yaw = 0, y) {
     Object.assign(this, { X: x, Z: z, Y: y ?? ground(x, z), c: Math.cos(yaw), s: Math.sin(yaw), yaw });
     this.g.at(x, this.Y, z, yaw);
+    for (const f of [this.big, this.small, this.out]) f.on(x, this.Y, z, yaw);
     return this;
   }
   w(x, y, z) {
@@ -113,6 +119,18 @@ class Site {
       c = { x: p[0], z: p[2], y0: p[1], y1: p[1] + h, hx: w / 2, hz: d / 2, c: this.c, s: this.s };
     K.solids.add(c, c.x, c.z, Math.hypot(w, d) / 2 + 1);
     return c;
+  }
+  // stops a drone as a box does, and is seen as something that fills it: crates, tools, barrels, cart or shelf
+  put(what, x, y, z, w, h, d) {
+    fill((this.f === this.out ? this.f : this.small).at(), what, x, y, z, w, h, d, DICE);
+    this.dark(x, z, w / 2, d / 2, 0.85, 0.35);
+    return this.hard(x, y, z, w, h, d), this;
+  }
+  // it takes the light from the floor
+  dark(x, z, a, b, k, r) {
+    const p = this.w(x, 0, z);
+    (this.under ||= []).push([p[0], p[2], a, b, this.yaw, k, r]);
+    return this;
   }
   cyl(...a) {
     this.g.cyl(...a);
@@ -475,29 +493,57 @@ function fence() {
   return s;
 }
 // a big transport aircraft that carries drones under its wings. Its nose points along +z of the frame
-function plane(s, low = 0) {
-  const c = '#8b98a5',
-    y = 2.9 + low;
-  s.cyl(0, y, 0, 1.45, 15, c, 14, 'z').cyl(0, y, 9, 1.45, 3, c, 14, 'z', 0.5).cyl(0, y + 0.4, -9.8, 0.55, 4.8, c, 12, 'z', 1.4);
-  s.b(0, y + 0.95, 1.5, 26, 0.32, 3, '#7d8a97', [0.98, 0.7]).b(0, y + 1.2, -10.8, 9, 0.2, 1.7, '#7d8a97', [0.9, 0.7]).b(0, y + 1.2, -10.9, 0.3, 4, 2.6, '#7d8a97', [1, 0.55, 0, -0.5]);
-  s.b(0, y + 0.7, 8.1, 1.9, 0.6, 1, '#141a20', 0);
-  for (const e of [-1, 1]) {
-    s.cyl(e * 4.6, y + 0.5, 2.6, 0.55, 3.2, '#6c7884', 10, 'z').b(e * 4.6, y + 0.45, 4.3, 0.12, 3.2, 0.1, '#20262c', 0);
-    for (let i = 0; i < 3; i++) s.b(e * (6.8 + i * 1.7), y + 0.42, 1.6, 0.9, 0.42, 1.2, '#2a2f35', 0);
-  }
+function plane(s, low = 0, gear = false) {
+  const y = 2.9 + low;
+  aircraft(s.f, y, { gear });
+  s.hard(0, y + 0.95, 1.5, 26, 0.32, 3);
+  s.hard(0, y + 1.2, -10.8, 9, 0.2, 1.7);
+  s.hard(0, y + 1.2, -10.9, 0.3, 4, 2.6);
   s.hard(0, y - 1.45, 0, 2.8, 2.9, 23);
   s.hard(0, y + 0.7, 1.5, 26, 0.8, 3);
+  s.dark(0, -0.5, 0.9, 10, 0.72, 1.1).dark(0, 1.5, 12, 0.9, 0.38, 1.4).dark(0, -10.7, 4, 0.5, 0.25, 0.9);
+  if (gear) for (const [x, z] of [[-1.25, -0.4], [1.25, -0.4], [0, 7.2]]) s.dark(x, z, 0.3, 0.42, 0.85, 0.2);
+}
+// The hangar from within: ribbed sheets on the walls and under the roof, girders, lamps in their shades. All of it lies on or above what stops a drone
+function inside(s, H) {
+  const f = s.f.on(0, 0, 0),
+    [x0, x1, z0, z1, h] = [H.x - H.w / 2 + 0.28, H.x + H.w / 2 - 0.28, H.z0 - 0.34, H.z1 + 0.28, H.h - 0.03],
+    WALL = '#66716b',
+    L = z0 - z1,
+    flat = (a, b, c, d, n, w, t, k, col) => f.face([a, n, 0, 0], [b, n, w, 0], [c, n, w, t], [d, n, 0, t], k, col);
+  flat([x0, 0, z0], [x0, 0, z1], [x0, h, z1], [x0, h, z0], [1, 0, 0], L, h, KIND.sheet, WALL);
+  flat([x1, 0, z1], [x1, 0, z0], [x1, h, z0], [x1, h, z1], [-1, 0, 0], L, h, KIND.sheet, WALL);
+  flat([x0, 0, z1], [x1, 0, z1], [x1, h, z1], [x0, h, z1], [0, 0, 1], x1 - x0, h, KIND.sheet, WALL);
+  flat([x1, h - 3.5, z0], [x0, h - 3.5, z0], [x0, h, z0], [x1, h, z0], [0, 0, -1], x1 - x0, 3.5, KIND.sheet, WALL);
+  flat([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], [0, -1, 0], x1 - x0, L, KIND.sheet, '#4c5553');
+  const zc = (H.z0 + H.z1) / 2;
+  for (let i = -5; i <= 5; i++) truss(f, x0, x1, H.h - 0.35, zc + i * 7, 1.15, '#535c5b', 2.4);
+  const g = s.small.on(0, 0, 0);
+  for (const e of [-1, 1]) {
+    // a low wall of concrete, a pipe with its clamps and a tray of cables along the sides
+    const x = e < 0 ? x0 : x1;
+    f.box(x - e * 0.04, 0.5, (z0 + z1) / 2, 0.16, 1, L, '#5d5f5b', KIND.plain, 0.02);
+    g.pipe([[x - e * 0.62, 5.2, z0 - 1], [x - e * 0.62, 5.2, z1 + 1]], 0.11, '#6d5a4a', KIND.paint, 10).pipe([[x - e * 0.62, 5.55, z0 - 1], [x - e * 0.62, 5.55, z1 + 1]], 0.06, '#5c6464', KIND.plain, 8);
+    g.box(x - e * 0.66, 6.3, (z0 + z1) / 2, 0.34, 0.08, L - 2, '#4d5556');
+  }
+  for (const l of K.lamps) {
+    if (l.grp !== 'hangar' || l.r < 19) continue;
+    shadeLamp(f, l.x, l.y + 0.12, l.z, l.r === 24 ? H.h - 1.4 - l.y : 0.1, 0.42);
+    if (l.r < 24) f.pipe([[l.x, l.y + 0.5, l.z], [l.x, l.y + 0.9, l.z - 0.4], [l.x, l.y + 0.6, z1]], 0.03, '#23282b', KIND.paint, 6);
+  }
 }
 function apron() {
   const s = new Site(),
     R = rng(79);
   // 1. the aircraft that did not fit inside: under its belly, between the wheels
   let q = by('hangar', 'plane');
+  s.f = s.out;
   s.at(q.x, q.z, q.yaw + Math.PI / 2);
   plane(s, 0.75);
   s.on(q);
-  for (const e of [-1, 1]) s.b(e * (q.w / 2 + 0.2), 0, 0, 0.4, 2.3, 1, '#20252a').b(e * (q.w / 2 + 1.6), 0, 0, 1.6, 1.3, 2.4, GREEN), s.b(e * (q.w / 2 + 4.4), 0, 0.3, 3.2, 2.1, 2, YEL), s.b(e * (q.w / 2 + 8), 0, 0, 3, 2.2, 1.4, CON2);
+  for (const e of [-1, 1]) leg(s.f, e * (q.w / 2 + 0.2), 2.3, 0, 2.3, e), s.hard(e * (q.w / 2 + 0.2), 0, 0, 0.4, 2.3, 1), s.put('crates', e * (q.w / 2 + 1.6), 0, 0, 1.6, 1.3, 2.4).put('cart', e * (q.w / 2 + 4.4), 0, 0.3, 3.2, 2.1, 2).put('crates', e * (q.w / 2 + 8), 0, 0, 3, 2.2, 1.4);
   s.lamp(0, 2.35, 1.6, 'apron', REDL, 9, 0.5);
+  s.f = s.big;
   // 2. the snowplow, and the blast fence it is parked against
   q = by('hangar', 'plow');
   s.on(q);
@@ -515,29 +561,39 @@ function apron() {
   for (const e of [-1, 1]) s.b(e * 21, 0, L / 2, 8, H.h - 3.6, 0.6, STEEL);
   for (let i = -5; i <= 5; i++) s.b(0, H.h - 1.3, i * 7, H.w, 0.35, 0.3, '#3f4a55', 0), s.b(-24.6, 0, i * 7, 0.5, 12, 0.4, '#3f4a55', 0), s.b(24.6, 0, i * 7, 0.5, 12, 0.4, '#3f4a55', 0);
   for (let i = -8; i <= 8; i++) for (let k = 0; k < 4; k++) if (R() < 0.8) s.b(i * 2.8, 5 + k * 1.3, -L / 2 + 0.3, 2.2, 0.9, 0.04, '#27323c', 0);
-  for (const [x, z] of [[-13, -2], [13, -6], [0, -9], [0, 14], [-12, 22], [12, 20]]) s.lamp(x, H.h - 1.6, z, 'hangar', WARM, 24, 1.1, 0.6);
+  for (const [x, z] of [[-13, -2], [13, -6], [0, -9], [0, 14], [-12, 22], [12, 20]]) s.lamp(x, H.h - 1.6, z, 'hangar', WARM, 24, 0.55, 0.5);
+  // on the back wall, over the way of the fuel truck: colder, and only for the light
+  for (const x of [-11, 12]) s.lamp(x, 7.4, -L / 2 + 1.5, 'hangar', [0.8, 0.78, 0.66], 19, 0.4, 0.3);
   // 3. under the wing of the first one inside. A trolley with drones on the one side, benches on the other
   q = by('hangar', 'wing');
   s.at(-13, -280, 0.35 + Math.PI, 0);
-  plane(s);
+  plane(s, 0, true);
   s.at(14, -281, -0.35 + Math.PI, 0);
-  plane(s);
+  plane(s, 0, true);
   s.on(q);
-  s.b(0, q.y + q.h / 2, 0, q.w + 1.2, 0.26, 2.4, '#7d8a97');
-  for (const e of [-1, 1]) s.b(e * (q.w / 2 + 0.7), 0, 0, 1.4, 1.1, 2.6, GREEN).b(e * (q.w / 2 + 0.35), 1.1, 0, 0.5, 1.3, 1.6, STEEL).b(e * (q.w / 2 + 3), 0, 0, 2.6, 1.8, 1.4, YEL);
+  // a platform to work from, on the benches beside it
+  s.f.at().box(0, q.y + q.h / 2 + 0.13, 0, q.w + 1.2, 0.2, 2.4, '#59625f', KIND.paint, 0.02);
+  for (const z of [-1.18, 1.18]) s.f.box(0, q.y + q.h / 2 + 0.13, z, q.w + 1.2, 0.26, 0.06, '#8d7a3c', KIND.paint, 0.015);
+  s.hard(0, q.y + q.h / 2, 0, q.w + 1.2, 0.26, 2.4);
+  for (const e of [-1, 1]) s.put('tools', e * (q.w / 2 + 0.7), 0, 0, 1.4, 1.1, 2.6).put('crates', e * (q.w / 2 + 0.35), 1.1, 0, 0.5, 1.3, 1.6).put('cart', e * (q.w / 2 + 3), 0, 0, 2.6, 1.8, 1.4);
   s.lamp(0, 2.6, 1.4, 'hangar', AMBER, 6, 0.35);
   // 4. between the wheels of the last one
   q = by('hangar', 'gear');
   s.at(q.x, q.z, q.yaw + Math.PI / 2, 0);
   plane(s, 0.65);
   s.on(q);
-  for (const e of [-1, 1]) s.b(e * (q.w / 2 + 0.22), 0, 0, 0.44, 2.2, 1.1, '#20252a').b(e * (q.w / 2 + 1.9), 0, 0.2, 2, 1.5, 1.4, GREEN), s.b(e * (q.w / 2 + 5), 0, 0, 3.4, 2.1, 1.6, STEEL);
+  for (const e of [-1, 1]) leg(s.f, e * (q.w / 2 + 0.22), 2.2, 0, 2.2, e), s.dark(e * (q.w / 2 + 0.22), 0, 0.25, 0.42, 0.85, 0.2), s.hard(e * (q.w / 2 + 0.22), 0, 0, 0.44, 2.2, 1.1), s.put('crates', e * (q.w / 2 + 1.9), 0, 0.2, 2, 1.5, 1.4).put('tools', e * (q.w / 2 + 5), 0, 0, 3.4, 2.1, 1.6);
   s.lamp(0, 2.2, 1.3, 'hangar', REDL, 6, 0.35);
   // along the walls: tool boards, racks, barrels
   s.at(0, 0, 0, 0);
-  for (let i = 0; i < 9; i++) for (const e of [-1, 1]) s.b(e * 23, 0, -268 - i * 7, 1.6, 1.2 + 1.4 * R(), 4, [GREEN, STEEL, CON2, RED][(R() * 4) | 0]);
+  for (let i = 0; i < 9; i++) for (const e of [-1, 1]) {
+    const h = 1.2 + 1.4 * R();
+    s.put(['crates', 'shelf', 'shelf', 'barrels'][(R() * 4) | 0], e * 23, 0, -268 - i * 7, 1.6, h, 4);
+  }
+  inside(s, H);
   // on the apron: lamp posts that are out, and heaps
   for (const [x, z] of [[-24, -205], [24, -205], [-26, -245], [26, -245]]) s.at(x, z).b(0, 0, 0, 0.2, 9, 0.2, STEEL).b(0, 9, 0, 1.4, 0.3, 0.5, DARK, 0);
+  s.inHangar = [H.x - H.w / 2 + 0.25, H.z1 + 0.25, H.w - 0.5, L - 0.5];
   for (const [x, z] of [[-32, -225], [33, -218], [-34, -255], [30, -256]]) s.at(x, z, R() * 3).heap(0, 0, 0, 12, 2.3, 7, 1).heap(-4, 0, 3, 6, 1.4, 5);
   // the control tower and other hangars, only shapes in the drift
   s.at(-52, -232).b(0, 0, 0, 7, 15, 7, CON2).b(0, 15, 0, 9, 3, 9, DARK, [1.1, 1.1]).lamp(0, 19, 0, 'far', REDL, 12, 1);
@@ -791,13 +847,13 @@ export const LIGHTGL = `uniform vec4 uLp[10]; uniform vec3 uLc[10]; uniform vec4
 vec3 pools(vec3 p,vec3 n){ vec3 s=vec3(0.); for(int i=0;i<10;i++){ vec3 d=uLp[i].xyz-p; float r=length(d), k=max(0.,1.-r/uLp[i].w); s+=uLc[i]*k*k*(.25+.75*max(0.,dot(n,d)/max(r,.01)))/(1.+r*r*.012); }
  for(int i=0;i<2;i++){ vec3 d=p-uBp[i].xyz; float r=length(d), c=dot(d,uBd[i])/max(r,.01); s+=vec3(1.,.93,.78)*uBp[i].w*smoothstep(.9925,.9965,c)*(.35+.65*max(0.,-dot(n,d)/max(r,.01)))/(1.+r*.012); } return s; }`;
 const POWERED = `uPw*step(uDk,distance(vW.xz,vec2(${GEN[0].toFixed(1)},${GEN[2].toFixed(1)})))`; // 1 where there is still power
-function material(map, land) {
+function material(map, land, fine) {
   const m = new T.MeshLambertMaterial({ vertexColors: true });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, LU, { uN: { value: sharedNoise() }, uTr: { value: map } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz; vWN=mat3(modelMatrix)*normal;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN;' + (fine ? ' attribute vec3 s; varying vec3 vS;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (fine ? ' vS=s;' : '') + ' vW=(modelMatrix*vec4(position,1.)).xyz; vWN=mat3(modelMatrix)*normal;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN,uTr; uniform vec4 uSn; uniform float uPw,uDk; uniform vec2 uFi; ${LIGHTGL}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW; varying vec3 vWN; uniform sampler2D uN,uTr; uniform vec4 uSn; uniform float uPw,uDk; uniform vec2 uFi; ${LIGHTGL}${fine ? surface.head : ''}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -814,16 +870,16 @@ function material(map, land) {
  if(!in_){ float r1=texture2D(uN,(vW.xz-uSn.xy)*vec2(.05,.017)).r, r2=texture2D(uN,(vW.xz-uSn.xy*1.5)*vec2(.13,.03)).g; snow=mix(snow,vec3(.86,.92,1.),smoothstep(.5,.75,r1*.6+r2*.45)*.7*uSn.w); }
  float gl=texture2D(uN,vW.xz*3.7+cameraPosition.xz*.013).g; snow+=in_?0.:smoothstep(.8,.9,gl)*(1.-smoothstep(4.,22.,D))*.8*(1.-bare);
  diffuseColor.rgb=snow;`
-     : `if(!in_){ white=max(smoothstep(.5,.8,wn.y+(g1-.5)*.5),(1.-smoothstep(.0,.75,vW.y-g1*.9))*.75*step(-.5,wn.y)); white=max(white,smoothstep(.62,.7,g1*.6+g2*.4)*.35*step(.0,wn.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.83,.93)*(.82+.25*g2),white); }`
+     : `${fine ? surface.main : ''}if(!in_){ white=max(smoothstep(.5,.8,wn.y+(g1-.5)*.5),(1.-smoothstep(.0,.75,vW.y-g1*.9))*.75*step(-.5,wn.y)); white=max(white,smoothstep(.62,.7,g1*.6+g2*.4)*.35*step(.0,wn.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.83,.93)*(.82+.25*g2),white); }`
  }
- totalEmissiveRadiance+=diffuseColor.rgb*pools(vW,wn);${land ? `totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.58,.24)*town*${POWERED};` : `if(vColor.r>.97&&vColor.g>.5&&vColor.b>.12&&vColor.b<.5){ totalEmissiveRadiance+=vColor.rgb*${POWERED}*.95; diffuseColor.rgb=vColor.rgb*.12; }
+ totalEmissiveRadiance+=diffuseColor.rgb*pools(vW,wn);${fine ? surface.light : ''}${land ? `totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.58,.24)*town*${POWERED};` : `if(vColor.r>.97&&vColor.g>.5&&vColor.b>.12&&vColor.b<.5){ totalEmissiveRadiance+=vColor.rgb*${POWERED}*.95; diffuseColor.rgb=vColor.rgb*.12; }
  else if(vColor.r>.97&&vColor.g<.2){ float f=uFi.y*smoothstep(0.,3.,uFi.x-vW.z)*(.7+.3*sin(uSn.z*9.+floor(vW.z/4.4)*2.1)*sin(uSn.z*5.3+vW.z)); totalEmissiveRadiance+=mix(vec3(2.6,.62,.09),vec3(4.,2.1,.7),(1.-smoothstep(3.2,5.,vW.y+g1)))*f; diffuseColor.rgb=vec3(.02,.025,.032); }
  if(uFi.y>0.&&vW.z<uFi.x&&vW.z>${(SHOP.z1 - 1).toFixed(1)}&&abs(vW.x)<13.2&&vW.y>7.4){ float q=g1*.65+g2*.35; diffuseColor.rgb*=mix(1.,.1,smoothstep(.36,.5,q)*uFi.y); totalEmissiveRadiance+=vec3(2.8,.7,.1)*smoothstep(.56,.7,q)*uFi.y*step(.5,wn.y); }`}`,
       );
     // totalEmissiveRadiance is made before the colour is known in some versions, after in others: here it always exists first
     if (!/totalEmissiveRadiance = emissive;[\s\S]*#include <map_fragment>/.test(s.fragmentShader)) console.error('snow: the order in the shader has changed');
   };
-  m.customProgramCacheKey = () => 'snow' + (land ? 'land' : 'made');
+  m.customProgramCacheKey = () => 'snow' + (land ? 'land' : fine ? 'fine' : 'made');
   return m;
 }
 function land() {
@@ -1014,6 +1070,18 @@ vertexShader: 'attribute vec3 a,b; varying vec2 u; varying float n,f; void main(
   belt.frustumCulled = false;
   return { m, k, l, belt };
 }
+// a floor indoors, a finger above the ground of the map. at: its corner and size, the rest is painted on it, see shade()
+function floor(at, under, paint, wet) {
+  const [x, z, w, d] = at,
+    g = new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x + w / 2, 0.02, z + d / 2),
+    m = new T.ShaderMaterial({
+      fog: true,
+      uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...LU, uN: { value: sharedNoise() }, uFl: { value: shade(at, under, paint, wet) } },
+      vertexShader: 'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){ vW=position; vec4 mvPosition=viewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
+      fragmentShader: flooring(at, LIGHTGL),
+    });
+  return [g, m];
+}
 function build(W) {
   K = { solids: new W.solids.constructor(), none: new W.solids.constructor(), lamps: [], g: new T.Group() };
   K.map = tracks();
@@ -1026,10 +1094,22 @@ function build(W) {
     K.g.add(m);
     return m;
   };
-  add(land(), material(K.map, true)).frustumCulled = false;
+  // the ground comes last of what is solid: most of it lies behind something
+  const L = add(land(), material(K.map, true));
+  L.frustumCulled = false;
+  L.renderOrder = 3;
   add(storm().g, K.made);
   add(fence().g, K.made);
-  add(apron().g, K.made);
+  K.fine = material(K.map, false, true);
+  const A = apron();
+  add(A.g, K.made);
+  add(A.out, K.fine);
+  K.in = new T.ShaderMaterial({ fog: true, vertexColors: true, uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), ...LU, uN: { value: sharedNoise() } }, vertexShader: indoor.vs, fragmentShader: indoor.fs() });
+  add(A.big, K.in).renderOrder = 1;
+  const small = add(A.small, K.in);
+  small.renderOrder = 1;
+  K.near = [[small, (HANGAR.z0 + HANGAR.z1) / 2, 95]]; // a mesh, the middle of it and from how far away it is drawn, see lamps() in snow.js
+  add(...floor(A.inHangar, A.under, [[0, -262 - 40, 0.09, 36, 0, 0.9, 0], [-9, -300, 0.09, 30, 0, 0.7, 0], [9, -300, 0.09, 30, 0, 0.7, 0]], [[0, -268, 9, 6, 0, 0.9, 3], [1, -290, 5, 16, 0, 0.5, 4], [0, -332, 20, 2.4, 0, 0.55, 2]])).renderOrder = 2;
   K.shop = add(works().g, K.made);
   const sg = new T.BufferGeometry(),
     sm = signs(sg);

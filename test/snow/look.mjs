@@ -1,10 +1,11 @@
-// Pictures of Whiteout from chosen places. node test/snow/look.mjs name [beat sec "x,y,z" "x,y,z" [t|m] fov] ...   sets are in SETS. Out: /tmp/tower
+// Pictures of Whiteout from chosen places. node test/snow/look.mjs name [beat sec "x,y,z" "x,y,z" [t|m] fov] ...   sets are in SETS. Out: /tmp/snow, or OUT=folder/. DIST=folder: another build. CLEAN=1: without the marks and the text
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.resolve(new URL('../..', import.meta.url).pathname),
-  OUT = '/tmp/snow/';
+  OUT = process.env.OUT || '/tmp/snow/',
+  DIST = process.env.DIST || ROOT + '/dist';
 fs.mkdirSync(OUT, { recursive: true });
 const SETS = {
   storm: [
@@ -33,6 +34,10 @@ const SETS = {
     ['hangar', 5, [0, 2, -265], [-3, 1.3, -285], 90],
     ['hangar', 5, [-2, 1.8, -291], [1, 1.2, -306], 90],
     ['hangar', 3, [26, 14, -200], [0, 3, -262], 80],
+    ['hangar', 5, [4, 1.7, -325], [12, 1.7, -332], 80],
+    ['hangar', 5, [-3, 2.2, -270], [-11, 3, -279], 90],
+    ['hangar', 5, [6.5, 1.6, -300], [2, 1.4, -306], 90],
+    ['hangar', 5, [18, 2, -312], [23, 1.2, -320], 90],
   ],
   works: [
     ['works', 0.5, [6, 1.8, -352], [6, 1.5, -372], 90],
@@ -45,13 +50,13 @@ const SETS = {
 };
 const [name = 'storm', pick] = process.argv.slice(2),
   list = SETS[name].filter((_, i) => !pick || pick.split(',').includes(String(i)));
-const file = fs.readdirSync(ROOT + '/dist').find((f) => f.endsWith('.html')),
+const file = fs.readdirSync(DIST).find((f) => f.endsWith('.html')),
   b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }),
   g = await b.newPage({ viewport: { width: 960, height: 540 } });
 g.setDefaultTimeout(280000);
 g.on('pageerror', (e) => console.log('ERR', e.message));
 g.on('console', (m) => /error/i.test(m.type()) && console.log(m.text().slice(0, 300)));
-await g.goto('file://' + ROOT + '/dist/' + file + '#test');
+await g.goto('file://' + DIST + '/' + file + '#test');
 await g.waitForFunction('window.ready');
 let last = '';
 for (const [i, [beat, sec, p, q, fov]] of list.entries()) {
